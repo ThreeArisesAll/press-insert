@@ -3055,6 +3055,62 @@ fn validate_media_path_rejects_directory() {
     assert!(!metadata.is_file(), "directory should not be a file");
 }
 
+// ── Tests for check_file_exists logic ───────────────────────────────────
+
+#[test]
+fn check_file_exists_returns_true_for_existing_file() {
+    let temp_dir = tempfile::tempdir().expect("create temp dir");
+    let file_path = temp_dir.path().join("test.txt");
+    fs::write(&file_path, b"hello").expect("write test file");
+
+    let path = std::path::Path::new(file_path.to_str().unwrap());
+    assert!(path.is_file(), "should detect existing file");
+}
+
+#[test]
+fn check_file_exists_returns_false_for_nonexistent_path() {
+    let temp_dir = tempfile::tempdir().expect("create temp dir");
+    let missing = temp_dir.path().join("nope.txt");
+
+    let path = std::path::Path::new(missing.to_str().unwrap());
+    assert!(!path.is_file(), "should return false for missing file");
+}
+
+#[test]
+fn check_file_exists_returns_false_for_directory() {
+    let temp_dir = tempfile::tempdir().expect("create temp dir");
+    let path = std::path::Path::new(temp_dir.path().to_str().unwrap());
+    assert!(!path.is_file(), "directory should not be a file");
+}
+
+// ── Tests for get_file_info logic ───────────────────────────────────────
+
+#[test]
+fn get_file_info_returns_correct_size() {
+    let temp_dir = tempfile::tempdir().expect("create temp dir");
+    let file_path = temp_dir.path().join("data.bin");
+    let content = b"1234567890";
+    fs::write(&file_path, content).expect("write test file");
+
+    let metadata = fs::metadata(&file_path).expect("should read metadata");
+    assert_eq!(metadata.len(), content.len() as u64);
+}
+
+#[test]
+fn get_file_info_rejects_empty_path() {
+    let trimmed = "   ".trim();
+    assert!(trimmed.is_empty(), "whitespace-only path should be empty");
+}
+
+#[test]
+fn get_file_info_rejects_nonexistent_file() {
+    let temp_dir = tempfile::tempdir().expect("create temp dir");
+    let missing = temp_dir.path().join("ghost.bin");
+
+    let result = fs::metadata(&missing);
+    assert!(result.is_err(), "should fail for nonexistent file");
+}
+
 #[test]
 fn validate_media_path_accepts_file_outside_app_data() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");

@@ -30,6 +30,7 @@ vi.mock("../components/modals/AudioPreviewDialog", () => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockImplementation((cmd: string) => {
     if (cmd === "check_file_exists") return Promise.resolve(true);
+    if (cmd === "get_file_info") return Promise.resolve({ size: 2048 });
     return Promise.resolve("data:image/png;base64,fallback");
   }),
 }));
@@ -174,6 +175,23 @@ describe("ImagePreview", () => {
     // Fallback data URL from invoke mock should be used
     expect(container.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,fallback");
   });
+
+  it("displays filename and extension from file path", async () => {
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png" });
+    render(<ImagePreview content={content} isSelected={false} />);
+
+    await screen.findAllByRole("button", { name: "Click to preview file" });
+    expect(screen.getByText("photo.png")).toBeInTheDocument();
+    expect(screen.getByText("png")).toBeInTheDocument();
+  });
+
+  it("displays file size after get_file_info resolves", async () => {
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png" });
+    render(<ImagePreview content={content} isSelected={false} />);
+
+    await screen.findAllByRole("button", { name: "Click to preview file" });
+    expect(await screen.findByText("2.0 KB")).toBeInTheDocument();
+  });
 });
 
 // ============================================================
@@ -227,6 +245,23 @@ describe("VideoPreview", () => {
 
     expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
   });
+
+  it("displays filename and extension from file path", async () => {
+    const content = createContent({ content_type: "file", file_path: "/vid/movie.mp4" });
+    render(<VideoPreview content={content} isSelected={false} />);
+
+    await screen.findAllByRole("button", { name: "Click to preview file" });
+    expect(screen.getByText("movie.mp4")).toBeInTheDocument();
+    expect(screen.getByText("mp4")).toBeInTheDocument();
+  });
+
+  it("displays file size after get_file_info resolves", async () => {
+    const content = createContent({ content_type: "file", file_path: "/vid/movie.mp4" });
+    render(<VideoPreview content={content} isSelected={false} />);
+
+    await screen.findAllByRole("button", { name: "Click to preview file" });
+    expect(await screen.findByText("2.0 KB")).toBeInTheDocument();
+  });
 });
 
 // ============================================================
@@ -271,6 +306,23 @@ describe("AudioPreview", () => {
 
     const noteElement = screen.getByText("Note");
     expect(noteElement.className).toContain("text-foreground");
+  });
+
+  it("displays filename and extension from file path", async () => {
+    const content = createContent({ content_type: "file", file_path: "/audio/sound.mp3" });
+    render(<AudioPreview content={content} isSelected={false} />);
+
+    await screen.findAllByRole("button", { name: "Click to preview file" });
+    expect(screen.getByText("sound.mp3")).toBeInTheDocument();
+    expect(screen.getByText("mp3")).toBeInTheDocument();
+  });
+
+  it("displays file size after get_file_info resolves", async () => {
+    const content = createContent({ content_type: "file", file_path: "/audio/sound.mp3" });
+    render(<AudioPreview content={content} isSelected={false} />);
+
+    await screen.findAllByRole("button", { name: "Click to preview file" });
+    expect(await screen.findByText("2.0 KB")).toBeInTheDocument();
   });
 });
 
