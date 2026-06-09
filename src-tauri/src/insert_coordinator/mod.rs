@@ -38,6 +38,22 @@ use crate::insert_session::{
     build_insert_session, clear_insert_session, derive_focus_target, ensure_insert_session_available,
     InsertSession, InsertSessionOwner, InsertTargetIdentity, ForegroundWindowInfo,
 };
+use crate::shortcut::clipboard_ops::{
+    copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
+    ClipboardMonitoringPauseGuard,
+};
+use crate::shortcut::insert_flow::{
+    begin_main_window_insert_guard, log_stage_timing, prepare_main_window_insert,
+};
+use crate::shortcut::paste::load_paste_hotkey_mode_from_db;
+use crate::shortcut::types::{
+    build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
+    prepare_insert_part_from_content, should_skip_insert_part_copy_error,
+    should_skip_media_prepare_error, CopyPasteResult, FocusPreparationOptions,
+    InsertFlowKind,
+};
+use crate::shortcut::foreground::previous_window_snapshot;
+use tauri::AppHandle;
 use crate::ErrorContext;
 
 /// Insert flow phase — explicit state machine for tracking where in the
@@ -314,6 +330,161 @@ impl InsertCoordinator {
             .and_then(derive_focus_target)
             .map(|t| t.is_strong())
             .unwrap_or(false)
+    }
+
+    // ── Insert flow orchestration ─────────────────────────────────────
+
+    /// Execute the full single-content insert pipeline.
+    ///
+    /// Orchestrates: session check → clipboard write → clipboard wait →
+    /// focus prepare → paste simulation → window restore.
+    ///
+    /// `state` is needed because existing `insert_flow` / `foreground` functions
+    /// take `&ShortcutGlobalState`. The coordinator accesses its own fields
+    /// through `state` (Deref).
+    pub(crate) async fn execute_single_insert(
+        &self,
+        app_handle: &AppHandle,
+        state: &ShortcutGlobalState,
+        content_id: i64,
+        template_values: Option<std::collections::HashMap<String, String>>,
+    ) -> Result<CopyPasteResult, String> {
+        self.begin_clipboard_prepare();
+        self.ensure_session_available(InsertSessionOwner::MainWindow)?;
+
+        let op_started_at = std::time::Instant::now();
+        let mut timing = crate::performance::InsertTimingCollector::new(
+            crate::performance::InsertFlowKind::Single,
+            false,
+        );
+        timing.op_started_at = op_started_at;
+
+        let _clipboard_monitor_guard =
+            ClipboardMonitoringPauseGuard::pause(app_handle, "[coordinator::execute_single_insert]");
+
+        let prev_snapshot = previous_window_snapshot(state)?;
+        let _session_guard = begin_main_window_insert_guard(state, &prev_snapshot)?;
+
+        let content = crate::services::get_content(app_handle, content_id)?;
+        let template_values = template_values.unwrap_or_default();
+        let insert_part = match prepare_insert_part_from_content(&content, &template_values) {
+            Ok(part) => part,
+            Err(error) => {
+                if should_skip_media_prepare_error(content.content_type, &error) {
+                    self.reset_to_idle();
+                    return Ok(build_insert_success_result());
+                }
+                self.error(&error);
+                return Err(error);
+            }
+        };
+
+        let is_file_content = insert_part.is_file();
+        let thresholds = get_insert_flow_thresholds(is_file_content);
+        timing.is_file_content = is_file_content;
+
+        // ── Clipboard write ───────────────────────────────────────────
+        let clipboard_write_started_at = std::time::Instant::now();
+        let clipboard_mode =
+            match copy_insert_part_to_clipboard_with_mode(&insert_part) {
+                Ok(mode) => mode,
+                Err(error) => {
+                    if should_skip_insert_part_copy_error(&insert_part, &error) {
+                        self.reset_to_idle();
+                        return Ok(build_insert_success_result());
+                    }
+                    self.error(&format!("Failed to copy to clipboard: {}", error));
+                    return Err(format!("Failed to copy to clipboard: {}", error));
+                }
+            };
+        log_stage_timing("[coordinator]", "clipboard_write", clipboard_write_started_at);
+        timing.record_clipboard_write(clipboard_write_started_at);
+
+        // ── Clipboard wait ────────────────────────────────────────────
+        self.begin_clipboard_wait();
+        let clipboard_ready_started_at = std::time::Instant::now();
+        let clipboard_ready = wait_for_insert_part_clipboard_ready(
+            &insert_part,
+            clipboard_mode.uses_file_list_readiness(),
+            thresholds,
+        )
+        .await;
+        if !clipboard_ready {
+            tracing::warn!("Clipboard readiness not confirmed within timeout");
+        }
+        log_stage_timing("[coordinator]", "clipboard_ready_wait", clipboard_ready_started_at);
+        timing.record_clipboard_ready_wait(clipboard_ready_started_at);
+
+        // ── Focus prepare ─────────────────────────────────────────────
+        self.begin_focus_prepare();
+        let prepared_insert = prepare_main_window_insert(
+            app_handle,
+            state,
+            InsertFlowKind::Single,
+            is_file_content,
+            "[coordinator]",
+            FocusPreparationOptions {
+                unsupported_focus_log: Some(
+                    "[coordinator] Focus confirmation unsupported, using fallback wait",
+                ),
+                unconfirmed_focus_log:
+                    "[coordinator] Focus not confirmed before paste, proceeding as best effort",
+                stability_timeout_log: Some(
+                    "[coordinator] Focus stability window timed out for image payload, continuing",
+                ),
+                focus_stage_name: Some("focus_restore"),
+            },
+        )
+        .await?;
+        timing.record_window_action(prepared_insert.window_action_started_at);
+        timing.record_focus_restore(prepared_insert.focus_restore_started_at);
+
+        // ── Paste ─────────────────────────────────────────────────────
+        self.begin_inserting();
+        let paste_stage_started_at = std::time::Instant::now();
+        let paste_hotkey_mode = load_paste_hotkey_mode_from_db(app_handle);
+        let paste_result = crate::shortcut::paste::simulate_paste_internal(paste_hotkey_mode);
+        log_stage_timing("[coordinator]", "paste_dispatch", paste_stage_started_at);
+        timing.record_paste_dispatch(paste_stage_started_at);
+
+        // ── Restore ───────────────────────────────────────────────────
+        self.begin_restoring();
+        let restore_started_at = std::time::Instant::now();
+        prepared_insert
+            .window_session
+            .restore_if_needed(
+                app_handle,
+                state,
+                thresholds.post_paste_restore_delay_ms,
+                "[coordinator]",
+            )
+            .await;
+        timing.record_post_paste_restore_wait(restore_started_at);
+
+        self.reset_to_idle();
+
+        // ── Result ────────────────────────────────────────────────────
+        let timing_outcome = match &paste_result {
+            Ok(_) => crate::performance::InsertOutcome::Success,
+            Err(_) => crate::performance::InsertOutcome::ManualPaste,
+        };
+        crate::performance::emit_insert_timing(app_handle, timing.build(timing_outcome));
+
+        match paste_result {
+            Ok(_) => {
+                log_stage_timing("[coordinator]", "total", op_started_at);
+                Ok(build_insert_success_result())
+            }
+            Err(e) => {
+                log_stage_timing("[coordinator]", "total", op_started_at);
+                let paste_hotkey_label = load_paste_hotkey_mode_from_db(app_handle)
+                    .effective_paste_label();
+                Ok(build_manual_paste_result(format!(
+                    "已复制到剪贴板，请手动使用 {} 粘贴。 ({})",
+                    paste_hotkey_label, e
+                )))
+            }
+        }
     }
 }
 

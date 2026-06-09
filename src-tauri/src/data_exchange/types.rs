@@ -288,7 +288,6 @@ pub(super) struct NormalizedContent {
     pub note_text: Option<String>,
     pub tags: Vec<String>,
     pub file: Option<NormalizedImage>,
-    pub file_path: Option<String>,
     pub thumbnail_path: Option<String>,
     pub thumbnail: Option<NormalizedImage>,
     pub is_starred: bool,

@@ -15,14 +15,14 @@
 //! * [`types`] — shared enums, structs, constants, and helper functions used
 //!   across the subsystem.
 
-mod clipboard_ops;
+pub(crate) mod clipboard_ops;
 mod commands;
 mod focus_restore;
-mod foreground;
-mod insert_flow;
+pub(crate) mod foreground;
+pub(crate) mod insert_flow;
 mod insert_step;
-mod paste;
-mod types;
+pub(crate) mod paste;
+pub(crate) mod types;
 
 pub use clipboard_ops::ClipboardMonitoringPauseGuard;
 pub use commands::*;
