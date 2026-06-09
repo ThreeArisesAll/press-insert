@@ -1,6 +1,7 @@
 import React from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
-import { getPreviewCategory } from "../../../utils/filePreview";
+import { getPreviewCategory, getFileExtension } from "../../../utils/filePreview";
+import { File as FileIcon } from "../../icons";
 import type { Content } from "../../../types";
 
 type ContentFileType = typeof CONTENT_TYPE.FILE;
@@ -118,14 +119,22 @@ export function MediaPreviewTrigger({
   }
 
   // generic file
+  const extension = getFileExtension(filePath);
   return (
     <button
       type="button"
       onClick={onOpenPreview}
       aria-label={ariaLabel}
-      className="flex flex-col items-center justify-center h-24 w-24 rounded-[6px] bg-surface-variant text-secondary perfect-flat"
+      className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-surface-variant text-secondary perfect-flat"
     >
-      <span className="text-xs font-medium truncate max-w-full px-2">{filePath.split("/").pop() || filePath}</span>
+      <span className="absolute inset-0 flex items-center justify-center">
+        <FileIcon className="h-8 w-8" />
+      </span>
+      {extension && (
+        <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium uppercase text-white">
+          {extension}
+        </span>
+      )}
     </button>
   );
 }

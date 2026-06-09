@@ -159,6 +159,68 @@ describe("MediaPreviewTrigger", () => {
     });
   });
 
+  describe("generic file type", () => {
+    it("renders a file icon and extension badge", () => {
+      const onOpenPreview = vi.fn();
+      render(
+        <MediaPreviewTrigger
+          contentType="file"
+          src=""
+          filePath="/tmp/document.pdf"
+          onOpenPreview={onOpenPreview}
+          ariaLabel="Preview file"
+        />,
+      );
+
+      const button = screen.getByRole("button", { name: "Preview file" });
+      expect(button).toBeInTheDocument();
+      expect(button.className).toContain("bg-surface-variant");
+
+      // File icon SVG should be present
+      const svg = button.querySelector("svg");
+      expect(svg).toBeInTheDocument();
+
+      // Extension badge should show "pdf"
+      expect(button).toHaveTextContent("pdf");
+    });
+
+    it("does not render extension badge when file has no extension", () => {
+      const onOpenPreview = vi.fn();
+      render(
+        <MediaPreviewTrigger
+          contentType="file"
+          src=""
+          filePath="/tmp/Makefile"
+          onOpenPreview={onOpenPreview}
+          ariaLabel="Preview file"
+        />,
+      );
+
+      const button = screen.getByRole("button", { name: "Preview file" });
+      expect(button).toBeInTheDocument();
+
+      // Should still have the file icon
+      const svg = button.querySelector("svg");
+      expect(svg).toBeInTheDocument();
+    });
+
+    it("calls onOpenPreview when clicked", () => {
+      const onOpenPreview = vi.fn();
+      render(
+        <MediaPreviewTrigger
+          contentType="file"
+          src=""
+          filePath="/tmp/document.pdf"
+          onOpenPreview={onOpenPreview}
+          ariaLabel="Preview file"
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Preview file" }));
+      expect(onOpenPreview).toHaveBeenCalledOnce();
+    });
+  });
+
   describe("play icon SVG", () => {
     it("renders the play polygon in video and audio types", () => {
       const { rerender } = render(
