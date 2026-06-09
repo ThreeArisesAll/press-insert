@@ -178,6 +178,78 @@ fn shortcut_global_state_wraps_coordinator() {
 }
 
 #[test]
+fn happy_path_direct_insert() {
+    let coordinator = InsertCoordinator::new();
+
+    // Begin a Direct Insert session
+    coordinator
+        .begin_session(InsertSessionOwner::DirectInsert, None)
+        .unwrap();
+
+    // Full pipeline with session active
+    coordinator.begin_clipboard_prepare();
+    assert_eq!(coordinator.current_phase(), InsertPhase::PreparingClipboard);
+
+    coordinator.begin_clipboard_wait();
+    assert_eq!(coordinator.current_phase(), InsertPhase::WaitingClipboardReady);
+
+    coordinator.begin_focus_prepare();
+    assert_eq!(coordinator.current_phase(), InsertPhase::PreparingFocus);
+
+    coordinator.begin_inserting();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Inserting);
+
+    coordinator.begin_restoring();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Restoring);
+
+    coordinator.reset_to_idle();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Idle);
+
+    // Session should still be active (cleanup is RAII guard's job)
+    let session = coordinator.active_session().unwrap().unwrap();
+    assert_eq!(session.owner, InsertSessionOwner::DirectInsert);
+}
+
+#[test]
+fn clipboard_write_failure_recovery() {
+    let coordinator = InsertCoordinator::new();
+
+    // Simulate: clipboard prepare → clipboard wait → error during clipboard write
+    coordinator.begin_clipboard_prepare();
+    assert_eq!(coordinator.current_phase(), InsertPhase::PreparingClipboard);
+
+    coordinator.begin_clipboard_wait();
+    assert_eq!(coordinator.current_phase(), InsertPhase::WaitingClipboardReady);
+
+    // Clipboard write fails
+    coordinator.error("Failed to copy to clipboard: permission denied");
+    assert_eq!(coordinator.current_phase(), InsertPhase::Idle);
+
+    // Should be able to start a new insert after recovery
+    coordinator.begin_clipboard_prepare();
+    assert_eq!(coordinator.current_phase(), InsertPhase::PreparingClipboard);
+    coordinator.reset_to_idle();
+}
+
+#[test]
+fn focus_timeout_recovery() {
+    let coordinator = InsertCoordinator::new();
+
+    // Simulate: progressed to focus preparation, then timeout
+    coordinator.begin_clipboard_prepare();
+    coordinator.begin_clipboard_wait();
+    coordinator.begin_focus_prepare();
+    assert_eq!(coordinator.current_phase(), InsertPhase::PreparingFocus);
+
+    // Focus timeout → error recovery
+    coordinator.error("Focus stability window timed out");
+    assert_eq!(coordinator.current_phase(), InsertPhase::Idle);
+
+    // Coordinator should be fully reusable
+    assert!(coordinator.active_session().unwrap().is_none());
+}
+
+#[test]
 fn phase_event_serialization() {
     let event = InsertPhaseEvent {
         phase: InsertPhase::PreparingClipboard,

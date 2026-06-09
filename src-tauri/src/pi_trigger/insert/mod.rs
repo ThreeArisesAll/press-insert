@@ -267,30 +267,65 @@ where
 {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
     let template_state = app_handle.state::<DirectInsertTemplateState>();
+
     let _session_guard = InsertSessionGuard::new(
         shortcut_state.inner(),
         InsertSessionOwner::DirectInsert,
         target,
     )?;
-    validate_focus()?;
-    let lookup_context = resolve_direct_insert_lookup_or_clear_invalid_input(
+
+    shortcut_state.begin_clipboard_prepare();
+
+    if let Err(e) = validate_focus() {
+        shortcut_state.error("focus validation failed");
+        return Err(e);
+    }
+    let lookup_context = match resolve_direct_insert_lookup_or_clear_invalid_input(
         lookup_direct_insert_context(app_handle, rapid_ids),
         token_length,
         &simulate_backspace,
-    )?;
-    let template_values = request_direct_insert_template_values(
+    ) {
+        Ok(ctx) => ctx,
+        Err(e) => {
+            shortcut_state.error(&e);
+            return Err(e);
+        }
+    };
+    let template_values = match request_direct_insert_template_values(
         app_handle,
         template_state.inner(),
-        collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents)?,
-    )?;
-    let sequence_parts = build_direct_insert_parts_from_contents(
+        match collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents) {
+            Ok(vars) => vars,
+            Err(e) => {
+                shortcut_state.error("template values cancelled");
+                return Err(e);
+            }
+        },
+    ) {
+        Ok(values) => values,
+        Err(e) => {
+            shortcut_state.error("template values cancelled");
+            return Err(e);
+        }
+    };
+    let sequence_parts = match build_direct_insert_parts_from_contents(
         rapid_ids,
         &lookup_context.contents,
         lookup_context.auto_append_space,
         &template_values,
-    )?;
+    ) {
+        Ok(parts) => parts,
+        Err(e) => {
+            shortcut_state.error(&e);
+            return Err(e);
+        }
+    };
 
     let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
+
+    shortcut_state.begin_clipboard_wait();
+
+    shortcut_state.begin_focus_prepare();
 
     // On macOS, the template values popup may have shifted focus away from
     // the target application. Before simulating backspace (which needs to
@@ -321,7 +356,12 @@ where
         }
     }
 
-    simulate_backspace(token_length)?;
+    shortcut_state.begin_inserting();
+
+    if let Err(e) = simulate_backspace(token_length) {
+        shortcut_state.error(&e);
+        return Err(e);
+    }
     thread::sleep(Duration::from_millis(20));
     let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
         &sequence_parts,
@@ -332,9 +372,14 @@ where
         false,
         lookup_context.auto_append_space,
     ));
+    shortcut_state.begin_restoring();
+
     if let Some(error) = paste_error {
+        shortcut_state.error(&error);
         return Err(error);
     }
+
+    shortcut_state.reset_to_idle();
 
     emit_insert_success_event(app_handle);
     Ok(())

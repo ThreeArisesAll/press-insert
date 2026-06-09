@@ -26,6 +26,7 @@
 //! `ShortcutGlobalState` is now a thin newtype wrapper around `InsertCoordinator`,
 //! providing backward compatibility with Tauri's `State<>` injection.
 
+#[cfg(test)]
 mod tests;
 
 use std::sync::Mutex;
@@ -91,6 +92,12 @@ pub struct InsertCoordinator {
     phase_started_at: Mutex<u64>,
     /// AppHandle for emitting Tauri events (set once during app init).
     app_handle: Mutex<Option<tauri::AppHandle>>,
+}
+
+impl Default for InsertCoordinator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl InsertCoordinator {
@@ -202,13 +209,17 @@ impl InsertCoordinator {
     }
 
     // ── Session management (delegates to insert_session functions) ────
+    // These methods are part of the planned migration API (see refactor plan Steps 4+).
+    // They will be used as callers transition from standalone functions to coordinator methods.
 
     /// Ensure no conflicting insert session is active.
+    #[allow(dead_code)]
     pub(crate) fn ensure_session_available(&self, owner: InsertSessionOwner) -> Result<(), String> {
         ensure_insert_session_available(self, owner)
     }
 
     /// Begin a new insert session.
+    #[allow(dead_code)]
     pub(crate) fn begin_session(
         &self,
         owner: InsertSessionOwner,
@@ -225,11 +236,13 @@ impl InsertCoordinator {
     }
 
     /// Get the current active session (if any).
+    #[allow(dead_code)]
     pub(crate) fn active_session(&self) -> Result<Option<InsertSession>, String> {
         let guard = self.lock_active_session()?;
         Ok(guard.clone())
     }
 
+    #[allow(dead_code)]
     fn lock_active_session(
         &self,
     ) -> Result<std::sync::MutexGuard<'_, Option<InsertSession>>, String> {
@@ -271,6 +284,7 @@ impl InsertCoordinator {
     }
 
     /// Prepare a Direct Insert session, force-ending any active Main Window session.
+    #[allow(dead_code)]
     pub(crate) fn prepare_direct_insert_session(
         &self,
         target: Option<InsertTargetIdentity>,
@@ -319,6 +333,12 @@ impl std::ops::Deref for ShortcutGlobalState {
 
     fn deref(&self) -> &Self::Target {
         &self.coordinator
+    }
+}
+
+impl Default for ShortcutGlobalState {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

@@ -97,6 +97,7 @@ pub mod events;
 pub mod database;
 pub mod services;
 pub mod file_utils;
+pub mod insert_coordinator;
 pub mod insert_session;
 pub mod insert_types;
 pub mod license;

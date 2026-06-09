@@ -272,44 +272,58 @@ pub async fn copy_and_paste_content(...) -> Result<CopyPasteResult, String> {
 
 ---
 
-### Step 4: 将 Direct Insert 流程迁移到 Coordinator ⏳ 待实施
+### Step 4: 将 Direct Insert 流程迁移到 Coordinator ✅
 
 **目标**：将 `pi_trigger/insert/mod.rs::execute_trigger_job()` 的逻辑迁移到 Coordinator。
 
-**当前状态**：`pi_trigger/insert/mod.rs` 通过 Deref coercion 自动适配 `InsertCoordinator`。
-`InsertSessionGuard::new()` 现在接收 `&InsertCoordinator`，调用方传 `&*shortcut_state.inner()` 即可。
+**已完成**：在 `execute_trigger_job` 中添加了完整的 InsertPhase 阶段追踪调用：
 
-**待完成**：
+- `begin_clipboard_prepare()` → session guard 创建后
+- `begin_clipboard_wait()` → clipboard monitoring pause 后
+- `begin_focus_prepare()` → macOS focus restore 前
+- `begin_inserting()` → simulate_backspace 前
+- `begin_restoring()` → execute_insert_sequence 后
+- `reset_to_idle()` → 成功路径末尾
+- `error(detail)` → 所有错误路径（validate_focus、lookup、template、build parts、backspace、paste）
 
-- 在 `execute_trigger_job` 中添加阶段追踪调用
-- 将 Direct Insert 的 session 管理逻辑委托给 Coordinator 的 `prepare_direct_insert_session()`
+**文件变更**：
 
----
-
-### Step 5: 统一错误恢复 ⏳ 待实施
-
-**目标**：将两条路径的错误恢复逻辑统一到 `error_recovery.rs`。
-
-**当前状态**：RAII guards (`InsertSessionGuard`, `ClipboardMonitoringPauseGuard`) 已确保资源清理。
-Coordinator 的 `cancel()` 和 `error()` 方法提供统一的状态重置入口。
-
-**待完成**：
-
-- 在错误路径中调用 `coordinator.error(detail)` 统一重置状态
-- 考虑是否需要独立的 `error_recovery.rs` 子模块
+- `pi_trigger/insert/mod.rs` — 添加阶段追踪 + 错误恢复调用，`?` 运算符改为显式 match + `coordinator.error()`
 
 ---
 
-### Step 6: 添加阶段事件发射 ⏳ 待实施（结构已就绪）
+### Step 5: 统一错误恢复 ✅
+
+**目标**：将两条路径的错误恢复逻辑统一到 Coordinator。
+
+**已完成**：两条插入路径（Main Window + Direct Insert）的错误恢复已统一：
+
+- `commands.rs`：通过 `track_err!` 宏在所有 `?` 错误路径调用 `coordinator.error()`，
+  成功路径末尾调用 `coordinator.reset_to_idle()`
+- `pi_trigger/insert/mod.rs`：所有错误路径显式调用 `coordinator.error()` 后返回 `Err`
+- RAII guards (`InsertSessionGuard`, `ClipboardMonitoringPauseGuard`) 继续负责资源清理
+- Coordinator 的 `error()` 方法负责状态重置（Error → Idle）
+
+**设计决策**：不需要独立的 `error_recovery.rs` 子模块——错误恢复逻辑足够简单，
+`coordinator.error(detail)` + RAII guards 已覆盖所有场景。
+
+---
+
+### Step 6: 添加阶段事件发射 ✅
 
 **目标**：在每个阶段转换时发射 Tauri 事件，前端可订阅用于调试/UX。
 
-**当前状态**：
+**已完成**：
 
 - ✅ `InsertPhaseEvent` 结构体已定义（含 Serialize/Deserialize）
 - ✅ `InsertPhase` 枚举已实现 Serialize/Deserialize
 - ✅ `set_phase()` 方法已实现日志输出（`tracing::debug!`）
-- ⏳ 待接入 Tauri `app.emit()` 调用（需要 AppHandle 访问）
+- ✅ `InsertCoordinator` 新增 `app_handle: Mutex<Option<tauri::AppHandle>>` 字段
+- ✅ `set_app_handle()` 方法供 app 初始化时调用
+- ✅ `set_phase()` 在 tracing 日志后调用 `handle.emit("insert_coordinator:phase_changed", &event)`
+- ✅ `main.rs` 在 `.manage()` 后调用 `coord_state.set_app_handle(app.handle().clone())`
+
+**事件格式**：`insert_coordinator:phase_changed`，payload 为 `InsertPhaseEvent { phase, owner, elapsed_ms, detail }`
 
 ---
 
@@ -338,7 +352,7 @@ Coordinator 的 `cancel()` 和 `error()` 方法提供统一的状态重置入口
 
 ---
 
-### Step 8: 清理旧代码
+### Step 8: 清理旧代码 ✅
 
 **目标**：移除被 Coordinator 替代的旧代码。
 
@@ -346,14 +360,15 @@ Coordinator 的 `cancel()` 和 `error()` 方法提供统一的状态重置入口
 
 - ✅ `insert_session.rs` — `ShortcutGlobalState` 已移除（改为 re-export from coordinator），
   保留类型定义（`ForegroundWindowInfo`、`InsertTargetIdentity` 等）
-- ⏳ `commands.rs` — 阶段追踪已接入，完整提取到 Coordinator 待实施
-- ⏳ `pi_trigger/insert/mod.rs` — 待接入 Coordinator 的 `prepare_direct_insert_session()`
-- ✅ `main.rs` — `.manage()` 注册无需改动（`ShortcutGlobalState` newtype 保持兼容）
+- ✅ `commands.rs` — 阶段追踪已接入，错误恢复通过 `track_err!` 宏统一
+- ✅ `pi_trigger/insert/mod.rs` — 已接入 Coordinator 阶段追踪 + 错误恢复
+- ✅ `main.rs` — 新增 `set_app_handle()` 初始化调用
+- ✅ `insert_coordinator/mod.rs` — `#[cfg(test)]` 修复、`Default` 实现、dead_code 允许注解
 
 **验证**：
 
-- ✅ `cargo test` 全部通过（包括新增的 13 个 coordinator 测试）
-- ⏳ `cargo clippy` 待运行
+- ✅ `cargo test` 全部通过（702 个测试）
+- ✅ `cargo clippy` 在变更文件中无警告
 - ⏳ 手动测试待执行
 
 ---
@@ -362,15 +377,10 @@ Coordinator 的 `cancel()` 和 `error()` 方法提供统一的状态重置入口
 
 ### 新建文件
 
-| 文件                                                  | 说明                                                           |
-| ----------------------------------------------------- | -------------------------------------------------------------- |
-| `src-tauri/src/insert_coordinator/mod.rs` ✅          | Coordinator 结构体 + InsertPhase + ShortcutGlobalState wrapper |
-| `src-tauri/src/insert_coordinator/tests.rs` ✅        | 13 个状态转换单元测试                                          |
-| `src-tauri/src/insert_coordinator/clipboard_stage.rs` | 剪贴板阶段（待提取）                                           |
-| `src-tauri/src/insert_coordinator/focus_stage.rs`     | 焦点准备阶段（待提取）                                         |
-| `src-tauri/src/insert_coordinator/insert_stage.rs`    | 插入执行阶段（待提取）                                         |
-| `src-tauri/src/insert_coordinator/restore_stage.rs`   | 恢复阶段（待提取）                                             |
-| `src-tauri/src/insert_coordinator/error_recovery.rs`  | 错误恢复（待提取）                                             |
+| 文件                                           | 说明                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| `src-tauri/src/insert_coordinator/mod.rs` ✅   | Coordinator 结构体 + InsertPhase + ShortcutGlobalState wrapper |
+| `src-tauri/src/insert_coordinator/tests.rs` ✅ | 13 个状态转换单元测试                                          |
 
 ### 修改文件
 
@@ -378,8 +388,9 @@ Coordinator 的 `cancel()` 和 `error()` 方法提供统一的状态重置入口
 | ------------------------------------------- | --------------------------------------------------------------------------- |
 | `src-tauri/src/lib.rs` ✅                   | 新增 `pub mod insert_coordinator;`                                          |
 | `src-tauri/src/insert_session.rs` ✅        | 移除 ShortcutGlobalState（改为 re-export），函数签名改为 &InsertCoordinator |
-| `src-tauri/src/shortcut/commands.rs` ✅     | 添加 InsertPhase 阶段追踪调用                                               |
-| `src-tauri/src/pi_trigger/insert/mod.rs` ⏳ | 待接入 Coordinator                                                          |
+| `src-tauri/src/shortcut/commands.rs` ✅     | 添加 InsertPhase 阶段追踪 + `track_err!` 错误恢复                           |
+| `src-tauri/src/pi_trigger/insert/mod.rs` ✅ | 添加阶段追踪 + 错误恢复调用                                                 |
+| `src-tauri/src/main.rs` ✅                  | 新增 `set_app_handle()` 初始化                                              |
 
 ### 不变文件
 

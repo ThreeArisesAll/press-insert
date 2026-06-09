@@ -6,9 +6,9 @@
 
 // All modules live in the library crate (lib.rs); the binary just re-uses them.
 use press_insert_lib::{
-    ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database, license,
-    machine_id, observability, performance, pi_trigger, screenshot, shortcut, template,
-    trackpad_gesture, tray, window,
+    ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database,
+    insert_session, license, machine_id, observability, performance, pi_trigger, screenshot,
+    shortcut, template, trackpad_gesture, tray, window,
 };
 
 use performance::PerformanceMonitor;
@@ -147,6 +147,10 @@ fn main() {
             // Phase 1: Critical initialization
             // ========================================
             perf_monitor.checkpoint("setup_start");
+
+            // Initialize the coordinator's AppHandle for event emission
+            let coord_state = app.state::<insert_session::ShortcutGlobalState>();
+            coord_state.set_app_handle(app.handle().clone());
 
             // Bootstrap database schema/migrations on startup (critical - required for all operations)
             perf_monitor.checkpoint("database_init_start");
