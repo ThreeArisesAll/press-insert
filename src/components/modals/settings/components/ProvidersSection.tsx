@@ -26,9 +26,9 @@ function LlmThinkingToggle({ enabled, onToggle }: { enabled: boolean; onToggle: 
       title={t("settings.providers.thinkingModeHint")}
       style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: 2, whiteSpace: "nowrap" }}
     >
-      <span style={{ fontSize: 11.5, color: "var(--ol-ink-4)" }}>{t("settings.providers.thinkingModeLabel")}</span>
+      <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)" }}>{t("settings.providers.thinkingModeLabel")}</span>
       <Toggle on={enabled} onToggle={onToggle} />
-      <span style={{ fontSize: 11.5, color: enabled ? "var(--ol-blue)" : "var(--ol-ink-4)" }}>
+      <span style={{ fontSize: 11.5, color: enabled ? "var(--pi-blue)" : "var(--pi-ink-4)" }}>
         {enabled ? t("settings.providers.thinkingModeOn") : t("settings.providers.thinkingModeOff")}
       </span>
     </div>
@@ -301,7 +301,7 @@ export function ProvidersSection() {
   const asrPreset = visibleAsrPresets.find((p) => p.id === committedAsrProvider);
   return (
     <>
-      <div style={{ fontSize: 11.5, color: "var(--ol-ink-4)", lineHeight: 1.6, marginBottom: 10 }}>
+      <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6, marginBottom: 10 }}>
         {t("settings.providers.credentialStorageNotice")}
       </div>
       <Card>
@@ -320,7 +320,7 @@ export function ProvidersSection() {
           />
         </SettingRow>
         {codexOAuthSelected ?
-          <div style={{ fontSize: 11.5, color: "var(--ol-ink-4)", lineHeight: 1.6, margin: "2px 0 10px" }}>
+          <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6, margin: "2px 0 10px" }}>
             {t("settings.providers.codexOAuthNotice")}
           </div>
         : <>
@@ -402,7 +402,7 @@ export function ProvidersSection() {
                   style={{ ...inputStyle, width: "100%", maxWidth: 200 }}
                 />
                 {isLocked && (
-                  <div style={{ fontSize: 11, color: "var(--ol-ink-4)", lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 11, color: "var(--pi-ink-4)", lineHeight: 1.5 }}>
                     {t("settings.providers.asrProviderTakenOver")}
                   </div>
                 )}
@@ -434,7 +434,7 @@ export function ProvidersSection() {
               placeholder={ASR_DEFAULT_RESOURCE_ID}
               defaultValue={ASR_DEFAULT_RESOURCE_ID}
             />
-            <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--ol-ink-4)", lineHeight: 1.6 }}>
+            <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6 }}>
               {t("settings.providers.volcengineMappingNote")}
             </div>
           </>
@@ -477,7 +477,7 @@ export function ProvidersSection() {
                   mono
                   placeholder="vocab-..."
                 />
-                <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--ol-ink-4)", lineHeight: 1.6 }}>
+                <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6 }}>
                   {t("settings.providers.bailianVocabularyIdNote")}
                 </div>
               </>
@@ -596,9 +596,9 @@ function ProviderTools({
             style={{
               fontSize: 11,
               color:
-                status === "error" ? "var(--ol-warn)"
-                : status === "empty" ? "var(--ol-ink-4)"
-                : "var(--ol-ok)",
+                status === "error" ? "var(--pi-warn)"
+                : status === "empty" ? "var(--pi-ink-4)"
+                : "var(--pi-ok)",
               lineHeight: 1.4,
             }}
           >
@@ -774,7 +774,7 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
             onChange={handleChange}
             onBlur={onBlur}
             disabled={disabled}
-            style={{ ...inputStyle, fontFamily: mono ? "var(--ol-font-mono)" : "inherit" }}
+            style={{ ...inputStyle, fontFamily: mono ? "var(--pi-font-mono)" : "inherit" }}
           />
           {defaultValue && !value && loaded && (
             <button
@@ -804,13 +804,13 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
               其它瞬态状态（saving / saved / saveError / copied / copyError）都通过
               emitSaved 发到右上角统一 toast，不再内联占位。 */}
           {status === "readError" && (
-            <span style={{ fontSize: 11, color: "var(--ol-warn)", whiteSpace: "nowrap" }}>
+            <span style={{ fontSize: 11, color: "var(--pi-warn)", whiteSpace: "nowrap" }}>
               {t("settings.providers.readFailed")}
             </span>
           )}
         </div>
         {showInsecureAsrEndpointWarning && (
-          <span style={{ fontSize: 11, color: "var(--ol-warn)", lineHeight: 1.45 }}>
+          <span style={{ fontSize: 11, color: "var(--pi-warn)", lineHeight: 1.45 }}>
             {t("settings.providers.endpointMustUseHttps")}
           </span>
         )}
@@ -822,33 +822,33 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
 const miniBtnStyle: CSSProperties = {
   height: 32,
   padding: "0 12px",
-  border: "0.5px solid var(--ol-line-strong)",
+  border: "0.5px solid var(--pi-line-strong)",
   borderRadius: 8,
-  background: "var(--ol-surface)",
+  background: "var(--pi-surface)",
   boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(255,255,255,0.2) inset",
-  color: "var(--ol-ink-2)",
+  color: "var(--pi-ink-2)",
   cursor: "default",
   flexShrink: 0,
   fontSize: 12.5,
   fontWeight: 500,
   letterSpacing: "0.01em",
   transition:
-    "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick), color 0.16s var(--ol-motion-quick), box-shadow 0.16s var(--ol-motion-quick)",
+    "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), box-shadow 0.16s var(--pi-motion-quick)",
 };
 
 const iconBtnStyle: CSSProperties = {
   width: 32,
   height: 32,
-  border: "0.5px solid var(--ol-line-strong)",
+  border: "0.5px solid var(--pi-line-strong)",
   borderRadius: 8,
-  background: "var(--ol-surface)",
+  background: "var(--pi-surface)",
   boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(255,255,255,0.2) inset",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  color: "var(--ol-ink-3)",
+  color: "var(--pi-ink-3)",
   cursor: "default",
   flexShrink: 0,
   transition:
-    "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick), color 0.16s var(--ol-motion-quick), transform 0.12s var(--ol-motion-quick)",
+    "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
 };

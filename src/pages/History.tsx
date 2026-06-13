@@ -176,7 +176,7 @@ export function History() {
       />
       <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, flex: 1, minHeight: 0 }}>
         <Card padding={0} style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-          <div style={{ padding: "12px 14px", borderBottom: "0.5px solid var(--ol-line)" }}>
+          <div style={{ padding: "12px 14px", borderBottom: "0.5px solid var(--pi-line)" }}>
             <div
               style={{
                 display: "flex",
@@ -184,10 +184,10 @@ export function History() {
                 gap: 6,
                 padding: "6px 10px",
                 fontSize: 12,
-                border: "0.5px solid var(--ol-line-strong)",
+                border: "0.5px solid var(--pi-line-strong)",
                 borderRadius: 8,
-                background: "var(--ol-surface-2)",
-                color: "var(--ol-ink-3)",
+                background: "var(--pi-surface-2)",
+                color: "var(--pi-ink-3)",
               }}
             >
               <Icon name="search" size={12} />
@@ -202,14 +202,14 @@ export function History() {
                     padding: "3px 9px",
                     fontSize: 11,
                     borderRadius: 999,
-                    border: "0.5px solid " + (filter === f.id ? "var(--ol-ink)" : "var(--ol-line-strong)"),
-                    background: filter === f.id ? "var(--ol-ink)" : "transparent",
-                    color: filter === f.id ? "#fff" : "var(--ol-ink-3)",
+                    border: "0.5px solid " + (filter === f.id ? "var(--pi-ink)" : "var(--pi-line-strong)"),
+                    background: filter === f.id ? "var(--pi-ink)" : "transparent",
+                    color: filter === f.id ? "#fff" : "var(--pi-ink-3)",
                     cursor: "default",
                     fontFamily: "inherit",
                     fontWeight: 500,
                     transition:
-                      "background 0.16s var(--ol-motion-quick), color 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)",
+                      "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
                   }}
                 >
                   {f.label}
@@ -217,7 +217,7 @@ export function History() {
               ))}
             </div>
           </div>
-          <div className="ol-thinscroll" style={{ flex: 1, overflow: "auto", padding: 6 }}>
+          <div className="pi-thinscroll" style={{ flex: 1, overflow: "auto", padding: 6 }}>
             {actionError && (
               <div
                 style={{
@@ -225,7 +225,7 @@ export function History() {
                   padding: "9px 10px",
                   borderRadius: 8,
                   background: "rgba(239,68,68,0.08)",
-                  color: "var(--ol-red, #ef4444)",
+                  color: "var(--pi-red, #ef4444)",
                   fontSize: 12,
                   lineHeight: 1.45,
                 }}
@@ -234,14 +234,14 @@ export function History() {
               </div>
             )}
             {loading && (
-              <div style={{ padding: 16, fontSize: 12, color: "var(--ol-ink-4)" }}>{t("common.loading")}</div>
+              <div style={{ padding: 16, fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
             )}
             {!loading && loadError && (
               <div
                 style={{
                   padding: 16,
                   fontSize: 12,
-                  color: "var(--ol-ink-4)",
+                  color: "var(--pi-ink-4)",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "flex-start",
@@ -255,7 +255,7 @@ export function History() {
               </div>
             )}
             {!loading && !loadError && filtered.length === 0 && (
-              <div style={{ padding: 16, fontSize: 12, color: "var(--ol-ink-4)" }}>
+              <div style={{ padding: 16, fontSize: 12, color: "var(--pi-ink-4)" }}>
                 {t("history.empty", { trigger: prefs ? formatComboLabel(prefs.dictationHotkey) : "" })}
               </div>
             )}
@@ -274,25 +274,25 @@ export function History() {
                     border: 0,
                     borderRadius: 8,
                     background: selectedId === s.id ? "rgba(37,99,235,0.06)" : "transparent",
-                    boxShadow: selectedId === s.id ? "inset 2px 0 0 var(--ol-blue)" : "none",
+                    boxShadow: selectedId === s.id ? "inset 2px 0 0 var(--pi-blue)" : "none",
                     cursor: "default",
                     fontFamily: "inherit",
                     marginBottom: 1,
-                    transition: "background 0.16s var(--ol-motion-quick), box-shadow 0.18s var(--ol-motion-soft)",
+                    transition: "background 0.16s var(--pi-motion-quick), box-shadow 0.18s var(--pi-motion-soft)",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ fontSize: 11, fontFamily: "var(--ol-font-mono)", color: "var(--ol-ink-3)" }}>
+                    <span style={{ fontSize: 11, fontFamily: "var(--pi-font-mono)", color: "var(--pi-ink-3)" }}>
                       {formatTime(s.createdAt)}
                     </span>
-                    <span style={{ fontSize: 10, color: "var(--ol-ink-4)", fontFamily: "var(--ol-font-mono)" }}>
+                    <span style={{ fontSize: 10, color: "var(--pi-ink-4)", fontFamily: "var(--pi-font-mono)" }}>
                       {formatDuration(s.durationMs, t)}
                     </span>
                   </div>
                   <div
                     style={{
                       fontSize: 12,
-                      color: "var(--ol-ink-2)",
+                      color: "var(--pi-ink-2)",
                       lineHeight: 1.45,
                       display: "-webkit-box",
                       WebkitLineClamp: 2,
@@ -312,18 +312,18 @@ export function History() {
           </div>
         </Card>
 
-        <Card padding={20} className="ol-thinscroll" style={{ overflow: "auto" }}>
+        <Card padding={20} className="pi-thinscroll" style={{ overflow: "auto" }}>
           {item ?
             <>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 13, fontFamily: "var(--ol-font-mono)", color: "var(--ol-ink-3)" }}>
+                  <span style={{ fontSize: 13, fontFamily: "var(--pi-font-mono)", color: "var(--pi-ink-3)" }}>
                     {formatTime(item.createdAt)}
                   </span>
                   <Pill size="sm" tone="default">
                     {MODE_LABEL[item.mode]}
                   </Pill>
-                  <span style={{ fontSize: 11, color: "var(--ol-ink-4)" }}>{formatDuration(item.durationMs, t)}</span>
+                  <span style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>{formatDuration(item.durationMs, t)}</span>
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <Btn icon={justCopied ? "check" : "copy"} variant="ghost" size="sm" onClick={() => void onCopy()}>
@@ -346,9 +346,9 @@ export function History() {
                 <div
                   style={{
                     padding: 14,
-                    border: "0.5px solid var(--ol-line)",
+                    border: "0.5px solid var(--pi-line)",
                     borderRadius: 10,
-                    background: "var(--ol-surface-2)",
+                    background: "var(--pi-surface-2)",
                   }}
                 >
                   <Pill size="sm" tone="outline" style={{ marginBottom: 10 }}>
@@ -359,7 +359,7 @@ export function History() {
                       margin: 0,
                       fontSize: 13,
                       lineHeight: 1.7,
-                      color: "var(--ol-ink-2)",
+                      color: "var(--pi-ink-2)",
                       whiteSpace: "pre-wrap",
                     }}
                   >
@@ -369,16 +369,16 @@ export function History() {
                 <div
                   style={{
                     padding: 14,
-                    border: "0.5px solid var(--ol-blue)",
+                    border: "0.5px solid var(--pi-blue)",
                     borderRadius: 10,
-                    background: "var(--ol-blue-soft)",
+                    background: "var(--pi-blue-soft)",
                   }}
                 >
                   <Pill size="sm" tone="blue" style={{ marginBottom: 10 }}>
                     {MODE_LABEL[item.mode]}
                   </Pill>
                   <p
-                    style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--ol-ink)", whiteSpace: "pre-line" }}
+                    style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--pi-ink)", whiteSpace: "pre-line" }}
                   >
                     {item.finalText}
                   </p>
@@ -388,17 +388,17 @@ export function History() {
                 style={{
                   marginTop: 18,
                   paddingTop: 14,
-                  borderTop: "0.5px solid var(--ol-line-soft)",
+                  borderTop: "0.5px solid var(--pi-line-soft)",
                   display: "flex",
                   gap: 18,
                   fontSize: 11,
-                  color: "var(--ol-ink-4)",
+                  color: "var(--pi-ink-4)",
                   flexWrap: "wrap",
                 }}
               >
                 {item.appName && (
                   <span>
-                    {t("history.insertedTo")} <b style={{ color: "var(--ol-ink-2)" }}>{item.appName}</b>
+                    {t("history.insertedTo")} <b style={{ color: "var(--pi-ink-2)" }}>{item.appName}</b>
                   </span>
                 )}
                 <span>{t("history.chars", { count: item.finalText.length })}</span>
@@ -416,7 +416,7 @@ export function History() {
                 </span>
               </div>
             </>
-          : <div style={{ padding: 40, textAlign: "center", fontSize: 13, color: "var(--ol-ink-4)" }}>
+          : <div style={{ padding: 40, textAlign: "center", fontSize: 13, color: "var(--pi-ink-4)" }}>
               {loading ?
                 t("common.loading")
               : loadError ?
@@ -490,7 +490,7 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
       <Btn icon="play" variant="ghost" size="sm" onClick={() => void load()} disabled={status === "loading"}>
         {status === "loading" ? t("history.audioLoading") : t("history.playRecording")}
       </Btn>
-      {status === "error" && <span style={{ fontSize: 11, color: "var(--ol-err)" }}>{errorText}</span>}
+      {status === "error" && <span style={{ fontSize: 11, color: "var(--pi-err)" }}>{errorText}</span>}
     </div>
   );
 }

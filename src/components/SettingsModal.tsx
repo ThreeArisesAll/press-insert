@@ -78,7 +78,7 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
         justifyContent: "center",
         padding: 28,
         zIndex: 50,
-        animation: "ol-modal-backdrop-in 0.18s var(--ol-motion-soft)",
+        animation: "pi-modal-backdrop-in 0.18s var(--pi-motion-soft)",
       }}
     >
       <div
@@ -88,13 +88,13 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
           maxWidth: 880,
           height: "100%",
           maxHeight: 600,
-          background: "var(--ol-surface)",
+          background: "var(--pi-surface)",
           borderRadius: 14,
           border: "0.5px solid rgba(0,0,0,.08)",
           boxShadow: "0 30px 80px -20px rgba(15,17,22,.35), 0 0 0 0.5px rgba(0,0,0,.06)",
           display: "flex",
           overflow: "hidden",
-          animation: "ol-modal-card-in 0.24s var(--ol-motion-spring)",
+          animation: "pi-modal-card-in 0.24s var(--pi-motion-spring)",
           position: "relative",
         }}
       >
@@ -104,7 +104,7 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
             width: 200,
             flexShrink: 0,
             background: "rgba(247,247,250,0.7)",
-            borderRight: "0.5px solid var(--ol-line-soft)",
+            borderRight: "0.5px solid var(--pi-line-soft)",
             padding: "18px 12px",
             display: "flex",
             flexDirection: "column",
@@ -125,7 +125,7 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
                   background: "#fff",
                   borderRadius: 8,
                   boxShadow: "0 1px 2px rgba(0,0,0,.05), 0 0 0 0.5px rgba(0,0,0,.06)",
-                  transition: "top 0.36s var(--ol-motion-spring), height 0.36s var(--ol-motion-spring)",
+                  transition: "top 0.36s var(--pi-motion-spring), height 0.36s var(--pi-motion-spring)",
                   pointerEvents: "none",
                   zIndex: 0,
                 }}
@@ -140,7 +140,7 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
                     tabRefs.current[idx] = el;
                   }}
                   onClick={() => setSection(it.id as SettingsSectionId)}
-                  className={active ? "ol-nav-btn ol-nav-btn-active" : "ol-nav-btn"}
+                  className={active ? "pi-nav-btn pi-nav-btn-active" : "pi-nav-btn"}
                   style={navBtnStyle}
                 >
                   <Icon name={it.icon} size={14} />
@@ -157,7 +157,7 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
               flexDirection: "column",
               gap: 1,
               paddingTop: 8,
-              borderTop: "0.5px solid var(--ol-line-soft)",
+              borderTop: "0.5px solid var(--pi-line-soft)",
             }}
           >
             {LINK_ITEMS.map((it) => (
@@ -166,7 +166,7 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
                 onClick={() => {
                   if (it.href) void openExternal(it.href);
                 }}
-                className="ol-nav-btn"
+                className="pi-nav-btn"
                 style={navBtnStyle}
               >
                 <Icon name={it.icon} size={14} />
@@ -209,12 +209,12 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
               border: 0,
               borderRadius: 999,
               background: "transparent",
-              color: "var(--ol-ink-3)",
+              color: "var(--pi-ink-3)",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "default",
-              transition: "background 0.16s var(--ol-motion-quick)",
+              transition: "background 0.16s var(--pi-motion-quick)",
             }}
             onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(0,0,0,0.05)")}
             onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -236,15 +236,15 @@ export function SettingsModal({ os: _os, onClose, initialSettingsSection }: Sett
             {t(`modal.sections.${section}`)}
           </h2>
 
-          <div className="ol-thinscroll" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "10px 28px 28px" }}>
-            {/* key=section 让切 tab 时整块重挂载，ol-tab-fade 轻微淡入。 */}
+          <div className="pi-thinscroll" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "10px 28px 28px" }}>
+            {/* key=section 让切 tab 时整块重挂载，pi-tab-fade 轻微淡入。 */}
             <div
               key={section}
               style={{
                 display: "flex",
                 flexDirection: "column",
                 gap: 12,
-                animation: "ol-tab-fade 0.2s var(--ol-motion-soft)",
+                animation: "pi-tab-fade 0.2s var(--pi-motion-soft)",
               }}
             >
               {section === "general" && <GeneralTab />}
@@ -274,5 +274,5 @@ const navBtnStyle = {
   textAlign: "left" as const,
   position: "relative" as const,
   zIndex: 1,
-  transition: "color 0.16s var(--ol-motion-quick), background 0.16s var(--ol-motion-quick)",
+  transition: "color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick)",
 };

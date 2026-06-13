@@ -1,6 +1,6 @@
 import type { CredentialsStatus } from "./types";
 
-export const PROVIDER_SETUP_PROMPT_DEFERRED_KEY = "ol.providerSetupPromptDeferredThisSession";
+export const PROVIDER_SETUP_PROMPT_DEFERRED_KEY = "pi.providerSetupPromptDeferredThisSession";
 
 export function areProvidersConfigured(credentials: CredentialsStatus): boolean {
   const asrConfigured = credentials.asrConfigured ?? credentials.volcengineConfigured;

@@ -9,78 +9,78 @@
 @layer base {
   :root {
     /* Palette — neutrals */
-    --ol-white: #ffffff;
-    --ol-canvas: #f7f7f8; /* outer chrome wash */
-    --ol-surface: #ffffff;
-    --ol-surface-2: #fafafa;
-    --ol-line: rgba(0, 0, 0, 0.08);
-    --ol-line-strong: rgba(0, 0, 0, 0.14);
-    --ol-line-soft: rgba(0, 0, 0, 0.05);
+    --pi-white: #ffffff;
+    --pi-canvas: #f7f7f8; /* outer chrome wash */
+    --pi-surface: #ffffff;
+    --pi-surface-2: #fafafa;
+    --pi-line: rgba(0, 0, 0, 0.08);
+    --pi-line-strong: rgba(0, 0, 0, 0.14);
+    --pi-line-soft: rgba(0, 0, 0, 0.05);
 
     /* Ink */
-    --ol-ink: #0a0a0b;
-    --ol-ink-2: #2a2a2d;
-    --ol-ink-3: rgba(10, 10, 11, 0.62);
-    --ol-ink-4: rgba(10, 10, 11, 0.42);
-    --ol-ink-5: rgba(10, 10, 11, 0.24);
+    --pi-ink: #0a0a0b;
+    --pi-ink-2: #2a2a2d;
+    --pi-ink-3: rgba(10, 10, 11, 0.62);
+    --pi-ink-4: rgba(10, 10, 11, 0.42);
+    --pi-ink-5: rgba(10, 10, 11, 0.24);
 
     /* Blue accent */
-    --ol-blue: #2563eb;
-    --ol-blue-hover: #1d4ed8;
-    --ol-blue-soft: #eff4ff;
-    --ol-blue-ring: rgba(37, 99, 235, 0.22);
+    --pi-blue: #2563eb;
+    --pi-blue-hover: #1d4ed8;
+    --pi-blue-soft: #eff4ff;
+    --pi-blue-ring: rgba(37, 99, 235, 0.22);
 
     /* Glass */
-    --ol-glass-bg: rgba(255, 255, 255, 0.62);
-    --ol-glass-bg-strong: rgba(255, 255, 255, 0.78);
-    --ol-glass-border: rgba(255, 255, 255, 0.7);
-    --ol-glass-blur: 20px;
-    --ol-glass-blur-strong: 36px;
+    --pi-glass-bg: rgba(255, 255, 255, 0.62);
+    --pi-glass-bg-strong: rgba(255, 255, 255, 0.78);
+    --pi-glass-border: rgba(255, 255, 255, 0.7);
+    --pi-glass-blur: 20px;
+    --pi-glass-blur-strong: 36px;
 
     /* 假毛玻璃噪点 —— qa 追问框 / capsule 语音胶囊等透明浮窗用。
        关键点：feColorMatrix 用 matrix 把分形噪点**去色 + 强制 alpha=1**（不透明灰度噪点）。
        早期版本用 saturate=0 保留了 feTurbulence 的随机 alpha，噪点本身就半透明，再叠
        ::before 的低 opacity，等于洗没了 —— 看不出磨砂颗粒。现在用不透明灰度噪点，由
        ::before 的 opacity 单独、可控地决定颗粒强度。 */
-    --ol-frost-grain: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100'%20height='100'%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.95'%20numOctaves='1'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='matrix'%20values='0.34%200.34%200.34%200%200%200.34%200.34%200.34%200%200%200.34%200.34%200.34%200%200%200%200%200%200%201'/%3E%3C/filter%3E%3Crect%20width='100'%20height='100'%20filter='url(%23g)'/%3E%3C/svg%3E");
+    --pi-frost-grain: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100'%20height='100'%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.95'%20numOctaves='1'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='matrix'%20values='0.34%200.34%200.34%200%200%200.34%200.34%200.34%200%200%200.34%200.34%200.34%200%200%200%200%200%200%201'/%3E%3C/filter%3E%3Crect%20width='100'%20height='100'%20filter='url(%23g)'/%3E%3C/svg%3E");
 
     /* Motion */
-    --ol-motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
-    --ol-motion-soft: cubic-bezier(0.22, 0.8, 0.22, 1);
-    --ol-motion-quick: cubic-bezier(0.2, 0, 0, 1);
+    --pi-motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    --pi-motion-soft: cubic-bezier(0.22, 0.8, 0.22, 1);
+    --pi-motion-quick: cubic-bezier(0.2, 0, 0, 1);
 
     /* Shadows */
-    --ol-shadow-sm: 0 1px 2px rgba(15, 17, 22, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-    --ol-shadow-md:
+    --pi-shadow-sm: 0 1px 2px rgba(15, 17, 22, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    --pi-shadow-md:
       0 1px 2px rgba(15, 17, 22, 0.05), 0 6px 24px -12px rgba(15, 17, 22, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-    --ol-shadow-lg:
+    --pi-shadow-lg:
       0 20px 60px -20px rgba(15, 17, 22, 0.18), 0 8px 32px -16px rgba(15, 17, 22, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
-    --ol-shadow-xl:
+    --pi-shadow-xl:
       0 40px 120px -40px rgba(15, 17, 22, 0.3), 0 24px 60px -24px rgba(15, 17, 22, 0.15),
       0 0 0 0.5px rgba(0, 0, 0, 0.06);
 
     /* Radii */
-    --ol-r-sm: 6px;
-    --ol-r-md: 10px;
-    --ol-r-lg: 14px;
-    --ol-r-xl: 18px;
-    --ol-r-2xl: 22px;
-    --ol-r-pill: 999px;
+    --pi-r-sm: 6px;
+    --pi-r-md: 10px;
+    --pi-r-lg: 14px;
+    --pi-r-xl: 18px;
+    --pi-r-2xl: 22px;
+    --pi-r-pill: 999px;
 
     /* Typography */
-    --ol-font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    --ol-font-mono: "SF Mono", "Cascadia Code", Consolas, monospace;
+    --pi-font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --pi-font-mono: "SF Mono", "Cascadia Code", Consolas, monospace;
 
     /* Status colors (sparse use only) */
-    --ol-ok: #16a34a;
-    --ol-ok-soft: #ecfdf5;
-    --ol-warn: #d97706;
-    --ol-warn-soft: #fff7ed;
-    --ol-err: #dc2626;
+    --pi-ok: #16a34a;
+    --pi-ok-soft: #ecfdf5;
+    --pi-warn: #d97706;
+    --pi-warn-soft: #fff7ed;
+    --pi-err: #dc2626;
   }
 
   * {
-    border-color: var(--ol-line);
+    border-color: var(--pi-line);
     box-sizing: border-box;
   }
 
@@ -95,16 +95,16 @@
     overflow: hidden;
   }
 
-  html[data-ol-platform="linux"],
-  html[data-ol-platform="linux"] body,
-  html[data-ol-platform="linux"] #root {
-    background: var(--ol-surface);
+  html[data-pi-platform="linux"],
+  html[data-pi-platform="linux"] body,
+  html[data-pi-platform="linux"] #root {
+    background: var(--pi-surface);
   }
 
   body {
     margin: 0;
-    font-family: "Outfit Variable", "Outfit", var(--ol-font-sans);
-    color: var(--ol-ink);
+    font-family: "Outfit Variable", "Outfit", var(--pi-font-sans);
+    color: var(--pi-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv11", "ss01", "ss03";
@@ -128,7 +128,7 @@
        appearance（outset 边框 + 内阴影）、min-width / min-height（让 button 至少容下
        系统外观）、:focus 时的实线 outline。这些在 Vocab 词条这种嵌套 button 上叠加
        起来变成一圈灰色"大圈"。macOS WKWebView 处理较弱所以看不出来。一次性清掉。
-       键盘焦点指示统一走 .ol-focus-ring + :focus-visible 走 box-shadow（不受 outline:0 影响）。 */
+       键盘焦点指示统一走 .pi-focus-ring + :focus-visible 走 box-shadow（不受 outline:0 影响）。 */
     appearance: none;
     -webkit-appearance: none;
     outline: none;
@@ -156,29 +156,29 @@
 
 @layer components {
   /* Hide scrollbars where we want flat surfaces */
-  .ol-noscrollbar::-webkit-scrollbar {
+  .pi-noscrollbar::-webkit-scrollbar {
     display: none;
   }
-  .ol-noscrollbar {
+  .pi-noscrollbar {
     scrollbar-width: none;
   }
 
   /* Thin scrollbar — 细而可见，保留"可以滚"的可见性，但不抢眼。issue #243 */
-  .ol-thinscroll::-webkit-scrollbar {
+  .pi-thinscroll::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
-  .ol-thinscroll::-webkit-scrollbar-track {
+  .pi-thinscroll::-webkit-scrollbar-track {
     background: transparent;
   }
-  .ol-thinscroll::-webkit-scrollbar-thumb {
+  .pi-thinscroll::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.18);
     border-radius: 3px;
   }
-  .ol-thinscroll::-webkit-scrollbar-thumb:hover {
+  .pi-thinscroll::-webkit-scrollbar-thumb:hover {
     background: rgba(0, 0, 0, 0.28);
   }
-  .ol-thinscroll {
+  .pi-thinscroll {
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
   }
@@ -194,24 +194,24 @@
   }
 
   /* Glass surface */
-  .ol-glass {
-    background: var(--ol-glass-bg);
-    backdrop-filter: blur(var(--ol-glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--ol-glass-blur)) saturate(160%);
-    border: 0.5px solid var(--ol-glass-border);
+  .pi-glass {
+    background: var(--pi-glass-bg);
+    backdrop-filter: blur(var(--pi-glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--pi-glass-blur)) saturate(160%);
+    border: 0.5px solid var(--pi-glass-border);
   }
 }
 
 /* Focus ring */
-.ol-ring:focus-visible {
+.pi-ring:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--ol-blue-ring);
+  box-shadow: 0 0 0 2px var(--pi-blue-ring);
 }
 
 /* 键盘焦点指示：鼠标点击 (:focus) 不显示，键盘 Tab (:focus-visible) 才显示。
    用 box-shadow 而非 outline 是因为组件内联 style 可能用 outline:none
    把默认 ring 干掉，box-shadow 不受影响仍能上色。配合 pr-agent #407 的 a11y 要求。 */
-.ol-focus-ring:focus-visible {
+.pi-focus-ring:focus-visible {
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45);
 }
 
@@ -223,7 +223,7 @@
    纯静态 CSS，零运行时 / 动画开销。Linux 主动禁用透明窗口后走纯不透明面。
    宿主元素自带 border-radius 即可，::before 噪点层 inherit 圆角；宿主不要再设
    backdrop-filter（死代码）。 */
-.ol-frost {
+.pi-frost {
   position: relative;
   isolation: isolate;
   /* 体渐变 + 左上高光扫面 —— 半透明白底（~0.9），给磨砂面体积感而不是死平。 */
@@ -232,7 +232,7 @@
     linear-gradient(161deg, rgba(255, 255, 255, 0.93) 0%, rgba(244, 247, 252, 0.88) 100%);
 }
 
-.ol-frost::before {
+.pi-frost::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -240,18 +240,18 @@
   border-radius: inherit;
   /* 不透明灰度噪点，normal 混合 —— 这是"磨砂颗粒"的来源。opacity 直接等于颗粒
      强度：0.1 几乎看不见，0.32 能明显看出磨砂质感又不脏。要更糙往 0.45 调。 */
-  background-image: var(--ol-frost-grain);
+  background-image: var(--pi-frost-grain);
   /* tile 与 SVG 视口同尺寸（100），stitchTiles 的无缝拼接才成立 */
   background-size: 100px 100px;
   opacity: 0.32;
   pointer-events: none;
 }
 
-html[data-ol-platform="linux"] .ol-frost {
-  background: var(--ol-surface);
+html[data-pi-platform="linux"] .pi-frost {
+  background: var(--pi-surface);
 }
 
-html[data-ol-platform="linux"] .ol-frost::before {
+html[data-pi-platform="linux"] .pi-frost::before {
   content: none;
 }
 
@@ -306,10 +306,10 @@ html[data-ol-platform="linux"] .ol-frost::before {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .tooltip {
-  background-color: var(--ol-ink);
-  color: var(--ol-white);
+  background-color: var(--pi-ink);
+  color: var(--pi-white);
   padding: 0.5rem 0.75rem;
-  border-radius: calc(var(--ol-r-md) - 0.25rem);
+  border-radius: calc(var(--pi-r-md) - 0.25rem);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.4;
@@ -472,7 +472,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
   animation: toast-slide-out 200ms ease-in forwards;
 }
 
-@keyframes ol-select-pop {
+@keyframes pi-select-pop {
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.98);
@@ -484,7 +484,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
 }
 
 /* SelectLite popover 关闭动画 —— 反向收缩 + 淡出 + 上移，跟入场对偶。 */
-@keyframes ol-select-pop-out {
+@keyframes pi-select-pop-out {
   from {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -495,7 +495,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
   }
 }
 
-@keyframes ol-window-enter {
+@keyframes pi-window-enter {
   from {
     opacity: 0;
     transform: translate3d(0, 8px, 0) scale(0.992);
@@ -511,7 +511,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
 /* 弹窗动画统一入口 —— 纯 opacity / transform，合成器友好。
    背景不再逐帧动画 backdrop-filter（会卡顿、闪烁）；模糊由宿主元素静态设定，
    动画只负责淡入淡出。设置弹窗 / 各市场弹窗 / GitHub 登录弹窗共用这套。 */
-@keyframes ol-modal-backdrop-in {
+@keyframes pi-modal-backdrop-in {
   from {
     opacity: 0;
   }
@@ -520,7 +520,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
   }
 }
 
-@keyframes ol-modal-backdrop-out {
+@keyframes pi-modal-backdrop-out {
   from {
     opacity: 1;
   }
@@ -529,7 +529,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
   }
 }
 
-@keyframes ol-modal-card-in {
+@keyframes pi-modal-card-in {
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.985);
@@ -541,7 +541,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
 }
 
 /* 设置弹窗切换 tab 时右侧内容的轻微淡入。 */
-@keyframes ol-tab-fade {
+@keyframes pi-tab-fade {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -553,13 +553,13 @@ html[data-ol-platform="linux"] .ol-frost::before {
 }
 
 /* 通用旋转 —— 「检查更新」按钮检查中的转圈动画等。 */
-@keyframes ol-spin {
+@keyframes pi-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-@keyframes ol-modal-drawer-in {
+@keyframes pi-modal-drawer-in {
   from {
     opacity: 0;
     transform: translate3d(12px, 0, 0) scale(0.985);
@@ -570,7 +570,7 @@ html[data-ol-platform="linux"] .ol-frost::before {
   }
 }
 
-@keyframes ol-modal-drawer-out {
+@keyframes pi-modal-drawer-out {
   from {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);

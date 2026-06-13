@@ -236,8 +236,8 @@ export function Overview({ onOpenHistory }: OverviewProps) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 12, flex: 1, minHeight: 0 }}>
         <Card padding={18} style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ol-ink-2)" }}>{t("overview.weekTitle")}</span>
-            <span style={{ fontSize: 11, color: "var(--ol-ink-4)" }}>{t("overview.weekUnit")}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink-2)" }}>{t("overview.weekTitle")}</span>
+            <span style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>{t("overview.weekUnit")}</span>
           </div>
           {historyError ?
             <div
@@ -248,7 +248,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
                 justifyContent: "center",
                 textAlign: "center",
                 fontSize: 12,
-                color: "var(--ol-ink-4)",
+                color: "var(--pi-ink-4)",
               }}
             >
               {t("overview.historyLoadError")}
@@ -259,7 +259,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
               display: "flex",
               justifyContent: "space-between",
               fontSize: 10,
-              color: "var(--ol-ink-4)",
+              color: "var(--pi-ink-4)",
               marginTop: 8,
             }}
           >
@@ -273,26 +273,26 @@ export function Overview({ onOpenHistory }: OverviewProps) {
           <div
             style={{
               padding: "14px 18px",
-              borderBottom: "0.5px solid var(--ol-line)",
+              borderBottom: "0.5px solid var(--pi-line)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               flexShrink: 0,
             }}
           >
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ol-ink-2)" }}>{t("overview.recentTitle")}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink-2)" }}>{t("overview.recentTitle")}</span>
             <Btn size="sm" variant="ghost" onClick={onOpenHistory}>
               {t("overview.recentAll")}
             </Btn>
           </div>
-          <div className="ol-thinscroll" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+          <div className="pi-thinscroll" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
             {historyError ?
               <div
                 style={{
                   padding: 24,
                   textAlign: "center",
                   fontSize: 12,
-                  color: "var(--ol-ink-4)",
+                  color: "var(--pi-ink-4)",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
@@ -306,7 +306,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
               </div>
             : <>
                 {history.length === 0 && (
-                  <div style={{ padding: 24, textAlign: "center", fontSize: 12, color: "var(--ol-ink-4)" }}>
+                  <div style={{ padding: 24, textAlign: "center", fontSize: 12, color: "var(--pi-ink-4)" }}>
                     {t("overview.recentEmpty", { trigger: prefs ? formatComboLabel(prefs.dictationHotkey) : "" })}
                   </div>
                 )}
@@ -340,8 +340,8 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
           width: 38,
           height: 38,
           borderRadius: 10,
-          background: "var(--ol-blue-soft)",
-          color: "var(--ol-blue)",
+          background: "var(--pi-blue-soft)",
+          color: "var(--pi-blue)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -354,7 +354,7 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
           <span
             style={{
               fontSize: 11,
-              color: "var(--ol-ink-4)",
+              color: "var(--pi-ink-4)",
               fontWeight: 600,
               letterSpacing: ".06em",
               textTransform: "uppercase",
@@ -364,7 +364,7 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
           </span>
           {status === "configured" && (
             <Pill tone="ok" size="sm">
-              <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--ol-ok)" }} />
+              <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--pi-ok)" }} />
               {t("overview.statusConfigured")}
             </Pill>
           )}
@@ -377,19 +377,19 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
             <Pill
               tone="outline"
               size="sm"
-              style={{ color: "var(--ol-red, #ef4444)", borderColor: "rgba(239,68,68,0.24)" }}
+              style={{ color: "var(--pi-red, #ef4444)", borderColor: "rgba(239,68,68,0.24)" }}
             >
               {t("overview.statusUnknown")}
             </Pill>
           )}
         </div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ol-ink)" }}>{name}</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: "var(--pi-ink)" }}>{name}</div>
         <div
           style={{
             fontSize: 11.5,
-            color: status === "error" ? "var(--ol-red, #ef4444)" : "var(--ol-ink-3)",
+            color: status === "error" ? "var(--pi-red, #ef4444)" : "var(--pi-ink-3)",
             marginTop: 1,
-            fontFamily: status === "error" ? undefined : "var(--ol-font-mono)",
+            fontFamily: status === "error" ? undefined : "var(--pi-font-mono)",
           }}
         >
           {status === "error" ? t("overview.credentialsLoadError") : subname}
@@ -410,7 +410,7 @@ interface MetricProps {
 function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
     <Card padding={16}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, color: "var(--ol-ink-3)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, color: "var(--pi-ink-3)" }}>
         <Icon name={icon} size={13} />
         <span style={{ fontSize: 11.5 }}>{label}</span>
       </div>
@@ -419,13 +419,13 @@ function Metric({ icon, label, value, trend, accent }: MetricProps) {
           fontSize: 26,
           fontWeight: 600,
           letterSpacing: "-0.02em",
-          color: accent ? "var(--ol-blue)" : "var(--ol-ink)",
+          color: accent ? "var(--pi-blue)" : "var(--pi-ink)",
           lineHeight: 1.1,
         }}
       >
         {value}
       </div>
-      <div style={{ fontSize: 11, color: "var(--ol-ink-4)", marginTop: 6 }}>{trend || " "}</div>
+      <div style={{ fontSize: 11, color: "var(--pi-ink-4)", marginTop: 6 }}>{trend || " "}</div>
     </Card>
   );
 }
@@ -441,7 +441,7 @@ function WeekChart({ data }: { data: number[] }) {
             <div
               style={{
                 fontSize: 9.5,
-                color: isToday ? "var(--ol-blue)" : "var(--ol-ink-4)",
+                color: isToday ? "var(--pi-blue)" : "var(--pi-ink-4)",
                 fontWeight: isToday ? 600 : 400,
               }}
             >
@@ -453,12 +453,12 @@ function WeekChart({ data }: { data: number[] }) {
                 height: `${(v / max) * 80}px`,
                 minHeight: 2,
                 borderRadius: 4,
-                background: isToday ? "var(--ol-blue)" : "var(--ol-ink)",
+                background: isToday ? "var(--pi-blue)" : "var(--pi-ink)",
                 opacity:
                   v === 0 ? 0.15
                   : isToday ? 1
                   : 0.85,
-                transition: "height 0.18s var(--ol-motion-soft), opacity 0.18s var(--ol-motion-soft)",
+                transition: "height 0.18s var(--pi-motion-soft), opacity 0.18s var(--pi-motion-soft)",
               }}
             />
           </div>
@@ -474,14 +474,14 @@ function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabe
     <div
       style={{
         padding: "12px 18px",
-        borderBottom: "0.5px solid var(--ol-line-soft)",
+        borderBottom: "0.5px solid var(--pi-line-soft)",
         display: "flex",
         gap: 12,
         alignItems: "flex-start",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, minWidth: 60 }}>
-        <span style={{ fontSize: 11, fontFamily: "var(--ol-font-mono)", color: "var(--ol-ink-3)" }}>
+        <span style={{ fontSize: 11, fontFamily: "var(--pi-font-mono)", color: "var(--pi-ink-3)" }}>
           {formatTime(session.createdAt)}
         </span>
         <Pill size="sm" tone="default">
@@ -492,7 +492,7 @@ function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabe
         style={{
           flex: 1,
           fontSize: 12.5,
-          color: "var(--ol-ink-2)",
+          color: "var(--pi-ink-2)",
           whiteSpace: "pre-line",
           lineHeight: 1.55,
           overflow: "hidden",
@@ -504,7 +504,7 @@ function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabe
       >
         {session.finalText.split("\n")[0]}
       </div>
-      <span style={{ fontSize: 10.5, color: "var(--ol-ink-4)", fontFamily: "var(--ol-font-mono)" }}>
+      <span style={{ fontSize: 10.5, color: "var(--pi-ink-4)", fontFamily: "var(--pi-font-mono)" }}>
         {formatDuration(session.durationMs ?? 0, t)}
       </span>
     </div>

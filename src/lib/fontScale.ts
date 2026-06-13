@@ -5,7 +5,7 @@ export type FontScaleId = "small" | "medium" | "large";
 
 export const FONT_SCALE_VALUES: Record<FontScaleId, number> = { small: 0.9, medium: 1.0, large: 1.1 };
 
-const FONT_SCALE_KEY = "ol-font-scale";
+const FONT_SCALE_KEY = "pi-font-scale";
 
 export function readFontScale(): FontScaleId {
   try {

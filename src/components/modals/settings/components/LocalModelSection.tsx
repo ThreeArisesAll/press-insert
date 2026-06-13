@@ -96,7 +96,7 @@ export function LocalModelSection() {
             <div style={{ fontSize: 13, fontWeight: 600, color: "#A04500", marginBottom: 6 }}>
               ⚠️ {t("settings.advanced.confirmEnableLocalTitle")}
             </div>
-            <div style={{ fontSize: 12.5, color: "var(--ol-ink-2)", lineHeight: 1.6, marginBottom: 10 }}>
+            <div style={{ fontSize: 12.5, color: "var(--pi-ink-2)", lineHeight: 1.6, marginBottom: 10 }}>
               {t("settings.advanced.confirmEnableLocalBody", {
                 target: t(`settings.providers.presets.${pendingNameKey}`),
               })}
@@ -149,7 +149,7 @@ export function LocalModelSection() {
         </div>
 
         {!platformSupported ?
-          <div style={{ fontSize: 12.5, color: "var(--ol-ink-3)", lineHeight: 1.6, padding: "8px 0" }}>
+          <div style={{ fontSize: 12.5, color: "var(--pi-ink-3)", lineHeight: 1.6, padding: "8px 0" }}>
             {t("settings.advanced.platformNotSupported")}
           </div>
         : <>
@@ -231,7 +231,7 @@ export function LocalModelSection() {
         {/* 模型下载 / 加载（镜像源 · 模型列表 · 下载 · 删除 · 设为默认 · Foundry / sherpa）
             —— 跟上面的启动开关收进同一个框：「本地 ASR」是一个整体。 */}
         {platformSupported && (
-          <div style={{ marginTop: 16, borderTop: "0.5px solid var(--ol-line)", paddingTop: 16 }}>
+          <div style={{ marginTop: 16, borderTop: "0.5px solid var(--pi-line)", paddingTop: 16 }}>
             <LocalAsr embedded />
           </div>
         )}

@@ -125,7 +125,7 @@
 | `ipc.ts:120`                   | mock `marketplaceBaseUrl` `apic.openless.top` → `""`                     |
 | `ipc.ts:228`                   | mock StylePack `author` "OpenLess" → "Press Insert"                      |
 | `ipc.ts:310`                   | hotword "OpenLess" → "Press Insert"                                      |
-| `ipc.ts:1160-1161`             | localStorage cache key `ol-marketplace-*` → `press-insert-marketplace-*` |
+| `ipc.ts:1160-1161`             | localStorage cache key `pi-marketplace-*` → `press-insert-marketplace-*` |
 
 **总计**: 7 个文件，16 处修改。`vite build` 2.28s，零残留。
 
@@ -315,7 +315,7 @@
 | 前端 i18n locale 文件              | 7 (en, zh, en-openless, zh-CN, zh-TW, ja, ko) |
 | 前端测试文件                       | 203                                           |
 | 仍含 "OpenLess" 的 Rust 用户字符串 | ~0（已清理），平台兼容保留 ~15 处             |
-| 仍含 "openless" 的前端文件         | ~0（已清理），CSS class/var `ol-` 前缀保留    |
+| 仍含 "openless" 的前端文件         | ~0（已清理），CSS class/var `pi-` 前缀保留    |
 | 🔴 P0 问题                         | 3/3 全部解决 ✅                               |
 | 待处理 P1 问题                     | 0（全部解决）                                 |
 | 待处理 P2 问题                     | 0（全部解决）                                 |

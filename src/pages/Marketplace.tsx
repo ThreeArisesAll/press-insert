@@ -445,9 +445,9 @@ export function Marketplace() {
                 height: 30,
                 padding: "0 12px",
                 borderRadius: 9,
-                border: "0.5px solid var(--ol-line-strong)",
-                background: "var(--ol-surface)",
-                color: "var(--ol-ink-2)",
+                border: "0.5px solid var(--pi-line-strong)",
+                background: "var(--pi-surface)",
+                color: "var(--pi-ink-2)",
                 fontSize: 12,
                 fontWeight: 650,
                 cursor: "pointer",
@@ -486,12 +486,12 @@ export function Marketplace() {
             alignItems: "center",
             gap: 6,
             padding: "6px 10px",
-            border: "0.5px solid var(--ol-line-strong)",
+            border: "0.5px solid var(--pi-line-strong)",
             borderRadius: 10,
-            background: "var(--ol-surface)",
+            background: "var(--pi-surface)",
           }}
         >
-          <Icon name="search" size={14} stroke="var(--ol-ink-3)" />
+          <Icon name="search" size={14} stroke="var(--pi-ink-3)" />
           <input
             type="search"
             placeholder={t("marketplace.searchPlaceholder")}
@@ -503,7 +503,7 @@ export function Marketplace() {
               border: 0,
               background: "transparent",
               fontSize: 13,
-              color: "var(--ol-ink-1)",
+              color: "var(--pi-ink-1)",
             }}
           />
         </div>
@@ -515,11 +515,11 @@ export function Marketplace() {
               style={{
                 padding: "6px 10px",
                 fontSize: 12,
-                border: "0.5px solid var(--ol-line-strong)",
+                border: "0.5px solid var(--pi-line-strong)",
                 borderRadius: 8,
                 cursor: "pointer",
-                background: sort === p.id ? "var(--ol-blue-soft)" : "var(--ol-surface)",
-                color: sort === p.id ? "var(--ol-blue)" : "var(--ol-ink-2)",
+                background: sort === p.id ? "var(--pi-blue-soft)" : "var(--pi-surface)",
+                color: sort === p.id ? "var(--pi-blue)" : "var(--pi-ink-2)",
               }}
             >
               {p.label}
@@ -531,9 +531,9 @@ export function Marketplace() {
       {actionMsg && <SavedToast saveState={actionMsg.kind === "ok" ? "saved" : "failed"} message={actionMsg.text} />}
 
       {loadError && (
-        <Card padding={16} style={{ marginBottom: 12, borderColor: "var(--ol-err)" }}>
+        <Card padding={16} style={{ marginBottom: 12, borderColor: "var(--pi-err)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-            <div style={{ fontSize: 12, color: "var(--ol-err)", flex: 1, wordBreak: "break-word" }}>
+            <div style={{ fontSize: 12, color: "var(--pi-err)", flex: 1, wordBreak: "break-word" }}>
               {t("marketplace.loadFailed", { err: loadError })}
             </div>
             <Btn variant="blue" size="sm" onClick={() => void refresh()}>
@@ -544,19 +544,19 @@ export function Marketplace() {
       )}
 
       {/* 卡片列表 / 我的发布 */}
-      <div style={{ flex: 1, overflow: "auto" }} className="ol-thinscroll">
+      <div style={{ flex: 1, overflow: "auto" }} className="pi-thinscroll">
         {loading && items.length === 0 ?
           // 只在没有缓存数据时才显示 loading；有缓存就直接渲染缓存数据，后台 refresh 校准
-          <div style={{ padding: 32, textAlign: "center", color: "var(--ol-ink-4)", fontSize: 13 }}>
+          <div style={{ padding: 32, textAlign: "center", color: "var(--pi-ink-4)", fontSize: 13 }}>
             {t("common.loading")}
           </div>
         : visibleItems.length === 0 ?
           <Card padding={28} style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 13, color: "var(--ol-ink-3)", marginBottom: 6 }}>
+            <div style={{ fontSize: 13, color: "var(--pi-ink-3)", marginBottom: 6 }}>
               {sort === "liked" && t("marketplace.likedEmpty")}
               {(sort === "popular" || sort === "new") && t("marketplace.empty")}
             </div>
-            <div style={{ fontSize: 11, color: "var(--ol-ink-4)" }}>
+            <div style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>
               {sort === "liked" && t("marketplace.likedEmptyHint")}
               {(sort === "popular" || sort === "new") && t("marketplace.emptyHint")}
             </div>
@@ -580,8 +580,8 @@ export function Marketplace() {
                     textAlign: "left",
                     padding: 14,
                     borderRadius: 12,
-                    border: "0.5px solid var(--ol-line-strong)",
-                    background: "var(--ol-surface)",
+                    border: "0.5px solid var(--pi-line-strong)",
+                    background: "var(--pi-surface)",
                     cursor: "pointer",
                     display: "flex",
                     flexDirection: "column",
@@ -589,15 +589,15 @@ export function Marketplace() {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, color: "var(--ol-ink-1)" }}>{p.name}</span>
-                    <span style={{ fontSize: 10, color: "var(--ol-ink-4)", fontFamily: "var(--ol-font-mono)" }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: "var(--pi-ink-1)" }}>{p.name}</span>
+                    <span style={{ fontSize: 10, color: "var(--pi-ink-4)", fontFamily: "var(--pi-font-mono)" }}>
                       v{p.version}
                     </span>
                   </div>
                   <div
                     style={{
                       fontSize: 12,
-                      color: "var(--ol-ink-3)",
+                      color: "var(--pi-ink-3)",
                       lineHeight: 1.5,
                       display: "-webkit-box",
                       WebkitLineClamp: 2,
@@ -630,13 +630,13 @@ export function Marketplace() {
                       display: "flex",
                       justifyContent: "space-between",
                       fontSize: 11,
-                      color: "var(--ol-ink-4)",
+                      color: "var(--pi-ink-4)",
                       marginTop: 4,
                     }}
                   >
-                    <span style={{ fontWeight: 500, color: "var(--ol-ink-3)" }}>@{p.authorLogin}</span>
+                    <span style={{ fontWeight: 500, color: "var(--pi-ink-3)" }}>@{p.authorLogin}</span>
                     <span>
-                      <span style={{ color: likedIds.has(p.id) ? "#ef4444" : "var(--ol-ink-4)" }}>
+                      <span style={{ color: likedIds.has(p.id) ? "#ef4444" : "var(--pi-ink-4)" }}>
                         {likedIds.has(p.id) ? "★" : "☆"}
                       </span>{" "}
                       {p.likeCount} · ↓ {p.downloadCount}
@@ -653,7 +653,7 @@ export function Marketplace() {
       {selectedId && (
         <Modal onClose={() => setSelectedId(null)}>
           {detailLoading || !detail ?
-            <div style={{ padding: 32, textAlign: "center", color: "var(--ol-ink-4)", fontSize: 13 }}>
+            <div style={{ padding: 32, textAlign: "center", color: "var(--pi-ink-4)", fontSize: 13 }}>
               {t("common.loading")}
             </div>
           : <>
@@ -669,14 +669,14 @@ export function Marketplace() {
                     </Pill>
                   </span>
                 )}
-                <span style={{ fontSize: 11, color: "var(--ol-ink-4)", fontFamily: "var(--ol-font-mono)" }}>
+                <span style={{ fontSize: 11, color: "var(--pi-ink-4)", fontFamily: "var(--pi-font-mono)" }}>
                   v{detail.version}
                 </span>
               </div>
-              <div style={{ fontSize: 11, color: "var(--ol-ink-4)", marginBottom: 12 }}>
-                <span style={{ fontWeight: 500, color: "var(--ol-ink-3)" }}>@{detail.authorLogin}</span>
+              <div style={{ fontSize: 11, color: "var(--pi-ink-4)", marginBottom: 12 }}>
+                <span style={{ fontWeight: 500, color: "var(--pi-ink-3)" }}>@{detail.authorLogin}</span>
                 {" · "}
-                <span style={{ color: likedIds.has(detail.id) ? "#ef4444" : "var(--ol-ink-4)" }}>
+                <span style={{ color: likedIds.has(detail.id) ? "#ef4444" : "var(--pi-ink-4)" }}>
                   {likedIds.has(detail.id) ? "★" : "☆"}
                 </span>{" "}
                 {detail.likeCount}
@@ -684,23 +684,23 @@ export function Marketplace() {
                 {detail.downloadCount}
               </div>
               {detail.description && (
-                <div style={{ fontSize: 13, color: "var(--ol-ink-2)", lineHeight: 1.6, marginBottom: 14 }}>
+                <div style={{ fontSize: 13, color: "var(--pi-ink-2)", lineHeight: 1.6, marginBottom: 14 }}>
                   {detail.description}
                 </div>
               )}
               <div
                 style={{
                   padding: 12,
-                  border: "0.5px solid var(--ol-line)",
+                  border: "0.5px solid var(--pi-line)",
                   borderRadius: 10,
-                  background: "var(--ol-surface-2)",
+                  background: "var(--pi-surface-2)",
                   marginBottom: 14,
                   maxHeight: 280,
                   overflow: "auto",
                   fontSize: 12,
-                  fontFamily: "var(--ol-font-mono)",
+                  fontFamily: "var(--pi-font-mono)",
                   whiteSpace: "pre-wrap",
-                  color: "var(--ol-ink-2)",
+                  color: "var(--pi-ink-2)",
                 }}
               >
                 {detail.prompt}
@@ -730,7 +730,7 @@ export function Marketplace() {
                       borderRadius: 8,
                       fontSize: 12,
                       fontWeight: 500,
-                      color: "var(--ol-ink-2)",
+                      color: "var(--pi-ink-2)",
                     }}
                   >
                     <span
@@ -773,14 +773,14 @@ export function Marketplace() {
               t("marketplace.upload.updateTitle", { name: uploadTargetName ?? t("style.pack.title") })
             : t("marketplace.uploadTitle")}
           </h2>
-          <div style={{ fontSize: 12, color: "var(--ol-ink-3)", marginBottom: 12 }}>
+          <div style={{ fontSize: 12, color: "var(--pi-ink-3)", marginBottom: 12 }}>
             {uploadOriginPackId ?
               t("marketplace.upload.updateHint")
             : t("marketplace.uploadHint", { login: prefs?.marketplaceDevLogin ?? "" })}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 360, overflow: "auto" }}>
             {localPacks.length === 0 ?
-              <div style={{ fontSize: 12, color: "var(--ol-ink-4)", textAlign: "center", padding: 20 }}>
+              <div style={{ fontSize: 12, color: "var(--pi-ink-4)", textAlign: "center", padding: 20 }}>
                 {t("marketplace.uploadNoLocal")}
               </div>
             : localPacks.map((p) => {
@@ -795,9 +795,9 @@ export function Marketplace() {
                     style={{
                       textAlign: "left",
                       padding: 10,
-                      border: selected ? "1px solid var(--ol-blue)" : "0.5px solid var(--ol-line-strong)",
+                      border: selected ? "1px solid var(--pi-blue)" : "0.5px solid var(--pi-line-strong)",
                       borderRadius: 8,
-                      background: selected ? "var(--ol-blue-soft)" : "var(--ol-surface)",
+                      background: selected ? "var(--pi-blue-soft)" : "var(--pi-surface)",
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
@@ -811,8 +811,8 @@ export function Marketplace() {
                         width: 18,
                         height: 18,
                         borderRadius: 999,
-                        border: selected ? "1px solid var(--ol-blue)" : "1px solid var(--ol-line-strong)",
-                        background: selected ? "var(--ol-blue)" : "transparent",
+                        border: selected ? "1px solid var(--pi-blue)" : "1px solid var(--pi-line-strong)",
+                        background: selected ? "var(--pi-blue)" : "transparent",
                         display: "inline-grid",
                         placeItems: "center",
                         color: "#fff",
@@ -832,7 +832,7 @@ export function Marketplace() {
                           </Pill>
                         )}
                       </div>
-                      <div style={{ fontSize: 11, color: "var(--ol-ink-4)", marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: "var(--pi-ink-4)", marginTop: 2 }}>
                         {p.description || t("marketplace.noDescription")}
                       </div>
                     </div>
@@ -882,12 +882,12 @@ export function Marketplace() {
                 alignItems: "center",
                 gap: 6,
                 padding: "6px 10px",
-                border: "0.5px solid var(--ol-line-strong)",
+                border: "0.5px solid var(--pi-line-strong)",
                 borderRadius: 10,
-                background: "var(--ol-surface)",
+                background: "var(--pi-surface)",
               }}
             >
-              <Icon name="search" size={14} stroke="var(--ol-ink-3)" />
+              <Icon name="search" size={14} stroke="var(--pi-ink-3)" />
               <input
                 type="search"
                 placeholder={t("marketplace.myPacks.searchPlaceholder")}
@@ -900,7 +900,7 @@ export function Marketplace() {
                   border: 0,
                   background: "transparent",
                   fontSize: 13,
-                  color: "var(--ol-ink-1)",
+                  color: "var(--pi-ink-1)",
                 }}
               />
             </div>
@@ -920,9 +920,9 @@ export function Marketplace() {
                 gap: 6,
                 padding: "5px 10px",
                 borderRadius: 9,
-                border: "0.5px solid var(--ol-line-strong)",
-                background: currentLogin ? "var(--ol-blue-soft)" : "var(--ol-surface)",
-                color: currentLogin ? "var(--ol-blue)" : "var(--ol-ink-3)",
+                border: "0.5px solid var(--pi-line-strong)",
+                background: currentLogin ? "var(--pi-blue-soft)" : "var(--pi-surface)",
+                color: currentLogin ? "var(--pi-blue)" : "var(--pi-ink-3)",
                 fontSize: 12,
                 fontWeight: 650,
                 cursor: "pointer",
@@ -957,9 +957,9 @@ export function Marketplace() {
                 borderRadius: 9,
                 display: "inline-grid",
                 placeItems: "center",
-                border: "0.5px solid var(--ol-line-strong)",
-                background: "var(--ol-surface)",
-                color: "var(--ol-ink-2)",
+                border: "0.5px solid var(--pi-line-strong)",
+                background: "var(--pi-surface)",
+                color: "var(--pi-ink-2)",
                 cursor: "pointer",
                 fontSize: 18,
                 lineHeight: 1,
@@ -975,7 +975,7 @@ export function Marketplace() {
           <div
             style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12 }}
           >
-            <div style={{ fontSize: 11.5, color: "var(--ol-ink-3)" }}>
+            <div style={{ fontSize: 11.5, color: "var(--pi-ink-3)" }}>
               {(() => {
                 if (!currentLogin) return t("marketplace.myPacks.notLoggedIn");
                 const activeCount = visibleMyPacks.length;
@@ -1017,20 +1017,20 @@ export function Marketplace() {
             if (myPacksLoading && !hasLoadedAny) {
               return (
                 <div style={{ padding: "32px 12px", textAlign: "center" }}>
-                  <div style={{ fontSize: 13, color: "var(--ol-ink-3)", marginBottom: 6 }}>
+                  <div style={{ fontSize: 13, color: "var(--pi-ink-3)", marginBottom: 6 }}>
                     {t("marketplace.myPacks.loadingTitle")}
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--ol-ink-4)" }}>{t("marketplace.myPacks.loadingHint")}</div>
+                  <div style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>{t("marketplace.myPacks.loadingHint")}</div>
                 </div>
               );
             }
             if (myPacksError && !hasLoadedAny) {
               return (
                 <div style={{ padding: "24px 12px", textAlign: "center" }}>
-                  <div style={{ fontSize: 13, color: "var(--ol-red, #ef4444)", marginBottom: 8 }}>
+                  <div style={{ fontSize: 13, color: "var(--pi-red, #ef4444)", marginBottom: 8 }}>
                     {t("marketplace.myPacks.loadErrorTitle")}
                   </div>
-                  <div style={{ fontSize: 11.5, color: "var(--ol-ink-4)", marginBottom: 12, wordBreak: "break-word" }}>
+                  <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", marginBottom: 12, wordBreak: "break-word" }}>
                     {myPacksError}
                   </div>
                   <Btn variant="blue" size="sm" onClick={() => void refreshMyPacks()}>
@@ -1042,7 +1042,7 @@ export function Marketplace() {
             if (visibleMyPacks.length === 0) {
               return (
                 <div style={{ padding: "32px 12px", textAlign: "center" }}>
-                  <div style={{ fontSize: 13, color: "var(--ol-ink-3)", marginBottom: 6 }}>
+                  <div style={{ fontSize: 13, color: "var(--pi-ink-3)", marginBottom: 6 }}>
                     {currentLogin ?
                       myPacks.length === 0 ?
                         t("marketplace.myPacks.emptyTitle")
@@ -1050,7 +1050,7 @@ export function Marketplace() {
                     : t("marketplace.myPacks.notLoggedIn")}
                   </div>
                   {currentLogin && myPacks.length === 0 && (
-                    <div style={{ fontSize: 11, color: "var(--ol-ink-4)" }}>{t("marketplace.myPacks.emptyHint")}</div>
+                    <div style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>{t("marketplace.myPacks.emptyHint")}</div>
                   )}
                 </div>
               );
@@ -1065,8 +1065,8 @@ export function Marketplace() {
                   style={{
                     padding: 14,
                     borderRadius: 12,
-                    border: "0.5px solid var(--ol-line-strong)",
-                    background: "var(--ol-surface)",
+                    border: "0.5px solid var(--pi-line-strong)",
+                    background: "var(--pi-surface)",
                     display: "flex",
                     flexDirection: "column",
                     gap: 8,
@@ -1078,7 +1078,7 @@ export function Marketplace() {
                         style={{
                           fontSize: 14,
                           fontWeight: 650,
-                          color: "var(--ol-ink)",
+                          color: "var(--pi-ink)",
                           overflow: "hidden",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
@@ -1086,7 +1086,7 @@ export function Marketplace() {
                       >
                         {pack.name}
                       </div>
-                      <div style={{ fontSize: 11, color: "var(--ol-ink-4)", marginTop: 3 }}>
+                      <div style={{ fontSize: 11, color: "var(--pi-ink-4)", marginTop: 3 }}>
                         v{pack.version} · {new Date(pack.updatedAt).toLocaleDateString()}
                       </div>
                     </div>
@@ -1103,7 +1103,7 @@ export function Marketplace() {
                     </Pill>
                   </div>
                   {pack.description && (
-                    <div style={{ fontSize: 12, color: "var(--ol-ink-3)", lineHeight: 1.5 }}>{pack.description}</div>
+                    <div style={{ fontSize: 12, color: "var(--pi-ink-3)", lineHeight: 1.5 }}>{pack.description}</div>
                   )}
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <Pill size="sm" tone="outline">
@@ -1124,7 +1124,7 @@ export function Marketplace() {
                       marginTop: 2,
                     }}
                   >
-                    <span style={{ fontSize: 11, color: "var(--ol-ink-4)" }}>
+                    <span style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>
                       ★ {pack.likeCount} · ↓ {pack.downloadCount}
                     </span>
                     <div style={{ display: "flex", gap: 6 }}>

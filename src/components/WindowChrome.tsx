@@ -53,17 +53,17 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
 
   return (
     <div
-      className="ol-winchrome"
+      className="pi-winchrome"
       style={
         {
-          "--ol-window-shell-radius": `${shellRadius}px`,
-          "--ol-window-console-radius": `${consoleRadius}px`,
-          "--ol-window-titlebar-height": `${titlebarHeight}px`,
+          "--pi-window-shell-radius": `${shellRadius}px`,
+          "--pi-window-console-radius": `${consoleRadius}px`,
+          "--pi-window-titlebar-height": `${titlebarHeight}px`,
           width: "100%",
           height,
           position: "relative",
-          borderRadius: "var(--ol-window-shell-radius)",
-          boxShadow: os === "win" ? "none" : "var(--ol-shadow-xl)",
+          borderRadius: "var(--pi-window-shell-radius)",
+          boxShadow: os === "win" ? "none" : "var(--pi-shadow-xl)",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
@@ -71,12 +71,12 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
             os === "win" ? "none"
             : os === "mac" ? "none"
             : "0.5px solid rgba(0,0,0,.10)",
-          background: useSolidSurface ? "var(--ol-surface)" : background,
-          backdropFilter: useSolidSurface ? "none" : "blur(var(--ol-glass-blur-strong)) saturate(190%)",
-          WebkitBackdropFilter: useSolidSurface ? "none" : "blur(var(--ol-glass-blur-strong)) saturate(190%)",
-          animation: os === "win" ? undefined : "ol-window-enter 0.42s var(--ol-motion-spring) both",
+          background: useSolidSurface ? "var(--pi-surface)" : background,
+          backdropFilter: useSolidSurface ? "none" : "blur(var(--pi-glass-blur-strong)) saturate(190%)",
+          WebkitBackdropFilter: useSolidSurface ? "none" : "blur(var(--pi-glass-blur-strong)) saturate(190%)",
+          animation: os === "win" ? undefined : "pi-window-enter 0.42s var(--pi-motion-spring) both",
           transition:
-            "box-shadow 0.28s var(--ol-motion-soft), border-color 0.28s var(--ol-motion-soft), backdrop-filter 0.28s var(--ol-motion-soft)",
+            "box-shadow 0.28s var(--pi-motion-soft), border-color 0.28s var(--pi-motion-soft), backdrop-filter 0.28s var(--pi-motion-soft)",
           willChange: "opacity, transform, filter",
         } as CSSProperties
       }
@@ -96,7 +96,7 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
       )}
       {os === "linux" && <LinuxTitlebar />}
       {os === "linux" && (
-        <style>{`.ol-linux-close-btn:hover{background:rgba(220,38,38,0.12)!important;color:rgb(220,38,38)!important}`}</style>
+        <style>{`.pi-linux-close-btn:hover{background:rgba(220,38,38,0.12)!important;color:rgb(220,38,38)!important}`}</style>
       )}
       <div style={{ flex: 1, minHeight: 0, display: "flex", position: "relative" }}>{children}</div>
     </div>
@@ -168,7 +168,7 @@ function LinuxTitlebar() {
   return (
     <div
       data-tauri-drag-region
-      className="ol-linux-titlebar"
+      className="pi-linux-titlebar"
       style={{
         height: LINUX_TITLEBAR_HEIGHT,
         flexShrink: 0,
@@ -176,11 +176,11 @@ function LinuxTitlebar() {
         alignItems: "center",
         justifyContent: "space-between",
         padding: "0 6px 0 14px",
-        background: "var(--ol-surface)",
+        background: "var(--pi-surface)",
         backdropFilter: "none",
         WebkitBackdropFilter: "none",
         borderBottom: "0.5px solid rgba(0,0,0,0.08)",
-        color: "var(--ol-ink-3)",
+        color: "var(--pi-ink-3)",
         fontSize: 13,
         fontWeight: 500,
         cursor: "default",
@@ -188,7 +188,7 @@ function LinuxTitlebar() {
         zIndex: 50,
       }}
     >
-      <span style={{ color: "var(--ol-ink-2)" }}>Press Insert</span>
+      <span style={{ color: "var(--pi-ink-2)" }}>Press Insert</span>
       <div style={{ display: "flex", gap: 4, pointerEvents: "auto" }} onMouseDown={(e) => e.stopPropagation()}>
         <button onClick={onMinimize} aria-label="Minimize" style={ctrlBtn}>
           <MinimizeSvg />
@@ -198,7 +198,7 @@ function LinuxTitlebar() {
             <RestoreSvg />
           : <MaximizeSvg />}
         </button>
-        <button onClick={onClose} aria-label="Close" className="ol-linux-close-btn" style={ctrlBtn}>
+        <button onClick={onClose} aria-label="Close" className="pi-linux-close-btn" style={ctrlBtn}>
           <CloseSvg />
         </button>
       </div>
@@ -219,7 +219,7 @@ const ctrlBtn: CSSProperties = {
   border: 0,
   padding: 0,
   background: "transparent",
-  color: "var(--ol-ink-3)",
+  color: "var(--pi-ink-3)",
   fontFamily: "inherit",
   cursor: "default",
   transition: "background 0.12s, color 0.12s",
@@ -251,7 +251,7 @@ function RestoreSvg() {
         width="7.2"
         height="7.2"
         rx="1.3"
-        fill="var(--ol-surface, #fff)"
+        fill="var(--pi-surface, #fff)"
         stroke="currentColor"
         strokeWidth="1.1"
       />

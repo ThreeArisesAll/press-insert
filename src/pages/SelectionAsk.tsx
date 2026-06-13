@@ -67,7 +67,7 @@ export function SelectionAsk() {
       <>
         <PageHeader title={t("selectionAsk.title")} />
         <Card>
-          <div style={{ fontSize: 12, color: "var(--ol-ink-4)" }}>{t("common.loading")}</div>
+          <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
         </Card>
       </>
     );
@@ -99,10 +99,10 @@ export function SelectionAsk() {
             padding: "8px 14px",
             borderRadius: 10,
             background: "rgba(0,0,0,0.04)",
-            border: "0.5px solid var(--ol-line)",
+            border: "0.5px solid var(--pi-line)",
           }}
         >
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: "var(--ol-ink-2)" }}>
+          <span style={{ fontSize: 12.5, fontWeight: 500, color: "var(--pi-ink-2)" }}>
             {t("selectionAsk.history.title")}
           </span>
           <button
@@ -115,10 +115,10 @@ export function SelectionAsk() {
               height: 20,
               borderRadius: 999,
               border: 0,
-              background: prefs.qaSaveHistory ? "var(--ol-blue)" : "rgba(0,0,0,0.18)",
+              background: prefs.qaSaveHistory ? "var(--pi-blue)" : "rgba(0,0,0,0.18)",
               cursor: saving ? "not-allowed" : "default",
               opacity: saving ? 0.68 : 1,
-              transition: "background 0.16s var(--ol-motion-quick)",
+              transition: "background 0.16s var(--pi-motion-quick)",
               padding: 0,
             }}
           >
@@ -132,7 +132,7 @@ export function SelectionAsk() {
                 borderRadius: 999,
                 background: "#fff",
                 boxShadow: "0 1px 2px rgba(0,0,0,.2)",
-                transition: "left .16s var(--ol-motion-spring)",
+                transition: "left .16s var(--pi-motion-spring)",
               }}
             />
           </button>
@@ -141,7 +141,7 @@ export function SelectionAsk() {
         {/* 2. 使用方法 */}
         <Card>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{t("selectionAsk.howto.title")}</div>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ol-ink-2)", lineHeight: 1.7 }}>
+          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--pi-ink-2)", lineHeight: 1.7 }}>
             <li>{t("selectionAsk.howto.step1", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
             <li>{t("selectionAsk.howto.step2")}</li>
             <li>{t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>

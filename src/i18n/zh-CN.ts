@@ -1,4 +1,3 @@
-// 简体中文资源 — 统一合并版（openless + press-insert），与产品当前文案保持一致。
 // 添加新 key 时，必须同步更新 en.ts，否则首次切换到 English 会回落到中文残留。
 
 export const zhCN = {

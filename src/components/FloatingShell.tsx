@@ -77,7 +77,7 @@ function FloatingShellBody({
   const [providerPromptOpen, setProviderPromptOpen] = useState(false);
   const [hotkeyModePromptOpen, setHotkeyModePromptOpen] = useState(false);
 
-  // tab 切换的 cross-fade：旧页 blur+fade out（180ms），结束后挂载新页（走 ol-page-slide enter）。
+  // tab 切换的 cross-fade：旧页 blur+fade out（180ms），结束后挂载新页（走 pi-page-slide enter）。
   // displayTab 是实际渲染的 tab，currentTab 是用户点中的目标 tab。
   const [displayTab, setDisplayTab] = useState<AppTab>(initialTab);
   const [tabPhase, setTabPhase] = useState<"idle" | "exiting">("idle");
@@ -229,13 +229,13 @@ function FloatingShellBody({
               }}
             />
 
-            <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--ol-ink)" }}>
+            <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--pi-ink)" }}>
               Press Insert
             </div>
           </div>
 
           {/* nav — 滑动指示器：active pill 是 absolute 元素，currentTab 改变时 top/height
-              过渡到目标按钮的位置，而非各按钮自己瞬切背景色。hover 灰底通过 .ol-nav-btn 的
+              过渡到目标按钮的位置，而非各按钮自己瞬切背景色。hover 灰底通过 .pi-nav-btn 的
               CSS :hover 规则实现，仅对非 active 项生效。 */}
           <nav style={{ position: "relative", display: "flex", flexDirection: "column", gap: 1 }}>
             {pillRect && (
@@ -247,10 +247,10 @@ function FloatingShellBody({
                   right: 0,
                   top: pillRect.top,
                   height: pillRect.height,
-                  background: "var(--ol-surface)",
+                  background: "var(--pi-surface)",
                   borderRadius: 8,
                   boxShadow: "0 1px 2px rgba(0,0,0,.05), 0 0 0 0.5px rgba(0,0,0,.06)",
-                  transition: "top 0.36s var(--ol-motion-spring), height 0.36s var(--ol-motion-spring)",
+                  transition: "top 0.36s var(--pi-motion-spring), height 0.36s var(--pi-motion-spring)",
                   pointerEvents: "none",
                   zIndex: 0,
                 }}
@@ -265,7 +265,7 @@ function FloatingShellBody({
                     navItemRefs.current[i] = el;
                   }}
                   onClick={() => setCurrentTab(n.id)}
-                  className={active ? "ol-nav-btn ol-nav-btn-active" : "ol-nav-btn"}
+                  className={active ? "pi-nav-btn pi-nav-btn-active" : "pi-nav-btn"}
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -277,7 +277,7 @@ function FloatingShellBody({
                     fontFamily: "inherit",
                     fontSize: 13,
                     cursor: "default",
-                    transition: "color 0.16s var(--ol-motion-quick), background 0.16s var(--ol-motion-quick)",
+                    transition: "color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick)",
                     textAlign: "left",
                     position: "relative",
                     zIndex: 1,
@@ -303,9 +303,9 @@ function FloatingShellBody({
                 gap: 8,
                 flexWrap: "wrap",
                 padding: "0 10px",
-                fontFamily: "var(--ol-font-sans)",
+                fontFamily: "var(--pi-font-sans)",
                 fontSize: 11,
-                color: "var(--ol-ink-4)",
+                color: "var(--pi-ink-4)",
               }}
             >
               {IS_BETA_BUILD && (
@@ -317,7 +317,7 @@ function FloatingShellBody({
                     fontWeight: 600,
                     letterSpacing: "0.04em",
                     textTransform: "uppercase",
-                    color: "var(--ol-blue)",
+                    color: "var(--pi-blue)",
                     background: "rgba(37,99,235,0.10)",
                     borderRadius: 999,
                   }}
@@ -331,7 +331,7 @@ function FloatingShellBody({
 
             <button
               onClick={() => openSettings()}
-              className={settingsOpen ? "ol-nav-btn ol-nav-btn-active" : "ol-nav-btn"}
+              className={settingsOpen ? "pi-nav-btn pi-nav-btn-active" : "pi-nav-btn"}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -339,12 +339,12 @@ function FloatingShellBody({
                 padding: "7px 10px",
                 borderRadius: 8,
                 border: 0,
-                background: settingsOpen ? "var(--ol-surface)" : "transparent",
+                background: settingsOpen ? "var(--pi-surface)" : "transparent",
                 boxShadow: settingsOpen ? "0 1px 2px rgba(0,0,0,.05), 0 0 0 0.5px rgba(0,0,0,.06)" : "none",
                 fontFamily: "inherit",
                 fontSize: 13,
                 cursor: "default",
-                transition: "color 0.16s var(--ol-motion-quick), background 0.16s var(--ol-motion-quick)",
+                transition: "color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick)",
                 textAlign: "left",
               }}
             >
@@ -358,15 +358,15 @@ function FloatingShellBody({
             悬浮台到右边 / 下边的间距相等（都 8px），左侧贴 sidebar（0）。 */}
         <div style={{ flex: 1, minWidth: 0, padding: "4px 8px 8px 0", display: "flex" }}>
           <main
-            className="ol-console-main"
+            className="pi-console-main"
             style={{
               flex: 1,
               minWidth: 0,
               overflow: "hidden",
-              background: os === "linux" ? "var(--ol-surface)" : "rgba(255, 255, 255, 0.62)",
+              background: os === "linux" ? "var(--pi-surface)" : "rgba(255, 255, 255, 0.62)",
               backdropFilter: os === "linux" ? "none" : "blur(18px) saturate(170%)",
               WebkitBackdropFilter: os === "linux" ? "none" : "blur(18px) saturate(170%)",
-              borderRadius: "var(--ol-window-console-radius)",
+              borderRadius: "var(--pi-window-console-radius)",
               border: "0.5px solid rgba(0,0,0,0.06)",
               boxShadow:
                 "0 1px 0 rgba(255,255,255,0.8) inset, 0 8px 24px -12px rgba(15,17,22,0.10), 0 2px 6px -2px rgba(15,17,22,0.06)",
@@ -374,8 +374,8 @@ function FloatingShellBody({
               flexDirection: "column",
             }}
           >
-            {/* key={displayTab} 让每次切换重挂这棵子树 → ol-page-slide keyframe 重新触发。
-                旧 tab 退出时不立刻 unmount，而是先播 ol-page-fadeout（blur+淡出），
+            {/* key={displayTab} 让每次切换重挂这棵子树 → pi-page-slide keyframe 重新触发。
+                旧 tab 退出时不立刻 unmount，而是先播 pi-page-fadeout（blur+淡出），
                 180ms 后再切到新 tab 并播入场动画。详见 displayTab/tabPhase 的 effect。
                 padding + overflow:auto 直接挂在这棵 wrapper 上：
                   - 自然高度的页（Overview / Vocab / Style）—— 整页内容超出时 wrapper 出现滚动条
@@ -390,7 +390,7 @@ function FloatingShellBody({
               //     正常尺寸下内容刚好占满 → 浏览器自动不显示 scrollbar；
               //     真挤不下了才 fallback 出细滚动条。
               //   - 其他 tab 同样走细滚动条。
-              className="ol-thinscroll"
+              className="pi-thinscroll"
               style={{
                 flex: 1,
                 minHeight: 0,
@@ -402,8 +402,8 @@ function FloatingShellBody({
                 // 苹果"spring out"风格的曲线：开始快、收尾顺滑，符合人体直觉
                 animation:
                   tabPhase === "exiting" ?
-                    "ol-page-fadeout 0.18s var(--ol-motion-soft) forwards"
-                  : "ol-page-slide 0.34s var(--ol-motion-spring) both",
+                    "pi-page-fadeout 0.18s var(--pi-motion-soft) forwards"
+                  : "pi-page-slide 0.34s var(--pi-motion-spring) both",
                 willChange: "opacity, transform, filter",
                 display: "flex",
                 flexDirection: "column",
@@ -442,31 +442,31 @@ function FloatingShellBody({
              选中  → ink（深色文字 + 白色 pill 底，由 absolute pill 提供）
            inline color/fontWeight 留给 active 项写最高优先级；非 active 走 class，
            这样 :hover 能正确覆盖（CSS 不能盖 inline style）。 */
-        .ol-nav-btn {
-          color: var(--ol-ink-3);
+        .pi-nav-btn {
+          color: var(--pi-ink-3);
           font-weight: 500;
         }
-        .ol-nav-btn.ol-nav-btn-active {
-          color: var(--ol-ink);
+        .pi-nav-btn.pi-nav-btn-active {
+          color: var(--pi-ink);
           font-weight: 600;
         }
-        .ol-nav-btn:not(.ol-nav-btn-active):hover {
+        .pi-nav-btn:not(.pi-nav-btn-active):hover {
           background: rgba(0,0,0,0.04);
-          color: var(--ol-ink);
+          color: var(--pi-ink);
         }
-        @keyframes ol-page-slide {
+        @keyframes pi-page-slide {
           from { opacity: 0; transform: translate3d(10px, 0, 0) scale(.996); filter: blur(6px); }
           to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
         }
-        @keyframes ol-page-fadeout {
+        @keyframes pi-page-fadeout {
           from { opacity: 1; filter: blur(0); }
           to   { opacity: 0; filter: blur(8px); }
         }
-        @keyframes ol-prompt-fade {
+        @keyframes pi-prompt-fade {
           from { opacity: 0; backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); }
           to   { opacity: 1; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
         }
-        @keyframes ol-prompt-pop {
+        @keyframes pi-prompt-pop {
           from { opacity: 0; transform: translateY(6px) scale(.97); filter: blur(6px); }
           to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
         }
@@ -490,18 +490,18 @@ function ProviderSetupPrompt({ onLater, onOpenSettings }: { onLater: () => void;
         background: "rgba(15,17,22,0.28)",
         backdropFilter: "blur(6px) saturate(140%)",
         WebkitBackdropFilter: "blur(6px) saturate(140%)",
-        animation: "ol-prompt-fade 0.2s var(--ol-motion-soft)",
+        animation: "pi-prompt-fade 0.2s var(--pi-motion-soft)",
       }}
     >
       <div
         style={{
           width: 360,
           borderRadius: 12,
-          background: "var(--ol-surface)",
+          background: "var(--pi-surface)",
           border: "0.5px solid rgba(0,0,0,.08)",
           boxShadow: "0 24px 70px -24px rgba(15,17,22,.38), 0 0 0 0.5px rgba(0,0,0,.06)",
           padding: 20,
-          animation: "ol-prompt-pop 0.26s var(--ol-motion-spring)",
+          animation: "pi-prompt-pop 0.26s var(--pi-motion-spring)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
@@ -511,7 +511,7 @@ function ProviderSetupPrompt({ onLater, onOpenSettings }: { onLater: () => void;
               height: 34,
               borderRadius: 8,
               background: "rgba(37,99,235,0.10)",
-              color: "var(--ol-blue)",
+              color: "var(--pi-blue)",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
@@ -520,9 +520,9 @@ function ProviderSetupPrompt({ onLater, onOpenSettings }: { onLater: () => void;
           >
             <Icon name="settings" size={17} />
           </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ol-ink)" }}>{t("shell.providerPrompt.title")}</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--pi-ink)" }}>{t("shell.providerPrompt.title")}</div>
         </div>
-        <div style={{ fontSize: 12.5, color: "var(--ol-ink-3)", lineHeight: 1.55 }}>
+        <div style={{ fontSize: 12.5, color: "var(--pi-ink-3)", lineHeight: 1.55 }}>
           {t("shell.providerPrompt.body")}
         </div>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
@@ -532,14 +532,14 @@ function ProviderSetupPrompt({ onLater, onOpenSettings }: { onLater: () => void;
               height: 32,
               padding: "0 13px",
               borderRadius: 8,
-              border: "0.5px solid var(--ol-line-strong)",
-              background: "var(--ol-surface)",
-              color: "var(--ol-ink-3)",
+              border: "0.5px solid var(--pi-line-strong)",
+              background: "var(--pi-surface)",
+              color: "var(--pi-ink-3)",
               fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
               cursor: "default",
-              transition: "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)",
+              transition: "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
             }}
           >
             {t("shell.providerPrompt.later")}
@@ -551,13 +551,13 @@ function ProviderSetupPrompt({ onLater, onOpenSettings }: { onLater: () => void;
               padding: "0 14px",
               borderRadius: 8,
               border: 0,
-              background: "var(--ol-ink)",
+              background: "var(--pi-ink)",
               color: "#fff",
               fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
               cursor: "default",
-              transition: "background 0.16s var(--ol-motion-quick), transform 0.12s var(--ol-motion-quick)",
+              transition: "background 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
             }}
           >
             {t("shell.providerPrompt.openSettings")}
@@ -583,18 +583,18 @@ function HotkeyModeMigrationPrompt({ onLater, onOpenSettings }: { onLater: () =>
         background: "rgba(15,17,22,0.28)",
         backdropFilter: "blur(6px) saturate(140%)",
         WebkitBackdropFilter: "blur(6px) saturate(140%)",
-        animation: "ol-prompt-fade 0.2s var(--ol-motion-soft)",
+        animation: "pi-prompt-fade 0.2s var(--pi-motion-soft)",
       }}
     >
       <div
         style={{
           width: 380,
           borderRadius: 12,
-          background: "var(--ol-surface)",
+          background: "var(--pi-surface)",
           border: "0.5px solid rgba(0,0,0,.08)",
           boxShadow: "0 24px 70px -24px rgba(15,17,22,.38), 0 0 0 0.5px rgba(0,0,0,.06)",
           padding: 20,
-          animation: "ol-prompt-pop 0.26s var(--ol-motion-spring)",
+          animation: "pi-prompt-pop 0.26s var(--pi-motion-spring)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
@@ -604,7 +604,7 @@ function HotkeyModeMigrationPrompt({ onLater, onOpenSettings }: { onLater: () =>
               height: 34,
               borderRadius: 8,
               background: "rgba(37,99,235,0.10)",
-              color: "var(--ol-blue)",
+              color: "var(--pi-blue)",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
@@ -613,11 +613,11 @@ function HotkeyModeMigrationPrompt({ onLater, onOpenSettings }: { onLater: () =>
           >
             <Icon name="mic" size={17} />
           </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ol-ink)" }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--pi-ink)" }}>
             {t("shell.hotkeyModePrompt.title")}
           </div>
         </div>
-        <div style={{ fontSize: 12.5, color: "var(--ol-ink-3)", lineHeight: 1.55 }}>
+        <div style={{ fontSize: 12.5, color: "var(--pi-ink-3)", lineHeight: 1.55 }}>
           {t("shell.hotkeyModePrompt.body")}
         </div>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
@@ -627,14 +627,14 @@ function HotkeyModeMigrationPrompt({ onLater, onOpenSettings }: { onLater: () =>
               height: 32,
               padding: "0 13px",
               borderRadius: 8,
-              border: "0.5px solid var(--ol-line-strong)",
-              background: "var(--ol-surface)",
-              color: "var(--ol-ink-3)",
+              border: "0.5px solid var(--pi-line-strong)",
+              background: "var(--pi-surface)",
+              color: "var(--pi-ink-3)",
               fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
               cursor: "default",
-              transition: "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)",
+              transition: "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
             }}
           >
             {t("shell.hotkeyModePrompt.later")}
@@ -646,13 +646,13 @@ function HotkeyModeMigrationPrompt({ onLater, onOpenSettings }: { onLater: () =>
               padding: "0 14px",
               borderRadius: 8,
               border: 0,
-              background: "var(--ol-ink)",
+              background: "var(--pi-ink)",
               color: "#fff",
               fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
               cursor: "default",
-              transition: "background 0.16s var(--ol-motion-quick), transform 0.12s var(--ol-motion-quick)",
+              transition: "background 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
             }}
           >
             {t("shell.hotkeyModePrompt.openSettings")}

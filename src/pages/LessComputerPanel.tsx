@@ -184,7 +184,7 @@ export function LessComputerPanel() {
   }, [turns]);
 
   return (
-    <div className="ol-frost lc-shell" style={shellStyle}>
+    <div className="pi-frost lc-shell" style={shellStyle}>
       <div className="lc-bg" aria-hidden />
       <Toolbar label={t("lessComputer.closeTooltip")} onClose={onClose} />
       <div ref={scrollRef} style={scrollStyle}>
@@ -304,7 +304,7 @@ function WorkingRow({ label }: { label: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <span style={dotStyle} />
-      <span style={{ fontSize: 12, color: "var(--ol-ink-3)", fontWeight: 500 }}>{label}</span>
+      <span style={{ fontSize: 12, color: "var(--pi-ink-3)", fontWeight: 500 }}>{label}</span>
     </div>
   );
 }
@@ -321,12 +321,12 @@ function ApprovalRow({
   const decided = card.decision != null;
   return (
     <div className="lc-enter" style={approvalCardStyle}>
-      <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ol-ink)" }}>{t("lessComputer.approvalTitle")}</div>
+      <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--pi-ink)" }}>{t("lessComputer.approvalTitle")}</div>
       <code style={approvalCmdStyle}>{card.command}</code>
-      <div style={{ fontSize: 11.5, color: "var(--ol-ink-3)" }}>{card.reason}</div>
+      <div style={{ fontSize: 11.5, color: "var(--pi-ink-3)" }}>{card.reason}</div>
       {!decided && <div style={approvalRerunWarningStyle}>{t("lessComputer.approvalRerunWarning")}</div>}
       {decided ?
-        <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ol-ink-3)" }}>
+        <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--pi-ink-3)" }}>
           {card.decision === "approved" ? t("lessComputer.approved") : t("lessComputer.denied")}
         </div>
       : <div style={{ display: "flex", gap: 8 }}>
@@ -353,7 +353,7 @@ function ApprovalRow({
 function ErrorRow({ message }: { message: string }) {
   return (
     <div style={errorRowStyle}>
-      <span style={{ fontSize: 12.5, color: "var(--ol-err)", lineHeight: 1.5 }}>{message}</span>
+      <span style={{ fontSize: 12.5, color: "var(--pi-err)", lineHeight: 1.5 }}>{message}</span>
     </div>
   );
 }
@@ -378,8 +378,8 @@ const shellStyle: CSSProperties = {
   border: "0.5px solid rgba(0, 0, 0, 0.12)",
   background: "rgba(246, 247, 250, 0.88)",
   boxShadow: "0 18px 44px -18px rgba(15,17,22,.28), 0 0 0 0.5px rgba(255,255,255,.7) inset",
-  fontFamily: "var(--ol-font-sans)",
-  color: "var(--ol-ink)",
+  fontFamily: "var(--pi-font-sans)",
+  color: "var(--pi-ink)",
   isolation: "isolate",
 };
 
@@ -409,22 +409,22 @@ const closeBtnStyle: CSSProperties = {
   cursor: "default",
   padding: 0,
   background: "transparent",
-  color: "var(--ol-ink-3)",
-  transition: "background 0.16s var(--ol-motion-quick)",
+  color: "var(--pi-ink-3)",
+  transition: "background 0.16s var(--pi-motion-quick)",
 };
 
 const scrollStyle: CSSProperties = { flex: 1, minHeight: 0, overflow: "auto", position: "relative", zIndex: 1 };
 
 const contentStyle: CSSProperties = { padding: 14, display: "flex", flexDirection: "column", gap: 10 };
 
-const roleLabelStyle: CSSProperties = { fontSize: 10.5, color: "var(--ol-ink-4)", fontWeight: 600 };
+const roleLabelStyle: CSSProperties = { fontSize: 10.5, color: "var(--pi-ink-4)", fontWeight: 600 };
 
 const userBubbleStyle: CSSProperties = {
   maxWidth: "85%",
   padding: "8px 12px",
   borderRadius: 14,
   borderBottomRightRadius: 4,
-  background: "var(--ol-blue)",
+  background: "var(--pi-blue)",
   color: "#fff",
   fontSize: 13,
   lineHeight: 1.55,
@@ -439,7 +439,7 @@ const assistantBubbleStyle: CSSProperties = {
   background: "rgba(0,0,0,0.04)",
   fontSize: 13,
   lineHeight: 1.6,
-  color: "var(--ol-ink)",
+  color: "var(--pi-ink)",
   wordBreak: "break-word",
   alignSelf: "flex-start",
 };
@@ -448,9 +448,9 @@ const caretStyle: CSSProperties = {
   display: "inline-block",
   width: 6,
   height: 12,
-  background: "var(--ol-blue)",
+  background: "var(--pi-blue)",
   marginLeft: 12,
-  animation: "lc-pulse 0.9s var(--ol-motion-soft) infinite",
+  animation: "lc-pulse 0.9s var(--pi-motion-soft) infinite",
   borderRadius: 1,
 };
 
@@ -459,7 +459,7 @@ const toolChipStyle: CSSProperties = {
   alignItems: "center",
   fontSize: 11.5,
   fontWeight: 500,
-  color: "var(--ol-ink-2)",
+  color: "var(--pi-ink-2)",
   background: "rgba(0,0,0,0.045)",
   border: "0.5px solid rgba(0,0,0,0.06)",
   borderRadius: 8,
@@ -469,16 +469,16 @@ const toolChipStyle: CSSProperties = {
 const costChipStyle: CSSProperties = {
   fontSize: 11,
   fontWeight: 500,
-  color: "var(--ol-ink-4)",
-  fontFamily: "var(--ol-font-mono)",
+  color: "var(--pi-ink-4)",
+  fontFamily: "var(--pi-font-mono)",
 };
 
 const dotStyle: CSSProperties = {
   width: 8,
   height: 8,
   borderRadius: "50%",
-  background: "var(--ol-blue)",
-  animation: "lc-pulse 1.2s var(--ol-motion-soft) infinite",
+  background: "var(--pi-blue)",
+  animation: "lc-pulse 1.2s var(--pi-motion-soft) infinite",
 };
 
 const approvalCardStyle: CSSProperties = {
@@ -492,9 +492,9 @@ const approvalCardStyle: CSSProperties = {
 };
 
 const approvalCmdStyle: CSSProperties = {
-  fontFamily: "var(--ol-font-mono)",
+  fontFamily: "var(--pi-font-mono)",
   fontSize: 11.5,
-  color: "var(--ol-ink)",
+  color: "var(--pi-ink)",
   background: "rgba(0,0,0,0.05)",
   borderRadius: 6,
   padding: "5px 8px",
@@ -519,7 +519,7 @@ const approveBtnStyle: CSSProperties = {
   fontSize: 12,
   fontWeight: 600,
   cursor: "default",
-  background: "var(--ol-blue)",
+  background: "var(--pi-blue)",
   color: "#fff",
 };
 
@@ -532,7 +532,7 @@ const denyBtnStyle: CSSProperties = {
   cursor: "default",
   background: "transparent",
   border: "0.5px solid rgba(0,0,0,0.14)",
-  color: "var(--ol-ink-2)",
+  color: "var(--pi-ink-2)",
 };
 
 const errorRowStyle: CSSProperties = {
@@ -563,7 +563,7 @@ const globalCss = `
   pointer-events: none;
   z-index: 0;
 }
-.lc-enter { animation: lc-enter 0.30s var(--ol-motion-soft, cubic-bezier(.16,1,.3,1)) both; }
+.lc-enter { animation: lc-enter 0.30s var(--pi-motion-soft, cubic-bezier(.16,1,.3,1)) both; }
 @media (prefers-reduced-motion: reduce) {
   .lc-enter { animation: none; }
 }
@@ -572,14 +572,14 @@ const globalCss = `
 .lc-answer ul,
 .lc-answer ol       { margin: 0 0 6px; padding-left: 18px; }
 .lc-answer li       { margin: 2px 0; }
-.lc-answer code     { font-family: var(--ol-font-mono); font-size: 12px;
+.lc-answer code     { font-family: var(--pi-font-mono); font-size: 12px;
                       padding: 1px 5px; border-radius: 4px;
                       background: rgba(0,0,0,0.05); }
 .lc-answer pre      { margin: 0 0 6px; padding: 8px 10px;
                       border-radius: 8px; background: rgba(0,0,0,0.05);
                       overflow-x: auto; }
 .lc-answer pre code { padding: 0; background: transparent; }
-.lc-answer a        { color: var(--ol-blue); text-decoration: none; }
+.lc-answer a        { color: var(--pi-blue); text-decoration: none; }
 `;
 
 if (typeof document !== "undefined" && !document.getElementById("less-computer-panel-style")) {

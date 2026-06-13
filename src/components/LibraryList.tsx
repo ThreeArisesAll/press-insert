@@ -214,14 +214,14 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 z-10"
-            style={{ background: "linear-gradient(to right, var(--ol-surface), transparent)" }}
+            style={{ background: "linear-gradient(to right, var(--pi-surface), transparent)" }}
           />
         )}
         {!hideRightEdgeFade && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 z-10"
-            style={{ background: "linear-gradient(to left, var(--ol-surface), transparent)" }}
+            style={{ background: "linear-gradient(to left, var(--pi-surface), transparent)" }}
           />
         )}
         <div

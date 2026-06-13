@@ -136,7 +136,7 @@ export function PermissionsSection() {
             <span
               style={{
                 fontSize: 11.5,
-                color: "var(--ol-ink-4)",
+                color: "var(--pi-ink-4)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -166,7 +166,7 @@ export function PermissionsSection() {
               <span
                 style={{
                   fontSize: 11.5,
-                  color: "var(--ol-ink-4)",
+                  color: "var(--pi-ink-4)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -184,7 +184,7 @@ export function PermissionsSection() {
       <SettingRow label={t("settings.permissions.networkLabel")}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-end", width: "100%" }}>
           {network && network.latencyMs != null && (
-            <span style={{ fontSize: 11, color: "var(--ol-ink-4)" }}>{network.latencyMs}ms</span>
+            <span style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>{network.latencyMs}ms</span>
           )}
           <NetworkStatusPill status={network} />
           {network && !network.online && (

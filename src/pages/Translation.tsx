@@ -67,7 +67,7 @@ export function Translation() {
         <Card>
           {error ?
             <div role="alert" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ fontSize: 12, color: "var(--ol-red, #ef4444)", lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12, color: "var(--pi-red, #ef4444)", lineHeight: 1.5 }}>
                 {t("common.settingsLoadFailed")}：{error}
               </div>
               <button
@@ -81,7 +81,7 @@ export function Translation() {
                   padding: "6px 12px",
                   borderRadius: 999,
                   border: 0,
-                  background: "var(--ol-blue)",
+                  background: "var(--pi-blue)",
                   color: "#fff",
                   fontSize: 12,
                   fontWeight: 600,
@@ -92,7 +92,7 @@ export function Translation() {
                 {loading ? t("common.loading") : t("common.retry")}
               </button>
             </div>
-          : <div style={{ fontSize: 12, color: "var(--ol-ink-4)" }}>{t("common.loading")}</div>}
+          : <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>}
         </Card>
       </>
     );
@@ -141,7 +141,7 @@ export function Translation() {
               borderRadius: 10,
               border: "0.5px solid rgba(239,68,68,0.22)",
               background: "rgba(239,68,68,0.07)",
-              color: "var(--ol-red, #ef4444)",
+              color: "var(--pi-red, #ef4444)",
               fontSize: 11.5,
               lineHeight: 1.5,
             }}
@@ -191,8 +191,8 @@ export function Translation() {
                     fontWeight: checked ? 600 : 500,
                     border: 0,
                     borderRadius: 999,
-                    background: checked ? "var(--ol-blue)" : "rgba(0,0,0,0.05)",
-                    color: checked ? "#fff" : "var(--ol-ink-2)",
+                    background: checked ? "var(--pi-blue)" : "rgba(0,0,0,0.05)",
+                    color: checked ? "#fff" : "var(--pi-ink-2)",
                     cursor: "default",
                     fontFamily: "inherit",
                     transition: "background 0.12s ease-out, color 0.12s ease-out",
@@ -217,7 +217,7 @@ export function Translation() {
                 letterSpacing: "0.04em",
                 borderRadius: 999,
                 background: enabled ? "rgba(37,99,235,0.10)" : "rgba(0,0,0,0.05)",
-                color: enabled ? "var(--ol-blue)" : "var(--ol-ink-4)",
+                color: enabled ? "var(--pi-blue)" : "var(--pi-ink-4)",
                 textTransform: "uppercase",
               }}
             >
@@ -237,7 +237,7 @@ export function Translation() {
         {/* 3. 使用方法 */}
         <Card>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{t("translation.howto.title")}</div>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ol-ink-2)", lineHeight: 1.7 }}>
+          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--pi-ink-2)", lineHeight: 1.7 }}>
             <li>{t("translation.howto.step1", { trigger: triggerLabel })}</li>
             <li>{t("translation.howto.step2", { trigger: triggerLabel })}</li>
             <li>{t("translation.howto.step3", { shortcut: translationHotkeyLabel })}</li>

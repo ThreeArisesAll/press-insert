@@ -20,7 +20,7 @@ export function MarketplaceSection() {
   if (!prefs) {
     return (
       <Card>
-        <div style={{ fontSize: 12, color: "var(--ol-ink-4)" }}>{t("common.loading")}</div>
+        <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
       </Card>
     );
   }
@@ -45,8 +45,8 @@ export function MarketplaceSection() {
             gap: 12,
             padding: "10px 12px",
             borderRadius: 10,
-            background: "var(--ol-surface-2)",
-            border: "0.5px solid var(--ol-line)",
+            background: "var(--pi-surface-2)",
+            border: "0.5px solid var(--pi-line)",
           }}
         >
           <div
@@ -54,7 +54,7 @@ export function MarketplaceSection() {
               width: 34,
               height: 34,
               borderRadius: 999,
-              background: "var(--ol-ink)",
+              background: "var(--pi-ink)",
               color: "#fff",
               display: "flex",
               alignItems: "center",
@@ -65,12 +65,12 @@ export function MarketplaceSection() {
             <Icon name="user" size={17} />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 11.5, color: "var(--ol-ink-4)" }}>{t("settings.marketplace.github.signedIn")}</div>
+            <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)" }}>{t("settings.marketplace.github.signedIn")}</div>
             <div
               style={{
                 fontSize: 13.5,
                 fontWeight: 600,
-                color: "var(--ol-ink)",
+                color: "var(--pi-ink)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",

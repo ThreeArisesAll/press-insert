@@ -44,7 +44,7 @@ export function BetaChannelSection() {
     <Card>
       <SectionTitle>{t("settings.about.betaChannelLabel")}</SectionTitle>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, paddingTop: 2 }}>
-        <span style={{ fontSize: 12.5, color: "var(--ol-ink-3)" }}>{t("settings.about.betaChannelDesc")}</span>
+        <span style={{ fontSize: 12.5, color: "var(--pi-ink-3)" }}>{t("settings.about.betaChannelDesc")}</span>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
           {channel === "beta" && <CheckUpdateButton channel="beta" />}
           <Toggle on={channel === "beta"} onToggle={onToggle} />

@@ -1,4 +1,3 @@
-// Unified English resources — merged from press-insert and openless systems.
 // Type constraint: typeof zhCN from "./zh-CN". Keep keys in sync with zh-CN.ts.
 
 import type { zhCN } from "./zh-CN";

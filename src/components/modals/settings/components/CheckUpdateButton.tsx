@@ -33,9 +33,9 @@ export function CheckUpdateButton({ channel }: { channel: UpdateChannel }) {
   const failed = status === "error";
   const iconName = upToDate ? "check" : "refresh";
   const color =
-    upToDate ? "var(--ol-ok)"
-    : failed ? "var(--ol-err)"
-    : "var(--ol-ink-2)";
+    upToDate ? "var(--pi-ok)"
+    : failed ? "var(--pi-err)"
+    : "var(--pi-ink-2)";
   const label = checking ? t("settings.about.checkingUpdate") : t("settings.about.checkUpdateBtn");
 
   return (
@@ -51,7 +51,7 @@ export function CheckUpdateButton({ channel }: { channel: UpdateChannel }) {
         }
         style={{ ...checkBtnStyle, color, opacity: checking || busy ? 0.7 : 1 }}
       >
-        <Icon name={iconName} size={12} style={checking ? { animation: "ol-spin 0.8s linear infinite" } : undefined} />
+        <Icon name={iconName} size={12} style={checking ? { animation: "pi-spin 0.8s linear infinite" } : undefined} />
         <span style={{ whiteSpace: "nowrap" }}>{label}</span>
       </button>
       {isDialogStatus(status) && (
@@ -73,7 +73,7 @@ const checkBtnStyle: CSSProperties = {
   padding: "5px 10px",
   fontSize: 12,
   borderRadius: 6,
-  border: "0.5px solid var(--ol-line-strong)",
+  border: "0.5px solid var(--pi-line-strong)",
   background: "#fff",
   cursor: "default",
   fontFamily: "inherit",
@@ -83,5 +83,5 @@ const checkBtnStyle: CSSProperties = {
   gap: 6,
   minWidth: 84,
   transition:
-    "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick), color 0.16s var(--ol-motion-quick)",
+    "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick)",
 };

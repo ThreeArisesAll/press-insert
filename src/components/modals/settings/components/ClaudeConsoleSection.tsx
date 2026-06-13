@@ -150,7 +150,7 @@ export function ClaudeConsoleSection() {
         style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, width: "100%" }}
       >
         <SectionTitle>{t("settings.codingConsole.title")}</SectionTitle>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--ol-ink-4)" }}>
+        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--pi-ink-4)" }}>
           {expanded ? `${t("common.hide")} ▴` : `${t("common.show")} ▾`}
         </span>
       </button>
@@ -165,7 +165,7 @@ export function ClaudeConsoleSection() {
                   {detecting ? t("settings.codingConsole.detecting") : t("settings.codingConsole.detect")}
                 </Btn>
                 {detection && (
-                  <span style={{ fontSize: 12, color: installed ? "var(--ol-ok)" : "var(--ol-err)" }}>
+                  <span style={{ fontSize: 12, color: installed ? "var(--pi-ok)" : "var(--pi-err)" }}>
                     {installed ?
                       `${t("settings.codingConsole.installed")} · v${detection.version ?? "?"}`
                     : t("settings.codingConsole.notInstalled")}
@@ -173,12 +173,12 @@ export function ClaudeConsoleSection() {
                 )}
               </div>
               {detection && !installed && (
-                <span style={{ fontSize: 11.5, color: "var(--ol-ink-4)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.5 }}>
                   {t("settings.codingConsole.notInstalledHint")}
                 </span>
               )}
               {detection && installed && (
-                <span style={{ fontSize: 11.5, color: "var(--ol-ink-4)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.5 }}>
                   {t("settings.codingConsole.mcpServers", { count: detection.mcpServers.length })}
                   {" · "}
                   {detection.hasComputerUse ?
@@ -225,7 +225,7 @@ export function ClaudeConsoleSection() {
             </select>
           </SettingRow>
 
-          <div style={{ paddingTop: 14, borderTop: "0.5px solid var(--ol-line-soft)" }}>
+          <div style={{ paddingTop: 14, borderTop: "0.5px solid var(--pi-line-soft)" }}>
             <textarea
               value={prompt}
               placeholder={t("settings.codingConsole.promptPlaceholder")}
@@ -242,7 +242,7 @@ export function ClaudeConsoleSection() {
               }}
             />
             {risk && (
-              <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--ol-err)", lineHeight: 1.5 }}>
+              <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--pi-err)", lineHeight: 1.5 }}>
                 ⚠ {t("settings.codingConsole.riskWarn", { reason: risk })}
               </div>
             )}
@@ -273,7 +273,7 @@ export function ClaudeConsoleSection() {
                 </Btn>
               )}
               {summary && (
-                <span style={{ fontSize: 11.5, color: "var(--ol-ink-4)", marginLeft: "auto" }}>{summary}</span>
+                <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", marginLeft: "auto" }}>{summary}</span>
               )}
             </div>
             <pre ref={outRef} style={consoleStyle}>

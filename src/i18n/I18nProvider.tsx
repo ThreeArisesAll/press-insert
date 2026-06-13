@@ -36,7 +36,7 @@ export const FOLLOW_SYSTEM = "system";
 const FOLLOW_SYSTEM_VALUE = FOLLOW_SYSTEM;
 
 const LOCALE_STORAGE_KEY = "press-insert-locale";
-const LEGACY_OPENLESS_STORAGE_KEY = "ol.locale";
+const LEGACY_OPENLESS_STORAGE_KEY = "pi.locale";
 
 // ── Locale detection ─────────────────────────────────────────────────────────
 

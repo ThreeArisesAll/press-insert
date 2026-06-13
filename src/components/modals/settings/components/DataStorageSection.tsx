@@ -16,7 +16,7 @@ export function DataStorageSection() {
   if (!prefs) {
     return (
       <Card>
-        <div style={{ fontSize: 12, color: "var(--ol-ink-4)" }}>{t("common.loading")}</div>
+        <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
       </Card>
     );
   }

@@ -48,7 +48,7 @@ export function DebugToolsSection() {
   if (!prefs) {
     return (
       <Card>
-        <div style={{ fontSize: 12, color: "var(--ol-ink-4)" }}>{t("common.loading")}</div>
+        <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
       </Card>
     );
   }
@@ -93,7 +93,7 @@ export function DebugToolsSection() {
             <span
               style={{
                 fontSize: 11,
-                color: "var(--ol-ok)",
+                color: "var(--pi-ok)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -108,7 +108,7 @@ export function DebugToolsSection() {
             <span
               style={{
                 fontSize: 11,
-                color: "var(--ol-err)",
+                color: "var(--pi-err)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",

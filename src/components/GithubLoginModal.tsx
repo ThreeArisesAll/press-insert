@@ -137,9 +137,9 @@ export function GithubLoginModal({ onClose, onSuccess }: GithubLoginModalProps) 
             borderRadius: 8,
             display: "inline-grid",
             placeItems: "center",
-            border: "0.5px solid var(--ol-line-strong)",
-            background: "var(--ol-surface)",
-            color: "var(--ol-ink-2)",
+            border: "0.5px solid var(--pi-line-strong)",
+            background: "var(--pi-surface)",
+            color: "var(--pi-ink-2)",
             cursor: "pointer",
             fontSize: 16,
             lineHeight: 1,
@@ -152,14 +152,14 @@ export function GithubLoginModal({ onClose, onSuccess }: GithubLoginModalProps) 
       {/* 固定最小高度 —— 各阶段共用，窗口尺寸恒定。 */}
       <div style={{ minHeight: 220, display: "flex", flexDirection: "column" }}>
         {phase.kind === "starting" && (
-          <div style={{ flex: 1, display: "grid", placeItems: "center", color: "var(--ol-ink-3)", fontSize: 13 }}>
+          <div style={{ flex: 1, display: "grid", placeItems: "center", color: "var(--pi-ink-3)", fontSize: 13 }}>
             {t("marketplace.oauth.generating")}
           </div>
         )}
 
         {phase.kind === "pending" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ fontSize: 13, color: "var(--ol-ink-2)", lineHeight: 1.6 }}>
+            <div style={{ fontSize: 13, color: "var(--pi-ink-2)", lineHeight: 1.6 }}>
               {t("marketplace.oauth.browserHint", { uri: phase.verificationUri })}
             </div>
             <div
@@ -170,17 +170,17 @@ export function GithubLoginModal({ onClose, onSuccess }: GithubLoginModalProps) 
                 gap: 12,
                 padding: 18,
                 borderRadius: 12,
-                border: "0.5px solid var(--ol-line-strong)",
-                background: "var(--ol-surface-2)",
+                border: "0.5px solid var(--pi-line-strong)",
+                background: "var(--pi-surface-2)",
               }}
             >
               <span
                 style={{
-                  fontFamily: "var(--ol-font-mono)",
+                  fontFamily: "var(--pi-font-mono)",
                   fontSize: 22,
                   fontWeight: 700,
                   letterSpacing: 2,
-                  color: "var(--ol-blue)",
+                  color: "var(--pi-blue)",
                 }}
               >
                 {phase.userCode}
@@ -200,7 +200,7 @@ export function GithubLoginModal({ onClose, onSuccess }: GithubLoginModalProps) 
             <div
               style={{
                 fontSize: 11.5,
-                color: "var(--ol-ink-4)",
+                color: "var(--pi-ink-4)",
                 textAlign: "center",
                 display: "flex",
                 alignItems: "center",
@@ -214,21 +214,21 @@ export function GithubLoginModal({ onClose, onSuccess }: GithubLoginModalProps) 
                   width: 8,
                   height: 8,
                   borderRadius: 999,
-                  background: "var(--ol-blue)",
-                  animation: "ol-pulse 1.4s ease-in-out infinite",
+                  background: "var(--pi-blue)",
+                  animation: "pi-pulse 1.4s ease-in-out infinite",
                 }}
               />
               {t("marketplace.oauth.waiting")}
             </div>
-            <style>{`@keyframes ol-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }`}</style>
+            <style>{`@keyframes pi-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }`}</style>
           </div>
         )}
 
         {phase.kind === "success" && (
           <div style={{ flex: 1, display: "grid", placeItems: "center", textAlign: "center" }}>
             <div>
-              <div style={{ fontSize: 24, color: "var(--ol-blue)", marginBottom: 8 }}>✓</div>
-              <div style={{ fontSize: 14, fontWeight: 650, color: "var(--ol-ink)" }}>
+              <div style={{ fontSize: 24, color: "var(--pi-blue)", marginBottom: 8 }}>✓</div>
+              <div style={{ fontSize: 14, fontWeight: 650, color: "var(--pi-ink)" }}>
                 {t("marketplace.oauth.successAs", { login: phase.login })}
               </div>
             </div>

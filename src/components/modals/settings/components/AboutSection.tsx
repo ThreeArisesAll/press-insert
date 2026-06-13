@@ -49,7 +49,7 @@ export function AboutSection() {
           />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 600 }}>Press Insert</div>
-            <div style={{ fontSize: 12, color: "var(--ol-ink-3)", marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: "var(--pi-ink-3)", marginTop: 2 }}>
               {t("modal.about.tagline")} · {APP_VERSION_LABEL}
             </div>
           </div>
@@ -90,12 +90,12 @@ export function AboutSection() {
               style={{
                 padding: "4px 10px",
                 fontSize: 12,
-                fontFamily: "var(--ol-font-mono)",
+                fontFamily: "var(--pi-font-mono)",
                 borderRadius: 6,
-                background: "var(--ol-surface-2)",
-                border: "0.5px solid var(--ol-line-strong)",
+                background: "var(--pi-surface-2)",
+                border: "0.5px solid var(--pi-line-strong)",
                 boxShadow: "0 1px 0 rgba(0,0,0,0.04)",
-                color: "var(--ol-ink-2)",
+                color: "var(--pi-ink-2)",
               }}
             >
               1078960553
@@ -104,7 +104,7 @@ export function AboutSection() {
               <Icon name="copy" size={14} />
             </button>
             {qqCopied && (
-              <span style={{ fontSize: 11, color: "var(--ol-ok)", whiteSpace: "nowrap" }}>{t("common.copied")}</span>
+              <span style={{ fontSize: 11, color: "var(--pi-ok)", whiteSpace: "nowrap" }}>{t("common.copied")}</span>
             )}
           </div>
         </Row>
@@ -117,10 +117,10 @@ const btnGhost: CSSProperties = {
   padding: "5px 10px",
   fontSize: 12,
   borderRadius: 6,
-  border: "0.5px solid var(--ol-line-strong)",
+  border: "0.5px solid var(--pi-line-strong)",
   background: "#fff",
-  color: "var(--ol-ink-2)",
+  color: "var(--pi-ink-2)",
   cursor: "default",
   fontFamily: "inherit",
-  transition: "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)",
+  transition: "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
 };

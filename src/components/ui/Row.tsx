@@ -1,6 +1,6 @@
 // Row — two-column row used in the Settings modal sub-sections.
 
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 interface RowProps {
   label: string;
@@ -10,12 +10,20 @@ interface RowProps {
 
 export function Row({ label, desc, children }: RowProps) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 16, padding: '12px 0', borderTop: '0.5px solid var(--ol-line-soft)' }}>
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "180px 1fr",
+        gap: 16,
+        padding: "12px 0",
+        borderTop: "0.5px solid var(--pi-line-soft)",
+      }}
+    >
       <div>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ol-ink)' }}>{label}</div>
-        {desc && <div style={{ fontSize: 11.5, color: 'var(--ol-ink-4)', marginTop: 4, lineHeight: 1.5 }}>{desc}</div>}
+        <div style={{ fontSize: 13, fontWeight: 500, color: "var(--pi-ink)" }}>{label}</div>
+        {desc && <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", marginTop: 4, lineHeight: 1.5 }}>{desc}</div>}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center' }}>{children}</div>
+      <div style={{ display: "flex", alignItems: "center" }}>{children}</div>
     </div>
   );
 }

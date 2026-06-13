@@ -244,7 +244,7 @@ OpenLess 迁移代码目前 **仅存在于 worktree** 中：
 
 #### P1-2: 前端 "openless" 引用 ✅ **已修复 (2026-06-13)**
 
-**原状**：20 个前端 TS/TSX 文件中残留 123 处引用。初始 grep 统计包含了所有 `var(--ol-*)` CSS 设计令牌引用和 `.ol-*` CSS 类名，这些是 OpenLess 设计系统的变量命名约定，**不是品牌引用**。
+**原状**：20 个前端 TS/TSX 文件中残留 123 处引用。初始 grep 统计包含了所有 `var(--pi-*)` CSS 设计令牌引用和 `.pi-*` CSS 类名，这些是 OpenLess 设计系统的变量命名约定，**不是品牌引用**。
 
 **实际处理分类**：
 
@@ -255,8 +255,8 @@ OpenLess 迁移代码目前 **仅存在于 worktree** 中：
 | 用户可编辑的默认 prompt       | ✅ 已替换 | Style.tsx `你是 OpenLess 的润色助手` → `你是 Press Insert 的润色助手`                                                                                              |
 | Mock 默认路径                 | ✅ 已更新 | localAsr.ts, LocalAsr.tsx                                                                                                                                          |
 | URL 基址                      | ✅ 已泛化 | qaMarkdown.ts `openless.local` → `app.local`                                                                                                                       |
-| CSS 设计令牌 (`var(--ol-*)`)  | ⏭️ 保留   | 所有文件 — 设计系统令牌名，非品牌引用                                                                                                                              |
-| CSS 类名 (`.ol-*`)            | ⏭️ 保留   | 所有文件 — CSS 命名约定                                                                                                                                            |
+| CSS 设计令牌 (`var(--pi-*)`)  | ⏭️ 保留   | 所有文件 — 设计系统令牌名，非品牌引用                                                                                                                              |
+| CSS 类名 (`.pi-*`)            | ⏭️ 保留   | 所有文件 — CSS 命名约定                                                                                                                                            |
 | `ol.*` localStorage keys      | ⏭️ 保留   | hotkeyMigration.ts, providerSetup.ts — 向后兼容键                                                                                                                  |
 | `enOpenless` import           | ⏭️ 保留   | I18nProvider.tsx — 待 P2-3 合并 en-openless.ts 后移除                                                                                                              |
 | `LEGACY_OPENLESS_STORAGE_KEY` | ⏭️ 保留   | I18nProvider.tsx — 向后兼容旧安装的 locale 迁移                                                                                                                    |
@@ -408,7 +408,7 @@ Dry-run 模式（`OPENLESS_HOTKEY_INJECTION_DRY_RUN=1`）绕过外部 ASR/LLM �
 
 **待用户确认事项**：
 
-1. 是否保留 `--ol-*` CSS 设计令牌命名（当前已保留，重命名需全局变更 50+ 文件）
+1. 是否保留 `--pi-*` CSS 设计令牌命名（当前已保留，重命名需全局变更 50+ 文件）
 2. 是否保留 `en-openless.ts` 独立文件（当前已保留，物理合并无功能收益）
 3. 数据目录/路径中的 "OpenLess" 残留（改路径会破坏现有安装，建议保留）
 4. IME CLSID/D-Bus 引用（不可改 — 会破坏 IME 兼容性）

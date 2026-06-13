@@ -63,15 +63,15 @@ export const inputStyle = {
   flex: 1,
   height: 32,
   padding: "0 10px",
-  border: "0.5px solid var(--ol-line-strong)",
+  border: "0.5px solid var(--pi-line-strong)",
   borderRadius: 8,
   fontSize: 12.5,
   fontFamily: "inherit",
   outline: "none",
-  background: "var(--ol-surface-2)",
+  background: "var(--pi-surface-2)",
   width: "100%",
   maxWidth: 360,
-  transition: "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)",
+  transition: "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
 };
 
 // Tailwind 版本的 inputStyle，用于新的 Tailwind 组件

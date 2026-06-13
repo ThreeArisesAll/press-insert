@@ -49,7 +49,7 @@ export function PrivacyTab() {
           gap: 10,
           padding: "10px 12px",
           borderRadius: 10,
-          background: "var(--ol-blue-soft)",
+          background: "var(--pi-blue-soft)",
           marginBottom: 2,
         }}
       >
@@ -59,14 +59,14 @@ export function PrivacyTab() {
             padding: "3px 8px",
             borderRadius: 999,
             background: "#fff",
-            color: "var(--ol-blue)",
+            color: "var(--pi-blue)",
             fontWeight: 600,
             flexShrink: 0,
           }}
         >
           {t("modal.about.localFirst")}
         </span>
-        <span style={{ fontSize: 11.5, color: "var(--ol-ink-3)", lineHeight: 1.55 }}>
+        <span style={{ fontSize: 11.5, color: "var(--pi-ink-3)", lineHeight: 1.55 }}>
           {t("modal.about.privacyDesc")}
         </span>
       </div>
