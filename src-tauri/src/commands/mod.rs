@@ -200,9 +200,10 @@ mod tests {
     use super::{is_valid_local_pack_id, is_valid_session_id};
     use crate::commands::credentials::{
         asr_configured_for_provider, llm_configured_for_provider,
-        local_asr_release_plan_for_provider, release_foundry_runtime_if_inactive,
-        release_sherpa_runtime_if_inactive,
+        local_asr_release_plan_for_provider, release_sherpa_runtime_if_inactive,
     };
+    #[cfg(target_os = "windows")]
+    use crate::commands::credentials::release_foundry_runtime_if_inactive;
     use crate::commands::foundry_asr::{
         active_foundry_model_from_prefs, normalize_foundry_language_hint,
         validate_foundry_model_alias,
