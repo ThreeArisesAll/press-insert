@@ -86,11 +86,7 @@ export function AppShell() {
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
             {/* Navigation bar */}
             {navBarVisible && (
-              <NavBar
-                onUserGuideClick={data.handleOpenUserGuide}
-                onLicenseClick={handlers.openLicenseManager}
-                onOpenSettings={handlers.openSettingsCenter}
-              />
+              <NavBar onUserGuideClick={data.handleOpenUserGuide} onLicenseClick={handlers.openLicenseManager} />
             )}
 
             {/* Main content area */}
@@ -109,6 +105,7 @@ export function AppShell() {
                   onMoveLibraryLeft={handleMoveLibraryLeft}
                   onMoveLibraryRight={handleMoveLibraryRight}
                   onMoveToLibrary={handleMoveToLibrary}
+                  onOpenSettings={handlers.openSettingsCenter}
                 />
               </div>
 

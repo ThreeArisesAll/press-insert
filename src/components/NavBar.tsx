@@ -11,7 +11,6 @@ import {
   Monitor,
   Moon,
   Refresh,
-  Settings,
   SoundOff,
   SoundOn,
   Sun,
@@ -58,7 +57,6 @@ const blurAfterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
 export interface NavBarProps {
   onUserGuideClick: () => void;
   onLicenseClick: () => void;
-  onOpenSettings: () => void;
 }
 
 /**
@@ -68,7 +66,7 @@ export interface NavBarProps {
  * Self-governing: reads UI preferences from stores directly.
  * Only navigation callbacks are accepted as props.
  */
-export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick, onOpenSettings }) => {
+export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick }) => {
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
   const autoAppendComboSpace = useAutoAppendComboSpace();
@@ -315,19 +313,6 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
             </div>
           )}
         </div>
-
-        <Tooltip content={t("nav.settings")} placement="bottom">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
-            aria-label={t("nav.openSettings")}
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-        </Tooltip>
 
         {isMac && (
           <Tooltip content={t("nav.forceRefresh")} placement="bottom">

@@ -7,24 +7,7 @@ import { useGlobalKeydown, stopGlobalKeydownDispatch } from "../hooks/useGlobalK
 vi.mock("../hooks/useGlobalKeydown", () => ({ useGlobalKeydown: vi.fn(), stopGlobalKeydownDispatch: vi.fn() }));
 
 function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
-  return {
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    theme: "light",
-    windowBehavior: "normal",
-    autoAppendComboSpace: true,
-    contentItemTooltipEnabled: true,
-    soundEnabled: true,
-    isPro: false,
-    onThemeChange: vi.fn(),
-    onWindowBehaviorChange: vi.fn(),
-    onToggleAutoAppendComboSpace: vi.fn(),
-    onToggleContentItemTooltip: vi.fn(),
-    onToggleSoundEnabled: vi.fn(),
-    onUserGuideClick: vi.fn(),
-    onLicenseClick: vi.fn(),
-    onOpenSettings: vi.fn(),
-    ...overrides,
-  };
+  return { onUserGuideClick: vi.fn(), onLicenseClick: vi.fn(), ...overrides };
 }
 
 describe("Escape key and dropdown integration", () => {

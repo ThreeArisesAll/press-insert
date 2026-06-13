@@ -31,6 +31,8 @@ export interface LibraryListProps {
   onMoveLibraryRight?: (libraryId: string) => void;
   /** Called when a library card is clicked during swap mode to move content to that library */
   onMoveToLibrary?: (libraryId: string) => void;
+  /** Called when the settings button is clicked */
+  onOpenSettings?: () => void;
 }
 
 // ============================================================

@@ -186,10 +186,10 @@ vi.mock("../api", () => ({
 }));
 
 vi.mock("../components/NavBar", () => ({
-  NavBar: ({ onOpenSettings }: { onOpenSettings: () => void }) => (
+  NavBar: ({ onLicenseClick }: { onLicenseClick: () => void }) => (
     <div>
-      <button type="button" onClick={onOpenSettings} aria-label="Open Settings Center">
-        Open Settings Center
+      <button type="button" onClick={onLicenseClick} aria-label="License Status">
+        License Status
       </button>
     </div>
   ),
@@ -198,7 +198,15 @@ vi.mock("../components/NavBar", () => ({
 vi.mock("../components/LibraryList", () => ({
   LibraryList: (props: Record<string, unknown>) => {
     capturedLibraryListProps = props;
-    return <div data-testid="library-list" />;
+    return (
+      <div data-testid="library-list">
+        {props.onOpenSettings && (
+          <button type="button" onClick={props.onOpenSettings as () => void} aria-label="Open Settings Center">
+            Open Settings Center
+          </button>
+        )}
+      </div>
+    );
   },
 }));
 
@@ -450,7 +458,6 @@ function MockAppShell() {
         onToggleSoundEnabled={() => {}}
         onUserGuideClick={() => {}}
         onLicenseClick={openLicenseManager}
-        onOpenSettings={openSettingsCenter}
       />
       <LibraryList
         libraries={libraryListData}
@@ -464,6 +471,7 @@ function MockAppShell() {
         onMoveLibraryLeft={() => {}}
         onMoveLibraryRight={() => {}}
         onMoveToLibrary={() => {}}
+        onOpenSettings={openSettingsCenter}
       />
       <div data-testid="content-list-area" className="z-0">
         {isSearchActive && (

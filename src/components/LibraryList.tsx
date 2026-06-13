@@ -12,7 +12,7 @@ import { useI18n } from "../i18n";
 import { LibraryItem } from "./LibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
-import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Trash } from "./icons";
+import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Settings, Trash } from "./icons";
 import { useNotificationStore } from "../store";
 import { useContentUiStore } from "../store/useContentStore";
 import { playSound } from "../utils/sound";
@@ -46,6 +46,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   onMoveLibraryLeft,
   onMoveLibraryRight,
   onMoveToLibrary,
+  onOpenSettings,
 }) => {
   const { t } = useI18n();
 
@@ -388,6 +389,22 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           </Tooltip>
         )}
       </div>
+
+      {onOpenSettings && (
+        <Tooltip content={t("nav.settings")} placement="bottom">
+          <button
+            type="button"
+            aria-label={t("nav.openSettings")}
+            onClick={onOpenSettings}
+            className="
+              text-sm font-semibold perfect-flat transition-colors duration-200
+              flex items-center justify-center text-foreground hover:text-primary
+            "
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+        </Tooltip>
+      )}
     </div>
   );
 };

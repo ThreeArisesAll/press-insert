@@ -42,27 +42,24 @@ describe("NavBar quick actions", () => {
   it("triggers all quick action callbacks", () => {
     const onUserGuideClick = vi.fn();
     const onLicenseClick = vi.fn();
-    const onOpenSettings = vi.fn();
-    render(<NavBar onUserGuideClick={onUserGuideClick} onLicenseClick={onLicenseClick} onOpenSettings={onOpenSettings} />);
+    render(<NavBar onUserGuideClick={onUserGuideClick} onLicenseClick={onLicenseClick} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Auto-Space" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Content Preview" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
     fireEvent.click(screen.getByRole("button", { name: "Open User Guide" }));
     fireEvent.click(screen.getByRole("button", { name: "License Status" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
 
     expect(mockSetAutoAppendComboSpace).toHaveBeenCalledTimes(1);
     expect(mockSetContentItemTooltipEnabled).toHaveBeenCalledTimes(1);
     expect(mockSetWindowBehavior).toHaveBeenCalledWith("minimize");
     expect(onUserGuideClick).toHaveBeenCalledTimes(1);
     expect(onLicenseClick).toHaveBeenCalledTimes(1);
-    expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 
   it("cycles theme via theme quick button", () => {
     currentTheme = "light";
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />);
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Theme" }));
 
@@ -71,7 +68,7 @@ describe("NavBar quick actions", () => {
   });
 
   it("places window behavior button to the left of theme button", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />);
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     const labels = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
 
@@ -85,7 +82,7 @@ describe("NavBar quick actions", () => {
 
   it("cycles window behavior from always-on-top back to normal", () => {
     currentWindowBehavior = "always-on-top";
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />);
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 

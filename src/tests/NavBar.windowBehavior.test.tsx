@@ -32,9 +32,7 @@ describe("NavBar window behavior — non-macOS", () => {
 
   it("cycles normal → minimize", () => {
     currentWindowBehavior = "normal";
-    render(
-      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
-    );
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
@@ -43,9 +41,7 @@ describe("NavBar window behavior — non-macOS", () => {
 
   it("cycles minimize → always-on-top", () => {
     currentWindowBehavior = "minimize";
-    render(
-      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
-    );
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
@@ -54,9 +50,7 @@ describe("NavBar window behavior — non-macOS", () => {
 
   it("cycles always-on-top → normal", () => {
     currentWindowBehavior = "always-on-top";
-    render(
-      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
-    );
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
@@ -78,9 +72,7 @@ describe("NavBar window behavior — macOS", () => {
 
   it("cycles normal → always-on-top (only two modes)", () => {
     currentWindowBehavior = "normal";
-    render(
-      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
-    );
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
@@ -89,9 +81,7 @@ describe("NavBar window behavior — macOS", () => {
 
   it("cycles always-on-top → normal", () => {
     currentWindowBehavior = "always-on-top";
-    render(
-      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
-    );
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
@@ -100,9 +90,7 @@ describe("NavBar window behavior — macOS", () => {
 
   it('resolves "minimize" to "normal" when toggling on macOS', () => {
     currentWindowBehavior = "minimize";
-    render(
-      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
-    );
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
