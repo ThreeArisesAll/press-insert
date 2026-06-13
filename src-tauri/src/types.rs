@@ -649,8 +649,8 @@ pub struct UserPreferences {
     #[serde(default = "default_local_asr_keep_loaded_secs")]
     pub local_asr_keep_loaded_secs: u32,
     /// 本地模型自定义父目录。空字符串 = 使用系统默认 app data 下的 `models/`。
-    /// 非空时，实际模型根目录为 `<local_asr_models_base_dir>/OpenLess/models/`，
-    /// 让用户选择一个普通磁盘目录即可隔离 OpenLess 模型文件。
+    /// 非空时，实际模型根目录为 `<local_asr_models_base_dir>/PressInsert/models/`，
+    /// 让用户选择一个普通磁盘目录即可隔离 PressInsert 模型文件。
     #[serde(default)]
     pub local_asr_models_base_dir: String,
     /// Windows Foundry Local Whisper 当前激活的模型 alias。
@@ -742,7 +742,7 @@ pub struct UserPreferences {
     #[serde(default)]
     pub audio_recording_max_entries: Option<u32>,
     /// Style Pack Marketplace HTTP 基地址。空 = 本地开发默认 http://127.0.0.1:8090；
-    /// 用户在 Settings 里填生产 URL (如 https://api.openless-marketplace.com)。
+    /// 用户在 Settings 里填生产 URL (如 https://api.pressinsert-marketplace.com)。
     #[serde(default)]
     pub marketplace_base_url: String,
     /// Marketplace dev-mode 模拟登录用户名（GitHub login 风格）。生产换 OAuth token 后此字段废弃。

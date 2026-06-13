@@ -82,7 +82,7 @@ clipboard-win = "5"
 # - data_exchange/zip.rs: memory status queries
 # - machine_id.rs: process creation
 # - screenshot/windows_impl.rs: WebView2 CapturePreview via IStream
-# - OpenLess: windows_ime_*.rs (TextServices), asr/local (Media Audio), etc.
+# - PressInsert: windows_ime_*.rs (TextServices), asr/local (Media Audio), etc.
 windows = { version = "0.61", features = [
     # Foundation types (HWND, RECT, HRESULT, etc.)
     "Win32_Foundation",
@@ -124,7 +124,7 @@ windows = { version = "0.61", features = [
 # WebView2 COM bindings for page screenshot capture
 # webview2-com provides high-level wrappers around ICoreWebView2 interfaces
 webview2-com = "0.38"
-# OpenLess: local ASR engines on Windows
+# PressInsert: local ASR engines on Windows
 foundry-local-sdk = { version = "1.1.0", features = ["winml"] }
 # sherpa-onnx moved to shared [target.'cfg(any(target_os = "macos", windows))'.dependencies] below
 winreg = "0.52"
@@ -148,7 +148,7 @@ dbus = "0.9"
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 # 跨平台磨砂层（macOS NSVisualEffectView / Windows Mica）
 window-vibrancy = "0.7"
-# OpenLess: sherpa-onnx 本地 ASR（跨平台 Rust 绑定，macOS + Windows）
+# PressInsert: sherpa-onnx 本地 ASR（跨平台 Rust 绑定，macOS + Windows）
 sherpa-onnx = { version = "1.13.2", default-features = false, features = ["static"] }
 
 [lints.rust]

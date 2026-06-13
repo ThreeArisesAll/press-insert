@@ -460,7 +460,7 @@ impl Coordinator {
 
     pub fn start_hotkey_listener(&self) {
         // 起一个守护线程，反复尝试安装 hotkey hook。Accessibility 一被授予就立即生效，
-        // 用户不需要手动重启 OpenLess。
+        // 用户不需要手动重启 PressInsert。
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
             .name("press-insert-hotkey-supervisor".into())
@@ -1113,12 +1113,12 @@ impl Coordinator {
 
 #[cfg(any(debug_assertions, test))]
 fn hotkey_injection_dry_run_enabled() -> bool {
-    std::env::var_os("OPENLESS_HOTKEY_INJECTION_DRY_RUN").is_some()
+    std::env::var_os("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN").is_some()
 }
 
 #[cfg(any(debug_assertions, test))]
 fn debug_transcript_override_text() -> Option<String> {
-    let path = std::env::var_os("OPENLESS_DEBUG_TRANSCRIPT_FILE")?;
+    let path = std::env::var_os("PRESSINSERT_DEBUG_TRANSCRIPT_FILE")?;
     let text = std::fs::read_to_string(path).ok()?;
     let trimmed = text.trim().to_string();
     if trimmed.is_empty() {

@@ -107,7 +107,7 @@ pub async fn coding_agent_run_test(
     // 写护栏 settings 到临时文件。
     let settings_json = build_guard_settings_json(mode.as_cli_arg(), &[]);
     let settings_path = std::env::temp_dir().join(format!(
-        "openless-claude-guard-{}.json",
+        "pressinsert-claude-guard-{}.json",
         uuid::Uuid::new_v4()
     ));
     std::fs::write(

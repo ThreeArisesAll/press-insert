@@ -244,7 +244,7 @@ async fn run_less_computer_once(
         "permissions": { "defaultMode": mode.as_cli_arg(), "deny": deny }
     });
     let settings_path = std::env::temp_dir().join(format!(
-        "openless-less-computer-guard-{}.json",
+        "pressinsert-less-computer-guard-{}.json",
         uuid::Uuid::new_v4()
     ));
     // fail-closed：序列化或写入失败时立即中止，绝不在「无护栏」下把无效路径交给

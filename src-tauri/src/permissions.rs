@@ -1,8 +1,8 @@
 #![cfg_attr(target_os = "linux", allow(dead_code, unused_variables))]
 //! 系统权限请求 / 检查（macOS / Windows）。
 //!
-//! 与 Swift `Sources/OpenLessHotkey/AccessibilityPermission.swift` +
-//! `Sources/OpenLessRecorder/MicrophonePermission.swift` 同源。
+//! 与 Swift `Sources/PressInsertHotkey/AccessibilityPermission.swift` +
+//! `Sources/PressInsertRecorder/MicrophonePermission.swift` 同源。
 //!
 //! - macOS Accessibility：`AXIsProcessTrusted` 检查；
 //!   `AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: true})` 弹系统授权框。

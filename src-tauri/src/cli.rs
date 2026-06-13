@@ -1,7 +1,7 @@
-//! 极简 CLI 参数解析 — 用于支持桌面环境快捷键调起 OpenLess 触发听写 / QA。
+//! 极简 CLI 参数解析 — 用于支持桌面环境快捷键调起 PressInsert 触发听写 / QA。
 //!
 //! 这条路径的来历：Linux 上 fcitx5 插件提供了热键 + 文字提交的完整方案，
-//! `openless --toggle-dictation` → tauri-plugin-single-instance 转发的 CLI 路径。
+//! `pressinsert --toggle-dictation` → tauri-plugin-single-instance 转发的 CLI 路径。
 //! macOS / Windows 上仍走原生 hotkey 监听器，CLI 是补充而非替代。
 //!
 //! 解析约束：
@@ -12,7 +12,7 @@
 //!   launcher 标志）不报错。
 //! - **同一份解析复用**首次启动 + single-instance 回调两个入口，行为完全一致。
 
-/// 桌面环境快捷键能给 OpenLess 触发的动作集合。
+/// 桌面环境快捷键能给 PressInsert 触发的动作集合。
 ///
 /// 与 modifier-only / combo 热键对齐 — 只覆盖「单次触发」语义，不含 push-to-talk
 /// （桌面 OS 级快捷键大多只在 key-press 触发，不传 key-release，无法支持「按住说话」）。
@@ -63,40 +63,40 @@ mod tests {
 
     #[test]
     fn parse_recognizes_toggle_dictation() {
-        let args = vec!["openless", "--toggle-dictation"];
+        let args = vec!["pressinsert", "--toggle-dictation"];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::ToggleDictation));
     }
 
     #[test]
     fn parse_recognizes_toggle_qa() {
-        let args = vec!["openless", "--toggle-qa"];
+        let args = vec!["pressinsert", "--toggle-qa"];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::ToggleQa));
     }
 
     #[test]
     fn parse_recognizes_cancel_dictation() {
-        let args = vec!["openless", "--cancel-dictation"];
+        let args = vec!["pressinsert", "--cancel-dictation"];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::CancelDictation));
     }
 
     #[test]
     fn parse_accepts_cancel_alias() {
         // --cancel 也接受（research doc 5 节里写成 --cancel；为兼容两种写法都收）。
-        let args = vec!["openless", "--cancel"];
+        let args = vec!["pressinsert", "--cancel"];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::CancelDictation));
     }
 
     #[test]
     fn parse_ignores_unknown_args() {
         // GUI app 必须吃下未知参数照常起来。
-        let args = vec!["openless", "--unknown-flag", "/some/path"];
+        let args = vec!["pressinsert", "--unknown-flag", "/some/path"];
         assert_eq!(parse_cli_intent(&args), None);
     }
 
     #[test]
     fn parse_returns_first_matching_intent() {
         // 多个 flag 时取首个，确定行为。
-        let args = vec!["openless", "--toggle-dictation", "--toggle-qa"];
+        let args = vec!["pressinsert", "--toggle-dictation", "--toggle-qa"];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::ToggleDictation));
     }
 
@@ -110,7 +110,12 @@ mod tests {
 
     #[test]
     fn parse_finds_intent_among_unknown_args() {
-        let args = vec!["openless", "/path/to/file", "--toggle-dictation", "extra"];
+        let args = vec![
+            "pressinsert",
+            "/path/to/file",
+            "--toggle-dictation",
+            "extra",
+        ];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::ToggleDictation));
     }
 }

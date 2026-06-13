@@ -113,7 +113,7 @@ pub mod trackpad_gesture;
 pub mod tray;
 pub mod window;
 
-// ── OpenLess 模块 ──
+// ── PressInsert 模块 ──
 pub mod asr;
 pub mod audio_mute;
 pub mod cli;
@@ -145,7 +145,7 @@ pub mod windows_ime_protocol;
 pub mod windows_ime_session;
 
 // ─────────────────────────────────────────────────────────────
-// OpenLess 窗口管理函数（coordinator / commands 依赖）
+// PressInsert 窗口管理函数（coordinator / commands 依赖）
 // ─────────────────────────────────────────────────────────────
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -154,7 +154,7 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Runtime};
 
 const LOG_ROTATE_LIMIT_BYTES: u64 = 10 * 1024 * 1024;
 #[cfg(target_os = "macos")]
-const OPENLESS_BUNDLE_ID: &str = "com.openless.app";
+const PRESSINSERT_BUNDLE_ID: &str = "com.pressinsert.app";
 
 /// 第一次 show 时把 QA 浮窗摆到屏幕底部居中
 static QA_WINDOW_POSITIONED: AtomicBool = AtomicBool::new(false);
@@ -1044,7 +1044,7 @@ fn is_beta_build() -> bool {
 #[cfg(target_os = "macos")]
 fn reset_tcc_service_for_beta_restart(service: &str) {
     match std::process::Command::new("/usr/bin/tccutil")
-        .args(["reset", service, OPENLESS_BUNDLE_ID])
+        .args(["reset", service, PRESSINSERT_BUNDLE_ID])
         .status()
     {
         Ok(status) if status.success() => {

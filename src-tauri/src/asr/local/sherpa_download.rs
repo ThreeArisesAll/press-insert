@@ -853,7 +853,7 @@ mod tests {
     impl TempModelDir {
         fn new(label: &str) -> Self {
             let path = std::env::temp_dir().join(format!(
-                "openless-sherpa-download-{label}-{}",
+                "pressinsert-sherpa-download-{label}-{}",
                 uuid::Uuid::new_v4()
             ));
             fs::create_dir_all(&path).expect("create temp model dir");
@@ -880,7 +880,7 @@ mod tests {
         files: &[(&str, &[u8])],
     ) {
         let src_root = std::env::temp_dir().join(format!(
-            "openless-sherpa-archive-src-{}",
+            "pressinsert-sherpa-archive-src-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&src_root).expect("create archive source root");

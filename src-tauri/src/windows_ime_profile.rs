@@ -1,7 +1,7 @@
 #![allow(dead_code, unused_imports, unused_variables)]
-pub const OPENLESS_TSF_LANG_ID: u16 = 0x0804;
-pub const OPENLESS_TEXT_SERVICE_CLSID_BRACED: &str = "{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
-pub const OPENLESS_PROFILE_GUID_BRACED: &str = "{9B5F5E04-23F6-47DA-9A26-D221F6C3F02E}";
+pub const PRESSINSERT_TSF_LANG_ID: u16 = 0x0804;
+pub const PRESSINSERT_TEXT_SERVICE_CLSID_BRACED: &str = "{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
+pub const PRESSINSERT_PROFILE_GUID_BRACED: &str = "{9B5F5E04-23F6-47DA-9A26-D221F6C3F02E}";
 
 use crate::types::{WindowsImeInstallState, WindowsImeStatus};
 
@@ -77,10 +77,10 @@ pub enum ProfileRestoreDecision {
 
 pub fn restore_decision(
     saved: Option<&ImeProfileSnapshot>,
-    openless_profile_is_current: bool,
-    openless_activation_failed: bool,
+    pressinsert_profile_is_current: bool,
+    pressinsert_activation_failed: bool,
 ) -> ProfileRestoreDecision {
-    if saved.is_some() && (openless_profile_is_current || openless_activation_failed) {
+    if saved.is_some() && (pressinsert_profile_is_current || pressinsert_activation_failed) {
         ProfileRestoreDecision::RestoreSavedProfile
     } else {
         ProfileRestoreDecision::KeepCurrentProfile
@@ -135,16 +135,16 @@ impl WindowsImeProfileManager {
         windows_impl::capture_active_profile()
     }
 
-    pub fn activate_openless_profile(&self) -> WindowsImeProfileResult<()> {
-        windows_impl::activate_openless_profile()
+    pub fn activate_pressinsert_profile(&self) -> WindowsImeProfileResult<()> {
+        windows_impl::activate_pressinsert_profile()
     }
 
     pub fn restore_profile(&self, snapshot: &ImeProfileSnapshot) -> WindowsImeProfileResult<()> {
         windows_impl::restore_profile(snapshot)
     }
 
-    pub fn is_openless_profile_active(&self) -> WindowsImeProfileResult<bool> {
-        windows_impl::is_openless_profile_active()
+    pub fn is_pressinsert_profile_active(&self) -> WindowsImeProfileResult<bool> {
+        windows_impl::is_pressinsert_profile_active()
     }
 }
 
@@ -163,7 +163,7 @@ impl WindowsImeProfileManager {
         ))
     }
 
-    pub fn activate_openless_profile(&self) -> WindowsImeProfileResult<()> {
+    pub fn activate_pressinsert_profile(&self) -> WindowsImeProfileResult<()> {
         Err(WindowsImeProfileError::Unavailable(
             "Windows TSF profiles are only available on Windows".to_string(),
         ))
@@ -175,7 +175,7 @@ impl WindowsImeProfileManager {
         ))
     }
 
-    pub fn is_openless_profile_active(&self) -> WindowsImeProfileResult<bool> {
+    pub fn is_pressinsert_profile_active(&self) -> WindowsImeProfileResult<bool> {
         Ok(false)
     }
 }
@@ -202,13 +202,13 @@ mod windows_impl {
     use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
     use winreg::RegKey;
 
-    const OPENLESS_COM_INPROC_KEY: &str =
+    const PRESSINSERT_COM_INPROC_KEY: &str =
         r"Software\Classes\CLSID\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\InprocServer32";
-    const OPENLESS_TSF_PROFILE_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\LanguageProfile\0x00000804\{9B5F5E04-23F6-47DA-9A26-D221F6C3F02E}";
-    const OPENLESS_TSF_KEYBOARD_CATEGORY_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\Category\Category\{34745C63-B2F0-4784-8B67-5E12C8701A31}\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
-    const OPENLESS_TSF_IMMERSIVE_CATEGORY_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\Category\Category\{13A016DF-560B-46CD-947A-4C3AF1E0E35D}\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
-    const OPENLESS_TSF_SYSTRAY_CATEGORY_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\Category\Category\{25504FB4-7BAB-4BC1-9C69-CF81890F0EF5}\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
-    const OPENLESS_PROFILE_ACTIVATION_FLAGS: u32 =
+    const PRESSINSERT_TSF_PROFILE_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\LanguageProfile\0x00000804\{9B5F5E04-23F6-47DA-9A26-D221F6C3F02E}";
+    const PRESSINSERT_TSF_KEYBOARD_CATEGORY_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\Category\Category\{34745C63-B2F0-4784-8B67-5E12C8701A31}\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
+    const PRESSINSERT_TSF_IMMERSIVE_CATEGORY_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\Category\Category\{13A016DF-560B-46CD-947A-4C3AF1E0E35D}\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
+    const PRESSINSERT_TSF_SYSTRAY_CATEGORY_KEY: &str = r"Software\Microsoft\CTF\TIP\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}\Category\Category\{25504FB4-7BAB-4BC1-9C69-CF81890F0EF5}\{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
+    const PRESSINSERT_PROFILE_ACTIVATION_FLAGS: u32 =
         TF_IPPMF_FORSESSION | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE | TF_IPPMF_ENABLEPROFILE;
     const PROFILE_RESTORE_FLAGS: u32 = TF_IPPMF_FORSESSION | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE;
 
@@ -297,38 +297,38 @@ mod windows_impl {
         )
     }
 
-    pub fn activate_openless_profile() -> WindowsImeProfileResult<()> {
-        let clsid = parse_guid(OPENLESS_TEXT_SERVICE_CLSID_BRACED)?;
-        let profile_guid = parse_guid(OPENLESS_PROFILE_GUID_BRACED)?;
+    pub fn activate_pressinsert_profile() -> WindowsImeProfileResult<()> {
+        let clsid = parse_guid(PRESSINSERT_TEXT_SERVICE_CLSID_BRACED)?;
+        let profile_guid = parse_guid(PRESSINSERT_PROFILE_GUID_BRACED)?;
 
         with_input_processor_profiles(|profiles| unsafe {
-            profiles.EnableLanguageProfile(&clsid, OPENLESS_TSF_LANG_ID, &profile_guid, true)?;
-            profiles.ChangeCurrentLanguage(OPENLESS_TSF_LANG_ID)?;
-            profiles.ActivateLanguageProfile(&clsid, OPENLESS_TSF_LANG_ID, &profile_guid)
+            profiles.EnableLanguageProfile(&clsid, PRESSINSERT_TSF_LANG_ID, &profile_guid, true)?;
+            profiles.ChangeCurrentLanguage(PRESSINSERT_TSF_LANG_ID)?;
+            profiles.ActivateLanguageProfile(&clsid, PRESSINSERT_TSF_LANG_ID, &profile_guid)
         })?;
 
         with_profile_manager(|manager| unsafe {
             manager.ActivateProfile(
                 TF_PROFILETYPE_INPUTPROCESSOR,
-                OPENLESS_TSF_LANG_ID,
+                PRESSINSERT_TSF_LANG_ID,
                 &clsid,
                 &profile_guid,
                 null_hkl(),
-                OPENLESS_PROFILE_ACTIVATION_FLAGS,
+                PRESSINSERT_PROFILE_ACTIVATION_FLAGS,
             )
         })
     }
 
     pub fn restore_profile(snapshot: &ImeProfileSnapshot) -> WindowsImeProfileResult<()> {
-        // 必须与 activate_openless_profile 路径对称：激活同时调了 legacy
+        // 必须与 activate_pressinsert_profile 路径对称：激活同时调了 legacy
         // ITfInputProcessorProfiles 的 ChangeCurrentLanguage + ActivateLanguageProfile，
         // 单独调现代 ITfInputProcessorProfileMgr::ActivateProfile 不会更新 legacy
-        // current language / active profile 状态，OS 仍认 OpenLess 是当前输入法 →
+        // current language / active profile 状态，OS 仍认 PressInsert 是当前输入法 →
         // 用户的输入法切不回去。issue #469。
         //
         // 现代 ActivateProfile 失败降级为 warn：legacy 两步成功后，OS 视觉层已经把用户
         // 原 IME 切回（语言指示器、键盘事件路由都走 legacy 视图）；现代 API 失败只是内部
-        // bookkeeping 不同步，不会让用户看到"还停在 OpenLess"。所以这一步降级为 warn，
+        // bookkeeping 不同步，不会让用户看到"还停在 PressInsert"。所以这一步降级为 warn，
         // 不让 caller 把"已经切回了但 bookkeeping 慢"误判成"切回完全失败"。pr_agent
         // partial-restore 关注点回应。
         match snapshot.kind() {
@@ -389,18 +389,18 @@ mod windows_impl {
         }
     }
 
-    pub fn is_openless_profile_active() -> WindowsImeProfileResult<bool> {
+    pub fn is_pressinsert_profile_active() -> WindowsImeProfileResult<bool> {
         let snapshot = capture_active_profile()?;
 
         Ok(matches!(snapshot.kind(), ImeProfileKind::TextService)
-            && snapshot.lang_id() == OPENLESS_TSF_LANG_ID
+            && snapshot.lang_id() == PRESSINSERT_TSF_LANG_ID
             && snapshot.clsid().map(normalize_guid_string).as_deref()
-                == Some(OPENLESS_TEXT_SERVICE_CLSID_BRACED)
+                == Some(PRESSINSERT_TEXT_SERVICE_CLSID_BRACED)
             && snapshot
                 .profile_guid()
                 .map(normalize_guid_string)
                 .as_deref()
-                == Some(OPENLESS_PROFILE_GUID_BRACED))
+                == Some(PRESSINSERT_PROFILE_GUID_BRACED))
     }
 
     pub fn get_windows_ime_status() -> WindowsImeStatus {
@@ -408,13 +408,13 @@ mod windows_impl {
             RegistrationInspection::Installed { dll_path } => WindowsImeStatus {
                 state: WindowsImeInstallState::Installed,
                 using_tsf_backend: true,
-                message: "OpenLess TSF IME registration is present".to_string(),
+                message: "PressInsert TSF IME registration is present".to_string(),
                 dll_path: Some(dll_path),
             },
             RegistrationInspection::NotInstalled => WindowsImeStatus {
                 state: WindowsImeInstallState::NotInstalled,
                 using_tsf_backend: false,
-                message: "OpenLess TSF IME registration was not found".to_string(),
+                message: "PressInsert TSF IME registration was not found".to_string(),
                 dll_path: None,
             },
             RegistrationInspection::Broken { dll_path, reason } => WindowsImeStatus {
@@ -440,25 +440,25 @@ mod windows_impl {
     fn inspect_windows_ime_registration() -> RegistrationInspection {
         let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
         let com_key =
-            hklm.open_subkey_with_flags(OPENLESS_COM_INPROC_KEY, KEY_READ | KEY_WOW64_64KEY);
+            hklm.open_subkey_with_flags(PRESSINSERT_COM_INPROC_KEY, KEY_READ | KEY_WOW64_64KEY);
         let tip_key_exists = hklm
-            .open_subkey_with_flags(OPENLESS_TSF_PROFILE_KEY, KEY_READ | KEY_WOW64_64KEY)
+            .open_subkey_with_flags(PRESSINSERT_TSF_PROFILE_KEY, KEY_READ | KEY_WOW64_64KEY)
             .is_ok();
         let keyboard_category_exists = hklm
             .open_subkey_with_flags(
-                OPENLESS_TSF_KEYBOARD_CATEGORY_KEY,
+                PRESSINSERT_TSF_KEYBOARD_CATEGORY_KEY,
                 KEY_READ | KEY_WOW64_64KEY,
             )
             .is_ok();
         let immersive_category_exists = hklm
             .open_subkey_with_flags(
-                OPENLESS_TSF_IMMERSIVE_CATEGORY_KEY,
+                PRESSINSERT_TSF_IMMERSIVE_CATEGORY_KEY,
                 KEY_READ | KEY_WOW64_64KEY,
             )
             .is_ok();
         let systray_category_exists = hklm
             .open_subkey_with_flags(
-                OPENLESS_TSF_SYSTRAY_CATEGORY_KEY,
+                PRESSINSERT_TSF_SYSTRAY_CATEGORY_KEY,
                 KEY_READ | KEY_WOW64_64KEY,
             )
             .is_ok();
@@ -472,7 +472,7 @@ mod windows_impl {
             Err(_) => {
                 return RegistrationInspection::Broken {
                     dll_path: None,
-                    reason: "OpenLess COM registration is missing".to_string(),
+                    reason: "PressInsert COM registration is missing".to_string(),
                 };
             }
         };
@@ -482,7 +482,7 @@ mod windows_impl {
             _ => {
                 return RegistrationInspection::Broken {
                     dll_path: None,
-                    reason: "OpenLess COM DLL path is missing".to_string(),
+                    reason: "PressInsert COM DLL path is missing".to_string(),
                 };
             }
         };
@@ -490,7 +490,7 @@ mod windows_impl {
         if !Path::new(&dll_path).is_file() {
             return RegistrationInspection::Broken {
                 dll_path: Some(dll_path),
-                reason: "OpenLess COM DLL path does not exist".to_string(),
+                reason: "PressInsert COM DLL path does not exist".to_string(),
             };
         }
 
@@ -506,28 +506,28 @@ mod windows_impl {
         if !Path::new(&x86_dll_path).is_file() {
             return RegistrationInspection::Broken {
                 dll_path: Some(x86_dll_path),
-                reason: "OpenLess 32-bit COM DLL path does not exist".to_string(),
+                reason: "PressInsert 32-bit COM DLL path does not exist".to_string(),
             };
         }
 
         if !tip_key_exists {
             return RegistrationInspection::Broken {
                 dll_path: Some(dll_path),
-                reason: "OpenLess TSF language profile registration is missing".to_string(),
+                reason: "PressInsert TSF language profile registration is missing".to_string(),
             };
         }
 
         if !keyboard_category_exists {
             return RegistrationInspection::Broken {
                 dll_path: Some(dll_path),
-                reason: "OpenLess TSF keyboard category registration is missing".to_string(),
+                reason: "PressInsert TSF keyboard category registration is missing".to_string(),
             };
         }
 
         if !immersive_category_exists || !systray_category_exists {
             return RegistrationInspection::Broken {
                 dll_path: Some(dll_path),
-                reason: "OpenLess TSF immersive support registration is missing; reinstall the IME"
+                reason: "PressInsert TSF immersive support registration is missing; reinstall the IME"
                     .to_string(),
             };
         }
@@ -537,11 +537,11 @@ mod windows_impl {
 
     fn read_com_dll_path(hklm: &RegKey, flags: u32, label: &str) -> Result<String, String> {
         let com_key = hklm
-            .open_subkey_with_flags(OPENLESS_COM_INPROC_KEY, flags)
-            .map_err(|_| format!("OpenLess {label} COM registration is missing"))?;
+            .open_subkey_with_flags(PRESSINSERT_COM_INPROC_KEY, flags)
+            .map_err(|_| format!("PressInsert {label} COM registration is missing"))?;
         match com_key.get_value::<String, _>("") {
             Ok(value) if !value.trim().is_empty() => Ok(value),
-            _ => Err(format!("OpenLess {label} COM DLL path is missing")),
+            _ => Err(format!("PressInsert {label} COM DLL path is missing")),
         }
     }
 
@@ -662,7 +662,7 @@ mod tests {
     }
 
     #[test]
-    fn restore_is_required_when_openless_is_active_and_snapshot_exists() {
+    fn restore_is_required_when_pressinsert_is_active_and_snapshot_exists() {
         assert_eq!(
             restore_decision(Some(&text_service_snapshot()), true, false),
             ProfileRestoreDecision::RestoreSavedProfile
@@ -686,7 +686,7 @@ mod tests {
     }
 
     #[test]
-    fn restore_is_skipped_when_user_already_changed_away_from_openless() {
+    fn restore_is_skipped_when_user_already_changed_away_from_pressinsert() {
         assert_eq!(
             restore_decision(Some(&text_service_snapshot()), false, false),
             ProfileRestoreDecision::KeepCurrentProfile
@@ -704,14 +704,14 @@ mod windows_tests {
     use windows::Win32::UI::TextServices::GUID_TFCAT_TIP_KEYBOARD;
 
     #[test]
-    fn openless_profile_identifiers_are_fixed() {
-        assert_eq!(OPENLESS_TSF_LANG_ID, 0x0804);
+    fn pressinsert_profile_identifiers_are_fixed() {
+        assert_eq!(PRESSINSERT_TSF_LANG_ID, 0x0804);
         assert_eq!(
-            OPENLESS_TEXT_SERVICE_CLSID_BRACED,
+            PRESSINSERT_TEXT_SERVICE_CLSID_BRACED,
             "{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}"
         );
         assert_eq!(
-            OPENLESS_PROFILE_GUID_BRACED,
+            PRESSINSERT_PROFILE_GUID_BRACED,
             "{9B5F5E04-23F6-47DA-9A26-D221F6C3F02E}"
         );
     }

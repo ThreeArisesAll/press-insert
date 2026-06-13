@@ -232,7 +232,7 @@ pub fn model_dir_for_alias(alias: &str) -> Result<PathBuf> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Ok(std::env::temp_dir()
-            .join("openless-sherpa-onnx")
+            .join("pressinsert-sherpa-onnx")
             .join(alias))
     }
 }
@@ -429,7 +429,7 @@ mod tests {
     #[test]
     fn qwen3_tokenizer_accepts_supported_layouts() {
         let dir = std::env::temp_dir().join(format!(
-            "openless-sherpa-tokenizer-{}",
+            "pressinsert-sherpa-tokenizer-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&dir).expect("create tokenizer dir");

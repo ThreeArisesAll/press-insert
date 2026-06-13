@@ -103,7 +103,7 @@ pub fn create_git_snapshot(cwd: &Path) -> Option<String> {
     let out = std::process::Command::new("git")
         .arg("-C")
         .arg(cwd)
-        .args(["stash", "create", "openless-agent-pre-run"])
+        .args(["stash", "create", "pressinsert-agent-pre-run"])
         .output()
         .ok()?;
     if !out.status.success() {

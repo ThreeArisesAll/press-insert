@@ -2,7 +2,7 @@
 //!
 //! Uses the classic DashScope realtime recognition WebSocket protocol
 //! (`/api-ws/v1/inference`) because it accepts raw 16 kHz mono PCM frames and
-//! matches OpenLess' recorder output directly. The Qwen OpenAI Realtime line is
+//! matches PressInsert' recorder output directly. The Qwen OpenAI Realtime line is
 //! a different protocol and is intentionally left for a follow-up provider.
 
 use std::collections::BTreeMap;

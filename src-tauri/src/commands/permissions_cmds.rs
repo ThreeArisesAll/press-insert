@@ -83,7 +83,7 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
     }
 }
 
-/// 触发 macOS 系统弹"是否允许 OpenLess 访问麦克风"对话框。
+/// 触发 macOS 系统弹"是否允许 PressInsert 访问麦克风"对话框。
 /// 与 Swift `MicrophonePermission.request()` 同语义：只信系统权限回调，
 /// 不用 cpal stream 成功与否伪造授权状态。
 #[tauri::command]

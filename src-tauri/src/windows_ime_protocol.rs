@@ -1,11 +1,11 @@
 #![allow(dead_code, unused_imports, unused_variables)]
 use serde::{Deserialize, Serialize};
 
-pub const OPENLESS_IME_PROTOCOL_VERSION: u32 = 1;
-pub const OPENLESS_IME_PIPE_NAME_PREFIX: &str = r"\\.\pipe\OpenLessImeSubmit";
+pub const PRESSINSERT_IME_PROTOCOL_VERSION: u32 = 1;
+pub const PRESSINSERT_IME_PIPE_NAME_PREFIX: &str = r"\\.\pipe\PressInsertImeSubmit";
 
 pub fn ime_pipe_name_for_target(process_id: u32, thread_id: u32) -> String {
-    format!("{OPENLESS_IME_PIPE_NAME_PREFIX}-{process_id}-{thread_id}")
+    format!("{PRESSINSERT_IME_PIPE_NAME_PREFIX}-{process_id}-{thread_id}")
 }
 
 pub fn ime_pipe_candidate_names_for_target<I>(
@@ -17,7 +17,7 @@ where
     I: IntoIterator<Item = String>,
 {
     let exact_pipe_name = ime_pipe_name_for_target(process_id, thread_id);
-    let process_pipe_prefix = format!("{OPENLESS_IME_PIPE_NAME_PREFIX}-{process_id}-");
+    let process_pipe_prefix = format!("{PRESSINSERT_IME_PIPE_NAME_PREFIX}-{process_id}-");
     let mut candidates = vec![exact_pipe_name.clone()];
     let mut same_process_pipe_names = available_pipe_names
         .into_iter()
@@ -110,9 +110,9 @@ mod tests {
     #[test]
     fn submit_text_roundtrips_as_camel_case_json() {
         let message = ImePipeMessage::SubmitText {
-            protocol_version: OPENLESS_IME_PROTOCOL_VERSION,
+            protocol_version: PRESSINSERT_IME_PROTOCOL_VERSION,
             session_id: "session-1".to_string(),
-            text: "\u{4f60}\u{597d} OpenLess".to_string(),
+            text: "\u{4f60}\u{597d} PressInsert".to_string(),
             created_at: "2026-05-01T12:00:00Z".to_string(),
         };
 
@@ -132,7 +132,7 @@ mod tests {
     fn ime_pipe_name_includes_target_process_and_thread() {
         assert_eq!(
             ime_pipe_name_for_target(1234, 5678),
-            r"\\.\pipe\OpenLessImeSubmit-1234-5678"
+            r"\\.\pipe\PressInsertImeSubmit-1234-5678"
         );
     }
 
@@ -140,17 +140,17 @@ mod tests {
     fn ime_pipe_candidates_include_same_process_clients_after_exact_target() {
         let available = vec![
             r"\\.\pipe\OtherPipe".to_string(),
-            r"\\.\pipe\OpenLessImeSubmit-4321-1111".to_string(),
-            r"\\.\pipe\OpenLessImeSubmit-1234-9999".to_string(),
-            r"\\.\pipe\OpenLessImeSubmit-1234-5678".to_string(),
-            r"\\.\pipe\OpenLessImeSubmit-1234-bad".to_string(),
+            r"\\.\pipe\PressInsertImeSubmit-4321-1111".to_string(),
+            r"\\.\pipe\PressInsertImeSubmit-1234-9999".to_string(),
+            r"\\.\pipe\PressInsertImeSubmit-1234-5678".to_string(),
+            r"\\.\pipe\PressInsertImeSubmit-1234-bad".to_string(),
         ];
 
         assert_eq!(
             ime_pipe_candidate_names_for_target(1234, 5678, available),
             vec![
-                r"\\.\pipe\OpenLessImeSubmit-1234-5678".to_string(),
-                r"\\.\pipe\OpenLessImeSubmit-1234-9999".to_string(),
+                r"\\.\pipe\PressInsertImeSubmit-1234-5678".to_string(),
+                r"\\.\pipe\PressInsertImeSubmit-1234-9999".to_string(),
             ]
         );
     }
@@ -158,7 +158,7 @@ mod tests {
     #[test]
     fn stale_submit_result_is_rejected() {
         let result = ImePipeMessage::SubmitResult {
-            protocol_version: OPENLESS_IME_PROTOCOL_VERSION,
+            protocol_version: PRESSINSERT_IME_PROTOCOL_VERSION,
             session_id: "old-session".to_string(),
             status: ImeSubmitStatus::Committed,
             error_code: Some("ime-busy".to_string()),

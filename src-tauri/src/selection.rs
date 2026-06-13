@@ -136,7 +136,7 @@ fn simulate_copy_and_read() -> Option<String> {
 
     // b) 写一个 sentinel 进剪贴板 — 之后用来检查模拟复制是否真的有覆盖（如果还是
     //    sentinel 说明 Cmd+C 没生效或目标 app 没选区）。
-    let sentinel = format!("__openless_qa_sentinel_{}__", uuid_like_token());
+    let sentinel = format!("__pressinsert_qa_sentinel_{}__", uuid_like_token());
     if let Err(e) = clipboard.set_text(sentinel.clone()) {
         log::warn!("[selection] clipboard set_text(sentinel) failed: {e}");
         // 即使设置 sentinel 失败，也尝试发 Cmd+C 看能不能直接拿到东西

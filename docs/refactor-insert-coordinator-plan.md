@@ -1,6 +1,6 @@
 # 重构计划：Insert Coordinator 状态机
 
-> 参考：OpenLess `coordinator/` 模式
+> 参考：PressInsert `coordinator/` 模式
 > 目标：将分散在 `commands.rs` 和 `pi_trigger/insert/mod.rs` 中的插入流程
 > 统一到一个显式状态机 Coordinator 中
 
@@ -165,7 +165,7 @@ pub(crate) struct InsertCoordinator {
 }
 ```
 
-### 3.3 子模块拆分（参照 OpenLess coordinator/ 模式）
+### 3.3 子模块拆分（参照 PressInsert coordinator/ 模式）
 
 ```
 insert_coordinator/

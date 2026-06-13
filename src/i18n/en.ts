@@ -954,13 +954,13 @@ export const en: typeof zhCN = {
       hotkeyFailed: "Listener failed",
       windowsImeLabel: "Windows input method backend",
       windowsImeDesc:
-        "Temporarily switches to the OpenLess TSF IME during voice sessions to avoid clipboard insertion limits.",
+        "Temporarily switches to the PressInsert TSF IME during voice sessions to avoid clipboard insertion limits.",
       windowsImeInstalled: "Installed",
       windowsImeUnavailable: "Unavailable",
       windowsIme: {
-        installed: "Installed. Voice input temporarily switches to the OpenLess IME.",
+        installed: "Installed. Voice input temporarily switches to the PressInsert IME.",
         notInstalled: "Not installed. Press Insert is using the clipboard/WM_PASTE fallback.",
-        registrationBroken: "Registration is broken. Reinstall the OpenLess IME.",
+        registrationBroken: "Registration is broken. Reinstall the PressInsert IME.",
         notWindows: "Only available on Windows.",
       },
     },

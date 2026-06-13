@@ -5,20 +5,48 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 // All modules live in the library crate (lib.rs); the binary just re-uses them.
-use press_insert_lib::{
-    ai_config, ai_engine, asr, autostart, clipboard, constants, data_exchange, database,
-    insert_session, license, machine_id, observability, performance, pi_trigger, screenshot,
-    shortcut, template, trackpad_gesture, tray, window, cli, coding_agent, commands as openless_commands, coordinator,
-    // OpenLess helper functions (pub in lib.rs)
-    build_tray_menu, dispatch_cli_intent,
-    handle_microphone_tray_menu_event, handle_style_tray_menu_event,
-    hide_main_window, init_file_logger, make_qa_window_draggable_macos,
-    position_capsule_bottom_center, position_qa_window,
-    refresh_tray_microphone_menu, show_main_window_full,
-    start_tray_microphone_watcher, TRAY_MICROPHONE_WATCHER_STOPPING,
-};
 #[cfg(target_os = "windows")]
 use press_insert_lib::apply_windows_caption_color;
+use press_insert_lib::{
+    ai_config,
+    ai_engine,
+    asr,
+    autostart,
+    // PressInsert helper functions (pub in lib.rs)
+    build_tray_menu,
+    cli,
+    clipboard,
+    coding_agent,
+    commands as pressinsert_commands,
+    constants,
+    coordinator,
+    data_exchange,
+    database,
+    dispatch_cli_intent,
+    handle_microphone_tray_menu_event,
+    handle_style_tray_menu_event,
+    hide_main_window,
+    init_file_logger,
+    insert_session,
+    license,
+    machine_id,
+    make_qa_window_draggable_macos,
+    observability,
+    performance,
+    pi_trigger,
+    position_capsule_bottom_center,
+    position_qa_window,
+    refresh_tray_microphone_menu,
+    screenshot,
+    shortcut,
+    show_main_window_full,
+    start_tray_microphone_watcher,
+    template,
+    trackpad_gesture,
+    tray,
+    window,
+    TRAY_MICROPHONE_WATCHER_STOPPING,
+};
 
 use performance::PerformanceMonitor;
 use std::sync::atomic::Ordering;
@@ -90,7 +118,7 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
     trackpad_gesture::shutdown_trackpad_gesture_listener();
 }
 
-/// OpenLess: 重启应用（供更新器调用）。
+/// PressInsert: 重启应用（供更新器调用）。
 /// 实现逻辑在 lib.rs 的 `restart_app_impl` 中；
 /// 本函数仅提供 `#[tauri::command]` 包装，避免 lib.rs 中 proc macro 重复定义问题。
 #[tauri::command]
@@ -112,7 +140,7 @@ fn main() {
     let shortcut_state = shortcut::init_shortcut_state();
     let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
 
-    // ── OpenLess: 初始化 ASR 运行时和 Coordinator ──
+    // ── PressInsert: 初始化 ASR 运行时和 Coordinator ──
     #[cfg(target_os = "windows")]
     let foundry_local_runtime = Arc::new(asr::local::FoundryLocalRuntime::new());
     #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -139,11 +167,11 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        // OpenLess: 自动更新插件
+        // PressInsert: 自动更新插件
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // 合并 single-instance：Press Insert + OpenLess 的二级实例处理逻辑
+        // 合并 single-instance：Press Insert + PressInsert 的二级实例处理逻辑
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // OpenLess: CLI intent dispatch（如 --toggle-dictation）
+            // PressInsert: CLI intent dispatch（如 --toggle-dictation）
             if let Some(intent) = cli::parse_cli_intent(&args) {
                 log::info!(
                     "[single-instance] another instance launched with intent={intent:?}, dispatching"
@@ -197,14 +225,15 @@ fn main() {
         .manage(direct_insert_template_state)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
-        // OpenLess state management
+        // PressInsert state management
         .manage(coordinator.clone())
-        .manage(openless_commands::MicrophoneMonitorState::new(None))
-        .manage(openless_commands::TrayMicrophoneMenuState::new(Vec::new()));
+        .manage(pressinsert_commands::MicrophoneMonitorState::new(None))
+        .manage(pressinsert_commands::TrayMicrophoneMenuState::new(
+            Vec::new(),
+        ));
 
     #[cfg(target_os = "windows")]
-    let app = app
-        .manage(foundry_local_runtime.clone());
+    let app = app.manage(foundry_local_runtime.clone());
 
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     let app = app
@@ -224,9 +253,9 @@ fn main() {
             observability::init_logging(&app_data_dir);
             observability::maybe_backup_database(&app_data_dir);
 
-            // OpenLess: 初始化文件日志
+            // PressInsert: 初始化文件日志
             init_file_logger();
-            log::info!("=== Press Insert 启动 (含 OpenLess 引擎) ===");
+            log::info!("=== Press Insert 启动 (含 PressInsert 引擎) ===");
 
             // ========================================
             // Phase 1: Critical initialization
@@ -237,7 +266,7 @@ fn main() {
             let coord_state = app.state::<insert_session::ShortcutGlobalState>();
             coord_state.set_app_handle(app.handle().clone());
 
-            // OpenLess: 绑定 coordinator 到 AppHandle
+            // PressInsert: 绑定 coordinator 到 AppHandle
             coordinator.bind_app(app.handle().clone());
 
             // Bootstrap database schema/migrations on startup (critical - required for all operations)
@@ -255,7 +284,7 @@ fn main() {
             })?;
             perf_monitor.checkpoint("window_init");
 
-            // ── OpenLess: Capsule 窗口定位 ──
+            // ── PressInsert: Capsule 窗口定位 ──
             if let Some(capsule) = app.get_webview_window("capsule") {
                 if let Err(e) = position_capsule_bottom_center(&capsule, false) {
                     log::warn!("[capsule] position failed: {e}");
@@ -263,7 +292,7 @@ fn main() {
                 let _ = capsule.hide();
             }
 
-            // ── OpenLess: QA 浮窗定位 ──
+            // ── PressInsert: QA 浮窗定位 ──
             if let Some(qa) = app.get_webview_window("qa") {
                 if let Err(e) = position_qa_window(&qa) {
                     log::warn!("[qa] position failed: {e}");
@@ -307,9 +336,11 @@ fn main() {
                     }
                     apply_windows_caption_color(&main);
                 }
-                // OpenLess: 静默启动 / 强制显示
-                let force_show =
-                    std::env::var("OPENLESS_SHOW_MAIN_ON_START").ok().as_deref() == Some("1");
+                // PressInsert: 静默启动 / 强制显示
+                let force_show = std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
+                    .ok()
+                    .as_deref()
+                    == Some("1");
                 let suppress_show = !force_show && coordinator.prefs().get().start_minimized;
                 if suppress_show {
                     log::info!("[main] start_minimized=true → 跳过初始 show");
@@ -332,8 +363,16 @@ fn main() {
                                 let _ = main_clone.set_size(orig);
                                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                                 if let Ok(after) = main_clone.inner_size() {
-                                    let dw = if after.width > orig.width { after.width - orig.width } else { orig.width - after.width };
-                                    let dh = if after.height > orig.height { after.height - orig.height } else { orig.height - after.height };
+                                    let dw = if after.width > orig.width {
+                                        after.width - orig.width
+                                    } else {
+                                        orig.width - after.width
+                                    };
+                                    let dh = if after.height > orig.height {
+                                        after.height - orig.height
+                                    } else {
+                                        orig.height - after.height
+                                    };
                                     if dw <= 1 && dh <= 1 && (dw > 0 || dh > 0) {
                                         let _ = main_clone.set_size(orig);
                                     }
@@ -347,14 +386,14 @@ fn main() {
                 }
             }
 
-            // OpenLess: macOS Accessibility 权限
+            // PressInsert: macOS Accessibility 权限
             #[cfg(target_os = "macos")]
             {
                 let status = press_insert_lib::permissions::request_accessibility();
                 log::info!("[startup] Accessibility status = {:?}", status);
             }
 
-            // OpenLess: Linux fcitx5 插件自动安装
+            // PressInsert: Linux fcitx5 插件自动安装
             #[cfg(target_os = "linux")]
             press_insert_lib::linux_fcitx::ensure_plugin_installed(app.handle());
 
@@ -367,11 +406,11 @@ fn main() {
             })?;
             perf_monitor.checkpoint("tray_init");
 
-            // ── OpenLess: 托盘菜单 + 麦克风监听 ──
+            // ── PressInsert: 托盘菜单 + 麦克风监听 ──
             let tray_menu = build_tray_menu(app.handle(), &coordinator)?;
             let menu = tray_menu.menu;
             {
-                let state = app.state::<openless_commands::TrayMicrophoneMenuState>();
+                let state = app.state::<pressinsert_commands::TrayMicrophoneMenuState>();
                 *state.lock() = tray_menu.microphone_items;
             }
             if let Some(icon) = app.default_window_icon() {
@@ -443,15 +482,19 @@ fn main() {
             // Initialize trackpad gesture listener (macOS: Cmd+scroll to show/hide window)
             trackpad_gesture::init_trackpad_gesture_listener(app.handle());
 
-            // ── OpenLess: 启动热键监听 ──
+            // ── PressInsert: 启动热键监听 ──
             coordinator.start_hotkey_listener();
 
-            // OpenLess: 再次检查 OPENLESS_SHOW_MAIN_ON_START
-            if std::env::var("OPENLESS_SHOW_MAIN_ON_START").ok().as_deref() == Some("1") {
+            // PressInsert: 再次检查 PRESSINSERT_SHOW_MAIN_ON_START
+            if std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
+                .ok()
+                .as_deref()
+                == Some("1")
+            {
                 show_main_window_full(app.handle());
             }
 
-            // OpenLess: 首次启动 CLI intent dispatch
+            // PressInsert: 首次启动 CLI intent dispatch
             let first_run_args: Vec<String> = std::env::args().collect();
             if let Some(intent) = cli::parse_cli_intent(&first_run_args) {
                 log::info!("[startup] first-run CLI intent={intent:?}, dispatching");
@@ -565,180 +608,179 @@ fn main() {
             shortcut::combo_perform_insert,
             // ── Press Insert: Screenshot commands ──
             screenshot::capture_page_screenshot,
-
             // ═══════════════════════════════════════
-            // ── OpenLess: Settings & Preferences ──
-            openless_commands::get_settings,
-            openless_commands::get_default_style_system_prompts,
-            openless_commands::set_settings,
-            openless_commands::get_update_channel,
-            openless_commands::set_update_channel,
-            openless_commands::fetch_latest_beta_release,
-            openless_commands::app_check_update_with_channel,
-            openless_commands::check_network,
-            // ── OpenLess: Hotkey & IME status ──
-            openless_commands::get_hotkey_status,
-            openless_commands::get_hotkey_capability,
-            openless_commands::set_shortcut_recording_active,
-            openless_commands::get_windows_ime_status,
-            openless_commands::list_microphone_devices,
-            openless_commands::start_microphone_level_monitor,
-            openless_commands::stop_microphone_level_monitor,
-            // ── OpenLess: Credentials & History ──
-            openless_commands::get_credentials,
-            openless_commands::set_credential,
-            openless_commands::list_history,
-            openless_commands::delete_history_entry,
-            openless_commands::clear_history,
-            openless_commands::read_audio_recording,
-            // ── OpenLess: Marketplace ──
-            openless_commands::marketplace_list,
-            openless_commands::marketplace_detail,
-            openless_commands::marketplace_install,
-            openless_commands::marketplace_upload,
-            openless_commands::marketplace_like,
-            openless_commands::marketplace_my_likes,
-            openless_commands::marketplace_my_packs,
-            openless_commands::marketplace_delete,
-            // ── OpenLess: GitHub OAuth ──
-            openless_commands::github_device_flow_start,
-            openless_commands::github_device_flow_poll,
-            // ── OpenLess: Dictionary & Correction ──
-            openless_commands::list_vocab,
-            openless_commands::add_vocab,
-            openless_commands::remove_vocab,
-            openless_commands::set_vocab_enabled,
-            openless_commands::list_correction_rules,
-            openless_commands::add_correction_rule,
-            openless_commands::remove_correction_rule,
-            openless_commands::set_correction_rule_enabled,
-            openless_commands::list_vocab_presets,
-            openless_commands::save_vocab_presets,
-            // ── OpenLess: Dictation ──
-            openless_commands::start_dictation,
-            openless_commands::stop_dictation,
-            openless_commands::cancel_dictation,
-            openless_commands::handle_window_hotkey_event,
+            // ── PressInsert: Settings & Preferences ──
+            pressinsert_commands::get_settings,
+            pressinsert_commands::get_default_style_system_prompts,
+            pressinsert_commands::set_settings,
+            pressinsert_commands::get_update_channel,
+            pressinsert_commands::set_update_channel,
+            pressinsert_commands::fetch_latest_beta_release,
+            pressinsert_commands::app_check_update_with_channel,
+            pressinsert_commands::check_network,
+            // ── PressInsert: Hotkey & IME status ──
+            pressinsert_commands::get_hotkey_status,
+            pressinsert_commands::get_hotkey_capability,
+            pressinsert_commands::set_shortcut_recording_active,
+            pressinsert_commands::get_windows_ime_status,
+            pressinsert_commands::list_microphone_devices,
+            pressinsert_commands::start_microphone_level_monitor,
+            pressinsert_commands::stop_microphone_level_monitor,
+            // ── PressInsert: Credentials & History ──
+            pressinsert_commands::get_credentials,
+            pressinsert_commands::set_credential,
+            pressinsert_commands::list_history,
+            pressinsert_commands::delete_history_entry,
+            pressinsert_commands::clear_history,
+            pressinsert_commands::read_audio_recording,
+            // ── PressInsert: Marketplace ──
+            pressinsert_commands::marketplace_list,
+            pressinsert_commands::marketplace_detail,
+            pressinsert_commands::marketplace_install,
+            pressinsert_commands::marketplace_upload,
+            pressinsert_commands::marketplace_like,
+            pressinsert_commands::marketplace_my_likes,
+            pressinsert_commands::marketplace_my_packs,
+            pressinsert_commands::marketplace_delete,
+            // ── PressInsert: GitHub OAuth ──
+            pressinsert_commands::github_device_flow_start,
+            pressinsert_commands::github_device_flow_poll,
+            // ── PressInsert: Dictionary & Correction ──
+            pressinsert_commands::list_vocab,
+            pressinsert_commands::add_vocab,
+            pressinsert_commands::remove_vocab,
+            pressinsert_commands::set_vocab_enabled,
+            pressinsert_commands::list_correction_rules,
+            pressinsert_commands::add_correction_rule,
+            pressinsert_commands::remove_correction_rule,
+            pressinsert_commands::set_correction_rule_enabled,
+            pressinsert_commands::list_vocab_presets,
+            pressinsert_commands::save_vocab_presets,
+            // ── PressInsert: Dictation ──
+            pressinsert_commands::start_dictation,
+            pressinsert_commands::stop_dictation,
+            pressinsert_commands::cancel_dictation,
+            pressinsert_commands::handle_window_hotkey_event,
             #[cfg(debug_assertions)]
-            openless_commands::inject_hotkey_click_for_dev,
-            openless_commands::repolish,
-            // ── OpenLess: Style packs ──
-            openless_commands::list_style_packs,
-            openless_commands::create_style_pack_from_template,
-            openless_commands::save_style_pack,
-            openless_commands::preview_style_pack_runtime,
-            openless_commands::set_active_style_pack,
-            openless_commands::set_style_pack_enabled,
-            openless_commands::reset_builtin_style_pack,
-            openless_commands::delete_style_pack,
-            openless_commands::import_style_pack_from_zip,
-            openless_commands::export_style_pack_to_zip,
-            openless_commands::set_default_polish_mode,
-            openless_commands::set_style_enabled,
-            // ── OpenLess: Permissions ──
-            openless_commands::check_accessibility_permission,
-            openless_commands::request_accessibility_permission,
-            openless_commands::check_microphone_permission,
-            openless_commands::request_microphone_permission,
-            openless_commands::open_system_settings,
-            openless_commands::trigger_microphone_prompt,
-            // ── OpenLess: Provider credentials ──
-            openless_commands::read_credential,
-            openless_commands::set_active_asr_provider,
-            openless_commands::set_active_llm_provider,
-            openless_commands::validate_provider_credentials,
-            openless_commands::list_provider_models,
-            // ── OpenLess: Hotkey configuration ──
-            openless_commands::get_qa_hotkey_label,
-            openless_commands::set_qa_hotkey,
-            openless_commands::validate_shortcut_binding,
-            openless_commands::set_dictation_hotkey,
-            openless_commands::set_translation_hotkey,
-            openless_commands::set_switch_style_hotkey,
-            openless_commands::set_open_app_hotkey,
-            openless_commands::qa_window_dismiss,
-            openless_commands::qa_window_pin,
-            openless_commands::less_computer_window_dismiss,
-            openless_commands::less_computer_window_resize,
-            openless_commands::less_computer_approve,
-            openless_commands::validate_combo_hotkey,
-            openless_commands::set_combo_hotkey,
-            // ── OpenLess: Coding Agent ──
+            pressinsert_commands::inject_hotkey_click_for_dev,
+            pressinsert_commands::repolish,
+            // ── PressInsert: Style packs ──
+            pressinsert_commands::list_style_packs,
+            pressinsert_commands::create_style_pack_from_template,
+            pressinsert_commands::save_style_pack,
+            pressinsert_commands::preview_style_pack_runtime,
+            pressinsert_commands::set_active_style_pack,
+            pressinsert_commands::set_style_pack_enabled,
+            pressinsert_commands::reset_builtin_style_pack,
+            pressinsert_commands::delete_style_pack,
+            pressinsert_commands::import_style_pack_from_zip,
+            pressinsert_commands::export_style_pack_to_zip,
+            pressinsert_commands::set_default_polish_mode,
+            pressinsert_commands::set_style_enabled,
+            // ── PressInsert: Permissions ──
+            pressinsert_commands::check_accessibility_permission,
+            pressinsert_commands::request_accessibility_permission,
+            pressinsert_commands::check_microphone_permission,
+            pressinsert_commands::request_microphone_permission,
+            pressinsert_commands::open_system_settings,
+            pressinsert_commands::trigger_microphone_prompt,
+            // ── PressInsert: Provider credentials ──
+            pressinsert_commands::read_credential,
+            pressinsert_commands::set_active_asr_provider,
+            pressinsert_commands::set_active_llm_provider,
+            pressinsert_commands::validate_provider_credentials,
+            pressinsert_commands::list_provider_models,
+            // ── PressInsert: Hotkey configuration ──
+            pressinsert_commands::get_qa_hotkey_label,
+            pressinsert_commands::set_qa_hotkey,
+            pressinsert_commands::validate_shortcut_binding,
+            pressinsert_commands::set_dictation_hotkey,
+            pressinsert_commands::set_translation_hotkey,
+            pressinsert_commands::set_switch_style_hotkey,
+            pressinsert_commands::set_open_app_hotkey,
+            pressinsert_commands::qa_window_dismiss,
+            pressinsert_commands::qa_window_pin,
+            pressinsert_commands::less_computer_window_dismiss,
+            pressinsert_commands::less_computer_window_resize,
+            pressinsert_commands::less_computer_approve,
+            pressinsert_commands::validate_combo_hotkey,
+            pressinsert_commands::set_combo_hotkey,
+            // ── PressInsert: Coding Agent ──
             coding_agent::commands::coding_agent_detect,
             coding_agent::commands::coding_agent_run_test,
             coding_agent::commands::coding_agent_cancel_test,
             coding_agent::commands::coding_agent_command_risk,
-            // ── OpenLess: Local ASR (Qwen engine removed; stubs only) ──
-            openless_commands::local_asr_get_settings,
-            openless_commands::local_asr_storage_settings,
-            openless_commands::local_asr_set_models_base_dir,
-            openless_commands::local_asr_set_active_model,
-            openless_commands::local_asr_set_mirror,
-            openless_commands::local_asr_list_models,
-            openless_commands::local_asr_fetch_remote_info,
-            openless_commands::local_asr_download_model,
-            openless_commands::local_asr_cancel_download,
-            openless_commands::local_asr_delete_model,
-            openless_commands::local_asr_model_dir,
-            openless_commands::local_asr_reveal_model_dir,
-            openless_commands::local_asr_reveal_models_root,
-            openless_commands::local_asr_test_model,
-            openless_commands::local_asr_engine_status,
-            openless_commands::local_asr_release_engine,
-            openless_commands::local_asr_preload,
-            openless_commands::local_asr_set_keep_loaded_secs,
-            // ── OpenLess: Foundry Local ASR (Windows) ──
+            // ── PressInsert: Local ASR (Qwen engine removed; stubs only) ──
+            pressinsert_commands::local_asr_get_settings,
+            pressinsert_commands::local_asr_storage_settings,
+            pressinsert_commands::local_asr_set_models_base_dir,
+            pressinsert_commands::local_asr_set_active_model,
+            pressinsert_commands::local_asr_set_mirror,
+            pressinsert_commands::local_asr_list_models,
+            pressinsert_commands::local_asr_fetch_remote_info,
+            pressinsert_commands::local_asr_download_model,
+            pressinsert_commands::local_asr_cancel_download,
+            pressinsert_commands::local_asr_delete_model,
+            pressinsert_commands::local_asr_model_dir,
+            pressinsert_commands::local_asr_reveal_model_dir,
+            pressinsert_commands::local_asr_reveal_models_root,
+            pressinsert_commands::local_asr_test_model,
+            pressinsert_commands::local_asr_engine_status,
+            pressinsert_commands::local_asr_release_engine,
+            pressinsert_commands::local_asr_preload,
+            pressinsert_commands::local_asr_set_keep_loaded_secs,
+            // ── PressInsert: Foundry Local ASR (Windows) ──
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_status,
+            pressinsert_commands::foundry_local_asr_status,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_catalog,
+            pressinsert_commands::foundry_local_asr_catalog,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_set_model,
+            pressinsert_commands::foundry_local_asr_set_model,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_set_language_hint,
+            pressinsert_commands::foundry_local_asr_set_language_hint,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_set_runtime_source,
+            pressinsert_commands::foundry_local_asr_set_runtime_source,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_prepare,
+            pressinsert_commands::foundry_local_asr_prepare,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_cancel_prepare,
+            pressinsert_commands::foundry_local_asr_cancel_prepare,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_release,
+            pressinsert_commands::foundry_local_asr_release,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_model_dir,
+            pressinsert_commands::foundry_local_asr_model_dir,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_delete_model,
+            pressinsert_commands::foundry_local_asr_delete_model,
             #[cfg(target_os = "windows")]
-            openless_commands::foundry_local_asr_reveal_model_dir,
-            // ── OpenLess: Sherpa ONNX ASR (macOS + Windows) ──
+            pressinsert_commands::foundry_local_asr_reveal_model_dir,
+            // ── PressInsert: Sherpa ONNX ASR (macOS + Windows) ──
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_status,
+            pressinsert_commands::sherpa_onnx_asr_status,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_catalog,
+            pressinsert_commands::sherpa_onnx_asr_catalog,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_fetch_remote_info,
+            pressinsert_commands::sherpa_onnx_asr_fetch_remote_info,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_download_model,
+            pressinsert_commands::sherpa_onnx_asr_download_model,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_cancel_download,
+            pressinsert_commands::sherpa_onnx_asr_cancel_download,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_set_model,
+            pressinsert_commands::sherpa_onnx_asr_set_model,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_set_language_hint,
+            pressinsert_commands::sherpa_onnx_asr_set_language_hint,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_prepare,
+            pressinsert_commands::sherpa_onnx_asr_prepare,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_cancel_prepare,
+            pressinsert_commands::sherpa_onnx_asr_cancel_prepare,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_release,
+            pressinsert_commands::sherpa_onnx_asr_release,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_model_dir,
+            pressinsert_commands::sherpa_onnx_asr_model_dir,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_delete_model,
+            pressinsert_commands::sherpa_onnx_asr_delete_model,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            openless_commands::sherpa_onnx_asr_reveal_model_dir,
-            // ── OpenLess: Misc ──
-            openless_commands::export_error_log,
+            pressinsert_commands::sherpa_onnx_asr_reveal_model_dir,
+            // ── PressInsert: Misc ──
+            pressinsert_commands::export_error_log,
             restart_app,
         ])
         .build(tauri::generate_context!())
@@ -748,7 +790,7 @@ fn main() {
         });
 
     app.run(|app_handle, event| match event {
-        // ── OpenLess: Ready → 启动所有热键监听 ──
+        // ── PressInsert: Ready → 启动所有热键监听 ──
         tauri::RunEvent::Ready => {
             let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
             coordinator.start_qa_hotkey_listener();
@@ -758,7 +800,7 @@ fn main() {
             coordinator.start_switch_style_hotkey_listener();
             coordinator.start_open_app_hotkey_listener();
         }
-        // ── Press Insert + OpenLess: Exit ──
+        // ── Press Insert + PressInsert: Exit ──
         tauri::RunEvent::ExitRequested { .. } => {
             window::set_quitting(app_handle);
             cleanup_on_exit(app_handle, "ExitRequested", "during exit request");
@@ -783,7 +825,7 @@ fn main() {
                 let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
             }
         }
-        // ── OpenLess: 主窗口关闭 → 隐藏而非退出 ──
+        // ── PressInsert: 主窗口关闭 → 隐藏而非退出 ──
         tauri::RunEvent::WindowEvent { label, event, .. } => {
             if label == "main" {
                 if let tauri::WindowEvent::CloseRequested { ref api, .. } = event {

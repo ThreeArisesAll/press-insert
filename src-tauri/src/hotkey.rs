@@ -2,7 +2,7 @@
 //! 全局热键监听：发送按下 / 抬起 / 取消三类边沿事件。
 //!
 //! - macOS：原生 CGEventTap（core-foundation + core-graphics FFI），与 Swift
-//!   `OpenLessHotkey/HotkeyMonitor.swift` 同源。
+//!   `PressInsertHotkey/HotkeyMonitor.swift` 同源。
 //! - Windows：原生 `WH_KEYBOARD_LL` low-level keyboard hook，保留 modifier-only
 //!   trigger（如右 Control / 右 Alt）的真实语义。
 //! - Linux：fcitx5 插件提供热键事件（DBus 信号 `DictationKeyEvent`）。
@@ -297,7 +297,7 @@ mod platform {
         let listener = start_listener_thread(
             binding,
             tx,
-            "openless-hotkey-mac-event-tap",
+            "pressinsert-hotkey-mac-event-tap",
             "hotkey hook 启动超时",
             run_listen_loop,
         )?;
@@ -783,7 +783,7 @@ mod platform {
     const VK_RWIN: u32 = 0x5C;
     const VK_MEDIA_PLAY_PAUSE: u32 = 0xB3;
     const LLKHF_INJECTED: u32 = 0x0000_0010;
-    const ACCEPT_INJECTED_ENV: &str = "OPENLESS_ACCEPT_SYNTHETIC_HOTKEY_EVENTS";
+    const ACCEPT_INJECTED_ENV: &str = "PRESSINSERT_ACCEPT_SYNTHETIC_HOTKEY_EVENTS";
 
     static HOOK_CONTEXT: AtomicPtr<CallbackContext> = AtomicPtr::new(std::ptr::null_mut());
 
@@ -794,7 +794,7 @@ mod platform {
         let listener = start_listener_thread(
             binding,
             tx,
-            "openless-hotkey-win-ll-hook",
+            "pressinsert-hotkey-win-ll-hook",
             "Windows hotkey hook 启动超时",
             run_listen_loop,
         )?;

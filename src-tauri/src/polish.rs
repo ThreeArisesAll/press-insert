@@ -1004,7 +1004,8 @@ impl CodexOAuthLLMProvider {
             raw_text.chars().count()
         );
         let messages = build_polish_history_messages(&system_prompt, prior_turns, &user_prompt);
-        self.codex_responses(messages, on_delta, should_cancel).await
+        self.codex_responses(messages, on_delta, should_cancel)
+            .await
     }
 
     pub async fn translate_to(
@@ -1088,7 +1089,7 @@ impl CodexOAuthLLMProvider {
             "stream": true,
             "input": codex_input_from_chat_messages(&messages),
             "include": ["reasoning.encrypted_content"],
-            "instructions": "You are OpenLess' text polishing assistant. Follow the developer messages exactly and return only the final user-visible text.",
+            "instructions": "You are PressInsert' text polishing assistant. Follow the developer messages exactly and return only the final user-visible text.",
         });
         if let Some(effort) = self.config.reasoning_effort.as_deref() {
             body["reasoning"] = json!({ "effort": effort });
@@ -1363,7 +1364,7 @@ fn codex_responses_url(base_url: &str) -> String {
 }
 
 fn default_codex_auth_path() -> PathBuf {
-    if let Ok(path) = std::env::var("OPENLESS_CODEX_AUTH_PATH") {
+    if let Ok(path) = std::env::var("PRESSINSERT_CODEX_AUTH_PATH") {
         let trimmed = path.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -1590,7 +1591,7 @@ fn apply_openai_compatible_thinking_control(body: &mut Value, config: &OpenAICom
         Some(ThinkingControl::OpenRouterReasoning) => {
             body["reasoning"] = json!({
                 "effort": if config.thinking_enabled { "medium" } else { "none" },
-                // OpenLess 的 QA/润色输出只展示最终答案；推理内容即使生成，也不应进 UI。
+                // PressInsert 的 QA/润色输出只展示最终答案；推理内容即使生成，也不应进 UI。
                 "exclude": true,
             });
         }
@@ -1602,9 +1603,9 @@ fn apply_openai_compatible_thinking_control(body: &mut Value, config: &OpenAICom
         // MiniMax OpenAI 兼容 Chat Completions 接受官方 `thinking` 字段，关闭用
         // `disabled`、开启用 `adaptive`(不传即默认开启,这里显式发 `adaptive` 与
         // 渠道文档保持一致)。schema 与 DeepSeekThinking 相同,仅取值字面量不同——
-        // 走独立变体避免 OpenLess 默认值(DeepSeek 写"enabled")污染 MiniMax 字段。
+        // 走独立变体避免 PressInsert 默认值(DeepSeek 写"enabled")污染 MiniMax 字段。
         // 注:M2.x 系列不支持关闭,后端即便下发 `disabled` 服务端仍会保持开启;
-        // 这与 OpenLess 渠道级"按官方参数声明下发"的策略一致,不维护单模型白名单。
+        // 这与 PressInsert 渠道级"按官方参数声明下发"的策略一致,不维护单模型白名单。
         Some(ThinkingControl::MiniMaxThinking) => {
             body["thinking"] = json!({
                 "type": if config.thinking_enabled { "adaptive" } else { "disabled" },
@@ -2528,7 +2529,7 @@ mod tests {
     fn unique_codex_auth_path(label: &str) -> PathBuf {
         let id = CODEX_AUTH_FIXTURE_COUNTER.fetch_add(1, Ordering::SeqCst);
         std::env::temp_dir().join(format!(
-            "openless-codex-{label}-{}-{}-{id}.json",
+            "pressinsert-codex-{label}-{}-{}-{id}.json",
             std::process::id(),
             unix_now_secs()
         ))
@@ -3477,15 +3478,15 @@ mod tests {
     #[test]
     fn codex_oauth_reads_codex_app_auth_file_without_refresh() {
         let exp = unix_now_secs() + 3600;
-        let auth_path = write_codex_auth_fixture("acct-openless", exp);
+        let auth_path = write_codex_auth_fixture("acct-pressinsert", exp);
 
         let creds = CodexOAuthCredentials::load_from_path(&auth_path).unwrap();
 
         assert_eq!(
             creds.access_token,
-            fixture_access_token("acct-openless", exp)
+            fixture_access_token("acct-pressinsert", exp)
         );
-        assert_eq!(creds.account_id, "acct-openless");
+        assert_eq!(creds.account_id, "acct-pressinsert");
         assert!(creds.expires_at_unix_secs > unix_now_secs());
 
         let _ = std::fs::remove_file(auth_path);
@@ -3499,7 +3500,7 @@ mod tests {
         std::fs::write(
             &path,
             format!(
-                r#"{{"tokens":{{"access_token":"{}","account_id":"acct-openless"}}}}"#,
+                r#"{{"tokens":{{"access_token":"{}","account_id":"acct-pressinsert"}}}}"#,
                 token
             ),
         )
@@ -3507,7 +3508,7 @@ mod tests {
 
         let creds = CodexOAuthCredentials::load_from_path(&path).unwrap();
 
-        assert_eq!(creds.account_id, "acct-openless");
+        assert_eq!(creds.account_id, "acct-pressinsert");
         assert_eq!(creds.expires_at_unix_secs, exp);
         let _ = std::fs::remove_file(path);
     }
@@ -3535,14 +3536,14 @@ mod tests {
     fn default_codex_auth_path_falls_back_to_userprofile_when_home_missing() {
         let _guard = ENV_LOCK.lock().unwrap();
         let _env = EnvSnapshot::capture(&[
-            "OPENLESS_CODEX_AUTH_PATH",
+            "PRESSINSERT_CODEX_AUTH_PATH",
             "HOME",
             "USERPROFILE",
             "HOMEDRIVE",
             "HOMEPATH",
         ]);
-        let userprofile = std::env::temp_dir().join("openless-codex-userprofile");
-        std::env::remove_var("OPENLESS_CODEX_AUTH_PATH");
+        let userprofile = std::env::temp_dir().join("pressinsert-codex-userprofile");
+        std::env::remove_var("PRESSINSERT_CODEX_AUTH_PATH");
         std::env::remove_var("HOME");
         std::env::set_var("USERPROFILE", &userprofile);
         std::env::remove_var("HOMEDRIVE");
@@ -3563,7 +3564,7 @@ mod tests {
 
     #[tokio::test]
     async fn codex_oauth_provider_streams_text_from_codex_responses() {
-        let auth_path = write_codex_auth_fixture("acct-openless", unix_now_secs() + 3600);
+        let auth_path = write_codex_auth_fixture("acct-pressinsert", unix_now_secs() + 3600);
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
 
@@ -3574,7 +3575,7 @@ mod tests {
             let request_text_lower = request_text.to_ascii_lowercase();
             assert!(request_text.starts_with("POST /codex/responses HTTP/1.1"));
             assert!(request_text_lower.contains("authorization: bearer "));
-            assert!(request_text_lower.contains("chatgpt-account-id: acct-openless"));
+            assert!(request_text_lower.contains("chatgpt-account-id: acct-pressinsert"));
             assert!(request_text_lower.contains("openai-beta: responses=experimental"));
             assert!(request_text_lower.contains("originator: codex_cli_rs"));
             assert!(request_text.contains(r#""store":false"#));

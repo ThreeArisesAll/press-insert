@@ -1,7 +1,7 @@
-# OpenLess 功能迁移审计报告
+# PressInsert 功能迁移审计报告
 
 > 审查日期: 2026-06-13（最后更新 2026-06-13）
-> 审计范围: 复刻参考代码库 OpenLess 全部功能 → press-insert
+> 审计范围: 复刻参考代码库 PressInsert 全部功能 → press-insert
 > ✅ 全部解决: P0 (3/3) + P1 (4/4) + P2 (4/4) — 11/11 问题已处理
 
 ---
@@ -79,88 +79,88 @@
 
 ## 🟡 P1 — 品牌一致性
 
-### P1-1: Rust 代码中的 "OpenLess" 硬编码字符串 ✅ 已完成 (用户可见部分)
+### P1-1: Rust 代码中的 "PressInsert" 硬编码字符串 ✅ 已完成 (用户可见部分)
 
 **已修改** (2026-06-13):
 
-| 文件                              | 变更                                                                 |
-| --------------------------------- | -------------------------------------------------------------------- |
-| `lib.rs:779`                      | 托盘菜单 "退出 OpenLess" → "退出 Press Insert"                       |
-| `lib.rs:514,520,526,529`          | 日志目录 `"OpenLess"/"openless"` → `"PressInsert"` (macOS/Win/Linux) |
-| `lib.rs:541`                      | 日志轮转 `"openless.log.1"` → `"press-insert.log.1"`                 |
-| `lib.rs:557`                      | 日志文件 `"openless.log"` → `"press-insert.log"`                     |
-| `lib.rs:907`                      | 线程名 `"openless-tray-mic-watch"` → `"press-insert-tray-mic-watch"` |
-| `net.rs:29`                       | User-Agent `"OpenLess/"` → `"PressInsert/"`                          |
-| `recorder.rs:97,212`              | 线程名 `"openless-recorder*"` → `"press-insert-recorder*"`           |
-| `commands/misc.rs:111`            | 导出日志路径 → `"press-insert.log"`                                  |
-| `commands/github_oauth.rs`        | GitHub OAuth User-Agent `"OpenLess"` → `"PressInsert"` (3 处)        |
-| `coordinator/llm_pipeline.rs:671` | LLM 配置名 `"OpenLess LLM"` → `"Press Insert LLM"`                   |
+| 文件                              | 变更                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| `lib.rs:779`                      | 托盘菜单 "退出 PressInsert" → "退出 Press Insert"                          |
+| `lib.rs:514,520,526,529`          | 日志目录 `"PressInsert"/"pressinsert"` → `"PressInsert"` (macOS/Win/Linux) |
+| `lib.rs:541`                      | 日志轮转 `"pressinsert.log.1"` → `"press-insert.log.1"`                    |
+| `lib.rs:557`                      | 日志文件 `"pressinsert.log"` → `"press-insert.log"`                        |
+| `lib.rs:907`                      | 线程名 `"pressinsert-tray-mic-watch"` → `"press-insert-tray-mic-watch"`    |
+| `net.rs:29`                       | User-Agent `"PressInsert/"` → `"PressInsert/"`                             |
+| `recorder.rs:97,212`              | 线程名 `"pressinsert-recorder*"` → `"press-insert-recorder*"`              |
+| `commands/misc.rs:111`            | 导出日志路径 → `"press-insert.log"`                                        |
+| `commands/github_oauth.rs`        | GitHub OAuth User-Agent `"PressInsert"` → `"PressInsert"` (3 处)           |
+| `coordinator/llm_pipeline.rs:671` | LLM 配置名 `"PressInsert LLM"` → `"Press Insert LLM"`                      |
 
 **保持不变** (需平台同步或过于底层):
 
-| 位置                        | 内容                                           | 原因                               |
-| --------------------------- | ---------------------------------------------- | ---------------------------------- |
-| `lib.rs:157`                | `OPENLESS_BUNDLE_ID = "com.openless.app"`      | macOS Bundle ID，修改破坏更新/权限 |
-| `linux_fcitx.rs:15-16`      | D-Bus `/openless`, `org.fcitx.Fcitx.OpenLess1` | 需同步 fcitx 插件                  |
-| `windows_ime_protocol.rs:5` | `\\.\pipe\OpenLessImeSubmit`                   | 需同步 IME 插件                    |
-| `ime_insertion.rs:604`      | `"OpenLess Capsule"` (FindWindowW)             | 修改破坏窗口查找                   |
-| `persistence.rs`            | 数据目录 `"OpenLess"`                          | 破坏现有安装                       |
-| 线程名 (~30+)               | `openless-*-hotkey-*` 等                       | 仅日志可见，低优先级               |
-| 测试夹具                    | `"openless-*"` temp dirs                       | 仅测试可见                         |
+| 位置                        | 内容                                                 | 原因                               |
+| --------------------------- | ---------------------------------------------------- | ---------------------------------- |
+| `lib.rs:157`                | `PRESSINSERT_BUNDLE_ID = "com.pressinsert.app"`      | macOS Bundle ID，修改破坏更新/权限 |
+| `linux_fcitx.rs:15-16`      | D-Bus `/pressinsert`, `org.fcitx.Fcitx.PressInsert1` | 需同步 fcitx 插件                  |
+| `windows_ime_protocol.rs:5` | `\\.\pipe\PressInsertImeSubmit`                      | 需同步 IME 插件                    |
+| `ime_insertion.rs:604`      | `"PressInsert Capsule"` (FindWindowW)                | 修改破坏窗口查找                   |
+| `persistence.rs`            | 数据目录 `"PressInsert"`                             | 破坏现有安装                       |
+| 线程名 (~30+)               | `pressinsert-*-hotkey-*` 等                          | 仅日志可见，低优先级               |
+| 测试夹具                    | `"pressinsert-*"` temp dirs                          | 仅测试可见                         |
 
 ---
 
-### P1-2: 前端代码中的 OpenLess 外部链接 ✅ 已解决
+### P1-2: 前端代码中的 PressInsert 外部链接 ✅ 已解决
 
 **解决方案** (2026-06-13):
 
-| 文件                           | 变更                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `SettingsModal.tsx:41-42`      | GitHub URL `appergb/openless` → `ThreeArisesAll/press-insert`            |
-| `AboutSection.tsx:43,59,64,69` | 品牌名 "OpenLess" → "Press Insert"，3 个 GitHub 链接更新                 |
-| `FloatingShell.tsx:62,211,214` | 窗口标题、img alt、品牌名 "OpenLess" → "Press Insert"                    |
-| `History.tsx:147`              | 导出文件名 `openless-recording-*.wav` → `press-insert-recording-*.wav`   |
-| `DebugToolsSection.tsx:30`     | 日志导出名 `openless-*.log` → `press-insert-*.log`                       |
-| `mockData.ts:74`               | 词云 "openless" → "Tauri"                                                |
-| `ipc.ts:120`                   | mock `marketplaceBaseUrl` `apic.openless.top` → `""`                     |
-| `ipc.ts:228`                   | mock StylePack `author` "OpenLess" → "Press Insert"                      |
-| `ipc.ts:310`                   | hotword "OpenLess" → "Press Insert"                                      |
-| `ipc.ts:1160-1161`             | localStorage cache key `pi-marketplace-*` → `press-insert-marketplace-*` |
+| 文件                           | 变更                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| `SettingsModal.tsx:41-42`      | GitHub URL `appergb/pressinsert` → `ThreeArisesAll/press-insert`          |
+| `AboutSection.tsx:43,59,64,69` | 品牌名 "PressInsert" → "Press Insert"，3 个 GitHub 链接更新               |
+| `FloatingShell.tsx:62,211,214` | 窗口标题、img alt、品牌名 "PressInsert" → "Press Insert"                  |
+| `History.tsx:147`              | 导出文件名 `pressinsert-recording-*.wav` → `press-insert-recording-*.wav` |
+| `DebugToolsSection.tsx:30`     | 日志导出名 `pressinsert-*.log` → `press-insert-*.log`                     |
+| `mockData.ts:74`               | 词云 "pressinsert" → "Tauri"                                              |
+| `ipc.ts:120`                   | mock `marketplaceBaseUrl` `apic.pressinsert.top` → `""`                   |
+| `ipc.ts:228`                   | mock StylePack `author` "PressInsert" → "Press Insert"                    |
+| `ipc.ts:310`                   | hotword "PressInsert" → "Press Insert"                                    |
+| `ipc.ts:1160-1161`             | localStorage cache key `pi-marketplace-*` → `press-insert-marketplace-*`  |
 
 **总计**: 7 个文件，16 处修改。`vite build` 2.28s，零残留。
 
 ---
 
-### P1-3: i18n 翻译中的 OpenLess URL ✅ 已解决
+### P1-3: i18n 翻译中的 PressInsert URL ✅ 已解决
 
 **解决方案** (2026-06-13):
 
-| 文件                 | 变更                                                         |
-| -------------------- | ------------------------------------------------------------ |
-| `zh-CN.ts:935`       | `docsBtn: 'openless.app/docs ↗'` → `'GitHub 文档 ↗'`         |
-| `zh-TW.ts:937`       | `docsBtn: 'openless.app/docs ↗'` → `'GitHub 文件 ↗'`         |
-| `en-openless.ts:937` | `docsBtn: 'openless.app/docs ↗'` → `'GitHub Docs ↗'`         |
-| `ja.ts:939`          | `docsBtn: 'openless.app/docs ↗'` → `'GitHub ドキュメント ↗'` |
-| `ko.ts:939`          | `docsBtn: 'openless.app/docs ↗'` → `'GitHub 문서 ↗'`         |
+| 文件                    | 变更                                                            |
+| ----------------------- | --------------------------------------------------------------- |
+| `zh-CN.ts:935`          | `docsBtn: 'pressinsert.app/docs ↗'` → `'GitHub 文档 ↗'`         |
+| `zh-TW.ts:937`          | `docsBtn: 'pressinsert.app/docs ↗'` → `'GitHub 文件 ↗'`         |
+| `en-pressinsert.ts:937` | `docsBtn: 'pressinsert.app/docs ↗'` → `'GitHub Docs ↗'`         |
+| `ja.ts:939`             | `docsBtn: 'pressinsert.app/docs ↗'` → `'GitHub ドキュメント ↗'` |
+| `ko.ts:939`             | `docsBtn: 'pressinsert.app/docs ↗'` → `'GitHub 문서 ↗'`         |
 
 **注**: `docsBtn` 是「关于」设置页文档链接按钮的显示文本，实际跳转 URL 在 P1-2 中已更新为 `github.com/ThreeArisesAll/press-insert#readme`。
 新文本遵循现有 `feedbackBtn: 'GitHub Issues ↗'` 的命名约定。
 
 ---
 
-### P1-4: Style Pack 默认作者名为 "OpenLess" ✅ 已解决
+### P1-4: Style Pack 默认作者名为 "PressInsert" ✅ 已解决
 
 **解决方案** (2026-06-13):
 
-| 位置                   | 变更                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `types.rs:376`         | `author: Some("OpenLess".into())` → `"Press Insert"` (Raw 风格包)                                      |
-| `types.rs:401,438,475` | `author: Some("OpenLess + community".into())` → `"Press Insert + community"` (Light/Structured/Formal) |
-| `types.rs:2180`        | `status_hint` "重新打开 OpenLess" → "重新打开 Press Insert"                                            |
+| 位置                   | 变更                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `types.rs:376`         | `author: Some("PressInsert".into())` → `"Press Insert"` (Raw 风格包)                                      |
+| `types.rs:401,438,475` | `author: Some("PressInsert + community".into())` → `"Press Insert + community"` (Light/Structured/Formal) |
+| `types.rs:2180`        | `status_hint` "重新打开 PressInsert" → "重新打开 Press Insert"                                            |
 
 **5 处修改，1 个文件**。`cargo check` 0 errors 0 warnings。1113/1114 tests pass（1 pre-existing flaky）。
 
-**备注**: `types.rs:652-653` 的 doc comment 提及 `/OpenLess/models/` 目录路径保持不变——该路径引用的是 `persistence.rs` 中故意保留的实际磁盘目录名。
+**备注**: `types.rs:652-653` 的 doc comment 提及 `/PressInsert/models/` 目录路径保持不变——该路径引用的是 `persistence.rs` 中故意保留的实际磁盘目录名。
 
 ---
 
@@ -236,22 +236,22 @@
 
 ---
 
-### P2-4: Rust 注释中残留的 OpenLess 文件路径引用 ✅ 已解决
+### P2-4: Rust 注释中残留的 PressInsert 文件路径引用 ✅ 已解决
 
 **解决方案** (2026-06-13):
 
-| 文件                      | 变更                                                                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `localAsr.ts:3`           | 文件路径注释 `openless-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/local_asr.rs`        |
-| `github_oauth.rs:15-17`   | OAuth App 注册注释：应用名 "OpenLess" → "Press Insert"，URL `openless.top` → GitHub repo                 |
-| `github_oauth.rs:36`      | 错误消息文件路径 `openless-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/github_oauth.rs` |
-| `settings.rs:263`         | Release 检查 URL `appergb/openless/releases.atom` → `ThreeArisesAll/press-insert/releases.atom`          |
-| `settings.rs:300`         | Release tag URL `appergb/openless/releases/tag/` → `ThreeArisesAll/press-insert/releases/tag/`           |
-| `commands/mod.rs` (tests) | 6 处测试夹具 URL 和标题从 `appergb/openless` → `ThreeArisesAll/press-insert`                             |
+| 文件                      | 变更                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `localAsr.ts:3`           | 文件路径注释 `pressinsert-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/local_asr.rs`        |
+| `github_oauth.rs:15-17`   | OAuth App 注册注释：应用名 "PressInsert" → "Press Insert"，URL `pressinsert.top` → GitHub repo              |
+| `github_oauth.rs:36`      | 错误消息文件路径 `pressinsert-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/github_oauth.rs` |
+| `settings.rs:263`         | Release 检查 URL `appergb/pressinsert/releases.atom` → `ThreeArisesAll/press-insert/releases.atom`          |
+| `settings.rs:300`         | Release tag URL `appergb/pressinsert/releases/tag/` → `ThreeArisesAll/press-insert/releases/tag/`           |
+| `commands/mod.rs` (tests) | 6 处测试夹具 URL 和标题从 `appergb/pressinsert` → `ThreeArisesAll/press-insert`                             |
 
 **总计**: 4 个文件，11 处修改。`cargo check` 0 errors 0 warnings，`vite build` 2.45s，atom feed 测试 2/2 pass。
 
-**备注**: `commands/mod.rs` 头部注释（`//! issue: 历史上整个 IPC 表...`）保留——它描述的是代码重构历史，不含 OpenLess 品牌引用。
+**备注**: `commands/mod.rs` 头部注释（`//! issue: 历史上整个 IPC 表...`）保留——它描述的是代码重构历史，不含 PressInsert 品牌引用。
 `settings.rs` 的 URL 变更是**功能性修复**——release 检查现在指向正确的仓库。
 
 ---
@@ -284,7 +284,7 @@
 | 插入            | insertion, insert_coordinator, insert_session, insert_types, pi_trigger                                                                                                                        | 10 .rs |
 | 基础设施        | observability, performance, persistence, secure_storage, selection, unicode_keystroke, file_utils, net, machine_id, constants, error, events, settings_keys, types, template, recorder, polish | 17 .rs |
 
-**总计**: ~130+ Rust 源文件，~130+ Tauri 命令，覆盖 OpenLess 全部功能域。
+**总计**: ~130+ Rust 源文件，~130+ Tauri 命令，覆盖 PressInsert 全部功能域。
 
 ---
 
@@ -297,28 +297,28 @@
 | FOLLOW_SYSTEM 模式 | ✅ 自动检测 navigator.language                                      |
 | 旧 key 迁移        | ✅ `ol.locale` → `press-insert-locale`                              |
 | 向后兼容           | ✅ 默认导出 `i18n` 实例 + `useI18n()` + `useTranslation()` 三重兼容 |
-| Deep merge 策略    | ✅ press-insert key 优先，openless 补充                             |
-| en 总 key 数       | 融合后 ~1113+ (press-insert 590 + openless 补充)                    |
-| zh-CN 总 key 数    | 融合后 ~1111+ (press-insert 581 + openless 补充)                    |
+| Deep merge 策略    | ✅ press-insert key 优先，pressinsert 补充                          |
+| en 总 key 数       | 融合后 ~1113+ (press-insert 590 + pressinsert 补充)                 |
+| zh-CN 总 key 数    | 融合后 ~1111+ (press-insert 581 + pressinsert 补充)                 |
 
 ---
 
 ## 📊 统计
 
-| 指标                               | 数值                                          |
-| ---------------------------------- | --------------------------------------------- |
-| Rust 源文件总数                    | ~145                                          |
-| Rust 内联测试文件                  | 11                                            |
-| Rust 集成测试文件                  | 6                                             |
-| Tauri 命令总数                     | ~130                                          |
-| Qwen stub 命令                     | 11                                            |
-| 前端 i18n locale 文件              | 7 (en, zh, en-openless, zh-CN, zh-TW, ja, ko) |
-| 前端测试文件                       | 203                                           |
-| 仍含 "OpenLess" 的 Rust 用户字符串 | ~0（已清理），平台兼容保留 ~15 处             |
-| 仍含 "openless" 的前端文件         | ~0（已清理），CSS class/var `pi-` 前缀保留    |
-| 🔴 P0 问题                         | 3/3 全部解决 ✅                               |
-| 待处理 P1 问题                     | 0（全部解决）                                 |
-| 待处理 P2 问题                     | 0（全部解决）                                 |
+| 指标                                  | 数值                                             |
+| ------------------------------------- | ------------------------------------------------ |
+| Rust 源文件总数                       | ~145                                             |
+| Rust 内联测试文件                     | 11                                               |
+| Rust 集成测试文件                     | 6                                                |
+| Tauri 命令总数                        | ~130                                             |
+| Qwen stub 命令                        | 11                                               |
+| 前端 i18n locale 文件                 | 7 (en, zh, en-pressinsert, zh-CN, zh-TW, ja, ko) |
+| 前端测试文件                          | 203                                              |
+| 仍含 "PressInsert" 的 Rust 用户字符串 | ~0（已清理），平台兼容保留 ~15 处                |
+| 仍含 "pressinsert" 的前端文件         | ~0（已清理），CSS class/var `pi-` 前缀保留       |
+| 🔴 P0 问题                            | 3/3 全部解决 ✅                                  |
+| 待处理 P1 问题                        | 0（全部解决）                                    |
+| 待处理 P2 问题                        | 0（全部解决）                                    |
 
 ---
 
@@ -329,7 +329,7 @@
 3. ~~**P0-3**: 清理前端 mock 数据中已删除的 Qwen 模型引用~~ ✅ 已完成 (2026-06-13)
 4. ~~**P1-1**: Rust 用户可见文本更新~~ ✅ 已完成 (2026-06-13)
 5. ~~**P1-2**: 前端品牌链接 + branding 字符串更新~~ ✅ 已完成 (2026-06-13)
-6. ~~**P1-3**: i18n 翻译中的 OpenLess URL 更新~~ ✅ 已完成 (2026-06-13)
+6. ~~**P1-3**: i18n 翻译中的 PressInsert URL 更新~~ ✅ 已完成 (2026-06-13)
 7. ~~**P1-4**: Style pack 作者名更新~~ ✅ 已完成 (2026-06-13)
 8. ~~**P2-1**: Qwen stub 错误消息优化~~ ✅ 已完成 (2026-06-13)
 9. ~~**P2-2**: Streaming Polish 支持 Gemini + Codex~~ ✅ 已完成 (2026-06-13)

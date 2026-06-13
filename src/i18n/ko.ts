@@ -920,13 +920,13 @@ export const ko: typeof zhCN = {
       hotkeyFailed: "감지 실패",
       windowsImeLabel: "Windows 입력기 백엔드",
       windowsImeDesc:
-        "음성 세션 동안 OpenLess TSF 입력기로 일시적으로 전환하여 클립보드 입력 제한을 회피하기 위해 사용.",
+        "음성 세션 동안 PressInsert TSF 입력기로 일시적으로 전환하여 클립보드 입력 제한을 회피하기 위해 사용.",
       windowsImeInstalled: "설치됨",
       windowsImeUnavailable: "사용 불가",
       windowsIme: {
-        installed: "설치됨. 음성 입력 시 OpenLess 입력기로 일시 전환됩니다.",
+        installed: "설치됨. 음성 입력 시 PressInsert 입력기로 일시 전환됩니다.",
         notInstalled: "설치되지 않음. Press Insert 는 현재 클립보드 / WM_PASTE 폴백을 사용합니다.",
-        registrationBroken: "등록이 손상되었습니다. OpenLess 입력기를 재설치하세요.",
+        registrationBroken: "등록이 손상되었습니다. PressInsert 입력기를 재설치하세요.",
         notWindows: "Windows 만 사용 가능.",
       },
     },

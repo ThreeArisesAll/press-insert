@@ -3,9 +3,9 @@
 //! platform-backed credentials vault.
 //!
 //! Storage roots:
-//! - macOS:   `~/Library/Application Support/OpenLess`
-//! - Windows: `%APPDATA%\OpenLess`
-//! - Linux:   `$XDG_DATA_HOME/OpenLess` or `~/.local/share/OpenLess`
+//! - macOS:   `~/Library/Application Support/PressInsert`
+//! - Windows: `%APPDATA%\PressInsert`
+//! - Linux:   `$XDG_DATA_HOME/PressInsert` or `~/.local/share/PressInsert`
 //!
 //! Credential storage policy: provider credentials are stored in the OS
 //! credential vault (macOS Keychain, Windows Credential Manager, Linux keyring).
@@ -35,7 +35,7 @@ const HISTORY_FILE: &str = "history.json";
 const PREFERENCES_FILE: &str = "preferences.json";
 const STYLE_PACKS_FILE: &str = "style-packs.json";
 const STYLE_PACK_ASSETS_DIR: &str = "style-pack-assets";
-/// 与 Swift `Sources/OpenLessPersistence/DictionaryStore.swift` 同名，
+/// 与 Swift `Sources/PressInsertPersistence/DictionaryStore.swift` 同名，
 /// 让旧版词汇表在升级后无缝继承。**不要**改成 `vocab.json`，会丢用户数据。
 const VOCAB_FILE: &str = "dictionary.json";
 const CORRECTION_RULES_FILE: &str = "correction-rules.json";
@@ -43,7 +43,7 @@ const CORRECTION_NUM_TOKEN: &str = "{num}";
 const VOCAB_PRESETS_FILE: &str = "vocab-presets.json";
 
 /// 旧版 plaintext JSON 凭据路径。仅作为迁移来源；成功写入系统凭据库后会删除。
-const LEGACY_CREDS_DIR: &str = ".openless";
+const LEGACY_CREDS_DIR: &str = ".pressinsert";
 const LEGACY_CREDS_FILE: &str = "credentials.json";
 
 const KEYRING_CREDENTIALS_ACCOUNT: &str = "credentials.v1";
@@ -70,7 +70,7 @@ fn credentials_lock() -> &'static Mutex<()> {
 /// distinct keychain entry has its own ACL — so an ad-hoc-signed binary (or
 /// any binary whose ACL grants haven't been set up yet) prompts on every read
 /// of every entry. A single dictation cycle reads credentials 5–10 times,
-/// times (1 manifest + N chunks) entries → tens of "OpenLess wants to use
+/// times (1 manifest + N chunks) entries → tens of "PressInsert wants to use
 /// the keychain" prompts per recording.
 ///
 /// With this cache the first read populates `Some(CredsRoot)` and every
@@ -101,27 +101,27 @@ fn data_dir() -> Result<PathBuf> {
         Ok(PathBuf::from(home)
             .join("Library")
             .join("Application Support")
-            .join("OpenLess"))
+            .join("PressInsert"))
     }
 
     #[cfg(target_os = "windows")]
     {
         let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
-        Ok(PathBuf::from(appdata).join("OpenLess"))
+        Ok(PathBuf::from(appdata).join("PressInsert"))
     }
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
             if !xdg.is_empty() {
-                return Ok(PathBuf::from(xdg).join("OpenLess"));
+                return Ok(PathBuf::from(xdg).join("PressInsert"));
             }
         }
         let home = std::env::var("HOME").context("HOME not set")?;
         Ok(PathBuf::from(home)
             .join(".local")
             .join("share")
-            .join("OpenLess"))
+            .join("PressInsert"))
     }
 }
 
@@ -139,12 +139,12 @@ pub fn default_models_root() -> Result<PathBuf> {
 
 /// 把用户选择的父目录转成实际模型根目录。
 ///
-/// UI 让用户选一个普通目录；OpenLess 固定在其下创建 `OpenLess/models/`，
+/// UI 让用户选一个普通目录；PressInsert 固定在其下创建 `PressInsert/models/`，
 /// 避免把多个引擎的模型文件直接散落在用户选择目录根部。
 pub fn models_root_for_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
     let trimmed = base_dir.map(str::trim).filter(|value| !value.is_empty());
     let dir = match trimmed {
-        Some(base) => PathBuf::from(base).join("OpenLess").join("models"),
+        Some(base) => PathBuf::from(base).join("PressInsert").join("models"),
         None => return default_models_root(),
     };
     ensure_dir(&dir)?;
@@ -178,7 +178,7 @@ pub fn models_root() -> Result<PathBuf> {
 /// 校验用户选择的父目录，并返回实际模型根目录。
 pub fn validate_models_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
     let root = models_root_for_base_dir(base_dir)?;
-    let probe = root.join(format!(".openless-write-test-{}", Uuid::new_v4().simple()));
+    let probe = root.join(format!(".pressinsert-write-test-{}", Uuid::new_v4().simple()));
     fs::write(&probe, b"ok").with_context(|| format!("write probe failed: {}", probe.display()))?;
     fs::remove_file(&probe).with_context(|| format!("remove probe failed: {}", probe.display()))?;
     Ok(root)
@@ -368,7 +368,7 @@ pub fn recording_path_for_session(session_id: &str) -> Result<PathBuf> {
 }
 
 /// Foundry Local 下载与缓存根目录。DLL 和模型都不打进安装包，和 Qwen3-ASR
-/// 一样放在 OpenLess 的 models 目录下，卸载清理用户数据时可以一起删除。
+/// 一样放在 PressInsert 的 models 目录下，卸载清理用户数据时可以一起删除。
 #[cfg(target_os = "windows")]
 pub fn foundry_local_root() -> Result<PathBuf> {
     let dir = models_root()?.join("foundry-local");
@@ -646,13 +646,13 @@ impl CredsLlmEntry {
 }
 
 fn credentials_path() -> Result<PathBuf> {
-    // macOS / Linux: ~/.openless/credentials.json (与 Swift 同源)
-    // Windows: %APPDATA%\OpenLess\credentials.json (Windows 没有标准 HOME 环境变量)
+    // macOS / Linux: ~/.pressinsert/credentials.json (与 Swift 同源)
+    // Windows: %APPDATA%\PressInsert\credentials.json (Windows 没有标准 HOME 环境变量)
     #[cfg(target_os = "windows")]
     {
         let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
         return Ok(PathBuf::from(appdata)
-            .join("OpenLess")
+            .join("PressInsert")
             .join(LEGACY_CREDS_FILE));
     }
     #[cfg(not(target_os = "windows"))]
@@ -719,7 +719,7 @@ fn remove_legacy_credentials_file_best_effort() {
 
 #[derive(Debug, Serialize, Deserialize)]
 struct CredsChunkManifest {
-    openless_credentials_storage: String,
+    pressinsert_credentials_storage: String,
     version: u32,
     /// 旧版本（v1 早期）每次 save 都生成新 UUID 作为 chunk account 命名前缀，
     /// 这让 macOS Keychain 的「始终允许」每次保存后失效 → 反复弹 ACL 弹窗。
@@ -759,7 +759,7 @@ fn chunk_json_payload(json: &str) -> Vec<String> {
 
 fn read_chunk_manifest(json: &str) -> Option<CredsChunkManifest> {
     let manifest = serde_json::from_str::<CredsChunkManifest>(json).ok()?;
-    if manifest.openless_credentials_storage == "chunked" && manifest.version == 1 {
+    if manifest.pressinsert_credentials_storage == "chunked" && manifest.version == 1 {
         Some(manifest)
     } else {
         None
@@ -1058,7 +1058,7 @@ fn load_credentials() -> CredsRoot {
             // 旧 account 各做一次 keyring delete，每次 delete 在 macOS Keychain
             // 上仍要触发 ACL 检查。第一次成功 load 时 legacy entries 通常已经
             // 被 migrate_legacy_sources_for_update 清理过了；这里若再无脑跑，
-            // 只会反复弹「OpenLess 想删除 X」十几次。文件 legacy（plaintext
+            // 只会反复弹「PressInsert 想删除 X」十几次。文件 legacy（plaintext
             // JSON）不需要 ACL，可继续 best-effort 删除。
             remove_legacy_credentials_file_best_effort();
             store_credentials_cache(&root);
@@ -1130,7 +1130,7 @@ fn save_credentials(root: &CredsRoot) -> Result<()> {
     }
 
     let manifest = CredsChunkManifest {
-        openless_credentials_storage: "chunked".to_string(),
+        pressinsert_credentials_storage: "chunked".to_string(),
         version: 1,
         generation: None,
         chunks: chunks.len(),
@@ -2679,7 +2679,7 @@ pub struct CredentialsVault;
 
 impl CredentialsVault {
     /// 系统凭据库 service name；macOS 下对应 Keychain service。
-    pub const SERVICE_NAME: &'static str = "com.openless.app";
+    pub const SERVICE_NAME: &'static str = "com.pressinsert.app";
 
     pub fn get(account: CredentialAccount) -> Result<Option<String>> {
         let _guard = credentials_lock().lock();
@@ -3047,13 +3047,13 @@ mod tests {
     }
 
     #[test]
-    fn custom_models_root_uses_openless_models_suffix() {
+    fn custom_models_root_uses_pressinsert_models_suffix() {
         let tmp: PathBuf =
             std::env::temp_dir().join(format!("press-insert-model-root-{}", uuid::Uuid::new_v4()));
         let root = super::models_root_for_base_dir(Some(tmp.to_string_lossy().as_ref()))
             .expect("build custom models root");
 
-        assert_eq!(root, tmp.join("OpenLess").join("models"));
+        assert_eq!(root, tmp.join("PressInsert").join("models"));
         assert!(root.is_dir());
 
         let _ = fs::remove_dir_all(&tmp);

@@ -481,9 +481,9 @@ mod imp {
         }
 
         fn manager_config(&self) -> FoundryLocalConfig {
-            // OpenLess owns Windows App Runtime installation; keep the SDK bootstrapper non-interactive.
+            // PressInsert owns Windows App Runtime installation; keep the SDK bootstrapper non-interactive.
             let mut config =
-                FoundryLocalConfig::new("openless").additional_setting("Bootstrap", "false");
+                FoundryLocalConfig::new("pressinsert").additional_setting("Bootstrap", "false");
             if let Ok(dir) = crate::persistence::foundry_app_data_root() {
                 config = config.app_data_dir(dir.to_string_lossy().to_string());
             }
@@ -601,7 +601,7 @@ mod imp {
         #[test]
         fn runtime_finds_downloaded_foundry_native_runtime_dir() {
             let root = std::env::temp_dir().join(format!(
-                "openless-foundry-native-test-{}",
+                "pressinsert-foundry-native-test-{}",
                 uuid::Uuid::new_v4()
             ));
             let native_dir = root.join("runtime");

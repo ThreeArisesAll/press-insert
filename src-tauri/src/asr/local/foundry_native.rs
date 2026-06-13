@@ -329,7 +329,7 @@ mod imp {
             log_windows_app_runtime_probe("after install", &after_probe);
             if install_capture.success() {
                 log::warn!(
-                    "[foundry-asr] Windows App Runtime installer exited successfully, but the package probe did not confirm the complete current-user package set. Continuing with the Foundry SDK bootstrapper disabled; if Foundry fails later, use the probe diagnostics in openless.log. {}",
+                    "[foundry-asr] Windows App Runtime installer exited successfully, but the package probe did not confirm the complete current-user package set. Continuing with the Foundry SDK bootstrapper disabled; if Foundry fails later, use the probe diagnostics in pressinsert.log. {}",
                     WINDOWS_APP_RUNTIME_MANUAL_STEPS
                 );
                 progress(
@@ -339,7 +339,7 @@ mod imp {
                 return Ok(());
             }
             anyhow::bail!(
-                "Windows App Runtime 1.8 is still unavailable after automatic installation. OpenLess stopped before starting Foundry Local to avoid the Windows bootstrapper dialog. Installer exit code: {}. {} See openless.log for installer output, package list, OS build, and elevation diagnostics.",
+                "Windows App Runtime 1.8 is still unavailable after automatic installation. PressInsert stopped before starting Foundry Local to avoid the Windows bootstrapper dialog. Installer exit code: {}. {} See pressinsert.log for installer output, package list, OS build, and elevation diagnostics.",
                 format_exit_code(install_capture.status_code),
                 WINDOWS_APP_RUNTIME_MANUAL_STEPS
             );
@@ -627,7 +627,7 @@ if ($readyForFoundryX64) { exit 0 } else { exit 1 }
         #[test]
         fn extract_native_libraries_only_keeps_target_rid_dlls() {
             let root = std::env::temp_dir().join(format!(
-                "openless-foundry-native-zip-test-{}",
+                "pressinsert-foundry-native-zip-test-{}",
                 uuid::Uuid::new_v4()
             ));
             let nupkg = root.join("package.nupkg");

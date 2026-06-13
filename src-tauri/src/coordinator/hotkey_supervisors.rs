@@ -667,8 +667,8 @@ pub(crate) fn is_unconfigured_shortcut(binding: &crate::types::ShortcutBinding) 
 
 pub(crate) fn action_hotkey_bridge_thread_name(kind: ActionHotkeyKind) -> &'static str {
     match kind {
-        ActionHotkeyKind::SwitchStyle => "openless-switch-style-hotkey-bridge",
-        ActionHotkeyKind::OpenApp => "openless-open-app-hotkey-bridge",
+        ActionHotkeyKind::SwitchStyle => "pressinsert-switch-style-hotkey-bridge",
+        ActionHotkeyKind::OpenApp => "pressinsert-open-app-hotkey-bridge",
     }
 }
 

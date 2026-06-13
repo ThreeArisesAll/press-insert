@@ -937,13 +937,14 @@ export const ja: typeof zhCN = {
       hotkeyStarting: "インストール中…",
       hotkeyFailed: "監視失敗",
       windowsImeLabel: "Windows 入力メソッドバックエンド",
-      windowsImeDesc: "音声セッション中に OpenLess TSF IME へ一時的に切り替え、クリップボード入力の制限を回避します。",
+      windowsImeDesc:
+        "音声セッション中に PressInsert TSF IME へ一時的に切り替え、クリップボード入力の制限を回避します。",
       windowsImeInstalled: "インストール済み",
       windowsImeUnavailable: "利用不可",
       windowsIme: {
-        installed: "インストール済み。音声入力時に OpenLess IME へ一時的に切り替えます。",
+        installed: "インストール済み。音声入力時に PressInsert IME へ一時的に切り替えます。",
         notInstalled: "未インストール。Press Insert は現在クリップボード / WM_PASTE フォールバックを使用しています。",
-        registrationBroken: "登録が破損しています。OpenLess IME を再インストールしてください。",
+        registrationBroken: "登録が破損しています。PressInsert IME を再インストールしてください。",
         notWindows: "Windows のみ利用可能。",
       },
     },

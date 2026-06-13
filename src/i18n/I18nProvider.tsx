@@ -36,7 +36,7 @@ export const FOLLOW_SYSTEM = "system";
 const FOLLOW_SYSTEM_VALUE = FOLLOW_SYSTEM;
 
 const LOCALE_STORAGE_KEY = "press-insert-locale";
-const LEGACY_OPENLESS_STORAGE_KEY = "pi.locale";
+const LEGACY_PRESSINSERT_STORAGE_KEY = "pi.locale";
 
 // ── Locale detection ─────────────────────────────────────────────────────────
 
@@ -62,7 +62,7 @@ function resolveLocalePreference(pref: SupportedLocale | typeof FOLLOW_SYSTEM_VA
 function getStoredLocale(): SupportedLocale | null {
   if (typeof window === "undefined") return null;
   const raw =
-    window.localStorage.getItem(LOCALE_STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_OPENLESS_STORAGE_KEY);
+    window.localStorage.getItem(LOCALE_STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_PRESSINSERT_STORAGE_KEY);
   if (raw === "zh-CN" || raw === "zh-TW" || raw === "en" || raw === "ja" || raw === "ko") return raw;
   return null;
 }
@@ -79,7 +79,7 @@ export function getLocalePreference(): SupportedLocale | typeof FOLLOW_SYSTEM_VA
 export function persistLocale(locale: SupportedLocale): void {
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-    window.localStorage.removeItem(LEGACY_OPENLESS_STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_PRESSINSERT_STORAGE_KEY);
   } catch {
     // localStorage unavailable (SSR / private browsing)
   }
@@ -97,10 +97,10 @@ export async function setLocalePreference(
   try {
     if (pref === FOLLOW_SYSTEM_VALUE) {
       window.localStorage.removeItem(LOCALE_STORAGE_KEY);
-      window.localStorage.removeItem(LEGACY_OPENLESS_STORAGE_KEY);
+      window.localStorage.removeItem(LEGACY_PRESSINSERT_STORAGE_KEY);
     } else {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, pref);
-      window.localStorage.removeItem(LEGACY_OPENLESS_STORAGE_KEY);
+      window.localStorage.removeItem(LEGACY_PRESSINSERT_STORAGE_KEY);
     }
   } catch {
     // localStorage unavailable

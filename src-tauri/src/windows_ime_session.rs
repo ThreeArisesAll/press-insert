@@ -36,34 +36,34 @@ pub fn should_fallback_after_ime_result(status: ImeSubmitStatus) -> bool {
 #[derive(Debug)]
 pub struct PreparedWindowsImeSession {
     saved_profile: Option<ImeProfileSnapshot>,
-    openless_activated: bool,
+    pressinsert_activated: bool,
 }
 
 impl PreparedWindowsImeSession {
     pub fn unavailable() -> Self {
         Self {
             saved_profile: None,
-            openless_activated: false,
+            pressinsert_activated: false,
         }
     }
 
     pub fn activation_failed(saved_profile: ImeProfileSnapshot) -> Self {
         Self {
             saved_profile: Some(saved_profile),
-            openless_activated: false,
+            pressinsert_activated: false,
         }
     }
 
     pub fn is_ready_for_tsf_submit(&self) -> bool {
-        self.has_saved_profile() && self.openless_was_activated()
+        self.has_saved_profile() && self.pressinsert_was_activated()
     }
 
     pub fn has_saved_profile(&self) -> bool {
         self.saved_profile.is_some()
     }
 
-    pub fn openless_was_activated(&self) -> bool {
-        self.openless_activated
+    pub fn pressinsert_was_activated(&self) -> bool {
+        self.pressinsert_activated
     }
 
     pub fn should_restore_when_active_profile_check_fails(&self) -> bool {
@@ -71,7 +71,7 @@ impl PreparedWindowsImeSession {
     }
 
     pub fn activation_failed_with_saved_profile(&self) -> bool {
-        self.has_saved_profile() && !self.openless_was_activated()
+        self.has_saved_profile() && !self.pressinsert_was_activated()
     }
 }
 
@@ -100,14 +100,14 @@ impl WindowsImeSessionController {
                 }
             };
 
-            match self.profile_manager.activate_openless_profile() {
+            match self.profile_manager.activate_pressinsert_profile() {
                 Ok(()) => PreparedWindowsImeSession {
                     saved_profile: Some(saved_profile),
-                    openless_activated: true,
+                    pressinsert_activated: true,
                 },
                 Err(error) => {
                     let error = WindowsImeSessionError::Profile(error.to_string());
-                    log::warn!("[windows-ime] activate OpenLess profile failed: {error}");
+                    log::warn!("[windows-ime] activate PressInsert profile failed: {error}");
                     PreparedWindowsImeSession::activation_failed(saved_profile)
                 }
             }
@@ -126,7 +126,7 @@ impl WindowsImeSessionController {
     ) -> Result<InsertStatus, WindowsImeSessionError> {
         if !prepared.is_ready_for_tsf_submit() {
             return Err(WindowsImeSessionError::Ipc(
-                "OpenLess IME session is not active".to_string(),
+                "PressInsert IME session is not active".to_string(),
             ));
         }
 
@@ -144,10 +144,10 @@ impl WindowsImeSessionController {
     }
 
     pub fn restore_session(&self, prepared: PreparedWindowsImeSession) {
-        let should_restore = match self.profile_manager.is_openless_profile_active() {
-            Ok(openless_active) => restore_decision(
+        let should_restore = match self.profile_manager.is_pressinsert_profile_active() {
+            Ok(pressinsert_active) => restore_decision(
                 prepared.saved_profile.as_ref(),
-                openless_active,
+                pressinsert_active,
                 prepared.activation_failed_with_saved_profile(),
             ),
             Err(error) => {
@@ -220,7 +220,7 @@ mod tests {
             .await;
 
         assert!(
-            matches!(result, Err(WindowsImeSessionError::Ipc(message)) if message == "OpenLess IME session is not active")
+            matches!(result, Err(WindowsImeSessionError::Ipc(message)) if message == "PressInsert IME session is not active")
         );
     }
 
@@ -228,7 +228,7 @@ mod tests {
     fn active_profile_check_failure_restores_any_session_with_saved_profile() {
         let prepared = PreparedWindowsImeSession {
             saved_profile: Some(ImeProfileSnapshot::keyboard_layout(0x0409, 0x0409_0409)),
-            openless_activated: true,
+            pressinsert_activated: true,
         };
         let activation_failed = PreparedWindowsImeSession::activation_failed(
             ImeProfileSnapshot::keyboard_layout(0x0409, 0x0409_0409),
@@ -247,7 +247,7 @@ mod tests {
         );
 
         assert!(prepared.has_saved_profile());
-        assert!(!prepared.openless_was_activated());
+        assert!(!prepared.pressinsert_was_activated());
         assert!(!prepared.is_ready_for_tsf_submit());
         assert!(prepared.activation_failed_with_saved_profile());
     }

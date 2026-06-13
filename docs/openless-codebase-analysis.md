@@ -1,14 +1,14 @@
-# OpenLess 代码库深度分析
+# PressInsert 代码库深度分析
 
 > 分析日期：2026-06-09
 > 代码库版本：v1.3.6-3
-> 仓库地址：https://github.com/appergb/openless
+> 仓库地址：https://github.com/appergb/pressinsert
 
 ---
 
 ## 一、项目概览
 
-OpenLess 是一款**开源跨平台语音输入工具**，定位为 Typeless、Wispr Flow、Lazy、Superwhisper 等商业产品的免费替代品。核心功能是：按住全局快捷键说话 → ASR 转写 → AI 润色 → 文本插入光标处。
+PressInsert 是一款**开源跨平台语音输入工具**，定位为 Typeless、Wispr Flow、Lazy、Superwhisper 等商业产品的免费替代品。核心功能是：按住全局快捷键说话 → ASR 转写 → AI 润色 → 文本插入光标处。
 
 ### 核心特性
 
@@ -46,7 +46,7 @@ OpenLess 是一款**开源跨平台语音输入工具**，定位为 Typeless、W
 ## 二、目录结构
 
 ```
-openless/
+pressinsert/
 ├── .github/              # CI/CD、Issue 模板、PR 模板
 │   ├── workflows/
 │   │   ├── ci.yml
@@ -64,13 +64,13 @@ openless/
 │   ├── tauri-csp.md
 │   ├── volcengine-setup.md
 │   └── ...
-├── openless-all/         # 核心代码（monorepo）
+├── pressinsert-all/         # 核心代码（monorepo）
 │   ├── app/              # Tauri 应用主体
 │   │   ├── src/          # React 前端
 │   │   ├── src-tauri/    # Rust 后端
 │   │   ├── scripts/      # 构建/测试脚本
 │   │   └── windows-ime/  # Windows IME 原生 DLL
-│   ├── design_handoff_openless/  # 设计稿（JSX/CSS/HTML）
+│   ├── design_handoff_pressinsert/  # 设计稿（JSX/CSS/HTML）
 │   └── scripts/          # fcitx5 插件注入脚本
 ├── scripts/              # 版本管理/审计脚本
 │   ├── bump-version.sh
@@ -341,7 +341,7 @@ export const stopDictation = () => invoke("stop_dictation");
 
 ### 5.1 胶囊（Capsule）设计
 
-胶囊是 OpenLess 的标志性 UI 元素：
+胶囊是 PressInsert 的标志性 UI 元素：
 
 - 固定在屏幕底部居中
 - 显示录音状态（Idle / Recording / Transcribing / Polishing / Done / Error）
@@ -373,7 +373,7 @@ export const stopDictation = () => invoke("stop_dictation");
 
 ### 5.4 风格包系统
 
-风格包是 OpenLess 的核心差异化：
+风格包是 PressInsert 的核心差异化：
 
 - 每个风格包含：prompt、examples、tags、base_mode
 - 内置 4 种风格，prompt 非常详细（含角色、规则、示例、禁止事项）
@@ -415,7 +415,7 @@ export const stopDictation = () => invoke("stop_dictation");
 - 文本插入：SendInput Unicode / TSF IME / 剪贴板
 - 焦点管理：show + set_focus（WebView2 限制）
 - 标题栏：DWMWA_CAPTION_COLOR 自定义颜色
-- IME：独立的 OpenLessIme DLL（C++ / Win32）
+- IME：独立的 PressInsertIme DLL（C++ / Win32）
 
 ### 6.3 Linux（实验性）
 
@@ -482,7 +482,7 @@ npm run version:bump:patch|minor|major
 
 ## 九、与 Press Insert 的对比参考
 
-| 维度     | OpenLess                         | Press Insert           |
+| 维度     | PressInsert                      | Press Insert           |
 | -------- | -------------------------------- | ---------------------- |
 | 技术栈   | Tauri 2 + React + Rust           | Tauri 2 + React + Rust |
 | 核心功能 | 语音输入 + AI 润色               | 剪贴板管理 + 内容插入  |

@@ -68,13 +68,13 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
         .is_test(false)
         .try_init();
     let _guard = ENV_LOCK.lock().await;
-    std::env::set_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN", "1");
+    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
     let coordinator = Coordinator::new();
     coordinator.inject_hotkey_click_for_dev().await.unwrap();
 
     assert_eq!(coordinator.inner.state.lock().phase, SessionPhase::Idle);
-    std::env::remove_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN");
+    std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
 /// 复现并验证目标 2(a)：按下 Less Computer 键必须弹出可见胶囊。
@@ -82,7 +82,7 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
 #[tokio::test]
 async fn less_computer_press_emits_visible_capsule() {
     let _guard = ENV_LOCK.lock().await;
-    std::env::set_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN", "1");
+    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
     let coordinator = Coordinator::new();
     {
@@ -101,13 +101,13 @@ async fn less_computer_press_emits_visible_capsule() {
         Some(CapsuleState::Recording),
         "按下 Less Computer 键必须进入录音并弹出可见胶囊"
     );
-    std::env::remove_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN");
+    std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
 #[tokio::test]
 async fn begin_session_dry_run_enters_listening_and_clears_stale_edges() {
     let _guard = ENV_LOCK.lock().await;
-    std::env::set_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN", "1");
+    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
     let coordinator = Coordinator::new();
     let old_session_id = coordinator.inner.state.lock().session_id;
@@ -125,13 +125,13 @@ async fn begin_session_dry_run_enters_listening_and_clears_stale_edges() {
     assert!(!state.cancelled);
     assert_ne!(state.session_id, old_session_id);
 
-    std::env::remove_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN");
+    std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
 #[tokio::test]
 async fn begin_session_ignores_non_idle_phase() {
     let _guard = ENV_LOCK.lock().await;
-    std::env::set_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN", "1");
+    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
     let coordinator = Coordinator::new();
     let old_session_id = {
@@ -147,7 +147,7 @@ async fn begin_session_ignores_non_idle_phase() {
     assert_eq!(state.phase, SessionPhase::Processing);
     assert_eq!(state.session_id, old_session_id);
 
-    std::env::remove_var("OPENLESS_HOTKEY_INJECTION_DRY_RUN");
+    std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
 #[test]

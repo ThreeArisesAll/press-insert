@@ -1,7 +1,7 @@
 #![cfg_attr(target_os = "linux", allow(dead_code, unused_variables))]
 //! Linux fcitx5 插件 DBus 客户端。
 //!
-//! 封装对 `org.fcitx.Fcitx.OpenLess1` 接口的调用，
+//! 封装对 `org.fcitx.Fcitx.PressInsert1` 接口的调用，
 //! 提供文字提交（替代 enigo XTest）和热键设置功能。
 //!
 //! 所有函数会静默返回 `None` 如果 fcitx5 / 插件不可用，
@@ -12,8 +12,8 @@ use std::time::Duration;
 use dbus::blocking::BlockingSender;
 
 const DEST: &str = "org.fcitx.Fcitx5";
-const PATH: &str = "/openless";
-const IFACE: &str = "org.fcitx.Fcitx.OpenLess1";
+const PATH: &str = "/pressinsert";
+const IFACE: &str = "org.fcitx.Fcitx.PressInsert1";
 const TIMEOUT: Duration = Duration::from_secs(3);
 
 /// 通过 fcitx5 插件向当前焦点输入上下文提交文字。
@@ -121,7 +121,7 @@ fn trigger_name(trigger: crate::types::HotkeyTrigger) -> &'static str {
     }
 }
 
-/// 将 OpenLess 的主听写热键绑定同步到 fcitx5 插件。
+/// 将 PressInsert 的主听写热键绑定同步到 fcitx5 插件。
 pub fn sync_binding_to_plugin(binding: &crate::types::HotkeyBinding) {
     if binding.trigger == crate::types::HotkeyTrigger::Custom
         || binding.trigger == crate::types::HotkeyTrigger::MediaPlayPause
@@ -243,7 +243,7 @@ pub fn clear_aux_down() -> Result<(), String> {
     Ok(())
 }
 
-/// 快速检查 fcitx5 OpenLess 插件是否可用（DBus 对象存在）。
+/// 快速检查 fcitx5 PressInsert 插件是否可用（DBus 对象存在）。
 pub fn available() -> bool {
     let conn = match dbus::blocking::Connection::new_session() {
         Ok(c) => c,
@@ -259,7 +259,7 @@ pub fn available() -> bool {
 
 /// 启动 fcitx5 DictationKeyEvent 信号监听线程。
 ///
-/// 当 fcitx5 OpenLess 插件检测到配置的听写热键被按下或松开时，
+/// 当 fcitx5 PressInsert 插件检测到配置的听写热键被按下或松开时，
 /// 发出 `DictationKeyEvent(uub)` DBus 信号（sym, states, isPress）。
 /// 本函数将此信号转发为 `HotkeyEvent::Pressed` / `Released` 到协调器事件通道。
 ///
@@ -288,10 +288,10 @@ pub fn start_dictation_signal_listener(
                 }
             };
 
-            // 同时监听所有三个 OpenLess 信号
+            // 同时监听所有三个 PressInsert 信号
             let rule = match dbus::message::MatchRule::parse(
                 "type='signal',\
-                 interface='org.fcitx.Fcitx.OpenLess1'",
+                 interface='org.fcitx.Fcitx.PressInsert1'",
             ) {
                 Ok(r) => r,
                 Err(e) => {
@@ -352,7 +352,7 @@ pub fn start_dictation_signal_listener(
             };
 
             // NOTE: NameOwnerChanged 捕获的是线程启动时的绑定快照。用户在
-            // OpenLess 运行时改了快捷键且 fcitx5 恰好重启，重连会写入旧绑定。
+            // PressInsert 运行时改了快捷键且 fcitx5 恰好重启，重连会写入旧绑定。
             // 这是一个低概率场景（需要两个操作同时发生），暂时保留快照语义。
             // 要彻底解决需要把 Arc<PreferencesStore> 传给监听线程做实时读取。
             let binding_for_name = binding.clone();
@@ -406,7 +406,7 @@ pub fn start_dictation_signal_listener(
             // Rust 中 `let _name = ...` 绑定生命周期正常（仅有 `let _ = ...` 才立即 drop），
             // 它们与 `loop {}` 在同一个闭包作用域内，事件循环期间不会提前析构。
             // 自动化审核对此的 HIGH 报告是误判。
-            log::info!("[fcitx-hotkey] Listening for OpenLess1 signals");
+            log::info!("[fcitx-hotkey] Listening for PressInsert1 signals");
             loop {
                 if let Err(e) = conn.process(Duration::from_millis(500)) {
                     log::warn!("[fcitx-hotkey] DBus process error: {e}");
@@ -430,14 +430,14 @@ pub fn ensure_plugin_installed(_app: &tauri::AppHandle) {
         "/usr/lib64/fcitx5",                // RPM 64-bit
         "/usr/lib/fcitx5",                  // 通用回退
     ];
-    let system_conf = std::path::Path::new("/usr/share/fcitx5/addon/openless.conf");
+    let system_conf = std::path::Path::new("/usr/share/fcitx5/addon/pressinsert.conf");
 
     // 用户 XDG 安装：~/.local/ 下自编译安装的版本
     let (user_so, user_conf) = if let Ok(home) = std::env::var("HOME") {
         let home = std::path::PathBuf::from(home);
         (
-            home.join(".local/lib/fcitx5/libopenless.so"),
-            home.join(".local/share/fcitx5/addon/openless.conf"),
+            home.join(".local/lib/fcitx5/libpressinsert.so"),
+            home.join(".local/share/fcitx5/addon/pressinsert.conf"),
         )
     } else {
         (std::path::PathBuf::new(), std::path::PathBuf::new())
@@ -446,7 +446,7 @@ pub fn ensure_plugin_installed(_app: &tauri::AppHandle) {
     let conf_ok = user_conf.exists() || system_conf.exists();
     let system_so_found = lib_dirs
         .iter()
-        .find(|dir| std::path::Path::new(dir).join("libopenless.so").exists());
+        .find(|dir| std::path::Path::new(dir).join("libpressinsert.so").exists());
     let so_ok = user_so.exists() || system_so_found.is_some();
 
     // 用户手动安装过 ~/.local/ 版本，同时系统路径也有（deb 注入的）→
@@ -464,7 +464,7 @@ pub fn ensure_plugin_installed(_app: &tauri::AppHandle) {
     if !conf_ok {
         log::warn!(
             "[fcitx] fcitx5 addon config not found. \
-             The OpenLess package may be incomplete."
+             The PressInsert package may be incomplete."
         );
         return;
     }
@@ -472,7 +472,7 @@ pub fn ensure_plugin_installed(_app: &tauri::AppHandle) {
     if !so_ok {
         log::warn!(
             "[fcitx] fcitx5 plugin .so not found in {:?} or {:?}. \
-             The OpenLess package may be incomplete.",
+             The PressInsert package may be incomplete.",
             lib_dirs,
             user_so
         );

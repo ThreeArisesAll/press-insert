@@ -2,7 +2,7 @@
 //!
 //! 为什么不复用 `polish.rs::OpenAICompatibleLLMProvider`：
 //! 1. **思考模式控制**——Gemini 原生 `thinkingConfig` 比 OpenAI 兼容 shim
-//!    的 provider 私有字段更直接；OpenLess 只做渠道级开关，不维护单模型适配表。
+//!    的 provider 私有字段更直接；PressInsert 只做渠道级开关，不维护单模型适配表。
 //! 2. **认证机制**——原生用 `x-goog-api-key` header（Bearer 不被识别），
 //!    OpenAICompatibleLLMProvider 写死了 Bearer Authorization。
 //! 3. **请求/响应 shape**——原生 `contents` 走 `role: user|model`，没有
@@ -510,7 +510,7 @@ fn qa_messages_to_contents(messages: &[QaChatMessage]) -> Vec<Value> {
 
 /// Gemini 原生通道的关闭/最低思考请求。
 ///
-/// OpenLess 不维护 Gemini 单模型适配表；开启时不下发 thinkingConfig，关闭时
+/// PressInsert 不维护 Gemini 单模型适配表；开启时不下发 thinkingConfig，关闭时
 /// 使用官方 thinkingConfig 中可表达“关闭思考”的 `thinkingBudget = 0`。若某个
 /// 具体模型不支持该字段或不能完全关闭思考，交由 Gemini API 自身处理。
 fn disabled_thinking_config() -> Value {

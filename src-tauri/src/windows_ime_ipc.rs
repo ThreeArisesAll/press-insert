@@ -38,8 +38,8 @@ impl std::fmt::Display for WindowsImeIpcError {
             Self::Unavailable(message) | Self::Protocol(message) | Self::Io(message) => {
                 write!(f, "{message}")
             }
-            Self::NoReadyClient => write!(f, "no OpenLess IME client is ready"),
-            Self::Timeout => write!(f, "OpenLess IME IPC timed out"),
+            Self::NoReadyClient => write!(f, "no PressInsert IME client is ready"),
+            Self::Timeout => write!(f, "PressInsert IME IPC timed out"),
         }
     }
 }
@@ -154,7 +154,7 @@ impl WindowsImeIpcServer {
             let _ = self;
             let _ = request;
             Err(WindowsImeIpcError::Unavailable(
-                "OpenLess IME IPC is only available on Windows".to_string(),
+                "PressInsert IME IPC is only available on Windows".to_string(),
             ))
         }
     }
@@ -188,7 +188,7 @@ mod windows_pipe {
     };
     use crate::windows_ime_protocol::{
         decode_message, encode_message, ime_pipe_candidate_names_for_target,
-        ime_pipe_name_for_target, ImePipeMessage, OPENLESS_IME_PROTOCOL_VERSION,
+        ime_pipe_name_for_target, ImePipeMessage, PRESSINSERT_IME_PROTOCOL_VERSION,
     };
 
     extern "system" {
@@ -205,7 +205,7 @@ mod windows_pipe {
         let mut reader = BufReader::new(read_half);
 
         let message = ImePipeMessage::SubmitText {
-            protocol_version: OPENLESS_IME_PROTOCOL_VERSION,
+            protocol_version: PRESSINSERT_IME_PROTOCOL_VERSION,
             session_id: request.session_id,
             text: request.text,
             created_at: request.created_at,
@@ -249,7 +249,7 @@ mod windows_pipe {
                 session_id,
                 status,
                 error_code,
-            } if protocol_version == OPENLESS_IME_PROTOCOL_VERSION => {
+            } if protocol_version == PRESSINSERT_IME_PROTOCOL_VERSION => {
                 if status != crate::windows_ime_protocol::ImeSubmitStatus::Committed {
                     log::warn!(
                         "[windows-ime] submit result status={status:?} error_code={error_code:?}"

@@ -14,14 +14,14 @@ fn link_windows_common_controls_v6_manifest_dependency() {
     std::fs::write(
         &source_path,
         r#"#pragma comment(linker, "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
-int openless_common_controls_v6_manifest_dependency_anchor = 0;
+int pressinsert_common_controls_v6_manifest_dependency_anchor = 0;
 "#,
     )
     .expect("write common controls manifest dependency source");
     cc::Build::new()
         .file(&source_path)
-        .compile("openless_common_controls_v6_manifest_dependency");
+        .compile("pressinsert_common_controls_v6_manifest_dependency");
     println!(
-        "cargo:rustc-link-arg=/INCLUDE:openless_common_controls_v6_manifest_dependency_anchor"
+        "cargo:rustc-link-arg=/INCLUDE:pressinsert_common_controls_v6_manifest_dependency_anchor"
     );
 }

@@ -75,7 +75,7 @@ pub fn parse_mcp_list(stdout: &str) -> Vec<McpServerStatus> {
 
 /// 是否存在桌面控制类（computer use）MCP server。
 ///
-/// 这是 OpenLess 对「computer use 技能是否安装」的检测口径：Claude Code 本身无原生
+/// 这是 PressInsert 对「computer use 技能是否安装」的检测口径：Claude Code 本身无原生
 /// computer use，桌面 GUI 控制只能通过挂载相应 MCP server 获得。
 pub fn has_computer_use_mcp(servers: &[McpServerStatus]) -> bool {
     servers.iter().any(|s| {

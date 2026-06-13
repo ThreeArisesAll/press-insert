@@ -1,6 +1,6 @@
 //! Streaming ASR providers.
 //!
-//! Mirrors the Swift `OpenLessASR` library. The Volcengine SAUC bigmodel
+//! Mirrors the Swift `PressInsertASR` library. The Volcengine SAUC bigmodel
 //! client is the reference implementation; the wire protocol lives in
 //! `frame.rs` (binary frame codec) and the session lifecycle in
 //! `volcengine.rs`.

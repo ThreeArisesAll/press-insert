@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 
-export const SAVED_TOAST_EVENT = "openless:saved-toast";
+export const SAVED_TOAST_EVENT = "pressinsert:saved-toast";
 
 export type SavedToastEventState = "saving" | "saved" | "failed";
 

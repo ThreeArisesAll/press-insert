@@ -1,6 +1,6 @@
 //! 麦克风采集：cpal 拉流 → 16 kHz 单声道 Int16 PCM → 喂给 `AudioConsumer`。
 //!
-//! 与 Swift 版 `OpenLessRecorder/Recorder.swift` 行为对齐：
+//! 与 Swift 版 `PressInsertRecorder/Recorder.swift` 行为对齐：
 //! - 输出格式固定为 16 kHz 单声道小端 Int16，方便 ASR 直接消费。
 //! - 多声道输入 → 算术平均下混到单声道；非 16 kHz → 线性插值重采样。
 //! - 每个 buffer 计算 RMS 归一化到 0..1（再乘以 4 并 clamp），用于胶囊电平动画。

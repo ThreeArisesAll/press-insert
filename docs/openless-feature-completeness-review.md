@@ -1,30 +1,30 @@
-# OpenLess 功能复刻完整性审查报告
+# PressInsert 功能复刻完整性审查报告
 
 > 审查日期：2026-06-13
 > 审查者：自动化全面审查
-> 审查范围：复刻参考代码库 OpenLess 全部功能 → press-insert
-> 审查分支：`feat/voice-input-1` (main) + `worktree-openless-rust-migration` (worktree)
+> 审查范围：复刻参考代码库 PressInsert 全部功能 → press-insert
+> 审查分支：`feat/voice-input-1` (main) + `worktree-pressinsert-rust-migration` (worktree)
 
 ---
 
 ## 一、执行摘要
 
-**总体结论：OpenLess 代码已全面移植到 worktree 中（205 个 Rust 文件，编译通过，1114+ 测试全过），但存在重大集成缺失，导致功能无法端到端使用。主要问题包含：前端路由断开、en 翻译不完整、434 处 OpenLess 品牌引用未清理、主分支尚未合并。**
+**总体结论：PressInsert 代码已全面移植到 worktree 中（205 个 Rust 文件，编译通过，1114+ 测试全过），但存在重大集成缺失，导致功能无法端到端使用。主要问题包含：前端路由断开、en 翻译不完整、434 处 PressInsert 品牌引用未清理、主分支尚未合并。**
 
-| 维度               | 状态                                                 |
-| ------------------ | ---------------------------------------------------- |
-| Rust 后端编译      | ✅ `cargo check` 0 errors (worktree)                 |
-| Rust 测试          | ✅ 1114+ 测试全部通过 (worktree)                     |
-| 前端构建           | ✅ `vite build` 2.41s (worktree)                     |
-| OpenLess 模块声明  | ✅ lib.rs 声明 55 个模块（含所有 OpenLess 模块）     |
-| Coordinator 状态机 | ✅ 15 个子模块全部就位                               |
-| ASR 引擎           | ✅ 4 云端 + 3 本地（Sherpa 已跨平台）                |
-| LLM 引擎           | ✅ polish.rs + llm_gemini.rs + ai_engine             |
-| 前端窗口路由       | 🔴 **断开** — Capsule/QA/LessComputer 无法渲染       |
-| 前后端导航统一     | 🔴 **缺失** — 剪贴板管理和语音输入无切换入口         |
-| OpenLess 品牌清理  | 🔴 **不完整** — 434 处 Rust 引用 + 123 处前端引用    |
-| i18n en 翻译       | 🟡 **不完整** — en 499 keys vs zh-CN 1015 keys       |
-| 主分支合并         | 🔴 **未合并** — worktree 92 files +45225 lines ahead |
+| 维度                 | 状态                                                 |
+| -------------------- | ---------------------------------------------------- |
+| Rust 后端编译        | ✅ `cargo check` 0 errors (worktree)                 |
+| Rust 测试            | ✅ 1114+ 测试全部通过 (worktree)                     |
+| 前端构建             | ✅ `vite build` 2.41s (worktree)                     |
+| PressInsert 模块声明 | ✅ lib.rs 声明 55 个模块（含所有 PressInsert 模块）  |
+| Coordinator 状态机   | ✅ 15 个子模块全部就位                               |
+| ASR 引擎             | ✅ 4 云端 + 3 本地（Sherpa 已跨平台）                |
+| LLM 引擎             | ✅ polish.rs + llm_gemini.rs + ai_engine             |
+| 前端窗口路由         | 🔴 **断开** — Capsule/QA/LessComputer 无法渲染       |
+| 前后端导航统一       | 🔴 **缺失** — 剪贴板管理和语音输入无切换入口         |
+| PressInsert 品牌清理 | 🔴 **不完整** — 434 处 Rust 引用 + 123 处前端引用    |
+| i18n en 翻译         | 🟡 **不完整** — en 499 keys vs zh-CN 1015 keys       |
+| 主分支合并           | 🔴 **未合并** — worktree 92 files +45225 lines ahead |
 
 ---
 
@@ -32,11 +32,11 @@
 
 本审查通过以下步骤独立验证迁移完成度：
 
-1. **代码存在性检查**：对比 OpenLess 原始代码库分析 (`docs/openless-codebase-analysis.md`) 中各模块清单，逐一验证 worktree 中对应文件是否存在
+1. **代码存在性检查**：对比 PressInsert 原始代码库分析 (`docs/pressinsert-codebase-analysis.md`) 中各模块清单，逐一验证 worktree 中对应文件是否存在
 2. **编译验证**：`cargo check` + `vite build` 验证代码可构建
 3. **测试验证**：`cargo test` 验证所有单元测试通过
 4. **集成验证**：检查 `main.jsx` / `lib.rs` / `main.rs` / `I18nProvider` 中的关键集成点是否正确连接
-5. **品牌清理验证**：grep 扫描残留的 "OpenLess" / "openless" 引用
+5. **品牌清理验证**：grep 扫描残留的 "PressInsert" / "pressinsert" 引用
 6. **i18n 完整性验证**：对比各语言 key 数量
 
 ---
@@ -45,13 +45,13 @@
 
 ### 3.1 代码存放位置
 
-OpenLess 迁移代码目前 **仅存在于 worktree** 中：
+PressInsert 迁移代码目前 **仅存在于 worktree** 中：
 
-| 位置     | 路径                                                                            | Rust 文件 | 说明                   |
-| -------- | ------------------------------------------------------------------------------- | --------- | ---------------------- |
-| 主分支   | `/Users/threeaa/Dev/press-insert/src-tauri/src/`                                | 124       | 仅有 press-insert 功能 |
-| Worktree | `/Users/threeaa/Dev/press-insert/.claude/worktrees/openless-rust-migration/...` | 205       | 含全部 OpenLess 代码   |
-| **差异** | `git diff feat/voice-input-1 worktree-openless-rust-migration -- src-tauri/`    | +45,225   | 92 files changed       |
+| 位置     | 路径                                                                               | Rust 文件 | 说明                    |
+| -------- | ---------------------------------------------------------------------------------- | --------- | ----------------------- |
+| 主分支   | `/Users/threeaa/Dev/press-insert/src-tauri/src/`                                   | 124       | 仅有 press-insert 功能  |
+| Worktree | `/Users/threeaa/Dev/press-insert/.claude/worktrees/pressinsert-rust-migration/...` | 205       | 含全部 PressInsert 代码 |
+| **差异** | `git diff feat/voice-input-1 worktree-pressinsert-rust-migration -- src-tauri/`    | +45,225   | 92 files changed        |
 
 ### 3.2 各模块完成度矩阵
 
@@ -92,7 +92,7 @@ OpenLess 迁移代码目前 **仅存在于 worktree** 中：
 
 | 模块                  | 状态 | 说明                                                    |
 | --------------------- | ---- | ------------------------------------------------------- |
-| Capsule.tsx           | ✅   | 胶囊窗口组件 (OpenLess)                                 |
+| Capsule.tsx           | ✅   | 胶囊窗口组件 (PressInsert)                              |
 | QaPanel.tsx           | ✅   | 划词问答面板                                            |
 | LessComputerPanel.tsx | ✅   | 语音 Agent 面板                                         |
 | LessComputerGlow.tsx  | ✅   | 彩虹描边浮层                                            |
@@ -108,34 +108,34 @@ OpenLess 迁移代码目前 **仅存在于 worktree** 中：
 | LocalAsr.tsx          | ✅   | 本地 ASR 管理                                           |
 | Marketplace.tsx       | ✅   | 风格包市场                                              |
 | settings/             | ✅   | 各设置子页面                                            |
-| App-openless.tsx      | ✅   | 带窗口路由的 App 入口 **（但未接入 main.jsx）**         |
+| App-pressinsert.tsx   | ✅   | 带窗口路由的 App 入口 **（但未接入 main.jsx）**         |
 | **窗口路由**          | 🔴   | main.jsx 不识别 `?window=capusle/qa/less-computer` 参数 |
 | **导航统一**          | 🔴   | 无方式在剪贴板管理和语音输入模式间切换                  |
 
 #### i18n 模块
 
-| 语言     | key 数量 | 状态                                                |
-| -------- | -------- | --------------------------------------------------- |
-| zh-CN    | ~1015    | ✅ 完整（press-insert 581 + openless ~434 合并）    |
-| zh-TW    | ~1016    | ✅ 完整                                             |
-| en       | ~499     | 🔴 **不完整** — 缺少 OpenLess 翻译键                |
-| ja       | ~1031    | ✅ 完整                                             |
-| ko       | ~1027    | ✅ 完整                                             |
-| 合并逻辑 | 正确     | ✅ deep merge，press-insert key 优先，openless 补充 |
+| 语言     | key 数量 | 状态                                                   |
+| -------- | -------- | ------------------------------------------------------ |
+| zh-CN    | ~1015    | ✅ 完整（press-insert 581 + pressinsert ~434 合并）    |
+| zh-TW    | ~1016    | ✅ 完整                                                |
+| en       | ~499     | 🔴 **不完整** — 缺少 PressInsert 翻译键                |
+| ja       | ~1031    | ✅ 完整                                                |
+| ko       | ~1027    | ✅ 完整                                                |
+| 合并逻辑 | 正确     | ✅ deep merge，press-insert key 优先，pressinsert 补充 |
 
 ---
 
 ## 四、与已有审计报告的差异
 
-已存在的 `openless-migration-audit.md`（位于 worktree docs 目录）声称 **"✅ 全部解决: P0 (3/3) + P1 (4/4) + P2 (4/4) — 11/11 问题已处理"**，但本审查发现该报告 **严重不完整**。差异根源：
+已存在的 `pressinsert-migration-audit.md`（位于 worktree docs 目录）声称 **"✅ 全部解决: P0 (3/3) + P1 (4/4) + P2 (4/4) — 11/11 问题已处理"**，但本审查发现该报告 **严重不完整**。差异根源：
 
-| 审计报告声称                                      | 实际状态                                                                |
-| ------------------------------------------------- | ----------------------------------------------------------------------- |
-| "覆盖 OpenLess 全部功能域"                        | Rust 代码齐全但前端路由断开，功能不可用                                 |
-| "~130+ Rust 源文件"                               | 实际 205 Rust 源文件（工作树）                                          |
-| "仍含 'OpenLess' 的 Rust 用户字符串 ~0（已清理）" | **实际 434 处残留引用**（含平台 IME CLSID、管道名等）                   |
-| "前端测试 203/203 pass"                           | 审计报告中的此数值未经本审查验证（未单独运行前端测试）                  |
-| "Rust 测试 1113/1114 pass (1 pre-existing flaky)" | 审计报告中的此数值未经本审查验证（observed 1114+ all pass in worktree） |
+| 审计报告声称                                         | 实际状态                                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| "覆盖 PressInsert 全部功能域"                        | Rust 代码齐全但前端路由断开，功能不可用                                 |
+| "~130+ Rust 源文件"                                  | 实际 205 Rust 源文件（工作树）                                          |
+| "仍含 'PressInsert' 的 Rust 用户字符串 ~0（已清理）" | **实际 434 处残留引用**（含平台 IME CLSID、管道名等）                   |
+| "前端测试 203/203 pass"                              | 审计报告中的此数值未经本审查验证（未单独运行前端测试）                  |
+| "Rust 测试 1113/1114 pass (1 pre-existing flaky)"    | 审计报告中的此数值未经本审查验证（observed 1114+ all pass in worktree） |
 
 **根因**：审计报告聚焦于代码内部质量和品牌清理，忽略了 **集成层面** 的问题（前端路由、导航统一、主分支合并状态）。
 
@@ -147,27 +147,27 @@ OpenLess 迁移代码目前 **仅存在于 worktree** 中：
 
 #### P0-1: 前端窗口路由断开
 
-**现状**：`main.jsx` 仅路由到 press-insert 的 `App.tsx`（剪贴板管理界面），不识别 `?window=capsule`、`?window=qa`、`?window=less-computer` 等 URL 参数。`App-openless.tsx` 包含了完整的多窗口路由逻辑（Capsule / QA / LessComputer）但未接入构建系统。
+**现状**：`main.jsx` 仅路由到 press-insert 的 `App.tsx`（剪贴板管理界面），不识别 `?window=capsule`、`?window=qa`、`?window=less-computer` 等 URL 参数。`App-pressinsert.tsx` 包含了完整的多窗口路由逻辑（Capsule / QA / LessComputer）但未接入构建系统。
 
-**影响**：`tauri.conf.json` 中定义的 4 个 OpenLess 窗口（capsule、qa、less-computer、less-computer-glow）加载后只会看到 press-insert 剪贴板界面，而非对应的语音 UI 组件。
+**影响**：`tauri.conf.json` 中定义的 4 个 PressInsert 窗口（capsule、qa、less-computer、less-computer-glow）加载后只会看到 press-insert 剪贴板界面，而非对应的语音 UI 组件。
 
 **修复方向**：
 
 1. 在 `main.jsx` 中添加 URL 参数解析逻辑
 2. 根据 `?window=` 参数渲染对应组件（Capsule、QaPanel、LessComputerPanel 等）
-3. 将 `App-openless.tsx` 的路由逻辑合并到 `App.tsx` 或 `main.jsx`
+3. 将 `App-pressinsert.tsx` 的路由逻辑合并到 `App.tsx` 或 `main.jsx`
 
 **涉及文件**：
 
 - `src/main.jsx` — 添加多窗口路由
-- `src/App-openless.tsx` — 将其路由逻辑合并进 `App.tsx`
+- `src/App-pressinsert.tsx` — 将其路由逻辑合并进 `App.tsx`
 - 或直接在 `main.jsx` 中根据 `window` 参数选择入口组件
 
 ---
 
 #### P0-2: 无前后端导航统一入口
 
-**现状**：press-insert 的剪贴板管理界面（AppShell）和 OpenLess 的语音输入设置界面（FloatingShell）是两个完全独立的 UI 系统。用户无法在两者之间切换。没有统一的设置页面将剪贴板设置和语音设置放在同一个框架下。
+**现状**：press-insert 的剪贴板管理界面（AppShell）和 PressInsert 的语音输入设置界面（FloatingShell）是两个完全独立的 UI 系统。用户无法在两者之间切换。没有统一的设置页面将剪贴板设置和语音设置放在同一个框架下。
 
 **影响**：用户安装应用后要么只能看到剪贴板功能，要么只能看到语音功能，取决于 `main.jsx` 怎么路由。核心价值主张「剪贴板管理 + 语音输入」无法体现。
 
@@ -187,40 +187,40 @@ OpenLess 迁移代码目前 **仅存在于 worktree** 中：
 
 #### P0-3: en.ts 翻译不完整
 
-**现状**：`src/i18n/en.ts` 仅有 499 个翻译 key（全部来自 press-insert），而 `zh-CN.ts` 有 1015 个 key（press-insert + OpenLess 合并）。`en-openless.ts` 独立文件存在但未被充分合并。英文用户将看到大量缺失翻译的 key（显示为原始 key 名称）。
+**现状**：`src/i18n/en.ts` 仅有 499 个翻译 key（全部来自 press-insert），而 `zh-CN.ts` 有 1015 个 key（press-insert + PressInsert 合并）。`en-pressinsert.ts` 独立文件存在但未被充分合并。英文用户将看到大量缺失翻译的 key（显示为原始 key 名称）。
 
-**影响**：英文界面中所有 OpenLess 功能的 UI 文本将显示为技术性 key 名称（如 `dictation.start` 而非 "Start Dictation"），严重影响英文用户体验。
+**影响**：英文界面中所有 PressInsert 功能的 UI 文本将显示为技术性 key 名称（如 `dictation.start` 而非 "Start Dictation"），严重影响英文用户体验。
 
 **修复方向**：
 
-1. 将 `en-openless.ts` 中的所有翻译 key 合并到 `en.ts`
+1. 将 `en-pressinsert.ts` 中的所有翻译 key 合并到 `en.ts`
 2. 确保 `I18nProvider.tsx` 中的 deep merge 逻辑正确处理 en locale
 3. 运行 `npm run i18n:check` 验证所有语言 key 结构一致
 
 **涉及文件**：
 
-- `src/i18n/en.ts` — 合并 OpenLess 翻译
-- `src/i18n/en-openless.ts` — 完成后可删除
+- `src/i18n/en.ts` — 合并 PressInsert 翻译
+- `src/i18n/en-pressinsert.ts` — 完成后可删除
 - `src/i18n/I18nProvider.tsx` — 检查合并逻辑
 
 ---
 
 ### 🟡 P1 — 关键（功能存在但有问题）
 
-#### P1-1: 434 处 Rust 代码中残留 "OpenLess" 引用
+#### P1-1: 434 处 Rust 代码中残留 "PressInsert" 引用
 
-**现状**：grep 扫描发现 30 个 Rust 文件中残留 434 处 "OpenLess" / "openless" / "OPENLESS" 引用。高优先级分类：
+**现状**：grep 扫描发现 30 个 Rust 文件中残留 434 处 "PressInsert" / "pressinsert" / "PRESSINSERT" 引用。高优先级分类：
 
-| 类别             | 数量 | 示例                                         | 是否可安全修改        |
-| ---------------- | ---- | -------------------------------------------- | --------------------- |
-| Windows IME 常量 | ~60  | `OPENLESS_TSF_LANG_ID`、CLSID、注册表键      | 🚫 不可改（破坏 IME） |
-| 线程名           | ~30  | `openless-recorder-*`、`openless-*-hotkey-*` | ✅ 可改               |
-| 日志/错误消息    | ~15  | "OpenLess TSF IME registration is present"   | ✅ 可改               |
-| Bundle ID/路径   | ~6   | `com.openless.app`、数据目录 `"OpenLess"`    | ⚠️ 破坏现有安装       |
-| D-Bus/fcitx 接口 | ~4   | `/openless`、`org.fcitx.Fcitx.OpenLess1`     | 🚫 需同步 fcitx 插件  |
-| 命名管道名       | ~3   | `\\.\pipe\OpenLessImeSubmit`                 | 🚫 需同步 IME DLL     |
-| 代码注释/doc     | ~50+ | "与 Swift 版 OpenLessRecorder"、文档路径引用 | ✅ 可改               |
-| 测试夹具         | ~20  | `"openless-*"` temp dirs                     | ✅ 可改               |
+| 类别             | 数量 | 示例                                               | 是否可安全修改        |
+| ---------------- | ---- | -------------------------------------------------- | --------------------- |
+| Windows IME 常量 | ~60  | `PRESSINSERT_TSF_LANG_ID`、CLSID、注册表键         | 🚫 不可改（破坏 IME） |
+| 线程名           | ~30  | `pressinsert-recorder-*`、`pressinsert-*-hotkey-*` | ✅ 可改               |
+| 日志/错误消息    | ~15  | "PressInsert TSF IME registration is present"      | ✅ 可改               |
+| Bundle ID/路径   | ~6   | `com.pressinsert.app`、数据目录 `"PressInsert"`    | ⚠️ 破坏现有安装       |
+| D-Bus/fcitx 接口 | ~4   | `/pressinsert`、`org.fcitx.Fcitx.PressInsert1`     | 🚫 需同步 fcitx 插件  |
+| 命名管道名       | ~3   | `\\.\pipe\PressInsertImeSubmit`                    | 🚫 需同步 IME DLL     |
+| 代码注释/doc     | ~50+ | "与 Swift 版 PressInsertRecorder"、文档路径引用    | ✅ 可改               |
+| 测试夹具         | ~20  | `"pressinsert-*"` temp dirs                        | ✅ 可改               |
 
 **修复方向**：
 
@@ -242,33 +242,33 @@ OpenLess 迁移代码目前 **仅存在于 worktree** 中：
 
 ---
 
-#### P1-2: 前端 "openless" 引用 ✅ **已修复 (2026-06-13)**
+#### P1-2: 前端 "pressinsert" 引用 ✅ **已修复 (2026-06-13)**
 
-**原状**：20 个前端 TS/TSX 文件中残留 123 处引用。初始 grep 统计包含了所有 `var(--pi-*)` CSS 设计令牌引用和 `.pi-*` CSS 类名，这些是 OpenLess 设计系统的变量命名约定，**不是品牌引用**。
+**原状**：20 个前端 TS/TSX 文件中残留 123 处引用。初始 grep 统计包含了所有 `var(--pi-*)` CSS 设计令牌引用和 `.pi-*` CSS 类名，这些是 PressInsert 设计系统的变量命名约定，**不是品牌引用**。
 
 **实际处理分类**：
 
-| 类别                          | 处理方式  | 涉及文件                                                                                                                                                           |
-| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 注释中的品牌名                | ✅ 已清理 | main.jsx, tokens.css, SettingsCenterModal.tsx, Onboarding.tsx, localAsr.ts, mockData.ts, types.ts, ipc.ts, History.tsx, Vocab.tsx, I18nProvider.tsx, i18n/index.ts |
-| UI 可见的品牌文本             | ✅ 已替换 | WindowChrome.tsx `<span>OpenLess</span>` → `Press Insert`                                                                                                          |
-| 用户可编辑的默认 prompt       | ✅ 已替换 | Style.tsx `你是 OpenLess 的润色助手` → `你是 Press Insert 的润色助手`                                                                                              |
-| Mock 默认路径                 | ✅ 已更新 | localAsr.ts, LocalAsr.tsx                                                                                                                                          |
-| URL 基址                      | ✅ 已泛化 | qaMarkdown.ts `openless.local` → `app.local`                                                                                                                       |
-| CSS 设计令牌 (`var(--pi-*)`)  | ⏭️ 保留   | 所有文件 — 设计系统令牌名，非品牌引用                                                                                                                              |
-| CSS 类名 (`.pi-*`)            | ⏭️ 保留   | 所有文件 — CSS 命名约定                                                                                                                                            |
-| `ol.*` localStorage keys      | ⏭️ 保留   | hotkeyMigration.ts, providerSetup.ts — 向后兼容键                                                                                                                  |
-| `enOpenless` import           | ⏭️ 保留   | I18nProvider.tsx — 待 P2-3 合并 en-openless.ts 后移除                                                                                                              |
-| `LEGACY_OPENLESS_STORAGE_KEY` | ⏭️ 保留   | I18nProvider.tsx — 向后兼容旧安装的 locale 迁移                                                                                                                    |
-| `openless:saved-toast` 事件名 | ⏭️ 保留   | savedEvent.ts — 内部事件，零用户可见性                                                                                                                             |
-| 移植归属注释                  | ⏭️ 保留   | FloatingShell.tsx, \_atoms.tsx — 记录代码来源的技术注释                                                                                                            |
-| Windows IME 描述              | ⏭️ 保留   | zh-CN, zh-TW, ja, ko — 引用实际 IME DLL 名称                                                                                                                       |
+| 类别                             | 处理方式  | 涉及文件                                                                                                                                                           |
+| -------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 注释中的品牌名                   | ✅ 已清理 | main.jsx, tokens.css, SettingsCenterModal.tsx, Onboarding.tsx, localAsr.ts, mockData.ts, types.ts, ipc.ts, History.tsx, Vocab.tsx, I18nProvider.tsx, i18n/index.ts |
+| UI 可见的品牌文本                | ✅ 已替换 | WindowChrome.tsx `<span>PressInsert</span>` → `Press Insert`                                                                                                       |
+| 用户可编辑的默认 prompt          | ✅ 已替换 | Style.tsx `你是 PressInsert 的润色助手` → `你是 Press Insert 的润色助手`                                                                                           |
+| Mock 默认路径                    | ✅ 已更新 | localAsr.ts, LocalAsr.tsx                                                                                                                                          |
+| URL 基址                         | ✅ 已泛化 | qaMarkdown.ts `pressinsert.local` → `app.local`                                                                                                                    |
+| CSS 设计令牌 (`var(--pi-*)`)     | ⏭️ 保留   | 所有文件 — 设计系统令牌名，非品牌引用                                                                                                                              |
+| CSS 类名 (`.pi-*`)               | ⏭️ 保留   | 所有文件 — CSS 命名约定                                                                                                                                            |
+| `ol.*` localStorage keys         | ⏭️ 保留   | hotkeyMigration.ts, providerSetup.ts — 向后兼容键                                                                                                                  |
+| `enPressinsert` import           | ⏭️ 保留   | I18nProvider.tsx — 待 P2-3 合并 en-pressinsert.ts 后移除                                                                                                           |
+| `LEGACY_PRESSINSERT_STORAGE_KEY` | ⏭️ 保留   | I18nProvider.tsx — 向后兼容旧安装的 locale 迁移                                                                                                                    |
+| `pressinsert:saved-toast` 事件名 | ⏭️ 保留   | savedEvent.ts — 内部事件，零用户可见性                                                                                                                             |
+| 移植归属注释                     | ⏭️ 保留   | FloatingShell.tsx, \_atoms.tsx — 记录代码来源的技术注释                                                                                                            |
+| Windows IME 描述                 | ⏭️ 保留   | zh-CN, zh-TW, ja, ko — 引用实际 IME DLL 名称                                                                                                                       |
 
 **验证**: `npx vite build` 2.62s ✅
 
 ---
 
-#### P1-3: `App-openless.tsx` 孤立文件 ✅ **已修复 (2026-06-13)**
+#### P1-3: `App-pressinsert.tsx` 孤立文件 ✅ **已修复 (2026-06-13)**
 
 **已删除**：该文件的路由逻辑已迁移到 `main.jsx`，文件本身已从源码树中移除。权限初始化、热键状态、OS 检测等逻辑由各目标组件自行处理。
 
@@ -321,7 +321,7 @@ commands/style_packs.rs           ← Tauri IPC 包装 + 协调辅助函数（29
 - 停止/取消：`manual_stop_during_starting_is_queued`、`stop_dictation_from_listening_without_asr_returns_idle`
 - 状态管理：phase 转换、capsule 状态、边缘清理
 
-Dry-run 模式（`OPENLESS_HOTKEY_INJECTION_DRY_RUN=1`）绕过外部 ASR/LLM 依赖，使集成测试可在 CI 中运行。
+Dry-run 模式（`PRESSINSERT_HOTKEY_INJECTION_DRY_RUN=1`）绕过外部 ASR/LLM 依赖，使集成测试可在 CI 中运行。
 
 **全栈管线测试**（dictation→ASR→polish→insertion）需要 mock 外部服务，这是手动 QA 和 canary 部署的职责范围，不适合纳入单元/集成测试套件。
 
@@ -331,10 +331,10 @@ Dry-run 模式（`OPENLESS_HOTKEY_INJECTION_DRY_RUN=1`）绕过外部 ASR/LLM �
 
 #### P2-2: FloatingShell.tsx 残留 ✅ **已修复 (2026-06-13)**
 
-唯一的"OpenLess"文本是 line 5 的移植归属注释：
+唯一的"PressInsert"文本是 line 5 的移植归属注释：
 
 ```
-// Ported verbatim from design_handoff_openless/variants.jsx::FloatingShell.
+// Ported verbatim from design_handoff_pressinsert/variants.jsx::FloatingShell.
 ```
 
 → 已改为 `// Ported verbatim from the original design handoff (variants.jsx::FloatingShell).`
@@ -343,22 +343,22 @@ Dry-run 模式（`OPENLESS_HOTKEY_INJECTION_DRY_RUN=1`）绕过外部 ASR/LLM �
 
 ---
 
-#### P2-3: i18n en-openless.ts 文件 ✅ **架构合理 — 无需物理合并 (2026-06-13)**
+#### P2-3: i18n en-pressinsert.ts 文件 ✅ **架构合理 — 无需物理合并 (2026-06-13)**
 
 **现状分析**：
 
-- `en-openless.ts`: 1131 行，16 个顶级命名空间（OpenLess 功能翻译）
+- `en-pressinsert.ts`: 1131 行，16 个顶级命名空间（PressInsert 功能翻译）
 - `en.ts`: 593 行，42 个顶级命名空间（press-insert 功能翻译）
-- `I18nProvider.tsx`: `deepMerge(enOpenless, enPressInsert)` — en.ts 的 key 优先
+- `I18nProvider.tsx`: `deepMerge(enPressinsert, enPressInsert)` — en.ts 的 key 优先
 
 **决策：不进行物理合并**。理由：
 
 1. 运行时 merge 已正确工作，无功能缺陷
 2. 物理合并会使 en.ts 膨胀至 ~1700 行，失去功能域分离
 3. 两个文件属于不同功能域（剪贴板管理 vs 语音输入），分离是好的架构实践
-4. `en-openless.ts` 在 I18nProvider 中是正式依赖（不是临时文件），有自己的维护边界
+4. `en-pressinsert.ts` 在 I18nProvider 中是正式依赖（不是临时文件），有自己的维护边界
 
-**结论**：en-openless.ts 应保留为独立文件，与 en.ts 共同在 I18nProvider 中 merge。这是有意的架构选择，不是待修复的问题。
+**结论**：en-pressinsert.ts 应保留为独立文件，与 en.ts 共同在 I18nProvider 中 merge。这是有意的架构选择，不是待修复的问题。
 
 ---
 
@@ -368,11 +368,11 @@ Dry-run 模式（`OPENLESS_HOTKEY_INJECTION_DRY_RUN=1`）绕过外部 ASR/LLM �
 | 文件 | 大小 | 角色 |
 |------|------|------|
 | `zh.ts` | 584 行 / 42 命名空间 | press-insert 简体中文翻译 |
-| `zh-CN.ts` | 1093 行 / 16 命名空间 | OpenLess 简体中文翻译 |
+| `zh-CN.ts` | 1093 行 / 16 命名空间 | PressInsert 简体中文翻译 |
 
 两个文件是完全分离的翻译命名空间——**无 key 重叠**。I18nProvider 中 `deepMerge(zhCN, zhPressInsert)` 合并两者，zh.ts (press-insert) 的 key 优先。
 
-**命名说明**：虽然 "zh" 和 "zh-CN" 命名令人困惑（两者都是简体中文），但这是历史原因——press-insert 使用 `zh.ts`，OpenLess 使用 `zh-CN.ts`。统一命名将是纯装饰性重构，无功能收益。
+**命名说明**：虽然 "zh" 和 "zh-CN" 命名令人困惑（两者都是简体中文），但这是历史原因——press-insert 使用 `zh.ts`，PressInsert 使用 `zh-CN.ts`。统一命名将是纯装饰性重构，无功能收益。
 
 ---
 
@@ -409,15 +409,15 @@ Dry-run 模式（`OPENLESS_HOTKEY_INJECTION_DRY_RUN=1`）绕过外部 ASR/LLM �
 **待用户确认事项**：
 
 1. 是否保留 `--pi-*` CSS 设计令牌命名（当前已保留，重命名需全局变更 50+ 文件）
-2. 是否保留 `en-openless.ts` 独立文件（当前已保留，物理合并无功能收益）
-3. 数据目录/路径中的 "OpenLess" 残留（改路径会破坏现有安装，建议保留）
+2. 是否保留 `en-pressinsert.ts` 独立文件（当前已保留，物理合并无功能收益）
+3. 数据目录/路径中的 "PressInsert" 残留（改路径会破坏现有安装，建议保留）
 4. IME CLSID/D-Bus 引用（不可改 — 会破坏 IME 兼容性）
 
 **合并步骤**：
 
 ```
 git checkout feat/voice-input-1
-git merge worktree-openless-rust-migration --no-ff
+git merge worktree-pressinsert-rust-migration --no-ff
 cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 npm run build
@@ -429,16 +429,16 @@ git push origin feat/voice-input-1
 
 ## 六、统计对比
 
-| 指标                          | 审计报告声称           | 本审查实测                      | 差异         |
-| ----------------------------- | ---------------------- | ------------------------------- | ------------ |
-| Rust 源文件数                 | ~145（含内联测试）     | 205 (worktree)                  | +60          |
-| OpenLess 残留 "OpenLess" 引用 | ~0（用户字符串已清理） | Rust: 434, 前端: 123            | **重大差异** |
-| Rust 测试通过                 | 1113/1114              | 1114+/1114+                     | ✅ 一致      |
-| Tauri 命令数                  | ~130                   | 未逐一统计（commands/ 17 文件） | —            |
-| i18n 语言                     | 7 (含 en-openless, zh) | 实际 5 (zh-CN,zh-TW,en,ja,ko)   | —            |
-| 前端构建                      | vite build 2.41s       | vite build 2.41s                | ✅ 一致      |
-| 前端窗口路由                  | 声称完整               | 🔴 断开                         | **重大差异** |
-| 工作树 vs 主分支差距          | 未提及                 | +92 files, +45,225 lines        | **重大遗漏** |
+| 指标                                | 审计报告声称              | 本审查实测                      | 差异         |
+| ----------------------------------- | ------------------------- | ------------------------------- | ------------ |
+| Rust 源文件数                       | ~145（含内联测试）        | 205 (worktree)                  | +60          |
+| PressInsert 残留 "PressInsert" 引用 | ~0（用户字符串已清理）    | Rust: 434, 前端: 123            | **重大差异** |
+| Rust 测试通过                       | 1113/1114                 | 1114+/1114+                     | ✅ 一致      |
+| Tauri 命令数                        | ~130                      | 未逐一统计（commands/ 17 文件） | —            |
+| i18n 语言                           | 7 (含 en-pressinsert, zh) | 实际 5 (zh-CN,zh-TW,en,ja,ko)   | —            |
+| 前端构建                            | vite build 2.41s          | vite build 2.41s                | ✅ 一致      |
+| 前端窗口路由                        | 声称完整                  | 🔴 断开                         | **重大差异** |
+| 工作树 vs 主分支差距                | 未提及                    | +92 files, +45,225 lines        | **重大遗漏** |
 
 ---
 
@@ -449,8 +449,8 @@ git push origin feat/voice-input-1
 ### 阶段 1：使功能端到端可用（P0）
 
 1. **P0-1**: 修复前端窗口路由
-   - 在 `main.jsx` 中根据 `?window=` 参数路由到对应的 OpenLess 组件
-   - 将 `App-openless.tsx` 的路由逻辑合并到主入口
+   - 在 `main.jsx` 中根据 `?window=` 参数路由到对应的 PressInsert 组件
+   - 将 `App-pressinsert.tsx` 的路由逻辑合并到主入口
    - 验证：capsule、qa、less-computer、less-computer-glow 各窗口渲染正确组件
 
 2. **P0-2**: 设计并实现统一导航
@@ -459,14 +459,14 @@ git push origin feat/voice-input-1
    - 验证：用户可在两个模式间无缝切换
 
 3. **P0-3**: 补全 en.ts 翻译
-   - 合并 `en-openless.ts` → `en.ts`
+   - 合并 `en-pressinsert.ts` → `en.ts`
    - 验证：英文界面无缺失翻译 key
 
 ### 阶段 2：清理品牌和质量（P1）
 
-4. **P1-1**: 清理 Rust 中可安全修改的 OpenLess 引用
-5. **P1-2**: 清理前端中的 OpenLess 引用
-6. **P1-3**: 消除 `App-openless.tsx` 孤立文件
+4. **P1-1**: 清理 Rust 中可安全修改的 PressInsert 引用
+5. **P1-2**: 清理前端中的 PressInsert 引用
+6. **P1-3**: 消除 `App-pressinsert.tsx` 孤立文件
 7. **P1-4**: 评估 Dictionary 引擎是否需要独立模块
 8. **P1-5**: 评估 Style Pack 引擎是否需要独立模块
 
@@ -480,12 +480,12 @@ git push origin feat/voice-input-1
 
 ## 八、附录：审计报告可信度评估
 
-已有 `openless-migration-audit.md` 的问题：
+已有 `pressinsert-migration-audit.md` 的问题：
 
 | 问题                                                 | 严重程度 |
 | ---------------------------------------------------- | -------- |
 | 声称 11/11 问题全部解决，但忽略集成层面的阻塞性问题  | 🔴 严重  |
-| 声称 "~0" OpenLess 残留，实际有 434+123=557 处       | 🔴 严重  |
+| 声称 "~0" PressInsert 残留，实际有 434+123=557 处    | 🔴 严重  |
 | 未提及代码仅存在于 worktree、主分支未合并的事实      | 🔴 严重  |
 | 声称前端窗口路由正常，实际路由逻辑断开               | 🔴 严重  |
 | Rust 文件数存在 ~40% 偏差（声称 130+ vs 实际 205）   | 🟡 中等  |

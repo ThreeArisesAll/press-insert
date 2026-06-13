@@ -466,7 +466,7 @@ pub(crate) fn capture_ime_submit_target() -> Option<ImeSubmitTarget> {
 // 用户侧 workaround：把游戏切到 borderless windowed fullscreen（Minecraft Java 默认
 // 即是；F11 在不同版本表现不一致，按设置里的「全屏」选项决定）。
 //
-// 相关 UIPI 限制：若游戏以管理员身份运行而 OpenLess 不是，`WH_KEYBOARD_LL` 收不到
+// 相关 UIPI 限制：若游戏以管理员身份运行而 PressInsert 不是，`WH_KEYBOARD_LL` 收不到
 // 游戏的按键 → hotkey 完全不触发。这里跟 SetWindowPos 路径无关，但同源不可绕过。
 #[cfg(target_os = "windows")]
 pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
@@ -556,7 +556,7 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
 
     // emit_capsule 已经把窗口操作 marshal 到 Tauri 主线程；这里不能再调用
     // window.show()/set_focus()/NSApp.activate，否则 AeroSpace 会把 workspace 切回
-    // OpenLess 主窗口所在空间。先让胶囊加入所有 Spaces，再用
+    // PressInsert 主窗口所在空间。先让胶囊加入所有 Spaces，再用
     // orderFrontRegardless 做无激活展示。
     if let Err(e) = window.set_visible_on_all_workspaces(true) {
         log::warn!("[capsule] set visible on all macOS Spaces failed: {e}");
@@ -601,7 +601,7 @@ pub(crate) fn hide_capsule_window_if_present() {
         SWP_NOMOVE, SWP_NOSIZE, SW_HIDE,
     };
 
-    let title: Vec<u16> = "OpenLess Capsule".encode_utf16().chain(once(0)).collect();
+    let title: Vec<u16> = "PressInsert Capsule".encode_utf16().chain(once(0)).collect();
     let hwnd = match unsafe { FindWindowW(PCWSTR::null(), PCWSTR(title.as_ptr())) } {
         Ok(hwnd) => hwnd,
         Err(_) => return,

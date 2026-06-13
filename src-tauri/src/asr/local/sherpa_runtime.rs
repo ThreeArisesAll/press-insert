@@ -920,7 +920,7 @@ mod tests {
     #[test]
     fn ensure_required_files_reports_missing_model_files() {
         let dir = std::env::temp_dir().join(format!(
-            "openless-sherpa-runtime-test-{}",
+            "pressinsert-sherpa-runtime-test-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&dir).unwrap();
@@ -935,7 +935,7 @@ mod tests {
     #[test]
     fn model_dir_size_mb_counts_nested_files() {
         let dir = std::env::temp_dir().join(format!(
-            "openless-sherpa-runtime-size-test-{}",
+            "pressinsert-sherpa-runtime-size-test-{}",
             uuid::Uuid::new_v4()
         ));
         let nested = dir.join("nested");
