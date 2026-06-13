@@ -92,11 +92,6 @@ fn store_credentials_cache(root: &CredsRoot) {
     *credentials_cache().lock() = Some(root.clone());
 }
 
-#[cfg(test)]
-fn reset_credentials_cache_for_tests() {
-    *credentials_cache().lock() = None;
-}
-
 // ───────────────────────── path helpers ─────────────────────────
 
 fn data_dir() -> Result<PathBuf> {
@@ -2792,8 +2787,10 @@ mod tests {
     }
 
     fn history_test_dir() -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("press-insert-history-hmac-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!(
+            "press-insert-history-hmac-{}",
+            uuid::Uuid::new_v4()
+        ));
         fs::create_dir_all(&dir).expect("create temp dir");
         dir
     }
@@ -3064,8 +3061,10 @@ mod tests {
 
     #[test]
     fn migrate_models_root_merges_without_overwriting_target_files() {
-        let tmp: PathBuf =
-            std::env::temp_dir().join(format!("press-insert-model-migrate-{}", uuid::Uuid::new_v4()));
+        let tmp: PathBuf = std::env::temp_dir().join(format!(
+            "press-insert-model-migrate-{}",
+            uuid::Uuid::new_v4()
+        ));
         let old_root = tmp.join("old");
         let new_root = tmp.join("new");
         fs::create_dir_all(old_root.join("qwen3-asr")).expect("create old qwen dir");
