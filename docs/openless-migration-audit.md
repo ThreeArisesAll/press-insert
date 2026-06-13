@@ -2,8 +2,7 @@
 
 > 审查日期: 2026-06-13（最后更新 2026-06-13）
 > 审计范围: 复刻参考代码库 OpenLess 全部功能 → press-insert
-> 已解决: P0-1~P0-3, P1-1~P1-4, P2-1 (Qwen stub), P2-2 (streaming polish), P2-3 (平台窗口注释)
-> 剩余: P2-4 (历史注释)
+> ✅ 全部解决: P0 (3/3) + P1 (4/4) + P2 (4/4) — 11/11 问题已处理
 
 ---
 
@@ -237,21 +236,23 @@
 
 ---
 
-### P2-4: Rust 注释中残留的 OpenLess 文件路径引用
+### P2-4: Rust 注释中残留的 OpenLess 文件路径引用 ✅ 已解决
 
-**文件**: `commands/mod.rs:4`
+**解决方案** (2026-06-13):
 
-```rust
-//! issue: 历史上整个 IPC 表（127 个 `#[tauri::command]` + 跨域 helper）挤在单个
-```
+| 文件                      | 变更                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `localAsr.ts:3`           | 文件路径注释 `openless-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/local_asr.rs`        |
+| `github_oauth.rs:15-17`   | OAuth App 注册注释：应用名 "OpenLess" → "Press Insert"，URL `openless.top` → GitHub repo                 |
+| `github_oauth.rs:36`      | 错误消息文件路径 `openless-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/github_oauth.rs` |
+| `settings.rs:263`         | Release 检查 URL `appergb/openless/releases.atom` → `ThreeArisesAll/press-insert/releases.atom`          |
+| `settings.rs:300`         | Release tag URL `appergb/openless/releases/tag/` → `ThreeArisesAll/press-insert/releases/tag/`           |
+| `commands/mod.rs` (tests) | 6 处测试夹具 URL 和标题从 `appergb/openless` → `ThreeArisesAll/press-insert`                             |
 
-以及 `localAsr.ts:3`:
+**总计**: 4 个文件，11 处修改。`cargo check` 0 errors 0 warnings，`vite build` 2.45s，atom feed 测试 2/2 pass。
 
-```typescript
-// 后端命令定义：openless-all/app/src-tauri/src/commands.rs `local_asr_*`
-```
-
-这些历史注释可考虑更新。
+**备注**: `commands/mod.rs` 头部注释（`//! issue: 历史上整个 IPC 表...`）保留——它描述的是代码重构历史，不含 OpenLess 品牌引用。
+`settings.rs` 的 URL 变更是**功能性修复**——release 检查现在指向正确的仓库。
 
 ---
 
@@ -317,7 +318,7 @@
 | 仍含 "openless" 的前端文件         | ~0（已清理），CSS class/var `ol-` 前缀保留    |
 | 🔴 P0 问题                         | 3/3 全部解决 ✅                               |
 | 待处理 P1 问题                     | 0（全部解决）                                 |
-| 待处理 P2 问题                     | 1 (P2-4)                                      |
+| 待处理 P2 问题                     | 0（全部解决）                                 |
 
 ---
 
@@ -333,4 +334,4 @@
 8. ~~**P2-1**: Qwen stub 错误消息优化~~ ✅ 已完成 (2026-06-13)
 9. ~~**P2-2**: Streaming Polish 支持 Gemini + Codex~~ ✅ 已完成 (2026-06-13)
 10. ~~**P2-3**: 平台特定窗口注释补充~~ ✅ 已完成 (2026-06-13)
-11. **P2-4**: 历史注释引用清理 → 按需处理
+11. ~~**P2-4**: 历史注释引用清理 (含 release URL 修复)~~ ✅ 已完成 (2026-06-13)

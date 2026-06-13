@@ -12,9 +12,9 @@ use super::*;
 //
 // 注册 OAuth App：
 //   https://github.com/settings/applications/new
-//   - Application name: OpenLess (or your fork)
-//   - Homepage URL: https://openless.top (or任意)
-//   - Authorization callback URL: https://openless.top (Device Flow 不真用，但表单要求填)
+//   - Application name: Press Insert (or your fork)
+//   - Homepage URL: https://github.com/ThreeArisesAll/press-insert (or arbitrary)
+//   - Authorization callback URL: https://github.com/ThreeArisesAll/press-insert (Device Flow doesn't use it, but the form requires one)
 //   - 创建后在 General 页面勾选 "Enable Device Flow"
 //   - 抄 client_id 填到本常量
 
@@ -33,7 +33,7 @@ fn get_github_oauth_client_id() -> Result<String, String> {
     Err(
         "GitHub OAuth 未配置。请去 https://github.com/settings/applications/new 注册一个 OAuth App\
         （必须勾 Enable Device Flow），把 client_id 填到 \
-        openless-all/app/src-tauri/src/commands.rs 的 GITHUB_OAUTH_CLIENT_ID 常量，\
+        src-tauri/src/commands/github_oauth.rs 的 GITHUB_OAUTH_CLIENT_ID 常量，\
         或在启动前设置环境变量 GITHUB_OAUTH_CLIENT_ID=<your_client_id>。"
             .to_string(),
     )

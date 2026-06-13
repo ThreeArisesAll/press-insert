@@ -260,7 +260,7 @@ pub struct LatestBetaRelease {
 pub async fn fetch_latest_beta_release() -> Result<Option<LatestBetaRelease>, String> {
     let resp = net::send_with_retry(|| {
         net::http()
-            .get("https://github.com/appergb/openless/releases.atom")
+            .get("https://github.com/ThreeArisesAll/press-insert/releases.atom")
             .timeout(std::time::Duration::from_secs(15))
     })
     .await
@@ -297,7 +297,7 @@ pub(crate) fn parse_latest_beta_from_atom(body: &str) -> Option<LatestBetaReleas
         if !tag_name.ends_with("-beta-tauri") {
             continue;
         }
-        let html_url = format!("https://github.com/appergb/openless/releases/tag/{tag_name}");
+        let html_url = format!("https://github.com/ThreeArisesAll/press-insert/releases/tag/{tag_name}");
         let published_at =
             extract_between(entry_body, "<updated>", "</updated>").unwrap_or_default();
         return Some(LatestBetaRelease {

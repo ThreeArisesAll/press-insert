@@ -1,6 +1,6 @@
 // localAsr.ts — IPC + 事件类型 for 本地 ASR 引擎与模型管理。
 //
-// 后端命令定义：openless-all/app/src-tauri/src/commands.rs `local_asr_*`
+// 后端命令定义：src-tauri/src/commands/local_asr.rs `local_asr_*`
 // 事件：local-asr-download-progress / local-asr-token
 //
 // 注意：模型文件清单与尺寸不在此处硬编码 —— 通过
