@@ -15,6 +15,7 @@ import "./index.css";
 // Initialize theme from app store persistence before rendering to prevent flash
 import { initializeThemeFromStore, useNotificationStore, useTemplateVariablesStore } from "./store";
 import { isTauriEnvironment } from "./utils/tauriEnvironment";
+import { HotkeySettingsProvider } from "./state/HotkeySettingsContext";
 initializeThemeFromStore();
 
 // ── Window routing ───────────────────────────────────────────────────────────
@@ -53,21 +54,25 @@ function resolveWindowComponent() {
       if (isTemplateVariablesView) {
         return <TemplateVariablesWindow />;
       }
+      // Main window: clipboard management + voice settings accessible via
+      // HotkeySettingsProvider → SettingsCenterModal.
       return (
-        <InsertWindow
-          onContentInserted={(message, needsManualPaste) => {
-            if (needsManualPaste) {
-              useNotificationStore
-                .getState()
-                .enqueue({
-                  message: message || "Manual paste required. Press your configured paste shortcut to paste.",
-                  type: "info",
-                });
-            }
-          }}
-        >
-          <App />
-        </InsertWindow>
+        <HotkeySettingsProvider>
+          <InsertWindow
+            onContentInserted={(message, needsManualPaste) => {
+              if (needsManualPaste) {
+                useNotificationStore
+                  .getState()
+                  .enqueue({
+                    message: message || "Manual paste required. Press your configured paste shortcut to paste.",
+                    type: "info",
+                  });
+              }
+            }}
+          >
+            <App />
+          </InsertWindow>
+        </HotkeySettingsProvider>
       );
   }
 }
