@@ -16,7 +16,7 @@ import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
-import { useI18n } from "../../i18n";
+import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
 import { RecordingInputSection } from "../../pages/settings/RecordingInputSection";
@@ -288,17 +288,26 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <div className={STYLES.panel}>
             <p className="text-sm text-foreground">{t("settings.language")}</p>
             <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageDesc")}</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                className={getSegmentButtonClass(locale === "zh-CN")}
-                onClick={() => setLocale("zh-CN")}
-              >
-                中文
-              </button>
-              <button type="button" className={getSegmentButtonClass(locale === "en")} onClick={() => setLocale("en")}>
-                English
-              </button>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {SUPPORTED_LOCALES.map((loc) => ({
+                loc,
+                labelKey: `settings.language.${
+                  loc === "zh-CN" ? "zh"
+                  : loc === "zh-TW" ? "zhTW"
+                  : loc
+                }`,
+              }))
+                .sort((a, b) => t(a.labelKey).localeCompare(t(b.labelKey), "en"))
+                .map(({ loc, labelKey }) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    className={getSegmentButtonClass(locale === loc)}
+                    onClick={() => setLocale(loc)}
+                  >
+                    {t(labelKey)}
+                  </button>
+                ))}
             </div>
           </div>
         </ModalSection>
