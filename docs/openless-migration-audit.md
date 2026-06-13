@@ -2,8 +2,8 @@
 
 > 审查日期: 2026-06-13（最后更新 2026-06-13）
 > 审计范围: 复刻参考代码库 OpenLess 全部功能 → press-insert
-> 已解决: P0-1~P0-3, P1-1~P1-4, P2-1 (Qwen stub), P2-2 (streaming polish)
-> 剩余: P2-3~P2-4 (体验优化)
+> 已解决: P0-1~P0-3, P1-1~P1-4, P2-1 (Qwen stub), P2-2 (streaming polish), P2-3 (平台窗口注释)
+> 剩余: P2-4 (历史注释)
 
 ---
 
@@ -218,15 +218,22 @@
 
 ---
 
-### P2-3: 平台特定窗口无 Linux fallback
+### P2-3: 平台特定窗口无 Linux fallback ✅ 已解决
 
-以下窗口在非 macOS 平台上为空实现 (`{}`)：
+**解决方案** (2026-06-13): 为所有非 macOS 空实现添加了解释性注释，说明这些功能依赖的 macOS 专属 API：
 
-- `less-computer` 窗口
-- `less-computer-glow` 窗口
-- macOS 专属的 window activation/key 管理
+| 位置                                 | 注释要点                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `lib.rs:show_less_computer_window`   | Coding Agent 审批浮窗，依赖 NSWindow 层级管理 (orderFrontRegardless/setLevel) |
+| `lib.rs:show_less_computer_glow`     | 全屏磨砂遮罩，依赖 NSWindow + vibrancy 特效                                   |
+| `lib.rs:resize_less_computer_window` | 窗口缩放依赖 NSWindow 坐标系与 monitor frame 计算                             |
+| `lib.rs:activate_window_mode`        | `set_activation_policy`/`set_dock_visibility` 仅 macOS 提供                   |
+| `lib.rs:activate_menu_bar_mode`      | 同上                                                                          |
+| `lib.rs:activate_app`                | `NSApplication.activateIgnoringOtherApps` 是 macOS 专属 API                   |
+| `lib.rs:wait_for_app_activation`     | 同上                                                                          |
+| `main.rs`                            | 更新 Less Computer 和主窗口磨砂效果的注释，标注 macOS 专属及依赖 API          |
 
-这些是设计如此（这些功能确实只在 macOS 上存在），但注释不够清晰。
+**1 个文件，8 处注释补充**。`cargo check` 0 errors 0 warnings。
 
 ---
 
@@ -310,7 +317,7 @@
 | 仍含 "openless" 的前端文件         | ~0（已清理），CSS class/var `ol-` 前缀保留    |
 | 🔴 P0 问题                         | 3/3 全部解决 ✅                               |
 | 待处理 P1 问题                     | 0（全部解决）                                 |
-| 待处理 P2 问题                     | 2 (P2-3, P2-4)                                |
+| 待处理 P2 问题                     | 1 (P2-4)                                      |
 
 ---
 
@@ -325,4 +332,5 @@
 7. ~~**P1-4**: Style pack 作者名更新~~ ✅ 已完成 (2026-06-13)
 8. ~~**P2-1**: Qwen stub 错误消息优化~~ ✅ 已完成 (2026-06-13)
 9. ~~**P2-2**: Streaming Polish 支持 Gemini + Codex~~ ✅ 已完成 (2026-06-13)
-10. **P2-3~P2-4**: 体验优化 → 按需处理
+10. ~~**P2-3**: 平台特定窗口注释补充~~ ✅ 已完成 (2026-06-13)
+11. **P2-4**: 历史注释引用清理 → 按需处理

@@ -372,6 +372,9 @@ pub(crate) fn show_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
         }
     });
 }
+// Less Computer 是 Coding Agent 审批浮窗，依赖 NSWindow 层级管理
+// (orderFrontRegardless / setLevel / setIgnoresMouseEvents)，仅 macOS 提供。
+// 非 macOS 平台无等效窗口层级 API，此处为空实现。
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn show_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -379,6 +382,7 @@ pub(crate) fn show_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) 
 pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("less-computer") { let _ = window.hide(); }
 }
+// 见 show_less_computer_window 注释。
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -421,6 +425,9 @@ pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
         }
     });
 }
+// Less Computer Glow 是全屏磨砂遮罩层，依赖 NSWindow + vibrancy 特效
+// (setLevel / setIgnoresMouseEvents / setCollectionBehavior)。
+// 非 macOS 平台无等效 API，此处为空实现。
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -428,6 +435,7 @@ pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("less-computer-glow") { let _ = window.hide(); }
 }
+// 见 show_less_computer_glow 注释。
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -459,6 +467,8 @@ pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>,
         }
     }
 }
+// Less Computer 窗口缩放依赖 NSWindow 坐标系与 monitor frame 计算，
+// 仅在 macOS 上实现。其他平台无等效 API。
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>, _height: f64) {}
 
@@ -583,6 +593,8 @@ fn activate_window_mode<R: Runtime>(app: &AppHandle<R>) {
     let _ = app.set_dock_visibility(true);
     let _ = app.show();
 }
+// `set_activation_policy` / `set_dock_visibility` 仅 macOS 提供；
+// Windows/Linux 无等价 API，此处为空实现。
 #[cfg(not(target_os = "macos"))]
 fn activate_window_mode<R: Runtime>(_app: &AppHandle<R>) {}
 
@@ -591,6 +603,7 @@ fn activate_menu_bar_mode<R: Runtime>(app: &AppHandle<R>) {
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     let _ = app.set_dock_visibility(false);
 }
+// 见 activate_window_mode 注释。
 #[cfg(not(target_os = "macos"))]
 fn activate_menu_bar_mode<R: Runtime>(_app: &AppHandle<R>) {}
 
@@ -608,6 +621,8 @@ fn activate_app<R: Runtime>(app: &AppHandle<R>) {
         }
     });
 }
+// NSApplication.activateIgnoringOtherApps 是 macOS 专属 API。
+// 其他平台无可移植等价物，此处为空实现。
 #[cfg(not(target_os = "macos"))]
 fn activate_app<R: Runtime>(_app: &AppHandle<R>) {}
 
@@ -651,6 +666,8 @@ pub fn wait_for_app_activation<R: Runtime>(app: &AppHandle<R>) {
     let _ = rx.recv_timeout(Duration::from_millis(800));
     std::thread::sleep(Duration::from_millis(150));
 }
+// NSApplication.activateIgnoringOtherApps 是 macOS 专属 API；
+// 其他平台无可移植等价物，此处为空实现。
 #[cfg(not(target_os = "macos"))]
 pub fn wait_for_app_activation<R: Runtime>(_app: &AppHandle<R>) {}
 

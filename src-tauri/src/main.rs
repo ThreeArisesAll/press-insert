@@ -151,7 +151,7 @@ fn main() {
                 dispatch_cli_intent(app, intent);
                 return;
             }
-            // OpenLess: 静默启动模式下跳过主窗口显示
+            // 静默启动模式下跳过主窗口显示
             if let Some(coord) = app
                 .try_state::<Arc<coordinator::Coordinator>>()
                 .map(|s| Arc::clone(&*s))
@@ -275,12 +275,12 @@ fn main() {
                 log::info!("[qa] qa 窗口未在 tauri.conf.json 中声明");
             }
 
-            // ── OpenLess: Less Computer 浮窗隐藏 ──
+            // ── Less Computer 浮窗（macOS 专属：依赖 NSWindow 审批卡 UI）──
             if let Some(lc) = app.get_webview_window("less-computer") {
                 let _ = lc.hide();
             }
 
-            // ── OpenLess: 主窗口磨砂效果 ──
+            // ── 主窗口磨砂效果（macOS 专属：依赖 NSVisualEffectView）──
             if let Some(main) = app.get_webview_window("main") {
                 #[cfg(target_os = "macos")]
                 {
