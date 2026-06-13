@@ -96,6 +96,7 @@ export interface UiPreferencesStoreState {
   autoAppendComboSpace: boolean;
   contentItemTooltipEnabled: boolean;
   soundEnabled: boolean;
+  navBarVisible: boolean;
   contentSortMode: SortMode;
   contentSortDirection: SortDirection;
 
@@ -104,6 +105,7 @@ export interface UiPreferencesStoreState {
   setAutoAppendComboSpace: (enabled: boolean) => void;
   setContentItemTooltipEnabled: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setNavBarVisible: (visible: boolean) => void;
   setContentSortMode: (mode: SortMode) => void;
   setContentSortDirection: (direction: SortDirection) => void;
 }
@@ -116,6 +118,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
       autoAppendComboSpace: true,
       contentItemTooltipEnabled: false,
       soundEnabled: true,
+      navBarVisible: true,
       contentSortMode: "manual" as SortMode,
       contentSortDirection: "asc" as SortDirection,
 
@@ -139,6 +142,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
       setAutoAppendComboSpace: (autoAppendComboSpace) => set({ autoAppendComboSpace }),
       setContentItemTooltipEnabled: (contentItemTooltipEnabled) => set({ contentItemTooltipEnabled }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      setNavBarVisible: (navBarVisible) => set({ navBarVisible }),
       setContentSortMode: (contentSortMode) => set({ contentSortMode }),
       setContentSortDirection: (contentSortDirection) => set({ contentSortDirection }),
     }),
@@ -150,6 +154,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
         autoAppendComboSpace: state.autoAppendComboSpace,
         contentItemTooltipEnabled: state.contentItemTooltipEnabled,
         soundEnabled: state.soundEnabled,
+        navBarVisible: state.navBarVisible,
         contentSortMode: state.contentSortMode,
         contentSortDirection: state.contentSortDirection,
       }),
@@ -162,6 +167,7 @@ export const useWindowBehavior = () => useUiPreferencesStore((state) => state.wi
 export const useAutoAppendComboSpace = () => useUiPreferencesStore((state) => state.autoAppendComboSpace);
 export const useContentItemTooltipEnabled = () => useUiPreferencesStore((state) => state.contentItemTooltipEnabled);
 export const useSoundEnabled = () => useUiPreferencesStore((state) => state.soundEnabled);
+export const useNavBarVisible = () => useUiPreferencesStore((state) => state.navBarVisible);
 export const useContentSortMode = () => useUiPreferencesStore((state) => state.contentSortMode);
 export const useContentSortDirection = () => useUiPreferencesStore((state) => state.contentSortDirection);
 
@@ -173,6 +179,7 @@ export const useUIActions = () =>
       setAutoAppendComboSpace: state.setAutoAppendComboSpace,
       setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
       setSoundEnabled: state.setSoundEnabled,
+      setNavBarVisible: state.setNavBarVisible,
       setContentSortMode: state.setContentSortMode,
       setContentSortDirection: state.setContentSortDirection,
     })),

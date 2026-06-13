@@ -311,6 +311,8 @@ export const en = {
     themeDesc: "Choose Light, Dark, or follow system appearance setting.",
     tooltips: "Content Preview",
     tooltipsDesc: "Preview content and notes in tooltips.",
+    navBarVisible: "Navigation Bar",
+    navBarVisibleDesc: "Show the top navigation bar.",
     dataManagement: "Data Management",
     importExport: "Import / Export Data",
     language: "Language",

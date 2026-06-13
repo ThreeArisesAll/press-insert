@@ -305,6 +305,8 @@ export const zh: I18nMessages = {
     themeDesc: "选择浅色、深色或跟随系统外观设置。",
     tooltips: "内容预览",
     tooltipsDesc: "在 Tooltip 中预览内容 / 备注信息。",
+    navBarVisible: "导航栏",
+    navBarVisibleDesc: "显示顶部导航栏。",
     dataManagement: "数据管理",
     importExport: "导入 / 导出数据",
     language: "语言",

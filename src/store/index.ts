@@ -21,6 +21,7 @@ export {
   useAutoAppendComboSpace,
   useContentItemTooltipEnabled,
   useSoundEnabled,
+  useNavBarVisible,
   useContentSortMode,
   useContentSortDirection,
   useUIActions,

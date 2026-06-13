@@ -15,6 +15,7 @@ import { useAppShellData } from "./hooks/useAppShellData";
 import { useAppShellHandlers } from "./hooks/useAppShellHandlers";
 import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
 import { NavBar } from "./components/NavBar";
+import { useNavBarVisible } from "./store";
 import { LibraryList } from "./components/LibraryList";
 import { ContentList } from "./components/ContentList";
 import { NotificationCenter } from "./components";
@@ -38,6 +39,7 @@ export function AppShell() {
   // ── Data & search ──────────────────────────────────────────────────────────
 
   const data = useAppShellData();
+  const navBarVisible = useNavBarVisible();
 
   const handlers = useAppShellHandlers({
     sortedSearchResults: data.sortedSearchResults,
@@ -83,11 +85,13 @@ export function AppShell() {
         <ErrorBoundary onGoHome={handlers.handleGoHome} onOpenSettings={handlers.openSettingsCenter}>
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
             {/* Navigation bar */}
-            <NavBar
-              onUserGuideClick={data.handleOpenUserGuide}
-              onLicenseClick={handlers.openLicenseManager}
-              onOpenSettings={handlers.openSettingsCenter}
-            />
+            {navBarVisible && (
+              <NavBar
+                onUserGuideClick={data.handleOpenUserGuide}
+                onLicenseClick={handlers.openLicenseManager}
+                onOpenSettings={handlers.openSettingsCenter}
+              />
+            )}
 
             {/* Main content area */}
             <div className="flex-1 flex flex-col overflow-hidden">
