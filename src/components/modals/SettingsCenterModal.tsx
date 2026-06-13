@@ -229,7 +229,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
   return (
     <>
-      {/* 语音设置子模态框 — 完整 OpenLess 语音设置（ASR / LLM / 热键 / 模型 / 权限） */}
+      {/* 语音设置子模态框 — 完整语音设置（ASR / LLM / 热键 / 模型 / 权限） */}
       {isVoiceSettingsOpen && <SettingsModal os={detectedOS} onClose={handleCloseVoiceSettings} />}
       <ModalTemplate
         isOpen={isOpen}

@@ -1,9 +1,9 @@
-/* OpenLess design tokens — black + white + electric blue accent, glassy */
+/* Design tokens — black + white + electric blue accent, glassy */
 
 :root {
   /* Palette — neutrals */
   --ol-white: #ffffff;
-  --ol-canvas: #f7f7f8;     /* outer chrome wash */
+  --ol-canvas: #f7f7f8; /* outer chrome wash */
   --ol-surface: #ffffff;
   --ol-surface-2: #fafafa;
   --ol-line: rgba(0, 0, 0, 0.08);
@@ -44,9 +44,12 @@
 
   /* Shadows */
   --ol-shadow-sm: 0 1px 2px rgba(15, 17, 22, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-  --ol-shadow-md: 0 1px 2px rgba(15, 17, 22, 0.05), 0 6px 24px -12px rgba(15, 17, 22, 0.10), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-  --ol-shadow-lg: 0 20px 60px -20px rgba(15, 17, 22, 0.18), 0 8px 32px -16px rgba(15, 17, 22, 0.10), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
-  --ol-shadow-xl: 0 40px 120px -40px rgba(15, 17, 22, 0.30), 0 24px 60px -24px rgba(15, 17, 22, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --ol-shadow-md:
+    0 1px 2px rgba(15, 17, 22, 0.05), 0 6px 24px -12px rgba(15, 17, 22, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --ol-shadow-lg:
+    0 20px 60px -20px rgba(15, 17, 22, 0.18), 0 8px 32px -16px rgba(15, 17, 22, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --ol-shadow-xl:
+    0 40px 120px -40px rgba(15, 17, 22, 0.3), 0 24px 60px -24px rgba(15, 17, 22, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
 
   /* Radii */
   --ol-r-sm: 6px;
@@ -68,7 +71,9 @@
   --ol-err: #dc2626;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -76,22 +81,36 @@ body {
   color: var(--ol-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  font-feature-settings: "cv11", "ss01", "ss03";
 }
 
 /* Hide scrollbars where we want flat surfaces */
-.ol-noscrollbar::-webkit-scrollbar { display: none; }
-.ol-noscrollbar { scrollbar-width: none; }
+.ol-noscrollbar::-webkit-scrollbar {
+  display: none;
+}
+.ol-noscrollbar {
+  scrollbar-width: none;
+}
 
 /* Thin scrollbar — 细而可见，保留"可以滚"的可见性，但不抢眼。issue #243 */
-.ol-thinscroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.ol-thinscroll::-webkit-scrollbar-track { background: transparent; }
+.ol-thinscroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.ol-thinscroll::-webkit-scrollbar-track {
+  background: transparent;
+}
 .ol-thinscroll::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.18);
   border-radius: 3px;
 }
-.ol-thinscroll::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.28); }
-.ol-thinscroll { scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, 0.18) transparent; }
+.ol-thinscroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+.ol-thinscroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+}
 
 /* Glass surface */
 .ol-glass {

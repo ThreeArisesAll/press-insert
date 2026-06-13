@@ -1,13 +1,13 @@
 /**
  * Unified I18nProvider — single i18next instance for all locales.
  *
- * Merges press-insert (zh-CN + en) and openless (zh-CN, zh-TW, en, ja, ko)
+ * Merges press-insert (zh-CN + en) and additional locale (zh-CN, zh-TW, en, ja, ko)
  * translation resources into one i18next instance. Supports FOLLOW_SYSTEM
  * mode that auto-detects locale from navigator.language.
  *
  * Architecture:
  * - Module-level i18next instance (created once) shared between:
- *   1. <I18nextProvider> React context → useTranslation() in openless components
+ *   1. <I18nextProvider> React context → useTranslation() in speech/voice components
  *   2. useI18n() custom hook → used in press-insert components
  *   3. Direct default-export import → i18n.language in lib/hotkey.ts etc.
  * - All three paths access the SAME instance, so language changes stay in sync.
@@ -22,7 +22,7 @@ import { I18nextProvider } from "react-i18next";
 import { en as enPressInsert } from "./en";
 import { zh as zhPressInsert } from "./zh";
 
-// Openless resources
+// Additional locale resources
 import { en as enOpenless } from "./en-openless";
 import { zhCN } from "./zh-CN";
 import { zhTW } from "./zh-TW";
@@ -109,7 +109,7 @@ export function getLocalePreference(): SupportedLocale | typeof FOLLOW_SYSTEM_VA
   return getStoredLocale() ?? FOLLOW_SYSTEM_VALUE;
 }
 
-/** Persist locale to localStorage. Cleans up legacy openless key. */
+/** Persist locale to localStorage. Cleans up legacy locale key. */
 export function persistLocale(locale: SupportedLocale): void {
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);

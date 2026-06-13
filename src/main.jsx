@@ -21,10 +21,10 @@ initializeThemeFromStore();
 // ── Window routing ───────────────────────────────────────────────────────────
 // Tauri conf defines 5 windows; `?window=` parameter selects the component:
 //   main              → press-insert clipboard manager (App + InsertWindow)
-//   capsule           → OpenLess recording status capsule
-//   qa                → OpenLess selection-ask QA panel
-//   less-computer     → OpenLess voice agent chat overlay
-//   less-computer-glow→ OpenLess fullscreen glow effect (macOS only)
+//   capsule           → recording status capsule
+//   qa                → selection-ask QA panel
+//   less-computer     → voice agent chat overlay
+//   less-computer-glow→ fullscreen glow effect (macOS only)
 //
 // Also supports legacy `?view=template-variables` for the detached template
 // variables window.

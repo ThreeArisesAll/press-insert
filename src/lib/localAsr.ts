@@ -129,7 +129,7 @@ const MOCK_SETTINGS: LocalAsrSettings = {
   activeModel: "",
   mirror: "huggingface",
   modelsBaseDir: null,
-  modelsRootDir: "~/Library/Application Support/OpenLess/models",
+  modelsRootDir: "~/Library/Application Support/Press Insert/models",
   engineAvailable: false,
 };
 
@@ -154,7 +154,7 @@ export function getLocalAsrStorageSettings(): Promise<LocalAsrStorageSettings> {
 export function setLocalAsrModelsBaseDir(modelsBaseDir: string | null): Promise<LocalAsrStorageSettings> {
   return invokeOrMock("local_asr_set_models_base_dir", { modelsBaseDir }, () => ({
     modelsBaseDir,
-    modelsRootDir: modelsBaseDir ? `${modelsBaseDir}/OpenLess/models` : MOCK_SETTINGS.modelsRootDir,
+    modelsRootDir: modelsBaseDir ? `${modelsBaseDir}/Press Insert/models` : MOCK_SETTINGS.modelsRootDir,
     isDefault: !modelsBaseDir,
   }));
 }

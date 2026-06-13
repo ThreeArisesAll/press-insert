@@ -1,7 +1,7 @@
 // Default export: the single i18next instance (for `import i18n from "../i18n"`).
 export { default } from "./I18nProvider";
 
-// Named exports — unified API for both press-insert and openless consumers.
+// Named exports — unified API for all consumers.
 export {
   I18nProvider,
   useI18n,

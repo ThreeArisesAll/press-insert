@@ -2,9 +2,9 @@
 // All keys are camelCase (Rust serializes with #[serde(rename_all = "camelCase")]).
 // PolishMode is an exception — Rust uses lowercase serialization.
 
-export type PolishMode = 'raw' | 'light' | 'structured' | 'formal';
+export type PolishMode = "raw" | "light" | "structured" | "formal";
 
-export type InsertStatus = 'inserted' | 'pasteSent' | 'copiedFallback' | 'failed';
+export type InsertStatus = "inserted" | "pasteSent" | "copiedFallback" | "failed";
 
 export interface DictationSession {
   id: string;
@@ -56,17 +56,17 @@ export interface VocabPresetStore {
 }
 
 export type HotkeyTrigger =
-  | 'rightOption'
-  | 'leftOption'
-  | 'rightControl'
-  | 'leftControl'
-  | 'rightCommand'
-  | 'fn'
-  | 'rightAlt'
-  | 'mediaPlayPause'
-  | 'custom';
+  | "rightOption"
+  | "leftOption"
+  | "rightControl"
+  | "leftControl"
+  | "rightCommand"
+  | "fn"
+  | "rightAlt"
+  | "mediaPlayPause"
+  | "custom";
 
-export type HotkeyMode = 'toggle' | 'hold' | 'doubleClick';
+export type HotkeyMode = "toggle" | "hold" | "doubleClick";
 
 export interface HotkeyKey {
   code: string;
@@ -78,7 +78,7 @@ export interface HotkeyBinding {
   keys?: HotkeyKey[] | null;
 }
 
-export type HotkeyAdapterKind = 'macEventTap' | 'windowsLowLevel' | 'fcitx5';
+export type HotkeyAdapterKind = "macEventTap" | "windowsLowLevel" | "fcitx5";
 
 export interface HotkeyCapability {
   adapter: HotkeyAdapterKind;
@@ -95,7 +95,7 @@ export interface HotkeyInstallError {
   message: string;
 }
 
-export type HotkeyStatusState = 'starting' | 'installed' | 'failed';
+export type HotkeyStatusState = "starting" | "installed" | "failed";
 
 export interface HotkeyStatus {
   adapter: HotkeyAdapterKind;
@@ -118,24 +118,16 @@ export type QaHotkeyBinding = ShortcutBinding;
 export type ComboBinding = ShortcutBinding;
 
 export type CodingAgentProviderId = "claude-code-cli" | "opencode-cli";
-export type CodingAgentPermissionMode =
-  | "plan"
-  | "default"
-  | "acceptEdits"
-  | "bypassPermissions";
+export type CodingAgentPermissionMode = "plan" | "default" | "acceptEdits" | "bypassPermissions";
 
 /** 模拟粘贴时按下的快捷键。仅 Windows/Linux 生效；macOS 走 AX 直写。
  *  - ctrlV       : 标准粘贴（默认；大多数编辑器、浏览器、IDE）
  *  - ctrlShiftV  : kitty / alacritty / wezterm / gnome-terminal / foot 等终端
  *  - shiftInsert : xterm / urxvt 等老派 X11 终端
  *  详见 issue #360。 */
-export type PasteShortcut = 'ctrlV' | 'ctrlShiftV' | 'shiftInsert';
+export type PasteShortcut = "ctrlV" | "ctrlShiftV" | "shiftInsert";
 
-export type WindowsImeInstallState =
-  | 'installed'
-  | 'notInstalled'
-  | 'registrationBroken'
-  | 'notWindows';
+export type WindowsImeInstallState = "installed" | "notInstalled" | "registrationBroken" | "notWindows";
 
 export interface WindowsImeStatus {
   state: WindowsImeInstallState;
@@ -146,7 +138,7 @@ export interface WindowsImeStatus {
 
 /** Auto-update 渠道偏好。stable = 跟正式版（默认）；beta = Settings 里多一个
  *  手动下载 Beta 的入口。不影响 plugin-updater 的自动检查路径。 */
-export type UpdateChannel = 'stable' | 'beta';
+export type UpdateChannel = "stable" | "beta";
 
 export interface CustomStylePrompts {
   raw: string;
@@ -162,7 +154,7 @@ export interface StyleSystemPrompts {
   formal: string;
 }
 
-export type StylePackKind = 'builtin' | 'imported';
+export type StylePackKind = "builtin" | "imported";
 
 export interface StylePackExample {
   title?: string | null;
@@ -251,9 +243,9 @@ export interface UserPreferences {
   /** 翻译模式目标语言（单选，原生名）；空串 = 不启用 Shift 翻译。详见 issue #4。 */
   translationTargetLanguage: string;
   /** 中文输出字形偏好：由界面语言（简/繁）自动同步，不单独暴露设置项。 */
-  chineseScriptPreference: 'auto' | 'simplified' | 'traditional';
+  chineseScriptPreference: "auto" | "simplified" | "traditional";
   /** 最终输出语言偏好：由界面语言自动同步，不单独暴露设置项。 */
-  outputLanguagePreference: 'auto' | 'zhCn' | 'zhTw' | 'en' | 'ja' | 'ko';
+  outputLanguagePreference: "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
   /** 划词语音问答快捷键。null = 未启用。详见 issue #118。 */
   qaHotkey: QaHotkeyBinding | null;
   /** 是否把 Q&A 历史写到本地存档。详见 issue #118。 */
@@ -264,7 +256,7 @@ export interface UserPreferences {
   translationHotkey: ShortcutBinding;
   /** 切换到上一个润色风格的全局快捷键。null = 用户已停用（issue #576）。 */
   switchStyleHotkey: ShortcutBinding | null;
-  /** 打开 OpenLess 主窗口的全局快捷键。null = 用户已停用（issue #576）。 */
+  /** 打开主窗口的全局快捷键。null = 用户已停用（issue #576）。 */
   openAppHotkey: ShortcutBinding | null;
   /** Less Computer：是否启用。默认关闭。 */
   codingAgentEnabled: boolean;
@@ -360,11 +352,11 @@ export interface MarketplaceListItem {
 
 export interface MarketplaceDetail extends MarketplaceListItem {
   prompt: string;
-  state: 'pending' | 'approved' | 'rejected';
+  state: "pending" | "approved" | "rejected";
 }
 
 export interface MarketplaceMyPackItem extends MarketplaceListItem {
-  state: 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'superseded' | string;
+  state: "pending" | "approved" | "rejected" | "withdrawn" | "superseded" | string;
 }
 
 export interface MicrophoneDevice {
@@ -375,17 +367,10 @@ export interface MicrophoneDevice {
 /** Rust 通过 `qa:state` 事件下发的 payload。
  *  v2 (issue #118 v2)：支持多轮对话，messages 数组每次由后端整段下发（单一可信源）。
  *  v2.1：开 `stream:true`，LLM 答案逐 chunk 通过 `answer_delta` 事件推前端边渲染。 */
-export type QaStateKind =
-  | 'idle'
-  | 'recording'
-  | 'loading'
-  | 'thinking'
-  | 'answer_delta'
-  | 'answer'
-  | 'error';
+export type QaStateKind = "idle" | "recording" | "loading" | "thinking" | "answer_delta" | "answer" | "error";
 
 export interface QaChatMessage {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
 }
 
@@ -407,50 +392,43 @@ export interface QaStatePayload {
  */
 export type LessComputerEvent =
   /** 一轮用户气泡（语音指令转写）。fresh=true 表示新会话（清空历史）；否则追加为后续轮次。 */
-  | { kind: 'user'; text: string; fresh?: boolean }
+  | { kind: "user"; text: string; fresh?: boolean }
   /** Agent 启动，进入运行态。 */
-  | { kind: 'started' }
+  | { kind: "started" }
   /** 流式回复增量（来自 CodingAgentEvent::Delta）。 */
-  | { kind: 'delta'; text: string }
+  | { kind: "delta"; text: string }
   /** 工具调用提示（来自 CodingAgentEvent::ToolUse，如 "Bash"）。 */
-  | { kind: 'tool'; name: string }
+  | { kind: "tool"; name: string }
   /** 内联审批卡：高风险动作被护栏拦下，等用户 Approve / Deny。 */
-  | { kind: 'approval'; token: string; command: string; reason: string }
+  | { kind: "approval"; token: string; command: string; reason: string }
   /** 运行完成：最终结果 + 成本（美元）。 */
-  | { kind: 'completed'; text: string; costUsd?: number | null }
+  | { kind: "completed"; text: string; costUsd?: number | null }
   /** 用户从胶囊取消正在运行的 Agent。 */
-  | { kind: 'cancelled' }
+  | { kind: "cancelled" }
   /** 运行出错。 */
-  | { kind: 'error'; message: string };
+  | { kind: "error"; message: string };
 
 /** 内置语言列表 — 前端 Settings UI 用，后端只接收原生名字符串拼 prompt。
  *  添加新语言时直接在这里加一项（原生名），无需修改后端。 */
 export const SUPPORTED_LANGUAGES: readonly string[] = [
-  '简体中文',
-  '繁体中文',
-  'English',
-  '日本語',
-  '한국어',
-  'Français',
-  'Deutsch',
-  'Español',
-  'Italiano',
-  'Português',
-  'Русский',
-  'العربية',
-  'Tiếng Việt',
-  'ไทย',
-  'हिन्दी',
+  "简体中文",
+  "繁体中文",
+  "English",
+  "日本語",
+  "한국어",
+  "Français",
+  "Deutsch",
+  "Español",
+  "Italiano",
+  "Português",
+  "Русский",
+  "العربية",
+  "Tiếng Việt",
+  "ไทย",
+  "हिन्दी",
 ] as const;
 
-export type CapsuleState =
-  | 'idle'
-  | 'recording'
-  | 'transcribing'
-  | 'polishing'
-  | 'done'
-  | 'cancelled'
-  | 'error';
+export type CapsuleState = "idle" | "recording" | "transcribing" | "polishing" | "done" | "cancelled" | "error";
 
 export interface CapsulePayload {
   state: CapsuleState;
@@ -481,9 +459,4 @@ export interface TodayMetrics {
   totalDurationMs: number;
 }
 
-export type PermissionStatus =
-  | 'granted'
-  | 'denied'
-  | 'notDetermined'
-  | 'restricted'
-  | 'notApplicable';
+export type PermissionStatus = "granted" | "denied" | "notDetermined" | "restricted" | "notApplicable";
