@@ -71,12 +71,12 @@ export function AiActionMenu({
       <TopContentIndicator
         scrollContainer={activeMenuScrollContainer}
         isEmpty={menuOptions.length === 0}
-        backgroundColor="hsl(var(--surface-variant))"
+        backgroundColor="var(--ol-surface-2)"
       />
       <MoreContentIndicator
         scrollContainer={activeMenuScrollContainer}
         isEmpty={menuOptions.length === 0}
-        backgroundColor="hsl(var(--surface-variant))"
+        backgroundColor="var(--ol-surface-2)"
       />
     </div>,
     document.body,

@@ -67,17 +67,17 @@ describe("QuickSettingsBar quick actions", () => {
     expect(mockSetTheme).toHaveBeenCalledTimes(1);
   });
 
-  it("places window behavior button to the left of theme button", () => {
+  it("places theme button to the left of window behavior button", () => {
     render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     const labels = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
 
-    const windowBehaviorIndex = labels.indexOf("Toggle Window Mode");
     const themeIndex = labels.indexOf("Toggle Theme");
+    const windowBehaviorIndex = labels.indexOf("Toggle Window Mode");
 
-    expect(windowBehaviorIndex).toBeGreaterThanOrEqual(0);
     expect(themeIndex).toBeGreaterThanOrEqual(0);
-    expect(windowBehaviorIndex).toBeLessThan(themeIndex);
+    expect(windowBehaviorIndex).toBeGreaterThanOrEqual(0);
+    expect(themeIndex).toBeLessThan(windowBehaviorIndex);
   });
 
   it("cycles window behavior from always-on-top back to normal", () => {
