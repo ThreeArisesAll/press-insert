@@ -286,8 +286,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onToggle={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
           />
           <div className={STYLES.panel}>
-            <p className="text-sm text-foreground">{t("settings.language")}</p>
-            <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageDesc")}</p>
+            <p className="text-sm text-foreground">{t("settings.language.title")}</p>
+            <p className="mt-1 text-xs text-foreground-variant">{t("settings.language.desc")}</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {SUPPORTED_LOCALES.map((loc) => ({
                 loc,
