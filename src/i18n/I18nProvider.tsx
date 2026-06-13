@@ -1,9 +1,8 @@
 /**
  * Unified I18nProvider — single i18next instance for all locales.
  *
- * Merges press-insert (zh-CN + en) and additional locale (zh-CN, zh-TW, en, ja, ko)
- * translation resources into one i18next instance. Supports FOLLOW_SYSTEM
- * mode that auto-detects locale from navigator.language.
+ * All translation resources are pre-merged in their respective locale files
+ * (zh-CN.ts, en.ts, zh-TW.ts, ja.ts, ko.ts). No runtime merging needed.
  *
  * Architecture:
  * - Module-level i18next instance (created once) shared between:
@@ -18,13 +17,9 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import { I18nextProvider } from "react-i18next";
 
-// Press-insert resources
-import { en as enPressInsert } from "./en";
-import { zh as zhPressInsert } from "./zh";
-
-// Additional locale resources
-import { en as enOpenless } from "./en-openless";
+// Locale resources (pre-merged, no runtime merging needed)
 import { zhCN } from "./zh-CN";
+import { en } from "./en";
 import { zhTW } from "./zh-TW";
 import { ja } from "./ja";
 import { ko } from "./ko";
@@ -42,35 +37,6 @@ const FOLLOW_SYSTEM_VALUE = FOLLOW_SYSTEM;
 
 const LOCALE_STORAGE_KEY = "press-insert-locale";
 const LEGACY_OPENLESS_STORAGE_KEY = "ol.locale";
-
-// ── Deep merge ───────────────────────────────────────────────────────────────
-
-/** Recursively merge `source` into `target`. Target keys take priority. */
-function deepMerge<T extends Record<string, unknown>>(target: T, source: T): T {
-  const result = { ...target };
-  for (const key in source) {
-    if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
-    const sv = source[key];
-    const tv = result[key];
-    if (
-      sv !== null &&
-      typeof sv === "object" &&
-      !Array.isArray(sv) &&
-      tv !== null &&
-      typeof tv === "object" &&
-      !Array.isArray(tv)
-    ) {
-      result[key] = deepMerge(tv as Record<string, unknown>, sv as Record<string, unknown>) as T[Extract<
-        keyof T,
-        string
-      >];
-    } else if (!(key in result)) {
-      // Only add if target doesn't already have this key
-      result[key] = sv;
-    }
-  }
-  return result;
-}
 
 // ── Locale detection ─────────────────────────────────────────────────────────
 
@@ -148,18 +114,7 @@ export function getPersistedLocale(): SupportedLocale {
   return getStoredLocale() ?? detectSystemLocale();
 }
 
-// ── Translation resources (merged) ───────────────────────────────────────────
-
-// Deep-merge: press-insert resources win for overlapping keys.
-const mergedZhCN = deepMerge(
-  zhCN as unknown as Record<string, unknown>,
-  zhPressInsert as unknown as Record<string, unknown>,
-) as typeof zhCN;
-
-const mergedEn = deepMerge(
-  enOpenless as unknown as Record<string, unknown>,
-  enPressInsert as unknown as Record<string, unknown>,
-) as typeof enOpenless;
+// ── Translation resources ────────────────────────────────────────────────────
 
 const initialLng: SupportedLocale = getStoredLocale() ?? detectSystemLocale();
 
@@ -168,9 +123,9 @@ const initialLng: SupportedLocale = getStoredLocale() ?? detectSystemLocale();
 const i18n = i18next.createInstance();
 i18n.use(initReactI18next).init({
   resources: {
-    "zh-CN": { translation: mergedZhCN },
+    "zh-CN": { translation: zhCN },
     "zh-TW": { translation: zhTW },
-    en: { translation: mergedEn },
+    en: { translation: en },
     ja: { translation: ja },
     ko: { translation: ko },
   },

@@ -1,8 +1,12 @@
 /**
  * check-i18n-unused.js
  *
- * Uses TypeScript Compiler API to detect i18n keys defined in en.ts
- * that are NOT referenced in any source file under src/.
+ * Two-phase check:
+ *   Phase 1 — Cross-locale key consistency: verifies all locale files
+ *             (zh-CN, en, zh-TW, ja, ko) have identical key structures.
+ *   Phase 2 — Unused key detection: uses TypeScript Compiler API to detect
+ *             i18n keys defined in zh-CN.ts that are NOT referenced in any
+ *             source file under src/.
  *
  * Intelligently handles dynamic keys:
  *   ✅ Literal:     t('common.cancel')              → exact match
@@ -26,15 +30,25 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
 
 const SRC_DIR = resolve(root, "src");
-const EN_PATH = resolve(root, "src/i18n/en.ts");
+const I18N_DIR = resolve(root, "src/i18n");
 const EXCLUDE_DIRS = new Set(["i18n", "tests"]);
 
-// ─── Key extraction from en.ts (same as check-i18n-keys.js) ──────────────────
+const LOCALES = [
+  { name: "zh-CN", file: "zh-CN.ts" },
+  { name: "en", file: "en.ts" },
+  { name: "zh-TW", file: "zh-TW.ts" },
+  { name: "ja", file: "ja.ts" },
+  { name: "ko", file: "ko.ts" },
+];
+
+const REF_LOCALE = LOCALES[0]; // zh-CN as authority
+
+// ─── Key extraction from locale files ────────────────────────────────────────
 
 function stripTsExport(content) {
   let cleaned = content.replace(/^import\s+.*?;?\s*$/gm, "");
   cleaned = cleaned.replace(/^export\s+type\s+\w+\s*=.*?;?\s*$/gm, "");
-  cleaned = cleaned.replace(/^export\s+const\s+\w+(\s*:\s*\w+)?\s*=\s*/m, "");
+  cleaned = cleaned.replace(/^export\s+const\s+\w+(\s*:\s*[^=]+)?\s*=\s*/m, "");
   cleaned = cleaned.trim().replace(/;$/, "");
   return cleaned;
 }
@@ -63,6 +77,42 @@ function extractDefinedKeys(filePath) {
   const source = stripTsExport(raw);
   const obj = parseObject(source);
   return collectLeafKeys(obj);
+}
+
+// ─── Phase 1: Cross-locale key consistency ───────────────────────────────────
+
+function checkLocaleConsistency() {
+  const refKeys = extractDefinedKeys(resolve(I18N_DIR, REF_LOCALE.file));
+  let hasMismatch = false;
+
+  for (const locale of LOCALES.slice(1)) {
+    const localeKeys = extractDefinedKeys(resolve(I18N_DIR, locale.file));
+    const missing = [...refKeys].filter((k) => !localeKeys.has(k));
+    const extra = [...localeKeys].filter((k) => !refKeys.has(k));
+
+    if (missing.length === 0 && extra.length === 0) {
+      console.log(`[i18n:unused] ✅ ${locale.name} keys in sync with ${REF_LOCALE.name} (${localeKeys.size} keys)`);
+    } else {
+      hasMismatch = true;
+      console.error(`[i18n:unused] ❌ ${locale.name} key mismatch with ${REF_LOCALE.name}:`);
+      if (missing.length > 0) {
+        console.error(`  Missing in ${locale.file} (${missing.length} keys):`);
+        for (const key of missing.slice(0, 20)) {
+          console.error(`    - ${key}`);
+        }
+        if (missing.length > 20) console.error(`    ... and ${missing.length - 20} more`);
+      }
+      if (extra.length > 0) {
+        console.error(`  Extra in ${locale.file} (${extra.length} keys):`);
+        for (const key of extra.slice(0, 20)) {
+          console.error(`    - ${key}`);
+        }
+        if (extra.length > 20) console.error(`    ... and ${extra.length - 20} more`);
+      }
+    }
+  }
+
+  return hasMismatch;
 }
 
 // ─── AST-based reference extraction ──────────────────────────────────────────
@@ -119,7 +169,7 @@ function extractReferencesFromFile(filePath) {
             // Walk left side to find the leftmost string literal
             let leftExpr = arg.left;
             while (ts.isBinaryExpression(leftExpr) && leftExpr.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-              leftExpr = leftExpr.left;
+              leftExpr = arg.left;
             }
             if (ts.isStringLiteral(leftExpr)) {
               dynamicPrefixes.add(leftExpr.text);
@@ -165,15 +215,18 @@ function collectSourceFiles(dir, excludeSet) {
 // ─── Main ───────────────────────────────────────────────────────────────────
 
 function main() {
-  // 1. Extract all defined keys from en.ts
-  const definedKeys = extractDefinedKeys(EN_PATH);
-  console.error(`[i18n:unused] Loaded ${definedKeys.size} keys from en.ts`);
+  // Phase 1: Cross-locale consistency
+  const hasMismatch = checkLocaleConsistency();
 
-  // 2. Collect source files to scan
+  // Phase 2: Unused key detection
+  const definedKeys = extractDefinedKeys(resolve(I18N_DIR, REF_LOCALE.file));
+  console.error(`[i18n:unused] Loaded ${definedKeys.size} keys from ${REF_LOCALE.file}`);
+
+  // Collect source files to scan
   const sourceFiles = collectSourceFiles(SRC_DIR, EXCLUDE_DIRS);
   console.error(`[i18n:unused] Found ${sourceFiles.length} source files to scan`);
 
-  // 3. Extract references via AST
+  // Extract references via AST
   const exactKeys = new Set();
   const dynamicPrefixes = new Set();
 
@@ -186,7 +239,7 @@ function main() {
   console.error(`[i18n:unused] Literal references: ${exactKeys.size} keys`);
   console.error(`[i18n:unused] Dynamic prefixes: ${dynamicPrefixes.size} patterns`);
 
-  // 4. Classify defined keys
+  // Classify defined keys
   const definitelyDead = []; // No reference of any kind
   const dynamicMatched = []; // Matches a dynamic prefix — informational only
 
@@ -209,7 +262,7 @@ function main() {
   definitelyDead.sort();
   dynamicMatched.sort();
 
-  // 5. Output
+  // Output
   const counted = relative(root, SRC_DIR);
   console.log(`[i18n:unused] Scanned ${sourceFiles.length} files in ${counted}/`);
 

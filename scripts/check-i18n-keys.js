@@ -1,10 +1,12 @@
 /**
  * check-i18n-keys.js
  *
- * Compares key structures and template variables between zh.ts and en.ts i18n files.
+ * Compares key structures and template variables across ALL locale files
+ * (zh-CN.ts, en.ts, zh-TW.ts, ja.ts, ko.ts).
+ * Uses zh-CN.ts as the authoritative key source.
  * Fails with exit code 1 if:
- *   - Any key is in one file but not the other
- *   - The same key uses different template variable names in the two files
+ *   - Any locale is missing keys present in zh-CN.ts or has extra keys
+ *   - The same key uses different template variable names across locales
  *
  * Usage: node scripts/check-i18n-keys.js
  */
@@ -15,8 +17,15 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
 
-const EN_PATH = resolve(root, "src/i18n/en.ts");
-const ZH_PATH = resolve(root, "src/i18n/zh.ts");
+const LOCALES = [
+  { name: "zh-CN", file: "zh-CN.ts" },
+  { name: "en", file: "en.ts" },
+  { name: "zh-TW", file: "zh-TW.ts" },
+  { name: "ja", file: "ja.ts" },
+  { name: "ko", file: "ko.ts" },
+];
+
+const REF_LOCALE = LOCALES[0]; // zh-CN as authority
 
 /**
  * Strip TypeScript-specific syntax and extract the raw object literal from an i18n file.
@@ -26,8 +35,8 @@ function stripTsExport(content) {
   let cleaned = content.replace(/^import\s+.*?;?\s*$/gm, "");
   // Remove `export type I18nMessages = typeof en;` and similar type exports
   cleaned = cleaned.replace(/^export\s+type\s+\w+\s*=.*?;?\s*$/gm, "");
-  // Remove `export const zh: I18nMessages = ` prefix
-  cleaned = cleaned.replace(/^export\s+const\s+\w+(\s*:\s*\w+)?\s*=\s*/m, "");
+  // Remove `export const zh: I18nMessages = ` or `export const en: typeof zhCN = ` prefix
+  cleaned = cleaned.replace(/^export\s+const\s+\w+(\s*:\s*[^=]+)?\s*=\s*/m, "");
   // Remove trailing semicolons
   cleaned = cleaned.trim().replace(/;$/, "");
   return cleaned;
@@ -108,71 +117,80 @@ function extractTemplateVars(str) {
 }
 
 function main() {
-  const enKeys = extractKeys(EN_PATH);
-  const zhKeys = extractKeys(ZH_PATH);
-
-  const enOnly = [...enKeys].filter((k) => !zhKeys.has(k));
-  const zhOnly = [...zhKeys].filter((k) => !enKeys.has(k));
-
-  console.log(`[i18n:check] en.ts: ${enKeys.size} keys, zh.ts: ${zhKeys.size} keys`);
-
-  let hasError = false;
-
-  // --- Key structure check ---
-  if (enOnly.length === 0 && zhOnly.length === 0) {
-    console.log(`[i18n:check] ✅ Keys in sync`);
-  } else {
-    hasError = true;
-    console.error(`[i18n:check] ❌ Key mismatch detected:`);
-
-    if (enOnly.length > 0) {
-      console.error(`\n  Missing in zh.ts (present in en.ts):`);
-      for (const key of enOnly) {
-        console.error(`    - ${key}`);
-      }
-    }
-
-    if (zhOnly.length > 0) {
-      console.error(`\n  Missing in en.ts (present in zh.ts):`);
-      for (const key of zhOnly) {
-        console.error(`    - ${key}`);
-      }
-    }
+  // Load all locale data
+  const localeData = new Map();
+  for (const locale of LOCALES) {
+    const filePath = resolve(root, "src/i18n", locale.file);
+    localeData.set(locale.name, { keys: extractKeys(filePath), values: extractKeyValues(filePath) });
   }
 
-  // --- Template variable consistency check ---
-  const enValues = extractKeyValues(EN_PATH);
-  const zhValues = extractKeyValues(ZH_PATH);
+  // Print key counts
+  const counts = [...LOCALES].map((l) => `${l.name}: ${localeData.get(l.name).keys.size} keys`).join(", ");
+  console.log(`[i18n:check] ${counts}`);
 
-  const tvMismatches = [];
+  const refKeys = localeData.get(REF_LOCALE.name).keys;
+  let hasError = false;
 
-  // Only check keys that exist in both files
-  for (const [path, enValue] of enValues) {
-    if (zhValues.has(path)) {
-      const enVars = extractTemplateVars(enValue);
-      const zhVars = extractTemplateVars(zhValues.get(path));
+  // --- Key structure check: each locale vs reference ---
+  for (const locale of LOCALES.slice(1)) {
+    const localeKeys = localeData.get(locale.name).keys;
+    const missingInLocale = [...refKeys].filter((k) => !localeKeys.has(k));
+    const extraInLocale = [...localeKeys].filter((k) => !refKeys.has(k));
 
-      // Only compare if at least one side has template variables
-      if (enVars.size > 0 || zhVars.size > 0) {
-        // Check if variable sets differ
-        const enArray = [...enVars].sort();
-        const zhArray = [...zhVars].sort();
-        if (enArray.length !== zhArray.length || !enArray.every((v, i) => v === zhArray[i])) {
-          tvMismatches.push({ path, enVars, zhVars });
+    if (missingInLocale.length === 0 && extraInLocale.length === 0) {
+      console.log(`[i18n:check] ✅ ${locale.name} keys in sync with ${REF_LOCALE.name}`);
+    } else {
+      hasError = true;
+      console.error(`[i18n:check] ❌ ${locale.name} key mismatch with ${REF_LOCALE.name}:`);
+
+      if (missingInLocale.length > 0) {
+        console.error(`\n  Missing in ${locale.file} (present in ${REF_LOCALE.file}):`);
+        for (const key of missingInLocale) {
+          console.error(`    - ${key}`);
+        }
+      }
+
+      if (extraInLocale.length > 0) {
+        console.error(`\n  Extra in ${locale.file} (not in ${REF_LOCALE.file}):`);
+        for (const key of extraInLocale) {
+          console.error(`    - ${key}`);
         }
       }
     }
   }
 
-  if (tvMismatches.length === 0) {
-    console.log(`[i18n:check] ✅ Template variables in sync`);
-  } else {
-    hasError = true;
-    console.error(`[i18n:check] ❌ Template variable mismatch:`);
-    for (const { path, enVars, zhVars } of tvMismatches) {
-      const enList = [...enVars].sort().join(", ");
-      const zhList = [...zhVars].sort().join(", ");
-      console.error(`  - ${path}: en has {${enList}}, zh has {${zhList}}`);
+  // --- Template variable consistency check across all locales ---
+  const refValues = localeData.get(REF_LOCALE.name).values;
+
+  for (const locale of LOCALES.slice(1)) {
+    const localeValues = localeData.get(locale.name).values;
+    const tvMismatches = [];
+
+    for (const [path, refValue] of refValues) {
+      if (localeValues.has(path)) {
+        const refVars = extractTemplateVars(refValue);
+        const localeVars = extractTemplateVars(localeValues.get(path));
+
+        if (refVars.size > 0 || localeVars.size > 0) {
+          const refArray = [...refVars].sort();
+          const localeArray = [...localeVars].sort();
+          if (refArray.length !== localeArray.length || !refArray.every((v, i) => v === localeArray[i])) {
+            tvMismatches.push({ path, refVars, localeVars });
+          }
+        }
+      }
+    }
+
+    if (tvMismatches.length === 0) {
+      console.log(`[i18n:check] ✅ ${locale.name} template variables in sync`);
+    } else {
+      hasError = true;
+      console.error(`[i18n:check] ❌ ${locale.name} template variable mismatch:`);
+      for (const { path, refVars, localeVars } of tvMismatches) {
+        const refList = [...refVars].sort().join(", ");
+        const localeList = [...localeVars].sort().join(", ");
+        console.error(`  - ${path}: ${REF_LOCALE.name} has {${refList}}, ${locale.name} has {${localeList}}`);
+      }
     }
   }
 
