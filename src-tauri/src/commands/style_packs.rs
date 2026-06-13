@@ -225,9 +225,11 @@ pub fn import_style_pack_from_zip(
     zip_path: String,
 ) -> Result<StylePack, String> {
     log::info!("[style-pack] command import requested zip_path={zip_path}");
+    let safe_path = crate::file_utils::validate_user_path(&zip_path, true)?;
+    crate::file_utils::require_extension(&safe_path, &["zip"])?;
     coord
         .style_packs()
-        .import_from_zip(std::path::Path::new(&zip_path))
+        .import_from_zip(&safe_path)
         .map_err(|e| e.to_string())
 }
 
@@ -242,11 +244,13 @@ pub fn export_style_pack_to_zip(
         id,
         target_path
     );
+    let safe_path = crate::file_utils::validate_user_path(&target_path, false)?;
+    crate::file_utils::require_extension(&safe_path, &["zip"])?;
     coord
         .style_packs()
-        .export_to_zip(&id, std::path::Path::new(&target_path))
+        .export_to_zip(&id, &safe_path)
         .map_err(|e| e.to_string())?;
-    Ok(target_path)
+    Ok(safe_path.to_string_lossy().to_string())
 }
 
 // ─────────────────────────── style toggles (compat) ───────────────────────────
