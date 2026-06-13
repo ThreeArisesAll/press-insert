@@ -7,7 +7,7 @@ import { formatComboLabel } from "../lib/hotkey";
 import { getCredentials, listHistory } from "../lib/ipc";
 import type { CredentialsStatus, DictationSession, PolishMode } from "../lib/types";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
-import { Btn, Card, PageHeader, Pill } from "./_atoms";
+import { Btn, Card, PageHeader, Pill } from "./Atoms";
 
 function useModeLabels(): Record<PolishMode, string> {
   const { t } = useTranslation();

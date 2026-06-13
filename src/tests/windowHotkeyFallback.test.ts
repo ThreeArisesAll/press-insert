@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isWindowHotkeyKeyboardCandidate, windowMouseHotkeyCode } from "./windowHotkeyFallback";
+import { isWindowHotkeyKeyboardCandidate, windowMouseHotkeyCode } from "../lib/windowHotkeyFallback";
 
 function keyboardEvent(code: string, key = code): KeyboardEvent {
   return { code, key } as KeyboardEvent;

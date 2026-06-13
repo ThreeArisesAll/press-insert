@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { renderQaMarkdown } from "./qaMarkdown";
+import { renderQaMarkdown } from "../lib/qaMarkdown";
 
 describe("qaMarkdown", () => {
   it("escapes raw HTML", () => {

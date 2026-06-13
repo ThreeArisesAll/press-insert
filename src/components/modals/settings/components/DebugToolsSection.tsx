@@ -4,9 +4,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { exportErrorLog } from "../../lib/ipc";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { Btn, Card } from "../_atoms";
+import { exportErrorLog } from "../../../../lib/ipc";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Btn, Card } from "../../../../pages/Atoms";
 import { SettingRow, Toggle, SectionTitle, inputStyle } from "./shared";
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));

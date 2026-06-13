@@ -6,8 +6,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getUpdateChannel, setUpdateChannel, type UpdateChannel } from "../../lib/ipc";
-import { Card } from "../_atoms";
+import { getUpdateChannel, setUpdateChannel, type UpdateChannel } from "../../../../lib/ipc";
+import { Card } from "../../../../pages/Atoms";
 import { SectionTitle, Toggle } from "./shared";
 import { CheckUpdateButton } from "./CheckUpdateButton";
 

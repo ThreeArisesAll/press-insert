@@ -2,8 +2,8 @@
 // 自 Settings.tsx 的 RecordingSection「历史与上下文」折叠组拆出，逻辑零改动。
 
 import { useTranslation } from "react-i18next";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { Card } from "../_atoms";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Card } from "../../../../pages/Atoms";
 import { SettingRow, SectionTitle, inputStyle } from "./shared";
 
 // 范围限制：retention 0-365 天，context window 0-60 分钟（再大对实际对话场景没意义且白烧 token）。

@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Card, PageHeader } from "./_atoms";
+import { Card, PageHeader } from "./Atoms";
 import { SavedToast } from "../components/SavedToast";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { defaultQaShortcut, formatComboLabel } from "../lib/hotkey";

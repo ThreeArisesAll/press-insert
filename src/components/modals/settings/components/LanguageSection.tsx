@@ -3,16 +3,16 @@
 
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import {
   FOLLOW_SYSTEM,
   getLocalePreference,
   outputPrefsForLocale,
   setLocalePreference,
   type SupportedLocale,
-} from "../../i18n";
-import { SelectLite } from "../../components/ui/SelectLite";
-import { Card } from "../_atoms";
+} from "../../../../i18n";
+import { SelectLite } from "../../../../components/ui/SelectLite";
+import { Card } from "../../../../pages/Atoms";
 import { SettingRow } from "./shared";
 
 export function LanguageSection() {

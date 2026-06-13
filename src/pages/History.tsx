@@ -9,7 +9,7 @@ import { formatComboLabel } from "../lib/hotkey";
 import { clearHistory, deleteHistoryEntry, listHistory, readAudioRecording } from "../lib/ipc";
 import type { DictationSession, PolishMode } from "../lib/types";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
-import { Btn, Card, PageHeader, Pill } from "./_atoms";
+import { Btn, Card, PageHeader, Pill } from "./Atoms";
 
 function useFilters(): Array<{ id: "all" | PolishMode; label: string }> {
   const { t } = useTranslation();

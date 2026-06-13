@@ -6,10 +6,10 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { Icon } from "../../components/Icon";
-import { GithubLoginModal } from "../../components/GithubLoginModal";
-import { Btn, Card } from "../_atoms";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Icon } from "../../../../components/Icon";
+import { GithubLoginModal } from "../../../../components/GithubLoginModal";
+import { Btn, Card } from "../../../../pages/Atoms";
 import { SectionTitle } from "./shared";
 
 export function MarketplaceSection() {

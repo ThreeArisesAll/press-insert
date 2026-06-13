@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../../../../components/Icon";
 import {
   checkAccessibilityPermission,
   checkMicrophonePermission,
@@ -13,11 +13,11 @@ import {
   openSystemSettings,
   requestAccessibilityPermission,
   requestMicrophonePermission,
-} from "../../lib/ipc";
-import type { NetworkCheckResult } from "../../lib/ipc";
-import type { HotkeyStatus, PermissionStatus, WindowsImeStatus } from "../../lib/types";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { Btn, Card, Pill } from "../_atoms";
+} from "../../../../lib/ipc";
+import type { NetworkCheckResult } from "../../../../lib/ipc";
+import type { HotkeyStatus, PermissionStatus, WindowsImeStatus } from "../../../../lib/types";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Btn, Card, Pill } from "../../../../pages/Atoms";
 import { SettingRow } from "./shared";
 
 export function PermissionsSection() {

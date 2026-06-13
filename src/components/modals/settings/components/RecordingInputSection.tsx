@@ -4,15 +4,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ShortcutRecorder } from "../../components/ShortcutRecorder";
-import { playRecordStartCue } from "../../lib/audioCue";
-import { isHotkeyModeMigrationNoticeActive } from "../../lib/hotkeyMigration";
-import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../lib/ipc";
-import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../lib/types";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
+import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
+import { playRecordStartCue } from "../../../../lib/audioCue";
+import { isHotkeyModeMigrationNoticeActive } from "../../../../lib/hotkeyMigration";
+import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../lib/ipc";
+import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { MicrophoneSelect } from "./MicrophoneSelect";
-import { detectOS } from "../../components/WindowChrome";
-import { SettingsSwitchRow, SegmentedControl, SettingsCollapsible, STYLES } from "../../components/modals/settings";
+import { detectOS } from "../../../../components/WindowChrome";
+import { SettingsSwitchRow, SegmentedControl, SettingsCollapsible, STYLES } from "../";
 
 async function autostartIsEnabled(): Promise<boolean> {
   const { invoke } = await import("@tauri-apps/api/core");

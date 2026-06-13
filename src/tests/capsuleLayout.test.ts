@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getCapsuleHostMetrics, getCapsuleMessageLayout, getCapsulePillMetrics } from "./capsuleLayout.ts";
+import { getCapsuleHostMetrics, getCapsuleMessageLayout, getCapsulePillMetrics } from "../lib/capsuleLayout.ts";
 
 describe("capsuleLayout", () => {
   describe("getCapsulePillMetrics", () => {

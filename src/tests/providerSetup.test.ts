@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { areProvidersConfigured, shouldShowProviderSetupPrompt } from "./providerSetup";
+import { areProvidersConfigured, shouldShowProviderSetupPrompt } from "../lib/providerSetup";
 
 describe("providerSetup", () => {
   it("areProvidersConfigured returns true when ASR and LLM are both ready", () => {

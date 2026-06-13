@@ -19,8 +19,8 @@ import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
-import { RecordingInputSection } from "../../pages/settings/RecordingInputSection";
-import { ShortcutsSection } from "../../pages/settings/ShortcutsSection";
+import { RecordingInputSection } from "./settings/components/RecordingInputSection";
+import { ShortcutsSection } from "./settings/components/ShortcutsSection";
 
 import {
   useTheme,

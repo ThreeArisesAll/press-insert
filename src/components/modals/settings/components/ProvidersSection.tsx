@@ -3,8 +3,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../components/Icon";
-import { detectOS } from "../../components/WindowChrome";
+import { Icon } from "../../../../components/Icon";
+import { detectOS } from "../../../../components/WindowChrome";
 import {
   listProviderModels,
   readCredential,
@@ -12,11 +12,11 @@ import {
   setActiveLlmProvider,
   setCredential,
   validateProviderCredentials,
-} from "../../lib/ipc";
-import { emitSaved } from "../../lib/savedEvent";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { SelectLite } from "../../components/ui/SelectLite";
-import { Card } from "../_atoms";
+} from "../../../../lib/ipc";
+import { emitSaved } from "../../../../lib/savedEvent";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { SelectLite } from "../../../../components/ui/SelectLite";
+import { Card } from "../../../../pages/Atoms";
 import { SettingRow, SectionTitle, Toggle, inputStyle, type AsrPresetId } from "./shared";
 
 function LlmThinkingToggle({ enabled, onToggle }: { enabled: boolean; onToggle: (next: boolean) => void }) {

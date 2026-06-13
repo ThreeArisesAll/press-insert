@@ -13,8 +13,8 @@ import {
   type ClaudeDetection,
   type CodingAgentEvent,
   type CodingAgentPermissionMode,
-} from "../../lib/ipc";
-import { Btn, Card } from "../_atoms";
+} from "../../../../lib/ipc";
+import { Btn, Card } from "../../../../pages/Atoms";
 import { SectionDesc, SectionTitle, SettingRow, inputStyle } from "./shared";
 
 const PERMISSION_MODES: CodingAgentPermissionMode[] = ["acceptEdits", "plan", "default", "bypassPermissions"];

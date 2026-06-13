@@ -36,7 +36,7 @@ import {
 } from "../lib/ipc";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import type { MarketplaceDetail, MarketplaceListItem, MarketplaceMyPackItem, StylePack } from "../lib/types";
-import { Btn, Card, PageHeader, Pill } from "./_atoms";
+import { Btn, Card, PageHeader, Pill } from "./Atoms";
 
 type SortMode = "popular" | "new" | "liked";
 

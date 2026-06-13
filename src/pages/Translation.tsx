@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Card, PageHeader } from "./_atoms";
+import { Card, PageHeader } from "./Atoms";
 import { SavedToast } from "../components/SavedToast";
 import { SelectLite } from "../components/ui/SelectLite";
 import { SUPPORTED_LANGUAGES } from "../lib/types";

@@ -9,8 +9,8 @@ import {
   styleDefaultModePreferences,
   styleMasterFallbackModes,
   styleMasterOffPreferences,
-} from "./stylePrefs";
-import type { UserPreferences } from "./types";
+} from "../lib/stylePrefs";
+import type { UserPreferences } from "../lib/types";
 
 const previousPrefs: UserPreferences = {
   hotkey: { trigger: "rightOption", mode: "toggle" },

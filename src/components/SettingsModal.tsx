@@ -2,7 +2,7 @@
 //
 // 重构（2026-05）：原本是「外层弹窗侧栏 + 设置页内层侧栏」双层嵌套，用户点
 // 「设置」还要再面对第二个侧栏。现在拍平成单层 —— 通用 / 服务 / 隐私 / 高级 /
-// 个性化 / 关于 六个 tab + 帮助外链组。每个 tab 的内容见 pages/settings/。
+// 个性化 / 关于 六个 tab + 帮助外链组。每个 tab 的内容见 modals/settings/components/。
 //
 // 设计原则：每个可见控件都必须可用。没有后端支撑的占位（账号 / 主题切换 等）
 // 不在此弹窗出现。
@@ -14,8 +14,8 @@ import { SavedToast } from "./SavedToast";
 import { useSavedToastListener } from "../lib/savedEvent";
 import { openExternal } from "../lib/ipc";
 import type { OS } from "./WindowChrome";
-import { GeneralTab, ServicesTab, PrivacyTab, AdvancedTab } from "../pages/settings/tabs";
-import { AboutSection } from "../pages/settings/AboutSection";
+import { GeneralTab, ServicesTab, PrivacyTab, AdvancedTab } from "./modals/settings/components/tabs";
+import { AboutSection } from "./modals/settings/components/AboutSection";
 
 // 稳定 tab ID（与 i18n key `modal.sections.*` 一致）。
 export type SettingsSectionId = "general" | "services" | "privacy" | "advanced" | "about";

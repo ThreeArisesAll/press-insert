@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createHotkeyRecorderState, orderHotkeyCodes, updateHotkeyRecorderState } from "./hotkeyRecorder";
+import { createHotkeyRecorderState, orderHotkeyCodes, updateHotkeyRecorderState } from "../lib/hotkeyRecorder";
 
 describe("hotkeyRecorder", () => {
   function apply(state = createHotkeyRecorderState(), code: string, pressed: boolean) {

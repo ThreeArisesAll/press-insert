@@ -1,23 +1,23 @@
 // 快捷键设置：开始/停止、翻译、问答、切风格、唤起 App、以及只读取消/确认提示。
 
 import { useTranslation } from "react-i18next";
-import { ShortcutRecorder } from "../../components/ShortcutRecorder";
+import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
 import {
   defaultLessComputerShortcut,
   defaultOpenAppShortcut,
   defaultQaShortcut,
   defaultSwitchStyleShortcut,
-} from "../../lib/hotkey";
+} from "../../../../lib/hotkey";
 import {
   setDictationHotkey,
   setOpenAppHotkey,
   setQaHotkey,
   setSwitchStyleHotkey,
   setTranslationHotkey,
-} from "../../lib/ipc";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { detectOS } from "../../components/WindowChrome";
-import { STYLES } from "../../components/modals/settings";
+} from "../../../../lib/ipc";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { detectOS } from "../../../../components/WindowChrome";
+import { STYLES } from "../";
 
 const enableBtnClass =
   "self-start text-xs py-1.5 px-3.5 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200";

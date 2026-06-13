@@ -16,7 +16,7 @@ import {
 } from "../lib/ipc";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import type { PolishMode, StylePack, StylePackExample, StylePackRuntimeDiagnostics } from "../lib/types";
-import { Btn, Card, PageHeader, Pill } from "./_atoms";
+import { Btn, Card, PageHeader, Pill } from "./Atoms";
 import { Icon } from "../components/Icon";
 import { SavedToast, type SaveToastState } from "../components/SavedToast";
 import { MarketplaceModal } from "../components/MarketplaceModal";

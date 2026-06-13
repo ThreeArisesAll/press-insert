@@ -5,11 +5,11 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../components/Icon";
-import { Row } from "../../components/ui/Row";
-import { openExternal } from "../../lib/ipc";
-import { APP_VERSION_LABEL } from "../../lib/appVersion";
-import { Card } from "../_atoms";
+import { Icon } from "../../../../components/Icon";
+import { Row } from "../../../../components/ui/Row";
+import { openExternal } from "../../../../lib/ipc";
+import { APP_VERSION_LABEL } from "../../../../lib/appVersion";
+import { Card } from "../../../../pages/Atoms";
 import { SectionTitle } from "./shared";
 import { CheckUpdateButton } from "./CheckUpdateButton";
 

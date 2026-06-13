@@ -7,9 +7,9 @@
 
 import { useEffect, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../components/Icon";
-import { isDialogStatus, UpdateDialog, useAutoUpdate } from "../../components/AutoUpdate";
-import type { UpdateChannel } from "../../lib/ipc";
+import { Icon } from "../../../../components/Icon";
+import { isDialogStatus, UpdateDialog, useAutoUpdate } from "../../../../components/AutoUpdate";
+import type { UpdateChannel } from "../../../../lib/ipc";
 
 export function CheckUpdateButton({ channel }: { channel: UpdateChannel }) {
   const { t } = useTranslation();

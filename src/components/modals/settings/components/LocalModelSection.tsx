@@ -4,11 +4,11 @@
 
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LocalAsr } from "../LocalAsr";
-import { detectOS } from "../../components/WindowChrome";
-import { setActiveAsrProvider } from "../../lib/ipc";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { Btn, Card } from "../_atoms";
+import { LocalAsr } from "../../../../pages/LocalAsr";
+import { detectOS } from "../../../../components/WindowChrome";
+import { setActiveAsrProvider } from "../../../../lib/ipc";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Btn, Card } from "../../../../pages/Atoms";
 import { SettingRow, Toggle, type AsrPresetId } from "./shared";
 
 export function LocalModelSection() {

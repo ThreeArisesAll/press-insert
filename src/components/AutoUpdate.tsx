@@ -13,7 +13,7 @@ import type { DownloadEvent } from "@tauri-apps/plugin-updater";
 import { Update } from "@tauri-apps/plugin-updater";
 import { useTranslation } from "react-i18next";
 import { isTauri, restartApp, type UpdateChannel } from "../lib/ipc";
-import { Btn } from "../pages/_atoms";
+import { Btn } from "../pages/Atoms";
 
 const UPDATE_CHECK_TIMEOUT_MS = 15_000;
 

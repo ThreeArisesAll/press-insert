@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cueTotalDurationMs, recordStartCueTones, shouldPlayDeferredCue, type CueTone } from "./audioCue";
+import { cueTotalDurationMs, recordStartCueTones, shouldPlayDeferredCue, type CueTone } from "../lib/audioCue";
 
 describe("audioCue", () => {
   it("recordStartCueTones returns a valid two-tone chime", () => {

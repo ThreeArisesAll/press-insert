@@ -3,10 +3,10 @@
 // 配置经 UserPreferences 持久化；启用后 coordinator 才注册热键。
 
 import { useTranslation } from "react-i18next";
-import { detectOS } from "../../components/WindowChrome";
-import type { CodingAgentPermissionMode, CodingAgentProviderId } from "../../lib/types";
-import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { Card } from "../_atoms";
+import { detectOS } from "../../../../components/WindowChrome";
+import type { CodingAgentPermissionMode, CodingAgentProviderId } from "../../../../lib/types";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Card } from "../../../../pages/Atoms";
 import { SectionDesc, SectionTitle, SettingRow, Toggle, inputStyle } from "./shared";
 
 const PERMISSION_MODES: CodingAgentPermissionMode[] = ["acceptEdits", "plan", "default", "bypassPermissions"];
