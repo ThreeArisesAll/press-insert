@@ -2,7 +2,7 @@
 // Sidebar lives INSIDE the console card.
 // Settings opens as a centered modal sheet from the sidebar bottom entry.
 //
-// Ported verbatim from design_handoff_openless/variants.jsx::FloatingShell.
+// Ported verbatim from the original design handoff (variants.jsx::FloatingShell).
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
