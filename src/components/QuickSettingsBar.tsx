@@ -173,51 +173,6 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   return (
     <nav className="flex items-center justify-center px-4 py-1.5 bg-surface border-b border-border/20">
       <div className="flex items-center gap-3">
-        <Tooltip content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
-          <button
-            type="button"
-            onClick={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
-            aria-label={t("nav.toggleAutoSpace")}
-            aria-pressed={autoAppendComboSpace}
-          >
-            {autoAppendComboSpace ?
-              <AutoSpaceOn className="w-4 h-4" />
-            : <AutoSpaceOff className="w-4 h-4" />}
-          </button>
-        </Tooltip>
-
-        <Tooltip content={contentItemTooltipEnabled ? t("nav.tooltipOn") : t("nav.tooltipOff")} placement="bottom">
-          <button
-            type="button"
-            onClick={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
-            aria-label={t("nav.toggleTooltip")}
-            aria-pressed={contentItemTooltipEnabled}
-          >
-            {contentItemTooltipEnabled ?
-              <ContentTooltipOn className="w-4 h-4" />
-            : <ContentTooltipOff className="w-4 h-4" />}
-          </button>
-        </Tooltip>
-
-        <Tooltip content={t("nav.windowMode", { mode: t(getWindowBehaviorLabelKey()) })} placement="bottom">
-          <button
-            type="button"
-            onClick={handleWindowBehaviorToggle}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
-            aria-label={t("nav.toggleWindowMode")}
-          >
-            {getWindowBehaviorIcon()}
-          </button>
-        </Tooltip>
-
         <Tooltip
           content={t("nav.theme", {
             mode: t(
@@ -237,35 +192,6 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             aria-label={t("nav.toggleTheme")}
           >
             {getThemeIcon()}
-          </button>
-        </Tooltip>
-
-        <Tooltip content={soundEnabled ? t("nav.soundOn") : t("nav.soundOff")} placement="bottom">
-          <button
-            type="button"
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${soundEnabled ? "text-primary" : "text-foreground"}`}
-            aria-label={t("nav.toggleSound")}
-            aria-pressed={soundEnabled}
-          >
-            {soundEnabled ?
-              <SoundOn className="w-4 h-4" />
-            : <SoundOff className="w-4 h-4" />}
-          </button>
-        </Tooltip>
-
-        <Tooltip content={t("nav.userGuide")} placement="bottom">
-          <button
-            type="button"
-            onClick={onUserGuideClick}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
-            aria-label={t("nav.openUserGuide")}
-          >
-            <UserGuide className="w-4 h-4" />
           </button>
         </Tooltip>
 
@@ -318,6 +244,80 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             </div>
           )}
         </div>
+
+        <Tooltip content={t("nav.windowMode", { mode: t(getWindowBehaviorLabelKey()) })} placement="bottom">
+          <button
+            type="button"
+            onClick={handleWindowBehaviorToggle}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
+            aria-label={t("nav.toggleWindowMode")}
+          >
+            {getWindowBehaviorIcon()}
+          </button>
+        </Tooltip>
+
+        <Tooltip content={soundEnabled ? t("nav.soundOn") : t("nav.soundOff")} placement="bottom">
+          <button
+            type="button"
+            onClick={() => setSoundEnabled(!soundEnabled)}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${soundEnabled ? "text-primary" : "text-foreground"}`}
+            aria-label={t("nav.toggleSound")}
+            aria-pressed={soundEnabled}
+          >
+            {soundEnabled ?
+              <SoundOn className="w-4 h-4" />
+            : <SoundOff className="w-4 h-4" />}
+          </button>
+        </Tooltip>
+
+        <Tooltip content={contentItemTooltipEnabled ? t("nav.tooltipOn") : t("nav.tooltipOff")} placement="bottom">
+          <button
+            type="button"
+            onClick={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
+            aria-label={t("nav.toggleTooltip")}
+            aria-pressed={contentItemTooltipEnabled}
+          >
+            {contentItemTooltipEnabled ?
+              <ContentTooltipOn className="w-4 h-4" />
+            : <ContentTooltipOff className="w-4 h-4" />}
+          </button>
+        </Tooltip>
+
+        <Tooltip content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
+          <button
+            type="button"
+            onClick={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
+            aria-label={t("nav.toggleAutoSpace")}
+            aria-pressed={autoAppendComboSpace}
+          >
+            {autoAppendComboSpace ?
+              <AutoSpaceOn className="w-4 h-4" />
+            : <AutoSpaceOff className="w-4 h-4" />}
+          </button>
+        </Tooltip>
+
+        <Tooltip content={t("nav.userGuide")} placement="bottom">
+          <button
+            type="button"
+            onClick={onUserGuideClick}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
+            aria-label={t("nav.openUserGuide")}
+          >
+            <UserGuide className="w-4 h-4" />
+          </button>
+        </Tooltip>
 
         <Tooltip content={t(isPro ? "nav.licensePro" : "nav.licenseFree")} placement="bottom">
           <button
