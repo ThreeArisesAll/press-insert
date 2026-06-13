@@ -363,6 +363,9 @@ export const zh: I18nMessages = {
     xPostToneCasual: "休闲",
     selectProviderPlaceholder: "选择提供商",
     noProviderPlaceholder: "未选择提供商",
+    voice: "语音输入",
+    voiceDesc: "配置 ASR 语音识别、LLM 润色模型、录音快捷键和麦克风。",
+    openVoiceSettings: "打开语音设置",
   },
 
   license: {

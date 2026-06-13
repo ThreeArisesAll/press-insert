@@ -6,8 +6,96 @@
 use image::{imageops, GenericImageView, ImageReader};
 use std::fs;
 use std::io::Cursor;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use crate::ErrorContext;
+
+// ============================================================================
+// Path Traversal Protection
+// ============================================================================
+
+/// Validate that a user-supplied file path for import/export is safe.
+///
+/// Rejects paths containing `..` traversal segments and canonicalizes the
+/// resolved path. For imports (where the file must exist), the canonical path
+/// is verified to reside within the user's home directory. For exports (where
+/// the file may not exist yet), the *parent* directory is verified instead.
+///
+/// Returns the canonicalized safe path on success.
+pub fn validate_user_path(raw: &str, must_exist: bool) -> Result<PathBuf, String> {
+    // Reject empty paths.
+    if raw.trim().is_empty() {
+        return Err("path must not be empty".into());
+    }
+
+    // Reject paths containing `..` traversal segments.
+    let path = Path::new(raw);
+    for component in path.components() {
+        if matches!(component, std::path::Component::ParentDir) {
+            return Err(format!("path traversal rejected: {raw}"));
+        }
+    }
+
+    // Resolve the home directory for boundary checks.
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .map_err(|_| "cannot determine home directory for path validation".to_string())?;
+    let home = PathBuf::from(&home)
+        .canonicalize()
+        .map_err(|e| format!("cannot resolve home directory: {e}"))?;
+
+    if must_exist {
+        // Import: the file must exist; canonicalize it fully.
+        let canonical = path
+            .canonicalize()
+            .map_err(|e| format!("cannot resolve path: {e}"))?;
+        if !canonical.starts_with(&home) {
+            return Err(format!("path is outside home directory: {raw}"));
+        }
+        Ok(canonical)
+    } else {
+        // Export: the file may not exist yet. Canonicalize the parent.
+        let parent = path
+            .parent()
+            .ok_or_else(|| format!("path has no parent directory: {raw}"))?;
+        let canonical_parent = if parent.exists() {
+            parent
+                .canonicalize()
+                .map_err(|e| format!("cannot resolve parent directory: {e}"))?
+        } else {
+            return Err(format!("parent directory does not exist: {}", parent.display()));
+        };
+        if !canonical_parent.starts_with(&home) {
+            return Err(format!("path is outside home directory: {raw}"));
+        }
+        // Re-join the filename with the canonical parent.
+        let file_name = path
+            .file_name()
+            .ok_or_else(|| format!("path has no filename: {raw}"))?;
+        Ok(canonical_parent.join(file_name))
+    }
+}
+
+/// Validate a file extension matches an allowlist (case-insensitive).
+pub fn require_extension(path: &Path, allowed: &[&str]) -> Result<(), String> {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .ok_or_else(|| format!("path has no extension: {}", path.display()))?;
+    if allowed.iter().any(|a| a.eq_ignore_ascii_case(&ext)) {
+        Ok(())
+    } else {
+        Err(format!(
+            "only {} files allowed, got .{ext}: {}",
+            allowed
+                .iter()
+                .map(|e| format!(".{e}"))
+                .collect::<Vec<_>>()
+                .join(", "),
+            path.display()
+        ))
+    }
+}
 
 // ============================================================================
 // Unified Extension Handling

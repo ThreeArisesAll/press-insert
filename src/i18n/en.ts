@@ -370,6 +370,9 @@ export const en = {
     xPostToneCasual: "Casual",
     selectProviderPlaceholder: "Select provider",
     noProviderPlaceholder: "No provider",
+    voice: "Voice Input",
+    voiceDesc: "Configure ASR speech recognition, LLM polish, recording hotkeys, and microphone.",
+    openVoiceSettings: "Open Voice Settings",
   },
 
   license: {

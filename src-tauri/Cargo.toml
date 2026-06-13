@@ -17,27 +17,51 @@ path = "src/lib.rs"
 
 [build-dependencies]
 tauri-build = { version = "2.0", features = [] }
+# Compile vendored Open-Less/qwen-asr C sources for the local ASR engine on macOS.
+cc = "1.1"
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png", "unstable"] }
+tauri = { version = "2", features = ["macos-private-api", "protocol-asset", "tray-icon", "image-png", "unstable"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-shell = "2"
 tauri-plugin-global-shortcut = "2"
+tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
 rusqlite = { version = "0.32", features = ["bundled"] }
-chrono = "0.4"
-arboard = { version = "3", features = ["image-data"] }
-reqwest = { version = "0.11", features = ["json", "stream"] }
+chrono = { version = "0.4", features = ["serde"] }
+arboard = { version = "3", features = ["image-data", "wayland-data-control"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "native-tls", "stream", "system-proxy"] }
 futures-util = "0.3"
 sha2 = "0.10"
+hmac = "0.12"
+subtle = "2"
+getrandom = "0.3"
 tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-native-roots"] }
 tauri-plugin-single-instance = "2.4.0"
+tauri-plugin-autostart = "2"
 image = "0.25"
 keyring = "3.6.3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+bzip2 = "0.4"
+tar = "0.4"
 thiserror = "2"
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+simplelog = "0.12"
+parking_lot = "0.12"
+once_cell = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+bytes = "1"
+url = "2"
+raw-window-handle = "0.6"
+ferrous-opencc = "0.4"
+global-hotkey = "0.6"
+cpal = "0.15"
+enigo = "0.2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 tracing-appender = "0.2"
@@ -58,11 +82,14 @@ clipboard-win = "5"
 # - data_exchange/zip.rs: memory status queries
 # - machine_id.rs: process creation
 # - screenshot/windows_impl.rs: WebView2 CapturePreview via IStream
+# - OpenLess: windows_ime_*.rs (TextServices), asr/local (Media Audio), etc.
 windows = { version = "0.61", features = [
     # Foundation types (HWND, RECT, HRESULT, etc.)
     "Win32_Foundation",
     # Graphics/GDI for window rectangle queries
     "Win32_Graphics_Gdi",
+    # Desktop Window Manager (DWM) for blur effects
+    "Win32_Graphics_Dwm",
     # Keyboard/mouse input simulation
     "Win32_UI_Input_KeyboardAndMouse",
     # Window management and message handling
@@ -77,10 +104,30 @@ windows = { version = "0.61", features = [
     "Win32_System_DataExchange",
     # COM interfaces for IStream (screenshot module)
     "Win32_System_Com",
+    # OLE for drag-and-drop and other COM features
+    "Win32_System_Ole",
+    # Registry access (IME registration, settings)
+    "Win32_System_Registry",
+    # HiDPI support
+    "Win32_UI_HiDpi",
+    # Shell (file operations, shortcuts)
+    "Win32_UI_Shell",
+    # Globalization (IME, locale)
+    "Win32_Globalization",
+    # Text Services Framework (TSF) for Windows IME
+    "Win32_UI_TextServices",
+    # Audio capture for microphone input
+    "Win32_Media_Audio",
+    # Audio endpoint enumeration
+    "Win32_Media_Audio_Endpoints",
 ] }
 # WebView2 COM bindings for page screenshot capture
 # webview2-com provides high-level wrappers around ICoreWebView2 interfaces
 webview2-com = "0.38"
+# OpenLess: local ASR engines on Windows
+foundry-local-sdk = { version = "1.1.0", features = ["winml"] }
+# sherpa-onnx moved to shared [target.'cfg(any(target_os = "macos", windows))'.dependencies] below
+winreg = "0.52"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = { version = "0.2", features = ["exception"] }
@@ -88,9 +135,21 @@ cocoa = "0.25"
 rdev = { version = "0.5.3", features = ["unstable_grab"] }
 libc = "0.2"
 block = "0.1"
+block2 = "0.5"
+core-foundation = "0.10"
+core-graphics = "0.24"
+objc2 = "0.5"
+objc2-foundation = "0.2"
+objc2-app-kit = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+dbus = "0.9"
 
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
-tauri-plugin-autostart = "2"
+# 跨平台磨砂层（macOS NSVisualEffectView / Windows Mica）
+window-vibrancy = "0.7"
+# OpenLess: sherpa-onnx 本地 ASR（跨平台 Rust 绑定，macOS + Windows）
+sherpa-onnx = { version = "1.13.2", default-features = false, features = ["static"] }
 
 [lints.rust]
 unexpected_cfgs = "allow"

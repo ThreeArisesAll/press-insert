@@ -39,6 +39,7 @@ use tauri::Emitter;
 
 #[cfg(target_os = "macos")]
 #[link(name = "CoreGraphics", kind = "framework")]
+#[allow(clashing_extern_declarations)]
 extern "C" {
     fn CGEventTapCreate(
         tap: i32,
@@ -65,6 +66,7 @@ extern "C" {
 
 #[cfg(target_os = "macos")]
 #[link(name = "CoreFoundation", kind = "framework")]
+#[allow(clashing_extern_declarations)]
 extern "C" {
     fn CFMachPortCreateRunLoopSource(
         allocator: *mut c_void,
@@ -75,13 +77,15 @@ extern "C" {
     fn CFRunLoopAddSource(rl: *mut c_void, source: *mut c_void, mode: *const c_void);
     fn CFRunLoopRun();
     fn CFRunLoopStop(rl: *mut c_void);
-    // Note: CFRelease is already declared in shortcut/foreground.rs with `*mut ()`.
-    // We use the same signature here to avoid clashing_extern_declarations warnings.
-    fn CFRelease(cf: *mut ());
+    // Note: CFRelease is declared as `fn CFRelease(cf: *const c_void)` in
+    // shortcut/foreground/macos.rs and other files. We match to avoid
+    // clashing_extern_declarations warnings.
+    fn CFRelease(cf: *const c_void);
 }
 
 // kCFRunLoopCommonModes — a CoreFoundation global constant (CFStringRef).
 #[cfg(target_os = "macos")]
+#[allow(clashing_extern_declarations)]
 extern "C" {
     static kCFRunLoopCommonModes: *const c_void;
 }
@@ -276,7 +280,7 @@ fn run_event_tap_loop() {
     let source = unsafe { CFMachPortCreateRunLoopSource(std::ptr::null_mut(), tap, 0) };
     if source.is_null() {
         tracing::error!("Failed to create CFRunLoopSource");
-        unsafe { CFRelease(tap as *mut ()) };
+        unsafe { CFRelease(tap as *const c_void) };
         return;
     }
 
@@ -292,8 +296,8 @@ fn run_event_tap_loop() {
 
     // Cleanup (reached after CFRunLoopStop)
     unsafe {
-        CFRelease(source as *mut ());
-        CFRelease(tap as *mut ());
+        CFRelease(source as *const c_void);
+        CFRelease(tap as *const c_void);
     }
     tracing::info!("Run loop exited, thread ending");
 }

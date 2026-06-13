@@ -1,7 +1,7 @@
 //! Insert flow coordinator — explicit state machine for the end-to-end
 //! insert pipeline.
 //!
-//! Inspired by OpenLess's `coordinator/` pattern, this module consolidates
+//! `coordinator/` pattern, this module consolidates
 //! the insert session state, phase tracking, and flow orchestration into
 //! a single Coordinator struct.
 //!
