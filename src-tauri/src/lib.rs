@@ -511,22 +511,22 @@ pub fn log_dir_path() -> std::path::PathBuf {
     #[cfg(target_os = "macos")]
     {
         if let Ok(home) = std::env::var("HOME") {
-            return std::path::PathBuf::from(home).join("Library").join("Logs").join("OpenLess");
+            return std::path::PathBuf::from(home).join("Library").join("Logs").join("PressInsert");
         }
     }
     #[cfg(target_os = "windows")]
     {
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            return std::path::PathBuf::from(local).join("OpenLess").join("Logs");
+            return std::path::PathBuf::from(local).join("PressInsert").join("Logs");
         }
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         if let Ok(home) = std::env::var("HOME") {
-            return std::path::PathBuf::from(home).join(".local").join("share").join("OpenLess").join("logs");
+            return std::path::PathBuf::from(home).join(".local").join("share").join("PressInsert").join("logs");
         }
     }
-    std::env::temp_dir().join("OpenLess")
+    std::env::temp_dir().join("PressInsert")
 }
 
 // ── 日志初始化 ──
@@ -538,7 +538,7 @@ fn rotate_log_if_too_large(path: &std::path::Path) -> std::io::Result<()> {
     if metadata.len() <= LOG_ROTATE_LIMIT_BYTES {
         return Ok(());
     }
-    let archive = path.with_file_name("openless.log.1");
+    let archive = path.with_file_name("press-insert.log.1");
     match std::fs::remove_file(&archive) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -554,7 +554,7 @@ pub fn init_file_logger() {
     };
     let log_dir = log_dir_path();
     let _ = std::fs::create_dir_all(&log_dir);
-    let log_file = log_dir.join("openless.log");
+    let log_file = log_dir.join("press-insert.log");
     if let Err(e) = rotate_log_if_too_large(&log_file) {
         eprintln!("[logger] WARN 日志轮转失败: {e}");
     }
@@ -776,7 +776,7 @@ pub fn build_tray_menu(
 ) -> tauri::Result<TrayMenu> {
     let toggle = MenuItemBuilder::with_id("toggle", "显示主窗口").build(app)?;
     let microphone_menu = build_microphone_tray_menu(app, coordinator)?;
-    let quit = MenuItemBuilder::with_id("quit", "退出 OpenLess").build(app)?;
+    let quit = MenuItemBuilder::with_id("quit", "退出 Press Insert").build(app)?;
     let mut builder = MenuBuilder::new(app);
     let style_menu = if tray_style_menu_enabled() {
         Some(build_style_tray_menu(app, coordinator)?)
@@ -904,7 +904,7 @@ fn microphone_device_signature() -> Option<Vec<(String, bool)>> {
 pub fn start_tray_microphone_watcher(app: AppHandle) {
     TRAY_MICROPHONE_WATCHER_STOPPING.store(false, Ordering::Relaxed);
     if let Err(err) = std::thread::Builder::new()
-        .name("openless-tray-mic-watch".into())
+        .name("press-insert-tray-mic-watch".into())
         .spawn(move || {
             let mut last_signature = microphone_device_signature();
             while !TRAY_MICROPHONE_WATCHER_STOPPING.load(Ordering::Relaxed) {

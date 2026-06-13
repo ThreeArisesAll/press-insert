@@ -26,7 +26,7 @@ static HTTP: Lazy<reqwest::Client> = Lazy::new(|| {
         .pool_idle_timeout(Duration::from_secs(90))
         .pool_max_idle_per_host(8)
         .tcp_keepalive(Duration::from_secs(30))
-        .user_agent(concat!("OpenLess/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("PressInsert/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new())
 });

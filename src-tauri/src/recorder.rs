@@ -94,7 +94,7 @@ impl Recorder {
         let archive_active = archiver.is_some();
 
         let join_handle = thread::Builder::new()
-            .name("openless-recorder".into())
+            .name("press-insert-recorder".into())
             .spawn(move || {
                 run_audio_thread(
                     microphone_device_name,
@@ -209,7 +209,7 @@ fn run_audio_thread(
     let runtime_error_tx_for_watchdog = runtime_error_tx.clone();
 
     let watchdog_handle = thread::Builder::new()
-        .name("openless-recorder-watchdog".into())
+        .name("press-insert-recorder-watchdog".into())
         .spawn(move || {
             // 记录 watchdog 启动时间，确保首次回调截止时间从播放真正开始时计时
             let watchdog_start_time = std::time::Instant::now();

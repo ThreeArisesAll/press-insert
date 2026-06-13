@@ -56,7 +56,7 @@ pub async fn github_device_flow_start() -> Result<GithubDeviceStartResponse, Str
         net::http()
             .post("https://github.com/login/device/code")
             .header("Accept", "application/json")
-            .header("User-Agent", "OpenLess")
+            .header("User-Agent", "PressInsert")
             .timeout(std::time::Duration::from_secs(15))
             .form(&[("client_id", client_id.as_str()), ("scope", "read:user")])
     })
@@ -102,7 +102,7 @@ pub async fn github_device_flow_poll(
         net::http()
             .post("https://github.com/login/oauth/access_token")
             .header("Accept", "application/json")
-            .header("User-Agent", "OpenLess")
+            .header("User-Agent", "PressInsert")
             .timeout(std::time::Duration::from_secs(15))
             .form(&[
                 ("client_id", client_id.as_str()),
@@ -121,7 +121,7 @@ pub async fn github_device_flow_poll(
         let user_resp = net::send_with_retry(|| {
             net::http()
                 .get("https://api.github.com/user")
-                .header("User-Agent", "OpenLess")
+                .header("User-Agent", "PressInsert")
                 .header("Accept", "application/vnd.github+json")
                 .timeout(std::time::Duration::from_secs(15))
                 .bearer_auth(token)

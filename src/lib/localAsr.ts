@@ -16,7 +16,7 @@ export interface LocalAsrSettings {
   mirror: string;
   modelsBaseDir: string | null;
   modelsRootDir: string;
-  /** macOS 才编入 vendored Open-Less/qwen-asr 引擎；Win 端 UI 据此把"开始"按钮灰掉。 */
+  /** Qwen3 vendored engine removed。non-Windows/macOS UI 据此灰掉"开始"按钮。 */
   engineAvailable: boolean;
 }
 
@@ -126,17 +126,18 @@ const MOCK_FOUNDRY_CATALOG: FoundryLocalAsrCatalogModel[] = [
 
 const MOCK_SETTINGS: LocalAsrSettings = {
   providerId: "",
-  activeModel: "qwen3-asr-0.6b",
+  activeModel: "",
   mirror: "huggingface",
   modelsBaseDir: null,
   modelsRootDir: "~/Library/Application Support/OpenLess/models",
   engineAvailable: false,
 };
 
-const MOCK_MODELS: LocalAsrModelStatus[] = [
-  { id: "qwen3-asr-0.6b", hfRepo: "Qwen/Qwen3-ASR-0.6B", downloadedBytes: 0, isDownloaded: false },
-  { id: "qwen3-asr-1.7b", hfRepo: "Qwen/Qwen3-ASR-1.7B", downloadedBytes: 0, isDownloaded: false },
-];
+// Qwen3-ASR vendored engine has been removed. Local ASR models are managed via
+// sherpa-onnx (sherpaOnnxModel / sherpa_onnx_asr_* commands) on macOS + Windows,
+// and Foundry Local Whisper (foundryLocalAsrModel / foundry_local_asr_* commands)
+// on Windows only.
+const MOCK_MODELS: LocalAsrModelStatus[] = [];
 
 export function getLocalAsrSettings(): Promise<LocalAsrSettings> {
   return invokeOrMock("local_asr_get_settings", undefined, () => MOCK_SETTINGS);

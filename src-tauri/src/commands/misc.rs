@@ -108,7 +108,7 @@ pub async fn stop_microphone_level_monitor(app: AppHandle) {
 /// windows: %LOCALAPPDATA%\OpenLess\Logs\openless.log。
 #[tauri::command]
 pub fn export_error_log(target_path: String) -> Result<(), String> {
-    let src = crate::log_dir_path().join("openless.log");
+    let src = crate::log_dir_path().join("press-insert.log");
     if !src.exists() {
         return Err(format!("日志文件不存在：{}", src.display()));
     }
