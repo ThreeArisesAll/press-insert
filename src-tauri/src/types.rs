@@ -373,7 +373,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             id: BUILTIN_STYLE_PACK_RAW_ID.into(),
             name: "原文".into(),
             description: "尽量保留原话的顺序、语气和信息密度，只做必要断句与标点整理。".into(),
-            author: Some("OpenLess".into()),
+            author: Some("Press Insert".into()),
             version: "1.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Raw,
@@ -398,7 +398,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             id: BUILTIN_STYLE_PACK_LIGHT_ID.into(),
             name: "轻度润色".into(),
             description: "在保留原意 / 语气 / 表达习惯前提下，把口语转写整理成自然顺畅、可直接发送或继续编辑的文字。v2.0 中文序号七节骨架（角色 → 核心原则 → 润色强度 → 风格判断 → ASR 纠错 → 原样保留 → 禁止事项 → 输出），把「± 20% 字数」「工程化直陈 vs 自然润色」两个判断点抽到独立章节作为最显眼的两个开关。".into(),
-            author: Some("OpenLess + community".into()),
+            author: Some("Press Insert + community".into()),
             version: "2.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Light,
@@ -435,7 +435,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             id: BUILTIN_STYLE_PACK_STRUCTURED_ID.into(),
             name: "清晰结构".into(),
             description: "面向 AI 编程协作、技术排障、模型资讯和产品 UI 反馈，优先保证术语与结构准确。v2.0 八节中文序号骨架（角色 → 核心原则 → 结构化判断 → 双层格式 → 首行与收尾 → ASR 纠错 → 原样保留 → 禁止事项 → 输出），随包内置 4 个高密度锚示例与术语词表。".into(),
-            author: Some("OpenLess + community".into()),
+            author: Some("Press Insert + community".into()),
             version: "2.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Structured,
@@ -472,7 +472,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             id: BUILTIN_STYLE_PACK_FORMAL_ID.into(),
             name: "正式表达".into(),
             description: "把口语转写整理成适合工作沟通、邮件、跨团队同步的正式书面表达。v2.0 中文序号七节骨架（角色 → 核心原则 → 正式化强度 → 风格判断 → ASR 纠错 → 原样保留 → 禁止事项 → 输出），把「± 30% 字数」「通用商务正式 vs 邮件场景识别问候落款」两个判断点抽到独立章节；含邮件场景示例覆盖问候/落款识别规则。".into(),
-            author: Some("OpenLess + community".into()),
+            author: Some("Press Insert + community".into()),
             version: "2.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Formal,
@@ -2177,7 +2177,9 @@ impl HotkeyCapability {
                 supports_modifier_only_trigger: true,
                 supports_side_specific_modifiers: true,
                 explicit_fallback_available: false,
-                status_hint: Some("授权辅助功能后，通常需要完全退出并重新打开 OpenLess。".into()),
+                status_hint: Some(
+                    "授权辅助功能后，通常需要完全退出并重新打开 Press Insert。".into(),
+                ),
             }
         }
 

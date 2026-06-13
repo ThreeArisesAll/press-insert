@@ -4,35 +4,32 @@
 //
 // Ported verbatim from design_handoff_openless/variants.jsx::FloatingShell.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Icon } from './Icon';
-import { WindowChrome, detectOS, type OS } from './WindowChrome';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useTranslation } from "react-i18next";
+import { Icon } from "./Icon";
+import { WindowChrome, detectOS, type OS } from "./WindowChrome";
 import { AudioCueListener } from "./AudioCue";
-import { SettingsModal } from './SettingsModal';
-import { Overview } from '../pages/Overview';
-import { History } from '../pages/History';
-import { Vocab } from '../pages/Vocab';
-import { Style } from '../pages/Style';
-import { Translation } from '../pages/Translation';
-import { SelectionAsk } from '../pages/SelectionAsk';
+import { SettingsModal } from "./SettingsModal";
+import { Overview } from "../pages/Overview";
+import { History } from "../pages/History";
+import { Vocab } from "../pages/Vocab";
+import { Style } from "../pages/Style";
+import { Translation } from "../pages/Translation";
+import { SelectionAsk } from "../pages/SelectionAsk";
 // 风格市场不再作为独立 nav tab —— 已整合为 Style 页面内 modal（入口在「风格包」标题右侧）。
 // LocalAsr 不再作为主 nav tab——本地 ASR 模型管理已合并到 Settings → Advanced 中
 // 通过 <LocalAsr embedded /> 渲染。这里之前的 import 与 NAV_BASE 条目都已移除。
-import { APP_VERSION_LABEL, IS_BETA_BUILD } from '../lib/appVersion';
+import { APP_VERSION_LABEL, IS_BETA_BUILD } from "../lib/appVersion";
 import {
   HOTKEY_MODE_MIGRATION_ACK_KEY,
   HOTKEY_MODE_MIGRATION_DEFERRED_KEY,
   shouldShowHotkeyModeMigrationPrompt,
-} from '../lib/hotkeyMigration';
-import { applyFontScale, readFontScale } from '../lib/fontScale';
-import { getCredentials } from '../lib/ipc';
-import {
-  PROVIDER_SETUP_PROMPT_DEFERRED_KEY,
-  shouldShowProviderSetupPrompt,
-} from '../lib/providerSetup';
-import { type SettingsSectionId } from './SettingsModal';
-import { useAppState, type AppTab } from '../state/useAppState';
+} from "../lib/hotkeyMigration";
+import { applyFontScale, readFontScale } from "../lib/fontScale";
+import { getCredentials } from "../lib/ipc";
+import { PROVIDER_SETUP_PROMPT_DEFERRED_KEY, shouldShowProviderSetupPrompt } from "../lib/providerSetup";
+import { type SettingsSectionId } from "./SettingsModal";
+import { useAppState, type AppTab } from "../state/useAppState";
 
 interface NavItem {
   id: AppTab;
@@ -41,13 +38,13 @@ interface NavItem {
   cmp: ComponentType;
 }
 
-const NAV_BASE: Array<Omit<NavItem, 'name'>> = [
-  { id: 'overview', icon: 'overview', cmp: Overview },
-  { id: 'history', icon: 'history', cmp: History },
-  { id: 'vocab', icon: 'vocab', cmp: Vocab },
-  { id: 'style', icon: 'style', cmp: Style },
-  { id: 'translation', icon: 'translate', cmp: Translation },
-  { id: 'selectionAsk', icon: 'selectionAsk', cmp: SelectionAsk },
+const NAV_BASE: Array<Omit<NavItem, "name">> = [
+  { id: "overview", icon: "overview", cmp: Overview },
+  { id: "history", icon: "history", cmp: History },
+  { id: "vocab", icon: "vocab", cmp: Vocab },
+  { id: "style", icon: "style", cmp: Style },
+  { id: "translation", icon: "translate", cmp: Translation },
+  { id: "selectionAsk", icon: "selectionAsk", cmp: SelectionAsk },
 ];
 
 interface FloatingShellProps {
@@ -56,16 +53,24 @@ interface FloatingShellProps {
   initialSettings?: boolean;
 }
 
-export function FloatingShell({ os: osProp, initialTab = 'overview', initialSettings = false }: FloatingShellProps) {
+export function FloatingShell({ os: osProp, initialTab = "overview", initialSettings = false }: FloatingShellProps) {
   const os = osProp ?? detectOS();
   return (
-    <WindowChrome os={os} title="OpenLess" height="100%">
+    <WindowChrome os={os} title="Press Insert" height="100%">
       <FloatingShellBody os={os} initialTab={initialTab} initialSettings={initialSettings} />
     </WindowChrome>
   );
 }
 
-function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initialTab: AppTab; initialSettings: boolean }) {
+function FloatingShellBody({
+  os,
+  initialTab,
+  initialSettings,
+}: {
+  os: OS;
+  initialTab: AppTab;
+  initialSettings: boolean;
+}) {
   const { t } = useTranslation();
   const { currentTab, setCurrentTab, settingsOpen, setSettingsOpen } = useAppState(initialTab, initialSettings);
   const [settingsInitialSection, setSettingsInitialSection] = useState<SettingsSectionId | undefined>();
@@ -75,13 +80,13 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
   // tab 切换的 cross-fade：旧页 blur+fade out（180ms），结束后挂载新页（走 ol-page-slide enter）。
   // displayTab 是实际渲染的 tab，currentTab 是用户点中的目标 tab。
   const [displayTab, setDisplayTab] = useState<AppTab>(initialTab);
-  const [tabPhase, setTabPhase] = useState<'idle' | 'exiting'>('idle');
+  const [tabPhase, setTabPhase] = useState<"idle" | "exiting">("idle");
   useEffect(() => {
     if (currentTab === displayTab) return;
-    setTabPhase('exiting');
+    setTabPhase("exiting");
     const id = window.setTimeout(() => {
       setDisplayTab(currentTab);
-      setTabPhase('idle');
+      setTabPhase("idle");
     }, 180);
     return () => window.clearTimeout(id);
   }, [currentTab, displayTab]);
@@ -91,10 +96,7 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
     applyFontScale(readFontScale());
   }, []);
 
-  const NAV = useMemo<NavItem[]>(
-    () => NAV_BASE.map(b => ({ ...b, name: t(`nav.${b.id}`) })),
-    [t],
-  );
+  const NAV = useMemo<NavItem[]>(() => NAV_BASE.map((b) => ({ ...b, name: t(`nav.${b.id}`) })), [t]);
   const Page = (NAV.find((n) => n.id === displayTab) ?? NAV[0]).cmp;
 
   // sidebar nav 滑动指示器：测量当前 active button 的 offsetTop / height，
@@ -106,7 +108,7 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
       setPillRect(null);
       return;
     }
-    const idx = NAV.findIndex(n => n.id === currentTab);
+    const idx = NAV.findIndex((n) => n.id === currentTab);
     if (idx < 0) {
       setPillRect(null);
       return;
@@ -143,12 +145,12 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
   // 用户在 Settings 内即可一站式管理，无需跨页跳转。
 
   const rememberProviderPrompt = () => {
-    window.sessionStorage.setItem(PROVIDER_SETUP_PROMPT_DEFERRED_KEY, '1');
+    window.sessionStorage.setItem(PROVIDER_SETUP_PROMPT_DEFERRED_KEY, "1");
     setProviderPromptOpen(false);
   };
 
   const deferHotkeyModePrompt = () => {
-    window.sessionStorage.setItem(HOTKEY_MODE_MIGRATION_DEFERRED_KEY, '1');
+    window.sessionStorage.setItem(HOTKEY_MODE_MIGRATION_DEFERRED_KEY, "1");
     setHotkeyModePromptOpen(false);
   };
 
@@ -160,78 +162,96 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
   // ⌘, 打开设置页面
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey && e.key === ',') {
+      if (e.metaKey && e.key === ",") {
         e.preventDefault();
         openSettings();
       }
     };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, []);
 
   const openProviderSettings = () => {
     rememberProviderPrompt();
-    openSettings('services');
+    openSettings("services");
   };
 
   const openHotkeyRecordingSettings = () => {
-    window.localStorage.setItem(HOTKEY_MODE_MIGRATION_ACK_KEY, '1');
+    window.localStorage.setItem(HOTKEY_MODE_MIGRATION_ACK_KEY, "1");
     setHotkeyModePromptOpen(false);
-    openSettings('general');
+    openSettings("general");
   };
 
   return (
-    <div style={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', minHeight: 0, paddingTop: os === 'mac' ? 28 : 0 }}>
-
+    <div
+      style={{
+        flex: 1,
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 0,
+        paddingTop: os === "mac" ? 28 : 0,
+      }}
+    >
       {/* Main shell — flush with the frosted backplate (no separate float). */}
       <div
         style={{
-          flex: 1, minHeight: 0,
-          display: 'flex',
-          background: 'transparent',
-          overflow: 'hidden',
-          position: 'relative',
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          background: "transparent",
+          overflow: "hidden",
+          position: "relative",
           zIndex: 1,
-        }}>
-
+        }}
+      >
         {/* Sidebar — 透明地坐在外层磨砂底板上，让 LOGO/导航/快捷键/BETA/footer 共用同一片磨砂玻璃 */}
         <aside
           style={{
             width: 188,
             flexShrink: 0,
-            display: 'flex', flexDirection: 'column',
-            background: 'transparent',
-            padding: '10px 10px 12px',
-          }}>
-
+            display: "flex",
+            flexDirection: "column",
+            background: "transparent",
+            padding: "10px 10px 12px",
+          }}
+        >
           {/* brand */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '2px 8px 12px' }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 8px 12px" }}>
             <img
               src="AppIcon.png"
-              alt="OpenLess"
-              style={{ width: 22, height: 22, borderRadius: 5, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 0 0 0.5px rgba(0,0,0,.06)' }} />
+              alt="Press Insert"
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 5,
+                boxShadow: "0 1px 2px rgba(0,0,0,.1), 0 0 0 0.5px rgba(0,0,0,.06)",
+              }}
+            />
 
-            <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--ol-ink)' }}>OpenLess</div>
+            <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--ol-ink)" }}>
+              Press Insert
+            </div>
           </div>
 
           {/* nav — 滑动指示器：active pill 是 absolute 元素，currentTab 改变时 top/height
               过渡到目标按钮的位置，而非各按钮自己瞬切背景色。hover 灰底通过 .ol-nav-btn 的
               CSS :hover 规则实现，仅对非 active 项生效。 */}
-          <nav style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <nav style={{ position: "relative", display: "flex", flexDirection: "column", gap: 1 }}>
             {pillRect && (
               <div
                 aria-hidden
                 style={{
-                  position: 'absolute',
+                  position: "absolute",
                   left: 0,
                   right: 0,
                   top: pillRect.top,
                   height: pillRect.height,
-                  background: 'var(--ol-surface)',
+                  background: "var(--ol-surface)",
                   borderRadius: 8,
-                  boxShadow: '0 1px 2px rgba(0,0,0,.05), 0 0 0 0.5px rgba(0,0,0,.06)',
-                  transition: 'top 0.36s var(--ol-motion-spring), height 0.36s var(--ol-motion-spring)',
-                  pointerEvents: 'none',
+                  boxShadow: "0 1px 2px rgba(0,0,0,.05), 0 0 0 0.5px rgba(0,0,0,.06)",
+                  transition: "top 0.36s var(--ol-motion-spring), height 0.36s var(--ol-motion-spring)",
+                  pointerEvents: "none",
                   zIndex: 0,
                 }}
               />
@@ -241,22 +261,28 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
               return (
                 <button
                   key={n.id}
-                  ref={el => { navItemRefs.current[i] = el; }}
+                  ref={(el) => {
+                    navItemRefs.current[i] = el;
+                  }}
                   onClick={() => setCurrentTab(n.id)}
-                  className={active ? 'ol-nav-btn ol-nav-btn-active' : 'ol-nav-btn'}
+                  className={active ? "ol-nav-btn ol-nav-btn-active" : "ol-nav-btn"}
                   style={{
-                    display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '7px 10px',
-                    borderRadius: 8, border: 0,
-                    background: 'transparent',
-                    fontFamily: 'inherit', fontSize: 13,
-                    cursor: 'default',
-                    transition: 'color 0.16s var(--ol-motion-quick), background 0.16s var(--ol-motion-quick)',
-                    textAlign: 'left',
-                    position: 'relative',
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "7px 10px",
+                    borderRadius: 8,
+                    border: 0,
+                    background: "transparent",
+                    fontFamily: "inherit",
+                    fontSize: 13,
+                    cursor: "default",
+                    transition: "color 0.16s var(--ol-motion-quick), background 0.16s var(--ol-motion-quick)",
+                    textAlign: "left",
+                    position: "relative",
                     zIndex: 1,
-                  }}>
-
+                  }}
+                >
                   <Icon name={n.icon} size={14} />
                   <span style={{ flex: 1 }}>{n.name}</span>
                 </button>
@@ -269,73 +295,83 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
           {/* 底部两行：上行 = 版本 chip（含 BETA 标），下行 = 设置按钮。
               单行布局在窄 sidebar 下会把「设置」挤成两行竖字 + 版本糊一起；
               翻回两行同时把顺序反过来：设置真正落到最底，版本在它上面。 */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 10 }}>
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
+                display: "flex",
+                alignItems: "center",
                 gap: 8,
-                flexWrap: 'wrap',
-                padding: '0 10px',
-                fontFamily: 'var(--ol-font-sans)',
+                flexWrap: "wrap",
+                padding: "0 10px",
+                fontFamily: "var(--ol-font-sans)",
                 fontSize: 11,
-                color: 'var(--ol-ink-4)',
+                color: "var(--ol-ink-4)",
               }}
             >
               {IS_BETA_BUILD && (
-                <span style={{
-                  display: 'inline-block',
-                  padding: '2px 8px',
-                  fontSize: 10,
-                  fontWeight: 600,
-                  letterSpacing: '0.04em',
-                  textTransform: 'uppercase',
-                  color: 'var(--ol-blue)',
-                  background: 'rgba(37,99,235,0.10)',
-                  borderRadius: 999,
-                }}>{t('shell.betaTag')}</span>
+                <span
+                  style={{
+                    display: "inline-block",
+                    padding: "2px 8px",
+                    fontSize: 10,
+                    fontWeight: 600,
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    color: "var(--ol-blue)",
+                    background: "rgba(37,99,235,0.10)",
+                    borderRadius: 999,
+                  }}
+                >
+                  {t("shell.betaTag")}
+                </span>
               )}
 
-              <span>{t('shell.footer.version', { version: APP_VERSION_LABEL })}</span>
+              <span>{t("shell.footer.version", { version: APP_VERSION_LABEL })}</span>
             </div>
 
             <button
               onClick={() => openSettings()}
-              className={settingsOpen ? 'ol-nav-btn ol-nav-btn-active' : 'ol-nav-btn'}
+              className={settingsOpen ? "ol-nav-btn ol-nav-btn-active" : "ol-nav-btn"}
               style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '7px 10px',
-                borderRadius: 8, border: 0,
-                background: settingsOpen ? 'var(--ol-surface)' : 'transparent',
-                boxShadow: settingsOpen ? '0 1px 2px rgba(0,0,0,.05), 0 0 0 0.5px rgba(0,0,0,.06)' : 'none',
-                fontFamily: 'inherit', fontSize: 13,
-                cursor: 'default',
-                transition: 'color 0.16s var(--ol-motion-quick), background 0.16s var(--ol-motion-quick)',
-                textAlign: 'left',
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "7px 10px",
+                borderRadius: 8,
+                border: 0,
+                background: settingsOpen ? "var(--ol-surface)" : "transparent",
+                boxShadow: settingsOpen ? "0 1px 2px rgba(0,0,0,.05), 0 0 0 0.5px rgba(0,0,0,.06)" : "none",
+                fontFamily: "inherit",
+                fontSize: 13,
+                cursor: "default",
+                transition: "color 0.16s var(--ol-motion-quick), background 0.16s var(--ol-motion-quick)",
+                textAlign: "left",
               }}
             >
               <Icon name="settings" size={14} />
-              <span style={{ flex: 1 }}>{t('shell.footer.settings')}</span>
+              <span style={{ flex: 1 }}>{t("shell.footer.settings")}</span>
             </button>
           </div>
         </aside>
 
         {/* Main content — Linux 禁用透明窗口后使用不透明面；其他平台保留玻璃层。
             悬浮台到右边 / 下边的间距相等（都 8px），左侧贴 sidebar（0）。 */}
-        <div style={{ flex: 1, minWidth: 0, padding: '4px 8px 8px 0', display: 'flex' }}>
+        <div style={{ flex: 1, minWidth: 0, padding: "4px 8px 8px 0", display: "flex" }}>
           <main
             className="ol-console-main"
             style={{
-              flex: 1, minWidth: 0,
-              overflow: 'hidden',
-              background: os === 'linux' ? 'var(--ol-surface)' : 'rgba(255, 255, 255, 0.62)',
-              backdropFilter: os === 'linux' ? 'none' : 'blur(18px) saturate(170%)',
-              WebkitBackdropFilter: os === 'linux' ? 'none' : 'blur(18px) saturate(170%)',
-              borderRadius: 'var(--ol-window-console-radius)',
-              border: '0.5px solid rgba(0,0,0,0.06)',
-              boxShadow: '0 1px 0 rgba(255,255,255,0.8) inset, 0 8px 24px -12px rgba(15,17,22,0.10), 0 2px 6px -2px rgba(15,17,22,0.06)',
-              display: 'flex',
-              flexDirection: 'column',
+              flex: 1,
+              minWidth: 0,
+              overflow: "hidden",
+              background: os === "linux" ? "var(--ol-surface)" : "rgba(255, 255, 255, 0.62)",
+              backdropFilter: os === "linux" ? "none" : "blur(18px) saturate(170%)",
+              WebkitBackdropFilter: os === "linux" ? "none" : "blur(18px) saturate(170%)",
+              borderRadius: "var(--ol-window-console-radius)",
+              border: "0.5px solid rgba(0,0,0,0.06)",
+              boxShadow:
+                "0 1px 0 rgba(255,255,255,0.8) inset, 0 8px 24px -12px rgba(15,17,22,0.10), 0 2px 6px -2px rgba(15,17,22,0.06)",
+              display: "flex",
+              flexDirection: "column",
             }}
           >
             {/* key={displayTab} 让每次切换重挂这棵子树 → ol-page-slide keyframe 重新触发。
@@ -356,52 +392,46 @@ function FloatingShellBody({ os, initialTab, initialSettings }: { os: OS; initia
               //   - 其他 tab 同样走细滚动条。
               className="ol-thinscroll"
               style={{
-                flex: 1, minHeight: 0,
-                overflow: 'auto',
-                padding: '24px 28px 32px',
+                flex: 1,
+                minHeight: 0,
+                overflow: "auto",
+                padding: "24px 28px 32px",
                 // position:relative 让页面里的"已保存"toast 用 absolute top:16 right:16
                 // 锚到这块控制台卡的右上角，而不是横在页头变成长横幅。
-                position: 'relative',
+                position: "relative",
                 // 苹果"spring out"风格的曲线：开始快、收尾顺滑，符合人体直觉
-                animation: tabPhase === 'exiting'
-                  ? 'ol-page-fadeout 0.18s var(--ol-motion-soft) forwards'
-                  : 'ol-page-slide 0.34s var(--ol-motion-spring) both',
-                willChange: 'opacity, transform, filter',
-                display: 'flex',
-                flexDirection: 'column',
+                animation:
+                  tabPhase === "exiting" ?
+                    "ol-page-fadeout 0.18s var(--ol-motion-soft) forwards"
+                  : "ol-page-slide 0.34s var(--ol-motion-spring) both",
+                willChange: "opacity, transform, filter",
+                display: "flex",
+                flexDirection: "column",
               }}
             >
-              {displayTab === 'overview' ? (
-                <Overview onOpenHistory={() => setCurrentTab('history')} />
-              ) : (
-                <Page />
-              )}
+              {displayTab === "overview" ?
+                <Overview onOpenHistory={() => setCurrentTab("history")} />
+              : <Page />}
             </div>
           </main>
         </div>
       </div>
 
       {/* Settings modal — rendered inside this window */}
-      {settingsOpen &&
+      {settingsOpen && (
         <SettingsModal
-          key={settingsInitialSection ?? 'default'}
+          key={settingsInitialSection ?? "default"}
           os={os}
           initialSettingsSection={settingsInitialSection}
           onClose={() => setSettingsOpen(false)}
         />
-      }
+      )}
 
-      {providerPromptOpen ? (
-        <ProviderSetupPrompt
-          onLater={rememberProviderPrompt}
-          onOpenSettings={openProviderSettings}
-        />
-      ) : hotkeyModePromptOpen ? (
-        <HotkeyModeMigrationPrompt
-          onLater={deferHotkeyModePrompt}
-          onOpenSettings={openHotkeyRecordingSettings}
-        />
-      ) : null}
+      {providerPromptOpen ?
+        <ProviderSetupPrompt onLater={rememberProviderPrompt} onOpenSettings={openProviderSettings} />
+      : hotkeyModePromptOpen ?
+        <HotkeyModeMigrationPrompt onLater={deferHotkeyModePrompt} onOpenSettings={openHotkeyRecordingSettings} />
+      : null}
       <AudioCueListener />
 
       {/* tab 切换 + provider prompt + footer popover 公用的入场关键帧 */}
@@ -450,87 +480,87 @@ function ProviderSetupPrompt({ onLater, onOpenSettings }: { onLater: () => void;
   return (
     <div
       style={{
-        position: 'absolute',
+        position: "absolute",
         inset: 0,
         zIndex: 70,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
         padding: 28,
-        background: 'rgba(15,17,22,0.28)',
-        backdropFilter: 'blur(6px) saturate(140%)',
-        WebkitBackdropFilter: 'blur(6px) saturate(140%)',
-        animation: 'ol-prompt-fade 0.2s var(--ol-motion-soft)',
+        background: "rgba(15,17,22,0.28)",
+        backdropFilter: "blur(6px) saturate(140%)",
+        WebkitBackdropFilter: "blur(6px) saturate(140%)",
+        animation: "ol-prompt-fade 0.2s var(--ol-motion-soft)",
       }}
     >
       <div
         style={{
           width: 360,
           borderRadius: 12,
-          background: 'var(--ol-surface)',
-          border: '0.5px solid rgba(0,0,0,.08)',
-          boxShadow: '0 24px 70px -24px rgba(15,17,22,.38), 0 0 0 0.5px rgba(0,0,0,.06)',
+          background: "var(--ol-surface)",
+          border: "0.5px solid rgba(0,0,0,.08)",
+          boxShadow: "0 24px 70px -24px rgba(15,17,22,.38), 0 0 0 0.5px rgba(0,0,0,.06)",
           padding: 20,
-          animation: 'ol-prompt-pop 0.26s var(--ol-motion-spring)',
+          animation: "ol-prompt-pop 0.26s var(--ol-motion-spring)",
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
           <div
             style={{
               width: 34,
               height: 34,
               borderRadius: 8,
-              background: 'rgba(37,99,235,0.10)',
-              color: 'var(--ol-blue)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              background: "rgba(37,99,235,0.10)",
+              color: "var(--ol-blue)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
               flexShrink: 0,
             }}
           >
             <Icon name="settings" size={17} />
           </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ol-ink)' }}>{t('shell.providerPrompt.title')}</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ol-ink)" }}>{t("shell.providerPrompt.title")}</div>
         </div>
-        <div style={{ fontSize: 12.5, color: 'var(--ol-ink-3)', lineHeight: 1.55 }}>
-          {t('shell.providerPrompt.body')}
+        <div style={{ fontSize: 12.5, color: "var(--ol-ink-3)", lineHeight: 1.55 }}>
+          {t("shell.providerPrompt.body")}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
           <button
             onClick={onLater}
             style={{
               height: 32,
-              padding: '0 13px',
+              padding: "0 13px",
               borderRadius: 8,
-              border: '0.5px solid var(--ol-line-strong)',
-              background: 'var(--ol-surface)',
-              color: 'var(--ol-ink-3)',
-              fontFamily: 'inherit',
+              border: "0.5px solid var(--ol-line-strong)",
+              background: "var(--ol-surface)",
+              color: "var(--ol-ink-3)",
+              fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
-              cursor: 'default',
-              transition: 'background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)',
+              cursor: "default",
+              transition: "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)",
             }}
           >
-            {t('shell.providerPrompt.later')}
+            {t("shell.providerPrompt.later")}
           </button>
           <button
             onClick={onOpenSettings}
             style={{
               height: 32,
-              padding: '0 14px',
+              padding: "0 14px",
               borderRadius: 8,
               border: 0,
-              background: 'var(--ol-ink)',
-              color: '#fff',
-              fontFamily: 'inherit',
+              background: "var(--ol-ink)",
+              color: "#fff",
+              fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
-              cursor: 'default',
-              transition: 'background 0.16s var(--ol-motion-quick), transform 0.12s var(--ol-motion-quick)',
+              cursor: "default",
+              transition: "background 0.16s var(--ol-motion-quick), transform 0.12s var(--ol-motion-quick)",
             }}
           >
-            {t('shell.providerPrompt.openSettings')}
+            {t("shell.providerPrompt.openSettings")}
           </button>
         </div>
       </div>
@@ -543,87 +573,89 @@ function HotkeyModeMigrationPrompt({ onLater, onOpenSettings }: { onLater: () =>
   return (
     <div
       style={{
-        position: 'absolute',
+        position: "absolute",
         inset: 0,
         zIndex: 70,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
         padding: 28,
-        background: 'rgba(15,17,22,0.28)',
-        backdropFilter: 'blur(6px) saturate(140%)',
-        WebkitBackdropFilter: 'blur(6px) saturate(140%)',
-        animation: 'ol-prompt-fade 0.2s var(--ol-motion-soft)',
+        background: "rgba(15,17,22,0.28)",
+        backdropFilter: "blur(6px) saturate(140%)",
+        WebkitBackdropFilter: "blur(6px) saturate(140%)",
+        animation: "ol-prompt-fade 0.2s var(--ol-motion-soft)",
       }}
     >
       <div
         style={{
           width: 380,
           borderRadius: 12,
-          background: 'var(--ol-surface)',
-          border: '0.5px solid rgba(0,0,0,.08)',
-          boxShadow: '0 24px 70px -24px rgba(15,17,22,.38), 0 0 0 0.5px rgba(0,0,0,.06)',
+          background: "var(--ol-surface)",
+          border: "0.5px solid rgba(0,0,0,.08)",
+          boxShadow: "0 24px 70px -24px rgba(15,17,22,.38), 0 0 0 0.5px rgba(0,0,0,.06)",
           padding: 20,
-          animation: 'ol-prompt-pop 0.26s var(--ol-motion-spring)',
+          animation: "ol-prompt-pop 0.26s var(--ol-motion-spring)",
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
           <div
             style={{
               width: 34,
               height: 34,
               borderRadius: 8,
-              background: 'rgba(37,99,235,0.10)',
-              color: 'var(--ol-blue)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              background: "rgba(37,99,235,0.10)",
+              color: "var(--ol-blue)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
               flexShrink: 0,
             }}
           >
             <Icon name="mic" size={17} />
           </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ol-ink)' }}>{t('shell.hotkeyModePrompt.title')}</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ol-ink)" }}>
+            {t("shell.hotkeyModePrompt.title")}
+          </div>
         </div>
-        <div style={{ fontSize: 12.5, color: 'var(--ol-ink-3)', lineHeight: 1.55 }}>
-          {t('shell.hotkeyModePrompt.body')}
+        <div style={{ fontSize: 12.5, color: "var(--ol-ink-3)", lineHeight: 1.55 }}>
+          {t("shell.hotkeyModePrompt.body")}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
           <button
             onClick={onLater}
             style={{
               height: 32,
-              padding: '0 13px',
+              padding: "0 13px",
               borderRadius: 8,
-              border: '0.5px solid var(--ol-line-strong)',
-              background: 'var(--ol-surface)',
-              color: 'var(--ol-ink-3)',
-              fontFamily: 'inherit',
+              border: "0.5px solid var(--ol-line-strong)",
+              background: "var(--ol-surface)",
+              color: "var(--ol-ink-3)",
+              fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
-              cursor: 'default',
-              transition: 'background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)',
+              cursor: "default",
+              transition: "background 0.16s var(--ol-motion-quick), border-color 0.16s var(--ol-motion-quick)",
             }}
           >
-            {t('shell.hotkeyModePrompt.later')}
+            {t("shell.hotkeyModePrompt.later")}
           </button>
           <button
             onClick={onOpenSettings}
             style={{
               height: 32,
-              padding: '0 14px',
+              padding: "0 14px",
               borderRadius: 8,
               border: 0,
-              background: 'var(--ol-ink)',
-              color: '#fff',
-              fontFamily: 'inherit',
+              background: "var(--ol-ink)",
+              color: "#fff",
+              fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 500,
-              cursor: 'default',
-              transition: 'background 0.16s var(--ol-motion-quick), transform 0.12s var(--ol-motion-quick)',
+              cursor: "default",
+              transition: "background 0.16s var(--ol-motion-quick), transform 0.12s var(--ol-motion-quick)",
             }}
           >
-            {t('shell.hotkeyModePrompt.openSettings')}
+            {t("shell.hotkeyModePrompt.openSettings")}
           </button>
         </div>
       </div>

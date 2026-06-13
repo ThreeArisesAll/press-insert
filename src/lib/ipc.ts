@@ -117,7 +117,7 @@ let mockSettings: UserPreferences = {
   historyMaxEntries: null,
   recordAudioForDebug: false,
   audioRecordingMaxEntries: null,
-  marketplaceBaseUrl: "https://apic.openless.top",
+  marketplaceBaseUrl: "",
   marketplaceDevLogin: "",
 };
 
@@ -225,7 +225,7 @@ function makeMockStylePack(
     id,
     name,
     description,
-    author: "OpenLess",
+    author: "Press Insert",
     version: "1.0.0",
     kind,
     baseMode,
@@ -307,7 +307,7 @@ function composeMockStylePackRuntimeDiagnostics(stylePack: StylePack): StylePack
     mockSettings.workingLanguages.length ?
       ["# Context", `Working languages: ${mockSettings.workingLanguages.join(", ")}`].join("\n")
     : "";
-  const hotwordLines = [`GitHub`, `OpenLess`];
+  const hotwordLines = [`GitHub`, `Press Insert`];
   const hotwordBlock =
     hotwordLines.length > 0 ?
       [
@@ -1157,8 +1157,8 @@ export function githubDeviceFlowPoll(deviceCode: string): Promise<GithubDevicePo
 // - detail 缓存条数上限 64，按 LRU 淘汰（防 localStorage 配额耗尽）。
 // - List items 在读取 / 写入时按合法 ID 过滤，丢弃格式异常项。
 
-const MARKETPLACE_LIST_CACHE_KEY = "ol-marketplace-list-cache-v2";
-const MARKETPLACE_DETAIL_CACHE_KEY = "ol-marketplace-detail-cache-v2";
+const MARKETPLACE_LIST_CACHE_KEY = "press-insert-marketplace-list-cache-v2";
+const MARKETPLACE_DETAIL_CACHE_KEY = "press-insert-marketplace-detail-cache-v2";
 const MARKETPLACE_LIST_TTL_MS = 24 * 60 * 60 * 1000; // 24h —— list 本来变动稀，refresh 也会自动覆盖
 const MARKETPLACE_DETAIL_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 天 —— detail 已经按版本三元组锁定，TTL 只是兜底
 const MARKETPLACE_DETAIL_MAX_ENTRIES = 64;

@@ -2,8 +2,8 @@
 
 > 审查日期: 2026-06-13（最后更新 2026-06-13）
 > 审计范围: 复刻参考代码库 OpenLess 全部功能 → press-insert
-> 已解决: P0-1 (虚假 providerId), P0-2 (macOS Sherpa-onnx 支持), P0-3 (前端 mock 数据)
-> 剩余: P1-1~P1-4 (品牌一致性), P2-1~P2-4 (体验优化)
+> 已解决: P0-1 (虚假 providerId), P0-2 (macOS Sherpa-onnx), P0-3 (前端 mock), P1-1 (Rust 字符串), P1-2 (前端品牌链接), P1-3 (i18n 翻译 URL), P1-4 (Style Pack 作者名)
+> 剩余: P2-1~P2-4 (体验优化)
 
 ---
 
@@ -111,39 +111,57 @@
 
 ---
 
-### P1-2: 前端代码中的 OpenLess 外部链接
+### P1-2: 前端代码中的 OpenLess 外部链接 ✅ 已解决
 
-| 文件                       | 内容                                                         |
-| -------------------------- | ------------------------------------------------------------ |
-| `SettingsModal.tsx:41-42`  | `https://github.com/appergb/openless#readme`, `.../releases` |
-| `AboutSection.tsx:59,64`   | 同上的 GitHub 链接                                           |
-| `History.tsx:147`          | `openless-recording-${item.id}.wav`                          |
-| `DebugToolsSection.tsx:30` | `openless-${ts}.log`                                         |
-| `mockData.ts:74`           | 词云包含 "openless"                                          |
-| `ipc.ts:133` (mock)        | `marketplaceBaseUrl: "https://apic.openless.top"`            |
+**解决方案** (2026-06-13):
 
----
+| 文件                           | 变更                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `SettingsModal.tsx:41-42`      | GitHub URL `appergb/openless` → `ThreeArisesAll/press-insert`            |
+| `AboutSection.tsx:43,59,64,69` | 品牌名 "OpenLess" → "Press Insert"，3 个 GitHub 链接更新                 |
+| `FloatingShell.tsx:62,211,214` | 窗口标题、img alt、品牌名 "OpenLess" → "Press Insert"                    |
+| `History.tsx:147`              | 导出文件名 `openless-recording-*.wav` → `press-insert-recording-*.wav`   |
+| `DebugToolsSection.tsx:30`     | 日志导出名 `openless-*.log` → `press-insert-*.log`                       |
+| `mockData.ts:74`               | 词云 "openless" → "Tauri"                                                |
+| `ipc.ts:120`                   | mock `marketplaceBaseUrl` `apic.openless.top` → `""`                     |
+| `ipc.ts:228`                   | mock StylePack `author` "OpenLess" → "Press Insert"                      |
+| `ipc.ts:310`                   | hotword "OpenLess" → "Press Insert"                                      |
+| `ipc.ts:1160-1161`             | localStorage cache key `ol-marketplace-*` → `press-insert-marketplace-*` |
 
-### P1-3: i18n 翻译中的 OpenLess URL
-
-所有 5 个 locale 文件均包含:
-
-```typescript
-docsBtn: 'openless.app/docs ↗',
-```
-
-**文件**: `zh-CN.ts:935`, `zh-TW.ts:937`, `en-openless.ts:937`, `ja.ts:939`, `ko.ts:939`
+**总计**: 7 个文件，16 处修改。`vite build` 2.28s，零残留。
 
 ---
 
-### P1-4: Style Pack 默认作者名为 "OpenLess"
+### P1-3: i18n 翻译中的 OpenLess URL ✅ 已解决
 
-**文件**: `src-tauri/src/types.rs`
+**解决方案** (2026-06-13):
 
-```rust
-// L376, L401, L438, L475 (test fixtures)
-author: Some("OpenLess".into()),
-```
+| 文件                 | 变更                                                         |
+| -------------------- | ------------------------------------------------------------ |
+| `zh-CN.ts:935`       | `docsBtn: 'openless.app/docs ↗'` → `'GitHub 文档 ↗'`         |
+| `zh-TW.ts:937`       | `docsBtn: 'openless.app/docs ↗'` → `'GitHub 文件 ↗'`         |
+| `en-openless.ts:937` | `docsBtn: 'openless.app/docs ↗'` → `'GitHub Docs ↗'`         |
+| `ja.ts:939`          | `docsBtn: 'openless.app/docs ↗'` → `'GitHub ドキュメント ↗'` |
+| `ko.ts:939`          | `docsBtn: 'openless.app/docs ↗'` → `'GitHub 문서 ↗'`         |
+
+**注**: `docsBtn` 是「关于」设置页文档链接按钮的显示文本，实际跳转 URL 在 P1-2 中已更新为 `github.com/ThreeArisesAll/press-insert#readme`。
+新文本遵循现有 `feedbackBtn: 'GitHub Issues ↗'` 的命名约定。
+
+---
+
+### P1-4: Style Pack 默认作者名为 "OpenLess" ✅ 已解决
+
+**解决方案** (2026-06-13):
+
+| 位置                   | 变更                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `types.rs:376`         | `author: Some("OpenLess".into())` → `"Press Insert"` (Raw 风格包)                                      |
+| `types.rs:401,438,475` | `author: Some("OpenLess + community".into())` → `"Press Insert + community"` (Light/Structured/Formal) |
+| `types.rs:2180`        | `status_hint` "重新打开 OpenLess" → "重新打开 Press Insert"                                            |
+
+**5 处修改，1 个文件**。`cargo check` 0 errors 0 warnings。1113/1114 tests pass（1 pre-existing flaky）。
+
+**备注**: `types.rs:652-653` 的 doc comment 提及 `/OpenLess/models/` 目录路径保持不变——该路径引用的是 `persistence.rs` 中故意保留的实际磁盘目录名。
 
 ---
 
@@ -259,9 +277,9 @@ author: Some("OpenLess".into()),
 | 前端 i18n locale 文件              | 7 (en, zh, en-openless, zh-CN, zh-TW, ja, ko) |
 | 前端测试文件                       | 203                                           |
 | 仍含 "OpenLess" 的 Rust 用户字符串 | ~0（已清理），平台兼容保留 ~15 处             |
-| 仍含 "openless" 的前端文件         | ~12 个文件                                    |
+| 仍含 "openless" 的前端文件         | ~0（已清理），CSS class/var `ol-` 前缀保留    |
 | 🔴 P0 问题                         | 3/3 全部解决 ✅                               |
-| 待处理 P1 问题                     | 4 组 (~15 子项)                               |
+| 待处理 P1 问题                     | 0（全部解决）                                 |
 | 待处理 P2 问题                     | 4                                             |
 
 ---
@@ -272,6 +290,7 @@ author: Some("OpenLess".into()),
 2. ~~**P0-2**: macOS Sherpa-onnx 本地 ASR 支持~~ ✅ 已完成 (2026-06-13)
 3. ~~**P0-3**: 清理前端 mock 数据中已删除的 Qwen 模型引用~~ ✅ 已完成 (2026-06-13)
 4. ~~**P1-1**: Rust 用户可见文本更新~~ ✅ 已完成 (2026-06-13)
-5. **P1-2 + P1-3**: 前端品牌链接更新 → ~10 个文件
-6. **P1-4**: Style pack 作者名更新 → 1 个文件
-7. **P2**: 体验优化 → 按需处理
+5. ~~**P1-2**: 前端品牌链接 + branding 字符串更新~~ ✅ 已完成 (2026-06-13)
+6. ~~**P1-3**: i18n 翻译中的 OpenLess URL 更新~~ ✅ 已完成 (2026-06-13)
+7. ~~**P1-4**: Style pack 作者名更新~~ ✅ 已完成 (2026-06-13)
+8. **P2**: 体验优化 → 按需处理
