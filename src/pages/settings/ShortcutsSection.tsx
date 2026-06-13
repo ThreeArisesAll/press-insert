@@ -16,12 +16,11 @@ import {
   setTranslationHotkey,
 } from "../../lib/ipc";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { Card } from "../_atoms";
-import { SettingRow } from "./shared";
 import { detectOS } from "../../components/WindowChrome";
+import { STYLES } from "../../components/modals/settings";
 
 const enableBtnClass =
-  "self-start text-xs py-1.5 px-3.5 bg-secondary text-white rounded-md font-medium font-inherit cursor-pointer transition-colors duration-200";
+  "self-start text-xs py-1.5 px-3.5 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200";
 
 export function ShortcutsSection() {
   const { t } = useTranslation();
@@ -30,9 +29,9 @@ export function ShortcutsSection() {
 
   if (!prefs || !hotkey || !capability) {
     return (
-      <Card>
-        <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
-      </Card>
+      <div className={STYLES.panel}>
+        <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
+      </div>
     );
   }
 
@@ -42,11 +41,13 @@ export function ShortcutsSection() {
       ([[t("settings.shortcuts.confirm"), t("settings.shortcuts.confirmHint")]] as Array<[string, string]>)
     : []),
   ];
+
   return (
-    <Card>
-      <div className="text-sm font-semibold mb-1.5">{t("settings.shortcuts.title")}</div>
-      <SettingRow label={t("settings.shortcuts.startStop")}>
-        <div className="flex flex-col gap-1.5 w-full">
+    <>
+      {/* Start/Stop recording */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("settings.shortcuts.startStop")}</p>
+        <div className="mt-2">
           <ShortcutRecorder
             value={prefs.dictationHotkey}
             alignRecordButton
@@ -55,134 +56,167 @@ export function ShortcutsSection() {
               await savePrefs({ ...prefs, dictationHotkey: binding });
             }}
           />
-          <div className="text-[11px] text-foreground-variant">
-            {hotkey.mode === "hold" ? t("hotkey.modeHoldSuffix") : t("hotkey.modeToggleSuffix")}
-          </div>
         </div>
-      </SettingRow>
-      <SettingRow label={t("translation.hotkey.title", "Translation shortcut")}>
-        <ShortcutRecorder
-          value={prefs.translationHotkey}
-          alignRecordButton
-          onSave={async (binding) => {
-            await setTranslationHotkey(binding);
-            await savePrefs({ ...prefs, translationHotkey: binding });
-          }}
-        />
-      </SettingRow>
-      <SettingRow label={t("selectionAsk.hotkey.title")}>
-        {prefs.qaHotkey ?
+        <p className="mt-1.5 text-[11px] text-foreground-variant">
+          {hotkey.mode === "hold" ? t("hotkey.modeHoldSuffix") : t("hotkey.modeToggleSuffix")}
+        </p>
+      </div>
+
+      {/* Translation shortcut */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
+        <div className="mt-2">
           <ShortcutRecorder
-            value={prefs.qaHotkey}
+            value={prefs.translationHotkey}
             alignRecordButton
             onSave={async (binding) => {
-              await setQaHotkey(binding);
-              await savePrefs({ ...prefs, qaHotkey: binding });
-            }}
-            onDisable={async () => {
-              await setQaHotkey(null);
-              await savePrefs({ ...prefs, qaHotkey: null });
+              await setTranslationHotkey(binding);
+              await savePrefs({ ...prefs, translationHotkey: binding });
             }}
           />
-        : <button
-            onClick={async () => {
-              const binding = defaultQaShortcut();
-              await setQaHotkey(binding);
-              await savePrefs({ ...prefs, qaHotkey: binding });
-            }}
-            className={enableBtnClass}
-          >
-            {t("selectionAsk.hotkey.enable", "Enable")}
-          </button>
-        }
-      </SettingRow>
-      <SettingRow label={t("settings.shortcuts.switchStyle")}>
-        {prefs.switchStyleHotkey ?
-          <ShortcutRecorder
-            value={prefs.switchStyleHotkey}
-            alignRecordButton
-            onSave={async (binding) => {
-              await setSwitchStyleHotkey(binding);
-              await savePrefs({ ...prefs, switchStyleHotkey: binding });
-            }}
-            onDisable={async () => {
-              await setSwitchStyleHotkey(null);
-              await savePrefs({ ...prefs, switchStyleHotkey: null });
-            }}
-          />
-        : <button
-            onClick={async () => {
-              const binding = defaultSwitchStyleShortcut();
-              await setSwitchStyleHotkey(binding);
-              await savePrefs({ ...prefs, switchStyleHotkey: binding });
-            }}
-            className={enableBtnClass}
-          >
-            {t("settings.shortcuts.enable", "Enable")}
-          </button>
-        }
-      </SettingRow>
-      <SettingRow label={t("settings.shortcuts.openApp")}>
-        {prefs.openAppHotkey ?
-          <ShortcutRecorder
-            value={prefs.openAppHotkey}
-            alignRecordButton
-            onSave={async (binding) => {
-              await setOpenAppHotkey(binding);
-              await savePrefs({ ...prefs, openAppHotkey: binding });
-            }}
-            onDisable={async () => {
-              await setOpenAppHotkey(null);
-              await savePrefs({ ...prefs, openAppHotkey: null });
-            }}
-          />
-        : <button
-            onClick={async () => {
-              const binding = defaultOpenAppShortcut();
-              await setOpenAppHotkey(binding);
-              await savePrefs({ ...prefs, openAppHotkey: binding });
-            }}
-            className={enableBtnClass}
-          >
-            {t("settings.shortcuts.enable", "Enable")}
-          </button>
-        }
-      </SettingRow>
-      {os === "mac" && (
-        <SettingRow label={t("settings.codingAgent.title")} desc={t("settings.codingAgent.voiceHotkeyDesc")}>
-          {prefs.codingAgentEnabled && prefs.codingAgentVoiceHotkey ?
+        </div>
+      </div>
+
+      {/* QA shortcut */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("selectionAsk.hotkey.title")}</p>
+        <div className="mt-2">
+          {prefs.qaHotkey ?
             <ShortcutRecorder
-              value={prefs.codingAgentVoiceHotkey}
+              value={prefs.qaHotkey}
               alignRecordButton
               onSave={async (binding) => {
-                await savePrefs({ ...prefs, codingAgentVoiceHotkey: binding });
+                await setQaHotkey(binding);
+                await savePrefs({ ...prefs, qaHotkey: binding });
               }}
               onDisable={async () => {
-                await savePrefs({ ...prefs, codingAgentVoiceHotkey: null });
+                await setQaHotkey(null);
+                await savePrefs({ ...prefs, qaHotkey: null });
               }}
             />
           : <button
-              onClick={() =>
-                void savePrefs({
-                  ...prefs,
-                  codingAgentEnabled: true,
-                  codingAgentVoiceHotkey: prefs.codingAgentVoiceHotkey ?? defaultLessComputerShortcut(),
-                })
-              }
+              onClick={async () => {
+                const binding = defaultQaShortcut();
+                await setQaHotkey(binding);
+                await savePrefs({ ...prefs, qaHotkey: binding });
+              }}
+              className={enableBtnClass}
+            >
+              {t("selectionAsk.hotkey.enable", "Enable")}
+            </button>
+          }
+        </div>
+      </div>
+
+      {/* Switch style shortcut */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("settings.shortcuts.switchStyle")}</p>
+        <div className="mt-2">
+          {prefs.switchStyleHotkey ?
+            <ShortcutRecorder
+              value={prefs.switchStyleHotkey}
+              alignRecordButton
+              onSave={async (binding) => {
+                await setSwitchStyleHotkey(binding);
+                await savePrefs({ ...prefs, switchStyleHotkey: binding });
+              }}
+              onDisable={async () => {
+                await setSwitchStyleHotkey(null);
+                await savePrefs({ ...prefs, switchStyleHotkey: null });
+              }}
+            />
+          : <button
+              onClick={async () => {
+                const binding = defaultSwitchStyleShortcut();
+                await setSwitchStyleHotkey(binding);
+                await savePrefs({ ...prefs, switchStyleHotkey: binding });
+              }}
               className={enableBtnClass}
             >
               {t("settings.shortcuts.enable", "Enable")}
             </button>
           }
-        </SettingRow>
+        </div>
+      </div>
+
+      {/* Open app shortcut */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("settings.shortcuts.openApp")}</p>
+        <div className="mt-2">
+          {prefs.openAppHotkey ?
+            <ShortcutRecorder
+              value={prefs.openAppHotkey}
+              alignRecordButton
+              onSave={async (binding) => {
+                await setOpenAppHotkey(binding);
+                await savePrefs({ ...prefs, openAppHotkey: binding });
+              }}
+              onDisable={async () => {
+                await setOpenAppHotkey(null);
+                await savePrefs({ ...prefs, openAppHotkey: null });
+              }}
+            />
+          : <button
+              onClick={async () => {
+                const binding = defaultOpenAppShortcut();
+                await setOpenAppHotkey(binding);
+                await savePrefs({ ...prefs, openAppHotkey: binding });
+              }}
+              className={enableBtnClass}
+            >
+              {t("settings.shortcuts.enable", "Enable")}
+            </button>
+          }
+        </div>
+      </div>
+
+      {/* Coding Agent voice hotkey (macOS only) */}
+      {os === "mac" && (
+        <div className={STYLES.panel}>
+          <div className="min-w-0">
+            <p className="text-sm text-foreground">{t("settings.codingAgent.title")}</p>
+            <p className="mt-1 text-xs text-foreground-variant">{t("settings.codingAgent.voiceHotkeyDesc")}</p>
+          </div>
+          <div className="mt-2">
+            {prefs.codingAgentEnabled && prefs.codingAgentVoiceHotkey ?
+              <ShortcutRecorder
+                value={prefs.codingAgentVoiceHotkey}
+                alignRecordButton
+                onSave={async (binding) => {
+                  await savePrefs({ ...prefs, codingAgentVoiceHotkey: binding });
+                }}
+                onDisable={async () => {
+                  await savePrefs({ ...prefs, codingAgentVoiceHotkey: null });
+                }}
+              />
+            : <button
+                onClick={() =>
+                  void savePrefs({
+                    ...prefs,
+                    codingAgentEnabled: true,
+                    codingAgentVoiceHotkey: prefs.codingAgentVoiceHotkey ?? defaultLessComputerShortcut(),
+                  })
+                }
+                className={enableBtnClass}
+              >
+                {t("settings.shortcuts.enable", "Enable")}
+              </button>
+            }
+          </div>
+        </div>
       )}
+
+      {/* Read-only shortcut hints */}
       {readonlyRows.map(([k, v]) => (
-        <SettingRow key={k} label={k}>
-          <kbd className="inline-flex items-center gap-1 py-1 px-2.5 text-xs font-mono rounded-md bg-surface-variant border border-border/40 shadow-[0_1px_0_rgba(0,0,0,0.04)] text-foreground-variant">
-            {v}
-          </kbd>
-        </SettingRow>
+        <div key={k} className={STYLES.panel}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-foreground">{k}</p>
+            <kbd className="inline-flex items-center gap-1 py-1 px-2.5 text-xs font-mono rounded-sm bg-surface-variant border border-border/40 shadow-[0_1px_0_rgba(0,0,0,0.04)] text-foreground-variant">
+              {v}
+            </kbd>
+          </div>
+        </div>
       ))}
-    </Card>
+    </>
   );
 }

@@ -26,9 +26,9 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { Icon } from '../Icon';
+} from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "../Icon";
 
 export interface SelectOption {
   value: string;
@@ -45,27 +45,29 @@ interface SelectLiteProps {
   placeholder?: string;
   disabled?: boolean;
   style?: CSSProperties;
+  /** 附加到触发器按钮的 className，用于 Tailwind 样式覆盖。 */
+  triggerClassName?: string;
   ariaLabel?: string;
   /** 下拉打开 / 关闭时回调 —— 让调用方按开合状态启停副作用（如电平监听）。 */
   onOpenChange?: (open: boolean) => void;
 }
 
 const DEFAULT_TRIGGER_STYLE: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "space-between",
   gap: 8,
-  padding: '0 10px',
+  padding: "0 10px",
   height: 32,
   fontSize: 12.5,
-  fontFamily: 'inherit',
+  fontFamily: "inherit",
   borderRadius: 8,
-  border: '0.5px solid var(--ol-line-strong)',
-  background: 'var(--ol-surface-2)',
-  color: 'var(--ol-ink)',
-  cursor: 'default',
-  outline: 'none',
-  textAlign: 'left',
+  border: "0.5px solid var(--ol-line-strong)",
+  background: "var(--ol-surface-2)",
+  color: "var(--ol-ink)",
+  cursor: "default",
+  outline: "none",
+  textAlign: "left",
   minWidth: 160,
 };
 
@@ -78,6 +80,7 @@ export function SelectLite({
   placeholder,
   disabled = false,
   style,
+  triggerClassName,
   ariaLabel,
   onOpenChange,
 }: SelectLiteProps) {
@@ -92,11 +95,8 @@ export function SelectLite({
   // 而且整轮发生在 paint 之前——见下方 useLayoutEffect 注释。
   const [popoverMounted, setPopoverMounted] = useState(false);
 
-  const selected = useMemo(
-    () => options.find(opt => opt.value === value),
-    [options, value],
-  );
-  const displayLabel = selected?.label ?? placeholder ?? '';
+  const selected = useMemo(() => options.find((opt) => opt.value === value), [options, value]);
+  const displayLabel = selected?.label ?? placeholder ?? "";
 
   const positionPopover = useCallback(() => {
     const trigger = triggerRef.current;
@@ -121,11 +121,7 @@ export function SelectLite({
     // 这里把视觉坐标除以 zoom 转回布局坐标，让 position:fixed 渲染回到正确视觉位置。
     const zoomStr = document.documentElement.style.zoom;
     const zoom = zoomStr ? parseFloat(zoomStr) || 1 : 1;
-    setAnchor({
-      left: visualLeft / zoom,
-      top: visualTop / zoom,
-      width: rect.width / zoom,
-    });
+    setAnchor({ left: visualLeft / zoom, top: visualTop / zoom, width: rect.width / zoom });
   }, []);
 
   // popover ref callback：每次 popover DOM mount/unmount 调一次，只翻 popoverMounted。
@@ -154,10 +150,8 @@ export function SelectLite({
   // maxHeight 280 时键盘用户能看到当前高亮。
   useEffect(() => {
     if (!open || highlight < 0) return;
-    const target = popoverRef.current?.querySelector(
-      `[data-option-index="${highlight}"]`,
-    ) as HTMLElement | null;
-    target?.scrollIntoView({ block: 'nearest' });
+    const target = popoverRef.current?.querySelector(`[data-option-index="${highlight}"]`) as HTMLElement | null;
+    target?.scrollIntoView({ block: "nearest" });
   }, [highlight, open]);
 
   // 点击外部 / 滚动外部 → 关闭。popover 内部 scroll 保持打开。
@@ -180,15 +174,15 @@ export function SelectLite({
     // window resize 强制关闭：重算位置成本高且大多数 resize 表明 user 不再想看 popover。
     const handleResize = () => closeMenu();
 
-    document.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('scroll', handleScrollOutside, { capture: true, passive: true });
-    window.addEventListener('wheel', handleScrollOutside, { capture: true, passive: true });
-    window.addEventListener('resize', handleResize);
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("scroll", handleScrollOutside, { capture: true, passive: true });
+    window.addEventListener("wheel", handleScrollOutside, { capture: true, passive: true });
+    window.addEventListener("resize", handleResize);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('scroll', handleScrollOutside, true);
-      window.removeEventListener('wheel', handleScrollOutside, true);
-      window.removeEventListener('resize', handleResize);
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("scroll", handleScrollOutside, true);
+      window.removeEventListener("wheel", handleScrollOutside, true);
+      window.removeEventListener("resize", handleResize);
     };
     // closeMenu 是稳定引用（无 React state 依赖），不放 deps。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,8 +190,8 @@ export function SelectLite({
 
   const openMenu = () => {
     if (disabled) return;
-    const initial = options.findIndex(opt => opt.value === value && !opt.disabled);
-    setHighlight(initial >= 0 ? initial : options.findIndex(opt => !opt.disabled));
+    const initial = options.findIndex((opt) => opt.value === value && !opt.disabled);
+    setHighlight(initial >= 0 ? initial : options.findIndex((opt) => !opt.disabled));
     setLeaving(false);
     setOpen(true);
     onOpenChange?.(true);
@@ -238,25 +232,25 @@ export function SelectLite({
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
     if (!open) {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         openMenu();
       }
       return;
     }
-    if (event.key === 'Escape') {
+    if (event.key === "Escape") {
       event.preventDefault();
       closeMenu();
-    } else if (event.key === 'ArrowDown') {
+    } else if (event.key === "ArrowDown") {
       event.preventDefault();
       moveHighlight(1);
-    } else if (event.key === 'ArrowUp') {
+    } else if (event.key === "ArrowUp") {
       event.preventDefault();
       moveHighlight(-1);
-    } else if (event.key === 'Enter') {
+    } else if (event.key === "Enter") {
       event.preventDefault();
       if (highlight >= 0) selectIndex(highlight);
-    } else if (event.key === 'Tab') {
+    } else if (event.key === "Tab") {
       closeMenu();
     }
   };
@@ -265,7 +259,7 @@ export function SelectLite({
     ...DEFAULT_TRIGGER_STYLE,
     ...style,
     opacity: disabled ? 0.5 : 1,
-    cursor: disabled ? 'not-allowed' : 'default',
+    cursor: disabled ? "not-allowed" : "default",
   };
 
   return (
@@ -273,7 +267,7 @@ export function SelectLite({
       <button
         ref={triggerRef}
         type="button"
-        className="ol-focus-ring"
+        className={`ol-focus-ring${triggerClassName ? ` ${triggerClassName}` : ""}`}
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -288,90 +282,91 @@ export function SelectLite({
           style={{
             flex: 1,
             minWidth: 0,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            color: selected ? 'var(--ol-ink)' : 'var(--ol-ink-4)',
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            color: selected ? "var(--ol-ink)" : "var(--ol-ink-4)",
           }}
         >
           {displayLabel}
         </span>
         <Icon name="chevDown" size={11} />
       </button>
-      {open && anchor && createPortal(
-        <div
-          ref={setPopoverRef}
-          role="listbox"
-          style={{
-            position: 'fixed',
-            left: anchor.left,
-            top: anchor.top,
-            // 锁到 trigger 宽（不是 minWidth），避免 content 撑大让 popover 跑出
-            // trigger 范围；长 label 走 textOverflow:ellipsis 截断。
-            width: anchor.width,
-            maxHeight: 280,
-            overflowY: 'auto',
-            padding: 4,
-            borderRadius: 10,
-            border: '0.5px solid rgba(0, 0, 0, 0.10)',
-            background: 'rgba(252, 252, 254, 0.94)',
-            backdropFilter: 'blur(20px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-            boxShadow: '0 12px 30px -10px rgba(15, 17, 22, 0.25), 0 0 0 0.5px rgba(0, 0, 0, 0.06)',
-            zIndex: 9999,
-            fontFamily: 'inherit',
-            fontSize: 12.5,
-            animation: leaving
-              ? 'ol-select-pop-out .14s cubic-bezier(.4,.0,.7,.2) forwards'
-              : 'ol-select-pop .14s var(--ol-motion-quick) both',
-            transformOrigin: 'top center',
-          }}
-        >
-          {options.map((option, index) => {
-            const isSelected = option.value === value;
-            const isHighlighted = index === highlight;
-            return (
-              <div
-                key={option.value || `__opt_${index}`}
-                data-option-index={index}
-                role="option"
-                aria-selected={isSelected}
-                aria-disabled={option.disabled}
-                onMouseEnter={() => !option.disabled && setHighlight(index)}
-                onMouseDown={event => {
-                  event.preventDefault();
-                  selectIndex(index);
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '7px 10px',
-                  borderRadius: 6,
-                  cursor: option.disabled ? 'not-allowed' : 'default',
-                  opacity: option.disabled ? 0.45 : 1,
-                  background: isHighlighted && !option.disabled
-                    ? 'rgba(37, 99, 235, 0.10)'
-                    : 'transparent',
-                  color: isSelected ? 'var(--ol-blue)' : 'var(--ol-ink)',
-                  fontWeight: isSelected ? 600 : 500,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  transition: 'background 0.10s var(--ol-motion-quick)',
-                }}
-              >
-                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {option.label}
-                </span>
-                {option.trailing}
-                {isSelected && <Icon name="check" size={12} />}
-              </div>
-            );
-          })}
-        </div>,
-        document.body,
-      )}
+      {open &&
+        anchor &&
+        createPortal(
+          <div
+            ref={setPopoverRef}
+            role="listbox"
+            style={{
+              position: "fixed",
+              left: anchor.left,
+              top: anchor.top,
+              // 锁到 trigger 宽（不是 minWidth），避免 content 撑大让 popover 跑出
+              // trigger 范围；长 label 走 textOverflow:ellipsis 截断。
+              width: anchor.width,
+              maxHeight: 280,
+              overflowY: "auto",
+              padding: 4,
+              borderRadius: 10,
+              border: "0.5px solid rgba(0, 0, 0, 0.10)",
+              background: "rgba(252, 252, 254, 0.94)",
+              backdropFilter: "blur(20px) saturate(180%)",
+              WebkitBackdropFilter: "blur(20px) saturate(180%)",
+              boxShadow: "0 12px 30px -10px rgba(15, 17, 22, 0.25), 0 0 0 0.5px rgba(0, 0, 0, 0.06)",
+              zIndex: 9999,
+              fontFamily: "inherit",
+              fontSize: 12.5,
+              animation:
+                leaving ?
+                  "ol-select-pop-out .14s cubic-bezier(.4,.0,.7,.2) forwards"
+                : "ol-select-pop .14s var(--ol-motion-quick) both",
+              transformOrigin: "top center",
+            }}
+          >
+            {options.map((option, index) => {
+              const isSelected = option.value === value;
+              const isHighlighted = index === highlight;
+              return (
+                <div
+                  key={option.value || `__opt_${index}`}
+                  data-option-index={index}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-disabled={option.disabled}
+                  onMouseEnter={() => !option.disabled && setHighlight(index)}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    selectIndex(index);
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "7px 10px",
+                    borderRadius: 6,
+                    cursor: option.disabled ? "not-allowed" : "default",
+                    opacity: option.disabled ? 0.45 : 1,
+                    background: isHighlighted && !option.disabled ? "rgba(37, 99, 235, 0.10)" : "transparent",
+                    color: isSelected ? "var(--ol-blue)" : "var(--ol-ink)",
+                    fontWeight: isSelected ? 600 : 500,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    transition: "background 0.10s var(--ol-motion-quick)",
+                  }}
+                >
+                  <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {option.label}
+                  </span>
+                  {option.trailing}
+                  {isSelected && <Icon name="check" size={12} />}
+                </div>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

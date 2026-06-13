@@ -231,9 +231,9 @@ describe("SettingsCenterModal sync event", () => {
     expect(sectionTitles).toEqual([
       "General",
       "Quick Insert",
-      "Data Management",
-      "AI Engine",
       "Voice Input",
+      "AI Engine",
+      "Data Management",
       "Help & License",
     ]);
     expect(screen.queryByRole("heading", { name: "General Settings" })).not.toBeInTheDocument();

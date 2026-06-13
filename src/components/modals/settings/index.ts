@@ -19,3 +19,4 @@ export { default as ProviderConfigSection } from "./components/ProviderConfigSec
 export { default as CustomFunctionsSection } from "./components/CustomFunctionsSection";
 export { default as SystemPromptsSection } from "./components/SystemPromptsSection";
 export { default as AiParamsSection } from "./components/AiParamsSection";
+export { default as SettingsCollapsible } from "./components/SettingsCollapsible";

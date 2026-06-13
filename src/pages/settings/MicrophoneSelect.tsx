@@ -116,6 +116,7 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
         setOpen(next);
         if (next) onOpen?.();
       }}
+      triggerClassName="!h-8 !rounded-sm !border-border/40 !bg-surface-variant !text-xs"
       style={{ width: 200, maxWidth: 200, minWidth: 0 }}
     />
   );

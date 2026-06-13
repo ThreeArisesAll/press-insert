@@ -10,11 +10,9 @@ import { isHotkeyModeMigrationNoticeActive } from "../../lib/hotkeyMigration";
 import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../lib/ipc";
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../lib/types";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-import { SelectLite } from "../../components/ui/SelectLite";
-import { Card, Collapsible } from "../_atoms";
-import { SettingRow, Toggle, inputStyle } from "./shared";
 import { MicrophoneSelect } from "./MicrophoneSelect";
 import { detectOS } from "../../components/WindowChrome";
+import { SettingsSwitchRow, SegmentedControl, SettingsCollapsible, STYLES } from "../../components/modals/settings";
 
 async function autostartIsEnabled(): Promise<boolean> {
   const { invoke } = await import("@tauri-apps/api/core");
@@ -34,7 +32,7 @@ async function autostartDisable(): Promise<void> {
 export function RecordingInputSection() {
   const { t } = useTranslation();
   const os = detectOS();
-  const { prefs, capability, updatePrefs: savePrefs } = useHotkeySettings();
+  const { prefs, capability, hotkey, updatePrefs: savePrefs } = useHotkeySettings();
   const [microphoneDevices, setMicrophoneDevices] = useState<MicrophoneDevice[]>([]);
   const [microphoneDevicesLoaded, setMicrophoneDevicesLoaded] = useState(false);
   const [microphoneDevicesError, setMicrophoneDevicesError] = useState<string | null>(null);
@@ -92,11 +90,11 @@ export function RecordingInputSection() {
     };
   }, [loadMicrophoneDevices]);
 
-  if (!prefs || !capability) {
+  if (!prefs || !capability || !hotkey) {
     return (
-      <Card>
-        <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
-      </Card>
+      <div className={STYLES.panel}>
+        <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
+      </div>
     );
   }
 
@@ -113,10 +111,11 @@ export function RecordingInputSection() {
   const onStartMinimizedChange = (startMinimized: boolean) => savePrefs({ ...prefs, startMinimized });
   const onAutoUpdateCheckChange = (autoUpdateCheck: boolean) => savePrefs({ ...prefs, autoUpdateCheck });
 
-  const choices: Array<[HotkeyMode, string]> = [
-    ["toggle", t("settings.recording.modeToggle")],
-    ["hold", t("settings.recording.modeHold")],
+  const modeOptions: Array<{ value: HotkeyMode; label: string }> = [
+    { value: "toggle", label: t("settings.recording.modeToggle") },
+    { value: "hold", label: t("settings.recording.modeHold") },
   ];
+
   const preferredMicrophoneAvailable = Boolean(
     prefs.microphoneDeviceName && microphoneDevices.some((device) => device.name === prefs.microphoneDeviceName),
   );
@@ -127,148 +126,206 @@ export function RecordingInputSection() {
 
   return (
     <>
-      <Card>
-        <div className="mb-1.5">
-          <div className="text-sm font-semibold text-foreground tracking-tight">{t("settings.recording.title")}</div>
+      {/* Migration notice */}
+      {isHotkeyModeMigrationNoticeActive() && (
+        <div className="py-3 px-3.5 rounded-lg bg-secondary/10 border border-secondary/20">
+          <p className="text-xs font-semibold text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
+          <p className="text-[11px] text-foreground-variant leading-relaxed">
+            {t("settings.recording.migrationNoticeDesc")}
+          </p>
         </div>
-        {isHotkeyModeMigrationNoticeActive() && (
-          <div className="mt-1 mb-2 py-3 px-3.5 rounded-lg bg-secondary/10 border border-secondary/20">
-            <div className="text-xs font-semibold text-secondary mb-1">
-              {t("settings.recording.migrationNoticeTitle")}
-            </div>
-            <div className="text-[11px] text-foreground-variant leading-relaxed">
-              {t("settings.recording.migrationNoticeDesc")}
-            </div>
-          </div>
-        )}
-        <SettingRow label={t("settings.recording.hotkeyLabel")}>
+      )}
+
+      {/* Recording hotkey */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
+        <div className="mt-2">
           <ShortcutRecorder
             value={prefs.dictationHotkey}
+            alignRecordButton
             onSave={async (binding) => {
               await setDictationHotkey(binding);
               await savePrefs({ ...prefs, dictationHotkey: binding });
             }}
           />
-        </SettingRow>
-        <SettingRow label={t("settings.recording.modeLabel")}>
-          <div className="inline-flex p-0.5 rounded-md bg-surface-variant">
-            {choices.map(([v, l]) => (
-              <button
-                key={v}
-                onClick={() => onModeChange(v)}
-                className={`py-1.5 px-3.5 text-xs font-medium rounded-md font-inherit cursor-default transition-all duration-200 ${
-                  prefs.hotkey.mode === v ?
-                    "bg-background text-foreground shadow-sm"
-                  : "bg-transparent text-foreground-variant"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        </SettingRow>
-        <SettingRow label={t("settings.recording.microphoneLabel")}>
-          <div className="flex flex-col gap-1">
-            <MicrophoneSelect
-              devices={microphoneDevices}
-              selectedName={effectiveMicrophoneDeviceName}
-              onSelect={onMicrophoneDeviceChange}
-              onOpen={() => {
-                void loadMicrophoneDevices(undefined, { showLoading: false });
-              }}
-            />
-            {microphoneDevicesError && (
-              <div className="text-[11px] text-destructive leading-normal">
-                {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
-              </div>
-            )}
-          </div>
-        </SettingRow>
-        {os !== "linux" && (
-          <SettingRow label={t("settings.recording.capsuleLabel")}>
-            <Toggle on={prefs.showCapsule} onToggle={onShowCapsuleChange} />
-          </SettingRow>
+        </div>
+        <p className="mt-1.5 text-[11px] text-foreground-variant">
+          {hotkey.mode === "hold" ? t("hotkey.modeHoldSuffix") : t("hotkey.modeToggleSuffix")}
+        </p>
+      </div>
+
+      {/* Trigger mode */}
+      <SegmentedControl
+        label={t("settings.recording.modeLabel")}
+        description={t("settings.recording.modeDesc")}
+        options={modeOptions}
+        value={prefs.hotkey.mode}
+        onChange={onModeChange}
+      />
+
+      {/* Microphone */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
+        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
+        <div className="mt-2">
+          <MicrophoneSelect
+            devices={microphoneDevices}
+            selectedName={effectiveMicrophoneDeviceName}
+            onSelect={onMicrophoneDeviceChange}
+            onOpen={() => {
+              void loadMicrophoneDevices(undefined, { showLoading: false });
+            }}
+          />
+        </div>
+        {microphoneDevicesError && (
+          <p className="mt-1.5 text-[11px] text-destructive leading-normal">
+            {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
+          </p>
         )}
-        <SettingRow label={t("settings.recording.muteDuringRecordingLabel")}>
-          <Toggle on={prefs.muteDuringRecording} onToggle={onMuteDuringRecordingChange} />
-        </SettingRow>
-        <SettingRow label={t("settings.recording.audioCueLabel")} desc={t("settings.recording.audioCueDesc")}>
-          <div className="flex items-center gap-2.5">
-            <Toggle on={prefs.audioCueOnRecord} onToggle={onAudioCueChange} />
-            <button
-              type="button"
-              onClick={() => playRecordStartCue()}
-              className="py-1.5 px-3 text-xs font-medium font-inherit border border-border/40 rounded-md bg-surface-variant text-foreground-variant cursor-default transition-colors duration-200"
-            >
-              {t("settings.recording.audioCuePreview")}
-            </button>
-          </div>
-        </SettingRow>
-        {os === "linux" && (
-          <SettingRow label={t("settings.advanced.streamingInsertLabel")}>
-            <Toggle
-              on={!!prefs.streamingInsert}
-              onToggle={(next) => void savePrefs({ ...prefs, streamingInsert: next })}
+      </div>
+
+      {/* Capsule */}
+      {os !== "linux" && (
+        <SettingsSwitchRow
+          title={t("settings.recording.capsuleLabel")}
+          description={t("settings.recording.capsuleDesc")}
+          checked={prefs.showCapsule}
+          onToggle={() => onShowCapsuleChange(!prefs.showCapsule)}
+        />
+      )}
+
+      {/* Mute while recording */}
+      <SettingsSwitchRow
+        title={t("settings.recording.muteDuringRecordingLabel")}
+        description={t("settings.recording.muteDuringRecordingDesc")}
+        checked={prefs.muteDuringRecording}
+        onToggle={() => onMuteDuringRecordingChange(!prefs.muteDuringRecording)}
+      />
+
+      {/* Audio cue */}
+      <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-4">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm text-foreground">{t("settings.recording.audioCueLabel")}</p>
+          <p className="text-xs text-foreground-variant">{t("settings.recording.audioCueDesc")}</p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => playRecordStartCue()}
+            className="inline-flex items-center justify-center rounded-sm bg-surface-variant px-3 py-2 text-xs leading-none text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
+          >
+            {t("settings.recording.audioCuePreview")}
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs.audioCueOnRecord}
+            aria-label={t("settings.recording.audioCueLabel")}
+            onClick={() => onAudioCueChange(!prefs.audioCueOnRecord)}
+            className={`relative h-6 w-11 rounded-full transition-colors duration-200 perfect-flat cursor-pointer ${
+              prefs.audioCueOnRecord ? "bg-secondary" : "bg-surface-variant"
+            }`}
+          >
+            <span
+              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-background transition-transform duration-200 ${
+                prefs.audioCueOnRecord ? "translate-x-5" : "translate-x-0"
+              }`}
             />
-          </SettingRow>
-        )}
-      </Card>
+          </button>
+        </div>
+      </div>
+
+      {/* Streaming insert (linux only) */}
+      {os === "linux" && (
+        <SettingsSwitchRow
+          title={t("settings.advanced.streamingInsertLabel")}
+          description=""
+          checked={!!prefs.streamingInsert}
+          onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
+        />
+      )}
 
       {/* ─── 插入与剪贴板（折叠，仅 macOS / Windows） ──────────────── */}
       {os !== "linux" && (
-        <Collapsible title={t("settings.recording.insertGroupTitle")}>
-          <SettingRow label={t("settings.recording.restoreClipboardLabel")}>
-            <Toggle on={prefs.restoreClipboardAfterPaste} onToggle={onRestoreClipboardChange} />
-          </SettingRow>
+        <SettingsCollapsible title={t("settings.recording.insertGroupTitle")}>
+          <SettingsSwitchRow
+            title={t("settings.recording.restoreClipboardLabel")}
+            description={t("settings.recording.restoreClipboardDesc")}
+            checked={prefs.restoreClipboardAfterPaste}
+            onToggle={() => onRestoreClipboardChange(!prefs.restoreClipboardAfterPaste)}
+          />
           {capability.adapter !== "macEventTap" && (
-            <SettingRow label={t("settings.recording.pasteShortcutLabel")}>
-              <SelectLite
-                value={prefs.pasteShortcut}
-                onChange={(next) => onPasteShortcutChange(next as PasteShortcut)}
-                options={[
-                  { value: "ctrlV", label: t("settings.recording.pasteShortcutCtrlV") },
-                  { value: "ctrlShiftV", label: t("settings.recording.pasteShortcutCtrlShiftV") },
-                  { value: "shiftInsert", label: t("settings.recording.pasteShortcutShiftInsert") },
-                ]}
-                ariaLabel={t("settings.recording.pasteShortcutLabel")}
-                style={{ ...inputStyle, maxWidth: 220 }}
-              />
-            </SettingRow>
+            <div className={STYLES.panel}>
+              <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
+              <div className="mt-2 grid grid-cols-1 gap-2">
+                {(
+                  [
+                    { value: "ctrlV", label: t("settings.recording.pasteShortcutCtrlV") },
+                    { value: "ctrlShiftV", label: t("settings.recording.pasteShortcutCtrlShiftV") },
+                    { value: "shiftInsert", label: t("settings.recording.pasteShortcutShiftInsert") },
+                  ] as Array<{ value: PasteShortcut; label: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`rounded-sm p-2 text-xs uppercase transition-colors duration-200 ${
+                      prefs.pasteShortcut === opt.value ?
+                        "bg-secondary text-foreground"
+                      : "bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground"
+                    }`}
+                    onClick={() => onPasteShortcutChange(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {capability.adapter === "windowsLowLevel" && (
-            <SettingRow label={t("settings.recording.allowNonTsfFallbackLabel")}>
-              <Toggle on={prefs.allowNonTsfInsertionFallback} onToggle={onAllowNonTsfFallbackChange} />
-            </SettingRow>
+            <SettingsSwitchRow
+              title={t("settings.recording.allowNonTsfFallbackLabel")}
+              description={t("settings.recording.allowNonTsfFallbackDesc")}
+              checked={prefs.allowNonTsfInsertionFallback}
+              onToggle={() => onAllowNonTsfFallbackChange(!prefs.allowNonTsfInsertionFallback)}
+            />
           )}
-          {/* 流式输入：润色 SSE 一边到达一边模拟键盘逐字落到光标，降低感知延迟。
-            不满足条件时自动回落一次性插入。属于「插入行为」，故归到本组。 */}
-          <SettingRow label={t("settings.advanced.streamingInsertLabel")}>
-            <Toggle
-              on={!!prefs.streamingInsert}
-              onToggle={(next) => void savePrefs({ ...prefs, streamingInsert: next })}
-            />
-          </SettingRow>
-          <SettingRow label={t("settings.advanced.streamingInsertSaveClipboardLabel")}>
-            <Toggle
-              on={!!prefs.streamingInsertSaveClipboard}
-              onToggle={(next) => void savePrefs({ ...prefs, streamingInsertSaveClipboard: next })}
-            />
-          </SettingRow>
-        </Collapsible>
+          <SettingsSwitchRow
+            title={t("settings.advanced.streamingInsertLabel")}
+            description=""
+            checked={!!prefs.streamingInsert}
+            onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
+          />
+          <SettingsSwitchRow
+            title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
+            description=""
+            checked={!!prefs.streamingInsertSaveClipboard}
+            onToggle={() =>
+              void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })
+            }
+          />
+        </SettingsCollapsible>
       )}
+
       {/* ─── 启动（折叠） ──────────────────────────────────────────── */}
-      <Collapsible title={t("settings.recording.startupGroupTitle")}>
+      <SettingsCollapsible title={t("settings.recording.startupGroupTitle")}>
         <AutostartRow />
-        <SettingRow label={t("settings.recording.startMinimizedLabel")}>
-          <Toggle on={prefs.startMinimized} onToggle={onStartMinimizedChange} />
-        </SettingRow>
-        <SettingRow label={t("settings.recording.autoUpdateCheckLabel")}>
-          <Toggle on={prefs.autoUpdateCheck} onToggle={onAutoUpdateCheckChange} />
-        </SettingRow>
+        <SettingsSwitchRow
+          title={t("settings.recording.startMinimizedLabel")}
+          description={t("settings.recording.startMinimizedDesc")}
+          checked={prefs.startMinimized}
+          onToggle={() => onStartMinimizedChange(!prefs.startMinimized)}
+        />
+        <SettingsSwitchRow
+          title={t("settings.recording.autoUpdateCheckLabel")}
+          description={t("settings.recording.autoUpdateCheckDesc")}
+          checked={prefs.autoUpdateCheck}
+          onToggle={() => onAutoUpdateCheckChange(!prefs.autoUpdateCheck)}
+        />
         {capability.statusHint && (
-          <div className="mt-1.5 text-[11px] text-foreground-variant leading-normal">{capability.statusHint}</div>
+          <p className="text-[11px] text-foreground-variant leading-normal">{capability.statusHint}</p>
         )}
-      </Collapsible>
+      </SettingsCollapsible>
     </>
   );
 }
@@ -319,17 +376,34 @@ function AutostartRow() {
   };
 
   return (
-    <SettingRow label={t("settings.recording.startupAtBoot")}>
-      <div className="flex flex-col gap-1">
-        {loaded ?
-          <Toggle on={enabled} onToggle={onToggle} />
-        : null}
+    <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-4">
+      <div className="min-w-0 space-y-1">
+        <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
+        <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>
         {error && (
-          <div className="text-[11px] text-destructive mt-1 leading-normal">
+          <p className="text-[11px] text-destructive leading-normal">
             {t("settings.recording.startupAtBootError", { message: error })}
-          </div>
+          </p>
         )}
       </div>
-    </SettingRow>
+      {loaded && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-label={t("settings.recording.startupAtBoot")}
+          onClick={() => void onToggle(!enabled)}
+          className={`relative h-6 w-11 rounded-full transition-colors duration-200 perfect-flat cursor-pointer ${
+            enabled ? "bg-secondary" : "bg-surface-variant"
+          }`}
+        >
+          <span
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-background transition-transform duration-200 ${
+              enabled ? "translate-x-5" : "translate-x-0"
+            }`}
+          />
+        </button>
+      )}
+    </div>
   );
 }
