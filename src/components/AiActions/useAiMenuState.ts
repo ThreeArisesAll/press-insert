@@ -21,10 +21,7 @@ export interface UseAiMenuStateReturn {
   openPanelForOption: (option: AiMenuOption) => void;
 }
 
-export function useAiMenuState({
-  content,
-  aiEngineConfig,
-}: UseAiMenuStateParams): UseAiMenuStateReturn {
+export function useAiMenuState({ content, aiEngineConfig }: UseAiMenuStateParams): UseAiMenuStateReturn {
   const { t } = useI18n();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);

@@ -87,7 +87,8 @@ export const VirtualizedContentRow = ({
     onMove: (cid: ContentId, contentIds?: ContentId[]) => onMove(cid, contentIds),
     onDelete: (cid: ContentId, contentIds?: ContentId[]) => onDelete(cid, contentIds),
     onApplyAiResult: (cid: ContentId, nextValue: string) => onApplyAiResult(cid, nextValue),
-    onSaveAsNewContent: onSaveAsNewContent ? (text: string, lid: LibraryId) => onSaveAsNewContent!(text, lid) : undefined,
+    onSaveAsNewContent:
+      onSaveAsNewContent ? (text: string, lid: LibraryId) => onSaveAsNewContent!(text, lid) : undefined,
     onSwapActivate: (cid: ContentId) => onSwapActivate(cid),
     onSwapExecute: (targetCid: ContentId) => onSwapExecute(targetCid),
   };

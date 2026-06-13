@@ -1,11 +1,7 @@
 import { useCallback, useState } from "react";
 import { useNotificationStore } from "../../store/useNotificationStore";
 import { useLibraryStore } from "../../store";
-import {
-  ERROR_CODE_NO_LIBS,
-  ERROR_CODE_INVALID_LIB,
-  ERROR_CODE_RESULT_ACTION,
-} from "./constants";
+import { ERROR_CODE_NO_LIBS, ERROR_CODE_INVALID_LIB, ERROR_CODE_RESULT_ACTION } from "./constants";
 import type { AiMenuOption, AiActionsProps, PendingResultAction } from "./types";
 
 interface UseAiResultActionsParams {
@@ -67,9 +63,7 @@ export function useAiResultActions({
         return;
       }
       const defaultLibraryId =
-        libraries.some((lib) => lib.id === content.library_id)
-          ? content.library_id
-          : (libraries[0]?.id ?? null);
+        libraries.some((lib) => lib.id === content.library_id) ? content.library_id : (libraries[0]?.id ?? null);
       setSelectedSaveLibraryId(defaultLibraryId);
       setShowLibrarySelector(true);
       return;

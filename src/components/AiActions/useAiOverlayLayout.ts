@@ -71,10 +71,7 @@ export function useAiOverlayLayout({
     [buttonClassName, isOverlayOpen],
   );
 
-  const rootContainerClassName = useMemo(
-    () => (isOverlayOpen ? "relative z-50" : "relative"),
-    [isOverlayOpen],
-  );
+  const rootContainerClassName = useMemo(() => (isOverlayOpen ? "relative z-50" : "relative"), [isOverlayOpen]);
 
   const menuContainerClassName = useMemo(
     () =>
@@ -102,14 +99,8 @@ export function useAiOverlayLayout({
     [menuLayout.left, menuLayout.maxHeight, menuLayout.top],
   );
 
-  const getViewportHeight = useCallback(
-    () => window.innerHeight || document.documentElement.clientHeight || 0,
-    [],
-  );
-  const getViewportWidth = useCallback(
-    () => window.innerWidth || document.documentElement.clientWidth || 0,
-    [],
-  );
+  const getViewportHeight = useCallback(() => window.innerHeight || document.documentElement.clientHeight || 0, []);
+  const getViewportWidth = useCallback(() => window.innerWidth || document.documentElement.clientWidth || 0, []);
 
   const updateMenuDirection = useCallback(() => {
     if (!rootRef.current) return;

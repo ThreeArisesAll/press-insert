@@ -5,7 +5,14 @@ import { useAiMenuState } from "./useAiMenuState";
 import { useAiOverlayLayout } from "./useAiOverlayLayout";
 import { useAiTaskRunner } from "./useAiTaskRunner";
 import { useAiResultActions } from "./useAiResultActions";
-import type { AiActionsProps, OverlayDirection, PendingResultAction, MenuLayout, PanelLayout, AiMenuOption } from "./types";
+import type {
+  AiActionsProps,
+  OverlayDirection,
+  PendingResultAction,
+  MenuLayout,
+  PanelLayout,
+  AiMenuOption,
+} from "./types";
 
 export interface UseAiActionsReturn {
   rootRef: React.RefObject<HTMLDivElement | null>;
@@ -62,49 +69,114 @@ export function useAiActions({
   const libraries = useLibraryStore((state) => state.libraries);
 
   const {
-    isMenuOpen, setIsMenuOpen, isPanelOpen, setIsPanelOpen, activeMenuOptionId,
-    activeMenuOption, isOverlayOpen, activeFunctionLabel, menuOptions,
+    isMenuOpen,
+    setIsMenuOpen,
+    isPanelOpen,
+    setIsPanelOpen,
+    activeMenuOptionId,
+    activeMenuOption,
+    isOverlayOpen,
+    activeFunctionLabel,
+    menuOptions,
     openPanelForOption: _openPanelForOption,
   } = useAiMenuState({ content, aiEngineConfig });
 
   const {
-    activeTaskId, streamResult, errorState, isStreaming,
-    pendingResultAction, setPendingResultAction, setErrorState, sourceText, runAiTask,
-  } = useAiTaskRunner({ content, aiEngineConfig, menuOptions, activeMenuOption, openPanelForOption: _openPanelForOption });
-
-  const {
-    showLibrarySelector, selectedSaveLibraryId, setSelectedSaveLibraryId,
-    handleApplyResult, handleSaveAsNewContent, handleRetry, cancelLibrarySelector,
-  } = useAiResultActions({
-    streamResult, content, activeMenuOption, pendingResultAction,
-    setPendingResultAction, setErrorState, setIsPanelOpen,
-    onApplyResult, onSaveAsNewContent, runAiTask,
+    activeTaskId,
+    streamResult,
+    errorState,
+    isStreaming,
+    pendingResultAction,
+    setPendingResultAction,
+    setErrorState,
+    sourceText,
+    runAiTask,
+  } = useAiTaskRunner({
+    content,
+    aiEngineConfig,
+    menuOptions,
+    activeMenuOption,
+    openPanelForOption: _openPanelForOption,
   });
 
   const {
-    rootRef, menuRef, panelRef, activeMenuScrollContainer,
-    menuDirection, panelDirection, menuLayout, panelLayout,
-    menuButtonClasses, rootButtonClassName, rootContainerClassName,
-    menuContainerClassName, panelContainerClassName, menuContainerStyle, panelContainerStyle,
-    handleMenuRef, handleMenuScrollContainerRef,
+    showLibrarySelector,
+    selectedSaveLibraryId,
+    setSelectedSaveLibraryId,
+    handleApplyResult,
+    handleSaveAsNewContent,
+    handleRetry,
+    cancelLibrarySelector,
+  } = useAiResultActions({
+    streamResult,
+    content,
+    activeMenuOption,
+    pendingResultAction,
+    setPendingResultAction,
+    setErrorState,
+    setIsPanelOpen,
+    onApplyResult,
+    onSaveAsNewContent,
+    runAiTask,
+  });
+
+  const {
+    rootRef,
+    menuRef,
+    panelRef,
+    activeMenuScrollContainer,
+    menuDirection,
+    panelDirection,
+    menuLayout,
+    panelLayout,
+    menuButtonClasses,
+    rootButtonClassName,
+    rootContainerClassName,
+    menuContainerClassName,
+    panelContainerClassName,
+    menuContainerStyle,
+    panelContainerStyle,
+    handleMenuRef,
+    handleMenuScrollContainerRef,
   } = useAiOverlayLayout({ isMenuOpen, isPanelOpen, activeMenuOptionId, buttonClassName, isOverlayOpen });
 
-  useEffect(() => { onOverlayVisibilityChange?.(isOverlayOpen); }, [isOverlayOpen, onOverlayVisibilityChange]);
-  useEffect(() => { return () => { onOverlayVisibilityChange?.(false); }; }, [onOverlayVisibilityChange]);
+  useEffect(() => {
+    onOverlayVisibilityChange?.(isOverlayOpen);
+  }, [isOverlayOpen, onOverlayVisibilityChange]);
+  useEffect(() => {
+    return () => {
+      onOverlayVisibilityChange?.(false);
+    };
+  }, [onOverlayVisibilityChange]);
 
   useEffect(() => {
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
-      if (!target || rootRef.current?.contains(target) || menuRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      if (
+        !target ||
+        rootRef.current?.contains(target) ||
+        menuRef.current?.contains(target) ||
+        panelRef.current?.contains(target)
+      )
+        return;
       setIsMenuOpen(false);
     };
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown);
-    return () => { document.removeEventListener("mousedown", handlePointerDown); document.removeEventListener("touchstart", handlePointerDown); };
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
   }, []);
 
-  useEffect(() => { if (isPanelOpen || !panelRef.current) return; blurAllFocusableElements(panelRef.current); }, [isPanelOpen]);
-  useEffect(() => { if (isMenuOpen || !menuRef.current) return; blurAllFocusableElements(menuRef.current); }, [isMenuOpen]);
+  useEffect(() => {
+    if (isPanelOpen || !panelRef.current) return;
+    blurAllFocusableElements(panelRef.current);
+  }, [isPanelOpen]);
+  useEffect(() => {
+    if (isMenuOpen || !menuRef.current) return;
+    blurAllFocusableElements(menuRef.current);
+  }, [isMenuOpen]);
 
   useEffect(() => {
     if (!isMenuOpen && !isPanelOpen) return;
@@ -120,21 +192,52 @@ export function useAiActions({
 
   const prevActiveMenuOptionId = useRef<string | null>(null);
   useEffect(() => {
-    if (prevActiveMenuOptionId.current !== null && activeMenuOptionId !== prevActiveMenuOptionId.current) cancelLibrarySelector();
+    if (prevActiveMenuOptionId.current !== null && activeMenuOptionId !== prevActiveMenuOptionId.current)
+      cancelLibrarySelector();
     prevActiveMenuOptionId.current = activeMenuOptionId;
   }, [activeMenuOptionId, cancelLibrarySelector]);
 
   return {
-    rootRef, menuRef, panelRef, activeMenuScrollContainer, activeTaskId,
-    isMenuOpen, setIsMenuOpen, isPanelOpen, setIsPanelOpen, activeMenuOptionId,
-    selectedSaveLibraryId, setSelectedSaveLibraryId,
-    streamResult, errorState, isStreaming, pendingResultAction, showLibrarySelector,
-    menuLayout, panelLayout, menuDirection, panelDirection,
-    sourceText, libraries, menuOptions, activeMenuOption,
-    isOverlayOpen, activeFunctionLabel,
-    rootButtonClassName, rootContainerClassName, menuContainerClassName, panelContainerClassName,
-    menuContainerStyle, panelContainerStyle, menuButtonClasses,
-    handleMenuRef, handleMenuScrollContainerRef,
-    runAiTask, handleSaveAsNewContent, handleApplyResult, handleRetry, cancelLibrarySelector,
+    rootRef,
+    menuRef,
+    panelRef,
+    activeMenuScrollContainer,
+    activeTaskId,
+    isMenuOpen,
+    setIsMenuOpen,
+    isPanelOpen,
+    setIsPanelOpen,
+    activeMenuOptionId,
+    selectedSaveLibraryId,
+    setSelectedSaveLibraryId,
+    streamResult,
+    errorState,
+    isStreaming,
+    pendingResultAction,
+    showLibrarySelector,
+    menuLayout,
+    panelLayout,
+    menuDirection,
+    panelDirection,
+    sourceText,
+    libraries,
+    menuOptions,
+    activeMenuOption,
+    isOverlayOpen,
+    activeFunctionLabel,
+    rootButtonClassName,
+    rootContainerClassName,
+    menuContainerClassName,
+    panelContainerClassName,
+    menuContainerStyle,
+    panelContainerStyle,
+    menuButtonClasses,
+    handleMenuRef,
+    handleMenuScrollContainerRef,
+    runAiTask,
+    handleSaveAsNewContent,
+    handleApplyResult,
+    handleRetry,
+    cancelLibrarySelector,
   };
 }

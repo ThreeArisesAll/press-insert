@@ -11,17 +11,10 @@ import {
   ERROR_CODE_INVALID_INPUT,
   ERROR_CODE_REQUEST,
 } from "./constants";
-import {
-  EVENT_AI_STREAM,
-  EVENT_AI_COMPLETED,
-  EVENT_AI_FAILED,
-} from "../../constants/tauriEvents";
+import { EVENT_AI_STREAM, EVENT_AI_COMPLETED, EVENT_AI_FAILED } from "../../constants/tauriEvents";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { resolveOptionProvider, getUnboundProviderMessage } from "./menuOptions";
-import {
-  customUserTemplateHasInputPlaceholder,
-  resolveCustomPromptPayload,
-} from "./templates";
+import { customUserTemplateHasInputPlaceholder, resolveCustomPromptPayload } from "./templates";
 import { getFriendlyErrorMessage, resolveSourceText } from "./utils";
 import type { AiMenuOption, AiActionsProps, PendingResultAction } from "./types";
 
