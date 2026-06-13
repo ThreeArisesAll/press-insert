@@ -41,7 +41,7 @@ const LEGACY_OPENLESS_STORAGE_KEY = "ol.locale";
 // ── Locale detection ─────────────────────────────────────────────────────────
 
 function detectSystemLocale(): SupportedLocale {
-  if (typeof navigator === "undefined") return "zh-CN";
+  if (typeof navigator === "undefined") return "en";
   const nav = (navigator.language || "").toLowerCase();
   if (nav.startsWith("zh")) {
     if (nav.includes("hant") || nav.includes("tw") || nav.includes("hk") || nav.includes("mo")) return "zh-TW";
@@ -130,7 +130,7 @@ i18n.use(initReactI18next).init({
     ko: { translation: ko },
   },
   lng: initialLng,
-  fallbackLng: "zh-CN",
+  fallbackLng: "en",
   supportedLngs: SUPPORTED_LOCALES as unknown as string[],
   partialBundledLanguages: true, // all resources are bundled — no backend
   interpolation: { escapeValue: false }, // React already escapes
