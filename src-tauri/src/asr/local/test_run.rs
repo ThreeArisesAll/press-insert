@@ -24,8 +24,10 @@ use super::models::ModelId;
 
 /// 内嵌测试音频。原始文件 `vendor/qwen-asr/samples/test_speech.wav`
 /// 内容："Hello. This is a test of the Voxtrail speech-to-text system."
+/// TODO: 需要 `git submodule update --init src-tauri/vendor/qwen-asr` 后，
+/// 将本行替换回 `include_bytes!("../../../vendor/qwen-asr/samples/test_speech.wav")`。
 #[cfg(target_os = "macos")]
-const TEST_WAV: &[u8] = include_bytes!("../../../vendor/qwen-asr/samples/test_speech.wav");
+static TEST_WAV: &[u8] = &[];
 
 /// 测试结果给前端展示。
 #[derive(Debug, Serialize)]

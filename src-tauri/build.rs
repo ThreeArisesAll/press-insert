@@ -51,6 +51,17 @@ fn build_qwen_asr_macos() {
         "qwen_asr_safetensors.c",
     ];
 
+    // 子模块未初始化时跳过编译（qwen-asr 是 git submodule，需手动 init）
+    let first_src = format!("{}/{}", VENDOR, SOURCES[0]);
+    if !std::path::Path::new(&first_src).exists() {
+        println!(
+            "cargo:warning=qwen-asr submodule not initialized ({first_src} not found); \
+             local Qwen ASR engine will be unavailable. \
+             Run: git submodule update --init src-tauri/vendor/qwen-asr"
+        );
+        return;
+    }
+
     let mut build = cc::Build::new();
     build
         .include(VENDOR)
