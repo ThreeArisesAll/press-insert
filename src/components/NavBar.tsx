@@ -159,7 +159,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
   };
 
   return (
-    <nav className="flex items-center justify-center px-4 py-1 bg-surface border-b border-border/20">
+    <nav className="flex items-center justify-center px-4 py-1.5 bg-surface border-b border-border/20">
       <div className="flex items-center gap-3">
         <Tooltip content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
           <button
