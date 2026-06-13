@@ -57,7 +57,7 @@ mod tests {
     #[test]
     fn parse_returns_none_when_only_argv0() {
         // GUI 双击启动 / Tauri 默认启动场景：只有 argv[0]，没有 intent。
-        let args = vec!["openless"];
+        let args = vec!["press-insert"];
         assert_eq!(parse_cli_intent(&args), None);
     }
 

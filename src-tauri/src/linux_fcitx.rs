@@ -278,7 +278,7 @@ pub fn start_dictation_signal_listener(
     use std::time::Duration;
 
     std::thread::Builder::new()
-        .name("openless-fcitx-signal".into())
+        .name("press-insert-fcitx-signal".into())
         .spawn(move || {
             let conn = match dbus::blocking::SyncConnection::new_session() {
                 Ok(c) => c,

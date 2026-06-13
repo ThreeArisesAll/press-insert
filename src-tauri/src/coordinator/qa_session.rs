@@ -42,7 +42,7 @@ pub(crate) fn spawn_qa_recorder_error_monitor(
     let captured_session_id = inner.qa_state.lock().session_id;
     let inner = Arc::clone(inner);
     std::thread::Builder::new()
-        .name("openless-qa-recorder-error-monitor".into())
+        .name("press-insert-qa-recorder-error-monitor".into())
         .spawn(move || {
             if let Ok(err) = rx.recv() {
                 let current_session_id = inner.qa_state.lock().session_id;

@@ -186,7 +186,7 @@ pub async fn marketplace_install(
     .map_err(|e| format!("read body failed: {e}"))?;
 
     // pack_id 已经过 UUID 白名单，拼临时文件路径安全。
-    let tmp = std::env::temp_dir().join(format!("openless-marketplace-{pack_id}.zip"));
+    let tmp = std::env::temp_dir().join(format!("press-insert-marketplace-{pack_id}.zip"));
     std::fs::write(&tmp, &bytes).map_err(|e| format!("write tmp zip: {e}"))?;
     let imported_result = coord
         .style_packs()
@@ -230,7 +230,7 @@ pub async fn marketplace_upload(
         .or_else(|| local_pack.origin_pack_id.clone());
 
     // 先 export 本地 pack → 临时 ZIP
-    let tmp = std::env::temp_dir().join(format!("openless-marketplace-upload-{pack_id}.zip"));
+    let tmp = std::env::temp_dir().join(format!("press-insert-marketplace-upload-{pack_id}.zip"));
     coord
         .style_packs()
         .export_to_zip(&pack_id, &tmp)

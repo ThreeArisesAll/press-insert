@@ -70,7 +70,7 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
                 );
                 let inner_clone = Arc::clone(&inner);
                 std::thread::Builder::new()
-                    .name("openless-hotkey-bridge".into())
+                    .name("press-insert-hotkey-bridge".into())
                     .spawn(move || hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 // Linux: 启动 fcitx5 插件信号监听作为热键源。
@@ -194,7 +194,7 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
                 );
                 let inner_clone = Arc::clone(&inner);
                 std::thread::Builder::new()
-                    .name("openless-qa-hotkey-bridge".into())
+                    .name("press-insert-qa-hotkey-bridge".into())
                     .spawn(move || qa_hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 attempts = 0;
@@ -293,7 +293,7 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
                 );
                 let inner_clone = Arc::clone(&inner);
                 std::thread::Builder::new()
-                    .name("openless-combo-hotkey-bridge".into())
+                    .name("press-insert-combo-hotkey-bridge".into())
                     .spawn(move || combo_hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 attempts = 0;
@@ -387,7 +387,7 @@ pub(crate) fn translation_hotkey_supervisor_loop(inner: Arc<Inner>) {
                 *inner.translation_hotkey.lock() = Some(monitor);
                 let inner_clone = Arc::clone(&inner);
                 std::thread::Builder::new()
-                    .name("openless-translation-hotkey-bridge".into())
+                    .name("press-insert-translation-hotkey-bridge".into())
                     .spawn(move || translation_hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 attempts = 0;
@@ -417,7 +417,7 @@ pub(crate) fn update_translation_hotkey_on_main_thread(
     *inner.translation_hotkey.lock() = Some(monitor);
     let bridge_inner = Arc::clone(&inner);
     std::thread::Builder::new()
-        .name("openless-translation-hotkey-bridge".into())
+        .name("press-insert-translation-hotkey-bridge".into())
         .spawn(move || translation_hotkey_bridge_loop(bridge_inner, rx))
         .map_err(|e| ComboHotkeyError::RegisterFailed(format!("spawn bridge thread: {e}")))?;
     Ok(())

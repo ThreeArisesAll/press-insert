@@ -246,7 +246,7 @@ impl OnlineWorker {
         let cancelled = Arc::new(AtomicBool::new(false));
         let worker_cancelled = Arc::clone(&cancelled);
         let join_handle = std::thread::Builder::new()
-            .name(format!("openless-sherpa-online-{alias}"))
+            .name(format!("press-insert-sherpa-online-{alias}"))
             .spawn(move || {
                 let emit = |piece: &str| {
                     if piece.is_empty() || worker_cancelled.load(Ordering::SeqCst) {

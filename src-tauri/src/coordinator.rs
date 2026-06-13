@@ -463,7 +463,7 @@ impl Coordinator {
         // 用户不需要手动重启 OpenLess。
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
-            .name("openless-hotkey-supervisor".into())
+            .name("press-insert-hotkey-supervisor".into())
             .spawn(move || hotkey_supervisor_loop(inner))
             .ok();
     }
@@ -477,7 +477,7 @@ impl Coordinator {
     pub fn start_qa_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
-            .name("openless-qa-hotkey-supervisor".into())
+            .name("press-insert-qa-hotkey-supervisor".into())
             .spawn(move || qa_hotkey_supervisor_loop(inner))
             .ok();
     }
@@ -487,7 +487,7 @@ impl Coordinator {
     pub fn start_coding_agent_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
-            .name("openless-coding-agent-hotkey-supervisor".into())
+            .name("press-insert-coding-agent-hotkey-supervisor".into())
             .spawn(move || coding_agent_hotkey_supervisor_loop(inner))
             .ok();
     }
@@ -522,7 +522,7 @@ impl Coordinator {
     pub fn start_combo_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
-            .name("openless-combo-hotkey-supervisor".into())
+            .name("press-insert-combo-hotkey-supervisor".into())
             .spawn(move || combo_hotkey_supervisor_loop(inner))
             .ok();
     }
@@ -534,7 +534,7 @@ impl Coordinator {
     pub fn start_translation_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
-            .name("openless-translation-hotkey-supervisor".into())
+            .name("press-insert-translation-hotkey-supervisor".into())
             .spawn(move || translation_hotkey_supervisor_loop(inner))
             .ok();
     }
@@ -546,7 +546,7 @@ impl Coordinator {
     pub fn start_switch_style_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
-            .name("openless-switch-style-hotkey-supervisor".into())
+            .name("press-insert-switch-style-hotkey-supervisor".into())
             .spawn(move || action_hotkey_supervisor_loop(inner, ActionHotkeyKind::SwitchStyle))
             .ok();
     }
@@ -558,7 +558,7 @@ impl Coordinator {
     pub fn start_open_app_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
-            .name("openless-open-app-hotkey-supervisor".into())
+            .name("press-insert-open-app-hotkey-supervisor".into())
             .spawn(move || action_hotkey_supervisor_loop(inner, ActionHotkeyKind::OpenApp))
             .ok();
     }
@@ -606,7 +606,7 @@ impl Coordinator {
                     );
                     let bridge_inner = Arc::clone(&inner_clone);
                     std::thread::Builder::new()
-                        .name("openless-combo-hotkey-bridge".into())
+                        .name("press-insert-combo-hotkey-bridge".into())
                         .spawn(move || combo_hotkey_bridge_loop(bridge_inner, rx))
                         .ok();
                     #[cfg(target_os = "linux")]
@@ -681,7 +681,7 @@ impl Coordinator {
                     log::info!("[coord] QA hotkey listener installed on main thread (via update)");
                     let bridge_inner = Arc::clone(&inner_clone);
                     std::thread::Builder::new()
-                        .name("openless-qa-hotkey-bridge".into())
+                        .name("press-insert-qa-hotkey-bridge".into())
                         .spawn(move || qa_hotkey_bridge_loop(bridge_inner, rx))
                         .ok();
                 }
@@ -895,7 +895,7 @@ impl Coordinator {
                 };
                 let inner_clone = Arc::clone(&self.inner);
                 std::thread::Builder::new()
-                    .name("openless-hotkey-bridge".into())
+                    .name("press-insert-hotkey-bridge".into())
                     .spawn(move || hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 // Linux: 启动 fcitx5 插件信号监听作为热键源。

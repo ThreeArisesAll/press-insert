@@ -2,7 +2,7 @@
 // 添加新 key 时，必须同步更新 en.ts，否则首次切换到 English 会回落到中文残留。
 
 export const zhCN = {
-  app: { name: "OpenLess", tagline: "自然说话，完美书写" },
+  app: { name: "Press Insert", tagline: "自然说话，即时插入" },
   common: {
     loading: "加载中…",
     retry: "重试",
@@ -197,7 +197,7 @@ export const zhCN = {
     },
   },
   onboarding: {
-    welcome: "欢迎使用 OpenLess",
+    welcome: "欢迎使用 Press Insert",
     intro: "本地说出，本地落字。开始前需要两个系统权限。",
     accessibilityTitle: "辅助功能",
     hotkeyTitle: "全局快捷键",
@@ -210,8 +210,8 @@ export const zhCN = {
     actionOpenSystem: "打开系统设置",
     actionGrant: "授权",
     actionRequestMic: "弹出授权",
-    accessibilityHint: "授权后必须**完全退出 OpenLess** 再重新打开（macOS TCC 规则）。",
-    footerHint: "授权全部完成后此引导自动关闭。如果一直不消失，从菜单栏 OpenLess → 退出，重新打开 App。",
+    accessibilityHint: "授权后必须**完全退出 Press Insert** 再重新打开（macOS TCC 规则）。",
+    footerHint: "授权全部完成后此引导自动关闭。如果一直不消失，从菜单栏 Press Insert → 退出，重新打开 App。",
   },
   overview: {
     kicker: "DASHBOARD",
@@ -417,7 +417,7 @@ export const zhCN = {
       fullPromptTitle: "System Prompt",
       fullPromptHint: "这就是这套风格包自己的 Prompt。",
       promptChars: "{{count}} 字符",
-      runtimeTitle: "OpenLess 运行时附加指令",
+      runtimeTitle: "Press Insert 运行时附加指令",
       runtimeDesc: "只读的运行时辅助项。",
       runtimeContextTitle: "上下文前提",
       runtimeContextDesc: "来自语言与应用上下文",
@@ -654,7 +654,7 @@ export const zhCN = {
       marketplaceDevLoginLabel: "GitHub 用户名（上传身份）",
       marketplaceDevLoginDesc: "标识上传者身份，为空时无法上传或点赞。",
       startupAtBoot: "开机自启",
-      startupAtBootDesc: "登录系统时自动启动 OpenLess。",
+      startupAtBootDesc: "登录系统时自动启动 Press Insert。",
       startupAtBootError: "开机自启切换失败：{{message}}",
     },
     providers: {
@@ -664,7 +664,7 @@ export const zhCN = {
       llmProviderDesc: "选择后将自动填入 Base URL 默认值。",
       credentialStorageNotice: "凭据保存在系统凭据库中。",
       codexOAuthNotice:
-        "Codex OAuth 使用本机 Codex 登录状态（~/.codex/auth.json），无需在 OpenLess 中保存 API Key 或 Base URL。",
+        "Codex OAuth 使用本机 Codex 登录状态（~/.codex/auth.json），无需在 Press Insert 中保存 API Key 或 Base URL。",
       asrProviderDesc: "切换后将自动选用对应凭据。",
       asrTitle: "ASR 语音（转写）",
       asrDesc: "用于将口述实时转写为文本。",
@@ -756,7 +756,7 @@ export const zhCN = {
       cancel: "取消本次录音",
       confirm: "胶囊确认插入",
       switchStyle: "切换到上一个风格",
-      openApp: "打开 OpenLess",
+      openApp: "打开 Press Insert",
       agentPolish: "选中文本润色",
       agentPolishDesc: "选中文本 → 按键 → Claude 润色 → 替换选区。",
       agentVoice: "Less Computer",
@@ -770,7 +770,7 @@ export const zhCN = {
     },
     permissions: {
       title: "权限",
-      descAcc: "OpenLess 需要以下系统权限。授权后通常要完全退出 App 重启一次才生效。",
+      descAcc: "Press Insert 需要以下系统权限。授权后通常要完全退出 App 重启一次才生效。",
       descNoAcc: "麦克风必需；全局快捷键状态用来检测 native hook 是否运行。",
       micLabel: "麦克风",
       micDesc: "用于捕获你的语音输入。",
@@ -878,10 +878,13 @@ export const zhCN = {
       betaChannelUpdateNowTitle: "检查并下载最新 Beta，然后弹出更新对话框",
       betaChannelChecking: "检查中…",
       updateDialog: {
-        available: { title: "发现新版本", desc: "发现 OpenLess {{version}}，是否现在更新？" },
-        downloading: { title: "正在下载更新", desc: "正在下载 OpenLess {{version}}，请保持应用打开。" },
-        downloaded: { title: "更新已准备好", desc: "OpenLess {{version}} 已安装完成。是否现在自动重启以应用更新？" },
-        installing: { title: "正在安装更新", desc: "正在安装 OpenLess {{version}}，请保持应用打开。" },
+        available: { title: "发现新版本", desc: "发现 Press Insert {{version}}，是否现在更新？" },
+        downloading: { title: "正在下载更新", desc: "正在下载 Press Insert {{version}}，请保持应用打开。" },
+        downloaded: {
+          title: "更新已准备好",
+          desc: "Press Insert {{version}} 已安装完成。是否现在自动重启以应用更新？",
+        },
+        installing: { title: "正在安装更新", desc: "正在安装 Press Insert {{version}}，请保持应用打开。" },
         install: "现在更新",
         downloadingLabel: "下载中…",
         installingLabel: "安装中…",
@@ -966,10 +969,11 @@ export const zhCN = {
     storageChoose: "更改目录",
     storageReset: "恢复默认",
     storageReveal: "打开模型总目录",
-    storageDesc: "自定义目录会在所选位置下创建 OpenLess/models，并自动迁移现有模型；迁移前会取消下载和释放已加载模型。",
+    storageDesc:
+      "自定义目录会在所选位置下创建 PressInsert/models，并自动迁移现有模型；迁移前会取消下载和释放已加载模型。",
     storageChooseTitle: "选择本地模型存储父目录",
     storageChangeConfirm:
-      "将把现有本地模型迁移到 {{path}}/OpenLess/models。迁移前会自动取消下载并释放已加载模型。是否继续？",
+      "将把现有本地模型迁移到 {{path}}/PressInsert/models。迁移前会自动取消下载并释放已加载模型。是否继续？",
     storageResetConfirm: "将把现有本地模型迁回系统默认目录。当前目录：{{path}}。是否继续？",
     modelDir: "模型目录",
     revealDir: "打开目录",

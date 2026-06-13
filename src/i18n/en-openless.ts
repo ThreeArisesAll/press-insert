@@ -4,7 +4,7 @@ import type { zhCN } from "./zh-CN";
 
 // Type-level guarantee that en mirrors the zh-CN shape.
 export const en: typeof zhCN = {
-  app: { name: "OpenLess", tagline: "Speak naturally, write perfectly" },
+  app: { name: "Press Insert", tagline: "Speak naturally, insert instantly" },
   common: {
     loading: "Loading…",
     retry: "Retry",
@@ -201,7 +201,7 @@ export const en: typeof zhCN = {
     },
   },
   onboarding: {
-    welcome: "Welcome to OpenLess",
+    welcome: "Welcome to Press Insert",
     intro: "Speak locally, type locally. Two system permissions are needed before you start.",
     accessibilityTitle: "Accessibility",
     hotkeyTitle: "Global hotkey",
@@ -214,9 +214,9 @@ export const en: typeof zhCN = {
     actionOpenSystem: "Open System Settings",
     actionGrant: "Grant",
     actionRequestMic: "Request access",
-    accessibilityHint: "After granting, you must **fully quit OpenLess** and reopen it (a macOS TCC requirement).",
+    accessibilityHint: "After granting, you must **fully quit Press Insert** and reopen it (a macOS TCC requirement).",
     footerHint:
-      "This onboarding closes automatically once both permissions are granted. If it persists, quit OpenLess from the menu bar and relaunch.",
+      "This onboarding closes automatically once both permissions are granted. If it persists, quit Press Insert from the menu bar and relaunch.",
   },
   overview: {
     kicker: "DASHBOARD",
@@ -423,7 +423,7 @@ export const en: typeof zhCN = {
       fullPromptTitle: "System Prompt",
       fullPromptHint: "The prompt owned by this pack.",
       promptChars: "{{count}} chars",
-      runtimeTitle: "OpenLess Runtime Directives",
+      runtimeTitle: "Press Insert Runtime Directives",
       runtimeDesc: "Read-only runtime helpers.",
       runtimeContextTitle: "Context premise",
       runtimeContextDesc: "From language and app context",
@@ -668,7 +668,7 @@ export const en: typeof zhCN = {
       marketplaceDevLoginLabel: "GitHub login (upload identity)",
       marketplaceDevLoginDesc: "Identifies the uploader. Blank disables upload and likes.",
       startupAtBoot: "Launch at login",
-      startupAtBootDesc: "Start OpenLess automatically when you sign in.",
+      startupAtBootDesc: "Start Press Insert automatically when you sign in.",
       startupAtBootError: "Failed to toggle launch at login: {{message}}",
     },
     providers: {
@@ -678,7 +678,7 @@ export const en: typeof zhCN = {
       llmProviderDesc: "Selecting a preset auto-fills the default Base URL.",
       credentialStorageNotice: "Credentials are stored in the OS credential vault.",
       codexOAuthNotice:
-        "Codex OAuth uses the local Codex login state (~/.codex/auth.json). OpenLess does not store an API key or Base URL for this provider.",
+        "Codex OAuth uses the local Codex login state (~/.codex/auth.json). Press Insert does not store an API key or Base URL for this provider.",
       asrProviderDesc: "Switching providers automatically loads the matching credentials.",
       asrTitle: "ASR (transcription)",
       asrDesc: "Used to turn speech into text in real time.",
@@ -775,7 +775,7 @@ export const en: typeof zhCN = {
       cancel: "Cancel current recording",
       confirm: "Confirm capsule insertion",
       switchStyle: "Switch to previous style",
-      openApp: "Open OpenLess",
+      openApp: "Open Press Insert",
       agentPolish: "Polish selected text",
       agentPolishDesc: "Select text → press → Claude polishes it → replaces the selection.",
       agentVoice: "Less Computer",
@@ -790,9 +790,9 @@ export const en: typeof zhCN = {
     permissions: {
       title: "Permissions",
       descAcc:
-        "OpenLess needs the following system permissions to work. After granting, fully quit and relaunch the app for changes to take effect.",
+        "Press Insert needs the following system permissions to work. After granting, fully quit and relaunch the app for changes to take effect.",
       descNoAcc:
-        "OpenLess needs microphone access and uses the global hotkey listener state to verify the native hook is running.",
+        "Press Insert needs microphone access and uses the global hotkey listener state to verify the native hook is running.",
       micLabel: "Microphone",
       micDesc: "Used to capture your voice input.",
       accLabel: "Accessibility",
@@ -821,7 +821,7 @@ export const en: typeof zhCN = {
       windowsImeUnavailable: "Unavailable",
       windowsIme: {
         installed: "Installed. Voice input temporarily switches to the OpenLess IME.",
-        notInstalled: "Not installed. OpenLess is using the clipboard/WM_PASTE fallback.",
+        notInstalled: "Not installed. Press Insert is using the clipboard/WM_PASTE fallback.",
         registrationBroken: "Registration is broken. Reinstall the OpenLess IME.",
         notWindows: "Only available on Windows.",
       },
@@ -904,13 +904,13 @@ export const en: typeof zhCN = {
       betaChannelUpdateNowTitle: "Check and download the latest Beta, then show the update dialog",
       betaChannelChecking: "Checking…",
       updateDialog: {
-        available: { title: "Update available", desc: "OpenLess {{version}} is available. Update now?" },
-        downloading: { title: "Downloading update", desc: "Downloading OpenLess {{version}}. Keep the app open." },
+        available: { title: "Update available", desc: "Press Insert {{version}} is available. Update now?" },
+        downloading: { title: "Downloading update", desc: "Downloading Press Insert {{version}}. Keep the app open." },
         downloaded: {
           title: "Update ready",
-          desc: "OpenLess {{version}} has been installed. Restart automatically now to apply it?",
+          desc: "Press Insert {{version}} has been installed. Restart automatically now to apply it?",
         },
-        installing: { title: "Installing update", desc: "Installing OpenLess {{version}}. Keep the app open." },
+        installing: { title: "Installing update", desc: "Installing Press Insert {{version}}. Keep the app open." },
         install: "Update now",
         downloadingLabel: "Downloading…",
         installingLabel: "Installing…",
@@ -1001,10 +1001,10 @@ export const en: typeof zhCN = {
     storageReset: "Reset to default",
     storageReveal: "Open models folder",
     storageDesc:
-      "Custom storage creates OpenLess/models under the selected folder and migrates existing models. OpenLess cancels downloads and releases loaded models before moving files.",
+      "Custom storage creates PressInsert/models under the selected folder and migrates existing models. Press Insert cancels downloads and releases loaded models before moving files.",
     storageChooseTitle: "Choose local model storage parent folder",
     storageChangeConfirm:
-      "Existing local models will be moved to {{path}}/OpenLess/models. Downloads will be cancelled and loaded models released first. Continue?",
+      "Existing local models will be moved to {{path}}/PressInsert/models. Downloads will be cancelled and loaded models released first. Continue?",
     storageResetConfirm:
       "Existing local models will be moved back to the system default folder. Current folder: {{path}}. Continue?",
     modelDir: "Model directory",

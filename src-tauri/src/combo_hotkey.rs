@@ -79,7 +79,7 @@ impl ComboHotkeyMonitor {
         let hotkey_id = registered.hotkey().id();
         let tx_for_thread = tx.clone();
         std::thread::Builder::new()
-            .name("openless-combo-hotkey-forward".into())
+            .name("press-insert-combo-hotkey-forward".into())
             .spawn(move || forward_loop(hotkey_id, rx, tx_for_thread))
             .map_err(|e| ComboHotkeyError::RegisterFailed(format!("spawn forward thread: {e}")))?;
 
@@ -107,7 +107,7 @@ impl ComboHotkeyMonitor {
             .map_err(|e| ComboHotkeyError::RegisterFailed(e.to_string()))?;
         let hotkey_id = registered.hotkey().id();
         std::thread::Builder::new()
-            .name("openless-combo-hotkey-forward".into())
+            .name("press-insert-combo-hotkey-forward".into())
             .spawn({
                 let tx = self.inner.tx.clone();
                 move || forward_loop(hotkey_id, rx, tx)

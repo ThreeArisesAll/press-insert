@@ -107,7 +107,7 @@ impl RegisteredHotkey {
 
 fn start_dispatcher(runtime: Arc<GlobalHotkeyRuntime>) {
     std::thread::Builder::new()
-        .name("openless-global-hotkey-dispatch".into())
+        .name("press-insert-global-hotkey-dispatch".into())
         .spawn(move || {
             let receiver = GlobalHotKeyEvent::receiver();
             loop {

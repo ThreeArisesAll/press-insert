@@ -2793,7 +2793,7 @@ mod tests {
 
     fn history_test_dir() -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("openless-history-hmac-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("press-insert-history-hmac-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir).expect("create temp dir");
         dir
     }
@@ -2984,7 +2984,7 @@ mod tests {
     #[test]
     fn legacy_streaming_insert_false_is_migrated_and_marker_is_persisted() {
         let tmp: PathBuf =
-            std::env::temp_dir().join(format!("openless-prefs-test-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("press-insert-prefs-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp).expect("create temp dir");
         let path = tmp.join("preferences.json");
         fs::write(
@@ -3022,7 +3022,7 @@ mod tests {
     #[test]
     fn vocab_presets_roundtrip_json_file() {
         let tmp: PathBuf =
-            std::env::temp_dir().join(format!("openless-test-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("press-insert-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp).expect("create temp dir");
         // Linux path helper uses XDG_DATA_HOME first.
         unsafe {
@@ -3052,7 +3052,7 @@ mod tests {
     #[test]
     fn custom_models_root_uses_openless_models_suffix() {
         let tmp: PathBuf =
-            std::env::temp_dir().join(format!("openless-model-root-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("press-insert-model-root-{}", uuid::Uuid::new_v4()));
         let root = super::models_root_for_base_dir(Some(tmp.to_string_lossy().as_ref()))
             .expect("build custom models root");
 
@@ -3065,7 +3065,7 @@ mod tests {
     #[test]
     fn migrate_models_root_merges_without_overwriting_target_files() {
         let tmp: PathBuf =
-            std::env::temp_dir().join(format!("openless-model-migrate-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("press-insert-model-migrate-{}", uuid::Uuid::new_v4()));
         let old_root = tmp.join("old");
         let new_root = tmp.join("new");
         fs::create_dir_all(old_root.join("qwen3-asr")).expect("create old qwen dir");

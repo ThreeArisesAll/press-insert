@@ -3379,18 +3379,18 @@ mod tests {
     fn compose_system_prompt_prefers_correct_spelling_for_hotwords() {
         let prompt = compose_system_prompt(
             &prompts::system_prompt(PolishMode::Light),
-            &["GitHub".into(), "OpenLess".into()],
+            &["GitHub".into(), "Press Insert".into()],
         );
 
         assert!(prompt.contains("用户希望以下写法在输出中保持准确"));
         assert!(prompt.contains("同音或形近误识别时，优先按上述写法输出"));
         assert!(prompt.contains("- GitHub"));
-        assert!(prompt.contains("- OpenLess"));
+        assert!(prompt.contains("- Press Insert"));
     }
 
     #[test]
     fn hotword_preview_uses_correct_misrecognition_wording() {
-        let preview = compose_hotword_block_preview(&["OpenLess".into()]);
+        let preview = compose_hotword_block_preview(&["Press Insert".into()]);
 
         assert!(preview.contains("同音或形近误识别时，优先按上述写法输出"));
         assert!(!preview.contains("近形词识别"));

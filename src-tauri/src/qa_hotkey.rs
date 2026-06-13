@@ -83,7 +83,7 @@ impl QaHotkeyMonitor {
         let hotkey_id = registered.hotkey().id();
         let tx_for_thread = tx.clone();
         std::thread::Builder::new()
-            .name("openless-qa-hotkey-forward".into())
+            .name("press-insert-qa-hotkey-forward".into())
             .spawn(move || forward_loop(hotkey_id, rx, tx_for_thread))
             .map_err(|e| QaHotkeyError::RegisterFailed(format!("spawn forward thread: {e}")))?;
 
@@ -112,7 +112,7 @@ impl QaHotkeyMonitor {
         let hotkey_id = registered.hotkey().id();
         // Keep event forwarding alive for the replacement registration.
         std::thread::Builder::new()
-            .name("openless-qa-hotkey-forward".into())
+            .name("press-insert-qa-hotkey-forward".into())
             .spawn({
                 let tx = self.inner.tx.clone();
                 move || forward_loop(hotkey_id, rx, tx)

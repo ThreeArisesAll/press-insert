@@ -494,7 +494,7 @@ pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receive
     let captured_session_id = inner.state.lock().session_id;
     let inner = Arc::clone(inner);
     std::thread::Builder::new()
-        .name("openless-recorder-error-monitor".into())
+        .name("press-insert-recorder-error-monitor".into())
         .spawn(move || {
             if let Ok(err) = rx.recv() {
                 let current_session_id = inner.state.lock().session_id;

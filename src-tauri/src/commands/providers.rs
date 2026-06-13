@@ -287,7 +287,7 @@ async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Res
     let response = loop {
         attempt += 1;
         let wav_part = reqwest::multipart::Part::bytes(wav.clone())
-            .file_name("openless-asr-check.wav")
+            .file_name("press-insert-asr-check.wav")
             .mime_str("audio/wav")
             .map_err(|e| format!("请求体构建失败: {e}"))?;
         let form = reqwest::multipart::Form::new()

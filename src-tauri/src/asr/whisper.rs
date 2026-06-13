@@ -651,8 +651,8 @@ mod tests {
         let chunks = vec!["中文".to_string(), "English".to_string()];
         assert_eq!(join_transcript_chunks(&chunks), "中文 English");
 
-        let chunks = vec!["OpenLess".to_string(), "中文".to_string()];
-        assert_eq!(join_transcript_chunks(&chunks), "OpenLess 中文");
+        let chunks = vec!["Press Insert".to_string(), "中文".to_string()];
+        assert_eq!(join_transcript_chunks(&chunks), "Press Insert 中文");
     }
 
     #[test]

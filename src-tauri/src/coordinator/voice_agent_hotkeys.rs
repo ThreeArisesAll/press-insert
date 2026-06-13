@@ -52,7 +52,7 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
                     );
                     let bridge_inner = Arc::clone(inner);
                     std::thread::Builder::new()
-                        .name("openless-less-computer-modifier-bridge".into())
+                        .name("press-insert-less-computer-modifier-bridge".into())
                         .spawn(move || less_computer_modifier_bridge_loop(bridge_inner, rx))
                         .ok();
                 }
@@ -88,7 +88,7 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
                     );
                     let bridge_inner = Arc::clone(&inner_clone);
                     std::thread::Builder::new()
-                        .name("openless-less-computer-combo-bridge".into())
+                        .name("press-insert-less-computer-combo-bridge".into())
                         .spawn(move || less_computer_combo_bridge_loop(bridge_inner, rx))
                         .ok();
                 }
