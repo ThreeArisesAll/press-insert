@@ -1,110 +1,104 @@
-import {
-  areProvidersConfigured,
-  shouldShowProviderSetupPrompt,
-} from './providerSetup';
+import { describe, it, expect } from "vitest";
+import { areProvidersConfigured, shouldShowProviderSetupPrompt } from "./providerSetup";
 
-function assertEqual(actual: boolean, expected: boolean, name: string) {
-  if (actual !== expected) {
-    throw new Error(`${name}: expected ${expected}, got ${actual}`);
-  }
-}
+describe("providerSetup", () => {
+  it("areProvidersConfigured returns true when ASR and LLM are both ready", () => {
+    expect(
+      areProvidersConfigured({
+        activeAsrProvider: "volcengine",
+        activeLlmProvider: "ark",
+        asrConfigured: true,
+        llmConfigured: true,
+        volcengineConfigured: true,
+        arkConfigured: true,
+      }),
+    ).toBe(true);
+  });
 
-assertEqual(
-  areProvidersConfigured({
-    activeAsrProvider: 'volcengine',
-    activeLlmProvider: 'ark',
-    asrConfigured: true,
-    llmConfigured: true,
-    volcengineConfigured: true,
-    arkConfigured: true,
-  }),
-  true,
-  'configured when ASR and LLM are both ready',
-);
+  it("areProvidersConfigured returns false when ASR provider is missing", () => {
+    expect(
+      areProvidersConfigured({
+        activeAsrProvider: "volcengine",
+        activeLlmProvider: "ark",
+        asrConfigured: false,
+        llmConfigured: true,
+        volcengineConfigured: false,
+        arkConfigured: true,
+      }),
+    ).toBe(false);
+  });
 
-assertEqual(
-  areProvidersConfigured({
-    activeAsrProvider: 'volcengine',
-    activeLlmProvider: 'ark',
-    asrConfigured: false,
-    llmConfigured: true,
-    volcengineConfigured: false,
-    arkConfigured: true,
-  }),
-  false,
-  'not configured when ASR provider is missing',
-);
+  it("areProvidersConfigured returns false when LLM provider is missing", () => {
+    expect(
+      areProvidersConfigured({
+        activeAsrProvider: "volcengine",
+        activeLlmProvider: "ark",
+        asrConfigured: true,
+        llmConfigured: false,
+        volcengineConfigured: true,
+        arkConfigured: false,
+      }),
+    ).toBe(false);
+  });
 
-assertEqual(
-  areProvidersConfigured({
-    activeAsrProvider: 'volcengine',
-    activeLlmProvider: 'ark',
-    asrConfigured: true,
-    llmConfigured: false,
-    volcengineConfigured: true,
-    arkConfigured: false,
-  }),
-  false,
-  'not configured when LLM provider is missing',
-);
+  it("areProvidersConfigured returns true for non-volcengine ASR when ready", () => {
+    expect(
+      areProvidersConfigured({
+        activeAsrProvider: "whisper",
+        activeLlmProvider: "ark",
+        asrConfigured: true,
+        llmConfigured: true,
+        volcengineConfigured: false,
+        arkConfigured: true,
+      }),
+    ).toBe(true);
+  });
 
-assertEqual(
-  areProvidersConfigured({
-    activeAsrProvider: 'whisper',
-    activeLlmProvider: 'ark',
-    asrConfigured: true,
-    llmConfigured: true,
-    volcengineConfigured: false,
-    arkConfigured: true,
-  }),
-  true,
-  'configured when active ASR is non-volcengine but already ready',
-);
+  it("shouldShowProviderSetupPrompt shows first-run prompt when providers are missing", () => {
+    expect(
+      shouldShowProviderSetupPrompt(
+        {
+          activeAsrProvider: "whisper",
+          activeLlmProvider: "ark",
+          asrConfigured: false,
+          llmConfigured: false,
+          volcengineConfigured: false,
+          arkConfigured: false,
+        },
+        null,
+      ),
+    ).toBe(true);
+  });
 
-assertEqual(
-  shouldShowProviderSetupPrompt(
-    {
-      activeAsrProvider: 'whisper',
-      activeLlmProvider: 'ark',
-      asrConfigured: false,
-      llmConfigured: false,
-      volcengineConfigured: false,
-      arkConfigured: false,
-    },
-    null,
-  ),
-  true,
-  'show first-run prompt when providers are missing and no prompt was seen',
-);
+  it("shouldShowProviderSetupPrompt does not repeat after user deferred", () => {
+    expect(
+      shouldShowProviderSetupPrompt(
+        {
+          activeAsrProvider: "whisper",
+          activeLlmProvider: "ark",
+          asrConfigured: false,
+          llmConfigured: false,
+          volcengineConfigured: false,
+          arkConfigured: false,
+        },
+        "1",
+      ),
+    ).toBe(false);
+  });
 
-assertEqual(
-  shouldShowProviderSetupPrompt(
-    {
-      activeAsrProvider: 'whisper',
-      activeLlmProvider: 'ark',
-      asrConfigured: false,
-      llmConfigured: false,
-      volcengineConfigured: false,
-      arkConfigured: false,
-    },
-    '1',
-  ),
-  false,
-  'do not repeat first-run prompt after the user has deferred it in this session',
-);
-
-assertEqual(
-  shouldShowProviderSetupPrompt(
-    {
-      activeAsrProvider: 'whisper',
-      activeLlmProvider: 'ark',
-      asrConfigured: true,
-      llmConfigured: true,
-      volcengineConfigured: false,
-      arkConfigured: true,
-    },
-    null,
-  ),
-  false,
-  'do not show prompt when providers are already configured',
-);
+  it("shouldShowProviderSetupPrompt hides when providers are already configured", () => {
+    expect(
+      shouldShowProviderSetupPrompt(
+        {
+          activeAsrProvider: "whisper",
+          activeLlmProvider: "ark",
+          asrConfigured: true,
+          llmConfigured: true,
+          volcengineConfigured: false,
+          arkConfigured: true,
+        },
+        null,
+      ),
+    ).toBe(false);
+  });
+});

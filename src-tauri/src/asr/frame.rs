@@ -31,6 +31,7 @@ impl MessageType {
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 pub enum Flags {
     None = 0b0000,
     PositiveSequence = 0b0001,

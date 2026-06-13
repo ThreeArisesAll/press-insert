@@ -255,6 +255,7 @@ pub(crate) fn take_coding_agent_combo_hotkey_on_main_thread(inner: &Arc<Inner>) 
 }
 
 /// 快取用：抓当前选中文本 → Claude 润色 → 回插（替换选区）。全程胶囊反馈。
+#[allow(dead_code)]
 pub(crate) async fn handle_coding_agent_quick(inner: &Arc<Inner>) {
     let prefs = inner.prefs.get();
     if !prefs.coding_agent_enabled {

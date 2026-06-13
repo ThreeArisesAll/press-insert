@@ -299,41 +299,6 @@ fn foundry_audio_transcribe_timeout_is_separate_from_prepare() {
     );
 }
 
-#[test]
-fn local_qwen_timeout_floors_at_global_timeout_for_short_audio() {
-    // 5s 录音：5 × 0.6 = 3, +10 = 13, max(15) = 15。短录音保留 15s 兜底。
-    assert_eq!(
-        local_qwen_transcribe_timeout(5.0),
-        std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
-    );
-}
-
-#[test]
-fn local_qwen_timeout_scales_with_audio_duration() {
-    // 60s 录音：60 × 0.6 = 36, +10 = 46s。覆盖 RTF ≈ 0.5 的边界。
-    assert_eq!(
-        local_qwen_transcribe_timeout(60.0),
-        std::time::Duration::from_secs(46)
-    );
-}
-
-#[test]
-fn local_qwen_timeout_ceils_partial_seconds() {
-    // 10.1s 录音：10.1 × 0.6 = 6.06, ceil = 7, +10 = 17, max(15) = 17。
-    assert_eq!(
-        local_qwen_transcribe_timeout(10.1),
-        std::time::Duration::from_secs(17)
-    );
-}
-
-#[test]
-fn local_qwen_timeout_handles_zero_duration() {
-    // 0 时长（空 buffer 边界）：0 × 0.6 = 0, +10 = 10, max(15) = 15。
-    assert_eq!(
-        local_qwen_transcribe_timeout(0.0),
-        std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
-    );
-}
 
 #[cfg(target_os = "windows")]
 #[test]

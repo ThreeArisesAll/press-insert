@@ -1,3 +1,4 @@
+import { describe, it, expect } from "vitest";
 import {
   applyStylePreferencesNotification,
   isStyleMasterEnabled,
@@ -8,69 +9,65 @@ import {
   styleDefaultModePreferences,
   styleMasterFallbackModes,
   styleMasterOffPreferences,
-} from './stylePrefs';
-import type { UserPreferences } from './types';
-
-function assert(condition: boolean, message: string) {
-  if (!condition) throw new Error(message);
-}
+} from "./stylePrefs";
+import type { UserPreferences } from "./types";
 
 const previousPrefs: UserPreferences = {
-  hotkey: { trigger: 'rightOption', mode: 'toggle' },
-  dictationHotkey: { primary: 'RightOption', modifiers: [] },
-  defaultMode: 'light',
-  enabledModes: ['raw', 'light', 'structured'],
-  activeStylePackId: '',
+  hotkey: { trigger: "rightOption", mode: "toggle" },
+  dictationHotkey: { primary: "RightOption", modifiers: [] },
+  defaultMode: "light",
+  enabledModes: ["raw", "light", "structured"],
+  activeStylePackId: "",
   styleSystemPrompts: {
-    raw: 'raw system prompt',
-    light: 'light system prompt',
-    structured: 'structured system prompt',
-    formal: 'formal system prompt',
+    raw: "raw system prompt",
+    light: "light system prompt",
+    structured: "structured system prompt",
+    formal: "formal system prompt",
   },
-  customStylePrompts: { raw: '', light: '', structured: '', formal: '' },
+  customStylePrompts: { raw: "", light: "", structured: "", formal: "" },
   launchAtLogin: false,
   showCapsule: true,
   muteDuringRecording: false,
   audioCueOnRecord: true,
-  microphoneDeviceName: '',
-  activeAsrProvider: 'volcengine',
-  activeLlmProvider: 'ark',
+  microphoneDeviceName: "",
+  activeAsrProvider: "volcengine",
+  activeLlmProvider: "ark",
   llmThinkingEnabled: false,
   restoreClipboardAfterPaste: true,
-  pasteShortcut: 'ctrlV',
+  pasteShortcut: "ctrlV",
   allowNonTsfInsertionFallback: true,
-  workingLanguages: ['简体中文'],
-  translationTargetLanguage: '',
-  chineseScriptPreference: 'auto',
-  outputLanguagePreference: 'auto',
+  workingLanguages: ["简体中文"],
+  translationTargetLanguage: "",
+  chineseScriptPreference: "auto",
+  outputLanguagePreference: "auto",
   qaHotkey: null,
   qaSaveHistory: false,
   customComboHotkey: null,
-  translationHotkey: { primary: 'Shift', modifiers: [] },
-  switchStyleHotkey: { primary: 'S', modifiers: ['alt'] },
-  openAppHotkey: { primary: 'O', modifiers: ['alt'] },
+  translationHotkey: { primary: "Shift", modifiers: [] },
+  switchStyleHotkey: { primary: "S", modifiers: ["alt"] },
+  openAppHotkey: { primary: "O", modifiers: ["alt"] },
   codingAgentEnabled: false,
-  codingAgentProvider: 'claude-code-cli',
+  codingAgentProvider: "claude-code-cli",
   codingAgentModel: null,
-  codingAgentPermissionMode: 'acceptEdits',
+  codingAgentPermissionMode: "acceptEdits",
   codingAgentWorkdir: null,
-  codingAgentVoiceHotkey: { primary: 'LeftControl', modifiers: [] },
-  codingAgentPanelHotkey: { primary: 'Enter', modifiers: ['cmd', 'shift'] },
+  codingAgentVoiceHotkey: { primary: "LeftControl", modifiers: [] },
+  codingAgentPanelHotkey: { primary: "Enter", modifiers: ["cmd", "shift"] },
   codingAgentQuickHotkey: null,
-  localAsrActiveModel: '',
-  localAsrMirror: 'huggingface',
+  localAsrActiveModel: "",
+  localAsrMirror: "huggingface",
   localAsrKeepLoadedSecs: 300,
-  foundryLocalAsrModel: '',
-  foundryLocalRuntimeSource: 'auto',
-  foundryLocalAsrLanguageHint: '',
+  foundryLocalAsrModel: "",
+  foundryLocalRuntimeSource: "auto",
+  foundryLocalAsrLanguageHint: "",
   foundryLocalAsrKeepLoadedSecs: 300,
-  sherpaOnnxModel: 'sense-voice-small-zh',
-  sherpaOnnxLanguageHint: '',
+  sherpaOnnxModel: "sense-voice-small-zh",
+  sherpaOnnxLanguageHint: "",
   sherpaOnnxKeepLoadedSecs: 300,
   historyRetentionDays: 7,
   polishContextWindowMinutes: 5,
   startMinimized: false,
-  updateChannel: 'stable',
+  updateChannel: "stable",
   streamingInsert: true,
   streamingInsertDefaultMigrated: true,
   streamingInsertSaveClipboard: true,
@@ -78,126 +75,115 @@ const previousPrefs: UserPreferences = {
   historyMaxEntries: null,
   recordAudioForDebug: false,
   audioRecordingMaxEntries: null,
-  marketplaceBaseUrl: '',
-  marketplaceDevLogin: '',
+  marketplaceBaseUrl: "",
+  marketplaceDevLogin: "",
 };
 
-const nextPrefs: UserPreferences = {
-  ...previousPrefs,
-  enabledModes: [],
-};
+const nextPrefs: UserPreferences = { ...previousPrefs, enabledModes: [] };
 
-const states: UserPreferences[] = [];
-const errors: string[] = [];
-let firstCurrentPrefs: UserPreferences | null = previousPrefs;
-const saved = await persistStylePreferenceChange(
-  nextPrefs,
-  async () => {
-    throw 'disk full';
-  },
-  update => {
-    firstCurrentPrefs = typeof update === 'function' ? update(firstCurrentPrefs) : update;
-    if (firstCurrentPrefs) states.push(firstCurrentPrefs);
-  },
-  message => errors.push(message),
-  rollbackWholeStylePreferences(previousPrefs, nextPrefs),
-);
+describe("stylePrefs", () => {
+  it("persistStylePreferenceChange rolls back on save failure", async () => {
+    const states: UserPreferences[] = [];
+    const errors: string[] = [];
+    let firstCurrentPrefs: UserPreferences | null = previousPrefs;
+    const saved = await persistStylePreferenceChange(
+      nextPrefs,
+      async () => {
+        throw "disk full";
+      },
+      (update) => {
+        firstCurrentPrefs = typeof update === "function" ? update(firstCurrentPrefs!) : update;
+        if (firstCurrentPrefs) states.push(firstCurrentPrefs);
+      },
+      (message) => errors.push(message),
+      rollbackWholeStylePreferences(previousPrefs, nextPrefs),
+    );
 
-assert(saved === false, 'setSettings reject should report save failure');
-assert(states.length === 2, `expected optimistic state then rollback, got ${states.length} updates`);
-assert(states[0] === nextPrefs, 'first state update should be the optimistic next prefs');
-assert(
-  states[1].enabledModes.join(',') === previousPrefs.enabledModes.join(','),
-  'second state update should roll back enabled modes to previous prefs',
-);
-assert(errors[0] === 'disk full', `expected backend error message, got ${errors[0]}`);
+    expect(saved).toBe(false);
+    expect(states.length).toBe(2);
+    expect(states[0]).toBe(nextPrefs);
+    expect(states[1].enabledModes.join(",")).toBe(previousPrefs.enabledModes.join(","));
+    expect(errors[0]).toBe("disk full");
+  });
 
-let currentPrefs: UserPreferences | null = previousPrefs;
-const disableLightPrefs: UserPreferences = {
-  ...previousPrefs,
-  enabledModes: ['raw', 'structured'],
-};
-const disableStructuredAfterLightPrefs: UserPreferences = {
-  ...previousPrefs,
-  enabledModes: ['raw'],
-};
-const overlapSaved = await persistStylePreferenceChange(
-  disableLightPrefs,
-  async () => {
-    currentPrefs = disableStructuredAfterLightPrefs;
-    throw 'slow failure';
-  },
-  update => {
-    currentPrefs = typeof update === 'function' ? update(currentPrefs) : update;
-  },
-  () => undefined,
-  rollbackStyleEnabledChange('light', previousPrefs, disableLightPrefs),
-);
+  it("persistStylePreferenceChange rolls back only the affected mode on overlap failure", async () => {
+    let currentPrefs: UserPreferences | null = previousPrefs;
+    const disableLightPrefs: UserPreferences = { ...previousPrefs, enabledModes: ["raw", "structured"] };
+    const disableStructuredAfterLightPrefs: UserPreferences = { ...previousPrefs, enabledModes: ["raw"] };
+    const overlapSaved = await persistStylePreferenceChange(
+      disableLightPrefs,
+      async () => {
+        currentPrefs = disableStructuredAfterLightPrefs;
+        throw "slow failure";
+      },
+      (update) => {
+        currentPrefs = typeof update === "function" ? update(currentPrefs!) : update;
+      },
+      () => undefined,
+      rollbackStyleEnabledChange("light", previousPrefs, disableLightPrefs),
+    );
 
-assert(overlapSaved === false, 'overlapped style save should still report failure');
-assert(
-  currentPrefs?.enabledModes.includes('light') === true,
-  'failed light toggle should roll back only the light mode',
-);
-assert(
-  currentPrefs?.enabledModes.includes('structured') === false,
-  'failed light toggle should preserve newer structured edit',
-);
+    expect(overlapSaved).toBe(false);
+    expect(currentPrefs?.enabledModes.includes("light")).toBe(true);
+    expect(currentPrefs?.enabledModes.includes("structured")).toBe(false);
+  });
 
-const notifiedPrefs: UserPreferences = {
-  ...previousPrefs,
-  defaultMode: 'formal',
-  enabledModes: ['raw', 'formal'],
-};
-const syncedPrefs = applyStylePreferencesNotification(previousPrefs, notifiedPrefs);
-assert(syncedPrefs === notifiedPrefs, 'prefs notification should replace stale style page prefs');
+  it("applyStylePreferencesNotification replaces stale style page prefs", () => {
+    const notifiedPrefs: UserPreferences = { ...previousPrefs, defaultMode: "formal", enabledModes: ["raw", "formal"] };
+    const syncedPrefs = applyStylePreferencesNotification(previousPrefs, notifiedPrefs);
+    expect(syncedPrefs).toBe(notifiedPrefs);
+  });
 
-const masterOffPrefs = styleMasterOffPreferences(previousPrefs);
-assert(
-  masterOffPrefs.enabledModes.join(',') === 'raw,light',
-  `master toggle off should persist raw and current default, got ${masterOffPrefs.enabledModes.join(',')}`,
-);
+  describe("master toggle", () => {
+    it("styleMasterOffPreferences persists raw and current default", () => {
+      const masterOffPrefs = styleMasterOffPreferences(previousPrefs);
+      expect(masterOffPrefs.enabledModes.join(",")).toBe("raw,light");
+    });
 
-const masterFallback = styleMasterFallbackModes('light');
-assert(
-  masterFallback.join(',') === 'raw,light',
-  `master toggle off should preserve raw and current default, got ${masterFallback.join(',')}`,
-);
-assert(
-  isStyleMasterEnabled({ ...previousPrefs, enabledModes: masterFallback }) === false,
-  'master toggle should render off when only raw and default remain enabled',
-);
-assert(
-  isStyleMasterEnabled(previousPrefs) === true,
-  'master toggle should render on when extra styles remain enabled',
-);
-const rawFallback = styleMasterFallbackModes('raw');
-assert(
-  rawFallback.join(',') === 'raw',
-  `raw default fallback should not duplicate raw, got ${rawFallback.join(',')}`,
-);
+    it("styleMasterFallbackModes preserves raw and current default", () => {
+      const masterFallback = styleMasterFallbackModes("light");
+      expect(masterFallback.join(",")).toBe("raw,light");
+    });
 
+    it("isStyleMasterEnabled returns false when only raw and default remain", () => {
+      const masterFallback = styleMasterFallbackModes("light");
+      expect(isStyleMasterEnabled({ ...previousPrefs, enabledModes: masterFallback })).toBe(false);
+    });
 
-const defaultAfterMasterOff = styleDefaultModePreferences(
-  { ...previousPrefs, enabledModes: ['raw', 'light'] },
-  'formal',
-);
-assert(
-  defaultAfterMasterOff.defaultMode === 'formal' && defaultAfterMasterOff.enabledModes.join(',') === 'raw,formal',
-  `default change while master is off should refresh fallback modes, got ${defaultAfterMasterOff.defaultMode}/${defaultAfterMasterOff.enabledModes.join(',')}`,
-);
-assert(
-  isStyleMasterEnabled(defaultAfterMasterOff) === false,
-  'master toggle should stay off after changing default while off',
-);
+    it("isStyleMasterEnabled returns true when extra styles remain", () => {
+      expect(isStyleMasterEnabled(previousPrefs)).toBe(true);
+    });
 
-let rolledBackDefaultAndEnabled: UserPreferences | null = defaultAfterMasterOff;
-const rollbackDefaultAndEnabled = rollbackDefaultAndEnabledChange(
-  { ...previousPrefs, enabledModes: ['raw', 'light'] },
-  defaultAfterMasterOff,
-);
-rolledBackDefaultAndEnabled = rollbackDefaultAndEnabled(rolledBackDefaultAndEnabled);
-assert(
-  rolledBackDefaultAndEnabled?.defaultMode === 'light' && rolledBackDefaultAndEnabled.enabledModes.join(',') === 'raw,light',
-  'failed off-state default save should roll back both default mode and enabled modes',
-);
+    it("styleMasterFallbackModes does not duplicate raw when raw is default", () => {
+      const rawFallback = styleMasterFallbackModes("raw");
+      expect(rawFallback.join(",")).toBe("raw");
+    });
+  });
+
+  describe("default mode change while master off", () => {
+    it("refreshes fallback modes and keeps master off", () => {
+      const defaultAfterMasterOff = styleDefaultModePreferences(
+        { ...previousPrefs, enabledModes: ["raw", "light"] },
+        "formal",
+      );
+      expect(defaultAfterMasterOff.defaultMode).toBe("formal");
+      expect(defaultAfterMasterOff.enabledModes.join(",")).toBe("raw,formal");
+      expect(isStyleMasterEnabled(defaultAfterMasterOff)).toBe(false);
+    });
+
+    it("rollbackDefaultAndEnabledChange rolls back both default and modes", () => {
+      const defaultAfterMasterOff = styleDefaultModePreferences(
+        { ...previousPrefs, enabledModes: ["raw", "light"] },
+        "formal",
+      );
+      let rolledBackDefaultAndEnabled: UserPreferences | null = defaultAfterMasterOff;
+      const rollbackDefaultAndEnabled = rollbackDefaultAndEnabledChange(
+        { ...previousPrefs, enabledModes: ["raw", "light"] },
+        defaultAfterMasterOff,
+      );
+      rolledBackDefaultAndEnabled = rollbackDefaultAndEnabled(rolledBackDefaultAndEnabled);
+      expect(rolledBackDefaultAndEnabled?.defaultMode).toBe("light");
+      expect(rolledBackDefaultAndEnabled?.enabledModes.join(",")).toBe("raw,light");
+    });
+  });
+});

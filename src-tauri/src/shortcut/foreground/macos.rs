@@ -1,6 +1,8 @@
 //! macOS foreground-window tracking (NSWorkspace/CGWindow/AppleScript).
 #![cfg(target_os = "macos")]
 
+use std::os::raw::c_void;
+
 use crate::insert_session::ForegroundWindowInfo;
 use crate::shortcut::types::FocusAnchorRect;
 
@@ -50,9 +52,10 @@ fn parse_macos_application_handle(window_handle: &str) -> Option<MacOsApplicatio
         .map(MacOsApplicationHandle::ProcessId)
 }
 
+#[allow(clashing_extern_declarations)]
 extern "C" {
     fn CGWindowListCopyWindowInfo(option: u32, relativeToWindow: u32) -> *mut ();
-    fn CFRelease(cf: *mut ());
+    fn CFRelease(cf: *const c_void);
 }
 
 fn resolve_macos_handle_to_pid_and_title(handle: &str) -> Option<(i32, Option<String>)> {
@@ -210,7 +213,7 @@ fn query_window_bounds_by_pid(pid: i32, window_title: Option<&str>) -> Option<Fo
             }
         }
 
-        CFRelease(window_list_raw);
+        CFRelease(window_list_raw as *const c_void);
         best_match
     }
 }

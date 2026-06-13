@@ -896,6 +896,7 @@ pub(crate) async fn handle_window_hotkey_event(
     }
 }
 
+#[allow(dead_code)]
 pub(crate) fn window_hotkey_fallback_enabled() -> bool {
     crate::types::HotkeyCapability::current().explicit_fallback_available
 }

@@ -1,112 +1,53 @@
-// audioCue 纯函数单测，沿用仓库现有 .test.ts 的轻量自执行断言风格
-// （无独立 runner —— 在 tsc 类型检查下编译，必要时可用 tsx 直接跑）。
-// 播放/停止依赖 Web Audio 运行时，不在此单测覆盖；这里只钉住可被回归的音符规划。
+import { describe, it, expect } from "vitest";
+import { cueTotalDurationMs, recordStartCueTones, shouldPlayDeferredCue, type CueTone } from "./audioCue";
 
-import {
-  cueTotalDurationMs,
-  recordStartCueTones,
-  shouldPlayDeferredCue,
-  type CueTone,
-} from './audioCue';
+describe("audioCue", () => {
+  it("recordStartCueTones returns a valid two-tone chime", () => {
+    const tones = recordStartCueTones();
+    expect(tones.length).toBe(2);
+    expect(tones.every((t) => t.freq > 0 && t.durationMs > 0)).toBe(true);
+    // Exponential ramp requires peak gain strictly positive
+    expect(tones.every((t) => t.peakGain > 0 && t.peakGain <= 1)).toBe(true);
+    // Second tone rises in pitch (minor third) for a "ding-dong" feel
+    expect(tones[1].freq).greaterThan(tones[0].freq);
+    // Overlap: second tone starts before first ends
+    expect(tones[1].startMs).lessThan(tones[0].startMs + tones[0].durationMs);
+  });
 
-function assert(cond: boolean, name: string) {
-  if (!cond) throw new Error(`assertion failed: ${name}`);
-}
+  it("cueTotalDurationMs calculates correct total duration", () => {
+    const flat: CueTone[] = [
+      { freq: 440, startMs: 0, durationMs: 100, peakGain: 0.2 },
+      { freq: 880, startMs: 90, durationMs: 170, peakGain: 0.2 },
+    ];
+    expect(cueTotalDurationMs(flat)).toBe(260);
+    expect(cueTotalDurationMs([])).toBe(0);
+    expect(cueTotalDurationMs(recordStartCueTones())).greaterThan(0);
+  });
 
-function assertEqual<T>(actual: T, expected: T, name: string) {
-  if (actual !== expected) {
-    throw new Error(`${name}: expected ${String(expected)}, got ${String(actual)}`);
-  }
-}
+  it("shouldPlayDeferredCue handles superseded, stopped, and late conditions", () => {
+    // Superseded — do not play
+    expect(
+      shouldPlayDeferredCue({ superseded: true, stoppedWhileWaiting: false, elapsedMs: 10, lateThresholdMs: 400 }),
+    ).toBe(false);
 
-{
-  const tones = recordStartCueTones();
-  assertEqual(tones.length, 2, 'start cue is a two-tone chime');
-  assert(
-    tones.every(t => t.freq > 0 && t.durationMs > 0),
-    'every tone has positive frequency and duration',
-  );
-  // 指数包络 ramp 不能到 0，峰值必须严格为正，否则 exponentialRampToValueAtTime 抛错。
-  assert(
-    tones.every(t => t.peakGain > 0 && t.peakGain <= 1),
-    'every tone peak gain is within (0, 1]',
-  );
-  // 第二个音上升（小三度），听感是「叮咚」而非平铺两声。
-  assert(tones[1].freq > tones[0].freq, 'second tone rises in pitch');
-  // 两音交叠：第二个音在第一个音结束前起，连成一段。
-  assert(
-    tones[1].startMs < tones[0].startMs + tones[0].durationMs,
-    'tones overlap into a single chime',
-  );
-}
+    // Not interrupted — play normally
+    expect(
+      shouldPlayDeferredCue({ superseded: false, stoppedWhileWaiting: false, elapsedMs: 5000, lateThresholdMs: 400 }),
+    ).toBe(true);
 
-{
-  const flat: CueTone[] = [
-    { freq: 440, startMs: 0, durationMs: 100, peakGain: 0.2 },
-    { freq: 880, startMs: 90, durationMs: 170, peakGain: 0.2 },
-  ];
-  assertEqual(cueTotalDurationMs(flat), 260, 'total duration is last tone end (90 + 170)');
-  assertEqual(cueTotalDurationMs([]), 0, 'empty cue has zero duration');
-  assert(cueTotalDurationMs(recordStartCueTones()) > 0, 'start cue has positive total duration');
-}
+    // Quick recording: stopped but within threshold — still play
+    expect(
+      shouldPlayDeferredCue({ superseded: false, stoppedWhileWaiting: true, elapsedMs: 120, lateThresholdMs: 400 }),
+    ).toBe(true);
 
-{
-  // 挂起期间被更新一轮播放接管 → 不播，避免叠音。
-  assertEqual(
-    shouldPlayDeferredCue({
-      superseded: true,
-      stoppedWhileWaiting: false,
-      elapsedMs: 10,
-      lateThresholdMs: 400,
-    }),
-    false,
-    'superseded cue does not play',
-  );
-  // 没被打断 → 正常播放。
-  assertEqual(
-    shouldPlayDeferredCue({
-      superseded: false,
-      stoppedWhileWaiting: false,
-      elapsedMs: 5000,
-      lateThresholdMs: 400,
-    }),
-    true,
-    'cue plays when nothing interrupted it',
-  );
-  // 修复点：快速录音——resume 期间录音已停，但 resume 很快（未超阈值）→ 仍补响一声。
-  assertEqual(
-    shouldPlayDeferredCue({
-      superseded: false,
-      stoppedWhileWaiting: true,
-      elapsedMs: 120,
-      lateThresholdMs: 400,
-    }),
-    true,
-    'quick recording still gets a slightly-late cue',
-  );
-  // 录音已停且 resume 真迟到（超阈值）→ 丢弃，避免提示音姗姗来迟。
-  assertEqual(
-    shouldPlayDeferredCue({
-      superseded: false,
-      stoppedWhileWaiting: true,
-      elapsedMs: 800,
-      lateThresholdMs: 400,
-    }),
-    false,
-    'genuinely late cue is dropped',
-  );
-  // 边界：恰好等于阈值不算迟到（> 才丢），仍补播。
-  assertEqual(
-    shouldPlayDeferredCue({
-      superseded: false,
-      stoppedWhileWaiting: true,
-      elapsedMs: 400,
-      lateThresholdMs: 400,
-    }),
-    true,
-    'cue at exactly the threshold still plays',
-  );
-}
+    // Genuinely late — drop
+    expect(
+      shouldPlayDeferredCue({ superseded: false, stoppedWhileWaiting: true, elapsedMs: 800, lateThresholdMs: 400 }),
+    ).toBe(false);
 
-// 静默成功难以与「没跑」区分；直接 tsx 跑时给个明确通过信号。
-console.log('[audioCue.test] all assertions passed');
+    // Exactly at threshold — still play (not late)
+    expect(
+      shouldPlayDeferredCue({ superseded: false, stoppedWhileWaiting: true, elapsedMs: 400, lateThresholdMs: 400 }),
+    ).toBe(true);
+  });
+});

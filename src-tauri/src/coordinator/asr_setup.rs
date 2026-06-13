@@ -44,18 +44,6 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
 pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
     let active_asr = CredentialsVault::get_active_asr();
 
-    // 本地 Qwen3-ASR 没有"凭据"概念，但需要：(a) macOS 平台 (b) 模型已下载。
-    if crate::asr::local::is_local_qwen3(&active_asr) {
-        #[cfg(not(target_os = "macos"))]
-        {
-            return Err("本地 ASR 当前仅支持 macOS（Windows 见 issue #256）".to_string());
-        }
-        #[cfg(target_os = "macos")]
-        {
-            return ensure_local_qwen3_model_ready();
-        }
-    }
-
     if crate::asr::local::foundry::is_foundry_local_whisper(&active_asr) {
         #[cfg(not(target_os = "windows"))]
         {
@@ -99,9 +87,6 @@ pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
 
 #[cfg(test)]
 pub(crate) fn is_keyless_local_asr_provider(id: &str) -> bool {
-    if crate::asr::local::is_local_qwen3(id) {
-        return true;
-    }
     #[cfg(target_os = "windows")]
     {
         crate::asr::local::foundry::is_foundry_local_whisper(id)
@@ -114,41 +99,6 @@ pub(crate) fn is_keyless_local_asr_provider(id: &str) -> bool {
     }
 }
 
-#[cfg(target_os = "macos")]
-pub(crate) fn ensure_local_qwen3_model_ready() -> Result<(), String> {
-    let prefs = || -> Result<crate::types::UserPreferences, String> {
-        // 这里没法拿到 inner，直接读 preferences.json 即可（Coordinator 写盘后总是同步的）。
-        crate::persistence::PreferencesStore::new()
-            .map_err(|e| e.to_string())
-            .map(|s| s.get())
-    }()?;
-    let model_id = crate::asr::local::ModelId::from_str(&prefs.local_asr_active_model)
-        .ok_or_else(|| format!("未知的本地模型 id: {}", prefs.local_asr_active_model))?;
-    if !crate::asr::local::models::is_downloaded(model_id) {
-        return Err(format!(
-            "本地模型 {} 未下载完整，请到 设置 → 模型设置 中下载",
-            model_id.as_str()
-        ));
-    }
-    Ok(())
-}
-
-/// 一次 dictation 结束后，按 prefs.local_asr_keep_loaded_secs 决定何时释放
-/// 内存里的 Qwen3-ASR 引擎。0 = 立即释放；其它值 = sleep N 秒后看 last_used。
-/// 多次会话叠加多个 sleep 任务，每个独立 check：只要中间又被使用过就跳过释放。
-pub(crate) fn schedule_local_asr_release(inner: &Arc<Inner>) {
-    let keep_secs = inner.prefs.get().local_asr_keep_loaded_secs;
-    let cache = Arc::clone(&inner.local_asr_cache);
-    if keep_secs == 0 {
-        cache.release_now();
-        return;
-    }
-    let dur = std::time::Duration::from_secs(keep_secs as u64);
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(dur).await;
-        cache.release_if_idle(dur);
-    });
-}
 
 #[cfg(target_os = "windows")]
 pub(crate) fn foundry_local_asr_release_keep_secs(inner: &Arc<Inner>) -> u32 {
@@ -214,29 +164,6 @@ pub(crate) fn schedule_sherpa_onnx_release(inner: &Arc<Inner>, session: AsrRelea
             log::warn!("[sherpa-asr] scheduled release failed: {error:#}");
         }
     });
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) async fn build_local_qwen3(
-    inner: &Arc<Inner>,
-) -> anyhow::Result<Arc<crate::asr::local::LocalQwenAsr>> {
-    let prefs = inner.prefs.get();
-    let model_id = crate::asr::local::ModelId::from_str(&prefs.local_asr_active_model)
-        .ok_or_else(|| anyhow::anyhow!("未知本地模型 id: {}", prefs.local_asr_active_model))?;
-    let dir = crate::asr::local::models::model_dir(model_id)?;
-    let app = inner
-        .app
-        .lock()
-        .clone()
-        .ok_or_else(|| anyhow::anyhow!("AppHandle 未绑定"))?;
-    // 走缓存：如果已有同 id 的引擎在内存里就直接复用，避免每次会话都重加载
-    // 1.2GB+ 模型。第一次加载阻塞数秒，spawn_blocking 不卡 tokio runtime。
-    let cache = Arc::clone(&inner.local_asr_cache);
-    let mid = model_id.as_str().to_string();
-    let engine = tauri::async_runtime::spawn_blocking(move || cache.get_or_load(&mid, &dir))
-        .await
-        .map_err(|e| anyhow::anyhow!("spawn_blocking join failed: {e:#}"))??;
-    Ok(Arc::new(crate::asr::local::LocalQwenAsr::new(app, engine)))
 }
 
 pub(crate) enum QaAsrStart {
@@ -358,16 +285,6 @@ pub(crate) async fn build_qa_asr_start(
         return Ok(QaAsrStart::Ready { active, consumer });
     }
 
-    #[cfg(target_os = "macos")]
-    if crate::asr::local::is_local_qwen3(active_asr) {
-        let local = build_local_qwen3(inner)
-            .await
-            .map_err(|e| format!("local ASR init failed: {e}"))?;
-        let active = ActiveAsr::Local(Arc::clone(&local));
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = local;
-        return Ok(QaAsrStart::Ready { active, consumer });
-    }
-
     match active_asr_provider_kind(active_asr) {
         ActiveAsrProviderKind::Bailian => Ok(QaAsrStart::Bailian {
             asr: Arc::new(BailianRealtimeASR::new(read_bailian_credentials())),
@@ -417,17 +334,6 @@ pub(crate) const COORDINATOR_GLOBAL_TIMEOUT_SECS: u64 = 15;
 #[cfg(target_os = "windows")]
 pub(crate) fn foundry_audio_transcribe_timeout_duration() -> std::time::Duration {
     std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
-}
-
-/// 本地 Qwen3-ASR 的动态转写超时。固定 15 秒在长录音（≥ 30s）+ 慢机器
-/// （RTF ≈ 0.3–0.5）上必然超时把整段内容丢掉。改用 max(15, ceil(audio_s
-/// × 0.6) + 10)：基础保留 15s 兜住短录音；长录音按音频长度的 0.6 倍 +
-/// 10s 余量，覆盖 RTF ≤ 0.5 的机器。
-pub(crate) fn local_qwen_transcribe_timeout(audio_secs: f64) -> std::time::Duration {
-    let secs = ((audio_secs * 0.6).ceil() as u64)
-        .saturating_add(10)
-        .max(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-    std::time::Duration::from_secs(secs)
 }
 
 /// sherpa-onnx offline batch 暂与 Foundry 同档；后续按 Windows 真机 CPU/模型

@@ -7,6 +7,7 @@
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 pub(crate) enum CapsuleShowStrategy {
     NoActivate,
     FallbackShow,

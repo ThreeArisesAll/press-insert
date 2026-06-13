@@ -420,6 +420,7 @@ mod platform {
     ) -> CgEventRef;
 
     #[link(name = "CoreGraphics", kind = "framework")]
+    #[allow(clashing_extern_declarations)]
     extern "C" {
         fn CGEventTapCreate(
             tap: CgEventTapLocation,
@@ -435,6 +436,7 @@ mod platform {
     }
 
     #[link(name = "CoreFoundation", kind = "framework")]
+    #[allow(clashing_extern_declarations)]
     extern "C" {
         fn CFMachPortCreateRunLoopSource(
             allocator: CfAllocatorRef,

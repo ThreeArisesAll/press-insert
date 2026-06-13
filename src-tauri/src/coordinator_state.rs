@@ -19,7 +19,7 @@ pub fn initial_session_id() -> SessionId {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SessionPhase {
+pub enum SessionPhase {
     Idle,
     Starting,
     Listening,

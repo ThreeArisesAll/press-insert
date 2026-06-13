@@ -1,34 +1,35 @@
-import { renderQaMarkdown } from './qaMarkdown';
+import { describe, it, expect } from "vitest";
+import { renderQaMarkdown } from "./qaMarkdown";
 
-function assertIncludes(text: string, expected: string, name: string) {
-  if (!text.includes(expected)) {
-    throw new Error(`${name}: expected to include "${expected}", got "${text}"`);
-  }
-}
+describe("qaMarkdown", () => {
+  it("escapes raw HTML", () => {
+    const htmlEscaped = renderQaMarkdown("<img src=x onerror=alert(1)><script>alert(1)</script>");
+    expect(htmlEscaped).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(htmlEscaped).not.toContain("<script>");
+    expect(htmlEscaped).not.toContain("<img src=x onerror=alert(1)>");
+  });
 
-function assertNotIncludes(text: string, expected: string, name: string) {
-  if (text.includes(expected)) {
-    throw new Error(`${name}: expected not to include "${expected}", got "${text}"`);
-  }
-}
+  it("drops javascript: href", () => {
+    const badHref = renderQaMarkdown("[xss](javascript:alert(1))");
+    expect(badHref).not.toContain('href="javascript:alert(1)"');
+  });
 
-const htmlEscaped = renderQaMarkdown('<img src=x onerror=alert(1)><script>alert(1)</script>');
-assertIncludes(htmlEscaped, '&lt;img src=x onerror=alert(1)&gt;', 'raw html should be escaped');
-assertNotIncludes(htmlEscaped, '<script>', 'script tag should not be rendered');
-assertNotIncludes(htmlEscaped, '<img src=x onerror=alert(1)>', 'raw html img should not become live dom tag');
+  it("renders valid markdown", () => {
+    const goodMarkdown = renderQaMarkdown("**bold**\n\n- a\n- b\n\n`code`\n\n[ok](https://example.com)");
+    expect(goodMarkdown).toContain("<strong>bold</strong>");
+    expect(goodMarkdown).toContain("<li>a</li>");
+    expect(goodMarkdown).toContain("<code>code</code>");
+    expect(goodMarkdown).toContain('href="https://example.com"');
+  });
 
-const badHref = renderQaMarkdown('[xss](javascript:alert(1))');
-assertNotIncludes(badHref, 'href="javascript:alert(1)"', 'javascript href should be dropped');
+  it("preserves safe query links with single-escaped ampersand", () => {
+    const safeQueryLink = renderQaMarkdown("[ok](https://example.com?a=1&b=2)");
+    expect(safeQueryLink).toContain('href="https://example.com?a=1&amp;b=2"');
+  });
 
-const goodMarkdown = renderQaMarkdown('**bold**\n\n- a\n- b\n\n`code`\n\n[ok](https://example.com)');
-assertIncludes(goodMarkdown, '<strong>bold</strong>', 'bold markdown should render');
-assertIncludes(goodMarkdown, '<li>a</li>', 'list markdown should render');
-assertIncludes(goodMarkdown, '<code>code</code>', 'code markdown should render');
-assertIncludes(goodMarkdown, 'href="https://example.com"', 'safe link should render');
-
-const safeQueryLink = renderQaMarkdown('[ok](https://example.com?a=1&b=2)');
-assertIncludes(safeQueryLink, 'href="https://example.com?a=1&amp;b=2"', 'safe query link should keep a single escaped ampersand');
-
-const codeSnippet = renderQaMarkdown('`<div class=\"x\">`');
-assertIncludes(codeSnippet, '&lt;div class=&quot;x&quot;&gt;', 'inline code should stay single-escaped');
-assertNotIncludes(codeSnippet, '&amp;lt;', 'inline code should not be double-escaped');
+  it("single-escapes inline code without double-escaping", () => {
+    const codeSnippet = renderQaMarkdown('`<div class="x">`');
+    expect(codeSnippet).toContain("&lt;div class=&quot;x&quot;&gt;");
+    expect(codeSnippet).not.toContain("&amp;lt;");
+  });
+});

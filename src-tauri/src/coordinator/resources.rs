@@ -73,8 +73,6 @@ pub(super) fn cancel_active_asr(asr: ActiveAsr) {
         ActiveAsr::FoundryLocalWhisper(local) => local.cancel(),
         #[cfg(target_os = "windows")]
         ActiveAsr::SherpaOnnxLocal(local) => local.cancel(),
-        #[cfg(target_os = "macos")]
-        ActiveAsr::Local(local) => local.cancel(),
     }
 }
 

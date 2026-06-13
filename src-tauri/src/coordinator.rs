@@ -116,9 +116,6 @@ pub(crate) enum ActiveAsr {
     /// Windows sherpa-onnx 本地 ASR（offline batch + 实验 online streaming）。
     #[cfg(target_os = "windows")]
     SherpaOnnxLocal(Arc<SherpaOnnxAsr>),
-    /// 本地 Qwen3-ASR；只在 macOS + 模型已下载时可达。
-    #[cfg(target_os = "macos")]
-    Local(Arc<crate::asr::local::LocalQwenAsr>),
 }
 
 fn asr_transcribe_uses_global_timeout(asr: &ActiveAsr) -> bool {
@@ -180,9 +177,6 @@ pub(crate) struct Inner {
     prepared_windows_ime_session: Arc<Mutex<Vec<PreparedWindowsImeSessionSlot>>>,
     state: Mutex<SessionState>,
     asr: Mutex<Option<SessionResource<ActiveAsr>>>,
-    /// 本地 Qwen3-ASR 引擎缓存。跨会话复用，避免每次重加载 1.2GB+ 模型。
-    /// 释放时机由 prefs.local_asr_keep_loaded_secs 决定。
-    local_asr_cache: Arc<crate::asr::local::LocalAsrCache>,
     #[cfg(target_os = "windows")]
     foundry_local_runtime: Arc<FoundryLocalRuntime>,
     /// Windows sherpa-onnx 本地 ASR runtime。与 Foundry 同处一个
@@ -321,7 +315,6 @@ impl Coordinator {
                     qa_asr: Mutex::new(None),
                     qa_recorder: Mutex::new(None),
                     qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
-                    local_asr_cache: Arc::new(crate::asr::local::LocalAsrCache::new()),
                     shutdown: AtomicBool::new(false),
                     less_computer_conversation: AtomicBool::new(false),
                 }),
@@ -387,63 +380,12 @@ impl Coordinator {
                 qa_asr: Mutex::new(None),
                 qa_recorder: Mutex::new(None),
                 qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
-                local_asr_cache: Arc::new(crate::asr::local::LocalAsrCache::new()),
                 foundry_local_runtime,
                 sherpa_onnx_runtime,
                 shutdown: AtomicBool::new(false),
                 less_computer_conversation: AtomicBool::new(false),
             }),
         }
-    }
-
-    /// 后台预加载本地 ASR 引擎；当用户在 UI 切到 local-qwen3 provider 时调一次。
-    /// 加载是阻塞且数秒，所以放 spawn_blocking 里，不影响 UI 响应。
-    /// 模型未下载或不在 macOS 上时静默跳过。
-    pub fn preload_local_asr_in_background(self: &Arc<Self>) {
-        #[cfg(target_os = "macos")]
-        {
-            let inner = Arc::clone(&self.inner);
-            tauri::async_runtime::spawn(async move {
-                let prefs = inner.prefs.get();
-                let model_id =
-                    match crate::asr::local::ModelId::from_str(&prefs.local_asr_active_model) {
-                        Some(m) => m,
-                        None => return,
-                    };
-                if !crate::asr::local::models::is_downloaded(model_id) {
-                    log::info!(
-                        "[coord] local ASR preload skipped: model {} not downloaded",
-                        model_id.as_str()
-                    );
-                    return;
-                }
-                let dir = match crate::asr::local::models::model_dir(model_id) {
-                    Ok(d) => d,
-                    Err(_) => return,
-                };
-                let cache = Arc::clone(&inner.local_asr_cache);
-                let mid = model_id.as_str().to_string();
-                let _ = tauri::async_runtime::spawn_blocking(move || {
-                    if let Err(e) = cache.get_or_load(&mid, &dir) {
-                        log::warn!("[coord] local ASR preload failed: {e:#}");
-                    }
-                })
-                .await;
-            });
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            // no-op
-        }
-    }
-
-    /// 释放当前缓存的本地 ASR 引擎（用户主动点 / 或 删除模型时调）。
-    pub fn release_local_asr_engine(&self) {
-        self.inner.local_asr_cache.release_now();
-    }
-
-    pub fn local_asr_loaded_model(&self) -> Option<String> {
-        self.inner.local_asr_cache.loaded_model_id()
     }
 
     pub fn bind_app(&self, handle: AppHandle) {

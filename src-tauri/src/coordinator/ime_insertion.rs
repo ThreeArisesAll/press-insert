@@ -254,6 +254,7 @@ pub(crate) fn capture_external_focus_target() -> Option<usize> {
 }
 
 #[cfg(not(target_os = "windows"))]
+#[allow(dead_code)]
 pub(crate) fn capture_external_focus_target() -> Option<usize> {
     None
 }

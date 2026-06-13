@@ -8,11 +8,22 @@
 use press_insert_lib::{
     ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database,
     insert_session, license, machine_id, observability, performance, pi_trigger, screenshot,
-    shortcut, template, trackpad_gesture, tray, window,
+    shortcut, template, trackpad_gesture, tray, window, cli, coding_agent, commands as openless_commands, coordinator,
+    // OpenLess helper functions (pub in lib.rs)
+    build_tray_menu, dispatch_cli_intent,
+    handle_microphone_tray_menu_event, handle_style_tray_menu_event,
+    hide_main_window, init_file_logger, make_qa_window_draggable_macos,
+    position_capsule_bottom_center, position_qa_window,
+    refresh_tray_microphone_menu, show_main_window_full,
+    start_tray_microphone_watcher, TRAY_MICROPHONE_WATCHER_STOPPING,
 };
+#[cfg(target_os = "windows")]
+use press_insert_lib::apply_windows_caption_color;
 
 use performance::PerformanceMonitor;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
 #[cfg(any(target_os = "macos", windows))]
 use tauri_plugin_autostart::MacosLauncher;
@@ -26,12 +37,14 @@ fn has_autostart_flag(args: &[String]) -> bool {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)]
 enum SecondaryInstanceAction {
     RestoreMainWindow,
     Ignore,
     DevBackendQuit,
 }
 
+#[allow(dead_code)]
 fn has_dev_backend_quit_flag(args: &[String]) -> bool {
     cfg!(debug_assertions)
         && args
@@ -39,6 +52,7 @@ fn has_dev_backend_quit_flag(args: &[String]) -> bool {
             .any(|arg| arg == constants::startup::DEV_BACKEND_QUIT_ARG)
 }
 
+#[allow(dead_code)]
 fn get_secondary_instance_action(args: &[String]) -> SecondaryInstanceAction {
     if has_dev_backend_quit_flag(args) {
         SecondaryInstanceAction::DevBackendQuit
@@ -76,6 +90,14 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
     trackpad_gesture::shutdown_trackpad_gesture_listener();
 }
 
+/// OpenLess: 重启应用（供更新器调用）。
+/// 实现逻辑在 lib.rs 的 `restart_app_impl` 中；
+/// 本函数仅提供 `#[tauri::command]` 包装，避免 lib.rs 中 proc macro 重复定义问题。
+#[tauri::command]
+fn restart_app(app: tauri::AppHandle) {
+    press_insert_lib::restart_app_impl(app);
+}
+
 fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
@@ -86,31 +108,71 @@ fn main() {
     }
     let is_autostart_launch = has_autostart_flag(&launch_args);
 
-    // Logging is initialized in setup() via observability::init_logging() once
-    // Tauri's path resolver is available. Early tracing calls before setup()
-    // will be silently dropped (subscriber not yet set).
-
     // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
     let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
 
+    // ── OpenLess: 初始化 ASR 运行时和 Coordinator ──
+    #[cfg(target_os = "windows")]
+    let foundry_local_runtime = Arc::new(asr::local::FoundryLocalRuntime::new());
+    #[cfg(target_os = "windows")]
+    let sherpa_onnx_runtime = Arc::new(asr::local::SherpaOnnxRuntime::new());
+    #[cfg(target_os = "windows")]
+    let sherpa_download_manager =
+        Arc::new(asr::local::sherpa_download::SherpaDownloadManager::new());
+    #[cfg(target_os = "windows")]
+    let coordinator = Arc::new(coordinator::Coordinator::new_with_local_runtimes(
+        Arc::clone(&foundry_local_runtime),
+        Arc::clone(&sherpa_onnx_runtime),
+    ));
+    #[cfg(not(target_os = "windows"))]
+    let coordinator = Arc::new(coordinator::Coordinator::new());
+    #[cfg(target_os = "windows")]
+    if let Err(error) = coordinator.sync_active_asr_provider_from_preferences() {
+        log::warn!("[startup] sync active ASR provider from preferences failed: {error}");
+    }
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // OpenLess: 自动更新插件
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        // 合并 single-instance：Press Insert + OpenLess 的二级实例处理逻辑
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            let action = get_secondary_instance_action(&args);
-            if matches!(action, SecondaryInstanceAction::DevBackendQuit) {
+            // OpenLess: CLI intent dispatch（如 --toggle-dictation）
+            if let Some(intent) = cli::parse_cli_intent(&args) {
+                log::info!(
+                    "[single-instance] another instance launched with intent={intent:?}, dispatching"
+                );
+                dispatch_cli_intent(app, intent);
+                return;
+            }
+            // OpenLess: 静默启动模式下跳过主窗口显示
+            if let Some(coord) = app
+                .try_state::<Arc<coordinator::Coordinator>>()
+                .map(|s| Arc::clone(&*s))
+            {
+                if coord.prefs().get().start_minimized {
+                    log::info!(
+                        "[single-instance] start_minimized=true → skipping show on relaunch"
+                    );
+                    return;
+                }
+            }
+            // Press Insert: DevBackendQuit
+            if cfg!(debug_assertions) && args.iter().any(|a| a == constants::startup::DEV_BACKEND_QUIT_ARG) {
                 tracing::info!("Dev-only backend quit requested via secondary instance");
                 app.exit(0);
                 return;
             }
-
-            if action != SecondaryInstanceAction::RestoreMainWindow {
+            // Press Insert: Ignore autostart relaunch
+            if args.iter().any(|a| a == constants::startup::AUTOSTART_ARG) {
                 return;
             }
-
-            // When a second instance is detected, transfer focus to the running instance
+            // Default: restore main window
+            log::info!(
+                "[single-instance] another instance launched, focusing existing main window"
+            );
             if let Err(error) =
                 window::restore_main_window_for_interaction(app, log_prefix::SINGLE_INSTANCE)
             {
@@ -131,6 +193,18 @@ fn main() {
         .manage(direct_insert_template_state)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
+        // OpenLess state management
+        .manage(coordinator.clone())
+        .manage(openless_commands::MicrophoneMonitorState::new(None))
+        .manage(openless_commands::TrayMicrophoneMenuState::new(Vec::new()));
+
+    #[cfg(target_os = "windows")]
+    let app = app
+        .manage(sherpa_download_manager.clone())
+        .manage(foundry_local_runtime.clone())
+        .manage(sherpa_onnx_runtime.clone());
+
+    let app = app
         .setup(move |app| {
             // ========================================
             // Phase 0: Observability
@@ -143,6 +217,10 @@ fn main() {
             observability::init_logging(&app_data_dir);
             observability::maybe_backup_database(&app_data_dir);
 
+            // OpenLess: 初始化文件日志
+            init_file_logger();
+            log::info!("=== Press Insert 启动 (含 OpenLess 引擎) ===");
+
             // ========================================
             // Phase 1: Critical initialization
             // ========================================
@@ -151,6 +229,9 @@ fn main() {
             // Initialize the coordinator's AppHandle for event emission
             let coord_state = app.state::<insert_session::ShortcutGlobalState>();
             coord_state.set_app_handle(app.handle().clone());
+
+            // OpenLess: 绑定 coordinator 到 AppHandle
+            coordinator.bind_app(app.handle().clone());
 
             // Bootstrap database schema/migrations on startup (critical - required for all operations)
             perf_monitor.checkpoint("database_init_start");
@@ -167,11 +248,159 @@ fn main() {
             })?;
             perf_monitor.checkpoint("window_init");
 
+            // ── OpenLess: Capsule 窗口定位 ──
+            if let Some(capsule) = app.get_webview_window("capsule") {
+                if let Err(e) = position_capsule_bottom_center(&capsule, false) {
+                    log::warn!("[capsule] position failed: {e}");
+                }
+                let _ = capsule.hide();
+            }
+
+            // ── OpenLess: QA 浮窗定位 ──
+            if let Some(qa) = app.get_webview_window("qa") {
+                if let Err(e) = position_qa_window(&qa) {
+                    log::warn!("[qa] position failed: {e}");
+                }
+                #[cfg(target_os = "macos")]
+                make_qa_window_draggable_macos(&qa);
+                let _ = qa.hide();
+            } else {
+                log::info!("[qa] qa 窗口未在 tauri.conf.json 中声明");
+            }
+
+            // ── OpenLess: Less Computer 浮窗隐藏 ──
+            if let Some(lc) = app.get_webview_window("less-computer") {
+                let _ = lc.hide();
+            }
+
+            // ── OpenLess: 主窗口磨砂效果 ──
+            if let Some(main) = app.get_webview_window("main") {
+                #[cfg(target_os = "macos")]
+                {
+                    use window_vibrancy::{
+                        apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState,
+                    };
+                    if let Err(e) = main.set_decorations(true) {
+                        log::warn!("[main] enable native decorations failed: {e}");
+                    }
+                    if let Err(e) = apply_vibrancy(
+                        &main,
+                        NSVisualEffectMaterial::HudWindow,
+                        Some(NSVisualEffectState::Active),
+                        Some(20.0),
+                    ) {
+                        log::warn!("[main] vibrancy failed: {e}");
+                    }
+                }
+                #[cfg(target_os = "windows")]
+                {
+                    use window_vibrancy::apply_mica;
+                    if let Err(e) = apply_mica(&main, None) {
+                        log::warn!("[main] mica failed: {e}");
+                    }
+                    apply_windows_caption_color(&main);
+                }
+                // OpenLess: 静默启动 / 强制显示
+                let force_show =
+                    std::env::var("OPENLESS_SHOW_MAIN_ON_START").ok().as_deref() == Some("1");
+                let suppress_show = !force_show && coordinator.prefs().get().start_minimized;
+                if suppress_show {
+                    log::info!("[main] start_minimized=true → 跳过初始 show");
+                } else {
+                    #[cfg(target_os = "linux")]
+                    {
+                        // Linux Wayland workaround
+                        let main_clone = main.clone();
+                        let _ = main_clone.set_focus();
+                        tauri::async_runtime::spawn(async move {
+                            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                            let _ = main_clone.set_focus();
+                            if let Ok(orig) = main_clone.inner_size() {
+                                let bumped = tauri::PhysicalSize::new(
+                                    orig.width.saturating_add(1),
+                                    orig.height,
+                                );
+                                let _ = main_clone.set_size(bumped);
+                                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                                let _ = main_clone.set_size(orig);
+                                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                                if let Ok(after) = main_clone.inner_size() {
+                                    let dw = if after.width > orig.width { after.width - orig.width } else { orig.width - after.width };
+                                    let dh = if after.height > orig.height { after.height - orig.height } else { orig.height - after.height };
+                                    if dw <= 1 && dh <= 1 && (dw > 0 || dh > 0) {
+                                        let _ = main_clone.set_size(orig);
+                                    }
+                                }
+                            }
+                        });
+                    }
+                    if let Err(e) = main.show() {
+                        log::warn!("[main] initial show failed: {e}");
+                    }
+                }
+            }
+
+            // OpenLess: macOS Accessibility 权限
+            #[cfg(target_os = "macos")]
+            {
+                let status = press_insert_lib::permissions::request_accessibility();
+                log::info!("[startup] Accessibility status = {:?}", status);
+            }
+
+            // OpenLess: Linux fcitx5 插件自动安装
+            #[cfg(target_os = "linux")]
+            press_insert_lib::linux_fcitx::ensure_plugin_installed(app.handle());
+
+            // ========================================
+            // Press Insert Tray (existing)
+            // ========================================
             perf_monitor.checkpoint("tray_init_start");
             tray::init(app).map_err(|error| {
                 std::io::Error::other(format!("Failed to initialize system tray: {}", error))
             })?;
             perf_monitor.checkpoint("tray_init");
+
+            // ── OpenLess: 托盘菜单 + 麦克风监听 ──
+            let tray_menu = build_tray_menu(app.handle(), &coordinator)?;
+            let menu = tray_menu.menu;
+            {
+                let state = app.state::<openless_commands::TrayMicrophoneMenuState>();
+                *state.lock() = tray_menu.microphone_items;
+            }
+            if let Some(icon) = app.default_window_icon() {
+                // NOTE: 若与 press-insert tray 冲突，可改为更新现有 tray
+                let _tray = TrayIconBuilder::with_id("main-tray")
+                    .icon(icon.clone())
+                    .icon_as_template(false)
+                    .menu(&menu)
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(move |app, event| match event.id.as_ref() {
+                        "toggle" => show_main_window_full(app),
+                        "quit" => app.exit(0),
+                        id => {
+                            if handle_style_tray_menu_event(app, id) {
+                                return;
+                            }
+                            handle_microphone_tray_menu_event(app, id);
+                        }
+                    })
+                    .on_tray_icon_event(move |tray, event| match event {
+                        TrayIconEvent::Enter { .. } => {
+                            if let Err(err) = refresh_tray_microphone_menu(tray.app_handle()) {
+                                log::warn!("[tray] refresh microphone menu on hover failed: {err}");
+                            }
+                        }
+                        TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            ..
+                        } => show_main_window_full(tray.app_handle()),
+                        _ => {}
+                    })
+                    .build(app)?;
+                start_tray_microphone_watcher(app.handle().clone());
+            } else {
+                log::warn!("[startup] default window icon missing; tray icon disabled");
+            }
 
             // ========================================
             // Phase 2: Important but non-critical initialization
@@ -207,6 +436,21 @@ fn main() {
             // Initialize trackpad gesture listener (macOS: Cmd+scroll to show/hide window)
             trackpad_gesture::init_trackpad_gesture_listener(app.handle());
 
+            // ── OpenLess: 启动热键监听 ──
+            coordinator.start_hotkey_listener();
+
+            // OpenLess: 再次检查 OPENLESS_SHOW_MAIN_ON_START
+            if std::env::var("OPENLESS_SHOW_MAIN_ON_START").ok().as_deref() == Some("1") {
+                show_main_window_full(app.handle());
+            }
+
+            // OpenLess: 首次启动 CLI intent dispatch
+            let first_run_args: Vec<String> = std::env::args().collect();
+            if let Some(intent) = cli::parse_cli_intent(&first_run_args) {
+                log::info!("[startup] first-run CLI intent={intent:?}, dispatching");
+                dispatch_cli_intent(app.handle(), intent);
+            }
+
             // ========================================
             // Performance logging
             // ========================================
@@ -228,7 +472,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            // Library commands
+            // ── Press Insert: Library commands ──
             database::create_library,
             database::get_libraries,
             database::get_library,
@@ -236,7 +480,7 @@ fn main() {
             database::reset_database,
             database::update_library_position,
             database::delete_library,
-            // Content commands
+            // ── Press Insert: Content commands ──
             database::save_content_file,
             database::save_content_file_path,
             database::check_file_exists,
@@ -259,7 +503,7 @@ fn main() {
             database::save_page_thumbnail,
             database::update_content_thumbnail,
             screenshot::commands::refresh_url_thumbnail,
-            // Settings commands
+            // ── Press Insert: Settings commands ──
             database::get_setting,
             database::set_setting,
             ai_config::get_ai_engine_config,
@@ -270,21 +514,21 @@ fn main() {
             autostart::is_autostart_enabled,
             autostart::set_autostart_enabled,
             pi_trigger::resolve_pi_direct_insert_template_values,
-            // Data exchange commands
+            // ── Press Insert: Data exchange commands ──
             data_exchange::export_custom_libraries_json,
             data_exchange::export_custom_libraries_to_file,
             data_exchange::detect_import_json_format,
             data_exchange::import_custom_libraries_json,
-            // Template commands
+            // ── Press Insert: Template commands ──
             template::extract_template_variables,
             template::render_template_text,
-            // Window behavior commands
+            // ── Press Insert: Window behavior commands ──
             window::commands::set_window_behavior,
             window::commands::get_window_behavior,
             window::commands::show_main_window,
             window::commands::hide_main_window,
             window::commands::toggle_always_on_top,
-            // Clipboard commands
+            // ── Press Insert: Clipboard commands ──
             clipboard::start_clipboard_monitoring,
             clipboard::stop_clipboard_monitoring,
             clipboard::is_clipboard_monitoring_enabled,
@@ -292,14 +536,13 @@ fn main() {
             clipboard::get_clipboard_text,
             clipboard::set_clipboard_text,
             clipboard::get_clipboard_image,
-            // Machine ID commands
+            // ── Press Insert: Machine ID / License commands ──
             machine_id::get_machine_code_command,
-            // License activation commands
             license::commands::activate_license_command,
             license::commands::validate_license_command,
             license::commands::check_is_premium_command,
             license::commands::get_license_info_command,
-            // Shortcut commands
+            // ── Press Insert: Shortcut commands ──
             shortcut::register_insert_shortcut,
             shortcut::unregister_insert_shortcut,
             shortcut::show_insert_window,
@@ -308,13 +551,188 @@ fn main() {
             shortcut::get_previous_focus_anchor_rect,
             shortcut::get_previous_focus_anchor_context,
             shortcut::copy_and_paste_content,
-            // Combo insert commands
+            // ── Press Insert: Combo insert commands ──
             shortcut::combo_write_clipboard,
             shortcut::combo_simulate_paste,
             shortcut::combo_return_to_previous_window,
             shortcut::combo_perform_insert,
-            // Screenshot commands
+            // ── Press Insert: Screenshot commands ──
             screenshot::capture_page_screenshot,
+
+            // ═══════════════════════════════════════
+            // ── OpenLess: Settings & Preferences ──
+            openless_commands::get_settings,
+            openless_commands::get_default_style_system_prompts,
+            openless_commands::set_settings,
+            openless_commands::get_update_channel,
+            openless_commands::set_update_channel,
+            openless_commands::fetch_latest_beta_release,
+            openless_commands::app_check_update_with_channel,
+            openless_commands::check_network,
+            // ── OpenLess: Hotkey & IME status ──
+            openless_commands::get_hotkey_status,
+            openless_commands::get_hotkey_capability,
+            openless_commands::set_shortcut_recording_active,
+            openless_commands::get_windows_ime_status,
+            openless_commands::list_microphone_devices,
+            openless_commands::start_microphone_level_monitor,
+            openless_commands::stop_microphone_level_monitor,
+            // ── OpenLess: Credentials & History ──
+            openless_commands::get_credentials,
+            openless_commands::set_credential,
+            openless_commands::list_history,
+            openless_commands::delete_history_entry,
+            openless_commands::clear_history,
+            openless_commands::read_audio_recording,
+            // ── OpenLess: Marketplace ──
+            openless_commands::marketplace_list,
+            openless_commands::marketplace_detail,
+            openless_commands::marketplace_install,
+            openless_commands::marketplace_upload,
+            openless_commands::marketplace_like,
+            openless_commands::marketplace_my_likes,
+            openless_commands::marketplace_my_packs,
+            openless_commands::marketplace_delete,
+            // ── OpenLess: GitHub OAuth ──
+            openless_commands::github_device_flow_start,
+            openless_commands::github_device_flow_poll,
+            // ── OpenLess: Dictionary & Correction ──
+            openless_commands::list_vocab,
+            openless_commands::add_vocab,
+            openless_commands::remove_vocab,
+            openless_commands::set_vocab_enabled,
+            openless_commands::list_correction_rules,
+            openless_commands::add_correction_rule,
+            openless_commands::remove_correction_rule,
+            openless_commands::set_correction_rule_enabled,
+            openless_commands::list_vocab_presets,
+            openless_commands::save_vocab_presets,
+            // ── OpenLess: Dictation ──
+            openless_commands::start_dictation,
+            openless_commands::stop_dictation,
+            openless_commands::cancel_dictation,
+            openless_commands::handle_window_hotkey_event,
+            #[cfg(debug_assertions)]
+            openless_commands::inject_hotkey_click_for_dev,
+            openless_commands::repolish,
+            // ── OpenLess: Style packs ──
+            openless_commands::list_style_packs,
+            openless_commands::create_style_pack_from_template,
+            openless_commands::save_style_pack,
+            openless_commands::preview_style_pack_runtime,
+            openless_commands::set_active_style_pack,
+            openless_commands::set_style_pack_enabled,
+            openless_commands::reset_builtin_style_pack,
+            openless_commands::delete_style_pack,
+            openless_commands::import_style_pack_from_zip,
+            openless_commands::export_style_pack_to_zip,
+            openless_commands::set_default_polish_mode,
+            openless_commands::set_style_enabled,
+            // ── OpenLess: Permissions ──
+            openless_commands::check_accessibility_permission,
+            openless_commands::request_accessibility_permission,
+            openless_commands::check_microphone_permission,
+            openless_commands::request_microphone_permission,
+            openless_commands::open_system_settings,
+            openless_commands::trigger_microphone_prompt,
+            // ── OpenLess: Provider credentials ──
+            openless_commands::read_credential,
+            openless_commands::set_active_asr_provider,
+            openless_commands::set_active_llm_provider,
+            openless_commands::validate_provider_credentials,
+            openless_commands::list_provider_models,
+            // ── OpenLess: Hotkey configuration ──
+            openless_commands::get_qa_hotkey_label,
+            openless_commands::set_qa_hotkey,
+            openless_commands::validate_shortcut_binding,
+            openless_commands::set_dictation_hotkey,
+            openless_commands::set_translation_hotkey,
+            openless_commands::set_switch_style_hotkey,
+            openless_commands::set_open_app_hotkey,
+            openless_commands::qa_window_dismiss,
+            openless_commands::qa_window_pin,
+            openless_commands::less_computer_window_dismiss,
+            openless_commands::less_computer_window_resize,
+            openless_commands::less_computer_approve,
+            openless_commands::validate_combo_hotkey,
+            openless_commands::set_combo_hotkey,
+            // ── OpenLess: Coding Agent ──
+            coding_agent::commands::coding_agent_detect,
+            coding_agent::commands::coding_agent_run_test,
+            coding_agent::commands::coding_agent_cancel_test,
+            coding_agent::commands::coding_agent_command_risk,
+            // ── OpenLess: Local ASR (Qwen engine removed; stubs only) ──
+            openless_commands::local_asr_get_settings,
+            openless_commands::local_asr_storage_settings,
+            openless_commands::local_asr_set_models_base_dir,
+            openless_commands::local_asr_set_active_model,
+            openless_commands::local_asr_set_mirror,
+            openless_commands::local_asr_list_models,
+            openless_commands::local_asr_fetch_remote_info,
+            openless_commands::local_asr_download_model,
+            openless_commands::local_asr_cancel_download,
+            openless_commands::local_asr_delete_model,
+            openless_commands::local_asr_model_dir,
+            openless_commands::local_asr_reveal_model_dir,
+            openless_commands::local_asr_reveal_models_root,
+            openless_commands::local_asr_test_model,
+            openless_commands::local_asr_engine_status,
+            openless_commands::local_asr_release_engine,
+            openless_commands::local_asr_preload,
+            openless_commands::local_asr_set_keep_loaded_secs,
+            // ── OpenLess: Foundry Local ASR (Windows) ──
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_status,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_catalog,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_set_model,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_set_language_hint,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_set_runtime_source,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_prepare,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_cancel_prepare,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_release,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_model_dir,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_delete_model,
+            #[cfg(target_os = "windows")]
+            openless_commands::foundry_local_asr_reveal_model_dir,
+            // ── OpenLess: Sherpa ONNX ASR (Windows) ──
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_status,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_catalog,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_fetch_remote_info,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_download_model,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_cancel_download,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_set_model,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_set_language_hint,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_prepare,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_cancel_prepare,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_release,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_model_dir,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_delete_model,
+            #[cfg(target_os = "windows")]
+            openless_commands::sherpa_onnx_asr_reveal_model_dir,
+            // ── OpenLess: Misc ──
+            openless_commands::export_error_log,
+            restart_app,
         ])
         .build(tauri::generate_context!())
         .unwrap_or_else(|error| {
@@ -323,11 +741,31 @@ fn main() {
         });
 
     app.run(|app_handle, event| match event {
+        // ── OpenLess: Ready → 启动所有热键监听 ──
+        tauri::RunEvent::Ready => {
+            let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
+            coordinator.start_qa_hotkey_listener();
+            coordinator.start_coding_agent_hotkey_listener();
+            coordinator.start_combo_hotkey_listener();
+            coordinator.start_translation_hotkey_listener();
+            coordinator.start_switch_style_hotkey_listener();
+            coordinator.start_open_app_hotkey_listener();
+        }
+        // ── Press Insert + OpenLess: Exit ──
         tauri::RunEvent::ExitRequested { .. } => {
             window::set_quitting(app_handle);
             cleanup_on_exit(app_handle, "ExitRequested", "during exit request");
         }
         tauri::RunEvent::Exit => {
+            TRAY_MICROPHONE_WATCHER_STOPPING.store(true, Ordering::Relaxed);
+            let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
+            coordinator.stop_hotkey_listener();
+            coordinator.stop_qa_hotkey_listener();
+            coordinator.stop_coding_agent_hotkey_listener();
+            coordinator.stop_combo_hotkey_listener();
+            coordinator.stop_translation_hotkey_listener();
+            coordinator.stop_switch_style_hotkey_listener();
+            coordinator.stop_open_app_hotkey_listener();
             cleanup_on_exit(app_handle, "Exit", "during exit");
         }
         tauri::RunEvent::Reopen {
@@ -336,6 +774,15 @@ fn main() {
         } => {
             if !has_visible_windows {
                 let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
+            }
+        }
+        // ── OpenLess: 主窗口关闭 → 隐藏而非退出 ──
+        tauri::RunEvent::WindowEvent { label, event, .. } => {
+            if label == "main" {
+                if let tauri::WindowEvent::CloseRequested { ref api, .. } = event {
+                    api.prevent_close();
+                    hide_main_window(app_handle);
+                }
             }
         }
         _ => {}

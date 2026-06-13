@@ -28,8 +28,7 @@ pub(crate) fn asr_configured_for_provider(provider: &str, snap: &CredentialsSnap
     if provider == "volcengine" {
         return volcengine_configured(snap);
     }
-    if provider == crate::asr::local::PROVIDER_ID
-        || active_foundry_asr_is_supported(provider)
+    if active_foundry_asr_is_supported(provider)
         || active_sherpa_asr_is_supported(provider)
     {
         // 本地 ASR 不依赖云端凭据。
@@ -100,14 +99,12 @@ fn configured(field: &Option<String>) -> bool {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct LocalAsrReleasePlan {
-    pub(crate) qwen: bool,
     pub(crate) foundry: bool,
     pub(crate) sherpa: bool,
 }
 
 pub(crate) fn local_asr_release_plan_for_provider(provider: &str) -> LocalAsrReleasePlan {
     LocalAsrReleasePlan {
-        qwen: provider != crate::asr::local::PROVIDER_ID,
         foundry: provider != FOUNDRY_LOCAL_PROVIDER_ID,
         sherpa: provider != crate::asr::local::sherpa::PROVIDER_ID,
     }
@@ -155,7 +152,7 @@ pub fn set_credential(window: Window, account: String, value: String) -> Result<
 
 #[tauri::command]
 pub async fn set_active_asr_provider(
-    coord: CoordinatorState<'_>,
+    _coord: CoordinatorState<'_>,
     runtime: State<'_, Arc<FoundryLocalRuntime>>,
     sherpa_runtime: State<'_, Arc<SherpaOnnxRuntime>>,
     provider: String,
@@ -173,16 +170,6 @@ pub async fn set_active_asr_provider(
     }
     CredentialsVault::set_active_asr_provider(&provider).map_err(|e| e.to_string())?;
     let release_plan = local_asr_release_plan_for_provider(&provider);
-    if provider == crate::asr::local::PROVIDER_ID {
-        // 切到本地 ASR → 后台预加载模型，下次按 hotkey 时不必等数秒。
-        coord.preload_local_asr_in_background();
-    }
-    if release_plan.qwen {
-        // 切回云端 → 用户已不需要本地引擎，立刻释放 1.2GB+ RAM；不释放的话只会等到
-        // schedule_local_asr_release 的下一次 dictation 才触发，而切回云端后根本不会
-        // 再走 local 路径，引擎会驻留到进程退出。
-        coord.release_local_asr_engine();
-    }
     release_foundry_runtime_if_inactive(runtime.inner(), release_plan.foundry).await;
     release_sherpa_runtime_if_inactive(sherpa_runtime.inner(), release_plan.sherpa).await;
     Ok(())

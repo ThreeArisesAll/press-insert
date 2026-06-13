@@ -281,10 +281,7 @@ mod tests {
             &whisper_keyless_ready
         ));
 
-        assert!(asr_configured_for_provider(
-            crate::asr::local::PROVIDER_ID,
-            &snapshot()
-        ));
+        // Qwen3-ASR provider removed — local providers use separate config paths
         #[cfg(target_os = "windows")]
         assert!(asr_configured_for_provider(
             crate::asr::local::foundry::PROVIDER_ID,
@@ -327,9 +324,6 @@ mod tests {
 
     #[test]
     fn local_asr_providers_skip_external_validation() {
-        assert!(active_asr_is_keyless_for_validation(
-            crate::asr::local::PROVIDER_ID
-        ));
         #[cfg(target_os = "windows")]
         assert!(active_asr_is_keyless_for_validation(
             crate::asr::local::foundry::PROVIDER_ID
@@ -352,23 +346,15 @@ mod tests {
 
     #[test]
     fn provider_switch_release_plan_covers_inactive_local_runtimes() {
-        let qwen = local_asr_release_plan_for_provider(crate::asr::local::PROVIDER_ID);
-        assert!(!qwen.qwen);
-        assert!(qwen.foundry);
-        assert!(qwen.sherpa);
-
         let foundry = local_asr_release_plan_for_provider(crate::asr::local::foundry::PROVIDER_ID);
-        assert!(foundry.qwen);
         assert!(!foundry.foundry);
         assert!(foundry.sherpa);
 
         let sherpa = local_asr_release_plan_for_provider(crate::asr::local::sherpa::PROVIDER_ID);
-        assert!(sherpa.qwen);
         assert!(sherpa.foundry);
         assert!(!sherpa.sherpa);
 
         let cloud = local_asr_release_plan_for_provider("volcengine");
-        assert!(cloud.qwen);
         assert!(cloud.foundry);
         assert!(cloud.sherpa);
     }

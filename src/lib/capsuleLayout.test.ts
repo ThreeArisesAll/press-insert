@@ -1,60 +1,69 @@
-import {
-  getCapsuleHostMetrics,
-  getCapsuleMessageLayout,
-  getCapsulePillMetrics,
-} from './capsuleLayout.ts';
+import { describe, it, expect } from "vitest";
+import { getCapsuleHostMetrics, getCapsuleMessageLayout, getCapsulePillMetrics } from "./capsuleLayout.ts";
 
-function assertEqual<T>(actual: T, expected: T, name: string) {
-  if (actual !== expected) {
-    throw new Error(`${name}: expected ${expected}, got ${actual}`);
-  }
-}
+describe("capsuleLayout", () => {
+  describe("getCapsulePillMetrics", () => {
+    it("returns correct metrics for Windows", () => {
+      const winMetrics = getCapsulePillMetrics("win");
+      expect(winMetrics.width).toBe(196);
+      expect(winMetrics.height).toBe(52);
+      expect(winMetrics.textWidth).toBe(104);
+      expect(winMetrics.boxSizing).toBe("border-box");
+    });
 
-const winMetrics = getCapsulePillMetrics('win');
-assertEqual(winMetrics.width, 196, 'windows capsule widens pill');
-assertEqual(winMetrics.height, 52, 'windows capsule increases pill height');
-assertEqual(winMetrics.textWidth, 104, 'windows capsule keeps side controls clear');
-assertEqual(winMetrics.boxSizing, 'border-box', 'windows capsule pill width is an outer border-box metric');
+    it("returns correct metrics for macOS", () => {
+      const macMetrics = getCapsulePillMetrics("mac");
+      expect(macMetrics.width).toBe(176);
+      expect(macMetrics.height).toBe(42);
+      expect(macMetrics.textWidth).toBe(84);
+      expect(macMetrics.boxSizing).toBe("border-box");
+    });
+  });
 
-const winHost = getCapsuleHostMetrics('win', false);
-assertEqual(winHost.width, 220, 'windows capsule host keeps the current outer hitbox width');
-assertEqual(winHost.height, 84, 'windows capsule host keeps regular height');
-assertEqual(winHost.horizontalInset, 12, 'windows capsule host keeps symmetric shadow insets');
-assertEqual(winHost.boxSizing, 'border-box', 'windows capsule host inset is reserved inside the native width');
-assertEqual(
-  winHost.width,
-  winMetrics.width + winHost.horizontalInset * 2,
-  'windows capsule host width derives from pill width plus symmetric side insets',
-);
-assertEqual(
-  winHost.width - winHost.horizontalInset * 2,
-  winMetrics.width,
-  'windows capsule host keeps the visible pill width after reserving side insets',
-);
+  describe("getCapsuleHostMetrics", () => {
+    it("returns correct host metrics for Windows", () => {
+      const winHost = getCapsuleHostMetrics("win", false);
+      expect(winHost.width).toBe(220);
+      expect(winHost.height).toBe(84);
+      expect(winHost.horizontalInset).toBe(12);
+      expect(winHost.boxSizing).toBe("border-box");
 
-const winHostWithTranslation = getCapsuleHostMetrics('win', true);
-assertEqual(winHostWithTranslation.width, 220, 'windows translation capsule keeps the same outer width');
-assertEqual(winHostWithTranslation.height, 118, 'windows translation capsule grows vertically only');
-assertEqual(winHostWithTranslation.horizontalInset, 12, 'windows translation capsule keeps symmetric side insets');
-assertEqual(winHostWithTranslation.boxSizing, 'border-box', 'windows translation host keeps the same inset-reserving box model');
+      const winMetrics = getCapsulePillMetrics("win");
+      expect(winHost.width).toBe(winMetrics.width + winHost.horizontalInset * 2);
+      expect(winHost.width - winHost.horizontalInset * 2).toBe(winMetrics.width);
+    });
 
-const macMetrics = getCapsulePillMetrics('mac');
-assertEqual(macMetrics.width, 176, 'mac capsule keeps existing pill width');
-assertEqual(macMetrics.height, 42, 'mac capsule keeps existing pill height');
-assertEqual(macMetrics.textWidth, 84, 'mac capsule keeps existing text slot');
-assertEqual(macMetrics.boxSizing, 'border-box', 'mac capsule keeps the existing border-box pill model');
+    it("returns correct translation-mode host metrics for Windows", () => {
+      const winHostWithTranslation = getCapsuleHostMetrics("win", true);
+      expect(winHostWithTranslation.width).toBe(220);
+      expect(winHostWithTranslation.height).toBe(118);
+      expect(winHostWithTranslation.horizontalInset).toBe(12);
+      expect(winHostWithTranslation.boxSizing).toBe("border-box");
+    });
 
-const macHost = getCapsuleHostMetrics('mac', false);
-assertEqual(macHost.boxSizing, 'border-box', 'mac capsule host keeps the existing border-box box model');
+    it("returns correct host metrics for macOS", () => {
+      const macHost = getCapsuleHostMetrics("mac", false);
+      expect(macHost.boxSizing).toBe("border-box");
+    });
+  });
 
-const winErrorLayout = getCapsuleMessageLayout('win', 'error');
-assertEqual(winErrorLayout.lineClamp, 2, 'windows error message allows two lines');
-assertEqual(winErrorLayout.allowWrap, true, 'windows error message wraps');
+  describe("getCapsuleMessageLayout", () => {
+    it("returns wrapping layout for Windows error messages", () => {
+      const winErrorLayout = getCapsuleMessageLayout("win", "error");
+      expect(winErrorLayout.lineClamp).toBe(2);
+      expect(winErrorLayout.allowWrap).toBe(true);
+    });
 
-const winProcessingLayout = getCapsuleMessageLayout('win', 'processing');
-assertEqual(winProcessingLayout.lineClamp, 2, 'windows processing label allows two lines');
-assertEqual(winProcessingLayout.allowWrap, true, 'windows processing label wraps');
+    it("returns wrapping layout for Windows processing messages", () => {
+      const winProcessingLayout = getCapsuleMessageLayout("win", "processing");
+      expect(winProcessingLayout.lineClamp).toBe(2);
+      expect(winProcessingLayout.allowWrap).toBe(true);
+    });
 
-const macErrorLayout = getCapsuleMessageLayout('mac', 'error');
-assertEqual(macErrorLayout.lineClamp, 1, 'mac error message stays single-line');
-assertEqual(macErrorLayout.allowWrap, false, 'mac error message stays nowrap');
+    it("returns single-line layout for macOS error messages", () => {
+      const macErrorLayout = getCapsuleMessageLayout("mac", "error");
+      expect(macErrorLayout.lineClamp).toBe(1);
+      expect(macErrorLayout.allowWrap).toBe(false);
+    });
+  });
+});

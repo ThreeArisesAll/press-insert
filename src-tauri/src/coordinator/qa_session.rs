@@ -425,36 +425,6 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
                 }
             }
         }
-        #[cfg(target_os = "macos")]
-        ActiveAsr::Local(local) => {
-            debug_assert!(uses_global_timeout);
-            let audio_secs = (local.buffer_duration_ms() as f64) / 1000.0;
-            let timeout_duration = local_qwen_transcribe_timeout(audio_secs);
-            log::info!(
-                "[coord] QA local Qwen3-ASR transcribe: audio={:.2}s timeout={}s",
-                audio_secs,
-                timeout_duration.as_secs()
-            );
-            let result = tokio::time::timeout(timeout_duration, local.transcribe()).await;
-            inner.local_asr_cache.touch();
-            schedule_local_asr_release(inner);
-            match result {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] QA local Qwen3-ASR transcribe failed: {e:#}");
-                    finish_qa_with_error(inner, format!("本地识别失败: {e}"));
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] QA local Qwen3-ASR transcribe timeout after {}s",
-                        timeout_duration.as_secs()
-                    );
-                    finish_qa_with_error(inner, "本地识别超时".to_string());
-                    return Err("local qwen transcribe timeout".to_string());
-                }
-            }
-        }
     };
 
     // cancel race：用户在 transcribe 中按 Esc / dismiss → 静默退出。
