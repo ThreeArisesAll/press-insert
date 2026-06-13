@@ -10,7 +10,6 @@ import {
   KeyIcon,
   Monitor,
   Moon,
-  Refresh,
   SoundOff,
   SoundOn,
   Sun,
@@ -32,11 +31,11 @@ import {
   useIsPro,
   useUIActions,
 } from "../store";
-const NAV_ICON_BUTTON_CLASS =
+const QUICK_SETTINGS_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
 /**
- * Nav button blur handler - prevents focus from sticking after click.
+ * Button blur handler - prevents focus from sticking after click.
  * Blurs immediately on focus to prevent Enter key from accidentally
  * triggering the button when the user navigates content with arrow keys.
  */
@@ -54,19 +53,19 @@ const blurAfterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
   }, 0);
 };
 
-export interface NavBarProps {
+export interface QuickSettingsBarProps {
   onUserGuideClick: () => void;
   onLicenseClick: () => void;
 }
 
 /**
- * NavBar Component
- * Top navigation bar with app title and quick actions.
+ * QuickSettingsBar Component
+ * Top quick settings bar with quick toggle actions.
  *
  * Self-governing: reads UI preferences from stores directly.
  * Only navigation callbacks are accepted as props.
  */
-export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick }) => {
+export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideClick, onLicenseClick }) => {
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
   const autoAppendComboSpace = useAutoAppendComboSpace();
@@ -165,7 +164,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
             onClick={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
             aria-label={t("nav.toggleAutoSpace")}
             aria-pressed={autoAppendComboSpace}
           >
@@ -181,7 +180,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
             onClick={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
             aria-label={t("nav.toggleTooltip")}
             aria-pressed={contentItemTooltipEnabled}
           >
@@ -197,7 +196,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
             onClick={handleWindowBehaviorToggle}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
             aria-label={t("nav.toggleWindowMode")}
           >
             {getWindowBehaviorIcon()}
@@ -219,7 +218,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
             onClick={handleThemeToggle}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
             aria-label={t("nav.toggleTheme")}
           >
             {getThemeIcon()}
@@ -232,7 +231,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
             onClick={() => setSoundEnabled(!soundEnabled)}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} ${soundEnabled ? "text-primary" : "text-foreground"}`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${soundEnabled ? "text-primary" : "text-foreground"}`}
             aria-label={t("nav.toggleSound")}
             aria-pressed={soundEnabled}
           >
@@ -248,7 +247,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
             onClick={onUserGuideClick}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
             aria-label={t("nav.openUserGuide")}
           >
             <UserGuide className="w-4 h-4" />
@@ -272,7 +271,7 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
               onClick={() => setLangOpen((prev) => !prev)}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
-              className={`${NAV_ICON_BUTTON_CLASS} ${langOpen ? "text-primary" : "text-foreground"}`}
+              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${langOpen ? "text-primary" : "text-foreground"}`}
               aria-label={t("nav.switchLanguage")}
               aria-expanded={langOpen}
             >
@@ -314,28 +313,13 @@ export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick
           )}
         </div>
 
-        {isMac && (
-          <Tooltip content={t("nav.forceRefresh")} placement="bottom">
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              onFocus={blurOnFocus}
-              onMouseDown={blurAfterClick}
-              className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
-              aria-label={t("nav.forceRefreshTooltip")}
-            >
-              <Refresh className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
-
         <Tooltip content={t(isPro ? "nav.licensePro" : "nav.licenseFree")} placement="bottom">
           <button
             type="button"
             onClick={onLicenseClick}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
             aria-label={t("nav.licenseStatus")}
           >
             {isPro ?

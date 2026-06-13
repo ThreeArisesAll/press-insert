@@ -2,7 +2,7 @@
  * AppShell — self-sufficient UI component
  *
  * Reads store state directly via hooks, defines handlers, and renders the
- * Press Insert main layout: NavBar + LibraryList + SearchPanel + ContentList +
+ * Press Insert main layout: QuickSettingsBar + LibraryList + SearchPanel + ContentList +
  * Quick/Combo indicators + modal stack.
  *
  * Initialization side effects are delegated to AppInitializer, keyboard
@@ -14,8 +14,8 @@ import { asLibraryId } from "./types";
 import { useAppShellData } from "./hooks/useAppShellData";
 import { useAppShellHandlers } from "./hooks/useAppShellHandlers";
 import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
-import { NavBar } from "./components/NavBar";
-import { useNavBarVisible } from "./store";
+import { QuickSettingsBar } from "./components/QuickSettingsBar";
+import { useQuickSettingsBarVisible } from "./store";
 import { LibraryList } from "./components/LibraryList";
 import { ContentList } from "./components/ContentList";
 import { NotificationCenter } from "./components";
@@ -39,7 +39,7 @@ export function AppShell() {
   // ── Data & search ──────────────────────────────────────────────────────────
 
   const data = useAppShellData();
-  const navBarVisible = useNavBarVisible();
+  const quickSettingsBarVisible = useQuickSettingsBarVisible();
 
   const handlers = useAppShellHandlers({
     sortedSearchResults: data.sortedSearchResults,
@@ -84,9 +84,12 @@ export function AppShell() {
       >
         <ErrorBoundary onGoHome={handlers.handleGoHome} onOpenSettings={handlers.openSettingsCenter}>
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
-            {/* Navigation bar */}
-            {navBarVisible && (
-              <NavBar onUserGuideClick={data.handleOpenUserGuide} onLicenseClick={handlers.openLicenseManager} />
+            {/* Quick settings bar */}
+            {quickSettingsBarVisible && (
+              <QuickSettingsBar
+                onUserGuideClick={data.handleOpenUserGuide}
+                onLicenseClick={handlers.openLicenseManager}
+              />
             )}
 
             {/* Main content area */}

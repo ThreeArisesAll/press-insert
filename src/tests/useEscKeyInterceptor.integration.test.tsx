@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
-import { NavBar, type NavBarProps } from "../components/NavBar";
+import { QuickSettingsBar, type QuickSettingsBarProps } from "../components/QuickSettingsBar";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
 
 vi.mock("../hooks/useGlobalKeydown", () => ({ useGlobalKeydown: vi.fn(), stopGlobalKeydownDispatch: vi.fn() }));
 
-function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
+function createQuickSettingsBarProps(overrides: Partial<QuickSettingsBarProps> = {}): QuickSettingsBarProps {
   return { onUserGuideClick: vi.fn(), onLicenseClick: vi.fn(), ...overrides };
 }
 
@@ -16,7 +16,7 @@ describe("Escape key and dropdown integration", () => {
   });
 
   it("does not call stopGlobalKeydownDispatch when Escape closes language menu", async () => {
-    render(<NavBar {...createNavBarProps()} />);
+    render(<QuickSettingsBar {...createQuickSettingsBarProps()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("Escape key and dropdown integration", () => {
   });
 
   it("Escape key event does not have preventDefault called when language menu is open", async () => {
-    render(<NavBar {...createNavBarProps()} />);
+    render(<QuickSettingsBar {...createQuickSettingsBarProps()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("Escape key and dropdown integration", () => {
   });
 
   it("language menu closes on Escape even when other buttons are rendered", async () => {
-    render(<NavBar {...createNavBarProps()} />);
+    render(<QuickSettingsBar {...createQuickSettingsBarProps()} />);
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
@@ -62,7 +62,7 @@ describe("Escape key and dropdown integration", () => {
   });
 
   it("multiple Escape presses are handled correctly", async () => {
-    render(<NavBar {...createNavBarProps()} />);
+    render(<QuickSettingsBar {...createQuickSettingsBarProps()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe("Escape key and dropdown integration", () => {
   });
 
   it("Escape closes menu and subsequent Escape does not cause issues", async () => {
-    render(<NavBar {...createNavBarProps()} />);
+    render(<QuickSettingsBar {...createQuickSettingsBarProps()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     expect(screen.getByRole("menu")).toBeInTheDocument();

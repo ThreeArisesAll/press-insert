@@ -16,7 +16,7 @@ export { InsertWindow } from "./InsertWindow";
 // UI Components
 // ============================================================================
 
-export { NavBar, ThemeToggleButton } from "./NavBar";
+export { QuickSettingsBar, ThemeToggleButton } from "./QuickSettingsBar";
 export { EmptyState } from "./EmptyState";
 export { LoadingState, ContentItemSkeleton, LibraryItemSkeleton } from "./LoadingState";
 export { UserGuideModal } from "./modals/UserGuideModal";

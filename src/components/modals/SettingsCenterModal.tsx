@@ -29,7 +29,7 @@ import {
   useAutoAppendComboSpace,
   useContentItemTooltipEnabled,
   useSoundEnabled,
-  useNavBarVisible,
+  useQuickSettingsBarVisible,
   useUIActions,
 } from "../../store";
 import { useDesktopSettings } from "../../hooks/useDesktopSettings";
@@ -92,14 +92,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const autoAppendComboSpace = useAutoAppendComboSpace();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
-  const navBarVisible = useNavBarVisible();
+  const quickSettingsBarVisible = useQuickSettingsBarVisible();
   const {
     setTheme,
     setWindowBehavior,
     setAutoAppendComboSpace,
     setContentItemTooltipEnabled,
     setSoundEnabled,
-    setNavBarVisible,
+    setQuickSettingsBarVisible,
   } = useUIActions();
 
   // --- Desktop settings (launch at startup, paste hotkey) ---
@@ -274,10 +274,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onChange={setTheme}
           />
           <SettingsSwitchRow
-            title={t("settings.navBarVisible")}
-            description={t("settings.navBarVisibleDesc")}
-            checked={navBarVisible}
-            onToggle={() => setNavBarVisible(!navBarVisible)}
+            title={t("settings.quickSettingsBarVisible")}
+            description={t("settings.quickSettingsBarVisibleDesc")}
+            checked={quickSettingsBarVisible}
+            onToggle={() => setQuickSettingsBarVisible(!quickSettingsBarVisible)}
           />
           <SettingsSwitchRow
             title={t("settings.tooltips")}

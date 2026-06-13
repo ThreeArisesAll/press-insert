@@ -15,7 +15,7 @@ import { useLicenseStore } from "../store/useLicenseStore";
 import { clearContentSelectionInStores } from "../store/selectedContentSync";
 import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { sortContentsForDisplay } from "../utils/contentReorder";
-import { NavBar } from "../components/NavBar";
+import { QuickSettingsBar } from "../components/QuickSettingsBar";
 import { LibraryList } from "../components/LibraryList";
 import { SearchResultsList } from "../components/SearchResultsList";
 import { LicenseManager } from "../components";
@@ -185,8 +185,8 @@ vi.mock("../api", () => ({
   validateAiProvider: vi.fn(async () => ({ ok: true, latency_ms: 100, error: null })),
 }));
 
-vi.mock("../components/NavBar", () => ({
-  NavBar: ({ onLicenseClick }: { onLicenseClick: () => void }) => (
+vi.mock("../components/QuickSettingsBar", () => ({
+  QuickSettingsBar: ({ onLicenseClick }: { onLicenseClick: () => void }) => (
     <div>
       <button type="button" onClick={onLicenseClick} aria-label="License Status">
         License Status
@@ -443,22 +443,7 @@ function MockAppShell() {
 
   return (
     <div>
-      <NavBar
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        theme="light"
-        windowBehavior="normal"
-        autoAppendComboSpace={false}
-        contentItemTooltipEnabled={false}
-        soundEnabled={true}
-        isPro={false}
-        onThemeChange={() => {}}
-        onWindowBehaviorChange={() => {}}
-        onToggleAutoAppendComboSpace={() => {}}
-        onToggleContentItemTooltip={() => {}}
-        onToggleSoundEnabled={() => {}}
-        onUserGuideClick={() => {}}
-        onLicenseClick={openLicenseManager}
-      />
+      <QuickSettingsBar onUserGuideClick={() => {}} onLicenseClick={openLicenseManager} />
       <LibraryList
         libraries={libraryListData}
         selectedLibraryId={selectedLibraryId?.toString() ?? ""}

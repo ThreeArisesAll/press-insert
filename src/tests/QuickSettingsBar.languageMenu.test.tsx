@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { NavBar } from "../components/NavBar";
+import { QuickSettingsBar } from "../components/QuickSettingsBar";
 import * as useGlobalKeydown from "../hooks/useGlobalKeydown";
 
 vi.mock("../hooks/useGlobalKeydown", () => ({ useGlobalKeydown: vi.fn(), stopGlobalKeydownDispatch: vi.fn() }));
@@ -25,13 +25,13 @@ vi.mock("../store", async (importOriginal) => {
   };
 });
 
-describe("NavBar language menu", () => {
+describe("QuickSettingsBar language menu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("opens language menu when language button is clicked", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
 
@@ -41,7 +41,7 @@ describe("NavBar language menu", () => {
   });
 
   it("closes language menu when selecting a language", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe("NavBar language menu", () => {
   });
 
   it("closes language menu when pressing Escape", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe("NavBar language menu", () => {
 
   it("focuses first menu item when language menu opens", async () => {
     vi.useFakeTimers();
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     act(() => {
@@ -75,7 +75,7 @@ describe("NavBar language menu", () => {
   });
 
   it("closes language menu when clicking outside", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("NavBar language menu", () => {
   });
 
   it("highlights current locale in menu", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
 
@@ -97,7 +97,7 @@ describe("NavBar language menu", () => {
   });
 
   it("allows switching language by clicking", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
     fireEvent.click(screen.getByText("中文"));

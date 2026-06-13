@@ -151,7 +151,7 @@ vi.mock("../api", () => ({
 
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
-vi.mock("../components/NavBar", () => ({ NavBar: () => null }));
+vi.mock("../components/QuickSettingsBar", () => ({ QuickSettingsBar: () => null }));
 vi.mock("../components/ContentList", () => ({ ContentList: () => null }));
 vi.mock("../components/SearchResultsList", () => ({ SearchResultsList: () => null }));
 vi.mock("../components/UserGuideModal", () => ({ UserGuideModal: () => null }));
@@ -312,10 +312,7 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
     localStorage.setItem("press-insert-user-guide-hide-on-startup", "true");
 
     act(() => {
-      useModalStore.setState({
-        openModals: new Map(),
-        externalDialogOpenCount: 0,
-      });
+      useModalStore.setState({ openModals: new Map(), externalDialogOpenCount: 0 });
       useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
       useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
       useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
@@ -340,7 +337,10 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
 
   it("plays success sound after cross-library content move", async () => {
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(5) });
+      useContentUiStore.setState({
+        sharedSwapContentIds: [asContentId(1), asContentId(2)],
+        sharedSwapSourceLibraryId: asLibraryId(5),
+      });
     });
 
     render(<App />);
@@ -395,7 +395,10 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
 
   it("clears shared swap state after move completes even when moveContentsBetweenLibraries resolves", async () => {
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(5) });
+      useContentUiStore.setState({
+        sharedSwapContentIds: [asContentId(1), asContentId(2)],
+        sharedSwapSourceLibraryId: asLibraryId(5),
+      });
     });
 
     render(<App />);

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NavBar } from "../components/NavBar";
+import { QuickSettingsBar } from "../components/QuickSettingsBar";
 
 const mockSetTheme = vi.fn();
 const mockSetWindowBehavior = vi.fn();
@@ -34,7 +34,7 @@ vi.mock("../store", async (importOriginal) => {
   };
 });
 
-describe("NavBar quick actions", () => {
+describe("QuickSettingsBar quick actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -42,7 +42,7 @@ describe("NavBar quick actions", () => {
   it("triggers all quick action callbacks", () => {
     const onUserGuideClick = vi.fn();
     const onLicenseClick = vi.fn();
-    render(<NavBar onUserGuideClick={onUserGuideClick} onLicenseClick={onLicenseClick} />);
+    render(<QuickSettingsBar onUserGuideClick={onUserGuideClick} onLicenseClick={onLicenseClick} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Auto-Space" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Content Preview" }));
@@ -59,7 +59,7 @@ describe("NavBar quick actions", () => {
 
   it("cycles theme via theme quick button", () => {
     currentTheme = "light";
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Theme" }));
 
@@ -68,7 +68,7 @@ describe("NavBar quick actions", () => {
   });
 
   it("places window behavior button to the left of theme button", () => {
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     const labels = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
 
@@ -82,7 +82,7 @@ describe("NavBar quick actions", () => {
 
   it("cycles window behavior from always-on-top back to normal", () => {
     currentWindowBehavior = "always-on-top";
-    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
+    render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
