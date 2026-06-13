@@ -68,24 +68,15 @@ export interface NavBarProps {
  * Self-governing: reads UI preferences from stores directly.
  * Only navigation callbacks are accepted as props.
  */
-export const NavBar: React.FC<NavBarProps> = ({
-  onUserGuideClick,
-  onLicenseClick,
-  onOpenSettings,
-}) => {
+export const NavBar: React.FC<NavBarProps> = ({ onUserGuideClick, onLicenseClick, onOpenSettings }) => {
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
   const autoAppendComboSpace = useAutoAppendComboSpace();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const isPro = useIsPro();
-  const {
-    setTheme,
-    setWindowBehavior,
-    setAutoAppendComboSpace,
-    setContentItemTooltipEnabled,
-    setSoundEnabled,
-  } = useUIActions();
+  const { setTheme, setWindowBehavior, setAutoAppendComboSpace, setContentItemTooltipEnabled, setSoundEnabled } =
+    useUIActions();
 
   const handleThemeToggle = () => {
     const themes: ThemeMode[] = ["light", "dark", "system"];
@@ -168,11 +159,7 @@ export const NavBar: React.FC<NavBarProps> = ({
   };
 
   return (
-    <nav className="flex items-center justify-between px-4 py-1 bg-surface border-b border-border/20">
-      <div className="flex items-center gap-2">
-        <h1 className="text-md text-foreground">{t("app.title")}</h1>
-      </div>
-
+    <nav className="flex items-center justify-center px-4 py-1 bg-surface border-b border-border/20">
       <div className="flex items-center gap-3">
         <Tooltip content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
           <button
