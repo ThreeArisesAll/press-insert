@@ -126,7 +126,7 @@ windows = { version = "0.61", features = [
 webview2-com = "0.38"
 # OpenLess: local ASR engines on Windows
 foundry-local-sdk = { version = "1.1.0", features = ["winml"] }
-sherpa-onnx = { version = "1.13.2", default-features = false, features = ["static"] }
+# sherpa-onnx moved to shared [target.'cfg(any(target_os = "macos", windows))'.dependencies] below
 winreg = "0.52"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -148,6 +148,8 @@ dbus = "0.9"
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 # 跨平台磨砂层（macOS NSVisualEffectView / Windows Mica）
 window-vibrancy = "0.7"
+# OpenLess: sherpa-onnx 本地 ASR（跨平台 Rust 绑定，macOS + Windows）
+sherpa-onnx = { version = "1.13.2", default-features = false, features = ["static"] }
 
 [lints.rust]
 unexpected_cfgs = "allow"

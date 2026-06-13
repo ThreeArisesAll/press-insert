@@ -6,7 +6,7 @@
 
 // All modules live in the library crate (lib.rs); the binary just re-uses them.
 use press_insert_lib::{
-    ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database,
+    ai_config, ai_engine, asr, autostart, clipboard, constants, data_exchange, database,
     insert_session, license, machine_id, observability, performance, pi_trigger, screenshot,
     shortcut, template, trackpad_gesture, tray, window, cli, coding_agent, commands as openless_commands, coordinator,
     // OpenLess helper functions (pub in lib.rs)
@@ -115,9 +115,9 @@ fn main() {
     // ── OpenLess: 初始化 ASR 运行时和 Coordinator ──
     #[cfg(target_os = "windows")]
     let foundry_local_runtime = Arc::new(asr::local::FoundryLocalRuntime::new());
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     let sherpa_onnx_runtime = Arc::new(asr::local::SherpaOnnxRuntime::new());
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     let sherpa_download_manager =
         Arc::new(asr::local::sherpa_download::SherpaDownloadManager::new());
     #[cfg(target_os = "windows")]
@@ -125,7 +125,11 @@ fn main() {
         Arc::clone(&foundry_local_runtime),
         Arc::clone(&sherpa_onnx_runtime),
     ));
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(all(target_os = "macos", not(target_os = "windows")))]
+    let coordinator = Arc::new(coordinator::Coordinator::new_with_sherpa_runtime(
+        Arc::clone(&sherpa_onnx_runtime),
+    ));
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let coordinator = Arc::new(coordinator::Coordinator::new());
     #[cfg(target_os = "windows")]
     if let Err(error) = coordinator.sync_active_asr_provider_from_preferences() {
@@ -200,8 +204,11 @@ fn main() {
 
     #[cfg(target_os = "windows")]
     let app = app
+        .manage(foundry_local_runtime.clone());
+
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    let app = app
         .manage(sherpa_download_manager.clone())
-        .manage(foundry_local_runtime.clone())
         .manage(sherpa_onnx_runtime.clone());
 
     let app = app
@@ -703,32 +710,32 @@ fn main() {
             openless_commands::foundry_local_asr_delete_model,
             #[cfg(target_os = "windows")]
             openless_commands::foundry_local_asr_reveal_model_dir,
-            // ── OpenLess: Sherpa ONNX ASR (Windows) ──
-            #[cfg(target_os = "windows")]
+            // ── OpenLess: Sherpa ONNX ASR (macOS + Windows) ──
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_status,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_catalog,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_fetch_remote_info,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_download_model,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_cancel_download,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_set_model,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_set_language_hint,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_prepare,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_cancel_prepare,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_release,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_model_dir,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_delete_model,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
             openless_commands::sherpa_onnx_asr_reveal_model_dir,
             // ── OpenLess: Misc ──
             openless_commands::export_error_log,

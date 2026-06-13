@@ -254,9 +254,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 }
             }
         }
-        // Windows sherpa-onnx offline batch：停止录音后整段转写，再复用现有
+        // sherpa-onnx offline batch：停止录音后整段转写，再复用现有
         // polish / insert / history 收尾路径。
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
         ActiveAsr::SherpaOnnxLocal(local) => {
             debug_assert!(!uses_global_timeout);
             match local

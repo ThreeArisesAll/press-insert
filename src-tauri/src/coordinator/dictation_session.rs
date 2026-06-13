@@ -117,11 +117,11 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
-    // Windows sherpa-onnx-local：与 Foundry 同形分支，复用 Recorder /
-    // ActiveAsr / start_recorder_and_enter_listening。offline 模型走 batch；
-    // online 模型在 provider 内部 worker 中边录边解码，并通过 local-asr-token
-    // 推 partial 给前端胶囊。
-    #[cfg(target_os = "windows")]
+    // sherpa-onnx-local：与 Foundry 同形分支，复用 Recorder / ActiveAsr /
+    // start_recorder_and_enter_listening。offline 模型走 batch；online 模型
+    // 在 provider 内部 worker 中边录边解码，并通过 local-asr-token 推 partial
+    // 给前端胶囊。
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     if sherpa::is_sherpa_onnx_local(&active_asr) {
         let prefs = inner.prefs.get();
         let model_alias = if sherpa::model_alias_is_known(&prefs.sherpa_onnx_model) {

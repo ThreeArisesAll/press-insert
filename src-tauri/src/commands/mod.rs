@@ -297,7 +297,12 @@ mod tests {
             crate::asr::local::foundry::PROVIDER_ID,
             &snapshot()
         ));
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        assert!(asr_configured_for_provider(
+            crate::asr::local::sherpa::PROVIDER_ID,
+            &snapshot()
+        ));
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         assert!(!asr_configured_for_provider(
             crate::asr::local::sherpa::PROVIDER_ID,
             &snapshot()
@@ -328,7 +333,7 @@ mod tests {
         assert!(active_asr_is_keyless_for_validation(
             crate::asr::local::foundry::PROVIDER_ID
         ));
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
         assert!(active_asr_is_keyless_for_validation(
             crate::asr::local::sherpa::PROVIDER_ID
         ));
@@ -336,7 +341,7 @@ mod tests {
         assert!(!active_asr_is_keyless_for_validation(
             crate::asr::local::foundry::PROVIDER_ID
         ));
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         assert!(!active_asr_is_keyless_for_validation(
             crate::asr::local::sherpa::PROVIDER_ID
         ));

@@ -974,8 +974,11 @@ mod tests {
         let alias = "qwen3-asr-0.6b-int8";
         let archive = sherpa::release_archive_for_alias(alias).expect("release archive");
         let dir = TempModelDir::new("release-archive-partial");
+        // `downloaded_release_archive_bytes` reads partial_actual_size from
+        // `dest.with_extension("partial")`, which parses the file as text (one
+        // u64 per line). Write "7\n" so the sum equals 7.
         let partial_path = dir.path().join(archive.file_name).with_extension("partial");
-        fs::write(partial_path, b"partial").expect("write partial archive");
+        fs::write(&partial_path, "7\n").expect("write partial archive");
 
         assert_eq!(
             downloaded_release_archive_bytes(dir.path(), alias, archive),

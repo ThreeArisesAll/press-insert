@@ -56,11 +56,11 @@ pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
     }
 
     if crate::asr::local::sherpa::is_sherpa_onnx_local(&active_asr) {
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         {
-            return Err("sherpa-onnx local ASR 当前仅支持 Windows".to_string());
+            return Err("sherpa-onnx local ASR 仅支持 macOS 和 Windows".to_string());
         }
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
         {
             return Ok(());
         }
@@ -92,7 +92,11 @@ pub(crate) fn is_keyless_local_asr_provider(id: &str) -> bool {
         crate::asr::local::foundry::is_foundry_local_whisper(id)
             || crate::asr::local::sherpa::is_sherpa_onnx_local(id)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(all(target_os = "macos", not(target_os = "windows")))]
+    {
+        crate::asr::local::sherpa::is_sherpa_onnx_local(id)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = id;
         false
@@ -105,14 +109,14 @@ pub(crate) fn foundry_local_asr_release_keep_secs(inner: &Arc<Inner>) -> u32 {
     inner.prefs.get().foundry_local_asr_keep_loaded_secs
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[derive(Clone, Copy)]
 pub(crate) enum AsrReleaseSession {
     Dictation(SessionId),
     Qa(SessionId),
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) fn asr_release_session_is_current(
     inner: &Arc<Inner>,
     session: AsrReleaseSession,
@@ -141,14 +145,14 @@ pub(crate) fn schedule_foundry_local_asr_release(inner: &Arc<Inner>, session: As
     });
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) fn sherpa_onnx_release_keep_secs(inner: &Arc<Inner>) -> u32 {
     inner.prefs.get().sherpa_onnx_keep_loaded_secs
 }
 
 /// 与 `schedule_foundry_local_asr_release` 同形：session_id 老旧则不释放，
 /// 避免下一轮 session 立即重加载同一个 offline batch 模型。
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) fn schedule_sherpa_onnx_release(inner: &Arc<Inner>, session: AsrReleaseSession) {
     let keep_secs = sherpa_onnx_release_keep_secs(inner);
     let runtime = Arc::clone(&inner.sherpa_onnx_runtime);
@@ -250,7 +254,7 @@ pub(crate) async fn build_qa_asr_start(
         return Ok(QaAsrStart::Ready { active, consumer });
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     if sherpa::is_sherpa_onnx_local(active_asr) {
         let prefs = inner.prefs.get();
         let model_alias = if sherpa::model_alias_is_known(&prefs.sherpa_onnx_model) {
@@ -336,9 +340,9 @@ pub(crate) fn foundry_audio_transcribe_timeout_duration() -> std::time::Duration
     std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
 }
 
-/// sherpa-onnx offline batch 暂与 Foundry 同档；后续按 Windows 真机 CPU/模型
+/// sherpa-onnx offline batch 暂与 Foundry 同档；后续按真机 CPU/模型
 /// 实测结果再调整。
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) fn sherpa_audio_transcribe_timeout_duration() -> std::time::Duration {
     std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
 }

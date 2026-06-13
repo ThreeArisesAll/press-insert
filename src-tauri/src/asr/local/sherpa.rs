@@ -225,11 +225,11 @@ pub fn model_dir_for_alias(alias: &str) -> Result<PathBuf> {
     if !model_alias_is_known(alias) {
         anyhow::bail!("unknown sherpa-onnx model alias: {alias}");
     }
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     {
         Ok(crate::persistence::sherpa_onnx_models_root()?.join(alias))
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Ok(std::env::temp_dir()
             .join("openless-sherpa-onnx")

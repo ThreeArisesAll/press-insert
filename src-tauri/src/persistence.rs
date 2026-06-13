@@ -388,7 +388,7 @@ pub fn foundry_native_runtime_root() -> Result<PathBuf> {
     Ok(dir)
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub fn sherpa_onnx_models_root() -> Result<PathBuf> {
     let dir = models_root()?.join("sherpa-onnx");
     ensure_dir(&dir)?;

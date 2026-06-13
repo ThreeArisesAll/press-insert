@@ -41,28 +41,33 @@ serde_json::json!({
 
 ---
 
-### P0-2: macOS 平台无本地 ASR 引擎
+### P0-2: macOS 平台无本地 ASR 引擎 ✅ 已解决
 
-**背景**: Qwen3-ASR (唯一支持 macOS 的本地 ASR) 已被删除。Foundry Local Whisper 和 Sherpa-onnx 均为 `#[cfg(target_os = "windows")]`。
+**背景**: Qwen3-ASR (唯一支持 macOS 的本地 ASR) 已被删除。
 
-**影响**: macOS 用户访问本地 ASR 相关设置时会看到 11 个 stub 命令返回 "Qwen3-ASR engine has been removed" 错误：
+**解决方案**: 将 Sherpa-onnx 本地 ASR 从纯 Windows 扩展到 macOS + Windows
+（Sherpa-onnx 是跨平台 Rust 绑定）。
 
-| 命令                          | 行号 |
-| ----------------------------- | ---- |
-| `local_asr_set_active_model`  | L158 |
-| `local_asr_set_mirror`        | L163 |
-| `local_asr_list_models`       | L168 |
-| `local_asr_fetch_remote_info` | L173 |
-| `local_asr_download_model`    | L178 |
-| `local_asr_cancel_download`   | L185 |
-| `local_asr_delete_model`      | L190 |
-| `local_asr_model_dir`         | L195 |
-| `local_asr_reveal_model_dir`  | L200 |
-| `local_asr_test_model`        | L214 |
-| `local_asr_release_engine`    | L239 |
-| `local_asr_preload`           | L244 |
+**变更范围** (2026-06-13):
+| 文件 | 变更 |
+|------|------|
+| `Cargo.toml` | `sherpa-onnx` 依赖移至 `[target.'cfg(any(macos, windows))']` |
+| `persistence.rs` | `sherpa_onnx_models_root()` cfg gate 扩展 |
+| `sherpa.rs` | `model_dir_for_alias()` 在 macOS 使用正式路径 |
+| `sherpa_runtime.rs` | 所有 `#[cfg(windows)]` → `#[cfg(any(windows, macos))]` |
+| `sherpa_download.rs` | 测试修复 |
+| `coordinator.rs` | ActiveAsr::SherpaOnnxLocal、Inner、新增 `new_with_sherpa_runtime()` |
+| `asr_setup.rs` | Sherpa 凭证/释放/QA 分支扩展到 macOS |
+| `dictation_session.rs` | Sherpa 听写分支扩展 |
+| `dictation_end.rs` | Sherpa 转写 match 分支扩展 |
+| `qa_session.rs` | QA Sherpa match 分支扩展 |
+| `resources.rs` | Sherpa cancel 分支扩展 |
+| `providers.rs` | `active_sherpa_asr_is_supported` 在 macOS 返回 true |
+| `commands/mod.rs` | 测试更新 |
+| `main.rs` | Sherpa runtime 初始化、manage、handler 注册 |
 
-**建议**: 为 macOS 添加 Sherpa-onnx 支持（Sherpa 本身跨平台）
+**注意**: Qwen-stub 命令 (`local_asr_*`) 仍存在但返回空/错误。前端的 `local-asr-*` IPC
+与 Sherpa 的 `sherpa-onnx-asr-*` IPC 是独立的两套，不影响 Sherpa 使用。
 
 ---
 

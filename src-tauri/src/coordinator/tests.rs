@@ -196,7 +196,11 @@ fn windows_local_providers_are_keyless_and_not_whisper_compatible() {
     assert!(!is_keyless_local_asr_provider(
         crate::asr::local::foundry::PROVIDER_ID
     ));
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    assert!(is_keyless_local_asr_provider(
+        crate::asr::local::sherpa::PROVIDER_ID
+    ));
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     assert!(!is_keyless_local_asr_provider(
         crate::asr::local::sherpa::PROVIDER_ID
     ));

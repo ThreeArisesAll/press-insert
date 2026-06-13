@@ -1,13 +1,13 @@
 #![allow(dead_code, unused_imports, unused_variables)]
-//! sherpa-onnx 本地 ASR runtime（Windows offline batch + online streaming）。
+//! sherpa-onnx 本地 ASR runtime（offline batch + online streaming）。
 //!
 //! 设计与 `foundry_runtime.rs` 对齐：runtime 是模型/会话/生命周期的单一持有者，
 //! 不感知 `Coordinator` / `Recorder` / UI / Tauri 事件。失败统一通过
 //! `anyhow::Error` 上抛，由上层翻译为用户可见文案。
 //!
-//! 当前 Windows 路径接入 `sherpa-onnx` 的 `OfflineRecognizer` 和
-//! `OnlineRecognizer`，支持模型加载、缓存、整段 PCM 转写、online 分块解码和释放。
-//! 非 Windows 仍只保留可编译的状态门面。
+//! 接入 `sherpa-onnx` 的 `OfflineRecognizer` 和 `OnlineRecognizer`，支持模型加载、
+//! 缓存、整段 PCM 转写、online 分块解码和释放。非 macOS/Windows 平台保留可编译的
+//! 状态门面。
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,19 +23,19 @@ use crate::asr::local::sherpa::{
     SherpaPrepareProgressPayload, SherpaRuntimeStatus, PROVIDER_ID,
 };
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 use sherpa_onnx::{
     OfflineParaformerModelConfig, OfflineQwen3ASRModelConfig, OfflineRecognizer,
     OfflineRecognizerConfig, OfflineSenseVoiceModelConfig, OfflineWhisperModelConfig,
     OnlineRecognizer, OnlineRecognizerConfig,
 };
 
-/// Offline 模型加载状态。Windows 持有 native `OfflineRecognizer`；其他平台仅保留 alias
+/// Offline 模型加载状态。持有 native `OfflineRecognizer`；其他平台仅保留 alias
 /// 以维持跨平台编译与状态查询形状。
 #[derive(Clone)]
 struct LoadedOfflineModel {
     alias: String,
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     recognizer: Arc<OfflineRecognizer>,
 }
 
@@ -43,7 +43,7 @@ struct LoadedOfflineModel {
 #[derive(Clone)]
 struct LoadedOnlineModel {
     alias: String,
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     recognizer: Arc<OnlineRecognizer>,
 }
 
@@ -84,11 +84,10 @@ impl SherpaOnnxRuntime {
         }
     }
 
-    /// 返回当前 runtime 是否真的具备推理能力。当前仅 Windows 接入
-    /// `sherpa-onnx` offline recognizer。
+    /// 返回当前 runtime 是否真的具备推理能力。
     #[allow(dead_code)]
     pub fn is_available(&self) -> bool {
-        cfg!(target_os = "windows")
+        cfg!(any(target_os = "windows", target_os = "macos"))
     }
 
     pub async fn status_snapshot(&self, active_model: &str) -> SherpaRuntimeStatus {
@@ -224,7 +223,7 @@ impl SherpaOnnxRuntime {
         Ok(alias.to_string())
     }
 
-    /// Windows 下用已加载的 `OfflineRecognizer` 做整段 PCM batch 转写；非 Windows
+    /// macOS/Windows 下用已加载的 `OfflineRecognizer` 做整段 PCM batch 转写；其他平台
     /// 保持空实现，避免把 sherpa provider 暴露为可用推理能力。
     #[allow(dead_code)]
     pub async fn transcribe_pcm(
@@ -493,7 +492,7 @@ enum LoadedModel {
     Online(LoadedOnlineModel),
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 async fn load_model(alias: &str, dir: &Path) -> Result<LoadedModel> {
     let alias = alias.to_string();
     let dir = dir.to_path_buf();
@@ -517,7 +516,7 @@ async fn load_model(alias: &str, dir: &Path) -> Result<LoadedModel> {
     .map_err(|e| anyhow::anyhow!("sherpa-onnx load join failed: {e:#}"))?
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 async fn load_model(alias: &str, _dir: &Path) -> Result<LoadedModel> {
     match sherpa::mode_for_alias(alias)? {
         SherpaMode::Offline => Ok(LoadedModel::Offline(LoadedOfflineModel {
@@ -529,7 +528,7 @@ async fn load_model(alias: &str, _dir: &Path) -> Result<LoadedModel> {
     }
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 fn create_offline_recognizer(alias: &str, dir: &Path) -> Result<OfflineRecognizer> {
     let mut config = OfflineRecognizerConfig::default();
     config.model_config.num_threads = std::thread::available_parallelism()
@@ -579,7 +578,7 @@ fn create_offline_recognizer(alias: &str, dir: &Path) -> Result<OfflineRecognize
         .ok_or_else(|| anyhow::anyhow!("create sherpa-onnx offline recognizer failed"))
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 fn create_online_recognizer(alias: &str, dir: &Path) -> Result<OnlineRecognizer> {
     let mut config = OnlineRecognizerConfig::default();
     config.model_config.num_threads = std::thread::available_parallelism()
@@ -617,7 +616,7 @@ fn model_family(alias: &str) -> Result<SherpaFamily> {
         .context("unknown sherpa-onnx model family")
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 fn path_to_string(path: &Path) -> Result<String> {
     Ok(path
         .to_str()
@@ -625,7 +624,7 @@ fn path_to_string(path: &Path) -> Result<String> {
         .to_string())
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 async fn transcribe_loaded_model(
     loaded: LoadedOfflineModel,
     pcm: Vec<u8>,
@@ -655,7 +654,7 @@ async fn transcribe_loaded_model(
     .map_err(|_| anyhow::anyhow!("sherpa-onnx transcribe timeout"))?
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 async fn transcribe_loaded_model(
     _loaded: LoadedOfflineModel,
     _pcm: Vec<u8>,
@@ -667,9 +666,9 @@ async fn transcribe_loaded_model(
 
 pub struct SherpaOnlineSession {
     alias: String,
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     recognizer: Arc<OnlineRecognizer>,
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     stream: sherpa_onnx::OnlineStream,
     committed_text: String,
     last_partial_text: String,
@@ -699,7 +698,7 @@ impl SherpaOnlineSession {
         self.finish_inner(on_token)
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     fn accept_samples<F>(&mut self, samples: &[f32], on_token: &F) -> Result<()>
     where
         F: Fn(&str),
@@ -709,7 +708,7 @@ impl SherpaOnlineSession {
         Ok(())
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     fn accept_samples<F>(&mut self, _samples: &[f32], _on_token: &F) -> Result<()>
     where
         F: Fn(&str),
@@ -717,7 +716,7 @@ impl SherpaOnlineSession {
         Ok(())
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     fn finish_inner<F>(&mut self, on_token: &F) -> Result<String>
     where
         F: Fn(&str),
@@ -728,7 +727,7 @@ impl SherpaOnlineSession {
         Ok(self.final_text())
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     fn finish_inner<F>(&mut self, _on_token: &F) -> Result<String>
     where
         F: Fn(&str),
@@ -736,7 +735,7 @@ impl SherpaOnlineSession {
         Ok(self.final_text())
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     fn drain_ready<F>(&mut self, on_token: &F)
     where
         F: Fn(&str),
@@ -747,7 +746,7 @@ impl SherpaOnlineSession {
         }
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     fn capture_result<F>(&mut self, on_token: &F, allow_endpoint_reset: bool)
     where
         F: Fn(&str),
@@ -806,7 +805,7 @@ fn append_segment(text: &mut String, segment: &str) {
     text.push_str(segment);
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 fn create_online_session_from_loaded(loaded: LoadedOnlineModel) -> Result<SherpaOnlineSession> {
     let stream = loaded.recognizer.create_stream();
     Ok(SherpaOnlineSession {
@@ -819,7 +818,7 @@ fn create_online_session_from_loaded(loaded: LoadedOnlineModel) -> Result<Sherpa
     })
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn create_online_session_from_loaded(loaded: LoadedOnlineModel) -> Result<SherpaOnlineSession> {
     Ok(SherpaOnlineSession {
         alias: loaded.alias,
@@ -849,7 +848,7 @@ mod tests {
         let status = runtime.status_snapshot("sense-voice-small-zh").await;
 
         assert_eq!(status.provider_id, PROVIDER_ID);
-        assert_eq!(status.available, cfg!(target_os = "windows"));
+        assert_eq!(status.available, cfg!(any(target_os = "windows", target_os = "macos")));
         assert!(!status.runtime_ready);
         assert_eq!(status.active_model, "sense-voice-small-zh");
         assert_eq!(status.loaded_model_id, None);
@@ -860,7 +859,7 @@ mod tests {
         assert_eq!(status.last_error, None);
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     #[tokio::test]
     async fn status_snapshot_only_marks_active_model_ready() {
         let runtime = SherpaOnnxRuntime::new();
@@ -953,7 +952,7 @@ mod tests {
     #[tokio::test]
     async fn release_now_clears_loaded_model() {
         let runtime = SherpaOnnxRuntime::new();
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         {
             runtime.state.lock().offline_loaded = Some(LoadedOfflineModel {
                 alias: "sense-voice-small-zh".into(),
@@ -1036,7 +1035,7 @@ mod tests {
         assert_eq!(text, "你好 world");
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     #[test]
     fn sherpa_onnx_crate_exposes_online_recognizer_api_for_streaming_phase() {
         let mut config = sherpa_onnx::OnlineRecognizerConfig::default();

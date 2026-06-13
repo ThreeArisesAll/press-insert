@@ -21,9 +21,9 @@ use tauri::{async_runtime, AppHandle, Emitter, Manager};
 use uuid::Uuid;
 
 #[cfg(target_os = "windows")]
-use crate::asr::local::{
-    foundry, sherpa, FoundryLocalRuntime, FoundryLocalWhisperAsr, SherpaOnnxAsr, SherpaOnnxRuntime,
-};
+use crate::asr::local::{foundry, FoundryLocalRuntime, FoundryLocalWhisperAsr};
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+use crate::asr::local::{sherpa, SherpaOnnxAsr, SherpaOnnxRuntime};
 use crate::asr::{
     BailianCredentials, BailianRealtimeASR, DictionaryHotword, MimoBatchASR, RawTranscript,
     VolcengineCredentials, VolcengineStreamingASR, WhisperBatchASR,
@@ -113,8 +113,8 @@ pub(crate) enum ActiveAsr {
     Bailian(Arc<BailianRealtimeASR>),
     #[cfg(target_os = "windows")]
     FoundryLocalWhisper(Arc<FoundryLocalWhisperAsr>),
-    /// Windows sherpa-onnx 本地 ASR（offline batch + 实验 online streaming）。
-    #[cfg(target_os = "windows")]
+    /// sherpa-onnx 本地 ASR（offline batch + 实验 online streaming）。
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     SherpaOnnxLocal(Arc<SherpaOnnxAsr>),
 }
 
@@ -124,7 +124,7 @@ fn asr_transcribe_uses_global_timeout(asr: &ActiveAsr) -> bool {
         ActiveAsr::FoundryLocalWhisper(_) => false,
         // sherpa-onnx 首次加载 / 下载 / 推理的耗时类似 Foundry，不走
         // COORDINATOR_GLOBAL_TIMEOUT；各 provider 自己里面控制細粒度超时。
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
         ActiveAsr::SherpaOnnxLocal(_) => false,
         _ => true,
     }
@@ -179,10 +179,9 @@ pub(crate) struct Inner {
     asr: Mutex<Option<SessionResource<ActiveAsr>>>,
     #[cfg(target_os = "windows")]
     foundry_local_runtime: Arc<FoundryLocalRuntime>,
-    /// Windows sherpa-onnx 本地 ASR runtime。与 Foundry 同处一个
-    /// 位置、同一 lifecycle 语义；上层通过 `ActiveAsr::SherpaOnnxLocal` 后只调
-    /// runtime，不会跨模块调。
-    #[cfg(target_os = "windows")]
+    /// sherpa-onnx 本地 ASR runtime。与 Foundry 同处一个位置、同一 lifecycle 语义；
+    /// 上层通过 `ActiveAsr::SherpaOnnxLocal` 后只调 runtime，不会跨模块调。
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     sherpa_onnx_runtime: Arc<SherpaOnnxRuntime>,
     recorder: Mutex<Option<SessionResource<Recorder>>>,
     /// 当前 dictation / QA session 的 wav 归档是否真的被写到磁盘上。
@@ -270,7 +269,12 @@ impl Coordinator {
             )
         }
 
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(all(target_os = "macos", not(target_os = "windows")))]
+        {
+            Self::new_with_sherpa_runtime(Arc::new(SherpaOnnxRuntime::new()))
+        }
+
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         {
             let history = HistoryStore::new().unwrap_or_else(|e| {
                 log::error!("[coord] HistoryStore init failed: {e}; falling back to empty");
@@ -381,6 +385,59 @@ impl Coordinator {
                 qa_recorder: Mutex::new(None),
                 qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
                 foundry_local_runtime,
+                sherpa_onnx_runtime,
+                shutdown: AtomicBool::new(false),
+                less_computer_conversation: AtomicBool::new(false),
+            }),
+        }
+    }
+
+    /// macOS sherpa-onnx 本地 ASR 构造函数（无 Foundry）。
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    pub fn new_with_sherpa_runtime(sherpa_onnx_runtime: Arc<SherpaOnnxRuntime>) -> Self {
+        let history = HistoryStore::new().unwrap_or_else(|e| {
+            log::error!("[coord] HistoryStore init failed: {e}; falling back to empty");
+            HistoryStore::new().expect("history store init")
+        });
+        let prefs = PreferencesStore::new().expect("preferences store init");
+        let style_packs = StylePackStore::new(&prefs).expect("style pack store init");
+        let vocab = DictionaryStore::new().expect("dictionary store init");
+        let correction_rules = CorrectionRuleStore::new().expect("correction rule store init");
+
+        Self {
+            inner: Arc::new(Inner {
+                app: Mutex::new(None),
+                history,
+                prefs,
+                style_packs,
+                vocab,
+                correction_rules,
+                inserter: TextInserter::new(),
+                state: Mutex::new(SessionState::default()),
+                asr: Mutex::new(None),
+                recorder: Mutex::new(None),
+                audio_archive_active: AtomicBool::new(false),
+                recording_mute: Mutex::new(SharedRecordingMuteState::new()),
+                hotkey: Mutex::new(None),
+                hotkey_status: Mutex::new(HotkeyStatus::default()),
+                hotkey_trigger_held: AtomicBool::new(false),
+                last_hotkey_dispatch_at: Mutex::new(None),
+                session_cooldown_until: Mutex::new(None),
+                shortcut_recording_active: AtomicBool::new(false),
+                combo_hotkey: Mutex::new(None),
+                translation_hotkey: Mutex::new(None),
+                switch_style_hotkey: Mutex::new(None),
+                open_app_hotkey: Mutex::new(None),
+                translation_modifier_seen: AtomicBool::new(false),
+                qa_hotkey: Mutex::new(None),
+                coding_agent_modifier_hotkey: Mutex::new(None),
+                coding_agent_combo_hotkey: Mutex::new(None),
+                last_capsule_state: Mutex::new(None),
+                qa_state: Mutex::new(QaSessionState::default()),
+                capsule_layout: Mutex::new(None),
+                qa_asr: Mutex::new(None),
+                qa_recorder: Mutex::new(None),
+                qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
                 sherpa_onnx_runtime,
                 shutdown: AtomicBool::new(false),
                 less_computer_conversation: AtomicBool::new(false),
