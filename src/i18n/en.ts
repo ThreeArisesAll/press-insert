@@ -1258,7 +1258,7 @@ export const en: typeof zhCN = {
     keepForever: "Never release (always loaded)",
   },
 
-  // ── Press-insert-only namespaces ──
+  // ── PressInsert-only namespaces ──
 
   loading: { spinner: "Loading..." },
 
