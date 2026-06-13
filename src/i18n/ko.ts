@@ -5,9 +5,9 @@ import type { zhCN } from "./zh-CN";
 // 갱신해 주세요.
 export const ko: typeof zhCN = {
   app: {
-    name: "Press Insert",
+    name: "PressInsert",
     tagline: "자연스럽게 말하고, 정확하게 작성하세요",
-    title: "Press Insert",
+    title: "PressInsert",
     version: "v{{version}}",
   },
   common: {
@@ -232,7 +232,7 @@ export const ko: typeof zhCN = {
     },
   },
   onboarding: {
-    welcome: "Press Insert 에 오신 것을 환영합니다",
+    welcome: "PressInsert 에 오신 것을 환영합니다",
     intro: "로컬에서 말하고 로컬에서 입력합니다. 시작 전에 두 가지 시스템 권한이 필요합니다.",
     accessibilityTitle: "접근성",
     hotkeyTitle: "전역 단축키",
@@ -245,9 +245,9 @@ export const ko: typeof zhCN = {
     actionOpenSystem: "시스템 설정 열기",
     actionGrant: "허용",
     actionRequestMic: "권한 대화상자 표시",
-    accessibilityHint: "허용 후에는 **Press Insert 를 완전히 종료** 한 다음 다시 실행해야 합니다(macOS TCC 규칙).",
+    accessibilityHint: "허용 후에는 **PressInsert 를 완전히 종료** 한 다음 다시 실행해야 합니다(macOS TCC 규칙).",
     footerHint:
-      "모든 권한이 부여되면 이 가이드는 자동으로 닫힙니다. 닫히지 않으면 메뉴 막대의 Press Insert → 종료 후 앱을 다시 실행해 주세요.",
+      "모든 권한이 부여되면 이 가이드는 자동으로 닫힙니다. 닫히지 않으면 메뉴 막대의 PressInsert → 종료 후 앱을 다시 실행해 주세요.",
   },
   overview: {
     kicker: "DASHBOARD",
@@ -454,7 +454,7 @@ export const ko: typeof zhCN = {
       fullPromptTitle: "System Prompt",
       fullPromptHint: "이 팩만의 Prompt입니다.",
       promptChars: "{{count}}자",
-      runtimeTitle: "Press Insert 런타임 추가 지시",
+      runtimeTitle: "PressInsert 런타임 추가 지시",
       runtimeDesc: "읽기 전용 런타임 보조.",
       runtimeContextTitle: "컨텍스트 전제",
       runtimeContextDesc: "언어·앱 컨텍스트에서",
@@ -549,7 +549,7 @@ export const ko: typeof zhCN = {
     title: "설정",
     desc: "녹음, 공급자, 단축키, 권한 설정.",
     launchAtStartup: "부팅 시 자동 시작",
-    launchAtStartupDesc: "컴퓨터 로그인 시 Press Insert 자동 시작.",
+    launchAtStartupDesc: "컴퓨터 로그인 시 PressInsert 자동 시작.",
     behavior: "일반 설정",
     quickInsert: "빠른 삽입",
     windowMode: "창 모드",
@@ -774,7 +774,7 @@ export const ko: typeof zhCN = {
       marketplaceDevLoginLabel: "GitHub 로그인 이름 (업로드 ID)",
       marketplaceDevLoginDesc: "업로더를 식별합니다. 빈칸 시 업로드 및 좋아요 비활성화.",
       startupAtBoot: "부팅 시 자동 시작",
-      startupAtBootDesc: "로그인 시 Press Insert 자동 시작.",
+      startupAtBootDesc: "로그인 시 PressInsert 자동 시작.",
       startupAtBootError: "자동 시작 전환 실패: {{message}}",
     },
     providers: {
@@ -784,7 +784,7 @@ export const ko: typeof zhCN = {
       llmProviderDesc: "선택 시 Base URL 기본값이 자동 입력됩니다.",
       credentialStorageNotice: "자격 증명은 OS 자격 증명 저장소에 보관됩니다.",
       codexOAuthNotice:
-        "Codex OAuth는 로컬 Codex 로그인 상태(~/.codex/auth.json)를 사용합니다. Press Insert는 API Key나 Base URL을 저장하지 않습니다.",
+        "Codex OAuth는 로컬 Codex 로그인 상태(~/.codex/auth.json)를 사용합니다. PressInsert는 API Key나 Base URL을 저장하지 않습니다.",
       asrProviderDesc: "전환 시 해당하는 자격 증명이 자동 선택됩니다.",
       asrTitle: "ASR 음성(전사)",
       asrDesc: "구술을 실시간으로 텍스트로 전사합니다.",
@@ -879,7 +879,7 @@ export const ko: typeof zhCN = {
       cancel: "이번 녹음 취소",
       confirm: "캡슐 입력 확정",
       switchStyle: "이전 스타일로 전환",
-      openApp: "Press Insert 열기",
+      openApp: "PressInsert 열기",
       agentPolish: "선택 텍스트 다듬기",
       agentPolishDesc: "텍스트 선택 → 키 → Claude 다듬기 → 선택 영역 교체.",
       agentVoice: "Less Computer",
@@ -894,9 +894,9 @@ export const ko: typeof zhCN = {
     permissions: {
       title: "권한",
       descAcc:
-        "Press Insert 가 정상 작동하려면 다음 시스템 권한이 필요합니다. 허용 후에는 일반적으로 앱을 완전히 종료한 후 재시작해야 적용됩니다.",
+        "PressInsert 가 정상 작동하려면 다음 시스템 권한이 필요합니다. 허용 후에는 일반적으로 앱을 완전히 종료한 후 재시작해야 적용됩니다.",
       descNoAcc:
-        "Press Insert 는 마이크 사용과 전역 단축키 감지 상태를 통해 네이티브 후크의 정상 동작을 판정해야 합니다.",
+        "PressInsert 는 마이크 사용과 전역 단축키 감지 상태를 통해 네이티브 후크의 정상 동작을 판정해야 합니다.",
       micLabel: "마이크",
       micDesc: "음성 입력을 캡처하기 위해 사용합니다.",
       accLabel: "접근성",
@@ -925,7 +925,7 @@ export const ko: typeof zhCN = {
       windowsImeUnavailable: "사용 불가",
       windowsIme: {
         installed: "설치됨. 음성 입력 시 PressInsert 입력기로 일시 전환됩니다.",
-        notInstalled: "설치되지 않음. Press Insert 는 현재 클립보드 / WM_PASTE 폴백을 사용합니다.",
+        notInstalled: "설치되지 않음. PressInsert 는 현재 클립보드 / WM_PASTE 폴백을 사용합니다.",
         registrationBroken: "등록이 손상되었습니다. PressInsert 입력기를 재설치하세요.",
         notWindows: "Windows 만 사용 가능.",
       },
@@ -1007,19 +1007,19 @@ export const ko: typeof zhCN = {
       updateDialog: {
         available: {
           title: "새 버전 발견",
-          desc: "Press Insert {{version}} 을(를) 발견했습니다. 지금 업데이트하시겠습니까?",
+          desc: "PressInsert {{version}} 을(를) 발견했습니다. 지금 업데이트하시겠습니까?",
         },
         downloading: {
           title: "업데이트 다운로드 중",
-          desc: "Press Insert {{version}} 을(를) 다운로드 중입니다. 앱을 열어 두세요.",
+          desc: "PressInsert {{version}} 을(를) 다운로드 중입니다. 앱을 열어 두세요.",
         },
         downloaded: {
           title: "업데이트 준비 완료",
-          desc: "Press Insert {{version}} 설치가 완료되었습니다. 지금 자동 재시작하여 적용하시겠습니까?",
+          desc: "PressInsert {{version}} 설치가 완료되었습니다. 지금 자동 재시작하여 적용하시겠습니까?",
         },
         installing: {
           title: "업데이트 설치 중",
-          desc: "Press Insert {{version}} 을(를) 설치 중입니다. 앱을 열어 두세요.",
+          desc: "PressInsert {{version}} 을(를) 설치 중입니다. 앱을 열어 두세요.",
         },
         install: "지금 업데이트",
         downloadingLabel: "다운로드 중…",
@@ -1445,12 +1445,12 @@ export const ko: typeof zhCN = {
     title: "가져오기 / 내보내기",
     premiumGate: "무료 버전은 데이터 가져오기/내보내기를 지원하지 않습니다. 라이선스를 활성화하세요.",
     description:
-      "모든 사용자 정의 라이브러리를 ZIP 압축 파일(JSON + 미디어 파일)로 내보내거나, Press Insert ZIP 파일을 가져와 증분 업데이트 또는 전체 덮어쓰기를 할 수 있습니다.",
+      "모든 사용자 정의 라이브러리를 ZIP 압축 파일(JSON + 미디어 파일)로 내보내거나, PressInsert ZIP 파일을 가져와 증분 업데이트 또는 전체 덮어쓰기를 할 수 있습니다.",
     exportZip: "내보내기",
     exportZipDesc: "모든 사용자 정의 라이브러리 내보내기.",
     importFile: "가져오기",
-    importFileDesc: "Press Insert ZIP 파일을 자동 감지한 후 증분 또는 덮어쓰기 모드로 데이터를 가져옵니다.",
-    choosePrompt: "Press Insert ZIP 파일을 선택하세요:",
+    importFileDesc: "PressInsert ZIP 파일을 자동 감지한 후 증분 또는 덮어쓰기 모드로 데이터를 가져옵니다.",
+    choosePrompt: "PressInsert ZIP 파일을 선택하세요:",
     chooseFile: "파일 선택",
     noFile: "선택된 파일이 없습니다.",
     libraries: "{{count}}개 라이브러리",
@@ -1469,8 +1469,8 @@ export const ko: typeof zhCN = {
     exportSuccess: "내보내기 성공.",
     exportFallbackSuccess: "내보내기 성공(폴백 모드).",
     importError: "지원하지 않는 가져오기 파일 형식입니다. .zip 파일을 선택하세요.",
-    importFormatError: "지원하지 않는 가져오기 형식입니다. Press Insert ZIP 파일을 선택하세요.",
-    importInvalidError: "유효하지 않은 가져오기 파일입니다. Press Insert ZIP 파일을 선택하세요.",
+    importFormatError: "지원하지 않는 가져오기 형식입니다. PressInsert ZIP 파일을 선택하세요.",
+    importInvalidError: "유효하지 않은 가져오기 파일입니다. PressInsert ZIP 파일을 선택하세요.",
     importSuccess: "가져오기 성공.",
     resultLibraries: "라이브러리: {{count}}",
     resultContents: "콘텐츠: {{count}}",
@@ -1486,25 +1486,25 @@ export const ko: typeof zhCN = {
 
   license: {
     title: "라이선스 관리",
-    description: "단일 기기 평생 라이선스, Press Insert 프로 버전을 활성화하고 모든 고급 기능을 잠금 해제하세요.",
+    description: "단일 기기 평생 라이선스, PressInsert 프로 버전을 활성화하고 모든 고급 기능을 잠금 해제하세요.",
     statusSection: "라이선스 상태",
     active: "활성화됨",
     offlineGraceExpired: "오프라인 유예 기간 만료",
-    offlineGraceExpiredDescription: "오프라인 유예 기간이 만료되어 Press Insert 프로 버전을 계속 사용할 수 없습니다.",
+    offlineGraceExpiredDescription: "오프라인 유예 기간이 만료되어 PressInsert 프로 버전을 계속 사용할 수 없습니다.",
     inactive: "비활성화됨",
-    inactiveDescription: "무료 버전 Press Insert 를 사용 중입니다. 일부 기능이 제한됩니다.",
-    enterKey: "Press Insert 프로 버전 라이선스 키 입력",
-    activate: "Press Insert 프로 버전 라이선스 활성화",
+    inactiveDescription: "무료 버전 PressInsert 를 사용 중입니다. 일부 기능이 제한됩니다.",
+    enterKey: "PressInsert 프로 버전 라이선스 키 입력",
+    activate: "PressInsert 프로 버전 라이선스 활성화",
     activating: "활성화 중...",
     alreadyBound: "이 라이선스는 다른 기기에 이미 바인딩되어 있습니다. 먼저 다른 기기에서 활성화를 해제하세요.",
-    enterKeyError: "Press Insert 프로 버전 라이선스 키를 입력하세요.",
-    proActive: "Press Insert 프로 버전 라이선스가 이 기기에서 활성화되었습니다.",
+    enterKeyError: "PressInsert 프로 버전 라이선스 키를 입력하세요.",
+    proActive: "PressInsert 프로 버전 라이선스가 이 기기에서 활성화되었습니다.",
   },
 
   upgradePrompt: {
-    title: "Press Insert 프로 버전 활성화",
+    title: "PressInsert 프로 버전 활성화",
     description: "모든 고급 기능을 잠금 해제하고 생산성을 크게 향상시키세요.",
-    featureDesc: 'Press Insert 프로 버전을 활성화하고 "{{feature}}" 기능을 잠금 해제하세요.',
+    featureDesc: 'PressInsert 프로 버전을 활성화하고 "{{feature}}" 기능을 잠금 해제하세요.',
     featureUnlimitedLibraries: "무제한 사용자 정의 라이브러리",
     featureUnlimitedLibrariesDesc: "원하는 만큼 사용자 정의 라이브러리를 만들어 콘텐츠를 더 잘 정리하세요.",
     featurePrioritySupport: "우선 지원",
@@ -1514,7 +1514,7 @@ export const ko: typeof zhCN = {
     featureContinuousUpdates: "지속적인 업데이트",
     featureContinuousUpdatesDesc: "개선과 업데이트를 계속 받으세요.",
     freeLimit: "무료 버전 제한: {{feature}}",
-    freeLimitDesc: "Press Insert 프로 버전을 활성화하면 이 기능을 제한 없이 사용할 수 있습니다.",
+    freeLimitDesc: "PressInsert 프로 버전을 활성화하면 이 기능을 제한 없이 사용할 수 있습니다.",
     skip: "나중에",
   },
 

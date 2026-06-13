@@ -1,7 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
 
-/// Structured error type for all Press Insert operations.
+/// Structured error type for all PressInsert operations.
 ///
 /// Each variant carries enough context for the frontend to display
 /// actionable feedback and for logs to pinpoint the root cause.

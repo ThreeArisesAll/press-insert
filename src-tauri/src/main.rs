@@ -1,4 +1,4 @@
-//! Press Insert - Tauri Desktop Application
+//! PressInsert - Tauri Desktop Application
 //! Main entry point for the application.
 
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
@@ -169,7 +169,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // PressInsert: 自动更新插件
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // 合并 single-instance：Press Insert + PressInsert 的二级实例处理逻辑
+        // 合并 single-instance：PressInsert + PressInsert 的二级实例处理逻辑
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             // PressInsert: CLI intent dispatch（如 --toggle-dictation）
             if let Some(intent) = cli::parse_cli_intent(&args) {
@@ -191,13 +191,13 @@ fn main() {
                     return;
                 }
             }
-            // Press Insert: DevBackendQuit
+            // PressInsert: DevBackendQuit
             if cfg!(debug_assertions) && args.iter().any(|a| a == constants::startup::DEV_BACKEND_QUIT_ARG) {
                 tracing::info!("Dev-only backend quit requested via secondary instance");
                 app.exit(0);
                 return;
             }
-            // Press Insert: Ignore autostart relaunch
+            // PressInsert: Ignore autostart relaunch
             if args.iter().any(|a| a == constants::startup::AUTOSTART_ARG) {
                 return;
             }
@@ -255,7 +255,7 @@ fn main() {
 
             // PressInsert: 初始化文件日志
             init_file_logger();
-            log::info!("=== Press Insert 启动 (含 PressInsert 引擎) ===");
+            log::info!("=== PressInsert 启动 (含 PressInsert 引擎) ===");
 
             // ========================================
             // Phase 1: Critical initialization
@@ -398,7 +398,7 @@ fn main() {
             press_insert_lib::linux_fcitx::ensure_plugin_installed(app.handle());
 
             // ========================================
-            // Press Insert Tray (existing)
+            // PressInsert Tray (existing)
             // ========================================
             perf_monitor.checkpoint("tray_init_start");
             tray::init(app).map_err(|error| {
@@ -522,7 +522,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            // ── Press Insert: Library commands ──
+            // ── PressInsert: Library commands ──
             database::create_library,
             database::get_libraries,
             database::get_library,
@@ -530,7 +530,7 @@ fn main() {
             database::reset_database,
             database::update_library_position,
             database::delete_library,
-            // ── Press Insert: Content commands ──
+            // ── PressInsert: Content commands ──
             database::save_content_file,
             database::save_content_file_path,
             database::check_file_exists,
@@ -553,7 +553,7 @@ fn main() {
             database::save_page_thumbnail,
             database::update_content_thumbnail,
             screenshot::commands::refresh_url_thumbnail,
-            // ── Press Insert: Settings commands ──
+            // ── PressInsert: Settings commands ──
             database::get_setting,
             database::set_setting,
             ai_config::get_ai_engine_config,
@@ -564,21 +564,21 @@ fn main() {
             autostart::is_autostart_enabled,
             autostart::set_autostart_enabled,
             pi_trigger::resolve_pi_direct_insert_template_values,
-            // ── Press Insert: Data exchange commands ──
+            // ── PressInsert: Data exchange commands ──
             data_exchange::export_custom_libraries_json,
             data_exchange::export_custom_libraries_to_file,
             data_exchange::detect_import_json_format,
             data_exchange::import_custom_libraries_json,
-            // ── Press Insert: Template commands ──
+            // ── PressInsert: Template commands ──
             template::extract_template_variables,
             template::render_template_text,
-            // ── Press Insert: Window behavior commands ──
+            // ── PressInsert: Window behavior commands ──
             window::commands::set_window_behavior,
             window::commands::get_window_behavior,
             window::commands::show_main_window,
             window::commands::hide_main_window,
             window::commands::toggle_always_on_top,
-            // ── Press Insert: Clipboard commands ──
+            // ── PressInsert: Clipboard commands ──
             clipboard::start_clipboard_monitoring,
             clipboard::stop_clipboard_monitoring,
             clipboard::is_clipboard_monitoring_enabled,
@@ -586,13 +586,13 @@ fn main() {
             clipboard::get_clipboard_text,
             clipboard::set_clipboard_text,
             clipboard::get_clipboard_image,
-            // ── Press Insert: Machine ID / License commands ──
+            // ── PressInsert: Machine ID / License commands ──
             machine_id::get_machine_code_command,
             license::commands::activate_license_command,
             license::commands::validate_license_command,
             license::commands::check_is_premium_command,
             license::commands::get_license_info_command,
-            // ── Press Insert: Shortcut commands ──
+            // ── PressInsert: Shortcut commands ──
             shortcut::register_insert_shortcut,
             shortcut::unregister_insert_shortcut,
             shortcut::show_insert_window,
@@ -601,12 +601,12 @@ fn main() {
             shortcut::get_previous_focus_anchor_rect,
             shortcut::get_previous_focus_anchor_context,
             shortcut::copy_and_paste_content,
-            // ── Press Insert: Combo insert commands ──
+            // ── PressInsert: Combo insert commands ──
             shortcut::combo_write_clipboard,
             shortcut::combo_simulate_paste,
             shortcut::combo_return_to_previous_window,
             shortcut::combo_perform_insert,
-            // ── Press Insert: Screenshot commands ──
+            // ── PressInsert: Screenshot commands ──
             screenshot::capture_page_screenshot,
             // ═══════════════════════════════════════
             // ── PressInsert: Settings & Preferences ──
@@ -800,7 +800,7 @@ fn main() {
             coordinator.start_switch_style_hotkey_listener();
             coordinator.start_open_app_hotkey_listener();
         }
-        // ── Press Insert + PressInsert: Exit ──
+        // ── PressInsert + PressInsert: Exit ──
         tauri::RunEvent::ExitRequested { .. } => {
             window::set_quitting(app_handle);
             cleanup_on_exit(app_handle, "ExitRequested", "during exit request");

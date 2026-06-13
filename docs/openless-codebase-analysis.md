@@ -480,9 +480,9 @@ npm run version:bump:patch|minor|major
 
 ---
 
-## 九、与 Press Insert 的对比参考
+## 九、与 PressInsert 的对比参考
 
-| 维度     | PressInsert                      | Press Insert           |
+| 维度     | PressInsert                      | PressInsert            |
 | -------- | -------------------------------- | ---------------------- |
 | 技术栈   | Tauri 2 + React + Rust           | Tauri 2 + React + Rust |
 | 核心功能 | 语音输入 + AI 润色               | 剪贴板管理 + 内容插入  |

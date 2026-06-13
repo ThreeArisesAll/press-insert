@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 const DEFAULT_SITE_URL = "https://press-insert.threeaa.com";
 const DEFAULT_OG_IMAGE = "/og-image.png";
-const DEFAULT_OG_IMAGE_ALT = "Press Insert text expander desktop application preview";
+const DEFAULT_OG_IMAGE_ALT = "PressInsert text expander desktop application preview";
 
 interface UsePageSeoOptions {
   title: string;
@@ -67,9 +67,7 @@ const setCanonical = (href: string) => {
 
 const removeManagedSchemaScripts = () => {
   document
-    .querySelectorAll<HTMLScriptElement>(
-      'script[type="application/ld+json"][data-managed-seo="true"]'
-    )
+    .querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"][data-managed-seo="true"]')
     .forEach((node) => node.remove());
 };
 
@@ -102,7 +100,7 @@ export const usePageSeo = ({
   useEffect(() => {
     const canonicalUrl = getAbsoluteUrl(path);
     const ogImageUrl = image.startsWith("http") ? image : getAbsoluteUrl(image);
-    const fullTitle = title.includes("Press Insert") ? title : `${title} | Press Insert`;
+    const fullTitle = title.includes("PressInsert") ? title : `${title} | PressInsert`;
 
     document.title = fullTitle;
     setCanonical(canonicalUrl);

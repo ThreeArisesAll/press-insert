@@ -9,10 +9,10 @@
 //! * Linux — X11 `_NET_ACTIVE_WINDOW` query.
 
 // Module declarations — each platform module is only compiled on its target.
-#[cfg(windows)]
-mod windows;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(windows)]
+mod windows;
 
 use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
 use crate::shortcut::types::APP_WINDOW_TITLE_SUBSTR;
@@ -22,9 +22,7 @@ use crate::ErrorContext;
 // Shared functions (compiled on all platforms)
 // ---------------------------------------------------------------------------
 
-pub(crate) fn is_foreground_window_owned_by_app(
-    foreground_info: &ForegroundWindowInfo,
-) -> bool {
+pub(crate) fn is_foreground_window_owned_by_app(foreground_info: &ForegroundWindowInfo) -> bool {
     #[cfg(windows)]
     {
         if let Some(process_name) = &foreground_info.process_name {
@@ -39,9 +37,7 @@ pub(crate) fn is_foreground_window_owned_by_app(
     }
 
     if let Some(title) = &foreground_info.window_title {
-        return title
-            .to_ascii_lowercase()
-            .contains(APP_WINDOW_TITLE_SUBSTR);
+        return title.to_ascii_lowercase().contains(APP_WINDOW_TITLE_SUBSTR);
     }
 
     false
@@ -78,10 +74,7 @@ pub(crate) fn previous_window_snapshot(
         .clone())
 }
 
-pub(crate) fn ensure_focus_on_previous_window(
-    state: &ShortcutGlobalState,
-    log_prefix: &str,
-) {
+pub(crate) fn ensure_focus_on_previous_window(state: &ShortcutGlobalState, log_prefix: &str) {
     if let Ok(previous_window) = state
         .previous_window
         .lock()
@@ -91,10 +84,7 @@ pub(crate) fn ensure_focus_on_previous_window(
         if let Some(prev_win) = previous_window {
             if let Some(handle) = &prev_win.window_handle {
                 tracing::debug!(context = log_prefix, handle = %handle, focus = ?prev_win.focus_handle, "Ensuring focus on previous window");
-                let _ = restore_focus_to_previous_window(
-                    handle,
-                    prev_win.focus_handle.as_deref(),
-                );
+                let _ = restore_focus_to_previous_window(handle, prev_win.focus_handle.as_deref());
             }
         }
     }
@@ -133,7 +123,7 @@ pub fn restore_focus_to_previous_window(
     _window_handle: &str,
     _focus_handle: Option<&str>,
 ) -> Result<(), String> {
-    Err("This platform is unsupported by Press Insert.".to_string())
+    Err("This platform is unsupported by PressInsert.".to_string())
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -173,21 +163,21 @@ mod tests {
     #[test]
     fn app_window_detected_by_title_substring() {
         let info = ForegroundWindowInfo {
-            window_title: Some("Press Insert \u{2014} Dashboard".to_string()),
+            window_title: Some("PressInsert \u{2014} Dashboard".to_string()),
             process_name: None,
             window_handle: None,
             focus_handle: None,
         };
         assert!(
             is_foreground_window_owned_by_app(&info),
-            "window title containing 'press insert' should be detected as app-owned"
+            "window title containing 'pressinsert' should be detected as app-owned"
         );
     }
 
     #[test]
     fn app_window_detected_by_case_insensitive_title() {
         let info = ForegroundWindowInfo {
-            window_title: Some("PRESS INSERT".to_string()),
+            window_title: Some("PRESSINSERT".to_string()),
             process_name: None,
             window_handle: None,
             focus_handle: None,
@@ -249,10 +239,7 @@ mod tests {
             window_handle: Some("bundle:com.test.app".to_string()),
             focus_handle: None,
         };
-        *state
-            .previous_window
-            .lock()
-            .expect("lock should succeed") = Some(window);
+        *state.previous_window.lock().expect("lock should succeed") = Some(window);
 
         let result = previous_window_snapshot(&state).expect("snapshot should succeed");
         let stored = result.expect("snapshot should return stored window");
@@ -279,9 +266,8 @@ mod tests {
             focus_handle: None,
         };
 
-        let result =
-            update_previous_window_from_observed(&state, external.clone(), "[test]")
-                .expect("update should succeed");
+        let result = update_previous_window_from_observed(&state, external.clone(), "[test]")
+            .expect("update should succeed");
         assert_eq!(result.window_title, external.window_title);
 
         let stored = previous_window_snapshot(&state).expect("snapshot should succeed");
@@ -302,7 +288,7 @@ mod tests {
             focus_handle: None,
         };
         let app_window = ForegroundWindowInfo {
-            window_title: Some("Press Insert".to_string()),
+            window_title: Some("PressInsert".to_string()),
             process_name: None,
             window_handle: None,
             focus_handle: None,
@@ -311,12 +297,10 @@ mod tests {
         update_previous_window_from_observed(&state, external.clone(), "[test]")
             .expect("first update should succeed");
 
-        let result =
-            update_previous_window_from_observed(&state, app_window, "[test]")
-                .expect("second update should succeed");
+        let result = update_previous_window_from_observed(&state, app_window, "[test]")
+            .expect("second update should succeed");
         assert_eq!(
-            result.window_title,
-            external.window_title,
+            result.window_title, external.window_title,
             "app window observation should preserve existing external window"
         );
     }
@@ -325,18 +309,16 @@ mod tests {
     fn update_overwrites_when_no_existing_and_observed_is_app_window() {
         let state = ShortcutGlobalState::new();
         let app_window = ForegroundWindowInfo {
-            window_title: Some("Press Insert".to_string()),
+            window_title: Some("PressInsert".to_string()),
             process_name: None,
             window_handle: None,
             focus_handle: None,
         };
 
-        let result =
-            update_previous_window_from_observed(&state, app_window.clone(), "[test]")
-                .expect("update should succeed");
+        let result = update_previous_window_from_observed(&state, app_window.clone(), "[test]")
+            .expect("update should succeed");
         assert_eq!(
-            result.window_title,
-            app_window.window_title,
+            result.window_title, app_window.window_title,
             "app window should be stored when no previous window exists"
         );
     }

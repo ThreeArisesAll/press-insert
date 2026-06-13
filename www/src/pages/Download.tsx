@@ -24,9 +24,9 @@ const Download = () => {
   const hasAllDirectAssetLinks = platformDownloads.every((item) => Boolean(item.href));
 
   usePageSeo({
-    title: "Download Text Expander for Windows and macOS | Press Insert",
+    title: "Download Text Expander for Windows and macOS | PressInsert",
     description:
-      "Download Press Insert for Windows and macOS. Install first, start using Rapid ID retrieval immediately, and upgrade to Pro later if needed.",
+      "Download PressInsert for Windows and macOS. Install first, start using Rapid ID retrieval immediately, and upgrade to Pro later if needed.",
     path: "/download",
   });
 
@@ -35,12 +35,11 @@ const Download = () => {
       <div className="max-w-2xl w-full bg-surface rounded-2xl p-8">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-6">
-            <img src="/icon.png" alt="Press Insert icon" className="w-20 h-20 rounded-2xl" />
+            <img src="/icon.png" alt="PressInsert icon" className="w-20 h-20 rounded-2xl" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">Download Press Insert</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-2">Download PressInsert</h1>
           <p className="text-foreground-variant">
-            Install first and start using Rapid ID retrieval immediately. No checkout is required
-            for installation.
+            Install first and start using Rapid ID retrieval immediately. No checkout is required for installation.
           </p>
         </div>
 
@@ -48,7 +47,7 @@ const Download = () => {
           <h2 className="text-lg font-semibold text-foreground mb-3">Choose your platform</h2>
           <div className="grid gap-3">
             {platformDownloads.map((item) =>
-              item.href ? (
+              item.href ?
                 <a
                   key={item.label}
                   href={item.href}
@@ -65,14 +64,11 @@ const Download = () => {
                 >
                   <span>
                     <span className="block font-semibold text-foreground">{item.label}</span>
-                    <span className="block text-sm text-foreground-variant">
-                      {item.description}
-                    </span>
+                    <span className="block text-sm text-foreground-variant">{item.description}</span>
                   </span>
                   <ArrowDownTrayIcon className="h-5 w-5 text-foreground-variant" />
                 </a>
-              ) : (
-                <button
+              : <button
                   key={item.label}
                   type="button"
                   disabled
@@ -80,25 +76,22 @@ const Download = () => {
                 >
                   <span>
                     <span className="block font-semibold text-foreground">{item.label}</span>
-                    <span className="block text-sm text-foreground-variant">
-                      Installer link not configured yet.
-                    </span>
+                    <span className="block text-sm text-foreground-variant">Installer link not configured yet.</span>
                   </span>
                   <span className="text-xs font-medium uppercase tracking-wide text-foreground-variant">
                     Unavailable
                   </span>
-                </button>
-              )
+                </button>,
             )}
           </div>
           <p className="mt-3 text-sm text-foreground-variant">
-            {hasAllDirectAssetLinks
-              ? "Both platform buttons open direct installer files."
-              : "Some direct installer links are still being prepared."}
+            {hasAllDirectAssetLinks ?
+              "Both platform buttons open direct installer files."
+            : "Some direct installer links are still being prepared."}
           </p>
           <p className="mt-2 text-sm text-foreground-variant">
-            After install, you can test Quick Insert, Combo Insert, and Direct Insert on the Free
-            plan before deciding whether you need unlimited libraries.
+            After install, you can test Quick Insert, Combo Insert, and Direct Insert on the Free plan before deciding
+            whether you need unlimited libraries.
           </p>
           <a
             href={releaseFallbackUrl}

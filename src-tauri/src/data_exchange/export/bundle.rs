@@ -286,7 +286,7 @@ fn collect_export_items(
         version: EXPORT_VERSION,
         exported_at: Utc::now().timestamp(),
         app: ExportAppInfo {
-            name: "Press Insert".to_string(),
+            name: "PressInsert".to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
         },
         libraries,

@@ -46,7 +46,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_import_input(
         }
 
         return Err(
-            "Unsupported import file content. Please import a Press Insert .zip bundle."
+            "Unsupported import file content. Please import a PressInsert .zip bundle."
                 .to_string(),
         );
     }
@@ -284,5 +284,5 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
         });
     }
 
-    Err("Unsupported import format. Expected Press Insert ZIP manifest".to_string())
+    Err("Unsupported import format. Expected PressInsert ZIP manifest".to_string())
 }

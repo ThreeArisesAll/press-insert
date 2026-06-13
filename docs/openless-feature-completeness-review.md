@@ -251,8 +251,8 @@ PressInsert 迁移代码目前 **仅存在于 worktree** 中：
 | 类别                             | 处理方式  | 涉及文件                                                                                                                                                           |
 | -------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 注释中的品牌名                   | ✅ 已清理 | main.jsx, tokens.css, SettingsCenterModal.tsx, Onboarding.tsx, localAsr.ts, mockData.ts, types.ts, ipc.ts, History.tsx, Vocab.tsx, I18nProvider.tsx, i18n/index.ts |
-| UI 可见的品牌文本                | ✅ 已替换 | WindowChrome.tsx `<span>PressInsert</span>` → `Press Insert`                                                                                                       |
-| 用户可编辑的默认 prompt          | ✅ 已替换 | Style.tsx `你是 PressInsert 的润色助手` → `你是 Press Insert 的润色助手`                                                                                           |
+| UI 可见的品牌文本                | ✅ 已替换 | WindowChrome.tsx `<span>PressInsert</span>` → `PressInsert`                                                                                                        |
+| 用户可编辑的默认 prompt          | ✅ 已替换 | Style.tsx `你是 PressInsert 的润色助手` → `你是 PressInsert 的润色助手`                                                                                            |
 | Mock 默认路径                    | ✅ 已更新 | localAsr.ts, LocalAsr.tsx                                                                                                                                          |
 | URL 基址                         | ✅ 已泛化 | qaMarkdown.ts `pressinsert.local` → `app.local`                                                                                                                    |
 | CSS 设计令牌 (`var(--pi-*)`)     | ⏭️ 保留   | 所有文件 — 设计系统令牌名，非品牌引用                                                                                                                              |

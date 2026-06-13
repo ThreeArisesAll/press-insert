@@ -547,7 +547,7 @@ fn keep_existing_previous_window_when_observed_foreground_is_app_window() {
         focus_handle: Some("0xabc".to_string()),
     };
     let app_window = ForegroundWindowInfo {
-        window_title: Some("Press Insert".to_string()),
+        window_title: Some("PressInsert".to_string()),
         process_name: Some(format!("PID: {}", std::process::id())),
         window_handle: Some("0x456".to_string()),
         focus_handle: Some("0xdef".to_string()),

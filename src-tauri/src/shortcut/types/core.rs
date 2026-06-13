@@ -15,7 +15,7 @@ use std::collections::HashMap;
 // Constants
 // ---------------------------------------------------------------------------
 
-pub(crate) const APP_WINDOW_TITLE_SUBSTR: &str = "press insert";
+pub(crate) const APP_WINDOW_TITLE_SUBSTR: &str = "pressinsert";
 pub(crate) const PASTE_HOTKEY_MODE_SETTING_KEY: &str = "pi_paste_hotkey_mode";
 
 pub const IMAGE_CLIPBOARD_READY_TIMEOUT_MS: u64 = 420;
@@ -368,7 +368,8 @@ mod tests {
     fn render_template_text_substitutes_variables() {
         let mut values = HashMap::new();
         values.insert("name".to_string(), "world".to_string());
-        let result = render_template_text("hello {{name}}", &values).expect("render should succeed");
+        let result =
+            render_template_text("hello {{name}}", &values).expect("render should succeed");
         assert_eq!(result, "hello world");
     }
 

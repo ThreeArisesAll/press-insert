@@ -77,7 +77,7 @@ function formatHelp() {
   return [
     "Usage: npm run e2e:insert:notepad -- [--mode=all|direct|quick|combo] [--python=<command>]",
     "",
-    "Runs the Press Insert end-to-end Notepad smoke flow against Desktop/test.txt.",
+    "Runs the PressInsert end-to-end Notepad smoke flow against Desktop/test.txt.",
     "This command requires a manually started `npm run tauri:dev` session and an open `test.txt - Notepad` window.",
     "For automated Direct Insert cases in dev, start the dev session with `PI_ALLOW_INJECTED_DIRECT_INSERT=1`.",
   ].join("\n");

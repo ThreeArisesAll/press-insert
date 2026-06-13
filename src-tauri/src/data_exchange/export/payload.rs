@@ -157,7 +157,7 @@ pub(in crate::data_exchange) fn build_export_payload(
         version: EXPORT_VERSION,
         exported_at: Utc::now().timestamp(),
         app: ExportAppInfo {
-            name: "Press Insert".to_string(),
+            name: "PressInsert".to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
         },
         libraries,

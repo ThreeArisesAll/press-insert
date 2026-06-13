@@ -48,7 +48,7 @@ export function AboutSection() {
             }}
           />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 600 }}>Press Insert</div>
+            <div style={{ fontSize: 17, fontWeight: 600 }}>PressInsert</div>
             <div style={{ fontSize: 12, color: "var(--pi-ink-3)", marginTop: 2 }}>
               {t("modal.about.tagline")} · {APP_VERSION_LABEL}
             </div>

@@ -1,4 +1,4 @@
-//! Press Insert – shared library crate
+//! PressInsert – shared library crate
 //!
 //! This module re-exports the internal modules so that integration tests
 //! (under `tests/`) can reference them as `press_insert_lib::shortcut`, etc.
@@ -793,7 +793,7 @@ pub fn build_tray_menu(
 ) -> tauri::Result<TrayMenu> {
     let toggle = MenuItemBuilder::with_id("toggle", "显示主窗口").build(app)?;
     let microphone_menu = build_microphone_tray_menu(app, coordinator)?;
-    let quit = MenuItemBuilder::with_id("quit", "退出 Press Insert").build(app)?;
+    let quit = MenuItemBuilder::with_id("quit", "退出 PressInsert").build(app)?;
     let mut builder = MenuBuilder::new(app);
     let style_menu = if tray_style_menu_enabled() {
         Some(build_style_tray_menu(app, coordinator)?)

@@ -1,6 +1,6 @@
-# Press Insert
+# PressInsert
 
-Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工具，核心理念是 **ID-First content reuse**：
+PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工具，核心理念是 **ID-First content reuse**：
 
 - 每条可复用内容都有稳定的 `Rapid ID`
 - 用户可以通过输入 ID，而不是搜索内容，完成快速插入
@@ -25,7 +25,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - 在主内容列表与搜索结果中，按住 `Ctrl` 可按点击顺序多选内容项；多选后按 `Enter`，也会按该选择顺序将全部已选内容项插入到其他应用
 - 在主内容列表与搜索结果中，按 `Ctrl/Cmd + A` 可选中当前视图内的全部内容项；若当前视图内容已全选，则取消全选（支持内容列表与搜索结果两种视图）
 - 在主内容列表与搜索结果中，`ArrowUp` / `ArrowDown` 可按当前显示顺序循环导航，`Home` 可直接跳到首项，`End` 可直接跳到末项，`PageUp` / `PageDown` 可固定跳跃 `10` 项；分页跳跃到达边界时会停在首项或末项。若当前是多选，以上键盘导航会收敛为目标单项选择
-- 对于 `text` 和 `file`（含图像/视频/音频）这两类内容，Press Insert 负责按内容本身准备剪贴板载荷并触发粘贴，不会预判目标应用”是否支持”该类型；最终是否能被接收，由目标应用自己决定
+- 对于 `text` 和 `file`（含图像/视频/音频）这两类内容，PressInsert 负责按内容本身准备剪贴板载荷并触发粘贴，不会预判目标应用”是否支持”该类型；最终是否能被接收，由目标应用自己决定
 
 ### 2. 内容与库管理
 
@@ -43,7 +43,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
   - **音频**（mp3/wav/flac/ogg 等）→ `AudioPreview`：列表中显示 CSS 黑胶唱片视觉 + 播放图标；点击打开带控件的 `AudioPreviewDialog`
   - **通用文件**（pdf/docx/xlsx 等）→ `GenericFilePreview`：显示文件图标 + 扩展名 + 文件大小，点击调用系统默认应用打开
   - 后端仅对图像有专属处理（剪贴板 PNG 编码、尺寸校验、缩略图压缩），视频和音频无后端特殊处理
-- 自定义库支持 Press Insert `ZIP` 导入 / 导出（ZIP 内包含 JSON 清单与媒体文件，导入后按清单中的原始媒体路径还原，如果原始路径不可用则保存到 `imported_media` 目录）
+- 自定义库支持 PressInsert `ZIP` 导入 / 导出（ZIP 内包含 JSON 清单与媒体文件，导入后按清单中的原始媒体路径还原，如果原始路径不可用则保存到 `imported_media` 目录）
 - 自定义库导入/导出需先激活许可证；未激活时会阻止导入和导出并提示先激活
 - 剪贴板历史库与每个自定义库当前均保留最多 `1000` 条内容，超限时自动淘汰最旧条目
 

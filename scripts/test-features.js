@@ -1,15 +1,15 @@
 /**
- * Press Insert 功能测试脚本
+ * PressInsert 功能测试脚本
  *
  * 使用方法：
- * 1. 在 Press Insert Tauri 窗口中按 F12 打开开发者控制台
+ * 1. 在 PressInsert Tauri 窗口中按 F12 打开开发者控制台
  * 2. 复制整个脚本到控制台并按 Enter 执行
  * 3. 脚本会自动测试两个关键功能并报告结果
  */
 
 async function testPressInsertFeatures() {
   console.log("========================================");
-  console.log("  Press Insert 功能诊断测试");
+  console.log("  PressInsert 功能诊断测试");
   console.log("========================================\n");
 
   // 检查 Tauri 环境

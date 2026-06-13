@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2.0.0",
-  "productName": "Press Insert",
+  "productName": "PressInsert",
   "version": "0.2.29",
   "identifier": "com.press-insert.desktop",
   "build": {
@@ -15,7 +15,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Press Insert",
+        "title": "PressInsert",
         "width": 640,
         "height": 800,
         "minWidth": 640,
@@ -30,7 +30,7 @@
       {
         "label": "capsule",
         "url": "index.html?window=capsule",
-        "title": "Press Insert Capsule",
+        "title": "PressInsert Capsule",
         "width": 220,
         "height": 110,
         "decorations": false,
@@ -47,7 +47,7 @@
       {
         "label": "qa",
         "url": "index.html?window=qa",
-        "title": "Press Insert QA",
+        "title": "PressInsert QA",
         "width": 380,
         "height": 440,
         "decorations": false,
@@ -64,7 +64,7 @@
       {
         "label": "less-computer",
         "url": "index.html?window=less-computer",
-        "title": "Press Insert Less Computer",
+        "title": "PressInsert Less Computer",
         "width": 400,
         "height": 200,
         "decorations": false,
@@ -81,7 +81,7 @@
       {
         "label": "less-computer-glow",
         "url": "index.html?window=less-computer-glow",
-        "title": "Press Insert Less Computer Glow",
+        "title": "PressInsert Less Computer Glow",
         "width": 800,
         "height": 600,
         "decorations": false,
@@ -125,11 +125,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "publisher": "Press Insert",
-    "copyright": "Copyright (c) 2025 Press Insert. All rights reserved.",
+    "publisher": "PressInsert",
+    "copyright": "Copyright (c) 2025 PressInsert. All rights reserved.",
     "category": "Productivity",
     "shortDescription": "ID-first text and image insertion with global shortcuts",
-    "longDescription": "Press Insert is an ID-first productivity app for instant text and image insertion using global shortcuts. Organize reusable content in libraries, insert by Rapid IDs, and speed up repetitive input workflows.",
+    "longDescription": "PressInsert is an ID-first productivity app for instant text and image insertion using global shortcuts. Organize reusable content in libraries, insert by Rapid IDs, and speed up repetitive input workflows.",
     "macOS": {
       "frameworks": [],
       "minimumSystemVersion": "10.13",

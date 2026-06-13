@@ -38,10 +38,7 @@ const Index = () => {
       name: "Free Plan",
       category: "FreePlan",
       url: getAbsoluteUrl("/download"),
-      seller: {
-        "@type": "Organization",
-        name: "Press Insert",
-      },
+      seller: { "@type": "Organization", name: "PressInsert" },
       description: "Install and use the core workflow at no cost.",
     },
   ];
@@ -64,14 +61,14 @@ const Index = () => {
   const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Press Insert",
+    name: "PressInsert",
     applicationCategory: "ProductivityApplication",
     operatingSystem: "Windows, macOS",
     featureList,
     downloadUrl: getAbsoluteUrl("/download"),
     softwareHelp: "https://github.com/tritrk/PressInsert/blob/main/docs/USER_GUIDE.md",
     description:
-      "Press Insert is an ID-First text expander and snippet manager for fast, accurate insertion. Use stable Rapid IDs for Quick Insert, Combo Insert, and organized library workflows across Windows and macOS.",
+      "PressInsert is an ID-First text expander and snippet manager for fast, accurate insertion. Use stable Rapid IDs for Quick Insert, Combo Insert, and organized library workflows across Windows and macOS.",
     url: getAbsoluteUrl("/"),
     image: getAbsoluteUrl("/og-image.png"),
     offers: softwareOffers,
@@ -84,15 +81,12 @@ const Index = () => {
     mainEntity: landingFaqs.map((item) => ({
       "@type": "Question",
       name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer,
-      },
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
     })),
   };
 
   usePageSeo({
-    title: "ID-First Text Expander for Windows and macOS | Press Insert",
+    title: "ID-First Text Expander for Windows and macOS | PressInsert",
     description:
       "ID-First text expander and snippet manager for fast, accurate insertion on Windows and macOS. Quick Insert by Rapid ID, Combo Insert, easy library management, and an optional one-time Pro upgrade.",
     path: "/",
@@ -122,27 +116,16 @@ const Index = () => {
             <CTA />
           </main>
 
-          <Footer
-            onPrivacyClick={() => setIsPrivacyModalOpen(true)}
-            onTermsClick={() => setIsTermsModalOpen(true)}
-          />
+          <Footer onPrivacyClick={() => setIsPrivacyModalOpen(true)} onTermsClick={() => setIsTermsModalOpen(true)} />
         </div>
 
         <ScrollToTop />
 
-        <PolicyModal
-          isOpen={isPrivacyModalOpen}
-          onClose={() => setIsPrivacyModalOpen(false)}
-          title="Privacy Policy"
-        >
+        <PolicyModal isOpen={isPrivacyModalOpen} onClose={() => setIsPrivacyModalOpen(false)} title="Privacy Policy">
           <PrivacyPolicyContent />
         </PolicyModal>
 
-        <PolicyModal
-          isOpen={isTermsModalOpen}
-          onClose={() => setIsTermsModalOpen(false)}
-          title="Terms of Service"
-        >
+        <PolicyModal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} title="Terms of Service">
           <TermsOfServiceContent />
         </PolicyModal>
       </div>

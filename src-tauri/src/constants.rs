@@ -1,4 +1,4 @@
-//! Centralized constants for the Press Insert application.
+//! Centralized constants for the PressInsert application.
 
 /// Environment variable names
 pub mod env {

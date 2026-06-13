@@ -1,6 +1,6 @@
 # Keyboard Shortcut Reference
 
-A comprehensive reference for all keyboard shortcuts in the Press Insert desktop application.
+A comprehensive reference for all keyboard shortcuts in the PressInsert desktop application.
 
 > **Modifier key notation**: `Cmd/Ctrl` means `Cmd` on macOS and `Ctrl` on Windows. The application uses `metaKey` on macOS and `ctrlKey` on Windows interchangeably.
 
@@ -10,10 +10,10 @@ A comprehensive reference for all keyboard shortcuts in the Press Insert desktop
 
 These shortcuts are registered at the operating system level and work regardless of whether the app window is focused.
 
-| Shortcut     | Action                       | Notes                                                                  |
-| ------------ | ---------------------------- | ---------------------------------------------------------------------- |
-| `Insert`     | Activate Press Insert window | Classic trigger for full-size keyboards                                |
-| `Ctrl+Alt+I` | Activate Press Insert window | Alternative trigger for keyboards without an Insert key (e.g. MacBook) |
+| Shortcut     | Action                      | Notes                                                                  |
+| ------------ | --------------------------- | ---------------------------------------------------------------------- |
+| `Insert`     | Activate PressInsert window | Classic trigger for full-size keyboards                                |
+| `Ctrl+Alt+I` | Activate PressInsert window | Alternative trigger for keyboards without an Insert key (e.g. MacBook) |
 
 Both shortcuts emit the same `insert_key_pressed` event, which shows the main window and captures the previous foreground window for focus restoration after insert.
 
@@ -21,7 +21,7 @@ Both shortcuts emit the same `insert_key_pressed` event, which shows the main wi
 
 ## 2. Main Window Shortcuts
 
-Available when the main Press Insert window is focused and no modal dialog is open. These shortcuts are ignored when the keyboard target is an editable field (INPUT, TEXTAREA, SELECT).
+Available when the main PressInsert window is focused and no modal dialog is open. These shortcuts are ignored when the keyboard target is an editable field (INPUT, TEXTAREA, SELECT).
 
 | Shortcut                | Action                                  | Context                                                                                |
 | ----------------------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -146,7 +146,7 @@ Available in normal input mode when a content item is selected and no editable f
 
 ## 8. Insert Window (Floating Window Mode)
 
-When the Press Insert window is shown in floating/always-on-top mode via the global Insert shortcut:
+When the PressInsert window is shown in floating/always-on-top mode via the global Insert shortcut:
 
 | Shortcut | Action             | Context                                             |
 | -------- | ------------------ | --------------------------------------------------- |

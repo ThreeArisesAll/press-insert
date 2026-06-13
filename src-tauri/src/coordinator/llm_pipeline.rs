@@ -743,7 +743,7 @@ pub(crate) fn build_active_llm_provider(
         .trim_end_matches("/chat/completions")
         .trim_end_matches('/')
         .to_string();
-    let config = OpenAICompatibleConfig::new(active, "Press Insert LLM", base_url, api_key, model)
+    let config = OpenAICompatibleConfig::new(active, "PressInsert LLM", base_url, api_key, model)
         .with_thinking_enabled(llm_thinking_enabled);
     Ok(ActiveLLMProvider::OpenAI(OpenAICompatibleLLMProvider::new(
         config,

@@ -225,7 +225,7 @@ function makeMockStylePack(
     id,
     name,
     description,
-    author: "Press Insert",
+    author: "PressInsert",
     version: "1.0.0",
     kind,
     baseMode,
@@ -307,7 +307,7 @@ function composeMockStylePackRuntimeDiagnostics(stylePack: StylePack): StylePack
     mockSettings.workingLanguages.length ?
       ["# Context", `Working languages: ${mockSettings.workingLanguages.join(", ")}`].join("\n")
     : "";
-  const hotwordLines = [`GitHub`, `Press Insert`];
+  const hotwordLines = [`GitHub`, `PressInsert`];
   const hotwordBlock =
     hotwordLines.length > 0 ?
       [

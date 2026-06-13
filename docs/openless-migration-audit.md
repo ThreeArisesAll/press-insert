@@ -85,7 +85,7 @@
 
 | 文件                              | 变更                                                                       |
 | --------------------------------- | -------------------------------------------------------------------------- |
-| `lib.rs:779`                      | 托盘菜单 "退出 PressInsert" → "退出 Press Insert"                          |
+| `lib.rs:779`                      | 托盘菜单 "退出 PressInsert" → "退出 PressInsert"                           |
 | `lib.rs:514,520,526,529`          | 日志目录 `"PressInsert"/"pressinsert"` → `"PressInsert"` (macOS/Win/Linux) |
 | `lib.rs:541`                      | 日志轮转 `"pressinsert.log.1"` → `"press-insert.log.1"`                    |
 | `lib.rs:557`                      | 日志文件 `"pressinsert.log"` → `"press-insert.log"`                        |
@@ -94,7 +94,7 @@
 | `recorder.rs:97,212`              | 线程名 `"pressinsert-recorder*"` → `"press-insert-recorder*"`              |
 | `commands/misc.rs:111`            | 导出日志路径 → `"press-insert.log"`                                        |
 | `commands/github_oauth.rs`        | GitHub OAuth User-Agent `"PressInsert"` → `"PressInsert"` (3 处)           |
-| `coordinator/llm_pipeline.rs:671` | LLM 配置名 `"PressInsert LLM"` → `"Press Insert LLM"`                      |
+| `coordinator/llm_pipeline.rs:671` | LLM 配置名 `"PressInsert LLM"` → `"PressInsert LLM"`                       |
 
 **保持不变** (需平台同步或过于底层):
 
@@ -117,14 +117,14 @@
 | 文件                           | 变更                                                                      |
 | ------------------------------ | ------------------------------------------------------------------------- |
 | `SettingsModal.tsx:41-42`      | GitHub URL `appergb/pressinsert` → `ThreeArisesAll/press-insert`          |
-| `AboutSection.tsx:43,59,64,69` | 品牌名 "PressInsert" → "Press Insert"，3 个 GitHub 链接更新               |
-| `FloatingShell.tsx:62,211,214` | 窗口标题、img alt、品牌名 "PressInsert" → "Press Insert"                  |
+| `AboutSection.tsx:43,59,64,69` | 品牌名 "PressInsert" → "PressInsert"，3 个 GitHub 链接更新                |
+| `FloatingShell.tsx:62,211,214` | 窗口标题、img alt、品牌名 "PressInsert" → "PressInsert"                   |
 | `History.tsx:147`              | 导出文件名 `pressinsert-recording-*.wav` → `press-insert-recording-*.wav` |
 | `DebugToolsSection.tsx:30`     | 日志导出名 `pressinsert-*.log` → `press-insert-*.log`                     |
 | `mockData.ts:74`               | 词云 "pressinsert" → "Tauri"                                              |
 | `ipc.ts:120`                   | mock `marketplaceBaseUrl` `apic.pressinsert.top` → `""`                   |
-| `ipc.ts:228`                   | mock StylePack `author` "PressInsert" → "Press Insert"                    |
-| `ipc.ts:310`                   | hotword "PressInsert" → "Press Insert"                                    |
+| `ipc.ts:228`                   | mock StylePack `author` "PressInsert" → "PressInsert"                     |
+| `ipc.ts:310`                   | hotword "PressInsert" → "PressInsert"                                     |
 | `ipc.ts:1160-1161`             | localStorage cache key `pi-marketplace-*` → `press-insert-marketplace-*`  |
 
 **总计**: 7 个文件，16 处修改。`vite build` 2.28s，零残留。
@@ -152,11 +152,11 @@
 
 **解决方案** (2026-06-13):
 
-| 位置                   | 变更                                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| `types.rs:376`         | `author: Some("PressInsert".into())` → `"Press Insert"` (Raw 风格包)                                      |
-| `types.rs:401,438,475` | `author: Some("PressInsert + community".into())` → `"Press Insert + community"` (Light/Structured/Formal) |
-| `types.rs:2180`        | `status_hint` "重新打开 PressInsert" → "重新打开 Press Insert"                                            |
+| 位置                   | 变更                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `types.rs:376`         | `author: Some("PressInsert".into())` → `"PressInsert"` (Raw 风格包)                                      |
+| `types.rs:401,438,475` | `author: Some("PressInsert + community".into())` → `"PressInsert + community"` (Light/Structured/Formal) |
+| `types.rs:2180`        | `status_hint` "重新打开 PressInsert" → "重新打开 PressInsert"                                            |
 
 **5 处修改，1 个文件**。`cargo check` 0 errors 0 warnings。1113/1114 tests pass（1 pre-existing flaky）。
 
@@ -243,7 +243,7 @@
 | 文件                      | 变更                                                                                                        |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `localAsr.ts:3`           | 文件路径注释 `pressinsert-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/local_asr.rs`        |
-| `github_oauth.rs:15-17`   | OAuth App 注册注释：应用名 "PressInsert" → "Press Insert"，URL `pressinsert.top` → GitHub repo              |
+| `github_oauth.rs:15-17`   | OAuth App 注册注释：应用名 "PressInsert" → "PressInsert"，URL `pressinsert.top` → GitHub repo               |
 | `github_oauth.rs:36`      | 错误消息文件路径 `pressinsert-all/app/src-tauri/src/commands.rs` → `src-tauri/src/commands/github_oauth.rs` |
 | `settings.rs:263`         | Release 检查 URL `appergb/pressinsert/releases.atom` → `ThreeArisesAll/press-insert/releases.atom`          |
 | `settings.rs:300`         | Release tag URL `appergb/pressinsert/releases/tag/` → `ThreeArisesAll/press-insert/releases/tag/`           |

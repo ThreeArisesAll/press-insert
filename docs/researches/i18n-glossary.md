@@ -1,4 +1,4 @@
-# Press Insert 中英术语对照表
+# PressInsert 中英术语对照表
 
 > 维护日期：2026-05-30
 > 用途：确保 i18n 翻译中专用术语全局一致，开发新功能时参考
@@ -7,12 +7,12 @@
 
 ## 品牌与产品
 
-| 英文                     | 中文                | 说明                     |
-| ------------------------ | ------------------- | ------------------------ |
-| Press Insert             | Press Insert        | 产品名称，任何时候不翻译 |
-| Press Insert Pro         | Press Insert 专业版 | 付费版本名称             |
-| Pro                      | 专业版              | 简称，作为产品层级名称   |
-| Free plan / Free version | 免费版              | 免费版本                 |
+| 英文                     | 中文               | 说明                     |
+| ------------------------ | ------------------ | ------------------------ |
+| PressInsert              | PressInsert        | 产品名称，任何时候不翻译 |
+| PressInsert Pro          | PressInsert 专业版 | 付费版本名称             |
+| Pro                      | 专业版             | 简称，作为产品层级名称   |
+| Free plan / Free version | 免费版             | 免费版本                 |
 
 ## 核心概念
 
@@ -194,9 +194,9 @@
 
 ## 使用规范
 
-1. **产品名称不翻译**：`Press Insert`、`Rapid ID` 在任何语言环境下保持英文
+1. **产品名称不翻译**：`PressInsert`、`Rapid ID` 在任何语言环境下保持英文
 2. **按钮统一 Title Case**：所有按钮标签首字母大写（Cancel/Save/Delete 等），UI 状态标签除外（`inputIndicator`/`comboIndicator` 中的全大写样式是故意设计的）
-3. **Pro 作为产品层级名**：大写的 `Pro`，简称时不加冠词（"Activate Pro"），全称加 `Press Insert Pro`
+3. **Pro 作为产品层级名**：大写的 `Pro`，简称时不加冠词（"Activate Pro"），全称加 `PressInsert Pro`
 4. **Free plan / Free version 可互换**：`free plan` 侧重方案限制，`free version` 侧重版本描述，两种均可
 5. **导入导出选项**：`Incremental` 译为"增量更新"（更新已有 + 新增），`Overwrite` 译为"覆盖导入"
 6. **新增功能时**：务必同时添加 `en.ts` 和 `zh.ts` 对应 key，然后 `npm run i18n:check` 验证

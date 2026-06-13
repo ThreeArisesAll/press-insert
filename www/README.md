@@ -1,14 +1,14 @@
-# Press Insert Website
+# PressInsert Website
 
-Press Insert 软件的官方网站，采用现代化前端技术栈构建的响应式单页应用。
+PressInsert 软件的官方网站，采用现代化前端技术栈构建的响应式单页应用。
 
-## 关于 Press Insert
+## 关于 PressInsert
 
-Press Insert 是一款**首创基于 ID 的复用方法**的跨平台桌面效率工具。
+PressInsert 是一款**首创基于 ID 的复用方法**的跨平台桌面效率工具。
 
 ### 核心创新：三条 ID 驱动插入链路
 
-Press Insert 以 Rapid ID 为统一入口，提供三条独创的插入路径：
+PressInsert 以 Rapid ID 为统一入口，提供三条独创的插入路径：
 
 1. **Quick Insert（快速插入）**：在主窗口输入 Rapid ID，按 `Enter` 即可插入
 2. **Combo Insert（组合插入）**：用 `+` 连接多个 ID（如 `12+57+309`），一次组装并插入多条文本

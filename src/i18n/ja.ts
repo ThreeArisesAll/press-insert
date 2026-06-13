@@ -4,7 +4,7 @@ import type { zhCN } from "./zh-CN";
 // 構造は zh-CN.ts に追従。新しい key を追加する場合は ja.ts / ko.ts も同時に
 // 更新してください。
 export const ja: typeof zhCN = {
-  app: { name: "Press Insert", tagline: "自然に話し、きれいに書く", title: "Press Insert", version: "v{{version}}" },
+  app: { name: "PressInsert", tagline: "自然に話し、きれいに書く", title: "PressInsert", version: "v{{version}}" },
   common: {
     loading: "読み込み中…",
     retry: "再試行",
@@ -233,7 +233,7 @@ export const ja: typeof zhCN = {
     },
   },
   onboarding: {
-    welcome: "Press Insert へようこそ",
+    welcome: "PressInsert へようこそ",
     intro: "ローカルで話し、ローカルで文字に。開始前にシステム権限が 2 つ必要です。",
     accessibilityTitle: "アクセシビリティ",
     hotkeyTitle: "グローバルショートカット",
@@ -247,9 +247,9 @@ export const ja: typeof zhCN = {
     actionOpenSystem: "システム設定を開く",
     actionGrant: "許可する",
     actionRequestMic: "許可ダイアログを表示",
-    accessibilityHint: "許可後は **Press Insert を完全に終了** してから再起動してください（macOS TCC の仕様）。",
+    accessibilityHint: "許可後は **PressInsert を完全に終了** してから再起動してください（macOS TCC の仕様）。",
     footerHint:
-      "すべての権限が揃うとこのガイドは自動で閉じます。閉じない場合はメニューバーの Press Insert → 終了 から再起動してください。",
+      "すべての権限が揃うとこのガイドは自動で閉じます。閉じない場合はメニューバーの PressInsert → 終了 から再起動してください。",
   },
   overview: {
     kicker: "DASHBOARD",
@@ -457,7 +457,7 @@ export const ja: typeof zhCN = {
       fullPromptTitle: "System Prompt",
       fullPromptHint: "このパック固有の Prompt です。",
       promptChars: "{{count}} 文字",
-      runtimeTitle: "Press Insert 実行時付加指令",
+      runtimeTitle: "PressInsert 実行時付加指令",
       runtimeDesc: "読み取り専用の実行時ヘルパー。",
       runtimeContextTitle: "コンテキスト前提",
       runtimeContextDesc: "言語とアプリのコンテキストから",
@@ -552,7 +552,7 @@ export const ja: typeof zhCN = {
     title: "設定",
     desc: "録音、プロバイダー、ショートカット、権限の設定。",
     launchAtStartup: "起動時に自動起動",
-    launchAtStartupDesc: "ログイン時に Press Insert を自動起動。",
+    launchAtStartupDesc: "ログイン時に PressInsert を自動起動。",
     behavior: "一般設定",
     quickInsert: "クイック挿入",
     windowMode: "ウィンドウモード",
@@ -790,7 +790,7 @@ export const ja: typeof zhCN = {
       marketplaceDevLoginLabel: "GitHub ログイン名（アップロード ID）",
       marketplaceDevLoginDesc: "アップロード者を識別。空欄でアップロード・いいね無効。",
       startupAtBoot: "起動時に自動起動",
-      startupAtBootDesc: "ログイン時に Press Insert を自動起動。",
+      startupAtBootDesc: "ログイン時に PressInsert を自動起動。",
       startupAtBootError: "自動起動の切り替えに失敗：{{message}}",
     },
     providers: {
@@ -800,7 +800,7 @@ export const ja: typeof zhCN = {
       llmProviderDesc: "選択するとデフォルトの Base URL が自動入力されます。",
       credentialStorageNotice: "資格情報は OS の資格情報ストアに保存されます。",
       codexOAuthNotice:
-        "Codex OAuth はローカルの Codex ログイン状態（~/.codex/auth.json）を使用します。Press Insert は API Key や Base URL を保存しません。",
+        "Codex OAuth はローカルの Codex ログイン状態（~/.codex/auth.json）を使用します。PressInsert は API Key や Base URL を保存しません。",
       asrProviderDesc: "切り替えると対応する認証情報が自動選択されます。",
       asrTitle: "ASR 音声（転写）",
       asrDesc: "口述をリアルタイムでテキストに転写。",
@@ -897,7 +897,7 @@ export const ja: typeof zhCN = {
       cancel: "本回の録音をキャンセル",
       confirm: "カプセル入力を確定",
       switchStyle: "前のスタイルに切り替え",
-      openApp: "Press Insert を開く",
+      openApp: "PressInsert を開く",
       agentPolish: "選択テキストを推敲",
       agentPolishDesc: "テキスト選択 → キー → Claude が推敲 → 選択範囲を置換。",
       agentVoice: "Less Computer",
@@ -912,9 +912,9 @@ export const ja: typeof zhCN = {
     permissions: {
       title: "権限",
       descAcc:
-        "Press Insert は正常動作のため以下のシステム権限が必要です。許可後は通常、App を完全に終了して再起動する必要があります。",
+        "PressInsert は正常動作のため以下のシステム権限が必要です。許可後は通常、App を完全に終了して再起動する必要があります。",
       descNoAcc:
-        "Press Insert はマイクへのアクセスと、グローバルショートカット監視状態を通じてネイティブフックの正常動作を判定する必要があります。",
+        "PressInsert はマイクへのアクセスと、グローバルショートカット監視状態を通じてネイティブフックの正常動作を判定する必要があります。",
       micLabel: "マイク",
       micDesc: "音声入力の取得に使用します。",
       accLabel: "アクセシビリティ",
@@ -943,7 +943,7 @@ export const ja: typeof zhCN = {
       windowsImeUnavailable: "利用不可",
       windowsIme: {
         installed: "インストール済み。音声入力時に PressInsert IME へ一時的に切り替えます。",
-        notInstalled: "未インストール。Press Insert は現在クリップボード / WM_PASTE フォールバックを使用しています。",
+        notInstalled: "未インストール。PressInsert は現在クリップボード / WM_PASTE フォールバックを使用しています。",
         registrationBroken: "登録が破損しています。PressInsert IME を再インストールしてください。",
         notWindows: "Windows のみ利用可能。",
       },
@@ -1012,19 +1012,19 @@ export const ja: typeof zhCN = {
       updateDialog: {
         available: {
           title: "新しいバージョンがあります",
-          desc: "Press Insert {{version}} が見つかりました。今すぐ更新しますか？",
+          desc: "PressInsert {{version}} が見つかりました。今すぐ更新しますか？",
         },
         downloading: {
           title: "アップデートをダウンロード中",
-          desc: "Press Insert {{version}} をダウンロード中です。アプリを開いたままにしてください。",
+          desc: "PressInsert {{version}} をダウンロード中です。アプリを開いたままにしてください。",
         },
         downloaded: {
           title: "アップデートの準備完了",
-          desc: "Press Insert {{version}} のインストールが完了しました。今すぐ自動再起動して適用しますか？",
+          desc: "PressInsert {{version}} のインストールが完了しました。今すぐ自動再起動して適用しますか？",
         },
         installing: {
           title: "アップデートをインストール中",
-          desc: "Press Insert {{version}} をインストール中です。アプリを開いたままにしてください。",
+          desc: "PressInsert {{version}} をインストール中です。アプリを開いたままにしてください。",
         },
         install: "今すぐ更新",
         downloadingLabel: "ダウンロード中…",
@@ -1451,12 +1451,12 @@ export const ja: typeof zhCN = {
     title: "データのインポート / エクスポート",
     premiumGate: "無料版ではデータのインポート / エクスポート機能を利用できません。ライセンスを有効化してください。",
     description:
-      "すべてのカスタムライブラリを ZIP アーカイブ（JSON + メディアファイル）としてエクスポート、または Press Insert ZIP ファイルをインポートして増分更新または完全上書きできます。",
+      "すべてのカスタムライブラリを ZIP アーカイブ（JSON + メディアファイル）としてエクスポート、または PressInsert ZIP ファイルをインポートして増分更新または完全上書きできます。",
     exportZip: "エクスポート",
     exportZipDesc: "すべてのカスタムライブラリをエクスポート。",
     importFile: "インポート",
-    importFileDesc: "Press Insert ZIP ファイルを自動検出し、増分または上書きモードでデータをインポート。",
-    choosePrompt: "Press Insert ZIP ファイルを選択：",
+    importFileDesc: "PressInsert ZIP ファイルを自動検出し、増分または上書きモードでデータをインポート。",
+    choosePrompt: "PressInsert ZIP ファイルを選択：",
     chooseFile: "ファイルを選択",
     noFile: "ファイルが選択されていません。",
     libraries: "{{count}} 個のライブラリ",
@@ -1475,8 +1475,8 @@ export const ja: typeof zhCN = {
     exportSuccess: "エクスポートに成功しました。",
     exportFallbackSuccess: "エクスポートに成功しました（フォールバックモード）。",
     importError: "サポートされていないファイル形式です。.zip ファイルを選択してください。",
-    importFormatError: "サポートされていない形式です。Press Insert ZIP ファイルを選択してください。",
-    importInvalidError: "無効なファイルです。Press Insert ZIP ファイルを選択してください。",
+    importFormatError: "サポートされていない形式です。PressInsert ZIP ファイルを選択してください。",
+    importInvalidError: "無効なファイルです。PressInsert ZIP ファイルを選択してください。",
     importSuccess: "インポートに成功しました。",
     resultLibraries: "ライブラリ：{{count}}",
     resultContents: "内容：{{count}}",
@@ -1492,26 +1492,26 @@ export const ja: typeof zhCN = {
 
   license: {
     title: "ライセンス管理",
-    description: "単一デバイス永久ライセンス。Press Insert プロ版を有効化して、すべての高度な機能をアンロック。",
+    description: "単一デバイス永久ライセンス。PressInsert プロ版を有効化して、すべての高度な機能をアンロック。",
     statusSection: "ライセンス状態",
     active: "有効",
     offlineGraceExpired: "オフライン猶予期間終了",
-    offlineGraceExpiredDescription: "オフライン猶予期間が終了しました。Press Insert プロ版を引き続き使用できません。",
+    offlineGraceExpiredDescription: "オフライン猶予期間が終了しました。PressInsert プロ版を引き続き使用できません。",
     inactive: "未アクティベート",
-    inactiveDescription: "現在 Press Insert 無料版を使用中です。一部機能が制限されています。",
-    enterKey: "Press Insert プロ版ライセンスキーを入力",
-    activate: "Press Insert プロ版ライセンスを有効化",
+    inactiveDescription: "現在 PressInsert 無料版を使用中です。一部機能が制限されています。",
+    enterKey: "PressInsert プロ版ライセンスキーを入力",
+    activate: "PressInsert プロ版ライセンスを有効化",
     activating: "有効化中...",
     alreadyBound:
       "このライセンスは別のデバイスにバインドされています。先に他のデバイスでアクティベートを解除してください。",
-    enterKeyError: "Press Insert プロ版ライセンスキーを入力してください。",
-    proActive: "Press Insert プロ版ライセンスがこのデバイスで有効化されています。",
+    enterKeyError: "PressInsert プロ版ライセンスキーを入力してください。",
+    proActive: "PressInsert プロ版ライセンスがこのデバイスで有効化されています。",
   },
 
   upgradePrompt: {
-    title: "Press Insert プロ版にアップグレード",
+    title: "PressInsert プロ版にアップグレード",
     description: "すべてのプレミアム機能をアンロックして、生産性を大幅に向上。",
-    featureDesc: "Press Insert プロ版を有効化して「{{feature}}」機能をアンロック。",
+    featureDesc: "PressInsert プロ版を有効化して「{{feature}}」機能をアンロック。",
     featureUnlimitedLibraries: "無制限のカスタムライブラリ",
     featureUnlimitedLibrariesDesc: "必要なだけカスタムライブラリを作成し、内容をより良く整理できます。",
     featurePrioritySupport: "優先サポート",

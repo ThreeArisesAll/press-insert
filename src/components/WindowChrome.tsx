@@ -188,7 +188,7 @@ function LinuxTitlebar() {
         zIndex: 50,
       }}
     >
-      <span style={{ color: "var(--pi-ink-2)" }}>Press Insert</span>
+      <span style={{ color: "var(--pi-ink-2)" }}>PressInsert</span>
       <div style={{ display: "flex", gap: 4, pointerEvents: "auto" }} onMouseDown={(e) => e.stopPropagation()}>
         <button onClick={onMinimize} aria-label="Minimize" style={ctrlBtn}>
           <MinimizeSvg />

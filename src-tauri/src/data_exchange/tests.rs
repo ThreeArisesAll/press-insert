@@ -20,7 +20,7 @@ fn sample_v1_json() -> String {
         "format": "press-insert",
         "version": 1,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.1.0" },
+        "app": { "name": "PressInsert", "version": "0.1.0" },
         "libraries": [
             {
                 "name": "Snippets",
@@ -50,7 +50,7 @@ fn sample_v2_json() -> String {
         "format": "press-insert",
         "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.2.0" },
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Snippets",
@@ -106,7 +106,7 @@ fn reject_unsupported_press_insert_version() {
         "format": "press-insert",
         "version": 3,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.3.0" },
+        "app": { "name": "PressInsert", "version": "0.3.0" },
         "libraries": []
     })
     .to_string();
@@ -122,7 +122,7 @@ fn detect_and_normalize_v1_tags() {
         "format": "press-insert",
         "version": 1,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.1.0" },
+        "app": { "name": "PressInsert", "version": "0.1.0" },
         "libraries": [
             {
                 "name": "Snippets",
@@ -214,7 +214,7 @@ fn detect_and_normalize_v2_preserves_text_note_text() {
         "format": "press-insert",
         "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.2.0" },
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Snippets",
@@ -393,7 +393,7 @@ fn reject_file_checksum_mismatch() {
         "format": "press-insert",
         "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.2.0" },
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Files",
@@ -484,7 +484,7 @@ fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
         "format": "press-insert",
         "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.2.0" },
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Media",
@@ -536,7 +536,7 @@ fn detect_and_normalize_import_input_rejects_zip_when_media_file_is_missing() {
         "format": "press-insert",
         "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.2.0" },
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Media",
@@ -778,7 +778,7 @@ mod export_payload_serialization_tests {
             version: EXPORT_VERSION,
             exported_at: 1700000000,
             app: ExportAppInfo {
-                name: "Press Insert".to_string(),
+                name: "PressInsert".to_string(),
                 version: "0.2.29".to_string(),
             },
             libraries: vec![ExportLibrary {
@@ -854,7 +854,7 @@ mod export_payload_serialization_tests {
             version: EXPORT_VERSION,
             exported_at: 1700000000,
             app: ExportAppInfo {
-                name: "Press Insert".to_string(),
+                name: "PressInsert".to_string(),
                 version: "0.2.29".to_string(),
             },
             libraries: vec![ExportLibrary {
@@ -907,7 +907,7 @@ mod export_payload_serialization_tests {
             version: EXPORT_VERSION,
             exported_at: 1700000000,
             app: ExportAppInfo {
-                name: "Press Insert".to_string(),
+                name: "PressInsert".to_string(),
                 version: "0.2.29".to_string(),
             },
             libraries: vec![ExportLibrary {
@@ -2542,7 +2542,7 @@ mod normalize_tests {
             "format": "press-insert",
             "version": 0,
             "exported_at": 1700000000,
-            "app": { "name": "Press Insert", "version": "0.0.1" },
+            "app": { "name": "PressInsert", "version": "0.0.1" },
             "libraries": []
         })
         .to_string();
@@ -2558,7 +2558,7 @@ mod normalize_tests {
             "format": "press-insert",
             "version": 2,
             "exported_at": 1700000000,
-            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "app": { "name": "PressInsert", "version": "0.2.0" },
             "libraries": [
                 {
                     "name": "Built-in",
@@ -2622,7 +2622,7 @@ mod normalize_tests {
             "format": "press-insert",
             "version": 2,
             "exported_at": 1700000000,
-            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "app": { "name": "PressInsert", "version": "0.2.0" },
             "libraries": [
                 {
                     "name": "Bookmarks",
@@ -2665,7 +2665,7 @@ mod normalize_tests {
             "format": "press-insert",
             "version": 2,
             "exported_at": 1700000000,
-            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "app": { "name": "PressInsert", "version": "0.2.0" },
             "libraries": [
                 {
                     "name": "Files",
@@ -2711,7 +2711,7 @@ mod normalize_tests {
             "format": "press-insert",
             "version": 2,
             "exported_at": 1700000000,
-            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "app": { "name": "PressInsert", "version": "0.2.0" },
             "libraries": [
                 {
                     "name": "Audio",
@@ -2885,7 +2885,7 @@ mod normalize_tests {
             "format": "press-insert",
             "version": 2,
             "exported_at": 1700000000,
-            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "app": { "name": "PressInsert", "version": "0.2.0" },
             "libraries": [
                 {
                     "name": "Starred",
@@ -2919,7 +2919,7 @@ mod normalize_tests {
             "format": "press-insert",
             "version": 2,
             "exported_at": 1700000000,
-            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "app": { "name": "PressInsert", "version": "0.2.0" },
             "libraries": [
                 {
                     "name": "Positioned",

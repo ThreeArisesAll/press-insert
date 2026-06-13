@@ -17,20 +17,10 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
         <div className="rounded-3xl bg-background/70 border-0 p-8" style={{ borderWidth: 0 }}>
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <motion.div {...landingRevealProps(0)}>
-              <a
-                href="/"
-                aria-label="Press Insert homepage"
-                className="group inline-flex items-center gap-3"
-              >
-                <img
-                  src="/icon.png"
-                  alt="Press Insert icon"
-                  width={40}
-                  height={40}
-                  className="h-8 w-8"
-                />
+              <a href="/" aria-label="PressInsert homepage" className="group inline-flex items-center gap-3">
+                <img src="/icon.png" alt="PressInsert icon" width={40} height={40} className="h-8 w-8" />
                 <span className="flex flex-col leading-tight font-space-grotesk text-xl font-semibold uppercase tracking-[0.1em] text-foreground">
-                  Press Insert
+                  PressInsert
                 </span>
               </a>
               <p className="mt-2 text-sm text-foreground/80">
@@ -108,36 +98,28 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
             <a
               href="/download"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() =>
-                trackEvent("cta_click", { cta_id: "footer_download", location: "footer" })
-              }
+              onClick={() => trackEvent("cta_click", { cta_id: "footer_download", location: "footer" })}
             >
               Download
             </a>
             <a
               href="/text-expander-alternative"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() =>
-                trackEvent("cta_click", { cta_id: "footer_alternative", location: "footer" })
-              }
+              onClick={() => trackEvent("cta_click", { cta_id: "footer_alternative", location: "footer" })}
             >
               Alternatives
             </a>
             <a
               href="/text-expander-for-support-teams"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() =>
-                trackEvent("cta_click", { cta_id: "footer_support", location: "footer" })
-              }
+              onClick={() => trackEvent("cta_click", { cta_id: "footer_support", location: "footer" })}
             >
               Support Teams
             </a>
             <a
               href="/text-expander-for-sales-teams"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() =>
-                trackEvent("cta_click", { cta_id: "footer_sales", location: "footer" })
-              }
+              onClick={() => trackEvent("cta_click", { cta_id: "footer_sales", location: "footer" })}
             >
               Sales Teams
             </a>

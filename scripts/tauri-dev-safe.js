@@ -219,7 +219,7 @@ function cleanupAppWebViewProcessesWindows() {
     if (!commandLine.includes(appDataMatch)) {
       continue;
     }
-    tryKillWindowsProcessByPid(pid, "Press Insert WebView2 helper");
+    tryKillWindowsProcessByPid(pid, "PressInsert WebView2 helper");
   }
 }
 

@@ -13,8 +13,7 @@ const features = [
   {
     icon: CursorArrowRaysIcon,
     title: "Global Open",
-    description:
-      "Press Insert in any app, pick content, and insert instantly without changing your working context.",
+    description: "PressInsert in any app, pick content, and insert instantly without changing your working context.",
     focus: "Speed",
     impact: "Minimize interruptions",
   },
@@ -37,24 +36,21 @@ const features = [
   {
     icon: SparklesIcon,
     title: "Direct Insert",
-    description:
-      "Type *-12 or *-12+57+309 in another app and let Press Insert expand the content automatically.",
+    description: "Type *-12 or *-12+57+309 in another app and let PressInsert expand the content automatically.",
     focus: "Automation",
     impact: "Keep flow inside current app",
   },
   {
     icon: FolderIcon,
     title: "Library Management",
-    description:
-      "Keep snippets organized by team, topic, or workflow with starring, sorting, and content movement.",
+    description: "Keep snippets organized by team, topic, or workflow with starring, sorting, and content movement.",
     focus: "Structure",
     impact: "Scale across teams",
   },
   {
     icon: ArrowPathRoundedSquareIcon,
     title: "Library Import / Export",
-    description:
-      "Migrate and back up custom libraries via JSON for safe handoff and long-term maintainability.",
+    description: "Migrate and back up custom libraries via JSON for safe handoff and long-term maintainability.",
     focus: "Portability",
     impact: "Safe migration and backups",
   },
@@ -62,10 +58,7 @@ const features = [
 
 const Features = () => {
   return (
-    <section
-      id="features"
-      className="section-shell section-divider-top relative overflow-hidden bg-background"
-    >
+    <section id="features" className="section-shell section-divider-top relative overflow-hidden bg-background">
       <div className="relative z-10 mx-auto max-w-7xl">
         <motion.div {...landingRevealProps(0)} className="section-intro">
           <div className="max-w-3xl">
@@ -74,9 +67,8 @@ const Features = () => {
               Core text expander features for fast, accurate insertion.
             </h2>
             <p className="section-lead mx-auto max-w-3xl">
-              Press Insert focuses on one job: getting the right snippet into the right place with
-              minimum delay and fewer mistakes. Rapid IDs anchor retrieval, and every feature builds
-              on that same workflow.
+              PressInsert focuses on one job: getting the right snippet into the right place with minimum delay and
+              fewer mistakes. Rapid IDs anchor retrieval, and every feature builds on that same workflow.
             </p>
           </div>
         </motion.div>
@@ -103,9 +95,7 @@ const Features = () => {
                 <p className="mt-4 text-foreground/80">{feature.description}</p>
                 <div className="mt-6 flex flex-row items-start justify-between gap-2">
                   <span className="data-flag">{feature.focus}</span>
-                  <span className="mt-2 text-xs font-semibold uppercase text-foreground">
-                    {feature.impact}
-                  </span>
+                  <span className="mt-2 text-xs font-semibold uppercase text-foreground">{feature.impact}</span>
                 </div>
               </motion.div>
             );

@@ -56,7 +56,7 @@ interface FloatingShellProps {
 export function FloatingShell({ os: osProp, initialTab = "overview", initialSettings = false }: FloatingShellProps) {
   const os = osProp ?? detectOS();
   return (
-    <WindowChrome os={os} title="Press Insert" height="100%">
+    <WindowChrome os={os} title="PressInsert" height="100%">
       <FloatingShellBody os={os} initialTab={initialTab} initialSettings={initialSettings} />
     </WindowChrome>
   );
@@ -220,7 +220,7 @@ function FloatingShellBody({
           <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 8px 12px" }}>
             <img
               src="AppIcon.png"
-              alt="Press Insert"
+              alt="PressInsert"
               style={{
                 width: 22,
                 height: 22,
@@ -230,7 +230,7 @@ function FloatingShellBody({
             />
 
             <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--pi-ink)" }}>
-              Press Insert
+              PressInsert
             </div>
           </div>
 

@@ -6,20 +6,19 @@ export interface FaqItem {
 export const landingFaqs: FaqItem[] = [
   {
     question: "Which platforms does this text expander support?",
-    answer: "Press Insert supports Windows and macOS desktop environments.",
+    answer: "PressInsert supports Windows and macOS desktop environments.",
   },
   {
-    question: "Can Press Insert insert both text snippets and images?",
+    question: "Can PressInsert insert both text snippets and images?",
     answer:
-      "Yes. Press Insert supports both text and image content insertion. Combo Insert assembles text items by Rapid ID for fast multi-snippet output.",
+      "Yes. PressInsert supports both text and image content insertion. Combo Insert assembles text items by Rapid ID for fast multi-snippet output.",
   },
   {
-    question: "Is Press Insert local-first, and where is my snippet data stored?",
-    answer:
-      "Your data is stored locally with SQLite, and image assets stay in local app data directories.",
+    question: "Is PressInsert local-first, and where is my snippet data stored?",
+    answer: "Your data is stored locally with SQLite, and image assets stay in local app data directories.",
   },
   {
-    question: "Can I use Press Insert offline?",
+    question: "Can I use PressInsert offline?",
     answer:
       "Yes. Core snippet insertion and library management are local-first. License validation includes a 7-day offline grace period.",
   },
@@ -34,7 +33,7 @@ export const landingFaqs: FaqItem[] = [
       "Free includes the core text and image insertion workflow with one custom library. Pro Lifetime unlocks unlimited custom libraries.",
   },
   {
-    question: "Is Press Insert a one-time purchase text expander alternative?",
+    question: "Is PressInsert a one-time purchase text expander alternative?",
     answer:
       "Yes. Pro Lifetime is a one-time purchase model with no recurring subscription fee, and you can start with the free plan.",
   },
@@ -46,6 +45,6 @@ export const landingFaqs: FaqItem[] = [
   {
     question: "Can I import or export my custom libraries?",
     answer:
-      "Yes. Press Insert supports JSON import and export for custom libraries, including incremental and overwrite import modes.",
+      "Yes. PressInsert supports JSON import and export for custom libraries, including incremental and overwrite import modes.",
   },
 ];

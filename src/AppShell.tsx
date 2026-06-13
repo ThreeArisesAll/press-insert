@@ -2,7 +2,7 @@
  * AppShell — self-sufficient UI component
  *
  * Reads store state directly via hooks, defines handlers, and renders the
- * Press Insert main layout: QuickSettingsBar + LibraryList + SearchPanel + ContentList +
+ * PressInsert main layout: QuickSettingsBar + LibraryList + SearchPanel + ContentList +
  * Quick/Combo indicators + modal stack.
  *
  * Initialization side effects are delegated to AppInitializer, keyboard

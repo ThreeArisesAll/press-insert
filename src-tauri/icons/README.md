@@ -1,6 +1,6 @@
 # Application Icons
 
-This directory contains the application icons for Press Insert.
+This directory contains the application icons for PressInsert.
 
 ## Current Status
 

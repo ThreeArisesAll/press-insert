@@ -4,9 +4,9 @@ import type { zhCN } from "./zh-CN";
 
 export const en: typeof zhCN = {
   app: {
-    name: "Press Insert",
+    name: "PressInsert",
     tagline: "Speak naturally, insert instantly",
-    title: "Press Insert",
+    title: "PressInsert",
     version: "v{{version}}",
   },
 
@@ -240,7 +240,7 @@ export const en: typeof zhCN = {
   },
 
   onboarding: {
-    welcome: "Welcome to Press Insert",
+    welcome: "Welcome to PressInsert",
     intro: "Speak locally, type locally. Two system permissions are needed before you start.",
     accessibilityTitle: "Accessibility",
     hotkeyTitle: "Global hotkey",
@@ -253,9 +253,9 @@ export const en: typeof zhCN = {
     actionOpenSystem: "Open System Settings",
     actionGrant: "Grant",
     actionRequestMic: "Request access",
-    accessibilityHint: "After granting, you must **fully quit Press Insert** and reopen it (a macOS TCC requirement).",
+    accessibilityHint: "After granting, you must **fully quit PressInsert** and reopen it (a macOS TCC requirement).",
     footerHint:
-      "This onboarding closes automatically once both permissions are granted. If it persists, quit Press Insert from the menu bar and relaunch.",
+      "This onboarding closes automatically once both permissions are granted. If it persists, quit PressInsert from the menu bar and relaunch.",
   },
 
   overview: {
@@ -466,7 +466,7 @@ export const en: typeof zhCN = {
       fullPromptTitle: "System Prompt",
       fullPromptHint: "The prompt owned by this pack.",
       promptChars: "{{count}} chars",
-      runtimeTitle: "Press Insert Runtime Directives",
+      runtimeTitle: "PressInsert Runtime Directives",
       runtimeDesc: "Read-only runtime helpers.",
       runtimeContextTitle: "Context premise",
       runtimeContextDesc: "From language and app context",
@@ -567,7 +567,7 @@ export const en: typeof zhCN = {
     title: "Settings",
     desc: "Recording, providers, shortcuts, and permissions.",
     launchAtStartup: "Launch at Startup",
-    launchAtStartupDesc: "Automatically start Press Insert when you log in to your computer.",
+    launchAtStartupDesc: "Automatically start PressInsert when you log in to your computer.",
     behavior: "General",
     quickInsert: "Quick Insert",
     windowMode: "Window Mode",
@@ -806,7 +806,7 @@ export const en: typeof zhCN = {
       marketplaceDevLoginLabel: "GitHub login (upload identity)",
       marketplaceDevLoginDesc: "Identifies the uploader. Blank disables upload and likes.",
       startupAtBoot: "Launch at login",
-      startupAtBootDesc: "Start Press Insert automatically when you sign in.",
+      startupAtBootDesc: "Start PressInsert automatically when you sign in.",
       startupAtBootError: "Failed to toggle launch at login: {{message}}",
     },
     providers: {
@@ -816,7 +816,7 @@ export const en: typeof zhCN = {
       llmProviderDesc: "Selecting a preset auto-fills the default Base URL.",
       credentialStorageNotice: "Credentials are stored in the OS credential vault.",
       codexOAuthNotice:
-        "Codex OAuth uses the local Codex login state (~/.codex/auth.json). Press Insert does not store an API key or Base URL for this provider.",
+        "Codex OAuth uses the local Codex login state (~/.codex/auth.json). PressInsert does not store an API key or Base URL for this provider.",
       asrProviderDesc: "Switching providers automatically loads the matching credentials.",
       asrTitle: "ASR (transcription)",
       asrDesc: "Used to turn speech into text in real time.",
@@ -913,7 +913,7 @@ export const en: typeof zhCN = {
       cancel: "Cancel current recording",
       confirm: "Confirm capsule insertion",
       switchStyle: "Switch to previous style",
-      openApp: "Open Press Insert",
+      openApp: "Open PressInsert",
       agentPolish: "Polish selected text",
       agentPolishDesc: "Select text → press → Claude polishes it → replaces the selection.",
       agentVoice: "Less Computer",
@@ -928,9 +928,9 @@ export const en: typeof zhCN = {
     permissions: {
       title: "Permissions",
       descAcc:
-        "Press Insert needs the following system permissions to work. After granting, fully quit and relaunch the app for changes to take effect.",
+        "PressInsert needs the following system permissions to work. After granting, fully quit and relaunch the app for changes to take effect.",
       descNoAcc:
-        "Press Insert needs microphone access and uses the global hotkey listener state to verify the native hook is running.",
+        "PressInsert needs microphone access and uses the global hotkey listener state to verify the native hook is running.",
       micLabel: "Microphone",
       micDesc: "Used to capture your voice input.",
       accLabel: "Accessibility",
@@ -959,7 +959,7 @@ export const en: typeof zhCN = {
       windowsImeUnavailable: "Unavailable",
       windowsIme: {
         installed: "Installed. Voice input temporarily switches to the PressInsert IME.",
-        notInstalled: "Not installed. Press Insert is using the clipboard/WM_PASTE fallback.",
+        notInstalled: "Not installed. PressInsert is using the clipboard/WM_PASTE fallback.",
         registrationBroken: "Registration is broken. Reinstall the PressInsert IME.",
         notWindows: "Only available on Windows.",
       },
@@ -1029,13 +1029,13 @@ export const en: typeof zhCN = {
       betaChannelUpdateNowTitle: "Check and download the latest Beta, then show the update dialog",
       betaChannelChecking: "Checking…",
       updateDialog: {
-        available: { title: "Update available", desc: "Press Insert {{version}} is available. Update now?" },
-        downloading: { title: "Downloading update", desc: "Downloading Press Insert {{version}}. Keep the app open." },
+        available: { title: "Update available", desc: "PressInsert {{version}} is available. Update now?" },
+        downloading: { title: "Downloading update", desc: "Downloading PressInsert {{version}}. Keep the app open." },
         downloaded: {
           title: "Update ready",
-          desc: "Press Insert {{version}} has been installed. Restart automatically now to apply it?",
+          desc: "PressInsert {{version}} has been installed. Restart automatically now to apply it?",
         },
-        installing: { title: "Installing update", desc: "Installing Press Insert {{version}}. Keep the app open." },
+        installing: { title: "Installing update", desc: "Installing PressInsert {{version}}. Keep the app open." },
         install: "Update now",
         downloadingLabel: "Downloading…",
         installingLabel: "Installing…",
@@ -1130,7 +1130,7 @@ export const en: typeof zhCN = {
     storageReset: "Reset to default",
     storageReveal: "Open models folder",
     storageDesc:
-      "Custom storage creates PressInsert/models under the selected folder and migrates existing models. Press Insert cancels downloads and releases loaded models before moving files.",
+      "Custom storage creates PressInsert/models under the selected folder and migrates existing models. PressInsert cancels downloads and releases loaded models before moving files.",
     storageChooseTitle: "Choose local model storage parent folder",
     storageChangeConfirm:
       "Existing local models will be moved to {{path}}/PressInsert/models. Downloads will be cancelled and loaded models released first. Continue?",
@@ -1471,12 +1471,12 @@ export const en: typeof zhCN = {
     title: "Import / Export Data",
     premiumGate: "Import and export are unavailable on the free plan. Please activate your license to continue.",
     description:
-      "Export all custom libraries as a ZIP archive (JSON + media files), or import a Press Insert ZIP file to incrementally update or fully overwrite your data.",
+      "Export all custom libraries as a ZIP archive (JSON + media files), or import a PressInsert ZIP file to incrementally update or fully overwrite your data.",
     exportZip: "Export",
     exportZipDesc: "Export all custom libraries.",
     importFile: "Import",
-    importFileDesc: "Auto-detect Press Insert ZIP files, then choose incremental or overwrite mode to import data.",
-    choosePrompt: "Choose a Press Insert ZIP file:",
+    importFileDesc: "Auto-detect PressInsert ZIP files, then choose incremental or overwrite mode to import data.",
+    choosePrompt: "Choose a PressInsert ZIP file:",
     chooseFile: "Choose File",
     noFile: "No file selected.",
     libraries: "{{count}} libraries",
@@ -1495,8 +1495,8 @@ export const en: typeof zhCN = {
     exportSuccess: "Export completed successfully.",
     exportFallbackSuccess: "Export completed successfully (fallback mode).",
     importError: "Unsupported file type. Please choose a .zip file.",
-    importFormatError: "Unsupported format. Please choose a Press Insert ZIP file.",
-    importInvalidError: "Invalid file. Please choose a Press Insert ZIP file.",
+    importFormatError: "Unsupported format. Please choose a PressInsert ZIP file.",
+    importInvalidError: "Invalid file. Please choose a PressInsert ZIP file.",
     importSuccess: "Import completed successfully.",
     resultLibraries: "Libraries: {{count}}",
     resultContents: "Items: {{count}}",
@@ -1512,13 +1512,13 @@ export const en: typeof zhCN = {
 
   license: {
     title: "License Management",
-    description: "Single-device lifetime license. Activate Press Insert Pro to unlock all advanced features.",
+    description: "Single-device lifetime license. Activate PressInsert Pro to unlock all advanced features.",
     statusSection: "License Status",
     active: "Active",
     offlineGraceExpired: "Offline Grace Period Expired",
-    offlineGraceExpiredDescription: "The offline grace period has expired. You can no longer use Press Insert Pro.",
+    offlineGraceExpiredDescription: "The offline grace period has expired. You can no longer use PressInsert Pro.",
     inactive: "Inactive",
-    inactiveDescription: "You are currently using the free version of Press Insert. Some features are limited.",
+    inactiveDescription: "You are currently using the free version of PressInsert. Some features are limited.",
     enterKey: "Enter Your License Key",
     activate: "Activate License",
     activating: "Activating...",
@@ -1529,7 +1529,7 @@ export const en: typeof zhCN = {
   },
 
   upgradePrompt: {
-    title: "Upgrade to Press Insert Pro",
+    title: "Upgrade to PressInsert Pro",
     description: "Unlock all premium features and boost your productivity.",
     featureDesc: 'Unlock "{{feature}}" for the full experience.',
     featureUnlimitedLibraries: "Unlimited Custom Libraries",

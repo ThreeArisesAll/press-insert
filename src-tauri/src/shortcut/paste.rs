@@ -151,7 +151,7 @@ pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn simulate_paste_internal(_mode: PasteHotkeyMode) -> Result<(), String> {
-    Err("This platform is unsupported by Press Insert.".to_string())
+    Err("This platform is unsupported by PressInsert.".to_string())
 }
 
 #[cfg(windows)]

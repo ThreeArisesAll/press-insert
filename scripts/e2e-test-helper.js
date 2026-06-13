@@ -1,15 +1,15 @@
 /**
- * Press Insert E2E 测试诊断脚本
+ * PressInsert E2E 测试诊断脚本
  *
  * 使用方法：
- * 1. 在 Press Insert Tauri 窗口中按 F12 打开开发者控制台
+ * 1. 在 PressInsert Tauri 窗口中按 F12 打开开发者控制台
  * 2. 复制整个脚本到控制台并按 Enter 执行
  * 3. 脚本会列出所有可用的 display_id 和内容
  */
 
 async function diagnoseE2EData() {
   console.log("========================================");
-  console.log("  Press Insert E2E 测试数据诊断");
+  console.log("  PressInsert E2E 测试数据诊断");
   console.log("========================================\n");
 
   const invoke = window.__TAURI__?.core?.invoke;
@@ -60,7 +60,7 @@ async function diagnoseE2EData() {
         });
 
         if (textContents.length >= 2) {
-          console.log(`  Combo Insert: 在 Press Insert 窗口中按 "-" 进入 combo 模式`);
+          console.log(`  Combo Insert: 在 PressInsert 窗口中按 "-" 进入 combo 模式`);
           console.log(`                输入 "${textContents[0].display_id}" 按 "+"`);
           console.log(`                输入 "${textContents[1].display_id}" 按 Enter`);
         }

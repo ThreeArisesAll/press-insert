@@ -29,7 +29,7 @@ const MENU_ITEM_QUIT: &str = "quit";
 const TRAY_ID: &str = "main-tray";
 
 /// Application display name used in tray tooltip
-const APP_DISPLAY_NAME: &str = "Press Insert";
+const APP_DISPLAY_NAME: &str = "PressInsert";
 
 // ============================================================================
 // Tooltip Helpers
@@ -37,7 +37,7 @@ const APP_DISPLAY_NAME: &str = "Press Insert";
 
 /// Build the tray tooltip string for a given window behavior mode.
 ///
-/// Format: `"Press Insert · <Mode Label>"`
+/// Format: `"PressInsert · <Mode Label>"`
 /// Uses only ASCII-safe bullet separator (`·` is U+00B7, universally rendered
 /// on both Windows and macOS system tray without any encoding issues).
 fn build_tooltip(mode: &WindowBehaviorMode) -> String {
@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn tooltip_normal_mode() {
         let tooltip = super::build_tooltip(&WindowBehaviorMode::Normal);
-        assert!(tooltip.contains("Press Insert"));
+        assert!(tooltip.contains("PressInsert"));
         assert!(tooltip.contains("Normal"));
         assert!(tooltip.contains('\u{00B7}'));
     }
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn tooltip_minimize_mode() {
         let tooltip = super::build_tooltip(&WindowBehaviorMode::Minimize);
-        assert!(tooltip.contains("Press Insert"));
+        assert!(tooltip.contains("PressInsert"));
         assert!(tooltip.contains("Minimize to Tray"));
         assert!(tooltip.contains('\u{00B7}'));
     }
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn tooltip_always_on_top_mode() {
         let tooltip = super::build_tooltip(&WindowBehaviorMode::AlwaysOnTop);
-        assert!(tooltip.contains("Press Insert"));
+        assert!(tooltip.contains("PressInsert"));
         assert!(tooltip.contains("Always on Top"));
         assert!(tooltip.contains('\u{00B7}'));
     }
@@ -249,6 +249,6 @@ mod tests {
     #[test]
     fn tooltip_format_with_middle_dot_separator() {
         let tooltip = super::build_tooltip(&WindowBehaviorMode::Normal);
-        assert_eq!(tooltip, "Press Insert · Normal");
+        assert_eq!(tooltip, "PressInsert · Normal");
     }
 }

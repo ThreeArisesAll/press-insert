@@ -1,6 +1,6 @@
 /**
  * App Component
- * Press Insert main app entry point — handles initialization, data loading,
+ * PressInsert main app entry point — handles initialization, data loading,
  * and global side effects. Delegates all UI rendering to AppShell.
  */
 

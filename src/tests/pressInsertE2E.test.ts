@@ -54,11 +54,11 @@ describe("press-insert-e2e", () => {
 
     try {
       const exitCode = runCli([], {
-        spawnRunner: () => ({ status: 1, stdout: "", stderr: "Press Insert window not found", error: null }),
+        spawnRunner: () => ({ status: 1, stdout: "", stderr: "PressInsert window not found", error: null }),
       });
 
       expect(exitCode).toBe(1);
-      expect(consoleErrorSpy).toHaveBeenCalledWith("[press-insert-e2e] Press Insert window not found");
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[press-insert-e2e] PressInsert window not found");
     } finally {
       consoleErrorSpy.mockRestore();
     }

@@ -205,7 +205,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Choose a Press Insert ZIP file:")).toBeInTheDocument();
+      expect(screen.getByText("Choose a PressInsert ZIP file:")).toBeInTheDocument();
     });
 
     const buttons = screen.getAllByRole("button");
@@ -221,7 +221,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Choose a Press Insert ZIP file:")).toBeInTheDocument();
+      expect(screen.getByText("Choose a PressInsert ZIP file:")).toBeInTheDocument();
     });
 
     const buttons = screen.getAllByRole("button");
@@ -245,7 +245,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Choose a Press Insert ZIP file:")).toBeInTheDocument();
+      expect(screen.getByText("Choose a PressInsert ZIP file:")).toBeInTheDocument();
     });
 
     const buttons = screen.getAllByRole("button");

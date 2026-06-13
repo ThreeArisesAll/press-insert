@@ -12,7 +12,7 @@ use super::*;
 //
 // 注册 OAuth App：
 //   https://github.com/settings/applications/new
-//   - Application name: Press Insert (or your fork)
+//   - Application name: PressInsert (or your fork)
 //   - Homepage URL: https://github.com/ThreeArisesAll/press-insert (or arbitrary)
 //   - Authorization callback URL: https://github.com/ThreeArisesAll/press-insert (Device Flow doesn't use it, but the form requires one)
 //   - 创建后在 General 页面勾选 "Enable Device Flow"

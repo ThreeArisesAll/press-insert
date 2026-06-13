@@ -107,7 +107,7 @@ def repo_db_path() -> Path:
 def load_expected_text() -> str:
     db_path = repo_db_path()
     if not db_path.exists():
-        raise E2EFailure(f"Press Insert database not found: {db_path}")
+        raise E2EFailure(f"PressInsert database not found: {db_path}")
 
     db_uri = f"file:{db_path.as_posix()}?mode=ro"
     connection = sqlite3.connect(db_uri, uri=True)
@@ -225,10 +225,10 @@ def open_press_insert_from_notepad(deps, notepad):
     send_keys("{VK_INSERT}", pause=0.02)
     time.sleep(0.65)
 
-    press_insert = Desktop(backend="uia").window(title="Press Insert")
+    press_insert = Desktop(backend="uia").window(title="PressInsert")
     if not press_insert.exists(timeout=2):
         raise E2EFailure(
-            "`Press Insert` window did not appear after pressing Insert. Ensure the manual `npm run tauri:dev` session is running and responsive."
+            "`PressInsert` window did not appear after pressing Insert. Ensure the manual `npm run tauri:dev` session is running and responsive."
         )
 
     press_insert.set_focus()
