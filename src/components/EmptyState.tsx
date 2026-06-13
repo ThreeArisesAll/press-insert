@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, Clipboard, Folder } from "./icons";
+import { Plus, Clipboard, Folder } from "./Icon";
 import { useI18n } from "../i18n";
 
 export type EmptyStateType = "no-libraries" | "no-contents";

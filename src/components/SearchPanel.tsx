@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { Search, Filter, X } from "./icons";
+import { Search, Filter, X } from "./Icon";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";

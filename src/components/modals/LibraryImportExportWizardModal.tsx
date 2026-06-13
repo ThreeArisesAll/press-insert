@@ -17,7 +17,7 @@ import {
 } from "../../api";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { playSound } from "../../utils/sound";
-import { Folder, Upload } from "../icons";
+import { Folder, Upload } from "../Icon";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 

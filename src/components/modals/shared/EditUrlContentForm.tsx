@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Refresh } from "../../icons";
+import { Refresh } from "../../Icon";
 import { NoteInput } from "./NoteInput";
 import { Tooltip } from "../../Tooltip";
 import { resolveImageSrc } from "../../../utils/imageSrc";

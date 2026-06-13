@@ -15,7 +15,7 @@
 import type { ComponentType } from "react";
 import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content } from "../types";
-import { Type, Link, File } from "../components/icons";
+import { Type, Link, File } from "../components/Icon";
 import { TextPreview } from "../components/ContentList/TextPreview";
 import { UrlPreview } from "../components/ContentList/UrlPreview";
 import { FilePreviewRouter } from "../components/ContentList/FilePreviewRouter";

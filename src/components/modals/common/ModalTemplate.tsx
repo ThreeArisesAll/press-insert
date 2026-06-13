@@ -1,6 +1,6 @@
 import React, { ReactNode, useCallback, useEffect, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "../../icons";
+import { X } from "../../Icon";
 import {
   MODAL_CENTERED_WRAPPER_CLASS,
   MODAL_CLOSE_BUTTON_CLASS,

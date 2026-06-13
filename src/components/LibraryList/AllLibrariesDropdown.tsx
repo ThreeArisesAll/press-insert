@@ -12,7 +12,7 @@ import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicato
 import { Tooltip } from "../Tooltip";
 import type { AllLibrariesDropdownProps } from "./types";
 import { blurAllFocusableElements } from "../../utils/domFocus";
-import { List } from "../icons";
+import { List } from "../Icon";
 import { truncateLibraryName } from "../../utils/textTruncation";
 
 const filterVisibleLibraries = (libraries: AllLibrariesDropdownProps["libraries"], query: string) => {

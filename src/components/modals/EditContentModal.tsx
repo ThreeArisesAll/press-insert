@@ -3,7 +3,7 @@ import { useModalStore, useNotificationStore, useContentDataStore } from "../../
 import type { ContentId } from "../../types";
 import { useIsPro } from "../../store/useLicenseStore";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import { Type, File, GlobeIcon } from "../icons";
+import { Type, File, GlobeIcon } from "../Icon";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TagsInput } from "./shared/TagsInput";

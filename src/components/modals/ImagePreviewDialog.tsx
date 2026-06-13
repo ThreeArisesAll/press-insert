@@ -1,6 +1,6 @@
 import React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "../icons";
+import { X } from "../Icon";
 import { useI18n } from "../../i18n";
 
 interface ImagePreviewDialogProps {

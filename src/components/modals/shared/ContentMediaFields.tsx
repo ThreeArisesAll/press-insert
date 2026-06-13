@@ -1,5 +1,5 @@
 import React from "react";
-import { Upload } from "../../icons";
+import { Upload } from "../../Icon";
 import { useI18n } from "../../../i18n";
 import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 

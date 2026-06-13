@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
 import { render } from "./testUtils";
-import { Star, Edit, Trash, Plus, X, CheckIcon, Search, Settings, CrownIcon } from "../components/icons";
+import { Star, Edit, Trash, Plus, X, CheckIcon, Search, Settings, CrownIcon } from "../components/Icon";
 
 describe("SVG icons", () => {
   const sampleIcons = [

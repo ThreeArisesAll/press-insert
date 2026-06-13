@@ -17,7 +17,7 @@ import {
   WindowAlwaysOnTop,
   WindowMinimize,
   WindowNormal,
-} from "./icons";
+} from "./Icon";
 import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
 import { useI18n, SUPPORTED_LOCALES } from "../i18n";

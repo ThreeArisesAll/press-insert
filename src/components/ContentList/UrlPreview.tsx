@@ -4,7 +4,7 @@ import { useI18n } from "../../i18n";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
 import { DefaultThumbnail } from "../DefaultThumbnail";
-import { Refresh } from "../icons";
+import { Refresh } from "../Icon";
 import { ActionButtonTooltip } from "./TooltipComponents";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { openExternalUrl } from "../../utils/externalLinks";

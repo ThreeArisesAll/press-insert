@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n";
 import { useNotificationStore } from "../store/useNotificationStore";
-import { X } from "./icons";
+import { X } from "./Icon";
 
 const notificationTypeStyles = {
   info: "bg-surface/90 border border-border/20 text-foreground",

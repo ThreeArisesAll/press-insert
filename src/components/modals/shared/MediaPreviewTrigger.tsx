@@ -1,7 +1,7 @@
 import React from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import { getPreviewCategory, getFileExtension } from "../../../utils/filePreview";
-import { File as FileIcon } from "../../icons";
+import { File as FileIcon } from "../../Icon";
 import type { Content } from "../../../types";
 
 type ContentFileType = typeof CONTENT_TYPE.FILE;

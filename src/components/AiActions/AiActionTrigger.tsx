@@ -1,5 +1,5 @@
 import React from "react";
-import { Sparkles } from "../icons";
+import { Sparkles } from "../Icon";
 
 export interface AiActionTriggerProps {
   rootButtonClassName: string;

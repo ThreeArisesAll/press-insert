@@ -1,4 +1,4 @@
-import {asContentId, asLibraryId, Content} from "../types";
+import { asContentId, asLibraryId, Content } from "../types";
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { AiActionTrigger } from "../components/AiActions/AiActionTrigger";
 import { AiActionMenu } from "../components/AiActions/AiActionMenu";
 import { AiResultPanel } from "../components/AiActions/AiResultPanel";
 import type { AiMenuOption, MenuLayout } from "../components/AiActions/types";
-import { Sparkles } from "../components/icons";
+import { Sparkles } from "../components/Icon";
 
 // --- AiActionTrigger ---
 

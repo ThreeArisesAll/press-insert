@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import type { SortMode } from "../../utils/contentReorder";
-import { Check } from "../icons";
+import { Check } from "../Icon";
 import { Tooltip } from "../Tooltip";
 import { SORT_MODE_SELECTOR_HEIGHT } from "./constants";
 

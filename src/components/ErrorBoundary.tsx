@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Settings, Folder } from "./icons";
+import { Settings, Folder } from "./Icon";
 
 export interface ErrorBoundaryProps {
   children: ReactNode;

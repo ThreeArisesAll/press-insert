@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from "react";
-import { CheckIcon } from "./icons";
+import { CheckIcon } from "./Icon";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./modals/common/ModalTemplate";
 import { useI18n } from "../i18n";
 

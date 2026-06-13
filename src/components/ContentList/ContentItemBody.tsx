@@ -13,7 +13,7 @@
 import React, { useMemo, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { useNotificationStore } from "../../store";
-import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin } from "../icons";
+import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin } from "../Icon";
 import AiActions, { type AiActionsHandle } from "../AiActions";
 import { playSound } from "../../utils/sound";
 import { ActionButtonTooltip } from "./TooltipComponents";

@@ -5,7 +5,7 @@ import {
   TikTokScriptIcon,
   TranslationIcon,
   WritingImproveIcon,
-} from "../icons";
+} from "../Icon";
 import type { BuiltinAiMenuOption } from "./types";
 
 export const MIN_TRIGGER_INTERVAL_MS = 400;

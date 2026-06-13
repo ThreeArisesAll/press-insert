@@ -12,7 +12,7 @@ import { useI18n } from "../i18n";
 import { LibraryItem } from "./LibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
-import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Settings, Trash } from "./icons";
+import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Settings, Trash } from "./Icon";
 import { useNotificationStore } from "../store";
 import { useContentUiStore } from "../store/useContentStore";
 import { playSound } from "../utils/sound";

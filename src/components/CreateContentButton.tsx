@@ -1,6 +1,6 @@
 import React from "react";
 import { Tooltip } from "./Tooltip";
-import { Plus } from "./icons";
+import { Plus } from "./Icon";
 import { useI18n } from "../i18n";
 
 interface CreateContentButtonProps {

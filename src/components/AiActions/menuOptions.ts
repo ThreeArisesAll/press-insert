@@ -1,5 +1,5 @@
 import type { AiEngineConfig, AiProviderConfig } from "../../types";
-import { Sparkles } from "../icons";
+import { Sparkles } from "../Icon";
 import { BUILTIN_AI_MENU_OPTIONS } from "./constants";
 import type { AiMenuOption, AiMenuOptionSummary } from "./types";
 

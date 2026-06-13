@@ -43,7 +43,7 @@ export type { AiActionsProps, AiActionsHandle } from "./AiActions";
 // Helper Components
 // ============================================================================
 
-export * from "./icons";
+export * from "./Icon";
 export * from "./modals";
 
 // ============================================================================
