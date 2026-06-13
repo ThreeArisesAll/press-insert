@@ -45,8 +45,7 @@
 | 英文                 | 中文            | 说明                                                     |
 | -------------------- | --------------- | -------------------------------------------------------- |
 | Settings             | 设置            | 设置页面                                                 |
-| Behavior             | 行为设置        | 行为分组                                                 |
-| Appearance           | 外观设置        | 外观分组                                                 |
+| Behavior             | 通用设置        | 行为分组                                                 |
 | Data Management      | 数据管理        | 数据管理分组                                             |
 | Window Mode          | 窗口模式        | Normal / Minimize to Tray / Always on Top                |
 | Normal (window)      | 常规窗口        | 窗口模式选项                                             |

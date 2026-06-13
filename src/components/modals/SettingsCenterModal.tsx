@@ -2,7 +2,7 @@
  * 设置中心模态框组件
  *
  * 主入口组件，整合所有设置相关的子模块，包括：
- * - 行为设置（启动项、窗口行为、快捷键、音效等）
+ * - 通用设置（启动项、窗口行为、快捷键、音效、主题、语言等）
  * - AI引擎配置（Provider管理、函数绑定、参数设置）
  * - 数据管理（导入/导出）
  * - 帮助与许可管理
@@ -240,7 +240,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         className="max-h-[90vh]"
       >
         <div className="grid grid-cols-1 gap-4">
-          {/* 行为设置 */}
+          {/* 通用设置 */}
           <ModalSection className={STYLES.section}>
             <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
             <SettingsSwitchRow
@@ -254,12 +254,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               onToggle={handleLaunchAtStartupToggle}
               disabled={!isLaunchAtStartupAvailable}
             />
-            <SettingsSwitchRow
-              title={t("settings.autoSpace")}
-              description={t("settings.autoSpaceDesc")}
-              checked={autoAppendComboSpace}
-              onToggle={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-            />
             <SegmentedControl
               label={t("settings.windowMode")}
               description={t("settings.windowModeDesc")}
@@ -267,24 +261,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               value={windowBehavior}
               onChange={setWindowBehavior}
             />
-            <SegmentedControl
-              label={t("settings.pasteShortcut")}
-              description={t("settings.pasteShortcutDesc")}
-              options={PASTE_HOTKEY_OPTIONS}
-              value={pasteHotkeyMode}
-              onChange={handlePasteHotkeyModeChange}
-            />
             <SettingsSwitchRow
               title={t("settings.soundEffects")}
               description={t("settings.soundEffectsDesc")}
               checked={soundEnabled}
               onToggle={() => setSoundEnabled(!soundEnabled)}
             />
-          </ModalSection>
-
-          {/* 外观设置 */}
-          <ModalSection className={STYLES.section}>
-            <h3 className="font-semibold text-foreground">{t("settings.appearance")}</h3>
             <SegmentedControl
               label={t("settings.theme")}
               description={t("settings.themeDesc")}
@@ -318,6 +300,24 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 </button>
               </div>
             </div>
+          </ModalSection>
+
+          {/* 快速插入 */}
+          <ModalSection className={STYLES.section}>
+            <h3 className="font-semibold text-foreground">{t("settings.quickInsert")}</h3>
+            <SettingsSwitchRow
+              title={t("settings.autoSpace")}
+              description={t("settings.autoSpaceDesc")}
+              checked={autoAppendComboSpace}
+              onToggle={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+            />
+            <SegmentedControl
+              label={t("settings.pasteShortcut")}
+              description={t("settings.pasteShortcutDesc")}
+              options={PASTE_HOTKEY_OPTIONS}
+              value={pasteHotkeyMode}
+              onChange={handlePasteHotkeyModeChange}
+            />
           </ModalSection>
 
           {/* 数据管理 */}

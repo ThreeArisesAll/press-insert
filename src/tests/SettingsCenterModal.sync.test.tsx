@@ -51,15 +51,15 @@ vi.mock("../hooks/useDesktopSettings", () => ({
 
 vi.mock("../hooks/useAiEngineConfig", () => ({
   useAiEngineConfig: () => ({
-    get aiEngineConfig() { return mockAiEngineConfig; },
+    get aiEngineConfig() {
+      return mockAiEngineConfig;
+    },
     handleAiEngineConfigChange: mockedHandleAiEngineConfigChange,
     handleValidateAiProvider: mockedHandleValidateAiProvider,
   }),
 }));
 
-vi.mock("../hooks/useAppNotice", () => ({
-  useAppNotice: () => vi.fn(),
-}));
+vi.mock("../hooks/useAppNotice", () => ({ useAppNotice: () => vi.fn() }));
 
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
@@ -126,7 +126,14 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
     const sectionTitles = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
-    expect(sectionTitles).toEqual(["Behavior", "Appearance", "Data Management", "AI Engine", "Help & License"]);
+    expect(sectionTitles).toEqual([
+      "General",
+      "Quick Insert",
+      "Data Management",
+      "AI Engine",
+      "Voice Input",
+      "Help & License",
+    ]);
     expect(screen.queryByRole("heading", { name: "General Settings" })).not.toBeInTheDocument();
   });
 
@@ -134,27 +141,25 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    const behaviorSection = screen.getByRole("heading", { name: "Behavior" }).parentElement;
-    const appearanceSection = screen.getAllByRole("heading", { name: "Appearance" })[0].parentElement;
+    const behaviorSection = screen.getByRole("heading", { name: "General" }).parentElement;
+    const quickInsertSection = screen.getByRole("heading", { name: "Quick Insert" }).parentElement;
     const helpSection = screen.getByRole("heading", { name: "Help & License" }).parentElement;
 
     expect(behaviorSection).toBeTruthy();
-    expect(appearanceSection).toBeTruthy();
+    expect(quickInsertSection).toBeTruthy();
     expect(helpSection).toBeTruthy();
 
     expect(
       within(behaviorSection as HTMLElement).getByRole("switch", { name: "Launch at Startup" }),
     ).toBeInTheDocument();
     expect(
-      within(behaviorSection as HTMLElement).getByRole("switch", { name: "Auto-Space in Combo Insert" }),
+      within(quickInsertSection as HTMLElement).getByRole("switch", { name: "Auto-Space in Combo Insert" }),
     ).toBeInTheDocument();
-    expect(
-      within(appearanceSection as HTMLElement).getByRole("switch", { name: "Content Preview" }),
-    ).toBeInTheDocument();
+    expect(within(behaviorSection as HTMLElement).getByRole("switch", { name: "Content Preview" })).toBeInTheDocument();
     expect(within(helpSection as HTMLElement).getByRole("button", { name: /user guide/i })).toBeInTheDocument();
 
     expect(
-      within(appearanceSection as HTMLElement).queryByRole("button", { name: /user guide/i }),
+      within(behaviorSection as HTMLElement).queryByRole("button", { name: /user guide/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -337,13 +342,7 @@ describe("SettingsCenterModal sync event", () => {
 
     const Wrapper: React.FC = () => {
       const [isOpen, setIsOpen] = React.useState(true);
-      return (
-        <SettingsCenterModal
-          {...props}
-          isOpen={isOpen}
-          onClose={() => setIsOpen(false)}
-        />
-      );
+      return <SettingsCenterModal {...props} isOpen={isOpen} onClose={() => setIsOpen(false)} />;
     };
 
     render(<Wrapper />);
