@@ -1,15 +1,11 @@
 // 麦克风选择 —— 复用 SelectLite「官方框」下拉：点开后弹出麦克风列表，
 // 选中项最右侧打勾、勾左侧显示实时音量条。下拉打开时监听选中设备电平。
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  isTauri,
-  startMicrophoneLevelMonitor,
-  stopMicrophoneLevelMonitor,
-} from '../../lib/ipc';
-import type { MicrophoneDevice } from '../../lib/types';
-import { SelectLite, type SelectOption } from '../../components/ui/SelectLite';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../lib/ipc";
+import type { MicrophoneDevice } from "../../lib/types";
+import { SelectLite, type SelectOption } from "../../components/ui/SelectLite";
 
 interface MicrophoneSelectProps {
   devices: MicrophoneDevice[];
@@ -47,9 +43,9 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
       await enqueueMonitorTask(async () => {
         try {
           if (isTauri) {
-            const { listen } = await import('@tauri-apps/api/event');
+            const { listen } = await import("@tauri-apps/api/event");
             if (cancelled) return;
-            const stopListening = await listen<{ level: number }>('microphone:level', event => {
+            const stopListening = await listen<{ level: number }>("microphone:level", (event) => {
               setLevel(Math.max(0, Math.min(1, event.payload.level ?? 0)));
             });
             if (cancelled) {
@@ -74,7 +70,7 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
             unlisten = () => window.clearInterval(tick);
           }
         } catch (err) {
-          console.warn('[settings] microphone level monitor failed', err);
+          console.warn("[settings] microphone level monitor failed", err);
         }
       });
     }
@@ -98,11 +94,11 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
     const meter = <LevelMeter level={level} />;
     return [
       {
-        value: '',
-        label: t('settings.recording.microphoneDefault'),
-        trailing: selectedName === '' ? meter : undefined,
+        value: "",
+        label: t("settings.recording.microphoneDefault"),
+        trailing: selectedName === "" ? meter : undefined,
       },
-      ...devices.map(device => ({
+      ...devices.map((device) => ({
         value: device.name,
         label: device.name,
         trailing: selectedName === device.name ? meter : undefined,
@@ -115,8 +111,8 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
       value={selectedName}
       onChange={onSelect}
       options={options}
-      ariaLabel={t('settings.recording.microphoneLabel')}
-      onOpenChange={next => {
+      ariaLabel={t("settings.recording.microphoneLabel")}
+      onOpenChange={(next) => {
         setOpen(next);
         if (next) onOpen?.();
       }}
@@ -129,7 +125,7 @@ function LevelMeter({ level }: { level: number }) {
   const amplified = Math.min(1, Math.max(0, level * 4.5));
   const bars = [0.4, 0.7, 1, 0.7, 0.4];
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 14, flexShrink: 0 }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3, height: 14, flexShrink: 0 }}>
       {bars.map((weight, index) => {
         const intensity = Math.min(1, amplified * (0.85 + weight * 0.35));
         const height = 4 + intensity * (10 * weight);
@@ -140,9 +136,9 @@ function LevelMeter({ level }: { level: number }) {
               width: 3,
               height,
               borderRadius: 999,
-              background: intensity > 0.08 ? 'var(--ol-blue)' : 'rgba(0,0,0,0.14)',
+              background: intensity > 0.08 ? "var(--ol-blue)" : "rgba(0,0,0,0.14)",
               opacity: 0.4 + intensity * 0.6,
-              transition: 'height 70ms linear, opacity 90ms ease, background 120ms ease',
+              transition: "height 70ms linear, opacity 90ms ease, background 120ms ease",
             }}
           />
         );

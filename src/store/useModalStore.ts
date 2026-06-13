@@ -86,8 +86,7 @@ export const useModalStore = create<ModalStore>((set, get) => ({
     return state.openModals.size > 0 || state.externalDialogOpenCount > 0;
   },
 
-  registerExternalDialog: () =>
-    set((state) => ({ externalDialogOpenCount: state.externalDialogOpenCount + 1 })),
+  registerExternalDialog: () => set((state) => ({ externalDialogOpenCount: state.externalDialogOpenCount + 1 })),
 
   unregisterExternalDialog: () =>
     set((state) => {

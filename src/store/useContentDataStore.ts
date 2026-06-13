@@ -81,11 +81,7 @@ export const useContentDataStore = create<ContentDataStoreState>()(
         }
 
         if (uniqueContentIds.some((contentId) => inFlightMoveContentIds.has(contentId))) {
-          return {
-            ok: false as const,
-            reason: "in-flight" as const,
-            message: "Move operation is already in progress",
-          };
+          return { ok: false as const, reason: "in-flight" as const, message: "Move operation is already in progress" };
         }
 
         const currentState = get();
@@ -95,11 +91,7 @@ export const useContentDataStore = create<ContentDataStoreState>()(
           .filter((content): content is Content => content !== null);
 
         if (requestedContents.length !== uniqueContentIds.length) {
-          return {
-            ok: false as const,
-            reason: "not-found" as const,
-            message: "Cannot find content to move",
-          };
+          return { ok: false as const, reason: "not-found" as const, message: "Cannot find content to move" };
         }
 
         const movableContents = requestedContents.filter((content) => content.library_id !== toLibraryId);
@@ -109,9 +101,9 @@ export const useContentDataStore = create<ContentDataStoreState>()(
             ok: false as const,
             reason: "same-library" as const,
             message:
-              uniqueContentIds.length === 1
-                ? "Cannot move content within the same library"
-                : "Selected content is already in the target library",
+              uniqueContentIds.length === 1 ?
+                "Cannot move content within the same library"
+              : "Selected content is already in the target library",
           };
         }
 
@@ -158,9 +150,9 @@ export const useContentDataStore = create<ContentDataStoreState>()(
 
           get().setContents(finalContents);
           const nextSelectedContentId =
-            originalSelectedContentId === null
-              ? null
-              : (movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId);
+            originalSelectedContentId === null ? null : (
+              (movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId)
+            );
           get().setSelectedContentId(nextSelectedContentId);
           return { ok: true as const };
         } catch (error) {
@@ -172,10 +164,12 @@ export const useContentDataStore = create<ContentDataStoreState>()(
             const recoveredContents = mergeRefreshedLibrariesContents(originalContents, refreshedContents);
             get().setContents(recoveredContents);
             get().setSelectedContentId(
-              originalSelectedContentId !== null &&
-                recoveredContents.some((content) => content.id === originalSelectedContentId)
-                ? originalSelectedContentId
-                : null,
+              (
+                originalSelectedContentId !== null &&
+                  recoveredContents.some((content) => content.id === originalSelectedContentId)
+              ) ?
+                originalSelectedContentId
+              : null,
             );
           } catch (refreshError) {
             console.error("Failed to recover libraries after batch move error:", refreshError);

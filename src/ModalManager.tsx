@@ -15,11 +15,7 @@
 import React, { Suspense } from "react";
 import type { LibraryId } from "./types";
 import { asLibraryId } from "./types";
-import {
-  useIsPro,
-  useAppLibraryViewData,
-  useModalStore,
-} from "./store";
+import { useIsPro, useAppLibraryViewData, useModalStore } from "./store";
 import { useLibraryStore } from "./store/useLibraryStore";
 import { useTemplateVariablesStore } from "./store/useTemplateVariablesStore";
 import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
@@ -167,8 +163,7 @@ export function ModalManager({
         return {
           isOpen: true,
           onClose: () => closeModal("renameLibrary"),
-          onRenameLibrary: (libraryId: string, name: string) =>
-            handleRenameLibrary(parseInt(libraryId, 10), name),
+          onRenameLibrary: (libraryId: string, name: string) => handleRenameLibrary(parseInt(libraryId, 10), name),
           libraryId: renamingLibraryId?.toString() || "",
           libraryName: renamingLibraryInfo?.name || "",
         };

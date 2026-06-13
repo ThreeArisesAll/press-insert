@@ -85,9 +85,9 @@ html, body, #root { background: transparent !important; margin: 0; height: 100%;
 }
 `;
 
-if (typeof document !== 'undefined' && !document.getElementById('less-computer-glow-style')) {
-  const tag = document.createElement('style');
-  tag.id = 'less-computer-glow-style';
+if (typeof document !== "undefined" && !document.getElementById("less-computer-glow-style")) {
+  const tag = document.createElement("style");
+  tag.id = "less-computer-glow-style";
   tag.textContent = glowCss;
   document.head.appendChild(tag);
 }

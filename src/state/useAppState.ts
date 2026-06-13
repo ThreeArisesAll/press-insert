@@ -1,15 +1,8 @@
 // useAppState.ts — minimal app-level state (current tab + settings modal).
 
-import { useState } from 'react';
+import { useState } from "react";
 
-export type AppTab =
-  | 'overview'
-  | 'history'
-  | 'vocab'
-  | 'style'
-  | 'translation'
-  | 'selectionAsk'
-  | 'localAsr';
+export type AppTab = "overview" | "history" | "vocab" | "style" | "translation" | "selectionAsk" | "localAsr";
 
 export interface AppState {
   currentTab: AppTab;
@@ -18,7 +11,7 @@ export interface AppState {
   setSettingsOpen: (open: boolean) => void;
 }
 
-export function useAppState(initialTab: AppTab = 'overview', initialSettings = false): AppState {
+export function useAppState(initialTab: AppTab = "overview", initialSettings = false): AppState {
   const [currentTab, setCurrentTab] = useState<AppTab>(initialTab);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(initialSettings);
   return { currentTab, setCurrentTab, settingsOpen, setSettingsOpen };

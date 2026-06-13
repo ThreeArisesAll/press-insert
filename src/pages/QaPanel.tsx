@@ -10,34 +10,32 @@
 // 关闭：Esc / Close 按钮 / 再按 Cmd+Shift+; → qa_window_dismiss → 后端清历史 + 隐藏窗口。
 // **不再自动关**（v1 的 blur / 30s 超时去掉）：用户多轮思考时浮窗保持。
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
-import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from '../lib/ipc';
-import type { QaChatMessage, QaStatePayload, UserPreferences } from '../lib/types';
-import { getHotkeyBindingLabel } from '../lib/hotkey';
-import { renderQaMarkdown, renderQaPlainText } from '../lib/qaMarkdown';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
+import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../lib/ipc";
+import type { QaChatMessage, QaStatePayload, UserPreferences } from "../lib/types";
+import { getHotkeyBindingLabel } from "../lib/hotkey";
+import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
 
 const SELECTION_PREVIEW_MAX = 60;
 
-type Status = 'idle' | 'recording' | 'thinking' | 'error';
+type Status = "idle" | "recording" | "thinking" | "error";
 
 export function QaPanel() {
   const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState<QaChatMessage[]>([]);
-  const [status, setStatus] = useState<Status>('idle');
-  const [errorMsg, setErrorMsg] = useState<string>('');
-  const [selectionPreview, setSelectionPreview] = useState<string>('');
+  const [status, setStatus] = useState<Status>("idle");
+  const [errorMsg, setErrorMsg] = useState<string>("");
+  const [selectionPreview, setSelectionPreview] = useState<string>("");
   const [pinned, setPinned] = useState(false);
   /** 流式 LLM 答案：answer_delta 累积、answer 事件来时清空（最终内容已落到 messages）。 */
-  const [streamingAnswer, setStreamingAnswer] = useState<string>('');
+  const [streamingAnswer, setStreamingAnswer] = useState<string>("");
   /** 录音电平：0..1。后端每帧 33ms 通过 qa:level emit。详见 issue #162。 */
   const [level, setLevel] = useState<number>(0);
   /** 用户当前的录音热键 label（如 "右 Option" / "Right Alt"）。issue #205：
    *  原版硬编码 "Option"，Windows 用户没这个键，文案失真。读 prefs 后由 i18n
    *  插值动态显示，平台与用户配置都能跟上。 */
-  const [recordHotkeyLabel, setRecordHotkeyLabel] = useState<string>(() =>
-    i18n.t('hotkey.fallback'),
-  );
+  const [recordHotkeyLabel, setRecordHotkeyLabel] = useState<string>(() => i18n.t("hotkey.fallback"));
   const tRef = useRef(t);
   tRef.current = t;
 
@@ -51,76 +49,76 @@ export function QaPanel() {
     let cancelled = false;
     (async () => {
       try {
-        const { listen } = await import('@tauri-apps/api/event');
-        const stateHandle = await listen<QaStatePayload>('qa:state', event => {
+        const { listen } = await import("@tauri-apps/api/event");
+        const stateHandle = await listen<QaStatePayload>("qa:state", (event) => {
           const payload = event.payload;
           if (payload.messages) {
             setMessages(payload.messages);
           }
           switch (payload.kind) {
-            case 'idle':
-              setStatus('idle');
-              setSelectionPreview('');
-              setErrorMsg('');
-              setStreamingAnswer('');
+            case "idle":
+              setStatus("idle");
+              setSelectionPreview("");
+              setErrorMsg("");
+              setStreamingAnswer("");
               setLevel(0);
               break;
-            case 'recording':
-              setStatus('recording');
-              setSelectionPreview(payload.selection_preview ?? '');
-              setErrorMsg('');
-              setStreamingAnswer('');
+            case "recording":
+              setStatus("recording");
+              setSelectionPreview(payload.selection_preview ?? "");
+              setErrorMsg("");
+              setStreamingAnswer("");
               break;
-            case 'loading':
+            case "loading":
               // ASR 在 finalize、user message 还没 push 的过渡帧。提前切到 thinking
               // 视图避免 UI 卡 recording 几百 ms 反馈缺失。详见 issue #161。
-              setStatus('thinking');
-              setSelectionPreview('');
-              setErrorMsg('');
-              setStreamingAnswer('');
+              setStatus("thinking");
+              setSelectionPreview("");
+              setErrorMsg("");
+              setStreamingAnswer("");
               setLevel(0);
               break;
-            case 'thinking':
-              setStatus('thinking');
-              setSelectionPreview('');
-              setErrorMsg('');
-              setStreamingAnswer('');
+            case "thinking":
+              setStatus("thinking");
+              setSelectionPreview("");
+              setErrorMsg("");
+              setStreamingAnswer("");
               setLevel(0);
               break;
-            case 'answer_delta':
+            case "answer_delta":
               // 流式增量。仍保持 thinking 状态——直到 answer 事件落定后才回 idle。
               if (payload.chunk) {
-                setStreamingAnswer(prev => prev + payload.chunk);
+                setStreamingAnswer((prev) => prev + payload.chunk);
               }
               break;
-            case 'answer':
-              setStatus('idle');
-              setSelectionPreview('');
-              setErrorMsg('');
+            case "answer":
+              setStatus("idle");
+              setSelectionPreview("");
+              setErrorMsg("");
               // messages 已被上面的 setMessages 落定，清掉流式 buffer 避免和最终气泡重影。
-              setStreamingAnswer('');
+              setStreamingAnswer("");
               setLevel(0);
               break;
-            case 'error':
-              setStatus('error');
-              setErrorMsg(payload.error ?? tRef.current('qa.error'));
-              setStreamingAnswer('');
+            case "error":
+              setStatus("error");
+              setErrorMsg(payload.error ?? tRef.current("qa.error"));
+              setStreamingAnswer("");
               setLevel(0);
               break;
           }
         });
-        const dismissHandle = await listen<unknown>('qa:dismiss', () => {
+        const dismissHandle = await listen<unknown>("qa:dismiss", () => {
           setPinned(false);
           void qaWindowDismiss();
         });
         // qa:level — 录音电平，节流 ~33ms/帧。详见 issue #162。
-        const levelHandle = await listen<{ level: number }>('qa:level', event => {
+        const levelHandle = await listen<{ level: number }>("qa:level", (event) => {
           setLevel(event.payload.level ?? 0);
         });
         // prefs:changed — 后端在 set_settings 后广播。issue #205：QA 浮窗在独立
         // webview，没有 HotkeySettingsContext；如果用户在主窗口改了录音键，
         // 浮窗里的 "{recordHotkey}" 文案必须立刻跟上，否则会一直停在旧值。
-        const prefsHandle = await listen<UserPreferences>('prefs:changed', event => {
+        const prefsHandle = await listen<UserPreferences>("prefs:changed", (event) => {
           setRecordHotkeyLabel(getHotkeyBindingLabel(event.payload?.hotkey));
         });
         if (cancelled) {
@@ -135,7 +133,7 @@ export function QaPanel() {
           unlistenPrefs = prefsHandle;
         }
       } catch (error) {
-        console.error('[QaPanel] listener setup failed', error);
+        console.error("[QaPanel] listener setup failed", error);
       }
     })();
     return () => {
@@ -150,13 +148,13 @@ export function QaPanel() {
   // ── Esc 关闭 ────────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         void qaWindowDismiss();
       }
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   // ── 读取用户当前的录音热键 label，给 i18n 插值用（issue #205）。
@@ -165,17 +163,17 @@ export function QaPanel() {
   // 也要跟着重算，所以 i18n.language 入依赖。
   useEffect(() => {
     if (!isTauri) {
-      setRecordHotkeyLabel(i18n.t('hotkey.fallback'));
+      setRecordHotkeyLabel(i18n.t("hotkey.fallback"));
       return;
     }
     let cancelled = false;
     void getSettings()
-      .then(prefs => {
+      .then((prefs) => {
         if (cancelled) return;
         setRecordHotkeyLabel(getHotkeyBindingLabel(prefs.hotkey));
       })
-      .catch(err => {
-        console.warn('[QaPanel] load hotkey label failed', err);
+      .catch((err) => {
+        console.warn("[QaPanel] load hotkey label failed", err);
       });
     return () => {
       cancelled = true;
@@ -204,19 +202,12 @@ export function QaPanel() {
     <div className="ol-frost" style={shellStyle}>
       <Toolbar pinned={pinned} onTogglePin={onTogglePin} onClose={onClose} />
       <div ref={scrollRef} style={contentStyle}>
-        {messages.length === 0 && status === 'idle' && (
-          <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />
-        )}
-        {messages.length === 0 && status === 'recording' && (
-          <RecordingHeader
-            preview={selectionPreview}
-            t={t}
-            level={level}
-            recordHotkey={recordHotkeyLabel}
-          />
+        {messages.length === 0 && status === "idle" && <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />}
+        {messages.length === 0 && status === "recording" && (
+          <RecordingHeader preview={selectionPreview} t={t} level={level} recordHotkey={recordHotkeyLabel} />
         )}
         <MessageList messages={messages} />
-        {status === 'recording' && messages.length > 0 && (
+        {status === "recording" && messages.length > 0 && (
           <TurnIndicator
             kind="recording"
             t={t}
@@ -225,15 +216,9 @@ export function QaPanel() {
             recordHotkey={recordHotkeyLabel}
           />
         )}
-        {streamingAnswer && (
-          <StreamingAssistantBubble markdown={streamingAnswer} />
-        )}
-        {status === 'thinking' && !streamingAnswer && (
-          <TurnIndicator kind="thinking" t={t} />
-        )}
-        {status === 'error' && (
-          <ErrorRow message={errorMsg} t={t} recordHotkey={recordHotkeyLabel} />
-        )}
+        {streamingAnswer && <StreamingAssistantBubble markdown={streamingAnswer} />}
+        {status === "thinking" && !streamingAnswer && <TurnIndicator kind="thinking" t={t} />}
+        {status === "error" && <ErrorRow message={errorMsg} t={t} recordHotkey={recordHotkeyLabel} />}
       </div>
       <StatusBar status={status} t={t} recordHotkey={recordHotkeyLabel} />
     </div>
@@ -259,30 +244,21 @@ function Toolbar({ pinned, onTogglePin, onClose }: ToolbarProps) {
   // 作为 button 子元素仍然正常 click。
   return (
     <div style={toolbarStyle}>
-      <div data-tauri-drag-region style={{ flex: 1, height: '100%' }} />
-      <IconBtn
-        label={pinned ? t('qa.unpinTooltip') : t('qa.pinTooltip')}
-        active={pinned}
-        onClick={onTogglePin}
-      >
+      <div data-tauri-drag-region style={{ flex: 1, height: "100%" }} />
+      <IconBtn label={pinned ? t("qa.unpinTooltip") : t("qa.pinTooltip")} active={pinned} onClick={onTogglePin}>
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
           <path
             d="M10.5 2L14 5.5L11.5 8L9.5 7L7 9.5L6.5 9L4 11.5L3 13L4.5 11.5L7 9L6.5 8.5L9 6L8 4L10.5 2Z"
             stroke="currentColor"
             strokeWidth="1.2"
             strokeLinejoin="round"
-            fill={pinned ? 'currentColor' : 'none'}
+            fill={pinned ? "currentColor" : "none"}
           />
         </svg>
       </IconBtn>
-      <IconBtn label={t('qa.closeTooltip')} onClick={onClose}>
+      <IconBtn label={t("qa.closeTooltip")} onClick={onClose}>
         <svg width="11" height="11" viewBox="0 0 11 11">
-          <path
-            d="M1.5 1.5l8 8M9.5 1.5l-8 8"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
+          <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       </IconBtn>
     </div>
@@ -304,8 +280,8 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
       aria-label={label}
       style={{
         ...iconBtnBaseStyle,
-        color: active ? 'var(--ol-blue)' : 'var(--ol-ink-3)',
-        background: active ? 'rgba(37,99,235,0.12)' : 'transparent',
+        color: active ? "var(--ol-blue)" : "var(--ol-ink-3)",
+        background: active ? "rgba(37,99,235,0.12)" : "transparent",
       }}
     >
       {children}
@@ -313,20 +289,14 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
   );
 }
 
-function EmptyHint({
-  t,
-  recordHotkey,
-}: {
-  t: ReturnType<typeof useTranslation>['t'];
-  recordHotkey: string;
-}) {
+function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["t"]; recordHotkey: string }) {
   return (
     <div style={emptyHintStyle}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--ol-ink)' }}>
-        {t('qa.emptyTitle', { recordHotkey })}
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: "var(--ol-ink)" }}>
+        {t("qa.emptyTitle", { recordHotkey })}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--ol-ink-3)', lineHeight: 1.6 }}>
-        {t('qa.emptyDesc', { recordHotkey })}
+      <div style={{ fontSize: 12, color: "var(--ol-ink-3)", lineHeight: 1.6 }}>
+        {t("qa.emptyDesc", { recordHotkey })}
       </div>
     </div>
   );
@@ -339,7 +309,7 @@ function RecordingHeader({
   recordHotkey,
 }: {
   preview: string;
-  t: ReturnType<typeof useTranslation>['t'];
+  t: ReturnType<typeof useTranslation>["t"];
   level: number;
   recordHotkey: string;
 }) {
@@ -348,15 +318,13 @@ function RecordingHeader({
     <div style={recordingHeaderStyle}>
       {truncated && (
         <div style={previewStyle}>
-          <span style={{ color: 'var(--ol-ink-4)', marginRight: 4 }}>
-            {t('qa.selectionPreview')}
-          </span>
-          <span style={{ color: 'var(--ol-ink-2)' }}>{truncated}</span>
+          <span style={{ color: "var(--ol-ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
+          <span style={{ color: "var(--ol-ink-2)" }}>{truncated}</span>
         </div>
       )}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--ol-ink-2)' }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ol-ink-2)" }}>
         <span style={recordingDotStyle} />
-        {t('qa.recordingHint', { recordHotkey })}
+        {t("qa.recordingHint", { recordHotkey })}
       </div>
       <LevelBar level={level} />
     </div>
@@ -367,21 +335,13 @@ function RecordingHeader({
 function LevelBar({ level }: { level: number }) {
   const pct = Math.min(100, Math.max(0, level * 100));
   return (
-    <div
-      style={{
-        height: 4,
-        width: '100%',
-        background: 'rgba(0,0,0,0.06)',
-        borderRadius: 2,
-        overflow: 'hidden',
-      }}
-    >
+    <div style={{ height: 4, width: "100%", background: "rgba(0,0,0,0.06)", borderRadius: 2, overflow: "hidden" }}>
       <div
         style={{
-          height: '100%',
+          height: "100%",
           width: `${pct}%`,
-          background: 'var(--ol-blue)',
-          transition: 'width 0.08s var(--ol-motion-quick)',
+          background: "var(--ol-blue)",
+          transition: "width 0.08s var(--ol-motion-quick)",
         }}
       />
     </div>
@@ -390,7 +350,7 @@ function LevelBar({ level }: { level: number }) {
 
 function MessageList({ messages }: { messages: QaChatMessage[] }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {messages.map((m, i) => (
         <MessageRow key={i} message={m} />
       ))}
@@ -401,26 +361,26 @@ function MessageList({ messages }: { messages: QaChatMessage[] }) {
 function MessageRow({ message }: { message: QaChatMessage }) {
   // 钩子顺序与 message.role 无关：先无条件 useMemo（user 消息时 html 不渲染但计算无害）。
   const html = useMemo(() => {
-    if (message.role !== 'assistant') return '';
+    if (message.role !== "assistant") return "";
     try {
       return renderQaMarkdown(message.content);
     } catch (error) {
-      console.error('[qa] failed to render markdown', error);
-      return renderQaPlainText(String(message.content ?? ''));
+      console.error("[qa] failed to render markdown", error);
+      return renderQaPlainText(String(message.content ?? ""));
     }
   }, [message.content, message.role]);
 
-  if (message.role === 'user') {
+  if (message.role === "user") {
     // 第一轮可能含 "# 选区原文 ... # 我的问题 ..." → 抽出问题部分单独显示，
     // 选区作为引用块淡显在上面。
     const { selection, question } = splitFirstTurnUser(message.content);
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
         {selection && (
           <div style={selectionQuoteStyle}>
-            <span style={{ color: 'var(--ol-ink-4)', marginRight: 4 }}>“</span>
+            <span style={{ color: "var(--ol-ink-4)", marginRight: 4 }}>“</span>
             {truncate(selection, 120)}
-            <span style={{ color: 'var(--ol-ink-4)', marginLeft: 4 }}>”</span>
+            <span style={{ color: "var(--ol-ink-4)", marginLeft: 4 }}>”</span>
           </div>
         )}
         <div style={userBubbleStyle}>{question}</div>
@@ -445,12 +405,12 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
     try {
       return renderQaMarkdown(markdown);
     } catch (error) {
-      console.error('[qa] failed to render streaming markdown', error);
-      return renderQaPlainText(String(markdown ?? ''));
+      console.error("[qa] failed to render streaming markdown", error);
+      return renderQaPlainText(String(markdown ?? ""));
     }
   }, [markdown]);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
       <div
         className="qa-answer"
         style={assistantBubbleStyle}
@@ -459,12 +419,12 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
       />
       <span
         style={{
-          display: 'inline-block',
+          display: "inline-block",
           width: 6,
           height: 12,
-          background: 'var(--ol-blue)',
+          background: "var(--ol-blue)",
           marginLeft: 12,
-          animation: 'qa-pulse 0.9s var(--ol-motion-soft) infinite',
+          animation: "qa-pulse 0.9s var(--ol-motion-soft) infinite",
           borderRadius: 1,
         }}
       />
@@ -475,7 +435,7 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
 function splitFirstTurnUser(content: string): { selection: string; question: string } {
   // 后端拼法：`# 选区原文\n{sel}\n\n# 我的问题\n{q}`。简单 split，对齐 coordinator.rs 的写法。
   const m = content.match(/^# 选区原文\n([\s\S]*?)\n\n# 我的问题\n([\s\S]+)$/);
-  if (!m) return { selection: '', question: content };
+  if (!m) return { selection: "", question: content };
   return { selection: m[1].trim(), question: m[2].trim() };
 }
 
@@ -486,27 +446,25 @@ function TurnIndicator({
   level,
   recordHotkey,
 }: {
-  kind: 'recording' | 'thinking';
+  kind: "recording" | "thinking";
   preview?: string;
-  t: ReturnType<typeof useTranslation>['t'];
+  t: ReturnType<typeof useTranslation>["t"];
   level?: number;
   recordHotkey?: string;
 }) {
-  if (kind === 'recording') {
-    const truncated = preview ? truncate(preview, SELECTION_PREVIEW_MAX) : '';
+  if (kind === "recording") {
+    const truncated = preview ? truncate(preview, SELECTION_PREVIEW_MAX) : "";
     return (
       <div style={turnIndicatorStyle}>
         {truncated && (
           <div style={previewInlineStyle}>
-            <span style={{ color: 'var(--ol-ink-4)', marginRight: 4 }}>
-              {t('qa.selectionPreview')}
-            </span>
-            <span style={{ color: 'var(--ol-ink-2)' }}>{truncated}</span>
+            <span style={{ color: "var(--ol-ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
+            <span style={{ color: "var(--ol-ink-2)" }}>{truncated}</span>
           </div>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--ol-ink-2)' }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ol-ink-2)" }}>
           <span style={recordingDotStyle} />
-          {t('qa.recordingHint', { recordHotkey: recordHotkey ?? '' })}
+          {t("qa.recordingHint", { recordHotkey: recordHotkey ?? "" })}
         </div>
         <LevelBar level={level ?? 0} />
       </div>
@@ -514,12 +472,10 @@ function TurnIndicator({
   }
   return (
     <div style={turnIndicatorStyle}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--ol-ink-3)' }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ol-ink-3)" }}>
         <SkeletonLine width="60%" />
       </div>
-      <div style={{ fontSize: 12, color: 'var(--ol-ink-3)', fontWeight: 500 }}>
-        {t('qa.thinking')}
-      </div>
+      <div style={{ fontSize: 12, color: "var(--ol-ink-3)", fontWeight: 500 }}>{t("qa.thinking")}</div>
     </div>
   );
 }
@@ -530,15 +486,13 @@ function ErrorRow({
   recordHotkey,
 }: {
   message: string;
-  t: ReturnType<typeof useTranslation>['t'];
+  t: ReturnType<typeof useTranslation>["t"];
   recordHotkey: string;
 }) {
   return (
     <div style={errorRowStyle}>
-      <div style={{ fontSize: 12.5, color: 'var(--ol-err)', lineHeight: 1.55 }}>{message}</div>
-      <div style={{ fontSize: 11.5, color: 'var(--ol-ink-4)' }}>
-        {t('qa.errorRetryHint', { recordHotkey })}
-      </div>
+      <div style={{ fontSize: 12.5, color: "var(--ol-err)", lineHeight: 1.55 }}>{message}</div>
+      <div style={{ fontSize: 11.5, color: "var(--ol-ink-4)" }}>{t("qa.errorRetryHint", { recordHotkey })}</div>
     </div>
   );
 }
@@ -549,41 +503,33 @@ function StatusBar({
   recordHotkey,
 }: {
   status: Status;
-  t: ReturnType<typeof useTranslation>['t'];
+  t: ReturnType<typeof useTranslation>["t"];
   recordHotkey: string;
 }) {
-  let label = '';
-  let dotColor = 'transparent';
+  let label = "";
+  let dotColor = "transparent";
   switch (status) {
-    case 'idle':
-      label = t('qa.statusIdle', { recordHotkey });
-      dotColor = 'rgba(0,0,0,0.18)';
+    case "idle":
+      label = t("qa.statusIdle", { recordHotkey });
+      dotColor = "rgba(0,0,0,0.18)";
       break;
-    case 'recording':
-      label = t('qa.statusRecording');
-      dotColor = 'var(--ol-err)';
+    case "recording":
+      label = t("qa.statusRecording");
+      dotColor = "var(--ol-err)";
       break;
-    case 'thinking':
-      label = t('qa.statusThinking');
-      dotColor = 'var(--ol-blue)';
+    case "thinking":
+      label = t("qa.statusThinking");
+      dotColor = "var(--ol-blue)";
       break;
-    case 'error':
-      label = t('qa.statusError');
-      dotColor = 'var(--ol-err)';
+    case "error":
+      label = t("qa.statusError");
+      dotColor = "var(--ol-err)";
       break;
   }
   return (
     <div style={statusBarStyle}>
-      <span
-        style={{
-          width: 7,
-          height: 7,
-          borderRadius: '50%',
-          background: dotColor,
-          flexShrink: 0,
-        }}
-      />
-      <span style={{ fontSize: 11.5, color: 'var(--ol-ink-3)', fontWeight: 500 }}>{label}</span>
+      <span style={{ width: 7, height: 7, borderRadius: "50%", background: dotColor, flexShrink: 0 }} />
+      <span style={{ fontSize: 11.5, color: "var(--ol-ink-3)", fontWeight: 500 }}>{label}</span>
     </div>
   );
 }
@@ -595,10 +541,9 @@ function SkeletonLine({ width }: { width: string }) {
         height: 8,
         width,
         borderRadius: 4,
-        background:
-          'linear-gradient(90deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 100%)',
-        backgroundSize: '200% 100%',
-        animation: 'qa-skeleton 1.4s var(--ol-motion-soft) infinite',
+        background: "linear-gradient(90deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 100%)",
+        backgroundSize: "200% 100%",
+        animation: "qa-skeleton 1.4s var(--ol-motion-soft) infinite",
       }}
     />
   );
@@ -614,27 +559,27 @@ function truncate(text: string, max: number): string {
 // 非 Linux 走 .ol-frost 假毛玻璃；Linux 禁用透明窗口后退成不透明面。
 // 这里只管布局 + 内描边高光 + 柔和阴影，所以不写 background / backdrop-filter。
 const shellStyle: CSSProperties = {
-  width: '100%',
-  height: '100vh',
-  display: 'flex',
-  flexDirection: 'column',
+  width: "100%",
+  height: "100vh",
+  display: "flex",
+  flexDirection: "column",
   borderRadius: 14,
-  overflow: 'hidden',
-  border: '0.5px solid rgba(0, 0, 0, 0.08)',
-  boxShadow: 'var(--ol-shadow-lg), inset 0 1px 0 0 rgba(255, 255, 255, 0.9)',
-  fontFamily: 'var(--ol-font-sans)',
-  color: 'var(--ol-ink)',
+  overflow: "hidden",
+  border: "0.5px solid rgba(0, 0, 0, 0.08)",
+  boxShadow: "var(--ol-shadow-lg), inset 0 1px 0 0 rgba(255, 255, 255, 0.9)",
+  fontFamily: "var(--ol-font-sans)",
+  color: "var(--ol-ink)",
 };
 
 const toolbarStyle: CSSProperties = {
   height: 32,
-  display: 'flex',
-  alignItems: 'center',
+  display: "flex",
+  alignItems: "center",
   gap: 4,
-  padding: '0 8px',
-  borderBottom: '0.5px solid rgba(0, 0, 0, 0.06)',
+  padding: "0 8px",
+  borderBottom: "0.5px solid rgba(0, 0, 0, 0.06)",
   flexShrink: 0,
-  cursor: 'grab',
+  cursor: "grab",
 };
 
 const iconBtnBaseStyle: CSSProperties = {
@@ -642,120 +587,105 @@ const iconBtnBaseStyle: CSSProperties = {
   height: 22,
   border: 0,
   borderRadius: 6,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'default',
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  cursor: "default",
   padding: 0,
-  transition: 'background 0.16s var(--ol-motion-quick), color 0.16s var(--ol-motion-quick)',
+  transition: "background 0.16s var(--ol-motion-quick), color 0.16s var(--ol-motion-quick)",
 };
 
 const contentStyle: CSSProperties = {
   flex: 1,
   minHeight: 0,
-  overflow: 'auto',
+  overflow: "auto",
   padding: 16,
-  display: 'flex',
-  flexDirection: 'column',
+  display: "flex",
+  flexDirection: "column",
   gap: 12,
 };
 
-const emptyHintStyle: CSSProperties = {
-  margin: 'auto 0',
-  textAlign: 'center',
-  padding: '0 8px',
-};
+const emptyHintStyle: CSSProperties = { margin: "auto 0", textAlign: "center", padding: "0 8px" };
 
-const recordingHeaderStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
-};
+const recordingHeaderStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: 8 };
 
 const previewStyle: CSSProperties = {
   fontSize: 11.5,
   lineHeight: 1.5,
-  padding: '8px 10px',
+  padding: "8px 10px",
   borderRadius: 8,
-  background: 'rgba(0, 0, 0, 0.035)',
-  border: '0.5px solid rgba(0, 0, 0, 0.06)',
+  background: "rgba(0, 0, 0, 0.035)",
+  border: "0.5px solid rgba(0, 0, 0, 0.06)",
 };
 
-const previewInlineStyle: CSSProperties = {
-  ...previewStyle,
-  marginBottom: 4,
-};
+const previewInlineStyle: CSSProperties = { ...previewStyle, marginBottom: 4 };
 
-const turnIndicatorStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-};
+const turnIndicatorStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: 6 };
 
 const userBubbleStyle: CSSProperties = {
-  maxWidth: '80%',
-  padding: '8px 12px',
+  maxWidth: "80%",
+  padding: "8px 12px",
   borderRadius: 14,
   borderBottomRightRadius: 4,
-  background: 'var(--ol-blue)',
-  color: '#fff',
+  background: "var(--ol-blue)",
+  color: "#fff",
   fontSize: 13,
   lineHeight: 1.55,
-  wordBreak: 'break-word',
+  wordBreak: "break-word",
 };
 
 const selectionQuoteStyle: CSSProperties = {
-  maxWidth: '80%',
-  padding: '6px 10px',
+  maxWidth: "80%",
+  padding: "6px 10px",
   borderRadius: 10,
-  background: 'rgba(0,0,0,0.04)',
-  border: '0.5px solid rgba(0,0,0,0.06)',
+  background: "rgba(0,0,0,0.04)",
+  border: "0.5px solid rgba(0,0,0,0.06)",
   fontSize: 11.5,
-  color: 'var(--ol-ink-3)',
-  fontStyle: 'italic',
+  color: "var(--ol-ink-3)",
+  fontStyle: "italic",
   lineHeight: 1.5,
 };
 
 const assistantBubbleStyle: CSSProperties = {
-  maxWidth: '92%',
-  padding: '8px 12px',
+  maxWidth: "92%",
+  padding: "8px 12px",
   borderRadius: 14,
   borderBottomLeftRadius: 4,
-  background: 'rgba(0,0,0,0.04)',
+  background: "rgba(0,0,0,0.04)",
   fontSize: 13,
   lineHeight: 1.6,
-  color: 'var(--ol-ink)',
-  wordBreak: 'break-word',
-  alignSelf: 'flex-start',
+  color: "var(--ol-ink)",
+  wordBreak: "break-word",
+  alignSelf: "flex-start",
 };
 
 const errorRowStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
+  display: "flex",
+  flexDirection: "column",
   gap: 4,
-  padding: '8px 12px',
+  padding: "8px 12px",
   borderRadius: 10,
-  background: 'rgba(220,38,38,0.06)',
-  border: '0.5px solid rgba(220,38,38,0.18)',
+  background: "rgba(220,38,38,0.06)",
+  border: "0.5px solid rgba(220,38,38,0.18)",
 };
 
 const recordingDotStyle: CSSProperties = {
   width: 8,
   height: 8,
-  borderRadius: '50%',
-  background: 'var(--ol-err)',
-  animation: 'qa-pulse 1.2s var(--ol-motion-soft) infinite',
+  borderRadius: "50%",
+  background: "var(--ol-err)",
+  animation: "qa-pulse 1.2s var(--ol-motion-soft) infinite",
 };
 
 const statusBarStyle: CSSProperties = {
   height: 28,
   flexShrink: 0,
-  display: 'flex',
-  alignItems: 'center',
+  display: "flex",
+  alignItems: "center",
   gap: 8,
-  padding: '0 16px',
-  borderTop: '0.5px solid rgba(0, 0, 0, 0.06)',
-  background: 'rgba(255,255,255,0.4)',
+  padding: "0 16px",
+  borderTop: "0.5px solid rgba(0, 0, 0, 0.06)",
+  background: "rgba(255,255,255,0.4)",
 };
 
 const globalCss = `
@@ -795,9 +725,9 @@ const globalCss = `
                       margin: 8px 0; }
 `;
 
-if (typeof document !== 'undefined' && !document.getElementById('qa-panel-style')) {
-  const tag = document.createElement('style');
-  tag.id = 'qa-panel-style';
+if (typeof document !== "undefined" && !document.getElementById("qa-panel-style")) {
+  const tag = document.createElement("style");
+  tag.id = "qa-panel-style";
   tag.textContent = globalCss;
   document.head.appendChild(tag);
 }

@@ -61,7 +61,7 @@ const DEFERRED_CUE_LATE_THRESHOLD_MS = 400;
 // 无 performance（理论兜底，Tauri WebView 里恒有）时回退 0：elapsedMs 恒为 0、永不判迟到，
 // 即宁可补播一声也不丢音——与"修复丢音"的初衷一致的安全方向。
 function nowMs(): number {
-  return typeof performance !== 'undefined' ? performance.now() : 0;
+  return typeof performance !== "undefined" ? performance.now() : 0;
 }
 
 /**
@@ -82,7 +82,7 @@ export function shouldPlayDeferredCue(params: {
 }
 
 function resolveAudioContextCtor(): AudioContextCtor | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === "undefined") return null;
   // window.AudioContext 来自全局声明；webkit 前缀单独用结构化类型拿，避免 any。
   const webkit = window as WebkitWindow;
   return window.AudioContext ?? webkit.webkitAudioContext ?? null;
@@ -137,7 +137,7 @@ function scheduleCueVoices(ctx: AudioContext): void {
     try {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = "sine";
       const t0 = base + tone.startMs / 1000;
       const tEnd = t0 + tone.durationMs / 1000;
       osc.frequency.setValueAtTime(tone.freq, t0);
@@ -152,7 +152,7 @@ function scheduleCueVoices(ctx: AudioContext): void {
       const voice: ActiveVoice = { osc, gain };
       activeVoices.push(voice);
       osc.onended = () => {
-        activeVoices = activeVoices.filter(v => v !== voice);
+        activeVoices = activeVoices.filter((v) => v !== voice);
         try {
           osc.disconnect();
           gain.disconnect();
@@ -176,7 +176,7 @@ function scheduleCueVoices(ctx: AudioContext): void {
 export function primeAudioCue(): void {
   const ctx = getContext();
   if (!ctx) return;
-  if (ctx.state === 'suspended') {
+  if (ctx.state === "suspended") {
     ctx.resume().catch(() => undefined);
   }
 }
@@ -188,7 +188,7 @@ export function playRecordStartCue(): void {
 
   // WKWebView / WebView2 的 AudioContext 常处于 suspended：必须先 resume 再排期，
   // 不能在 resume 未完成时就用冻结的 currentTime 排节点。resume() 失败也不抛（无声降级）。
-  if (ctx.state === 'suspended') {
+  if (ctx.state === "suspended") {
     const myPlay = ++playSeq;
     const stopAtRequest = stopSeq;
     const requestedAt = nowMs();

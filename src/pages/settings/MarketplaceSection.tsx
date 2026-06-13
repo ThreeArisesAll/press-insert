@@ -4,13 +4,13 @@
 // 登录走共用的 <GithubLoginModal />（GitHub OAuth Device Flow），与风格市场
 // 完全一致 —— 点登录弹出统一登录窗口，授权成功写回 prefs.marketplaceDevLogin。
 
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useHotkeySettings } from '../../state/HotkeySettingsContext';
-import { Icon } from '../../components/Icon';
-import { GithubLoginModal } from '../../components/GithubLoginModal';
-import { Btn, Card } from '../_atoms';
-import { SectionTitle } from './shared';
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useHotkeySettings } from "../../state/HotkeySettingsContext";
+import { Icon } from "../../components/Icon";
+import { GithubLoginModal } from "../../components/GithubLoginModal";
+import { Btn, Card } from "../_atoms";
+import { SectionTitle } from "./shared";
 
 export function MarketplaceSection() {
   const { t } = useTranslation();
@@ -20,7 +20,7 @@ export function MarketplaceSection() {
   if (!prefs) {
     return (
       <Card>
-        <div style={{ fontSize: 12, color: 'var(--ol-ink-4)' }}>{t('common.loading')}</div>
+        <div style={{ fontSize: 12, color: "var(--ol-ink-4)" }}>{t("common.loading")}</div>
       </Card>
     );
   }
@@ -29,24 +29,24 @@ export function MarketplaceSection() {
   const signedIn = login.length > 0;
 
   const signOut = () => {
-    void savePrefs(current => ({ ...current, marketplaceDevLogin: '' }));
+    void savePrefs((current) => ({ ...current, marketplaceDevLogin: "" }));
   };
 
   return (
     <Card>
-      <SectionTitle>{t('settings.marketplace.title')}</SectionTitle>
+      <SectionTitle>{t("settings.marketplace.title")}</SectionTitle>
 
-      {signedIn ? (
+      {signedIn ?
         /* ── 已登录 ──────────────────────────────────────────────── */
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
+            display: "flex",
+            alignItems: "center",
             gap: 12,
-            padding: '10px 12px',
+            padding: "10px 12px",
             borderRadius: 10,
-            background: 'var(--ol-surface-2)',
-            border: '0.5px solid var(--ol-line)',
+            background: "var(--ol-surface-2)",
+            border: "0.5px solid var(--ol-line)",
           }}
         >
           <div
@@ -54,52 +54,50 @@ export function MarketplaceSection() {
               width: 34,
               height: 34,
               borderRadius: 999,
-              background: 'var(--ol-ink)',
-              color: '#fff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              background: "var(--ol-ink)",
+              color: "#fff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
               flexShrink: 0,
             }}
           >
             <Icon name="user" size={17} />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 11.5, color: 'var(--ol-ink-4)' }}>
-              {t('settings.marketplace.github.signedIn')}
-            </div>
+            <div style={{ fontSize: 11.5, color: "var(--ol-ink-4)" }}>{t("settings.marketplace.github.signedIn")}</div>
             <div
               style={{
                 fontSize: 13.5,
                 fontWeight: 600,
-                color: 'var(--ol-ink)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
+                color: "var(--ol-ink)",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               @{login}
             </div>
           </div>
           <Btn variant="ghost" size="sm" onClick={signOut}>
-            {t('settings.marketplace.github.signOut')}
+            {t("settings.marketplace.github.signOut")}
           </Btn>
         </div>
-      ) : (
-        /* ── 未登录 ──────────────────────────────────────────────── */
+      : /* ── 未登录 ──────────────────────────────────────────────── */
         <div>
           <Btn variant="primary" size="sm" icon="user" onClick={() => setShowLogin(true)}>
-            {t('settings.marketplace.github.signIn')}
+            {t("settings.marketplace.github.signIn")}
           </Btn>
         </div>
-      )}
+      }
 
       {showLogin && (
         <GithubLoginModal
           onClose={() => setShowLogin(false)}
-          onSuccess={nextLogin => {
-            void savePrefs(current => ({ ...current, marketplaceDevLogin: nextLogin }))
-              .catch(e => console.warn('[marketplace] save login to prefs failed', e));
+          onSuccess={(nextLogin) => {
+            void savePrefs((current) => ({ ...current, marketplaceDevLogin: nextLogin })).catch((e) =>
+              console.warn("[marketplace] save login to prefs failed", e),
+            );
           }}
         />
       )}

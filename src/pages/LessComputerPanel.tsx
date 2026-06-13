@@ -10,38 +10,27 @@
 // 仅 macOS 实际触发（后端只在 macOS 注册 Less Computer 热键并 emit 事件）。
 // 关闭：Esc / ✕ → less_computer_window_dismiss → 后端隐藏窗口。
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
-import { useTranslation } from 'react-i18next';
-import DOMPurify from 'dompurify';
-import {
-  isTauri,
-  lessComputerApprove,
-  lessComputerWindowDismiss,
-  lessComputerWindowResize,
-} from '../lib/ipc';
-import type { LessComputerEvent } from '../lib/types';
-import { renderQaMarkdown, renderQaPlainText } from '../lib/qaMarkdown';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
+import DOMPurify from "dompurify";
+import { isTauri, lessComputerApprove, lessComputerWindowDismiss, lessComputerWindowResize } from "../lib/ipc";
+import type { LessComputerEvent } from "../lib/types";
+import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
 
-type RunStatus = 'idle' | 'working' | 'done' | 'error' | 'cancelled';
+type RunStatus = "idle" | "working" | "done" | "error" | "cancelled";
 
 interface ToolChip {
-  kind: 'tool';
+  kind: "tool";
   name: string;
 }
 
 interface ApprovalCard {
-  kind: 'approval';
+  kind: "approval";
   token: string;
   command: string;
   reason: string;
   /** 用户已点过的结果，决定按钮禁用态。undefined = 待处理。 */
-  decision?: 'approved' | 'denied';
+  decision?: "approved" | "denied";
 }
 
 /** 助手回复流里穿插的工具 chip / 审批卡，按到达顺序排列。 */
@@ -79,15 +68,12 @@ export function LessComputerPanel() {
     let cancelled = false;
     (async () => {
       try {
-        const { listen } = await import('@tauri-apps/api/event');
-        const handle = await listen<LessComputerEvent>(
-          'less-computer:event',
-          event => applyEvent(event.payload),
-        );
+        const { listen } = await import("@tauri-apps/api/event");
+        const handle = await listen<LessComputerEvent>("less-computer:event", (event) => applyEvent(event.payload));
         if (cancelled) handle();
         else unlisten = handle;
       } catch (error) {
-        console.error('[LessComputer] listener setup failed', error);
+        console.error("[LessComputer] listener setup failed", error);
       }
     })();
     return () => {
@@ -98,71 +84,66 @@ export function LessComputerPanel() {
 
   const applyEvent = (ev: LessComputerEvent) => {
     switch (ev.kind) {
-      case 'user': {
+      case "user": {
         // 一轮新对话。fresh=true（后端无可续会话→新会话）则清空历史重开；否则追加为后续轮次。
         const fresh: Turn = {
           user: ev.text,
-          answer: '',
+          answer: "",
           activities: [],
-          status: 'working',
-          errorMsg: '',
+          status: "working",
+          errorMsg: "",
           costUsd: null,
         };
-        setTurns(prev => (ev.fresh ? [fresh] : [...prev, fresh]));
+        setTurns((prev) => (ev.fresh ? [fresh] : [...prev, fresh]));
         break;
       }
-      case 'started':
-        setTurns(prev => updateLastTurn(prev, tn => ({ ...tn, status: 'working' })));
+      case "started":
+        setTurns((prev) => updateLastTurn(prev, (tn) => ({ ...tn, status: "working" })));
         break;
-      case 'delta':
-        setTurns(prev => updateLastTurn(prev, tn => ({ ...tn, answer: tn.answer + ev.text })));
+      case "delta":
+        setTurns((prev) => updateLastTurn(prev, (tn) => ({ ...tn, answer: tn.answer + ev.text })));
         break;
-      case 'tool':
-        setTurns(prev =>
-          updateLastTurn(prev, tn => ({
-            ...tn,
-            activities: [...tn.activities, { kind: 'tool', name: ev.name }],
-          })),
+      case "tool":
+        setTurns((prev) =>
+          updateLastTurn(prev, (tn) => ({ ...tn, activities: [...tn.activities, { kind: "tool", name: ev.name }] })),
         );
         break;
-      case 'approval':
-        setTurns(prev =>
-          updateLastTurn(prev, tn => ({
+      case "approval":
+        setTurns((prev) =>
+          updateLastTurn(prev, (tn) => ({
             ...tn,
             activities: [
               ...tn.activities,
-              { kind: 'approval', token: ev.token, command: ev.command, reason: ev.reason },
+              { kind: "approval", token: ev.token, command: ev.command, reason: ev.reason },
             ],
           })),
         );
         break;
-      case 'completed':
-        setTurns(prev =>
-          updateLastTurn(prev, tn => ({
+      case "completed":
+        setTurns((prev) =>
+          updateLastTurn(prev, (tn) => ({
             ...tn,
             answer: ev.text || tn.answer,
             costUsd: ev.costUsd ?? null,
-            status: 'done',
+            status: "done",
           })),
         );
         break;
-      case 'error':
-        setTurns(prev => updateLastTurn(prev, tn => ({ ...tn, errorMsg: ev.message, status: 'error' })));
+      case "error":
+        setTurns((prev) => updateLastTurn(prev, (tn) => ({ ...tn, errorMsg: ev.message, status: "error" })));
         break;
-      case 'cancelled':
-        setTurns(prev => updateLastTurn(prev, tn => ({ ...tn, status: 'cancelled' })));
+      case "cancelled":
+        setTurns((prev) => updateLastTurn(prev, (tn) => ({ ...tn, status: "cancelled" })));
         break;
     }
   };
 
   const onApproval = (token: string, approved: boolean) => {
-    setTurns(prev =>
-      prev.map(tn => ({
+    setTurns((prev) =>
+      prev.map((tn) => ({
         ...tn,
-        activities: tn.activities.map(a =>
-          a.kind === 'approval' && a.token === token
-            ? { ...a, decision: approved ? 'approved' : 'denied' }
-            : a,
+        activities: tn.activities.map((a) =>
+          a.kind === "approval" && a.token === token ? { ...a, decision: approved ? "approved" : "denied" } : a,
         ),
       })),
     );
@@ -174,13 +155,13 @@ export function LessComputerPanel() {
   // ── Esc 关闭 ────────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         void lessComputerWindowDismiss();
       }
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   // ── 内容自适应：measure 内容高 + toolbar → 回传后端 clamp + bottom-anchored 摆放，
@@ -205,7 +186,7 @@ export function LessComputerPanel() {
   return (
     <div className="ol-frost lc-shell" style={shellStyle}>
       <div className="lc-bg" aria-hidden />
-      <Toolbar label={t('lessComputer.closeTooltip')} onClose={onClose} />
+      <Toolbar label={t("lessComputer.closeTooltip")} onClose={onClose} />
       <div ref={scrollRef} style={scrollStyle}>
         <div ref={contentRef} style={contentStyle}>
           {turns.map((turn, ti) => (
@@ -227,24 +208,22 @@ function TurnView({
 }: {
   turn: Turn;
   onApproval: (token: string, approved: boolean) => void;
-  t: ReturnType<typeof useTranslation>['t'];
+  t: ReturnType<typeof useTranslation>["t"];
 }) {
   return (
     <>
-      <UserBubble text={turn.user} label={t('lessComputer.you')} />
+      <UserBubble text={turn.user} label={t("lessComputer.you")} />
       {turn.activities.map((a, i) =>
-        a.kind === 'tool' ? (
+        a.kind === "tool" ?
           <ToolChipRow key={`t${i}`} name={a.name} t={t} />
-        ) : (
-          <ApprovalRow key={a.token} card={a} onDecide={onApproval} t={t} />
-        ),
+        : <ApprovalRow key={a.token} card={a} onDecide={onApproval} t={t} />,
       )}
-      {turn.answer && <AssistantBubble markdown={turn.answer} working={turn.status === 'working'} />}
-      {turn.status === 'working' && !turn.answer && <WorkingRow label={t('lessComputer.working')} />}
-      {turn.status === 'error' && <ErrorRow message={turn.errorMsg || t('lessComputer.error')} />}
-      {turn.status === 'cancelled' && <CostRow label={t('common.cancelled')} />}
-      {turn.status === 'done' && turn.costUsd != null && (
-        <CostRow label={t('lessComputer.cost', { cost: turn.costUsd.toFixed(3) })} />
+      {turn.answer && <AssistantBubble markdown={turn.answer} working={turn.status === "working"} />}
+      {turn.status === "working" && !turn.answer && <WorkingRow label={t("lessComputer.working")} />}
+      {turn.status === "error" && <ErrorRow message={turn.errorMsg || t("lessComputer.error")} />}
+      {turn.status === "cancelled" && <CostRow label={t("common.cancelled")} />}
+      {turn.status === "done" && turn.costUsd != null && (
+        <CostRow label={t("lessComputer.cost", { cost: turn.costUsd.toFixed(3) })} />
       )}
     </>
   );
@@ -253,8 +232,8 @@ function TurnView({
 function Toolbar({ label, onClose }: { label: string; onClose: () => void }) {
   return (
     // 顶栏作为拖动把手：按住空白处可把整个聊天框拖到屏幕任意位置（resize 会保住拖后的位置）。
-    <div data-tauri-drag-region style={{ ...toolbarStyle, cursor: 'grab' }}>
-      <div data-tauri-drag-region style={{ flex: 1, alignSelf: 'stretch' }} />
+    <div data-tauri-drag-region style={{ ...toolbarStyle, cursor: "grab" }}>
+      <div data-tauri-drag-region style={{ flex: 1, alignSelf: "stretch" }} />
       <button
         onClick={onClose}
         onMouseDown={(event) => {
@@ -266,12 +245,7 @@ function Toolbar({ label, onClose }: { label: string; onClose: () => void }) {
         style={closeBtnStyle}
       >
         <svg width="11" height="11" viewBox="0 0 11 11">
-          <path
-            d="M1.5 1.5l8 8M9.5 1.5l-8 8"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
+          <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       </button>
     </div>
@@ -280,7 +254,7 @@ function Toolbar({ label, onClose }: { label: string; onClose: () => void }) {
 
 function UserBubble({ text, label }: { text: string; label: string }) {
   return (
-    <div className="lc-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
+    <div className="lc-enter" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 }}>
       <span style={roleLabelStyle}>{label}</span>
       <div style={userBubbleStyle}>{text}</div>
     </div>
@@ -293,15 +267,15 @@ function AssistantBubble({ markdown, working }: { markdown: string; working: boo
     try {
       rendered = renderQaMarkdown(markdown);
     } catch (error) {
-      console.error('[LessComputer] markdown render failed', error);
-      rendered = renderQaPlainText(String(markdown ?? ''));
+      console.error("[LessComputer] markdown render failed", error);
+      rendered = renderQaPlainText(String(markdown ?? ""));
     }
     // 兜底再消毒：qaMarkdown 已转义 raw HTML token，这里 DOMPurify 多一道防线，
     // 即便上游渲染逻辑回归也不会把恶意标记注入 DOM。
-    return DOMPurify.sanitize(rendered, { ADD_ATTR: ['target', 'rel'] });
+    return DOMPurify.sanitize(rendered, { ADD_ATTR: ["target", "rel"] });
   }, [markdown]);
   return (
-    <div className="lc-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+    <div className="lc-enter" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 3 }}>
       <div
         className="lc-answer"
         style={assistantBubbleStyle}
@@ -313,20 +287,14 @@ function AssistantBubble({ markdown, working }: { markdown: string; working: boo
   );
 }
 
-function ToolChipRow({
-  name,
-  t,
-}: {
-  name: string;
-  t: ReturnType<typeof useTranslation>['t'];
-}) {
+function ToolChipRow({ name, t }: { name: string; t: ReturnType<typeof useTranslation>["t"] }) {
   return (
-    <div className="lc-enter" style={{ display: 'flex' }}>
+    <div className="lc-enter" style={{ display: "flex" }}>
       <span style={toolChipStyle}>
         <span aria-hidden style={{ marginRight: 4 }}>
-          {'\u{1F6E0}'}
+          {"\u{1F6E0}"}
         </span>
-        {t('lessComputer.tool', { name })}
+        {t("lessComputer.tool", { name })}
       </span>
     </div>
   );
@@ -334,9 +302,9 @@ function ToolChipRow({
 
 function WorkingRow({ label }: { label: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <span style={dotStyle} />
-      <span style={{ fontSize: 12, color: 'var(--ol-ink-3)', fontWeight: 500 }}>{label}</span>
+      <span style={{ fontSize: 12, color: "var(--ol-ink-3)", fontWeight: 500 }}>{label}</span>
     </div>
   );
 }
@@ -348,45 +316,36 @@ function ApprovalRow({
 }: {
   card: ApprovalCard;
   onDecide: (token: string, approved: boolean) => void;
-  t: ReturnType<typeof useTranslation>['t'];
+  t: ReturnType<typeof useTranslation>["t"];
 }) {
   const decided = card.decision != null;
   return (
     <div className="lc-enter" style={approvalCardStyle}>
-      <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ol-ink)' }}>
-        {t('lessComputer.approvalTitle')}
-      </div>
+      <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ol-ink)" }}>{t("lessComputer.approvalTitle")}</div>
       <code style={approvalCmdStyle}>{card.command}</code>
-      <div style={{ fontSize: 11.5, color: 'var(--ol-ink-3)' }}>{card.reason}</div>
-      {!decided && (
-        <div style={approvalRerunWarningStyle}>
-          {t('lessComputer.approvalRerunWarning')}
+      <div style={{ fontSize: 11.5, color: "var(--ol-ink-3)" }}>{card.reason}</div>
+      {!decided && <div style={approvalRerunWarningStyle}>{t("lessComputer.approvalRerunWarning")}</div>}
+      {decided ?
+        <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ol-ink-3)" }}>
+          {card.decision === "approved" ? t("lessComputer.approved") : t("lessComputer.denied")}
         </div>
-      )}
-      {decided ? (
-        <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ol-ink-3)' }}>
-          {card.decision === 'approved'
-            ? t('lessComputer.approved')
-            : t('lessComputer.denied')}
-        </div>
-      ) : (
-        <div style={{ display: 'flex', gap: 8 }}>
+      : <div style={{ display: "flex", gap: 8 }}>
           <button
             style={denyBtnStyle}
             onMouseDown={(event) => event.stopPropagation()}
             onClick={() => onDecide(card.token, false)}
           >
-            {t('lessComputer.deny')}
+            {t("lessComputer.deny")}
           </button>
           <button
             style={approveBtnStyle}
             onMouseDown={(event) => event.stopPropagation()}
             onClick={() => onDecide(card.token, true)}
           >
-            {t('lessComputer.approve')}
+            {t("lessComputer.approve")}
           </button>
         </div>
-      )}
+      }
     </div>
   );
 }
@@ -394,14 +353,14 @@ function ApprovalRow({
 function ErrorRow({ message }: { message: string }) {
   return (
     <div style={errorRowStyle}>
-      <span style={{ fontSize: 12.5, color: 'var(--ol-err)', lineHeight: 1.5 }}>{message}</span>
+      <span style={{ fontSize: 12.5, color: "var(--ol-err)", lineHeight: 1.5 }}>{message}</span>
     </div>
   );
 }
 
 function CostRow({ label }: { label: string }) {
   return (
-    <div style={{ display: 'flex' }}>
+    <div style={{ display: "flex" }}>
       <span style={costChipStyle}>{label}</span>
     </div>
   );
@@ -410,33 +369,32 @@ function CostRow({ label }: { label: string }) {
 // ── 样式 ──────────────────────────────────────────────────────────────
 
 const shellStyle: CSSProperties = {
-  width: '100%',
-  height: '100vh',
-  display: 'flex',
-  flexDirection: 'column',
+  width: "100%",
+  height: "100vh",
+  display: "flex",
+  flexDirection: "column",
   borderRadius: 14,
-  overflow: 'hidden',
-  border: '0.5px solid rgba(0, 0, 0, 0.12)',
-  background: 'rgba(246, 247, 250, 0.88)',
-  boxShadow: '0 18px 44px -18px rgba(15,17,22,.28), 0 0 0 0.5px rgba(255,255,255,.7) inset',
-  fontFamily: 'var(--ol-font-sans)',
-  color: 'var(--ol-ink)',
-  isolation: 'isolate',
+  overflow: "hidden",
+  border: "0.5px solid rgba(0, 0, 0, 0.12)",
+  background: "rgba(246, 247, 250, 0.88)",
+  boxShadow: "0 18px 44px -18px rgba(15,17,22,.28), 0 0 0 0.5px rgba(255,255,255,.7) inset",
+  fontFamily: "var(--ol-font-sans)",
+  color: "var(--ol-ink)",
+  isolation: "isolate",
 };
 
 const toolbarStyle: CSSProperties = {
   height: 28,
-  display: 'flex',
-  alignItems: 'center',
-  padding: '0 8px',
-  borderBottom: '0.5px solid rgba(0, 0, 0, 0.08)',
-  background:
-    'linear-gradient(180deg, rgba(255,255,255,0.74), rgba(238,240,245,0.58))',
-  boxShadow: '0 1px 0 rgba(255,255,255,.55) inset',
-  backdropFilter: 'blur(18px) saturate(150%)',
-  WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+  display: "flex",
+  alignItems: "center",
+  padding: "0 8px",
+  borderBottom: "0.5px solid rgba(0, 0, 0, 0.08)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.74), rgba(238,240,245,0.58))",
+  boxShadow: "0 1px 0 rgba(255,255,255,.55) inset",
+  backdropFilter: "blur(18px) saturate(150%)",
+  WebkitBackdropFilter: "blur(18px) saturate(150%)",
   flexShrink: 0,
-  position: 'relative',
+  position: "relative",
   zIndex: 1,
 };
 
@@ -445,158 +403,143 @@ const closeBtnStyle: CSSProperties = {
   height: 22,
   border: 0,
   borderRadius: 6,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'default',
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  cursor: "default",
   padding: 0,
-  background: 'transparent',
-  color: 'var(--ol-ink-3)',
-  transition: 'background 0.16s var(--ol-motion-quick)',
+  background: "transparent",
+  color: "var(--ol-ink-3)",
+  transition: "background 0.16s var(--ol-motion-quick)",
 };
 
-const scrollStyle: CSSProperties = {
-  flex: 1,
-  minHeight: 0,
-  overflow: 'auto',
-  position: 'relative',
-  zIndex: 1,
-};
+const scrollStyle: CSSProperties = { flex: 1, minHeight: 0, overflow: "auto", position: "relative", zIndex: 1 };
 
-const contentStyle: CSSProperties = {
-  padding: 14,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 10,
-};
+const contentStyle: CSSProperties = { padding: 14, display: "flex", flexDirection: "column", gap: 10 };
 
-const roleLabelStyle: CSSProperties = {
-  fontSize: 10.5,
-  color: 'var(--ol-ink-4)',
-  fontWeight: 600,
-};
+const roleLabelStyle: CSSProperties = { fontSize: 10.5, color: "var(--ol-ink-4)", fontWeight: 600 };
 
 const userBubbleStyle: CSSProperties = {
-  maxWidth: '85%',
-  padding: '8px 12px',
+  maxWidth: "85%",
+  padding: "8px 12px",
   borderRadius: 14,
   borderBottomRightRadius: 4,
-  background: 'var(--ol-blue)',
-  color: '#fff',
+  background: "var(--ol-blue)",
+  color: "#fff",
   fontSize: 13,
   lineHeight: 1.55,
-  wordBreak: 'break-word',
+  wordBreak: "break-word",
 };
 
 const assistantBubbleStyle: CSSProperties = {
-  maxWidth: '92%',
-  padding: '8px 12px',
+  maxWidth: "92%",
+  padding: "8px 12px",
   borderRadius: 14,
   borderBottomLeftRadius: 4,
-  background: 'rgba(0,0,0,0.04)',
+  background: "rgba(0,0,0,0.04)",
   fontSize: 13,
   lineHeight: 1.6,
-  color: 'var(--ol-ink)',
-  wordBreak: 'break-word',
-  alignSelf: 'flex-start',
+  color: "var(--ol-ink)",
+  wordBreak: "break-word",
+  alignSelf: "flex-start",
 };
 
 const caretStyle: CSSProperties = {
-  display: 'inline-block',
+  display: "inline-block",
   width: 6,
   height: 12,
-  background: 'var(--ol-blue)',
+  background: "var(--ol-blue)",
   marginLeft: 12,
-  animation: 'lc-pulse 0.9s var(--ol-motion-soft) infinite',
+  animation: "lc-pulse 0.9s var(--ol-motion-soft) infinite",
   borderRadius: 1,
 };
 
 const toolChipStyle: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
+  display: "inline-flex",
+  alignItems: "center",
   fontSize: 11.5,
   fontWeight: 500,
-  color: 'var(--ol-ink-2)',
-  background: 'rgba(0,0,0,0.045)',
-  border: '0.5px solid rgba(0,0,0,0.06)',
+  color: "var(--ol-ink-2)",
+  background: "rgba(0,0,0,0.045)",
+  border: "0.5px solid rgba(0,0,0,0.06)",
   borderRadius: 8,
-  padding: '4px 8px',
+  padding: "4px 8px",
 };
 
 const costChipStyle: CSSProperties = {
   fontSize: 11,
   fontWeight: 500,
-  color: 'var(--ol-ink-4)',
-  fontFamily: 'var(--ol-font-mono)',
+  color: "var(--ol-ink-4)",
+  fontFamily: "var(--ol-font-mono)",
 };
 
 const dotStyle: CSSProperties = {
   width: 8,
   height: 8,
-  borderRadius: '50%',
-  background: 'var(--ol-blue)',
-  animation: 'lc-pulse 1.2s var(--ol-motion-soft) infinite',
+  borderRadius: "50%",
+  background: "var(--ol-blue)",
+  animation: "lc-pulse 1.2s var(--ol-motion-soft) infinite",
 };
 
 const approvalCardStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
+  display: "flex",
+  flexDirection: "column",
   gap: 6,
-  padding: '10px 12px',
+  padding: "10px 12px",
   borderRadius: 12,
-  background: 'rgba(220,38,38,0.05)',
-  border: '0.5px solid rgba(220,38,38,0.20)',
+  background: "rgba(220,38,38,0.05)",
+  border: "0.5px solid rgba(220,38,38,0.20)",
 };
 
 const approvalCmdStyle: CSSProperties = {
-  fontFamily: 'var(--ol-font-mono)',
+  fontFamily: "var(--ol-font-mono)",
   fontSize: 11.5,
-  color: 'var(--ol-ink)',
-  background: 'rgba(0,0,0,0.05)',
+  color: "var(--ol-ink)",
+  background: "rgba(0,0,0,0.05)",
   borderRadius: 6,
-  padding: '5px 8px',
-  wordBreak: 'break-all',
+  padding: "5px 8px",
+  wordBreak: "break-all",
 };
 
 const approvalRerunWarningStyle: CSSProperties = {
   fontSize: 11,
   lineHeight: 1.45,
-  color: 'rgb(180,83,9)',
-  background: 'rgba(245,158,11,0.10)',
-  border: '0.5px solid rgba(245,158,11,0.25)',
+  color: "rgb(180,83,9)",
+  background: "rgba(245,158,11,0.10)",
+  border: "0.5px solid rgba(245,158,11,0.25)",
   borderRadius: 6,
-  padding: '5px 8px',
+  padding: "5px 8px",
 };
 
 const approveBtnStyle: CSSProperties = {
   flex: 1,
   border: 0,
   borderRadius: 8,
-  padding: '6px 10px',
+  padding: "6px 10px",
   fontSize: 12,
   fontWeight: 600,
-  cursor: 'default',
-  background: 'var(--ol-blue)',
-  color: '#fff',
+  cursor: "default",
+  background: "var(--ol-blue)",
+  color: "#fff",
 };
 
 const denyBtnStyle: CSSProperties = {
   flex: 1,
   borderRadius: 8,
-  padding: '6px 10px',
+  padding: "6px 10px",
   fontSize: 12,
   fontWeight: 600,
-  cursor: 'default',
-  background: 'transparent',
-  border: '0.5px solid rgba(0,0,0,0.14)',
-  color: 'var(--ol-ink-2)',
+  cursor: "default",
+  background: "transparent",
+  border: "0.5px solid rgba(0,0,0,0.14)",
+  color: "var(--ol-ink-2)",
 };
 
 const errorRowStyle: CSSProperties = {
-  padding: '8px 12px',
+  padding: "8px 12px",
   borderRadius: 10,
-  background: 'rgba(220,38,38,0.06)',
-  border: '0.5px solid rgba(220,38,38,0.18)',
+  background: "rgba(220,38,38,0.06)",
+  border: "0.5px solid rgba(220,38,38,0.18)",
 };
 
 const globalCss = `
@@ -639,9 +582,9 @@ const globalCss = `
 .lc-answer a        { color: var(--ol-blue); text-decoration: none; }
 `;
 
-if (typeof document !== 'undefined' && !document.getElementById('less-computer-panel-style')) {
-  const tag = document.createElement('style');
-  tag.id = 'less-computer-panel-style';
+if (typeof document !== "undefined" && !document.getElementById("less-computer-panel-style")) {
+  const tag = document.createElement("style");
+  tag.id = "less-computer-panel-style";
   tag.textContent = globalCss;
   document.head.appendChild(tag);
 }

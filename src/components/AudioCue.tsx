@@ -2,10 +2,10 @@
 // 独立组件，不依赖胶囊窗口显示——Linux 上胶囊隐藏也能正常工作。
 // 全平台通用，在 FloatingShellBody 中渲染。
 
-import { useEffect, useRef } from 'react';
-import { isTauri } from '../lib/ipc';
-import { playRecordStartCue, primeAudioCue, stopAudioCue } from '../lib/audioCue';
-import type { CapsuleState, UserPreferences } from '../lib/types';
+import { useEffect, useRef } from "react";
+import { isTauri } from "../lib/ipc";
+import { playRecordStartCue, primeAudioCue, stopAudioCue } from "../lib/audioCue";
+import type { CapsuleState, UserPreferences } from "../lib/types";
 
 interface CapsulePayload {
   state: CapsuleState;
@@ -17,7 +17,7 @@ interface CapsulePayload {
 
 export function AudioCueListener() {
   const audioCueEnabledRef = useRef<boolean>(true);
-  const prevStateRef = useRef<CapsuleState>('idle' as CapsuleState);
+  const prevStateRef = useRef<CapsuleState>("idle" as CapsuleState);
 
   // 读取设置（默认开启）
   useEffect(() => {
@@ -25,14 +25,16 @@ export function AudioCueListener() {
     let cancelled = false;
     (async () => {
       try {
-        const { getSettings } = await import('../lib/ipc');
+        const { getSettings } = await import("../lib/ipc");
         const prefs = await getSettings();
         if (!cancelled) audioCueEnabledRef.current = prefs.audioCueOnRecord !== false;
       } catch {
         // 读取失败保持默认 true
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // 监听设置变更
@@ -41,13 +43,20 @@ export function AudioCueListener() {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
     (async () => {
-      const { listen } = await import('@tauri-apps/api/event');
-      listen<UserPreferences>('prefs:changed', (event) => {
+      const { listen } = await import("@tauri-apps/api/event");
+      listen<UserPreferences>("prefs:changed", (event) => {
         const next = event.payload;
         if (next) audioCueEnabledRef.current = next.audioCueOnRecord !== false;
-      }).then(fn => { if (!cancelled) unlisten = fn; }).catch(() => {});
+      })
+        .then((fn) => {
+          if (!cancelled) unlisten = fn;
+        })
+        .catch(() => {});
     })();
-    return () => { cancelled = true; unlisten?.(); };
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, []);
 
   // 预热 AudioContext
@@ -62,19 +71,26 @@ export function AudioCueListener() {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
     (async () => {
-      const { listen } = await import('@tauri-apps/api/event');
-      listen<CapsulePayload>('capsule:state', (event) => {
+      const { listen } = await import("@tauri-apps/api/event");
+      listen<CapsulePayload>("capsule:state", (event) => {
         const state = event.payload.state;
         const prev = prevStateRef.current;
         prevStateRef.current = state;
-        if (state === 'recording' && prev !== 'recording') {
+        if (state === "recording" && prev !== "recording") {
           if (audioCueEnabledRef.current) playRecordStartCue();
-        } else if (state !== 'recording' && prev === 'recording') {
+        } else if (state !== "recording" && prev === "recording") {
           stopAudioCue();
         }
-      }).then(fn => { if (!cancelled) unlisten = fn; }).catch(() => {});
+      })
+        .then((fn) => {
+          if (!cancelled) unlisten = fn;
+        })
+        .catch(() => {});
     })();
-    return () => { cancelled = true; unlisten?.(); };
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, []);
 
   return null;

@@ -1,4 +1,4 @@
-import type { PolishMode, UserPreferences } from './types';
+import type { PolishMode, UserPreferences } from "./types";
 
 type StylePrefsState = UserPreferences | null;
 type StylePrefsSetter = (prefs: StylePrefsState | ((current: StylePrefsState) => StylePrefsState)) => void;
@@ -6,7 +6,7 @@ type StylePrefsRollback = (current: StylePrefsState) => StylePrefsState;
 
 export function styleSaveErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
-  if (typeof error === 'string') return error;
+  if (typeof error === "string") return error;
   return String(error);
 }
 
@@ -22,7 +22,7 @@ export async function persistStylePreferenceChange(
     await persist();
     return true;
   } catch (error) {
-    setPrefs(current => rollback(current));
+    setPrefs((current) => rollback(current));
     onFailure(styleSaveErrorMessage(error));
     return false;
   }
@@ -36,7 +36,7 @@ export function applyStylePreferencesNotification(
 }
 
 export function styleMasterFallbackModes(defaultMode: PolishMode): PolishMode[] {
-  return defaultMode === 'raw' ? ['raw'] : ['raw', defaultMode];
+  return defaultMode === "raw" ? ["raw"] : ["raw", defaultMode];
 }
 
 export function isStyleMasterEnabled(prefs: UserPreferences): boolean {
@@ -56,7 +56,7 @@ export function rollbackDefaultModeChange(
   previousPrefs: UserPreferences,
   nextPrefs: UserPreferences,
 ): StylePrefsRollback {
-  return current => {
+  return (current) => {
     if (!current || current.defaultMode !== nextPrefs.defaultMode) return current;
     return { ...current, defaultMode: previousPrefs.defaultMode };
   };
@@ -69,11 +69,12 @@ export function rollbackStyleEnabledChange(
 ): StylePrefsRollback {
   const previousEnabled = previousPrefs.enabledModes.includes(mode);
   const nextEnabled = nextPrefs.enabledModes.includes(mode);
-  return current => {
+  return (current) => {
     if (!current || current.enabledModes.includes(mode) !== nextEnabled) return current;
-    const enabledModes = previousEnabled
-      ? Array.from(new Set([...current.enabledModes, mode]))
-      : current.enabledModes.filter(m => m !== mode);
+    const enabledModes =
+      previousEnabled ?
+        Array.from(new Set([...current.enabledModes, mode]))
+      : current.enabledModes.filter((m) => m !== mode);
     return { ...current, enabledModes };
   };
 }
@@ -82,7 +83,7 @@ export function rollbackWholeStylePreferences(
   previousPrefs: UserPreferences,
   nextPrefs: UserPreferences,
 ): StylePrefsRollback {
-  return current => {
+  return (current) => {
     if (!current || !sameModes(current.enabledModes, nextPrefs.enabledModes)) return current;
     return { ...current, enabledModes: previousPrefs.enabledModes };
   };
@@ -92,7 +93,7 @@ export function rollbackDefaultAndEnabledChange(
   previousPrefs: UserPreferences,
   nextPrefs: UserPreferences,
 ): StylePrefsRollback {
-  return current => {
+  return (current) => {
     if (
       !current ||
       current.defaultMode !== nextPrefs.defaultMode ||
@@ -100,18 +101,14 @@ export function rollbackDefaultAndEnabledChange(
     ) {
       return current;
     }
-    return {
-      ...current,
-      defaultMode: previousPrefs.defaultMode,
-      enabledModes: previousPrefs.enabledModes,
-    };
+    return { ...current, defaultMode: previousPrefs.defaultMode, enabledModes: previousPrefs.enabledModes };
   };
 }
 
 function sameModeSet(left: PolishMode[], right: PolishMode[]): boolean {
   if (left.length !== right.length) return false;
   const rightSet = new Set(right);
-  return left.every(mode => rightSet.has(mode));
+  return left.every((mode) => rightSet.has(mode));
 }
 
 function sameModes(left: PolishMode[], right: PolishMode[]): boolean {

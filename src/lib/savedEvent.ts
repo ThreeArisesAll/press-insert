@@ -7,11 +7,11 @@
 // 用 DOM CustomEvent（而不是 React Context）是为了让 CredentialField / ProviderTools
 // 这类深层叶子组件不必沿 props 链传 dispatcher，跟 NAVIGATE_LOCAL_ASR_EVENT 同惯例。
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-export const SAVED_TOAST_EVENT = 'openless:saved-toast';
+export const SAVED_TOAST_EVENT = "openless:saved-toast";
 
-export type SavedToastEventState = 'saving' | 'saved' | 'failed';
+export type SavedToastEventState = "saving" | "saved" | "failed";
 
 export interface SavedToastDetail {
   state: SavedToastEventState;
@@ -19,17 +19,15 @@ export interface SavedToastDetail {
 }
 
 export function emitSaved(state: SavedToastEventState, message: string): void {
-  window.dispatchEvent(
-    new CustomEvent<SavedToastDetail>(SAVED_TOAST_EVENT, { detail: { state, message } }),
-  );
+  window.dispatchEvent(new CustomEvent<SavedToastDetail>(SAVED_TOAST_EVENT, { detail: { state, message } }));
 }
 
 interface ToastSnapshot {
-  state: 'idle' | SavedToastEventState;
+  state: "idle" | SavedToastEventState;
   message: string;
 }
 
-const IDLE_SNAPSHOT: ToastSnapshot = { state: 'idle', message: '' };
+const IDLE_SNAPSHOT: ToastSnapshot = { state: "idle", message: "" };
 
 /**
  * 订阅 saved-toast 事件，自动管理"非 saving 状态 1.6s 后回 idle"逻辑。
@@ -47,7 +45,7 @@ export function useSavedToastListener(): ToastSnapshot {
         timer = null;
       }
       setSnapshot({ state: detail.state, message: detail.message });
-      if (detail.state !== 'saving') {
+      if (detail.state !== "saving") {
         timer = window.setTimeout(() => {
           setSnapshot(IDLE_SNAPSHOT);
           timer = null;

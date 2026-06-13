@@ -116,18 +116,14 @@ export function AppShell() {
                       sortMode={data.contentSortMode}
                       onChange={data.setContentSortMode}
                       disabled={
-                        data.isSearchActive
-                          ? data.searchResults.length === 0
-                          : data.currentContents.length === 0
+                        data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0
                       }
                     />
                     <SortDirectionToggle
                       direction={data.contentSortDirection}
                       onChange={data.setContentSortDirection}
                       disabled={
-                        (data.isSearchActive
-                          ? data.searchResults.length === 0
-                          : data.currentContents.length === 0) ||
+                        (data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0) ||
                         data.contentSortMode === "manual"
                       }
                     />
@@ -141,9 +137,9 @@ export function AppShell() {
                 data-testid="content-list-area"
                 className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
               >
-                {data.libraries.length === 0 ? (
+                {data.libraries.length === 0 ?
                   <EmptyState type="no-libraries" onCreateLibrary={handlers.openCreateLibraryModal} />
-                ) : data.isSearchActive ? (
+                : data.isSearchActive ?
                   <Suspense fallback={null}>
                     <LazySearchResultsList
                       results={data.sortedSearchResults}
@@ -155,10 +151,9 @@ export function AppShell() {
                       onSelectResult={handlers.handleSelectSearchResult}
                     />
                   </Suspense>
-                ) : data.currentContents.length === 0 ? (
+                : data.currentContents.length === 0 ?
                   <EmptyState type="no-contents" />
-                ) : (
-                  <ContentList
+                : <ContentList
                     contents={data.currentContents}
                     libraryId={asLibraryId(data.selectedLibraryId ?? 0)}
                     aiEngineConfig={data.aiEngineConfig}
@@ -167,15 +162,12 @@ export function AppShell() {
                     errorMessage={data.moveState.errorMessage}
                     showContentItemTooltip={data.contentItemTooltipEnabled}
                   />
-                )}
+                }
               </div>
             </div>
 
             {/* Floating create content button */}
-            <CreateContentButton
-              isVisible={data.selectedLibraryId !== null}
-              onCreateContent={handleCreateContent}
-            />
+            <CreateContentButton isVisible={data.selectedLibraryId !== null} onCreateContent={handleCreateContent} />
 
             {/* Modals */}
             <ModalManager

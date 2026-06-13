@@ -45,12 +45,22 @@ export interface SelectionStore {
    * Select a range of content IDs from anchorId to targetId in the given ordered list.
    * Also handles tracking last target for Shift+click extension.
    */
-  selectRange: (anchorId: ContentId, targetId: ContentId, orderedIds: ContentId[], scope: SelectionScope) => ContentId[];
+  selectRange: (
+    anchorId: ContentId,
+    targetId: ContentId,
+    orderedIds: ContentId[],
+    scope: SelectionScope,
+  ) => ContentId[];
 
   /**
    * Extend the existing selection by adding a range from the last target to the new target.
    */
-  extendRange: (anchorId: ContentId, targetId: ContentId, orderedIds: ContentId[], scope: SelectionScope) => ContentId[];
+  extendRange: (
+    anchorId: ContentId,
+    targetId: ContentId,
+    orderedIds: ContentId[],
+    scope: SelectionScope,
+  ) => ContentId[];
 
   /** Check if a content ID is currently selected, with optional scope check. */
   isSelected: (contentId: ContentId, scope?: SelectionScope) => boolean;
@@ -81,10 +91,14 @@ export const useSelectionStore = create<SelectionStore>()((set, get) => ({
     const { selectedContentIds, selectionScope } = get();
     const nextSelectedContentIds =
       selectionScope === scope ?
-        selectedContentIds.includes(contentId) ? selectedContentIds.filter((selectedId) => selectedId !== contentId)
+        selectedContentIds.includes(contentId) ?
+          selectedContentIds.filter((selectedId) => selectedId !== contentId)
         : [...selectedContentIds, contentId]
       : [contentId];
-    set({ selectedContentIds: nextSelectedContentIds, selectionScope: nextSelectedContentIds.length === 0 ? null : scope });
+    set({
+      selectedContentIds: nextSelectedContentIds,
+      selectionScope: nextSelectedContentIds.length === 0 ? null : scope,
+    });
     return nextSelectedContentIds;
   },
 
@@ -101,8 +115,7 @@ export const useSelectionStore = create<SelectionStore>()((set, get) => ({
   extendRange: (anchorId, targetId, orderedIds, scope) => {
     const { selectedContentIds, selectionScope } = get();
     const range = computeIdRange(orderedIds, anchorId, targetId);
-    const merged =
-      selectionScope === scope ? uniqueIds([...selectedContentIds, ...range]) : range;
+    const merged = selectionScope === scope ? uniqueIds([...selectedContentIds, ...range]) : range;
     set({ selectedContentIds: merged, selectionScope: scope });
     return merged;
   },

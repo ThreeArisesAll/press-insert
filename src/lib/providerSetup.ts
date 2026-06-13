@@ -1,6 +1,6 @@
-import type { CredentialsStatus } from './types';
+import type { CredentialsStatus } from "./types";
 
-export const PROVIDER_SETUP_PROMPT_DEFERRED_KEY = 'ol.providerSetupPromptDeferredThisSession';
+export const PROVIDER_SETUP_PROMPT_DEFERRED_KEY = "ol.providerSetupPromptDeferredThisSession";
 
 export function areProvidersConfigured(credentials: CredentialsStatus): boolean {
   const asrConfigured = credentials.asrConfigured ?? credentials.volcengineConfigured;
@@ -12,5 +12,5 @@ export function shouldShowProviderSetupPrompt(
   credentials: CredentialsStatus,
   promptDeferredValue: string | null,
 ): boolean {
-  return !areProvidersConfigured(credentials) && promptDeferredValue !== '1';
+  return !areProvidersConfigured(credentials) && promptDeferredValue !== "1";
 }

@@ -2,9 +2,9 @@
 // 受 prefs.autoUpdateCheck 开关控制；关闭时只走 Settings → 关于 的手动按钮。
 // 找到新版本时直接挂 UpdateDialog；不弹自定义通知，沿用既有 dialog 视觉。
 
-import { useEffect, useRef } from 'react';
-import { isDialogStatus, UpdateDialog, useAutoUpdate } from './AutoUpdate';
-import { useHotkeySettings } from '../state/HotkeySettingsContext';
+import { useEffect, useRef } from "react";
+import { isDialogStatus, UpdateDialog, useAutoUpdate } from "./AutoUpdate";
+import { useHotkeySettings } from "../state/HotkeySettingsContext";
 
 const AUTO_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const STARTUP_DELAY_MS = 4_000;
@@ -29,8 +29,8 @@ export function AutoUpdateGate() {
       if (cancelled) return;
       const current = uRef.current;
       if (current.checking || current.busy || isDialogStatus(current.status)) return;
-      void current.checkForUpdates().catch(error => {
-        console.warn('[auto-update] background check failed', error);
+      void current.checkForUpdates().catch((error) => {
+        console.warn("[auto-update] background check failed", error);
       });
     };
 
