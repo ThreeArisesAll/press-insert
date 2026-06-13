@@ -130,10 +130,30 @@ where
     }
     let active_llm = CredentialsVault::get_active_llm();
     if active_llm == "gemini" {
-        log::info!(
-            "[coord] streaming polish skipped: active LLM provider=gemini (v1 not implemented), fall back to one-shot"
-        );
-        return StreamingPolishOutcome::UnsupportedFallback;
+        // Gemini 走原生 :streamGenerateContent?alt=sse，不进 ActiveLLMProvider 枚举。
+        return match build_gemini_streaming_polish(
+            &raw.text,
+            mode,
+            hotwords,
+            style_system_prompt,
+            working_languages,
+            chinese_script_preference,
+            output_language_preference,
+            front_app,
+            prior_turns,
+            llm_thinking_enabled,
+            on_delta,
+            should_cancel,
+        )
+        .await
+        {
+            Ok(text) => StreamingPolishOutcome::Streamed(text),
+            Err(e) => {
+                let reason = e.to_string();
+                log::error!("[coord] gemini streaming polish FAILED: {reason}");
+                StreamingPolishOutcome::Failed(reason)
+            }
+        };
     }
     let provider = match build_active_llm_provider(llm_thinking_enabled) {
         Ok(p) => p,
@@ -144,12 +164,12 @@ where
     };
     if !provider.supports_streaming_polish() {
         log::info!(
-            "[coord] streaming polish skipped: provider does not support streaming (likely codex OAuth), fall back to one-shot"
+            "[coord] streaming polish skipped: provider does not support streaming, fall back to one-shot"
         );
         return StreamingPolishOutcome::UnsupportedFallback;
     }
     log::info!(
-        "[coord] streaming polish START: provider=openai-compatible mode={:?} raw_chars={} prior_turns={}",
+        "[coord] streaming polish START: mode={:?} raw_chars={} prior_turns={}",
         mode,
         raw.text.chars().count(),
         prior_turns.len()
@@ -609,6 +629,61 @@ where
             should_cancel,
         )
         .await?)
+}
+
+/// Gemini 原生流式润色——从凭据构建 `GeminiProvider` 然后调 `polish_streaming`。
+/// 不与 `build_active_llm_provider()` 合并：Gemini 不进 `ActiveLLMProvider` 枚举，
+/// 且认证用 `x-goog-api-key` 而非 Bearer。
+async fn build_gemini_streaming_polish<F, C>(
+    raw_text: &str,
+    mode: PolishMode,
+    hotwords: &[String],
+    style_system_prompt: &str,
+    working_languages: &[String],
+    chinese_script_preference: ChineseScriptPreference,
+    output_language_preference: OutputLanguagePreference,
+    front_app: Option<&str>,
+    prior_turns: &[(String, String)],
+    llm_thinking_enabled: bool,
+    on_delta: F,
+    should_cancel: C,
+) -> anyhow::Result<String>
+where
+    F: Fn(&str) + Send + Sync,
+    C: Fn() -> bool + Send + Sync,
+{
+    let (api_key, model, base_url) = read_gemini_credentials()?;
+    let provider = GeminiProvider::new(
+        GeminiConfig::new(api_key, model, base_url).with_thinking_enabled(llm_thinking_enabled),
+    );
+    log::info!(
+        "[coord] streaming polish START: provider=gemini model={} mode={:?} raw_chars={} prior_turns={}",
+        provider.config().model,
+        mode,
+        raw_text.chars().count(),
+        prior_turns.len()
+    );
+    let text = provider
+        .polish_streaming(
+            raw_text,
+            mode,
+            hotwords,
+            style_system_prompt,
+            working_languages,
+            chinese_script_preference,
+            output_language_preference,
+            front_app,
+            prior_turns,
+            on_delta,
+            should_cancel,
+        )
+        .await
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    log::info!(
+        "[coord] streaming polish OK: provider=gemini final_chars={}",
+        text.chars().count()
+    );
+    Ok(text)
 }
 
 /// 读 Gemini 凭据。所有 LLM provider 共用 ark.* 槽位（persistence 没做 per-provider

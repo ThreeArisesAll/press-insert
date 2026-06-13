@@ -77,6 +77,10 @@ impl GeminiProvider {
         Self { config, client }
     }
 
+    pub fn config(&self) -> &GeminiConfig {
+        &self.config
+    }
+
     pub async fn polish(
         &self,
         raw_text: &str,
@@ -114,6 +118,54 @@ impl GeminiProvider {
 
         let body_text = self.send_unary(&url, &body).await?;
         let raw = extract_assistant_content(&body_text)?;
+        Ok(clean_polish_output(&raw))
+    }
+
+    /// Gemini 原生 SSE 流式润色——与 `polish()` 共享 prompt 装配，换用
+    /// `:streamGenerateContent?alt=sse` 端点 + `send_streaming` 管道。
+    /// `send_streaming` 返回全文后再过 `clean_polish_output` 洗掉模型可能的
+    /// 开场白前缀。
+    pub async fn polish_streaming<F, C>(
+        &self,
+        raw_text: &str,
+        mode: PolishMode,
+        hotwords: &[String],
+        style_system_prompt: &str,
+        working_languages: &[String],
+        chinese_script_preference: ChineseScriptPreference,
+        output_language_preference: OutputLanguagePreference,
+        front_app: Option<&str>,
+        prior_turns: &[(String, String)],
+        on_delta: F,
+        should_cancel: C,
+    ) -> Result<String, LLMError>
+    where
+        F: Fn(&str) + Send + Sync,
+        C: Fn() -> bool + Send + Sync,
+    {
+        let (system_prompt, user_prompt) = compose_polish_prompts(
+            raw_text,
+            mode,
+            hotwords,
+            style_system_prompt,
+            working_languages,
+            chinese_script_preference,
+            output_language_preference,
+            front_app,
+            !prior_turns.is_empty(),
+        );
+        let contents = build_polish_history_contents(prior_turns, &user_prompt);
+        let body = self.build_generate_body(&system_prompt, contents);
+        let url = stream_generate_content_url(&self.config.base_url, &self.config.model);
+
+        log::info!(
+            "[llm] POST {} provider=gemini model={} prior_turns={} stream=true",
+            url,
+            self.config.model,
+            prior_turns.len()
+        );
+
+        let raw = self.send_streaming(&url, &body, on_delta, should_cancel).await?;
         Ok(clean_polish_output(&raw))
     }
 

@@ -89,11 +89,10 @@ pub enum ActiveLLMProvider {
 }
 
 impl ActiveLLMProvider {
-    /// v1 流式润色只在 OpenAI-compatible 走通；Codex 走 Responses API，shape 与
-    /// chat completions SSE 不同，留给 v2。Gemini 在 coordinator.rs 路径上自己分流，
-    /// 不进 ActiveLLMProvider 枚举。
+    /// Codex 已走 Responses API 原生 SSE（`codex_responses` 始终 stream:true），
+    /// 流式 polish 可用。Gemini 不进此枚举，在 coordinator 有自己的分流路径。
     pub fn supports_streaming_polish(&self) -> bool {
-        matches!(self, Self::OpenAI(_))
+        matches!(self, Self::OpenAI(_) | Self::Codex(_))
     }
 
     pub async fn polish_streaming<F, C>(
@@ -132,9 +131,23 @@ impl ActiveLLMProvider {
                     )
                     .await
             }
-            Self::Codex(_) => Err(LLMError::Network(
-                "streaming polish not implemented for codex provider (v1)".into(),
-            )),
+            Self::Codex(provider) => {
+                provider
+                    .polish_streaming(
+                        raw_text,
+                        mode,
+                        hotwords,
+                        style_system_prompt,
+                        working_languages,
+                        chinese_script_preference,
+                        output_language_preference,
+                        front_app,
+                        prior_turns,
+                        on_delta,
+                        should_cancel,
+                    )
+                    .await
+            }
         }
     }
 
@@ -950,6 +963,48 @@ impl CodexOAuthLLMProvider {
         );
         let messages = build_polish_history_messages(&system_prompt, prior_turns, &user_prompt);
         self.codex_responses(messages, |_| {}, || false).await
+    }
+
+    /// Codex Responses API 原生 SSE 流式润色——与 `polish()` 共享同一套 prompt
+    /// 装配 + SSE 解析，唯一区别是把 `on_delta` / `should_cancel` 透传下去，
+    /// 让 coordinator 把 token 逐字推给前端。
+    pub async fn polish_streaming<F, C>(
+        &self,
+        raw_text: &str,
+        mode: PolishMode,
+        hotwords: &[String],
+        style_system_prompt: &str,
+        working_languages: &[String],
+        chinese_script_preference: ChineseScriptPreference,
+        output_language_preference: OutputLanguagePreference,
+        front_app: Option<&str>,
+        prior_turns: &[(String, String)],
+        on_delta: F,
+        should_cancel: C,
+    ) -> Result<String, LLMError>
+    where
+        F: Fn(&str) + Send + Sync,
+        C: Fn() -> bool + Send + Sync,
+    {
+        let (system_prompt, user_prompt) = compose_polish_prompts(
+            raw_text,
+            mode,
+            hotwords,
+            style_system_prompt,
+            working_languages,
+            chinese_script_preference,
+            output_language_preference,
+            front_app,
+            !prior_turns.is_empty(),
+        );
+        log::info!(
+            "[llm] polish_streaming provider=codex-oauth model={} prior_turns={} raw_chars={}",
+            self.config.model,
+            prior_turns.len(),
+            raw_text.chars().count()
+        );
+        let messages = build_polish_history_messages(&system_prompt, prior_turns, &user_prompt);
+        self.codex_responses(messages, on_delta, should_cancel).await
     }
 
     pub async fn translate_to(

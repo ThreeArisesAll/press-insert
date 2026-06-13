@@ -2,8 +2,8 @@
 
 > 审查日期: 2026-06-13（最后更新 2026-06-13）
 > 审计范围: 复刻参考代码库 OpenLess 全部功能 → press-insert
-> 已解决: P0-1 (虚假 providerId), P0-2 (macOS Sherpa-onnx), P0-3 (前端 mock), P1-1 (Rust 字符串), P1-2 (前端品牌链接), P1-3 (i18n 翻译 URL), P1-4 (Style Pack 作者名)
-> 剩余: P2-1~P2-4 (体验优化)
+> 已解决: P0-1~P0-3, P1-1~P1-4, P2-1 (Qwen stub), P2-2 (streaming polish)
+> 剩余: P2-3~P2-4 (体验优化)
 
 ---
 
@@ -167,24 +167,54 @@
 
 ## 🟢 P2 — 体验优化
 
-### P2-1: Qwen Stub 命令的错误消息缺乏上下文
+### P2-1: Qwen Stub 命令的错误消息缺乏上下文 ✅ 已解决
 
-当前 11 个 stub 命令统一返回 `Err("Qwen3-ASR engine has been removed")`。用户不会理解技术细节。
+**解决方案** (2026-06-13):
 
-**建议**: 前端在 macOS 上隐藏这些 UI 元素，或后端返回更友好的消息如 "本地语音识别引擎暂不可用"。
+将 9 个 stub 命令的错误消息从技术性 `"Qwen3-ASR engine has been removed"` 改为用户友好的
+`"此语音引擎已停用。请前往设置页面选用其他语音识别提供方。"`。
+
+| 受影响的命令                  | 类型             |
+| ----------------------------- | ---------------- |
+| `local_asr_set_active_model`  | 设置             |
+| `local_asr_set_mirror`        | 设置             |
+| `local_asr_fetch_remote_info` | 数据             |
+| `local_asr_download_model`    | 操作             |
+| `local_asr_cancel_download`   | 操作             |
+| `local_asr_delete_model`      | 操作             |
+| `local_asr_model_dir`         | 查询             |
+| `local_asr_reveal_model_dir`  | 操作             |
+| `local_asr_test_model`        | 测试             |
+| `local_asr_release_engine`    | no-op (注释更新) |
+| `local_asr_preload`           | no-op (注释更新) |
+
+**设计决策**: 消息不提及替代引擎名（Sherpa/Foundry），因为不同平台可用引擎不同（macOS 只有 Sherpa，Linux 都没有）。
+引导用户到设置页面——那里已按平台正确过滤可用提供方。
 
 ---
 
-### P2-2: Streaming Polish 不支持 Gemini 和 Codex
+### P2-2: Streaming Polish 不支持 Gemini 和 Codex ✅ 已解决
 
-**文件**: `polish.rs:136`, `llm_pipeline.rs:134`
+**解决方案** (2026-06-13):
 
-```rust
-"streaming polish not implemented for codex provider (v1)"
-"streaming polish skipped: active LLM provider=gemini (v1 not implemented)"
-```
+**Codex**：`CodexOAuthLLMProvider` 的 `codex_responses()` 方法**本来就是流式的**（总是 `stream: true`），
+只是 `polish()` 方法丢弃了 `on_delta` 回调。新增 `polish_streaming()` 方法把 callbacks 透传下去即可。
 
-这两个 provider 会 fallback 到一次性润色，功能可用但体验降级。
+**Gemini**：`GeminiProvider` 已有完整的 SSE 基础设施（`send_streaming()`），新增 `polish_streaming()`
+方法使用 Gemini 原生 `:streamGenerateContent?alt=sse` 端点。在 `llm_pipeline.rs` 中新增
+`build_gemini_streaming_polish()` 函数处理 Gemini 的分流路由。
+
+| 文件              | 变更                                                                      |
+| ----------------- | ------------------------------------------------------------------------- |
+| `polish.rs`       | `CodexOAuthLLMProvider::polish_streaming()` — 新增方法，透传 callbacks    |
+| `polish.rs`       | `ActiveLLMProvider::supports_streaming_polish()` — Codex 加入白名单       |
+| `polish.rs`       | `ActiveLLMProvider::polish_streaming()` — 新增 Codex arm                  |
+| `llm_gemini.rs`   | `GeminiProvider::polish_streaming()` — 新增方法，用 `send_streaming` 管道 |
+| `llm_gemini.rs`   | `GeminiProvider::config()` — 新增访问器（日志需要）                       |
+| `llm_pipeline.rs` | `build_gemini_streaming_polish()` — 新函数，Gemini 流式润色路由           |
+| `llm_pipeline.rs` | `polish_or_passthrough_streaming()` — Gemini 不再 hard-skip               |
+
+**验证**: `cargo check` 0 errors 0 warnings，1114/1114 tests pass，`vite build` 2.42s。
 
 ---
 
@@ -280,7 +310,7 @@
 | 仍含 "openless" 的前端文件         | ~0（已清理），CSS class/var `ol-` 前缀保留    |
 | 🔴 P0 问题                         | 3/3 全部解决 ✅                               |
 | 待处理 P1 问题                     | 0（全部解决）                                 |
-| 待处理 P2 问题                     | 4                                             |
+| 待处理 P2 问题                     | 2 (P2-3, P2-4)                                |
 
 ---
 
@@ -293,4 +323,6 @@
 5. ~~**P1-2**: 前端品牌链接 + branding 字符串更新~~ ✅ 已完成 (2026-06-13)
 6. ~~**P1-3**: i18n 翻译中的 OpenLess URL 更新~~ ✅ 已完成 (2026-06-13)
 7. ~~**P1-4**: Style pack 作者名更新~~ ✅ 已完成 (2026-06-13)
-8. **P2**: 体验优化 → 按需处理
+8. ~~**P2-1**: Qwen stub 错误消息优化~~ ✅ 已完成 (2026-06-13)
+9. ~~**P2-2**: Streaming Polish 支持 Gemini + Codex~~ ✅ 已完成 (2026-06-13)
+10. **P2-3~P2-4**: 体验优化 → 按需处理

@@ -152,16 +152,16 @@ async fn quiesce_local_asr_storage_users(
     Err("local ASR downloads are still stopping; retry after cancellation finishes".to_string())
 }
 
-// ── Qwen3-ASR stubs (engine removed, models not available) ─────────────────
+// ── Qwen3-ASR stubs (engine removed — user redirected to Settings) ─────
 
 #[tauri::command]
 pub fn local_asr_set_active_model(_coord: CoordinatorState<'_>, _model_id: String) -> Result<(), String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
 pub fn local_asr_set_mirror(_coord: CoordinatorState<'_>, _mirror: String) -> Result<(), String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
@@ -171,34 +171,34 @@ pub fn local_asr_list_models() -> Vec<serde_json::Value> {
 
 #[tauri::command]
 pub async fn local_asr_fetch_remote_info(_model_id: String) -> Result<serde_json::Value, String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
 pub async fn local_asr_download_model(
     _model_id: String,
 ) -> Result<(), String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
 pub fn local_asr_cancel_download(_model_id: String) -> Result<(), String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
 pub fn local_asr_delete_model(_coord: CoordinatorState<'_>, _model_id: String) -> Result<(), String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
 pub fn local_asr_model_dir(_model_id: String) -> Result<String, String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
 pub fn local_asr_reveal_model_dir(_model_id: String) -> Result<(), String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[tauri::command]
@@ -214,7 +214,7 @@ pub fn local_asr_reveal_models_root(coord: CoordinatorState<'_>) -> Result<(), S
 pub async fn local_asr_test_model(
     _model_id: String,
 ) -> Result<serde_json::Value, String> {
-    Err("Qwen3-ASR engine has been removed".to_string())
+    Err("此语音引擎已停用。请前往设置页面选用其他语音识别提供方。".to_string())
 }
 
 #[derive(Serialize)]
@@ -237,12 +237,12 @@ pub fn local_asr_engine_status(coord: CoordinatorState<'_>) -> LocalAsrEngineSta
 
 #[tauri::command]
 pub fn local_asr_release_engine(_coord: CoordinatorState<'_>) {
-    // Qwen3-ASR engine removed — no-op
+    // Engine removed — no-op
 }
 
 #[tauri::command]
 pub fn local_asr_preload(_coord: tauri::State<'_, std::sync::Arc<crate::coordinator::Coordinator>>) {
-    // Qwen3-ASR engine removed — no-op
+    // Engine removed — no-op
 }
 
 #[tauri::command]
