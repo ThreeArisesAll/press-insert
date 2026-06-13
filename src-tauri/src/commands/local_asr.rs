@@ -37,7 +37,7 @@ pub fn local_asr_get_settings(coord: CoordinatorState<'_>) -> serde_json::Value 
         .map(|path| path.display().to_string())
         .unwrap_or_default();
     serde_json::json!({
-        "providerId": "local-qwen3",
+        "providerId": "",
         "activeModel": "",
         "mirror": "",
         "modelsBaseDir": models_base_dir,
