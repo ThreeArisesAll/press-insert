@@ -253,18 +253,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onToggle={handleLaunchAtStartupToggle}
             disabled={!isLaunchAtStartupAvailable}
           />
-          <SegmentedControl
-            label={t("settings.windowMode")}
-            description={t("settings.windowModeDesc")}
-            options={windowBehaviorOptions}
-            value={windowBehavior}
-            onChange={setWindowBehavior}
-          />
           <SettingsSwitchRow
-            title={t("settings.soundEffects")}
-            description={t("settings.soundEffectsDesc")}
-            checked={soundEnabled}
-            onToggle={() => setSoundEnabled(!soundEnabled)}
+            title={t("settings.quickSettingsBarVisible")}
+            description={t("settings.quickSettingsBarVisibleDesc")}
+            checked={quickSettingsBarVisible}
+            onToggle={() => setQuickSettingsBarVisible(!quickSettingsBarVisible)}
           />
           <SegmentedControl
             label={t("settings.theme")}
@@ -272,18 +265,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             options={themeOptions}
             value={theme}
             onChange={setTheme}
-          />
-          <SettingsSwitchRow
-            title={t("settings.quickSettingsBarVisible")}
-            description={t("settings.quickSettingsBarVisibleDesc")}
-            checked={quickSettingsBarVisible}
-            onToggle={() => setQuickSettingsBarVisible(!quickSettingsBarVisible)}
-          />
-          <SettingsSwitchRow
-            title={t("settings.tooltips")}
-            description={t("settings.tooltipsDesc")}
-            checked={contentItemTooltipEnabled}
-            onToggle={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
           />
           <div className={STYLES.panel}>
             <p className="text-sm text-foreground">{t("settings.language.title")}</p>
@@ -310,6 +291,25 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 ))}
             </div>
           </div>
+          <SegmentedControl
+            label={t("settings.windowMode")}
+            description={t("settings.windowModeDesc")}
+            options={windowBehaviorOptions}
+            value={windowBehavior}
+            onChange={setWindowBehavior}
+          />
+          <SettingsSwitchRow
+            title={t("settings.soundEffects")}
+            description={t("settings.soundEffectsDesc")}
+            checked={soundEnabled}
+            onToggle={() => setSoundEnabled(!soundEnabled)}
+          />
+          <SettingsSwitchRow
+            title={t("settings.tooltips")}
+            description={t("settings.tooltipsDesc")}
+            checked={contentItemTooltipEnabled}
+            onToggle={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+          />
         </ModalSection>
 
         {/* 快速插入 */}
@@ -330,21 +330,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           />
         </ModalSection>
 
-        {/* 数据管理 */}
+        {/* 语音输入设置 */}
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.dataManagement")}</h3>
-          <div className="grid grid-cols-1">
-            <ModalButton
-              type="button"
-              variant="surface"
-              fullWidth
-              className={STYLES.actionButton}
-              onClick={handleOpenJsonWizard}
-            >
-              <Folder className="h-4 w-4" />
-              {t("settings.importExport")}
-            </ModalButton>
-          </div>
+          <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
+          <RecordingInputSection />
+          <ShortcutsSection />
         </ModalSection>
 
         {/* AI引擎配置 */}
@@ -368,11 +358,21 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <CustomFunctionsSection config={draftConfig} onConfigChange={setDraftConfig} />
         </ModalSection>
 
-        {/* 语音输入设置 */}
+        {/* 数据管理 */}
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
-          <RecordingInputSection />
-          <ShortcutsSection />
+          <h3 className="font-semibold text-foreground">{t("settings.dataManagement")}</h3>
+          <div className="grid grid-cols-1">
+            <ModalButton
+              type="button"
+              variant="surface"
+              fullWidth
+              className={STYLES.actionButton}
+              onClick={handleOpenJsonWizard}
+            >
+              <Folder className="h-4 w-4" />
+              {t("settings.importExport")}
+            </ModalButton>
+          </div>
         </ModalSection>
 
         {/* 帮助与许可 */}
