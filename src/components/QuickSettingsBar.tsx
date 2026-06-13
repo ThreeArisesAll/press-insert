@@ -20,7 +20,7 @@ import {
 } from "./icons";
 import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
-import { useI18n } from "../i18n";
+import { useI18n, SUPPORTED_LOCALES } from "../i18n";
 import { blurAllFocusableElements } from "../utils/domFocus";
 import {
   useTheme,
@@ -118,6 +118,21 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const langFirstButtonRef = useRef<HTMLButtonElement>(null);
 
   const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
+
+  const langOptions = useMemo(
+    () =>
+      SUPPORTED_LOCALES.map((loc) => ({
+        value: loc,
+        label: t(
+          `settings.language.${
+            loc === "zh-CN" ? "zh"
+            : loc === "zh-TW" ? "zhTW"
+            : loc
+          }`,
+        ),
+      })).sort((a, b) => a.label.localeCompare(b.label, "en")),
+    [t],
+  );
 
   useEffect(() => {
     if (langOpen && langFirstButtonRef.current) {
@@ -284,31 +299,22 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
               role="menu"
               className="absolute right-0 top-full mt-2 z-30 min-w-[110px] rounded-xl border border-border/20 bg-surface-variant perfect-flat overflow-hidden"
             >
-              <button
-                ref={langFirstButtonRef}
-                onClick={() => {
-                  setLocale("en");
-                  setLangOpen(false);
-                }}
-                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
-                  locale === "en" ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary"
-                }`}
-              >
-                <span>English</span>
-                {locale === "en" && <Check className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                onClick={() => {
-                  setLocale("zh-CN");
-                  setLangOpen(false);
-                }}
-                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
-                  locale === "zh-CN" ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary"
-                }`}
-              >
-                <span>中文</span>
-                {locale === "zh-CN" && <Check className="w-3.5 h-3.5" />}
-              </button>
+              {langOptions.map((opt, i) => (
+                <button
+                  key={opt.value}
+                  ref={i === 0 ? langFirstButtonRef : undefined}
+                  onClick={() => {
+                    setLocale(opt.value);
+                    setLangOpen(false);
+                  }}
+                  className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
+                    locale === opt.value ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {locale === opt.value && <Check className="w-3.5 h-3.5" />}
+                </button>
+              ))}
             </div>
           )}
         </div>

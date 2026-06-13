@@ -968,8 +968,8 @@ export const ko: typeof zhCN = {
       zh: "简体中文",
       zhTW: "繁體中文",
       en: "English",
-      ja: "日本語 (Beta)",
-      ko: "한국어 (Beta)",
+      ja: "日本語",
+      ko: "한국어",
       restartHint: "일부 네이티브 메뉴(트레이 등)는 앱 재시작 후 반영될 수 있습니다.",
     },
     about: {

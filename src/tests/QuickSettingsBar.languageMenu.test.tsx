@@ -36,8 +36,12 @@ describe("QuickSettingsBar language menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
 
     expect(screen.getByRole("menu")).toBeInTheDocument();
+    // All 5 locales should be present (sorted alphabetically by label)
     expect(screen.getByText("English")).toBeInTheDocument();
-    expect(screen.getByText("中文")).toBeInTheDocument();
+    expect(screen.getByText("日本語")).toBeInTheDocument();
+    expect(screen.getByText("한국어")).toBeInTheDocument();
+    expect(screen.getByText("简体中文")).toBeInTheDocument();
+    expect(screen.getByText("繁體中文")).toBeInTheDocument();
   });
 
   it("closes language menu when selecting a language", () => {
@@ -89,18 +93,19 @@ describe("QuickSettingsBar language menu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
 
-    const englishButton = screen.getByText("English").closest("button");
-    const chineseButton = screen.getByText("中文").closest("button");
+    // Default test locale is "en"
+    const enButton = screen.getByText("English").closest("button");
+    const zhCNButton = screen.getByText("简体中文").closest("button");
 
-    expect(englishButton).toHaveClass("bg-secondary");
-    expect(chineseButton).not.toHaveClass("bg-secondary");
+    expect(enButton).toHaveClass("bg-secondary");
+    expect(zhCNButton).not.toHaveClass("bg-secondary");
   });
 
   it("allows switching language by clicking", () => {
     render(<QuickSettingsBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Switch Language" }));
-    fireEvent.click(screen.getByText("中文"));
+    fireEvent.click(screen.getByText("English"));
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
