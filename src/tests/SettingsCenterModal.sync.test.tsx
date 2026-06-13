@@ -63,6 +63,108 @@ vi.mock("../hooks/useAppNotice", () => ({ useAppNotice: () => vi.fn() }));
 
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
+// --- HotkeySettings mock for inline voice settings (RecordingInputSection, ShortcutsSection) ---
+const mockedUpdatePrefs = vi.fn();
+
+vi.mock("../state/HotkeySettingsContext", () => ({
+  useHotkeySettings: () => ({
+    prefs: {
+      hotkey: { trigger: "doubleClick", mode: "toggle" },
+      dictationHotkey: { primary: "D", modifiers: ["cmd"] },
+      defaultMode: "polite",
+      enabledModes: ["polite", "casual"],
+      activeStylePackId: "",
+      styleSystemPrompts: {},
+      customStylePrompts: {},
+      launchAtLogin: false,
+      showCapsule: true,
+      muteDuringRecording: false,
+      audioCueOnRecord: true,
+      microphoneDeviceName: "",
+      activeAsrProvider: "",
+      activeLlmProvider: "",
+      llmThinkingEnabled: false,
+      restoreClipboardAfterPaste: true,
+      pasteShortcut: "ctrlV",
+      allowNonTsfInsertionFallback: false,
+      workingLanguages: [],
+      translationTargetLanguage: "",
+      chineseScriptPreference: "auto",
+      outputLanguagePreference: "auto",
+      qaHotkey: null,
+      qaSaveHistory: false,
+      customComboHotkey: null,
+      translationHotkey: { primary: "Shift", modifiers: [] },
+      switchStyleHotkey: null,
+      openAppHotkey: null,
+      codingAgentEnabled: false,
+      codingAgentProvider: "claude-code-cli",
+      codingAgentModel: null,
+      codingAgentPermissionMode: "default",
+      codingAgentWorkdir: null,
+      codingAgentVoiceHotkey: null,
+      codingAgentPanelHotkey: null,
+      codingAgentQuickHotkey: null,
+      localAsrActiveModel: "",
+      localAsrMirror: "huggingface",
+      localAsrKeepLoadedSecs: 300,
+      foundryLocalAsrModel: "",
+      foundryLocalRuntimeSource: "github",
+      foundryLocalAsrLanguageHint: "",
+      foundryLocalAsrKeepLoadedSecs: 300,
+      sherpaOnnxModel: "",
+      sherpaOnnxLanguageHint: "",
+      sherpaOnnxKeepLoadedSecs: 300,
+      historyRetentionDays: 7,
+      polishContextWindowMinutes: 5,
+      startMinimized: false,
+      updateChannel: "stable",
+      streamingInsert: true,
+      streamingInsertDefaultMigrated: true,
+      streamingInsertSaveClipboard: true,
+      autoUpdateCheck: true,
+      historyMaxEntries: null,
+      recordAudioForDebug: false,
+    },
+    hotkey: { trigger: "doubleClick", mode: "toggle" },
+    capability: {
+      adapter: "macEventTap",
+      availableTriggers: ["doubleClick"],
+      requiresAccessibilityPermission: true,
+      supportsModifierOnlyTrigger: true,
+      supportsSideSpecificModifiers: true,
+      explicitFallbackAvailable: false,
+      statusHint: null,
+    },
+    loading: false,
+    error: null,
+    refresh: vi.fn(),
+    updatePrefs: mockedUpdatePrefs,
+  }),
+}));
+
+vi.mock("../lib/ipc", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    isTauri: false,
+    listMicrophoneDevices: vi.fn().mockResolvedValue([]),
+    setDictationHotkey: vi.fn(),
+    setTranslationHotkey: vi.fn(),
+    setQaHotkey: vi.fn(),
+    setSwitchStyleHotkey: vi.fn(),
+    setOpenAppHotkey: vi.fn(),
+    startMicrophoneLevelMonitor: vi.fn(),
+    stopMicrophoneLevelMonitor: vi.fn(),
+    setShortcutRecordingActive: vi.fn(),
+    validateShortcutBinding: vi.fn().mockResolvedValue({ ok: true }),
+  };
+});
+
+vi.mock("../lib/audioCue", () => ({ playRecordStartCue: vi.fn() }));
+
+vi.mock("../lib/hotkeyMigration", () => ({ isHotkeyModeMigrationNoticeActive: () => false }));
+
 const DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE =
   "Rewrite the following text while keeping its original meaning:\n\n{{input}}";
 

@@ -2,7 +2,9 @@
  * 设置中心模态框组件
  *
  * 主入口组件，整合所有设置相关的子模块，包括：
- * - 通用设置（启动项、窗口行为、快捷键、音效、主题、语言等）
+ * - 通用设置（启动项、窗口行为、音效、主题、语言等）
+ * - 快速插入（自动空格、粘贴快捷键）
+ * - 语音输入（录音、快捷键、麦克风等）
  * - AI引擎配置（Provider管理、函数绑定、参数设置）
  * - 数据管理（导入/导出）
  * - 帮助与许可管理
@@ -12,13 +14,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
-import { UserGuide, KeyIcon, CrownIcon, Folder, Audio } from "../icons";
+import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
-import { SettingsModal } from "../SettingsModal";
-import { detectOS } from "../WindowChrome";
+import { RecordingInputSection } from "../../pages/settings/RecordingInputSection";
+import { ShortcutsSection } from "../../pages/settings/ShortcutsSection";
 
 import {
   useTheme,
@@ -221,203 +223,178 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     onOpenLicenseManager();
   };
 
-  // ── Voice Settings sub-modal ──────────────────────────────────────────────
-  const [isVoiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
-  const handleOpenVoiceSettings = useCallback(() => setVoiceSettingsOpen(true), []);
-  const handleCloseVoiceSettings = useCallback(() => setVoiceSettingsOpen(false), []);
-  const detectedOS = useMemo(() => detectOS(), []);
-
   return (
-    <>
-      {/* 语音设置子模态框 — 完整语音设置（ASR / LLM / 热键 / 模型 / 权限） */}
-      {isVoiceSettingsOpen && <SettingsModal os={detectedOS} onClose={handleCloseVoiceSettings} />}
-      <ModalTemplate
-        isOpen={isOpen}
-        onClose={handleDismiss}
-        title={t("settings.title")}
-        description={t("settings.title") + " — " + t("settings.behavior")}
-        maxWidth="lg"
-        className="max-h-[90vh]"
-      >
-        <div className="grid grid-cols-1 gap-4">
-          {/* 通用设置 */}
-          <ModalSection className={STYLES.section}>
-            <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
-            <SettingsSwitchRow
-              title={t("settings.launchAtStartup")}
-              description={
-                isLaunchAtStartupAvailable ?
-                  t("settings.launchAtStartupDesc")
-                : t("settings.launchAtStartupNotAvailable")
-              }
-              checked={launchAtStartupEnabled}
-              onToggle={handleLaunchAtStartupToggle}
-              disabled={!isLaunchAtStartupAvailable}
-            />
-            <SegmentedControl
-              label={t("settings.windowMode")}
-              description={t("settings.windowModeDesc")}
-              options={windowBehaviorOptions}
-              value={windowBehavior}
-              onChange={setWindowBehavior}
-            />
-            <SettingsSwitchRow
-              title={t("settings.soundEffects")}
-              description={t("settings.soundEffectsDesc")}
-              checked={soundEnabled}
-              onToggle={() => setSoundEnabled(!soundEnabled)}
-            />
-            <SegmentedControl
-              label={t("settings.theme")}
-              description={t("settings.themeDesc")}
-              options={themeOptions}
-              value={theme}
-              onChange={setTheme}
-            />
-            <SettingsSwitchRow
-              title={t("settings.tooltips")}
-              description={t("settings.tooltipsDesc")}
-              checked={contentItemTooltipEnabled}
-              onToggle={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
-            />
-            <div className={STYLES.panel}>
-              <p className="text-sm text-foreground">{t("settings.language")}</p>
-              <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageDesc")}</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  className={getSegmentButtonClass(locale === "zh-CN")}
-                  onClick={() => setLocale("zh-CN")}
-                >
-                  中文
-                </button>
-                <button
-                  type="button"
-                  className={getSegmentButtonClass(locale === "en")}
-                  onClick={() => setLocale("en")}
-                >
-                  English
-                </button>
-              </div>
-            </div>
-          </ModalSection>
-
-          {/* 快速插入 */}
-          <ModalSection className={STYLES.section}>
-            <h3 className="font-semibold text-foreground">{t("settings.quickInsert")}</h3>
-            <SettingsSwitchRow
-              title={t("settings.autoSpace")}
-              description={t("settings.autoSpaceDesc")}
-              checked={autoAppendComboSpace}
-              onToggle={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-            />
-            <SegmentedControl
-              label={t("settings.pasteShortcut")}
-              description={t("settings.pasteShortcutDesc")}
-              options={PASTE_HOTKEY_OPTIONS}
-              value={pasteHotkeyMode}
-              onChange={handlePasteHotkeyModeChange}
-            />
-          </ModalSection>
-
-          {/* 数据管理 */}
-          <ModalSection className={STYLES.section}>
-            <h3 className="font-semibold text-foreground">{t("settings.dataManagement")}</h3>
-            <div className="grid grid-cols-1">
-              <ModalButton
+    <ModalTemplate
+      isOpen={isOpen}
+      onClose={handleDismiss}
+      title={t("settings.title")}
+      description={t("settings.title") + " — " + t("settings.behavior")}
+      maxWidth="lg"
+      className="max-h-[90vh]"
+    >
+      <div className="grid grid-cols-1 gap-4">
+        {/* 通用设置 */}
+        <ModalSection className={STYLES.section}>
+          <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
+          <SettingsSwitchRow
+            title={t("settings.launchAtStartup")}
+            description={
+              isLaunchAtStartupAvailable ? t("settings.launchAtStartupDesc") : t("settings.launchAtStartupNotAvailable")
+            }
+            checked={launchAtStartupEnabled}
+            onToggle={handleLaunchAtStartupToggle}
+            disabled={!isLaunchAtStartupAvailable}
+          />
+          <SegmentedControl
+            label={t("settings.windowMode")}
+            description={t("settings.windowModeDesc")}
+            options={windowBehaviorOptions}
+            value={windowBehavior}
+            onChange={setWindowBehavior}
+          />
+          <SettingsSwitchRow
+            title={t("settings.soundEffects")}
+            description={t("settings.soundEffectsDesc")}
+            checked={soundEnabled}
+            onToggle={() => setSoundEnabled(!soundEnabled)}
+          />
+          <SegmentedControl
+            label={t("settings.theme")}
+            description={t("settings.themeDesc")}
+            options={themeOptions}
+            value={theme}
+            onChange={setTheme}
+          />
+          <SettingsSwitchRow
+            title={t("settings.tooltips")}
+            description={t("settings.tooltipsDesc")}
+            checked={contentItemTooltipEnabled}
+            onToggle={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+          />
+          <div className={STYLES.panel}>
+            <p className="text-sm text-foreground">{t("settings.language")}</p>
+            <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageDesc")}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
                 type="button"
-                variant="surface"
-                fullWidth
-                className={STYLES.actionButton}
-                onClick={handleOpenJsonWizard}
+                className={getSegmentButtonClass(locale === "zh-CN")}
+                onClick={() => setLocale("zh-CN")}
               >
-                <Folder className="h-4 w-4" />
-                {t("settings.importExport")}
-              </ModalButton>
+                中文
+              </button>
+              <button type="button" className={getSegmentButtonClass(locale === "en")} onClick={() => setLocale("en")}>
+                English
+              </button>
             </div>
-          </ModalSection>
+          </div>
+        </ModalSection>
 
-          {/* AI引擎配置 */}
-          <ModalSection className={STYLES.section}>
-            <ProviderConfigSection
-              config={draftConfig}
-              onConfigChange={setDraftConfig}
-              onValidateProvider={handleValidateAiProvider}
-              editingProviderId={editingProviderId}
-              onEditingProviderIdChange={setEditingProviderId}
-              validationLoadingId={validationLoadingId}
-              onValidationLoadingIdChange={setValidationLoadingId}
-              validationMessages={validationMessages}
-              onValidationMessagesChange={setValidationMessages}
-            />
+        {/* 快速插入 */}
+        <ModalSection className={STYLES.section}>
+          <h3 className="font-semibold text-foreground">{t("settings.quickInsert")}</h3>
+          <SettingsSwitchRow
+            title={t("settings.autoSpace")}
+            description={t("settings.autoSpaceDesc")}
+            checked={autoAppendComboSpace}
+            onToggle={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+          />
+          <SegmentedControl
+            label={t("settings.pasteShortcut")}
+            description={t("settings.pasteShortcutDesc")}
+            options={PASTE_HOTKEY_OPTIONS}
+            value={pasteHotkeyMode}
+            onChange={handlePasteHotkeyModeChange}
+          />
+        </ModalSection>
 
-            <AiParamsSection config={draftConfig} onConfigChange={setDraftConfig} />
-
-            <SystemPromptsSection config={draftConfig} onConfigChange={setDraftConfig} />
-
-            <CustomFunctionsSection config={draftConfig} onConfigChange={setDraftConfig} />
-          </ModalSection>
-
-          {/* 语音输入设置 */}
-          <ModalSection className={STYLES.section}>
-            <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
-            <p className="text-xs text-foreground-variant mt-1 mb-3">{t("settings.voiceDesc")}</p>
+        {/* 数据管理 */}
+        <ModalSection className={STYLES.section}>
+          <h3 className="font-semibold text-foreground">{t("settings.dataManagement")}</h3>
+          <div className="grid grid-cols-1">
             <ModalButton
               type="button"
               variant="surface"
               fullWidth
               className={STYLES.actionButton}
-              onClick={handleOpenVoiceSettings}
+              onClick={handleOpenJsonWizard}
             >
-              <Audio className="h-4 w-4" />
-              {t("settings.openVoiceSettings")}
+              <Folder className="h-4 w-4" />
+              {t("settings.importExport")}
             </ModalButton>
-          </ModalSection>
+          </div>
+        </ModalSection>
 
-          {/* 帮助与许可 */}
-          <ModalSection className={STYLES.section}>
-            <h3 className="font-semibold text-foreground">{t("settings.helpAndLicense")}</h3>
-            <ModalButton
-              type="button"
-              variant="secondary"
-              fullWidth={false}
-              className={`text-sm w-full justify-start`}
-              onClick={handleOpenUserGuideFromSettings}
-            >
-              <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
-            </ModalButton>
-            <div className={STYLES.panel}>
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground">{t("settings.licenseStatus")}</p>
-                  <p className="text-xs text-foreground-variant mt-1">
-                    {isPro ? t("settings.proActive") : t("settings.freePlan")}
-                  </p>
-                </div>
-                <ModalButton
-                  type="button"
-                  variant="secondary"
-                  fullWidth={false}
-                  className="min-w-[128px] shrink-0 whitespace-nowrap px-3 py-2 gap-1 text-xs leading-none !rounded-sm"
-                  onClick={handleOpenLicenseManagerFromSettings}
-                >
-                  {isPro ?
-                    <CrownIcon className="h-4 w-4" />
-                  : <KeyIcon className="h-4 w-4" />}
-                  {isPro ? t("settings.viewLicense") : t("settings.activatePro")}
-                </ModalButton>
-              </div>
-            </div>
-          </ModalSection>
-        </div>
+        {/* AI引擎配置 */}
+        <ModalSection className={STYLES.section}>
+          <ProviderConfigSection
+            config={draftConfig}
+            onConfigChange={setDraftConfig}
+            onValidateProvider={handleValidateAiProvider}
+            editingProviderId={editingProviderId}
+            onEditingProviderIdChange={setEditingProviderId}
+            validationLoadingId={validationLoadingId}
+            onValidationLoadingIdChange={setValidationLoadingId}
+            validationMessages={validationMessages}
+            onValidationMessagesChange={setValidationMessages}
+          />
 
-        <ModalActions>
-          <ModalButton type="button" variant="surface" onClick={handleSaveAndClose}>
-            {t("common.close")}
+          <AiParamsSection config={draftConfig} onConfigChange={setDraftConfig} />
+
+          <SystemPromptsSection config={draftConfig} onConfigChange={setDraftConfig} />
+
+          <CustomFunctionsSection config={draftConfig} onConfigChange={setDraftConfig} />
+        </ModalSection>
+
+        {/* 语音输入设置 */}
+        <ModalSection className={STYLES.section}>
+          <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
+          <RecordingInputSection />
+          <ShortcutsSection />
+        </ModalSection>
+
+        {/* 帮助与许可 */}
+        <ModalSection className={STYLES.section}>
+          <h3 className="font-semibold text-foreground">{t("settings.helpAndLicense")}</h3>
+          <ModalButton
+            type="button"
+            variant="secondary"
+            fullWidth={false}
+            className={`text-sm w-full justify-start`}
+            onClick={handleOpenUserGuideFromSettings}
+          >
+            <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
           </ModalButton>
-        </ModalActions>
-      </ModalTemplate>
-    </>
+          <div className={STYLES.panel}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm text-foreground">{t("settings.licenseStatus")}</p>
+                <p className="text-xs text-foreground-variant mt-1">
+                  {isPro ? t("settings.proActive") : t("settings.freePlan")}
+                </p>
+              </div>
+              <ModalButton
+                type="button"
+                variant="secondary"
+                fullWidth={false}
+                className="min-w-[128px] shrink-0 whitespace-nowrap px-3 py-2 gap-1 text-xs leading-none !rounded-sm"
+                onClick={handleOpenLicenseManagerFromSettings}
+              >
+                {isPro ?
+                  <CrownIcon className="h-4 w-4" />
+                : <KeyIcon className="h-4 w-4" />}
+                {isPro ? t("settings.viewLicense") : t("settings.activatePro")}
+              </ModalButton>
+            </div>
+          </div>
+        </ModalSection>
+      </div>
+
+      <ModalActions>
+        <ModalButton type="button" variant="surface" onClick={handleSaveAndClose}>
+          {t("common.close")}
+        </ModalButton>
+      </ModalActions>
+    </ModalTemplate>
   );
 };
 
