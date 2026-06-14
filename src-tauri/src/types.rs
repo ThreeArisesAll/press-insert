@@ -618,8 +618,7 @@ pub struct UserPreferences {
     /// 热键 2：快取用键（选中→Claude→回插）。默认 `None`（用户自配）。
     #[serde(default)]
     pub coding_agent_quick_hotkey: Option<ShortcutBinding>,
-    /// 本地 Qwen3-ASR 当前激活的模型 id（"qwen3-asr-0.6b" / "qwen3-asr-1.7b"）。
-    /// 仅在 active_asr_provider == "local-qwen3" 时有意义。
+    /// 本地 ASR 当前激活的模型 id。
     #[serde(default = "default_local_asr_model")]
     pub local_asr_active_model: String,
     /// 本地模型下载源镜像（"huggingface" / "hf-mirror"）。
@@ -725,7 +724,7 @@ pub struct UserPreferences {
 }
 
 fn default_local_asr_model() -> String {
-    "qwen3-asr-0.6b".into()
+    "".into()
 }
 
 fn default_history_retention_days() -> u32 {

@@ -139,10 +139,9 @@ const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: st
   // Whisper /audio/transcriptions；后端由 asr/mimo.rs 专用 client 处理。
   { id: "xiaomi-mimo-asr", nameKey: "asrXiaomiMimo", baseUrl: "https://api.xiaomimimo.com/v1", model: "mimo-v2.5-asr" },
   { id: "foundry-local-whisper", nameKey: "asrFoundryLocalWhisper", baseUrl: "", model: "" },
-  // 本地引擎（Foundry / sherpa-onnx / Qwen3）：无 baseUrl/model 配置，
+  // 本地引擎（Foundry / sherpa-onnx）：无 baseUrl/model 配置，
   // 模型在「高级 → 本地模型」里下载与切换。
   { id: "sherpa-onnx-local", nameKey: "asrSherpaOnnxLocal", baseUrl: "", model: "" },
-  { id: "local-qwen3", nameKey: "asrLocalQwen3", baseUrl: "", model: "" },
 ];
 
 export function ProvidersSection() {
@@ -164,11 +163,9 @@ export function ProvidersSection() {
   const [llmModelRevision, setLlmModelRevision] = useState(0);
   const [asrModelRevision, setAsrModelRevision] = useState(0);
   const os = detectOS();
-  // 主 ASR 下拉只列云端选项；本地推理（local-qwen3 / foundry-local-whisper /
+  // 主 ASR 下拉只列云端选项；本地推理（foundry-local-whisper /
   // sherpa-onnx-local）移到「高级 → 本地模型」，防止新手误开 CPU 推理。
-  const visibleAsrPresets = ASR_PRESETS.filter(
-    (p) => p.id !== "foundry-local-whisper" && p.id !== "local-qwen3" && p.id !== "sherpa-onnx-local",
-  );
+  const visibleAsrPresets = ASR_PRESETS.filter((p) => p.id !== "foundry-local-whisper" && p.id !== "sherpa-onnx-local");
 
   useEffect(() => {
     if (!prefs) return;
@@ -177,7 +174,7 @@ export function ProvidersSection() {
     setLlmProvider(llmId);
     setCommittedLlmProvider(llmId);
     // ASR 在 ALL ASR_PRESETS 里查（不是 visibleAsrPresets）——本地选项虽然
-    // 从下拉里藏起来了，但若用户曾在「高级」里启用过 local-qwen3，主 Card
+    // 从下拉里藏起来了，但若用户曾在「高级」里启用过本地引擎，主 Card
     // 仍要识别出 active 是本地，并切到「正在使用本地 ASR」的 notice 渲染。
     const knownAsr = ASR_PRESETS.find((x) => x.id === prefs.activeAsrProvider);
     const asrId = knownAsr ? knownAsr.id : "volcengine";
@@ -364,17 +361,14 @@ export function ProvidersSection() {
         <SettingRow label={t("settings.providers.providerLabel")}>
           {(() => {
             const isLocked =
-              committedAsrProvider === "local-qwen3" ||
-              committedAsrProvider === "foundry-local-whisper" ||
-              committedAsrProvider === "sherpa-onnx-local";
+              committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local";
             const selectedValue: AsrPresetId = isLocked ? committedAsrProvider : asrProvider;
             // 跨机器同步异常兜底：committed 是本地但不在 visibleAsrPresets 里时，受控
             // select 会回退到首项造成假象 —— 补一个 disabled option 让 select 找到当前值。
             const anomalousLocal: AsrPresetId | null =
               isLocked && !visibleAsrPresets.some((p) => p.id === committedAsrProvider) ? committedAsrProvider : null;
             const anomalousNameKey =
-              anomalousLocal === "local-qwen3" ? "asrLocalQwen3"
-              : anomalousLocal === "foundry-local-whisper" ? "asrFoundryLocalWhisper"
+              anomalousLocal === "foundry-local-whisper" ? "asrFoundryLocalWhisper"
               : anomalousLocal === "sherpa-onnx-local" ? "asrSherpaOnnxLocal"
               : null;
             return (
@@ -438,11 +432,7 @@ export function ProvidersSection() {
               {t("settings.providers.volcengineMappingNote")}
             </div>
           </>
-        : (
-          committedAsrProvider === "local-qwen3" ||
-          committedAsrProvider === "foundry-local-whisper" ||
-          committedAsrProvider === "sherpa-onnx-local"
-        ) ?
+        : committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local" ?
           // 用户已经在用本地 ASR——dropdown 行的 asrProviderTakenOver 已经把
           // "在高级中切换或禁用"讲清楚了，body 不再重复。
           // 模型管理 UI 唯一入口在「高级 → 本地模型」里的 <LocalAsr embedded />。

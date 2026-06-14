@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn provider_id_is_stable() {
         assert!(is_foundry_local_whisper("foundry-local-whisper"));
-        assert!(!is_foundry_local_whisper("local-qwen3"));
+        assert!(!is_foundry_local_whisper("volcengine"));
     }
 
     #[test]

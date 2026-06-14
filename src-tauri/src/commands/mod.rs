@@ -256,7 +256,7 @@ mod tests {
             &whisper_keyless_ready
         ));
 
-        // Qwen3-ASR provider removed — local providers use separate config paths
+        // Local ASR provider removed — local providers use separate config paths
         #[cfg(target_os = "windows")]
         assert!(asr_configured_for_provider(
             crate::asr::local::foundry::PROVIDER_ID,

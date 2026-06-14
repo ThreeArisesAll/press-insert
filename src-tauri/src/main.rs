@@ -662,25 +662,11 @@ fn main() {
             coding_agent::commands::coding_agent_run_test,
             coding_agent::commands::coding_agent_cancel_test,
             coding_agent::commands::coding_agent_command_risk,
-            // ── PressInsert: Local ASR (Qwen engine removed; stubs only) ──
+            // ── PressInsert: Local ASR (storage configuration) ──
             pressinsert_commands::local_asr_get_settings,
             pressinsert_commands::local_asr_storage_settings,
             pressinsert_commands::local_asr_set_models_base_dir,
-            pressinsert_commands::local_asr_set_active_model,
-            pressinsert_commands::local_asr_set_mirror,
-            pressinsert_commands::local_asr_list_models,
-            pressinsert_commands::local_asr_fetch_remote_info,
-            pressinsert_commands::local_asr_download_model,
-            pressinsert_commands::local_asr_cancel_download,
-            pressinsert_commands::local_asr_delete_model,
-            pressinsert_commands::local_asr_model_dir,
-            pressinsert_commands::local_asr_reveal_model_dir,
             pressinsert_commands::local_asr_reveal_models_root,
-            pressinsert_commands::local_asr_test_model,
-            pressinsert_commands::local_asr_engine_status,
-            pressinsert_commands::local_asr_release_engine,
-            pressinsert_commands::local_asr_preload,
-            pressinsert_commands::local_asr_set_keep_loaded_secs,
             // ── PressInsert: Foundry Local ASR (Windows) ──
             #[cfg(target_os = "windows")]
             pressinsert_commands::foundry_local_asr_status,

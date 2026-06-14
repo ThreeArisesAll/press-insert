@@ -270,7 +270,7 @@ export interface UserPreferences {
   codingAgentPanelHotkey: ShortcutBinding | null;
   /** 热键 2：快取用键（选中→Claude→回插）。null = 未配置。 */
   codingAgentQuickHotkey: ShortcutBinding | null;
-  /** 本地 Qwen3-ASR 当前激活的模型 id。仅在 activeAsrProvider === 'local-qwen3' 时有意义。 */
+  /** 本地 ASR 当前激活的模型 id。 */
   localAsrActiveModel: string;
   /** 本地模型下载源镜像（'huggingface' / 'hf-mirror'）。 */
   localAsrMirror: string;

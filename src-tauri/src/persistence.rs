@@ -275,11 +275,9 @@ fn remove_dir_if_empty(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// 本地 ASR 模型根目录：`<models_root>/qwen3-asr/`。
-/// 子目录 = 模型 id（如 `qwen3-asr-0.6b`），存 qwen-asr `download_model.sh`
-/// 列出的 5–7 个文件。
+/// 本地 ASR 模型根目录：`<models_root>/local-asr/`。
 pub fn local_models_root() -> Result<PathBuf> {
-    let dir = models_root()?.join("qwen3-asr");
+    let dir = models_root()?.join("local-asr");
     ensure_dir(&dir)?;
     Ok(dir)
 }
@@ -368,7 +366,7 @@ pub fn recording_path_for_session(session_id: &str) -> Result<PathBuf> {
     Ok(recordings_root()?.join(format!("{session_id}.wav")))
 }
 
-/// Foundry Local 下载与缓存根目录。DLL 和模型都不打进安装包，和 Qwen3-ASR
+/// Foundry Local 下载与缓存根目录。DLL 和模型都不打进安装包，和本地 ASR
 /// 一样放在 PressInsert 的 models 目录下，卸载清理用户数据时可以一起删除。
 #[cfg(target_os = "windows")]
 pub fn foundry_local_root() -> Result<PathBuf> {

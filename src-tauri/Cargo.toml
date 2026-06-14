@@ -17,7 +17,7 @@ path = "src/lib.rs"
 
 [build-dependencies]
 tauri-build = { version = "2.0", features = [] }
-# Compile vendored Open-Less/qwen-asr C sources for the local ASR engine on macOS.
+# Compile vendored C sources for the local ASR engine on macOS.
 cc = "1.1"
 
 [dependencies]

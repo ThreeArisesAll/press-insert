@@ -379,7 +379,7 @@ mod tests {
     fn provider_id_is_stable() {
         assert!(is_sherpa_onnx_local("sherpa-onnx-local"));
         assert!(!is_sherpa_onnx_local("foundry-local-whisper"));
-        assert!(!is_sherpa_onnx_local("local-qwen3"));
+        assert!(!is_sherpa_onnx_local("volcengine"));
     }
 
     #[test]

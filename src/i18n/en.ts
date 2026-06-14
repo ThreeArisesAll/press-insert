@@ -717,7 +717,6 @@ export const en: typeof zhCN = {
         asrXiaomiMimo: "Xiaomi MiMo ASR",
         asrSherpaOnnxLocal: "Local sherpa-onnx (experimental)",
         asrFoundryLocalWhisper: "Local Whisper (Foundry Local)",
-        asrLocalQwen3: "Local Qwen3-ASR",
       },
       volcengineAppKeyLabel: "APP ID",
       volcengineAccessKeyLabel: "Access Token",
@@ -852,7 +851,6 @@ export const en: typeof zhCN = {
       localAsrTitle: "Local ASR models (experimental)",
       localAsrDesc: "Move transcription from cloud ASR to on-device inference. Offline / privacy-sensitive use only.",
       localAsrWarningShort: "Local inference is slower; under-spec hardware may drop words.",
-      qwen3Desc: "Once enabled, the ASR provider will be taken over.",
       sherpaDesc: "Once enabled, the ASR provider will be taken over.",
       foundryDesc: "Once enabled, the ASR provider will be taken over.",
       notSupportedHere: "Not supported on this platform — no inference module bundled.",
@@ -1005,12 +1003,6 @@ export const en: typeof zhCN = {
     modelDir: "Model directory",
     revealDir: "Open directory",
     deleteConfirm: "Delete local model files for {{name}}? This cannot be undone.",
-    qwenTitle: "Qwen3-ASR model manager",
-    qwenExperimentalBadge: "Experimental",
-    engineUnavailable:
-      "The Qwen3-ASR inference engine is not bundled on this platform. You can still download models, but Qwen3-ASR cannot be activated here yet.",
-    qwenUnavailableOnWindows:
-      "Qwen3-ASR is not supported on Windows yet. Please use Foundry Local Whisper above instead.",
     foundryTitle: "Windows Foundry Local Whisper",
     foundryDesc:
       "On-device speech recognition, no ASR API key needed. First use requires downloading runtime and model.",
@@ -1116,7 +1108,6 @@ export const en: typeof zhCN = {
     loadNow: "Load now",
     releaseNow: "Release now",
     keepLoadedLabel: "Keep loaded for",
-    keepLoadedDesc: "How long Qwen3-ASR stays in memory after the last use, before being freed.",
     keepImmediate: "Release immediately",
     keep1min: "1 minute after last use",
     keep5min: "5 minutes after last use (default)",

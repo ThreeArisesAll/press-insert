@@ -1,5 +1,5 @@
-//! ASR 引擎构建与生命周期：麦克风/凭证前置校验、本地模型释放调度（Foundry/sherpa/
-//! local-qwen3）、QA-ASR provider 构建（QaAsrStart）、全局超时常量与各 provider 超时，
+//! ASR 引擎构建与生命周期：麦克风/凭证前置校验、本地模型释放调度（Foundry/sherpa）、
+//! QA-ASR provider 构建（QaAsrStart）、全局超时常量与各 provider 超时，
 //! 以及音频线程驱动的 DeferredAsrBridge。
 //!
 //! 从 `coordinator.rs` 机械拆出（行为保持，仅可见性提升）。schedule_*_release 的

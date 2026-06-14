@@ -1,6 +1,6 @@
 // 高级 → 本地模型：本地 ASR 推理引擎的启用 / 禁用 + 模型下载管理。
 // 自 Settings.tsx 的 AdvancedSection 拆出（流式输入已挪到「录音与输入」）。
-// 含 Qwen3（macOS）/ Foundry Local + sherpa-onnx（Windows）三条本地引擎。
+// 含 Foundry Local + sherpa-onnx 两条本地引擎。
 
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,10 +25,9 @@ export function LocalModelSection() {
   const [pendingTarget, setPendingTarget] = useState<AsrPresetId | null>(null);
 
   const activeAsrProvider = (prefs?.activeAsrProvider ?? "volcengine") as AsrPresetId;
-  const isOnLocalQwen3 = activeAsrProvider === "local-qwen3";
   const isOnFoundry = activeAsrProvider === "foundry-local-whisper";
   const isOnSherpaOnnx = activeAsrProvider === "sherpa-onnx-local";
-  const isOnAnyLocal = isOnLocalQwen3 || isOnFoundry || isOnSherpaOnnx;
+  const isOnAnyLocal = isOnFoundry || isOnSherpaOnnx;
 
   const requestEnable = (target: AsrPresetId) => {
     setPendingTarget(target);
@@ -56,8 +55,7 @@ export function LocalModelSection() {
   };
 
   const pendingNameKey =
-    pendingTarget === "local-qwen3" ? "asrLocalQwen3"
-    : pendingTarget === "foundry-local-whisper" ? "asrFoundryLocalWhisper"
+    pendingTarget === "foundry-local-whisper" ? "asrFoundryLocalWhisper"
     : pendingTarget === "sherpa-onnx-local" ? "asrSherpaOnnxLocal"
     : null;
 
@@ -114,9 +112,7 @@ export function LocalModelSection() {
       )}
 
       <Card>
-        {/* 标题 + 右上角 inline 警告小字。
-            Windows：标题区整体灰显 —— 「本地 ASR 模型（实验性）」在 Win 上几乎只有
-            Qwen3 占位、本平台暂不支持；Foundry / sherpa-onnx 走的是另一条独立路径。 */}
+        {/* 标题 + 右上角 inline 警告小字。 */}
         <div
           style={{
             display: "flex",
@@ -153,26 +149,6 @@ export function LocalModelSection() {
             {t("settings.advanced.platformNotSupported")}
           </div>
         : <>
-            {/* Qwen3 行 —— macOS Toggle 可点切换；Windows 后端是 stub，Toggle 始终 off
-                + 不可点。整行灰显，跟「实验性」标题区对齐。 */}
-            <div style={{ opacity: isWin ? 0.45 : 1 }}>
-              <SettingRow label={t("settings.providers.presets.asrLocalQwen3")}>
-                <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
-                  <Toggle
-                    on={isMac && isOnLocalQwen3}
-                    onToggle={
-                      isMac && !busy && pendingTarget === null ?
-                        (next) => {
-                          if (next) requestEnable("local-qwen3");
-                          else void performSwitch("volcengine");
-                        }
-                      : undefined
-                    }
-                  />
-                </div>
-              </SettingRow>
-            </div>
-
             {/* Foundry Local + sherpa-onnx 行 —— 仅 Windows 露出。 */}
             {isWin && (
               <>
@@ -213,7 +189,7 @@ export function LocalModelSection() {
 
         {/* 「禁用本地 ASR」逃生入口——只在行内 Toggle 关不掉的场景露出（跨平台
             异常 profile 同步）。否则平台本机 Toggle 自身就能 off。 */}
-        {isOnAnyLocal && !((isMac && isOnLocalQwen3) || (isWin && (isOnFoundry || isOnSherpaOnnx))) && (
+        {isOnAnyLocal && !(isWin && (isOnFoundry || isOnSherpaOnnx)) && (
           <SettingRow label={t("settings.advanced.disableLocalLabel")}>
             <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
               <Btn

@@ -90,5 +90,4 @@ export type AsrPresetId =
   | "openrouter"
   | "xiaomi-mimo-asr"
   | "foundry-local-whisper"
-  | "sherpa-onnx-local"
-  | "local-qwen3";
+  | "sherpa-onnx-local";
