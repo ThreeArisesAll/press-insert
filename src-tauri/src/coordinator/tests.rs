@@ -158,6 +158,7 @@ fn window_key_matcher_mirrors_windows_trigger_aliases() {
         (HotkeyTrigger::RightOption, "Alt", "AltRight"),
         (HotkeyTrigger::RightAlt, "AltGraph", "AltRight"),
         (HotkeyTrigger::RightCommand, "Meta", "MetaRight"),
+        (HotkeyTrigger::LeftCommand, "Meta", "MetaLeft"),
         (HotkeyTrigger::LeftOption, "Alt", "AltLeft"),
         // Mirrors Windows trigger_to_vk_code aliases.
         (HotkeyTrigger::Fn, "Control", "ControlRight"),

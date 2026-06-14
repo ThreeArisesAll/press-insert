@@ -851,6 +851,7 @@ pub(crate) fn window_key_matches_trigger(
         }
         HotkeyTrigger::LeftOption => (key == "Alt" || key == "AltGraph") && code == "AltLeft",
         HotkeyTrigger::RightCommand => key == "Meta" && code == "MetaRight",
+        HotkeyTrigger::LeftCommand => key == "Meta" && code == "MetaLeft",
         HotkeyTrigger::Fn => key == "Control" && code == "ControlRight",
         // MediaPlayPause 走 WH_KEYBOARD_LL，不走 window hotkey fallback
         HotkeyTrigger::MediaPlayPause => false,

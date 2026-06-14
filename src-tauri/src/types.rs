@@ -1899,6 +1899,7 @@ pub enum HotkeyTrigger {
     RightControl,
     LeftControl,
     RightCommand,
+    LeftCommand,
     Fn,
     RightAlt, // Windows synonym for RightOption
     MediaPlayPause,
@@ -1913,6 +1914,7 @@ impl HotkeyTrigger {
             HotkeyTrigger::RightControl => "右 Control",
             HotkeyTrigger::LeftControl => "左 Control",
             HotkeyTrigger::RightCommand => "右 Command",
+            HotkeyTrigger::LeftCommand => "左 Command",
             HotkeyTrigger::Fn => "Fn (地球键)",
             HotkeyTrigger::RightAlt => "右 Alt",
             HotkeyTrigger::MediaPlayPause => "⏯ Media 播放/暂停",
@@ -2001,6 +2003,7 @@ fn legacy_trigger_code(trigger: HotkeyTrigger) -> &'static str {
         HotkeyTrigger::RightControl => "ControlRight",
         HotkeyTrigger::LeftControl => "ControlLeft",
         HotkeyTrigger::RightCommand => "MetaRight",
+        HotkeyTrigger::LeftCommand => "MetaLeft",
         #[cfg(target_os = "windows")]
         HotkeyTrigger::Fn => "ControlRight",
         #[cfg(not(target_os = "windows"))]
@@ -2106,6 +2109,7 @@ impl HotkeyCapability {
                     HotkeyTrigger::RightControl,
                     HotkeyTrigger::LeftControl,
                     HotkeyTrigger::RightCommand,
+                    HotkeyTrigger::LeftCommand,
                     HotkeyTrigger::Fn,
                     HotkeyTrigger::Custom,
                 ],
@@ -2128,6 +2132,7 @@ impl HotkeyCapability {
                     HotkeyTrigger::RightAlt,
                     HotkeyTrigger::LeftControl,
                     HotkeyTrigger::RightCommand,
+                    HotkeyTrigger::LeftCommand,
                     HotkeyTrigger::MediaPlayPause,
                     HotkeyTrigger::Custom,
                 ],

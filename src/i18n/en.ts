@@ -934,6 +934,7 @@ export const en: typeof zhCN = {
       rightControl: "Right Control",
       leftControl: "Left Control",
       rightCommand: "Right Command",
+      leftCommand: "Left Command",
       fn: "Fn (Globe key)",
       rightAlt: "Right Alt",
       mediaPlayPause: "⏯ Media Play/Pause",

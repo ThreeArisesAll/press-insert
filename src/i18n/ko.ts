@@ -908,6 +908,7 @@ export const ko: typeof zhCN = {
       rightControl: "오른쪽 Control",
       leftControl: "왼쪽 Control",
       rightCommand: "오른쪽 Command",
+      leftCommand: "왼쪽 Command",
       fn: "Fn (지구본 키)",
       rightAlt: "오른쪽 Alt",
       mediaPlayPause: "⏯ 미디어 재생/일시정지",

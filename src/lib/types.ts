@@ -61,6 +61,7 @@ export type HotkeyTrigger =
   | "rightControl"
   | "leftControl"
   | "rightCommand"
+  | "leftCommand"
   | "fn"
   | "rightAlt"
   | "mediaPlayPause"

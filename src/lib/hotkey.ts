@@ -203,6 +203,8 @@ function legacyTriggerCode(trigger: HotkeyTrigger | null | undefined): string | 
       return "ControlLeft";
     case "rightCommand":
       return "MetaRight";
+    case "leftCommand":
+      return "MetaLeft";
     case "fn":
       return "Fn";
     case "mediaPlayPause":
@@ -324,6 +326,12 @@ function formatPrimary(primary: string): string {
         isMac ? "Right ⌘"
         : currentPlatform().isWindows ? "Right Win"
         : "Right Super"
+      );
+    case "leftcommand":
+      return (
+        isMac ? "Left ⌘"
+        : currentPlatform().isWindows ? "Left Win"
+        : "Left Super"
       );
     case "fn":
       return "Fn";

@@ -885,6 +885,7 @@ export const zhCN = {
       rightControl: "右 Control",
       leftControl: "左 Control",
       rightCommand: "右 Command",
+      leftCommand: "左 Command",
       fn: "Fn (地球键)",
       rightAlt: "右 Alt",
       mediaPlayPause: "⏯ 媒体播放/暂停",

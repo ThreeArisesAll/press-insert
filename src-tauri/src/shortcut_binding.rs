@@ -53,6 +53,9 @@ pub fn legacy_modifier_trigger(binding: &ShortcutBinding) -> Option<HotkeyTrigge
         "rightcommand" | "rightcmd" | "rightsuper" | "rightmeta" => {
             Some(HotkeyTrigger::RightCommand)
         }
+        "leftcommand" | "leftcmd" | "leftsuper" | "leftmeta" => {
+            Some(HotkeyTrigger::LeftCommand)
+        }
         "fn" | "function" => Some(HotkeyTrigger::Fn),
         "mediaplaypause" | "mediaplay" | "playpause" => Some(HotkeyTrigger::MediaPlayPause),
         _ => None,
@@ -66,6 +69,7 @@ pub fn binding_from_legacy_trigger(trigger: HotkeyTrigger) -> ShortcutBinding {
         HotkeyTrigger::RightControl => "RightControl",
         HotkeyTrigger::LeftControl => "LeftControl",
         HotkeyTrigger::RightCommand => "RightCommand",
+        HotkeyTrigger::LeftCommand => "LeftCommand",
         HotkeyTrigger::Fn => "Fn",
         HotkeyTrigger::MediaPlayPause => "MediaPlayPause",
         HotkeyTrigger::Custom => "RightOption",

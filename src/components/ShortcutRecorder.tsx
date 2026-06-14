@@ -196,7 +196,8 @@ function modifierPrimaryFromCode(code: string, key: string): string {
   if (code === "ControlLeft") return "LeftControl";
   if (code === "AltRight") return "RightOption";
   if (code === "AltLeft") return "LeftOption";
-  if (code === "MetaRight" || code === "MetaLeft") return "RightCommand";
+  if (code === "MetaRight") return "RightCommand";
+  if (code === "MetaLeft") return "LeftCommand";
   return "";
 }
 
