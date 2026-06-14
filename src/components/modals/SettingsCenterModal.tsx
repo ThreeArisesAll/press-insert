@@ -349,13 +349,15 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
           <RecordingInputSection />
           <ShortcutsSection />
+          <OutputLanguageSection />
+          <ProvidersSection />
+          <PermissionsSection />
+          <DataStorageSection />
+          <LocalModelSection />
+          <DebugToolsSection />
+          {os !== "win" && <CodingAgentSection />}
+          {os !== "win" && <ClaudeConsoleSection />}
         </ModalSection>
-
-        {/* 语音输出语言偏好 */}
-        <OutputLanguageSection />
-
-        {/* 语音提供商配置（LLM 润色 + ASR 语音转写） */}
-        <ProvidersSection />
 
         {/* AI 辅助功能配置 */}
         <ModalSection className={STYLES.section}>
@@ -377,16 +379,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <CustomFunctionsSection config={draftConfig} onConfigChange={setDraftConfig} />
         </ModalSection>
-
-        {/* 隐私与权限 */}
-        <PermissionsSection />
-        <DataStorageSection />
-
-        {/* 高级设置 */}
-        <LocalModelSection />
-        <DebugToolsSection />
-        {os !== "win" && <CodingAgentSection />}
-        {os !== "win" && <ClaudeConsoleSection />}
 
         {/* 数据管理 */}
         <ModalSection className={STYLES.section}>
