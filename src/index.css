@@ -18,19 +18,13 @@
     --pi-ink-2: #2a2a2d;
     --pi-ink-3: rgba(10, 10, 11, 0.62);
     --pi-ink-4: rgba(10, 10, 11, 0.42);
-    --pi-ink-5: rgba(10, 10, 11, 0.24);
 
     /* Blue accent */
     --pi-blue: #2563eb;
-    --pi-blue-hover: #1d4ed8;
     --pi-blue-soft: #eff4ff;
     --pi-blue-ring: rgba(37, 99, 235, 0.22);
 
     /* Glass */
-    --pi-glass-bg: rgba(255, 255, 255, 0.62);
-    --pi-glass-bg-strong: rgba(255, 255, 255, 0.78);
-    --pi-glass-border: rgba(255, 255, 255, 0.7);
-    --pi-glass-blur: 20px;
     --pi-glass-blur-strong: 36px;
 
     /* 假毛玻璃噪点 —— qa 追问框 / capsule 语音胶囊等透明浮窗用。
@@ -47,8 +41,6 @@
 
     /* Shadows */
     --pi-shadow-sm: 0 1px 2px rgba(15, 17, 22, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-    --pi-shadow-md:
-      0 1px 2px rgba(15, 17, 22, 0.05), 0 6px 24px -12px rgba(15, 17, 22, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
     --pi-shadow-lg:
       0 20px 60px -20px rgba(15, 17, 22, 0.18), 0 8px 32px -16px rgba(15, 17, 22, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
     --pi-shadow-xl:
@@ -59,9 +51,6 @@
     --pi-r-sm: 6px;
     --pi-r-md: 10px;
     --pi-r-lg: 14px;
-    --pi-r-xl: 18px;
-    --pi-r-2xl: 22px;
-    --pi-r-pill: 999px;
 
     /* Typography */
     --pi-font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -70,8 +59,6 @@
     /* Status colors (sparse use only) */
     --pi-ok: #16a34a;
     --pi-ok-soft: #ecfdf5;
-    --pi-warn: #d97706;
-    --pi-warn-soft: #fff7ed;
     --pi-err: #dc2626;
   }
 
@@ -145,14 +132,6 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @layer components {
-  /* Hide scrollbars where we want flat surfaces */
-  .pi-noscrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .pi-noscrollbar {
-    scrollbar-width: none;
-  }
-
   /* Thin scrollbar — 细而可见，保留"可以滚"的可见性，但不抢眼。issue #243 */
   .pi-thinscroll::-webkit-scrollbar {
     width: 6px;
@@ -182,20 +161,6 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
-
-  /* Glass surface */
-  .pi-glass {
-    background: var(--pi-glass-bg);
-    backdrop-filter: blur(var(--pi-glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--pi-glass-blur)) saturate(160%);
-    border: 0.5px solid var(--pi-glass-border);
-  }
-}
-
-/* Focus ring */
-.pi-ring:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--pi-blue-ring);
 }
 
 /* 键盘焦点指示：鼠标点击 (:focus) 不显示，键盘 Tab (:focus-visible) 才显示。
@@ -235,28 +200,6 @@
   background-size: 100px 100px;
   opacity: 0.32;
   pointer-events: none;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Utilities
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  .perspective-1000 {
-    perspective: 1000px;
-  }
-
-  .transform-style-3d {
-    transform-style: preserve-3d;
-  }
-
-  .backface-hidden {
-    backface-visibility: hidden;
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -333,36 +276,6 @@
   visibility: visible;
 }
 
-@keyframes tooltip-fade-in {
-  from {
-    opacity: 0;
-    visibility: hidden;
-  }
-  to {
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
-.tooltip.tooltip-fade-in {
-  animation: tooltip-fade-in 200ms ease forwards;
-}
-
-@keyframes tooltip-fade-out {
-  from {
-    opacity: 1;
-    visibility: visible;
-  }
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-.tooltip.tooltip-fade-out {
-  animation: tooltip-fade-out 200ms ease forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tooltip {
     transition: none;
@@ -384,74 +297,14 @@
   background-color: rgba(0, 0, 0, 0.05);
 }
 
-.content-hover-suppressed [data-content-id]:not([data-selected="true"]):hover {
-  background-color: transparent;
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    Keyframes
    ═══════════════════════════════════════════════════════════════════════════ */
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    visibility: hidden;
-  }
-  to {
-    opacity: 1;
-    visibility: visible;
-  }
-}
 
 @keyframes pi-thumbnail-spin {
   to {
     transform: rotate(360deg);
   }
-}
-
-@keyframes content-insert {
-  0% {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.content-item.inserting {
-  animation: content-insert 200ms ease-out;
-}
-
-@keyframes toast-slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes toast-slide-out {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-.insert-toast {
-  animation: toast-slide-in 200ms ease-out;
-}
-
-.insert-toast.hiding {
-  animation: toast-slide-out 200ms ease-in forwards;
 }
 
 @keyframes pi-select-pop {
@@ -487,78 +340,5 @@
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     filter: blur(0);
-  }
-}
-
-/* 弹窗动画统一入口 —— 纯 opacity / transform，合成器友好。
-   背景不再逐帧动画 backdrop-filter（会卡顿、闪烁）；模糊由宿主元素静态设定，
-   动画只负责淡入淡出。设置弹窗 / 各市场弹窗 / GitHub 登录弹窗共用这套。 */
-@keyframes pi-modal-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes pi-modal-backdrop-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes pi-modal-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* 设置弹窗切换 tab 时右侧内容的轻微淡入。 */
-@keyframes pi-tab-fade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* 通用旋转 —— 「检查更新」按钮检查中的转圈动画等。 */
-@keyframes pi-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes pi-modal-drawer-in {
-  from {
-    opacity: 0;
-    transform: translate3d(12px, 0, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes pi-modal-drawer-out {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(12px, 0, 0) scale(0.985);
   }
 }
