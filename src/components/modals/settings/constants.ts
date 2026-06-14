@@ -100,16 +100,6 @@ export const STYLES = {
   panel: "rounded-lg bg-surface p-4",
 
   /**
-   * 分段控制网格样式（默认3列）
-   */
-  segmentGrid: "mt-2 grid grid-cols-3 gap-2",
-
-  /**
-   * 分段控制网格样式（2列）
-   */
-  segmentGridTwoCols: "mt-2 grid grid-cols-2 gap-2",
-
-  /**
    * 操作按钮样式
    */
   actionButton: "text-xs",

@@ -4,13 +4,13 @@ import { stopGlobalKeydownDispatch } from "../../hooks/useGlobalKeydown";
 
 type SelectValue = string | number;
 
-export interface SelectOption {
+interface SelectOption {
   value: SelectValue;
   label: string;
   disabled?: boolean;
 }
 
-export interface SelectProps {
+interface SelectProps {
   id?: string;
   value: SelectValue | null;
   options: SelectOption[];

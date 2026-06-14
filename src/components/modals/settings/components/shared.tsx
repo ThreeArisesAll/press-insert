@@ -1,4 +1,4 @@
-// 共享在设置各 section 间的原子（SettingRow / Toggle / inputStyle）。
+// 共享在设置各 section 间的原子（SettingRow / Toggle）。
 // AsrPresetId 也放在这里，让 settings/ 下各 section 都从同一处来源拿。
 
 import type { ReactNode } from "react";
@@ -58,25 +58,6 @@ export function Toggle({
     </button>
   );
 }
-
-export const inputStyle = {
-  flex: 1,
-  height: 32,
-  padding: "0 10px",
-  border: "0.5px solid var(--pi-line-strong)",
-  borderRadius: 8,
-  fontSize: 12.5,
-  fontFamily: "inherit",
-  outline: "none",
-  background: "var(--pi-surface-2)",
-  width: "100%",
-  maxWidth: 360,
-  transition: "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
-};
-
-// Tailwind 版本的 inputStyle，用于新的 Tailwind 组件
-export const inputStyleClasses =
-  "flex-1 h-8 px-2.5 border border-border/40 rounded-sm text-xs font-normal font-inherit outline-none bg-surface-variant w-full max-w-[360px] transition-colors duration-200";
 
 // ASR provider id 集合，跟 ProvidersSection.tsx::ASR_PRESETS 一一对应。
 // 拆成独立类型让 LocalModelSection / ProvidersSection 都能用同一份不互相依赖。

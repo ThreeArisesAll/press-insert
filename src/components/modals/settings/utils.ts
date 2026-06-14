@@ -3,7 +3,7 @@ import type { AiEngineConfig, AiFunctionType, AiProviderConfig, CustomAiFunction
 /**
  * 内置AI函数类型列表
  */
-export const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
+const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "translation",
   "writing_improve",
   "prompt_optimize",
@@ -14,7 +14,7 @@ export const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
 /**
  * 默认自定义函数名称前缀
  */
-export const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Rewrite Assistant";
+const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Rewrite Assistant";
 
 /**
  * 默认自定义函数描述
@@ -37,7 +37,7 @@ export const DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE =
 /**
  * 自定义模板变量匹配模式
  */
-export const CUSTOM_TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
+const CUSTOM_TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
 
 /**
  * 创建新的Provider配置草稿
@@ -215,7 +215,7 @@ export function getCustomFunctionRuntimeVariables(
  * @param customFunction 自定义函数配置
  * @returns 是否包含input占位符
  */
-export function customFunctionHasInputPlaceholder(
+function customFunctionHasInputPlaceholder(
   customFunction: Pick<CustomAiFunctionConfig, "user_prompt_template">,
 ): boolean {
   return extractTemplateVariables(customFunction.user_prompt_template).includes("input");

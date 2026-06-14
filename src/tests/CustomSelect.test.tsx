@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "./testUtils";
-import { Select, type SelectOption } from "../components/ui/Select";
+import { Select } from "../components/ui/Select";
+
+interface SelectOption {
+  value: string | number;
+  label: string;
+  disabled?: boolean;
+}
 
 const defaultOptions: SelectOption[] = [
   { value: 1, label: "Library A" },
