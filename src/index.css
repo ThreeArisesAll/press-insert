@@ -46,6 +46,33 @@
     --pi-err: #dc2626;
   }
 
+  .dark {
+    color-scheme: dark;
+
+    --pi-canvas: #0e0e10;
+    --pi-surface: #1a1a1c;
+    --pi-surface-2: #222225;
+    --pi-line: rgba(255, 255, 255, 0.08);
+    --pi-line-strong: rgba(255, 255, 255, 0.14);
+    --pi-line-soft: rgba(255, 255, 255, 0.05);
+
+    --pi-ink: #f0f0f2;
+    --pi-ink-2: #c8c8cd;
+    --pi-ink-3: rgba(240, 240, 242, 0.6);
+    --pi-ink-4: rgba(240, 240, 242, 0.38);
+
+    --pi-blue: rgb(224, 144, 114);
+    --pi-blue-soft: rgba(224, 144, 114, 0.3);
+
+    --pi-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    --pi-shadow-lg:
+      0 20px 60px -20px rgba(0, 0, 0, 0.5), 0 8px 32px -16px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    --pi-shadow-xl:
+      0 40px 120px -40px rgba(0, 0, 0, 0.6), 0 24px 60px -24px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+
+    --pi-ok-soft: #0d2e1c;
+  }
+
   * {
     border-color: var(--pi-line);
     box-sizing: border-box;
@@ -125,6 +152,16 @@
     scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
   }
 
+  .dark .pi-thinscroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .dark .pi-thinscroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .dark .pi-thinscroll {
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+
   .scrollbar-hide {
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -141,6 +178,12 @@
   background:
     radial-gradient(135% 86% at 15% -10%, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0) 56%),
     linear-gradient(161deg, rgba(255, 255, 255, 0.93) 0%, rgba(244, 247, 252, 0.88) 100%);
+}
+
+.dark .pi-frost {
+  background:
+    radial-gradient(135% 86% at 15% -10%, rgba(40, 40, 48, 0.97) 0%, rgba(40, 40, 48, 0) 56%),
+    linear-gradient(161deg, rgba(30, 30, 38, 0.93) 0%, rgba(20, 20, 28, 0.88) 100%);
 }
 
 .pi-frost::before {
@@ -227,6 +270,10 @@
 [data-content-id]:not([data-selected="true"]):hover {
   transition: background-color 200ms ease;
   background-color: rgba(0, 0, 0, 0.05);
+}
+
+.dark [data-content-id]:not([data-selected="true"]):hover {
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 @keyframes pi-thumbnail-spin {
