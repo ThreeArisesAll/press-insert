@@ -53,7 +53,6 @@ export function Toggle({
     >
       <span
         className={`absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform duration-200 ${on ? "translate-x-[18px]" : "translate-x-0.5"}`}
-        style={{ boxShadow: "0 1px 2px rgba(0,0,0,.25), 0 0 0 0.5px rgba(0,0,0,.04)" }}
       />
     </button>
   );

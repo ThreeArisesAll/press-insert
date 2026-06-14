@@ -49,7 +49,6 @@ export function SavedToast({ saveState, message, offsetStyle, slideFrom = "right
     fontSize: 11.5,
     fontWeight: 600,
     lineHeight: 1.5,
-    boxShadow: failed ? "0 4px 12px -8px rgba(239,68,68,.28)" : "0 4px 12px -8px rgba(37,99,235,.26)",
     backdropFilter: "blur(12px) saturate(160%)",
     WebkitBackdropFilter: "blur(12px) saturate(160%)",
     pointerEvents: "none",

@@ -398,8 +398,7 @@ export function Vocab() {
                 fontFamily: "inherit",
                 outline: "none",
                 background: "var(--pi-surface-2)",
-                transition:
-                  "border-color 0.16s var(--pi-motion-quick), box-shadow 0.18s var(--pi-motion-soft), background 0.16s var(--pi-motion-quick)",
+                transition: "border-color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick)",
               }}
             />
             <Btn variant="primary" icon="plus" onClick={onAdd}>

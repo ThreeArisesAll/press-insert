@@ -1,0 +1,432 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --pi-primary: 15 65% 55%;
+    --pi-secondary: 15 65% 65%;
+    --pi-tertiary: 15 65% 75%;
+    --pi-destructive: 0 80% 40%;
+    --pi-error: 0 70% 45%;
+
+    --pi-background: 250 5% 100%;
+    --pi-surface: 250 5% 95%;
+    --pi-surface-variant: 250 5% 85%;
+    --pi-foreground: 250 5% 5%;
+    --pi-foreground-variant: 250 5% 50%;
+
+    --pi-border: 250 5% 50%;
+    --pi-input: 250 5% 50%;
+
+    --pi-outline: 250 5% 50%;
+
+    --pi-radius: 0.75rem;
+  }
+
+  .dark {
+    --pi-primary: 15 65% 55%;
+    --pi-secondary: 15 65% 65%;
+    --pi-tertiary: 15 65% 75%;
+    --pi-destructive: 0 80% 40%;
+    --pi-error: 0 70% 45%;
+
+    --pi-background: 250 5% 10%;
+    --pi-surface: 250 5% 15%;
+    --pi-surface-variant: 250 5% 25%;
+    --pi-foreground: 250 5% 95%;
+    --pi-foreground-variant: 250 5% 50%;
+
+    --pi-border: 250 5% 50%;
+    --pi-input: 250 5% 50%;
+    --pi-outline: 250 5% 50%;
+
+    --pi-radius: 0.75rem;
+  }
+
+  * {
+    border-color: hsl(var(--pi-border));
+  }
+
+  body {
+    background-color: hsl(var(--pi-background));
+    color: hsl(var(--pi-foreground));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    font-family: "Outfit Variable", "Outfit", sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.glass {
+  background-color: hsl(var(--pi-background) / 0.8);
+}
+
+.glass:hover {
+  background-color: hsl(var(--pi-background));
+}
+
+.card-main {
+  min-height: 100vh;
+  background-color: hsl(var(--pi-background));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.button-secondary {
+  background-color: hsl(var(--pi-secondary));
+  color: hsl(var(--pi-foreground));
+  text-transform: uppercase;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.button-secondary:hover {
+  background-color: hsl(var(--pi-foreground));
+  color: hsl(var(--pi-background));
+}
+
+.button-secondary-large {
+  background-color: hsl(var(--pi-secondary));
+  color: hsl(var(--pi-foreground));
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 1rem 3rem;
+  border-radius: 1rem;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.button-secondary-large:hover {
+  background-color: hsl(var(--pi-foreground));
+  color: hsl(var(--pi-background));
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+
+  .transform-style-3d {
+    transform-style: preserve-3d;
+  }
+
+  .backface-hidden {
+    backface-visibility: hidden;
+  }
+}
+
+@layer components {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--pi-surface-variant)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--pi-surface-variant));
+    border-radius: 4px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--pi-foreground-variant));
+  }
+
+  .scrollbar-hide {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overscroll-behavior-y: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.transition-safe {
+  transition-property: opacity, background-color, color, border-color;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
+
+.insert-window {
+  opacity: 1;
+  visibility: visible;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@keyframes pi-thumbnail-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes content-insert {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.content-item.inserting {
+  animation: content-insert 200ms ease-out;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toast-slide-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.insert-toast {
+  animation: toast-slide-in 200ms ease-out;
+}
+
+.insert-toast.hiding {
+  animation: toast-slide-out 200ms ease-in forwards;
+}
+
+.tooltip {
+  background-color: hsl(var(--pi-foreground));
+  color: hsl(var(--pi-background));
+  padding: 0.5rem 0.75rem;
+  border-radius: calc(var(--pi-radius) - 0.25rem);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  max-width: calc(100vw - 3rem);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease,
+    visibility 200ms ease;
+}
+
+.content-item-tooltip-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.content-item-tooltip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.content-item-tooltip-tags {
+  display: block;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.tooltip.visible {
+  opacity: 0.9;
+  visibility: visible;
+}
+
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.tooltip.tooltip-fade-in {
+  animation: tooltip-fade-in 200ms ease forwards;
+}
+
+@keyframes tooltip-fade-out {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.tooltip.tooltip-fade-out {
+  animation: tooltip-fade-out 200ms ease forwards;
+}
+
+/* ── Capsule floating window ────────────────────────────────────────────── */
+
+.capsule-container {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.capsule-body {
+  pointer-events: auto;
+  animation: capsule-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes capsule-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.capsule-ping {
+  animation: capsule-ping 1.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes capsule-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+.capsule-spinner {
+  animation: capsule-spin 0.6s linear infinite;
+}
+
+@keyframes capsule-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Recording glow — pulses the border during recording for clear Toggle-mode visibility */
+.capsule-recording-glow {
+  animation: capsule-recording-glow 2s ease-in-out infinite;
+}
+
+@keyframes capsule-recording-glow {
+  0%,
+  100% {
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+  50% {
+    border-color: rgba(239, 68, 68, 0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capsule-body,
+  .capsule-ping,
+  .capsule-spinner,
+  .capsule-recording-glow {
+    animation: none;
+  }
+
+  .capsule-body {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Original reduced-motion block (preserved) ─────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    transition: none;
+    animation: none;
+  }
+
+  .tooltip.visible {
+    opacity: 0.9;
+    visibility: visible;
+  }
+}
+
+[data-content-id]:not([data-selected="true"]):hover {
+  transition: background-color 200ms ease;
+  background-color: hsl(var(--pi-surface-variant) / 0.8);
+}
+
+.content-hover-suppressed [data-content-id]:not([data-selected="true"]):hover {
+  background-color: hsl(var(--pi-surface));
+}

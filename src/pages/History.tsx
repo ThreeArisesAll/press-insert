@@ -274,11 +274,10 @@ export function History() {
                     border: 0,
                     borderRadius: 8,
                     background: selectedId === s.id ? "rgba(37,99,235,0.06)" : "transparent",
-                    boxShadow: selectedId === s.id ? "inset 2px 0 0 var(--pi-blue)" : "none",
                     cursor: "default",
                     fontFamily: "inherit",
                     marginBottom: 1,
-                    transition: "background 0.16s var(--pi-motion-quick), box-shadow 0.18s var(--pi-motion-soft)",
+                    transition: "background 0.16s var(--pi-motion-quick)",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

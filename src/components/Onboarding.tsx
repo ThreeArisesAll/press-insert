@@ -97,7 +97,6 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           background: "var(--pi-surface)",
           borderRadius: 14,
           border: "0.5px solid var(--pi-line)",
-          boxShadow: "var(--pi-shadow-lg)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 18 }}>

@@ -131,7 +131,6 @@ export function SelectionAsk() {
                 height: 16,
                 borderRadius: 999,
                 background: "#fff",
-                boxShadow: "0 1px 2px rgba(0,0,0,.2)",
                 transition: "left .16s var(--pi-motion-spring)",
               }}
             />

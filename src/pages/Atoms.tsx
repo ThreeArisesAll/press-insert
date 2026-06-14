@@ -149,13 +149,12 @@ export function Btn({ children, variant = "ghost", size = "md", icon, style, onC
         color: v.color,
         border: v.bd === "transparent" ? "0.5px solid transparent" : `0.5px solid ${v.bd}`,
         borderRadius: 8,
-        boxShadow: v.sh,
         fontFamily: "inherit",
         fontWeight: 500,
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.55 : 1,
         transition:
-          "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), box-shadow 0.18s var(--pi-motion-soft), transform 0.12s var(--pi-motion-quick)",
+          "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
         ...sizes[size],
         ...style,
       }}
@@ -196,7 +195,6 @@ export function Collapsible({ title, desc, defaultOpen = false, embedded = false
         border: embedded ? undefined : "0.5px solid var(--pi-line)",
         borderRadius: embedded ? 0 : "var(--pi-r-lg)",
         background: embedded ? "transparent" : "var(--pi-surface)",
-        boxShadow: embedded ? "none" : "var(--pi-shadow-sm)",
         overflow: "hidden",
         // 父级 flex column 带 minHeight:0 + overflow:auto 时，所有 flex 子项默认
         // shrink:1，会把 header 按钮也压成一条线。锁住不压缩，溢出走父容器滚动。

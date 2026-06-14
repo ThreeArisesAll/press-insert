@@ -49,7 +49,6 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
           height,
           position: "relative",
           borderRadius: "var(--pi-window-shell-radius)",
-          boxShadow: os === "win" ? "none" : "var(--pi-shadow-xl)",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
@@ -58,8 +57,7 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
           backdropFilter: "blur(var(--pi-glass-blur-strong)) saturate(190%)",
           WebkitBackdropFilter: "blur(var(--pi-glass-blur-strong)) saturate(190%)",
           animation: os === "win" ? undefined : "pi-window-enter 0.42s var(--pi-motion-spring) both",
-          transition:
-            "box-shadow 0.28s var(--pi-motion-soft), border-color 0.28s var(--pi-motion-soft), backdrop-filter 0.28s var(--pi-motion-soft)",
+          transition: "border-color 0.28s var(--pi-motion-soft), backdrop-filter 0.28s var(--pi-motion-soft)",
           willChange: "opacity, transform, filter",
         } as CSSProperties
       }

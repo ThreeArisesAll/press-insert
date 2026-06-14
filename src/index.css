@@ -4,42 +4,29 @@
 
 @layer base {
   :root {
-    /* Palette — neutrals */
     --pi-white: #ffffff;
-    --pi-canvas: #f7f7f8; /* outer chrome wash */
+    --pi-canvas: #f7f7f8;
     --pi-surface: #ffffff;
     --pi-surface-2: #fafafa;
     --pi-line: rgba(0, 0, 0, 0.08);
     --pi-line-strong: rgba(0, 0, 0, 0.14);
     --pi-line-soft: rgba(0, 0, 0, 0.05);
 
-    /* Ink */
     --pi-ink: #0a0a0b;
     --pi-ink-2: #2a2a2d;
     --pi-ink-3: rgba(10, 10, 11, 0.62);
     --pi-ink-4: rgba(10, 10, 11, 0.42);
 
-    /* Blue accent */
-    --pi-blue: #2563eb;
-    --pi-blue-soft: #eff4ff;
-    --pi-blue-ring: rgba(37, 99, 235, 0.22);
+    --pi-blue: rgb(204, 124, 94);
+    --pi-blue-soft: gba(204, 124, 94, 0.5);
+    --pi-glass-blur-strong: 32px;
 
-    /* Glass */
-    --pi-glass-blur-strong: 36px;
-
-    /* 假毛玻璃噪点 —— qa 追问框 / capsule 语音胶囊等透明浮窗用。
-       关键点：feColorMatrix 用 matrix 把分形噪点**去色 + 强制 alpha=1**（不透明灰度噪点）。
-       早期版本用 saturate=0 保留了 feTurbulence 的随机 alpha，噪点本身就半透明，再叠
-       ::before 的低 opacity，等于洗没了 —— 看不出磨砂颗粒。现在用不透明灰度噪点，由
-       ::before 的 opacity 单独、可控地决定颗粒强度。 */
     --pi-frost-grain: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100'%20height='100'%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.95'%20numOctaves='1'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='matrix'%20values='0.34%200.34%200.34%200%200%200.34%200.34%200.34%200%200%200.34%200.34%200.34%200%200%200%200%200%200%201'/%3E%3C/filter%3E%3Crect%20width='100'%20height='100'%20filter='url(%23g)'/%3E%3C/svg%3E");
 
-    /* Motion */
     --pi-motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
     --pi-motion-soft: cubic-bezier(0.22, 0.8, 0.22, 1);
     --pi-motion-quick: cubic-bezier(0.2, 0, 0, 1);
 
-    /* Shadows */
     --pi-shadow-sm: 0 1px 2px rgba(15, 17, 22, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
     --pi-shadow-lg:
       0 20px 60px -20px rgba(15, 17, 22, 0.18), 0 8px 32px -16px rgba(15, 17, 22, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
@@ -47,16 +34,13 @@
       0 40px 120px -40px rgba(15, 17, 22, 0.3), 0 24px 60px -24px rgba(15, 17, 22, 0.15),
       0 0 0 0.5px rgba(0, 0, 0, 0.06);
 
-    /* Radii */
     --pi-r-sm: 6px;
     --pi-r-md: 10px;
     --pi-r-lg: 14px;
 
-    /* Typography */
     --pi-font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     --pi-font-mono: "SF Mono", "Cascadia Code", Consolas, monospace;
 
-    /* Status colors (sparse use only) */
     --pi-ok: #16a34a;
     --pi-ok-soft: #ecfdf5;
     --pi-err: #dc2626;
@@ -101,11 +85,6 @@
     background: transparent;
     color: inherit;
     padding: 0;
-    /* Windows Chromium / WebView2 默认 user-agent style 会给 <button> 加 OS-native
-       appearance（outset 边框 + 内阴影）、min-width / min-height（让 button 至少容下
-       系统外观）、:focus 时的实线 outline。这些在 Vocab 词条这种嵌套 button 上叠加
-       起来变成一圈灰色"大圈"。macOS WKWebView 处理较弱所以看不出来。一次性清掉。
-       键盘焦点指示统一走 .pi-focus-ring + :focus-visible 走 box-shadow（不受 outline:0 影响）。 */
     appearance: none;
     -webkit-appearance: none;
     outline: none;
@@ -127,12 +106,7 @@
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Components — scrollbar, glass, frost, focus ring
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 @layer components {
-  /* Thin scrollbar — 细而可见，保留"可以滚"的可见性，但不抢眼。issue #243 */
   .pi-thinscroll::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -152,7 +126,6 @@
     scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
   }
 
-  /* Legacy scrollbar-hide — used by ContentList */
   .scrollbar-hide {
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -163,25 +136,9 @@
   }
 }
 
-/* 键盘焦点指示：鼠标点击 (:focus) 不显示，键盘 Tab (:focus-visible) 才显示。
-   用 box-shadow 而非 outline 是因为组件内联 style 可能用 outline:none
-   把默认 ring 干掉，box-shadow 不受影响仍能上色。配合 pr-agent #407 的 a11y 要求。 */
-.pi-focus-ring:focus-visible {
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45);
-}
-
-/* ── 假毛玻璃面（qa 追问框 / capsule 语音胶囊等透明浮窗）─────────────────────
-   webview 拿不到透明窗口背后的桌面像素 —— CSS backdrop-filter 模糊不了桌面，
-   是 Tauri 已知的上游限制（issue #2827 / #10064 / #6876）。所以这里**不做
-   真实高斯模糊**：宿主元素保留半透明白底，这层 ::before 叠一张细颗粒噪点纹理
-   （磨砂质感来源）；内描边高光与柔和阴影由宿主自带的 box-shadow 提供。
-   纯静态 CSS，零运行时 / 动画开销。
-   宿主元素自带 border-radius 即可，::before 噪点层 inherit 圆角；宿主不要再设
-   backdrop-filter（死代码）。 */
 .pi-frost {
   position: relative;
   isolation: isolate;
-  /* 体渐变 + 左上高光扫面 —— 半透明白底（~0.9），给磨砂面体积感而不是死平。 */
   background:
     radial-gradient(135% 86% at 15% -10%, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0) 56%),
     linear-gradient(161deg, rgba(255, 255, 255, 0.93) 0%, rgba(244, 247, 252, 0.88) 100%);
@@ -193,26 +150,10 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  /* 不透明灰度噪点，normal 混合 —— 这是"磨砂颗粒"的来源。opacity 直接等于颗粒
-     强度：0.1 几乎看不见，0.32 能明显看出磨砂质感又不脏。要更糙往 0.45 调。 */
   background-image: var(--pi-frost-grain);
-  /* tile 与 SVG 视口同尺寸（100），stitchTiles 的无缝拼接才成立 */
   background-size: 100px 100px;
   opacity: 0.32;
   pointer-events: none;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Legacy component classes — still referenced by components, to be migrated
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-* {
-  box-shadow: none !important;
-}
-
-.perfect-flat {
-  outline: none;
-  box-shadow: 0;
 }
 
 .transition-safe {
@@ -225,10 +166,6 @@
   opacity: 1;
   visibility: visible;
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Tooltip
-   ═══════════════════════════════════════════════════════════════════════════ */
 
 .tooltip {
   background-color: var(--pi-ink);
@@ -288,18 +225,10 @@
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Content hover
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 [data-content-id]:not([data-selected="true"]):hover {
   transition: background-color 200ms ease;
   background-color: rgba(0, 0, 0, 0.05);
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Keyframes
-   ═══════════════════════════════════════════════════════════════════════════ */
 
 @keyframes pi-thumbnail-spin {
   to {
@@ -318,7 +247,6 @@
   }
 }
 
-/* SelectLite popover 关闭动画 —— 反向收缩 + 淡出 + 上移，跟入场对偶。 */
 @keyframes pi-select-pop-out {
   from {
     opacity: 1;

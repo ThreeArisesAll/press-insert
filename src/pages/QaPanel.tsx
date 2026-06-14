@@ -566,7 +566,6 @@ const shellStyle: CSSProperties = {
   borderRadius: 14,
   overflow: "hidden",
   border: "0.5px solid rgba(0, 0, 0, 0.08)",
-  boxShadow: "var(--pi-shadow-lg), inset 0 1px 0 0 rgba(255, 255, 255, 0.9)",
   fontFamily: "var(--pi-font-sans)",
   color: "var(--pi-ink)",
 };

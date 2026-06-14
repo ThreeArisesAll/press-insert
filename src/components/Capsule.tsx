@@ -114,7 +114,6 @@ function CircleButton({ variant, enabled, onClick }: CircleButtonProps) {
         visibility: "visible",
         flexShrink: 0,
         padding: 0,
-        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)",
         transition:
           "opacity 0.18s var(--pi-motion-soft), background 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
       }}
@@ -260,16 +259,11 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
         boxSizing: metrics.boxSizing,
         borderRadius: 999,
         border: "1px solid rgba(255, 255, 255, 0.55)",
-        boxShadow:
-          os === "win" ?
-            `0 10px 24px -14px rgba(0, 0, 0, ${(0.24 + ambient * 0.06).toFixed(3)}), 0 0 0 0.5px rgba(0, 0, 0, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.8)`
-          : `0 18px 50px -10px rgba(0, 0, 0, ${shadowAlpha.toFixed(3)}), 0 0 0 0.5px rgba(0, 0, 0, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.8)`,
         color: "var(--pi-ink)",
         fontFamily: "var(--pi-font-sans)",
         transform: `scale(${scale.toFixed(4)})`,
         transformOrigin: "center",
-        transition: "transform 0.08s var(--pi-motion-quick), box-shadow 0.08s var(--pi-motion-quick)",
-        willChange: "transform, box-shadow",
+        transition: "transform 0.08s var(--pi-motion-quick)",
       }}
     >
       <CircleButton variant="cancel" enabled={cancelEnabled} onClick={onCancel} />
@@ -448,7 +442,6 @@ export function Capsule() {
             backdropFilter: "blur(20px) saturate(180%)",
             WebkitBackdropFilter: "blur(20px) saturate(180%)",
             border: "0.5px solid rgba(37, 99, 235, 0.25)",
-            boxShadow: "0 4px 12px -4px rgba(37, 99, 235, 0.25), 0 0 0 0.5px rgba(0,0,0,0.04)",
             letterSpacing: "0.02em",
             whiteSpace: "nowrap",
             // 隐藏：从 pill 中线偏下出发；显示：归位到 wrapper（pill 上方 25px）

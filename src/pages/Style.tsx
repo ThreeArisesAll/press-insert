@@ -590,7 +590,6 @@ export function Style() {
                         : "linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.92))",
                       borderRadius: 18,
                       padding: 16,
-                      boxShadow: pack.active ? "0 0 0 3px var(--pi-blue-ring)" : "none",
                       cursor: "default",
                       minHeight: 204,
                     }}
@@ -832,13 +831,7 @@ export function Style() {
             >
               <Card
                 padding={0}
-                style={{
-                  height: "100%",
-                  display: "grid",
-                  gridTemplateRows: "auto minmax(0, 1fr)",
-                  overflow: "hidden",
-                  boxShadow: "0 24px 80px rgba(15,23,42,0.22)",
-                }}
+                style={{ height: "100%", display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", overflow: "hidden" }}
               >
                 <div style={{ padding: 18, borderBottom: "0.5px solid var(--pi-line)" }}>
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
