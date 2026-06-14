@@ -1,5 +1,4 @@
-import type { UserConfig } from "vite";
-import type { InlineConfig } from "vitest";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -8,7 +7,7 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const config: UserConfig & { test: InlineConfig } = {
+export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
@@ -31,6 +30,4 @@ const config: UserConfig & { test: InlineConfig } = {
     },
   },
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
-};
-
-export default config;
+});
