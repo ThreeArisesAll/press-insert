@@ -920,7 +920,7 @@ describe("SettingsCenterModal sync event", () => {
       fireEvent.blur(input);
 
       // Run timers to trigger the auto-save (250ms delay)
-      vi.runAllTimers();
+      vi.advanceTimersByTime(500);
 
       // After blur and timers, config should be updated with parsed languages
       expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
@@ -947,7 +947,7 @@ describe("SettingsCenterModal sync event", () => {
       fireEvent.blur(input);
 
       // Run timers to trigger the auto-save
-      vi.runAllTimers();
+      vi.advanceTimersByTime(500);
 
       // Should parse to valid languages only, trimming spaces
       expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
@@ -1002,7 +1002,7 @@ describe("SettingsCenterModal sync event", () => {
       fireEvent.blur(input);
 
       // Run timers to trigger the auto-save
-      vi.runAllTimers();
+      vi.advanceTimersByTime(500);
 
       // Should update with empty array
       expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(

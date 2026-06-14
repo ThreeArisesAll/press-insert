@@ -494,6 +494,7 @@ export const en: typeof zhCN = {
       ko: "한국어",
       restartHint: "Some native menus (system tray, etc.) may require an app restart to fully switch.",
     },
+    outputLanguage: { title: "Output language", label: "Output language" },
     aiEngine: "AI Engine",
     addProvider: "Add Provider",
     edit: "Edit",

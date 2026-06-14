@@ -2,12 +2,15 @@
  * 设置中心模态框组件
  *
  * 主入口组件，整合所有设置相关的子模块，包括：
- * - 通用设置（启动项、窗口行为、音效、主题、语言等）
+ * - 通用设置（启动项、窗口行为、音效、主题、界面语言等）
  * - 快速插入（自动空格、粘贴快捷键）
- * - 语音输入（录音、快捷键、麦克风等）
- * - AI引擎配置（Provider管理、函数绑定、参数设置）
+ * - 语音输入（录音、快捷键、麦克风、输出语言、ASR/LLM 提供商等）
+ * - AI 辅助功能（Provider 管理、函数绑定、参数设置）
+ * - 隐私与权限（权限状态、数据存储）
+ * - 高级（本地模型、调试工具、Coding Agent、Claude 控制台）
  * - 数据管理（导入/导出）
  * - 帮助与许可管理
+ * - 关于
  *
  * @component
  */
@@ -16,11 +19,21 @@ import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../Icon";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import { detectOS } from "../WindowChrome";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
 import { RecordingInputSection } from "./settings/components/RecordingInputSection";
 import { ShortcutsSection } from "./settings/components/ShortcutsSection";
+import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
+import { ProvidersSection } from "./settings/components/ProvidersSection";
+import { PermissionsSection } from "./settings/components/PermissionsSection";
+import { DataStorageSection } from "./settings/components/DataStorageSection";
+import { LocalModelSection } from "./settings/components/LocalModelSection";
+import { DebugToolsSection } from "./settings/components/DebugToolsSection";
+import { CodingAgentSection } from "./settings/components/CodingAgentSection";
+import { ClaudeConsoleSection } from "./settings/components/ClaudeConsoleSection";
+import { AboutSection } from "./settings/components/AboutSection";
 
 import {
   useTheme,
@@ -116,6 +129,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
 
   const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
+  const os = useMemo(() => detectOS(), []);
 
   /**
    * 窗口行为选项
@@ -337,7 +351,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <ShortcutsSection />
         </ModalSection>
 
-        {/* AI引擎配置 */}
+        {/* 语音输出语言偏好 */}
+        <OutputLanguageSection />
+
+        {/* 语音提供商配置（LLM 润色 + ASR 语音转写） */}
+        <ProvidersSection />
+
+        {/* AI 辅助功能配置 */}
         <ModalSection className={STYLES.section}>
           <ProviderConfigSection
             config={draftConfig}
@@ -357,6 +377,16 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <CustomFunctionsSection config={draftConfig} onConfigChange={setDraftConfig} />
         </ModalSection>
+
+        {/* 隐私与权限 */}
+        <PermissionsSection />
+        <DataStorageSection />
+
+        {/* 高级设置 */}
+        <LocalModelSection />
+        <DebugToolsSection />
+        {os !== "win" && <CodingAgentSection />}
+        {os !== "win" && <ClaudeConsoleSection />}
 
         {/* 数据管理 */}
         <ModalSection className={STYLES.section}>
@@ -410,6 +440,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             </div>
           </div>
         </ModalSection>
+
+        {/* 关于 */}
+        <AboutSection />
       </div>
 
       <ModalActions>

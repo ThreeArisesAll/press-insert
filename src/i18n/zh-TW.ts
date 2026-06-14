@@ -820,6 +820,7 @@ export const zhTW: typeof zhCN = {
       ko: "한국어",
       restartHint: "部分原生菜單（系統托盤等）可能需要重啓 App 纔會切換。",
     },
+    outputLanguage: { title: "輸出語言", label: "輸出語言" },
     about: {
       tagline: "自然說話，完美書寫",
       retryBtn: "重試",
