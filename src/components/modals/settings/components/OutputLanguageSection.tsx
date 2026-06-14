@@ -14,17 +14,17 @@ export function OutputLanguageSection() {
 
   const currentValue: OutputLanguagePreference = prefs?.outputLanguagePreference ?? "auto";
 
-  const options = useMemo(
-    () => [
-      { value: "auto" as OutputLanguagePreference, label: t("settings.language.followSystem") },
+  const options = useMemo(() => {
+    const followSystem = { value: "auto" as OutputLanguagePreference, label: t("settings.language.followSystem") };
+    const localeOptions = [
       { value: "zhCn" as OutputLanguagePreference, label: t("settings.language.zh") },
       { value: "zhTw" as OutputLanguagePreference, label: t("settings.language.zhTW") },
       { value: "en" as OutputLanguagePreference, label: t("settings.language.en") },
       { value: "ja" as OutputLanguagePreference, label: t("settings.language.ja") },
       { value: "ko" as OutputLanguagePreference, label: t("settings.language.ko") },
-    ],
-    [t],
-  );
+    ].sort((a, b) => a.label.localeCompare(b.label, "en"));
+    return [followSystem, ...localeOptions];
+  }, [t]);
 
   const handleChange = async (next: OutputLanguagePreference) => {
     const chineseScriptPreference: "simplified" | "traditional" | "auto" =
