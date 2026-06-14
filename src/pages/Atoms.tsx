@@ -1,7 +1,3 @@
-// _atoms.tsx — shared display atoms used across the page bodies.
-// Ported verbatim from design_handoff_pressinsert/pages.jsx (PageHeader, Card,
-// Pill, Btn). Inline styles preserved 1:1.
-
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "../components/Icon";
 
@@ -15,35 +11,18 @@ interface PageHeaderProps {
 
 export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeaderProps) {
   return (
-    <div
-      style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 24, marginBottom: 24 }}
-    >
-      <div style={{ minWidth: 0 }}>
+    <div className="flex items-start justify-between gap-6 mb-6">
+      <div className="min-w-0">
         {kicker && (
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              letterSpacing: ".08em",
-              textTransform: "uppercase",
-              color: "var(--ink-4)",
-              marginBottom: 8,
-            }}
-          >
+          <div className="text-[11px] font-semibold tracking-widest uppercase text-foreground-variant mb-2">
             {kicker}
           </div>
         )}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--ink)" }}>
-            {title}
-          </h1>
+        <div className="flex items-center gap-3 flex-wrap">
+          <h1 className="m-0 text-[26px] font-semibold tracking-tight text-foreground">{title}</h1>
           {titleRight}
         </div>
-        {desc && (
-          <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--ink-3)", maxWidth: 640, lineHeight: 1.55 }}>
-            {desc}
-          </p>
-        )}
+        {desc && <p className="mt-2 mb-0 text-[13px] text-foreground-variant max-w-[640px] leading-relaxed">{desc}</p>}
       </div>
       {right}
     </div>
@@ -60,7 +39,7 @@ interface CardProps {
 
 export function Card({ children, style, padding, glassy = false, className }: CardProps) {
   const baseClasses = "rounded-lg border border-border/20 bg-surface p-4";
-  const glassyClasses = glassy ? " backdrop-blur-xl saturate-150 bg-white/55" : "";
+  const glassyClasses = glassy ? " backdrop-blur-xl saturate-150 bg-background/55" : "";
   const combinedClasses = `${baseClasses}${glassyClasses}${className ? ` ${className}` : ""}`.trim();
 
   return (
@@ -80,32 +59,24 @@ interface PillProps {
   style?: CSSProperties;
 }
 
+const PILL_TONE_CLASSES: Record<PillTone, string> = {
+  default: "bg-foreground/5 text-foreground border-transparent",
+  blue: "bg-primary/15 text-primary border-transparent",
+  ok: "bg-green-500/15 text-green-600 dark:text-green-400 border-transparent",
+  outline: "bg-transparent text-foreground-variant border-border",
+  dark: "bg-foreground text-background border-transparent",
+};
+
+const PILL_SIZE_CLASSES: Record<PillSize, string> = {
+  sm: "px-2 py-[2px] text-[10.5px]",
+  md: "px-2.5 py-1 text-[11.5px]",
+};
+
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
-  const tones: Record<PillTone, { bg: string; color: string; bd: string }> = {
-    default: { bg: "rgba(0,0,0,0.05)", color: "var(--ink-2)", bd: "transparent" },
-    blue: { bg: "var(--blue-soft)", color: "var(--blue)", bd: "transparent" },
-    ok: { bg: "var(--ok-soft)", color: "var(--ok)", bd: "transparent" },
-    outline: { bg: "transparent", color: "var(--ink-3)", bd: "var(--line-strong)" },
-    dark: { bg: "var(--ink)", color: "#fff", bd: "transparent" },
-  };
-  const t = tones[tone];
-  const sz = size === "sm" ? { padding: "2px 8px", fontSize: 10.5 } : { padding: "4px 10px", fontSize: 11.5 };
   return (
     <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        borderRadius: 999,
-        background: t.bg,
-        color: t.color,
-        border: t.bd === "transparent" ? "0.5px solid transparent" : `0.5px solid ${t.bd}`,
-        fontWeight: 500,
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-        ...sz,
-        ...style,
-      }}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
+      style={style}
     >
       {children}
     </span>
@@ -125,39 +96,27 @@ interface BtnProps {
   disabled?: boolean;
 }
 
+const BTN_VARIANT_CLASSES: Record<BtnVariant, string> = {
+  primary: "bg-foreground text-background border-transparent shadow-sm",
+  blue: "bg-primary text-primary-foreground border-transparent shadow-sm",
+  ghost: "bg-transparent text-foreground border-border",
+  soft: "bg-foreground/[0.04] text-foreground border-transparent",
+};
+
+const BTN_SIZE_CLASSES: Record<BtnSize, string> = {
+  sm: "px-2.5 py-[5px] text-xs",
+  md: "px-3.5 py-[7px] text-[12.5px]",
+};
+
 export function Btn({ children, variant = "ghost", size = "md", icon, style, onClick, disabled = false }: BtnProps) {
-  const variants: Record<BtnVariant, { bg: string; color: string; bd: string; sh: string }> = {
-    primary: { bg: "var(--ink)", color: "#fff", bd: "transparent", sh: "0 1px 2px rgba(0,0,0,.08)" },
-    blue: { bg: "var(--blue)", color: "#fff", bd: "transparent", sh: "0 1px 2px rgba(37,99,235,.18)" },
-    ghost: { bg: "transparent", color: "var(--ink-2)", bd: "var(--line-strong)", sh: "none" },
-    soft: { bg: "rgba(0,0,0,0.04)", color: "var(--ink-2)", bd: "transparent", sh: "none" },
-  };
-  const v = variants[variant];
-  const sizes: Record<BtnSize, { padding: string; fontSize: number }> = {
-    sm: { padding: "5px 10px", fontSize: 12 },
-    md: { padding: "7px 14px", fontSize: 12.5 },
-  };
   return (
     <button
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        background: v.bg,
-        color: v.color,
-        border: v.bd === "transparent" ? "0.5px solid transparent" : `0.5px solid ${v.bd}`,
-        borderRadius: 8,
-        fontFamily: "inherit",
-        fontWeight: 500,
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.55 : 1,
-        transition:
-          "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick), transform 0.12s var(--motion-quick)",
-        ...sizes[size],
-        ...style,
-      }}
+      className={`inline-flex items-center gap-1.5 rounded-lg border font-medium font-inherit transition-colors duration-200 ${
+        disabled ? "cursor-not-allowed opacity-55" : "cursor-pointer"
+      } ${BTN_VARIANT_CLASSES[variant]} ${BTN_SIZE_CLASSES[size]}`}
+      style={style}
     >
       {icon && <Icon name={icon} size={13} />}
       {children}
@@ -190,76 +149,37 @@ export function Collapsible({ title, desc, defaultOpen = false, embedded = false
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div
-      style={{
-        borderBottom: embedded ? "0.5px solid var(--line)" : undefined,
-        border: embedded ? undefined : "0.5px solid var(--line)",
-        borderRadius: embedded ? 0 : "var(--r-lg)",
-        background: embedded ? "transparent" : "var(--surface)",
-        overflow: "hidden",
-        // 父级 flex column 带 minHeight:0 + overflow:auto 时，所有 flex 子项默认
-        // shrink:1，会把 header 按钮也压成一条线。锁住不压缩，溢出走父容器滚动。
-        flexShrink: 0,
-      }}
+      className={`overflow-hidden shrink-0 ${
+        embedded ? "border-b border-border" : "border border-border rounded-lg bg-surface"
+      }`}
     >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        // 让屏幕阅读器朗读折叠状态；键盘 focus 保留浏览器默认 outline 而不是
-        // outline: 'none'，避免 Tab 切换时丢失视觉焦点指示（pr-agent #407 反馈）。
-        style={{
-          width: "100%",
-          padding: "14px 18px",
-          background: "transparent",
-          border: 0,
-          textAlign: "left",
-          fontFamily: "inherit",
-          color: "inherit",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          cursor: "pointer",
-        }}
+        className="w-full px-[18px] py-3.5 bg-transparent border-0 text-left font-inherit text-inherit flex items-center justify-between gap-3 cursor-pointer"
       >
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>{title}</div>
-          {desc && <div style={{ fontSize: 11.5, color: "var(--ink-4)", marginTop: 3, lineHeight: 1.5 }}>{desc}</div>}
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-semibold">{title}</div>
+          {desc && <div className="text-[11.5px] text-foreground-variant mt-[3px] leading-relaxed">{desc}</div>}
         </div>
         <span
           aria-hidden="true"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 18,
-            height: 18,
-            color: "var(--ink-4)",
-            transform: open ? "rotate(90deg)" : "rotate(0deg)",
-            transition: "transform 0.18s var(--motion-quick)",
-          }}
+          className={`inline-flex items-center justify-center w-[18px] h-[18px] text-foreground-variant transition-transform duration-200 ${
+            open ? "rotate-90" : "rotate-0"
+          }`}
         >
           <Icon name="chevRight" size={14} />
         </span>
       </button>
       <div
-        style={{
-          display: "grid",
-          // grid-template-rows: 0fr → 1fr 让浏览器把 1fr 解析为内容实际高度。
-          gridTemplateRows: open ? "1fr" : "0fr",
-          transition: "grid-template-rows 0.22s var(--motion-soft)",
-        }}
-        // inert 把内部交互元素从 tab 顺序 + a11y 树移除，避免折叠后键盘用户
-        // 仍能 tab 到不可见的输入框 / 按钮 / Toggle（pr-agent #407 反馈）。
-        // 受支持范围：Chromium 102+（Tauri WebView 远高于此）/ Safari 15.4+。
-        // React 18 类型中 inert 为 boolean。
+        className="grid transition-[grid-template-rows] duration-200"
+        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
         {...(!open ? { inert: true } : {})}
         aria-hidden={!open}
       >
-        {/* minHeight: 0 必填：默认 grid item 不允许收缩到小于内容固有高度，
-            没这条 trick 不生效，行高动画也跟着失败。 */}
-        <div style={{ overflow: "hidden", minHeight: 0 }}>
-          <div style={{ padding: "0 18px 18px" }}>{children}</div>
+        <div className="overflow-hidden min-h-0">
+          <div className="px-[18px] pb-[18px]">{children}</div>
         </div>
       </div>
     </div>

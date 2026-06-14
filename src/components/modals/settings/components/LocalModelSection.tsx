@@ -67,22 +67,13 @@ export function LocalModelSection() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 flex items-center justify-center p-4"
-          style={{
-            zIndex: 1000,
-            background: "rgba(0, 0, 0, 0.32)",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
-          }}
+          className="fixed inset-0 flex items-center justify-center p-4 z-[1000] bg-foreground/32 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget && !busy) setPendingTarget(null);
           }}
         >
-          <div
-            className={`${STYLES.aiCard} w-full max-w-[360px]`}
-            style={{ background: "rgba(255, 188, 60, 0.12)", border: "1px solid rgba(220, 110, 0, 0.55)" }}
-          >
-            <div className="mb-1.5 text-[13px] font-semibold text-[#A04500]">
+          <div className={`${STYLES.aiCard} w-full max-w-[360px] !bg-amber-400/12 !border-amber-600/55`}>
+            <div className="mb-1.5 text-[13px] font-semibold text-amber-700 dark:text-amber-500">
               ⚠️ {t("settings.advanced.confirmEnableLocalTitle")}
             </div>
             <div className="mb-2.5 text-[12.5px] leading-relaxed text-foreground-variant">
@@ -113,7 +104,7 @@ export function LocalModelSection() {
             <div className="text-sm font-semibold tracking-tight">{t("settings.advanced.localAsrTitle")}</div>
           </div>
           <div
-            className={`shrink-0 max-w-[52%] pt-0.5 text-right text-[11px] font-medium leading-snug text-[#A04500] ${isWin ? "opacity-45" : ""}`}
+            className={`shrink-0 max-w-[52%] pt-0.5 text-right text-[11px] font-medium leading-snug text-amber-700 dark:text-amber-500 ${isWin ? "opacity-45" : ""}`}
           >
             ⚠️ {t("settings.advanced.localAsrWarningShort")}
           </div>

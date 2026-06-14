@@ -952,9 +952,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
   const Wrapper =
     embedded ?
       (props: { children: ReactNode }) => <>{props.children}</>
-    : (props: { children: ReactNode }) => (
-        <div style={{ padding: "20px 28px 32px", overflowY: "auto", height: "100%" }}>{props.children}</div>
-      );
+    : (props: { children: ReactNode }) => <div className="px-7 pt-5 pb-8 overflow-y-auto h-full">{props.children}</div>;
 
   return (
     <Wrapper>
@@ -962,40 +960,28 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
 
       {!embedded && (
         /* 性能/质量预期警告 —— embedded 模式下由 AdvancedSection 自己渲染，避免重复。 */
-        <Card style={{ marginBottom: 16, background: "rgba(255, 215, 130, 0.18)" }}>
-          <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.6 }}>
-            ⚠️ {t("localAsr.performanceWarning")}
-          </div>
+        <Card className="mb-4 !bg-amber-200/20">
+          <div className="text-[13px] text-foreground leading-[1.6]">⚠️ {t("localAsr.performanceWarning")}</div>
         </Card>
       )}
 
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-            <div style={{ minWidth: 0, flex: "1 1 360px" }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", marginBottom: 6 }}>
-                {t("localAsr.storageTitle")}
-              </div>
-              <div style={{ fontSize: 12.5, color: "var(--ink-3)", lineHeight: 1.6 }}>
+      <Card className="mb-4">
+        <div className="flex flex-col gap-3">
+          <div className="flex justify-between gap-4 flex-wrap">
+            <div className="min-w-0 flex-[1_1_360px]">
+              <div className="text-sm font-bold text-foreground mb-1.5">{t("localAsr.storageTitle")}</div>
+              <div className="text-[12.5px] text-foreground leading-[1.6]">
                 <div>
-                  <span style={{ color: "var(--ink-4)" }}>{t("localAsr.storageBaseDir")}: </span>
+                  <span className="text-foreground-variant">{t("localAsr.storageBaseDir")}: </span>
                   <code>{settings?.modelsBaseDir ?? t("localAsr.storageDefault")}</code>
                 </div>
                 <div>
-                  <span style={{ color: "var(--ink-4)" }}>{t("localAsr.storageModelsRoot")}: </span>
+                  <span className="text-foreground-variant">{t("localAsr.storageModelsRoot")}: </span>
                   <code>{settings?.modelsRootDir ?? "—"}</code>
                 </div>
               </div>
             </div>
-            <div
-              style={{
-                display: "flex",
-                gap: 8,
-                flexWrap: "wrap",
-                justifyContent: "flex-end",
-                alignContent: "flex-start",
-              }}
-            >
+            <div className="flex gap-2 flex-wrap justify-end content-start">
               <Btn variant="primary" size="sm" disabled={storageBusy} onClick={() => void handleChooseModelsBaseDir()}>
                 {storageBusy ? t("common.loading") : t("localAsr.storageChoose")}
               </Btn>
@@ -1012,17 +998,17 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </Btn>
             </div>
           </div>
-          <div style={{ fontSize: 12, color: "var(--ink-4)", lineHeight: 1.55 }}>{t("localAsr.storageDesc")}</div>
+          <div className="text-xs text-foreground-variant leading-[1.55]">{t("localAsr.storageDesc")}</div>
         </div>
       </Card>
 
       {IS_WINDOWS && (
-        <Card style={{ marginBottom: 16 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-              <div style={{ minWidth: 0, flex: "1 1 360px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{t("localAsr.foundryTitle")}</div>
+        <Card className="mb-4">
+          <div className="flex flex-col gap-3.5">
+            <div className="flex justify-between gap-4 flex-wrap">
+              <div className="min-w-0 flex-[1_1_360px]">
+                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                  <div className="text-sm font-bold text-foreground">{t("localAsr.foundryTitle")}</div>
                   {foundryDefault && (
                     <Pill tone="blue" size="sm">
                       {t("localAsr.activeBadge")}
@@ -1037,12 +1023,10 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     : t("localAsr.foundryRuntimeMissing")}
                   </Pill>
                 </div>
-                <div style={{ fontSize: 13, color: "var(--ink-3)", lineHeight: 1.55 }}>{t("localAsr.foundryDesc")}</div>
+                <div className="text-[13px] text-foreground-variant leading-[1.55]">{t("localAsr.foundryDesc")}</div>
               </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <label
-                  style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--ink-4)" }}
-                >
+              <div className="flex gap-2.5 flex-wrap justify-end">
+                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
                   {t("localAsr.foundrySelectedModel")}
                   <select
                     value={selectedFoundryAlias}
@@ -1055,15 +1039,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                       restoreScroll();
                     }}
                     disabled={foundryBusy !== null}
-                    style={{
-                      fontSize: 13,
-                      padding: "6px 10px",
-                      borderRadius: 8,
-                      border: "0.5px solid rgba(0,0,0,0.12)",
-                      background: "var(--surface)",
-                      color: "var(--ink)",
-                      minWidth: 260,
-                    }}
+                    className="text-[13px] px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[260px]"
                   >
                     {FOUNDRY_LOCAL_ASR_MODELS.map((model) => {
                       const catalog = foundryCatalog.find((item) => item.alias === model.alias);
@@ -1077,9 +1053,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     })}
                   </select>
                 </label>
-                <label
-                  style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--ink-4)" }}
-                >
+                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
                   {t("localAsr.foundryRuntimeSourceLabel")}
                   <select
                     value={selectedFoundryRuntimeSource}
@@ -1088,24 +1062,14 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                       void handleFoundryRuntimeSourceChange(e.target.value as FoundryRuntimeSource, restoreScroll);
                     }}
                     disabled={foundryBusy !== null}
-                    style={{
-                      fontSize: 13,
-                      padding: "6px 10px",
-                      borderRadius: 8,
-                      border: "0.5px solid rgba(0,0,0,0.12)",
-                      background: "var(--surface)",
-                      color: "var(--ink)",
-                      minWidth: 200,
-                    }}
+                    className="text-[13px] px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[200px]"
                   >
                     <option value="auto">{t("localAsr.foundryRuntimeSourceAuto")}</option>
                     <option value="nuget">{t("localAsr.foundryRuntimeSourceNuget")}</option>
                     <option value="ort-nightly">{t("localAsr.foundryRuntimeSourceOrtNightly")}</option>
                   </select>
                 </label>
-                <label
-                  style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--ink-4)" }}
-                >
+                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
                   {t("localAsr.foundryLanguageLabel")}
                   <select
                     value={selectedFoundryLanguageHint}
@@ -1114,15 +1078,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                       void handleFoundryLanguageChange(e.target.value as FoundryLocalAsrLanguageHint, restoreScroll);
                     }}
                     disabled={foundryBusy !== null}
-                    style={{
-                      fontSize: 13,
-                      padding: "6px 10px",
-                      borderRadius: 8,
-                      border: "0.5px solid rgba(0,0,0,0.12)",
-                      background: "var(--surface)",
-                      color: "var(--ink)",
-                      minWidth: 132,
-                    }}
+                    className="text-[13px] px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[132px]"
                   >
                     <option value="">{t("localAsr.foundryLanguageAuto")}</option>
                     <option value="zh">{t("localAsr.foundryLanguageZh")}</option>
@@ -1132,9 +1088,9 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </div>
             </div>
 
-            <div style={{ fontSize: 12.5, color: "var(--ink-3)", lineHeight: 1.6 }}>
+            <div className="text-[12.5px] text-foreground-variant leading-[1.6]">
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.foundrySelectedModel")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.foundrySelectedModel")}: </span>
                 <strong>{selectedFoundryDisplayName}</strong>
                 <span>
                   {" "}
@@ -1143,7 +1099,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                 <span> · {t(selectedFoundryModel.descKey)}</span>
               </div>
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.foundryRuntimeSourceLabel")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.foundryRuntimeSourceLabel")}: </span>
                 {t(
                   `localAsr.foundryRuntimeSource${
                     selectedFoundryRuntimeSource === "ort-nightly" ? "OrtNightly"
@@ -1154,26 +1110,26 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                 <span> · {t("localAsr.foundryRuntimeSourceDesc")}</span>
               </div>
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.foundryLanguageLabel")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.foundryLanguageLabel")}: </span>
                 {selectedFoundryLanguageHint ?
                   t(`localAsr.foundryLanguage${selectedFoundryLanguageHint === "zh" ? "Zh" : "En"}`)
                 : t("localAsr.foundryLanguageAuto")}
                 <span> · {t("localAsr.foundryLanguageDesc")}</span>
               </div>
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.foundryActiveModel")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.foundryActiveModel")}: </span>
                 {foundryStatus?.activeModel ?? "whisper-small"}
               </div>
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.modelDir")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.modelDir")}: </span>
                 <code>{foundryModelDir?.alias === selectedFoundryAlias ? foundryModelDir.dir : "—"}</code>
               </div>
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.foundryLoadedModel")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.foundryLoadedModel")}: </span>
                 {foundryStatus?.loadedModelId ?? t("localAsr.foundryNotLoaded")}
               </div>
               {foundryStatus?.error && (
-                <div style={{ color: "#9b2c2c" }}>
+                <div className="text-destructive">
                   <span>{t("localAsr.foundryError")}: </span>
                   {foundryStatus.error}
                 </div>
@@ -1188,7 +1144,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               />
             )}
 
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <div className="flex gap-2 flex-wrap">
               <Btn
                 variant="blue"
                 size="sm"
@@ -1240,7 +1196,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       )}
 
       {IS_WINDOWS && (
-        <Card style={{ marginBottom: 16 }}>
+        <Card className="mb-4">
           <div
             ref={sherpaAnchorRef}
             onMouseDownCapture={activateScrollGuard}
@@ -1249,12 +1205,12 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                 activateScrollGuard();
               }
             }}
-            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+            className="flex flex-col gap-3.5"
           >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-              <div style={{ minWidth: 0, flex: "1 1 360px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{t("localAsr.sherpaTitle")}</div>
+            <div className="flex justify-between gap-4 flex-wrap">
+              <div className="min-w-0 flex-[1_1_360px]">
+                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                  <div className="text-sm font-bold text-foreground">{t("localAsr.sherpaTitle")}</div>
                   {sherpaDefault && (
                     <Pill tone="blue" size="sm">
                       {t("localAsr.activeBadge")}
@@ -1267,12 +1223,10 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     {sherpaStatus?.runtimeReady ? t("localAsr.sherpaRuntimeReady") : t("localAsr.sherpaRuntimeMissing")}
                   </Pill>
                 </div>
-                <div style={{ fontSize: 13, color: "var(--ink-3)", lineHeight: 1.55 }}>{t("localAsr.sherpaDesc")}</div>
+                <div className="text-[13px] text-foreground-variant leading-[1.55]">{t("localAsr.sherpaDesc")}</div>
               </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <label
-                  style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--ink-4)" }}
-                >
+              <div className="flex gap-2.5 flex-wrap justify-end">
+                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
                   {t("localAsr.foundrySelectedModel")}
                   <SelectLite
                     value={selectedSherpaAlias}
@@ -1282,21 +1236,10 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     disabled={sherpaBusy !== null}
                     options={sherpaModelOptions}
                     ariaLabel={t("localAsr.foundrySelectedModel")}
-                    style={{
-                      fontSize: 13,
-                      height: 31,
-                      padding: "0 10px",
-                      borderRadius: 8,
-                      border: "0.5px solid rgba(0,0,0,0.12)",
-                      background: "var(--surface)",
-                      color: "var(--ink)",
-                      minWidth: 260,
-                    }}
+                    triggerClassName="!bg-surface !text-[13px] !h-[31px] !min-w-[260px] !border-foreground/12"
                   />
                 </label>
-                <label
-                  style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--ink-4)" }}
-                >
+                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
                   {t("localAsr.foundryLanguageLabel")}
                   <SelectLite
                     value={selectedSherpaLanguageHint}
@@ -1307,36 +1250,16 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     disabled={sherpaBusy !== null}
                     options={sherpaLanguageOptions}
                     ariaLabel={t("localAsr.foundryLanguageLabel")}
-                    style={{
-                      fontSize: 13,
-                      height: 31,
-                      padding: "0 10px",
-                      borderRadius: 8,
-                      border: "0.5px solid rgba(0,0,0,0.12)",
-                      background: "var(--surface)",
-                      color: "var(--ink)",
-                      minWidth: 132,
-                    }}
+                    triggerClassName="!bg-surface !text-[13px] !h-[31px] !min-w-[132px] !border-foreground/12"
                   />
                 </label>
-                <label
-                  style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--ink-4)" }}
-                >
+                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
                   {t("localAsr.mirrorLabel")}
                   <select
                     value={selectedSherpaMirrorValue}
                     onChange={(e) => void handleMirrorChange(e.target.value)}
                     disabled={sherpaBusy !== null || selectedSherpaUsesReleaseArchive}
-                    style={{
-                      fontSize: 13,
-                      height: 31,
-                      padding: "0 10px",
-                      borderRadius: 8,
-                      border: "0.5px solid rgba(0,0,0,0.12)",
-                      background: "var(--surface)",
-                      color: "var(--ink)",
-                      minWidth: 200,
-                    }}
+                    className="text-[13px] h-[31px] px-2.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[200px]"
                   >
                     {selectedSherpaUsesReleaseArchive ?
                       <option value="github-release">{t("localAsr.mirrorGithubRelease")}</option>
@@ -1350,9 +1273,9 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </div>
             </div>
 
-            <div style={{ fontSize: 12.5, color: "var(--ink-3)", lineHeight: 1.6 }}>
+            <div className="text-[12.5px] text-foreground-variant leading-[1.6]">
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.foundrySelectedModel")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.foundrySelectedModel")}: </span>
                 <strong>{selectedSherpaDisplayName}</strong>
                 <span>
                   {" "}
@@ -1361,15 +1284,15 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                 <span> · {t(selectedSherpaModel.descKey)}</span>
               </div>
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.sherpaModelDir")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.sherpaModelDir")}: </span>
                 <code>{sherpaModelDir || "—"}</code>
               </div>
               <div>
-                <span style={{ color: "var(--ink-4)" }}>{t("localAsr.foundryLoadedModel")}: </span>
+                <span className="text-foreground-variant">{t("localAsr.foundryLoadedModel")}: </span>
                 {sherpaStatus?.loadedModelId ?? t("localAsr.foundryNotLoaded")}
               </div>
               {sherpaStatus?.error && (
-                <div style={{ color: "#9b2c2c" }}>
+                <div className="text-destructive">
                   <span>{t("localAsr.sherpaError")}: </span>
                   {sherpaStatus.error}
                 </div>
@@ -1392,7 +1315,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               />
             )}
 
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <div className="flex gap-2 flex-wrap">
               <Btn
                 variant="blue"
                 size="sm"
@@ -1469,8 +1392,8 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       )}
 
       {error && (
-        <Card style={{ marginBottom: 16, background: "rgba(255, 220, 220, 0.5)" }}>
-          <div style={{ fontSize: 13, color: "#9b2c2c" }}>{error}</div>
+        <Card className="mb-4 !bg-destructive/20">
+          <div className="text-[13px] text-destructive">{error}</div>
         </Card>
       )}
     </Wrapper>
@@ -1495,16 +1418,7 @@ function FoundryPrepareProgressBlock({
   const currentIndex = progress ? stages.findIndex((stage) => stage.phase === progress.phase) : -1;
 
   return (
-    <div
-      style={{
-        padding: "10px 12px",
-        borderRadius: 8,
-        background: "rgba(0,0,0,0.035)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 9,
-      }}
-    >
+    <div className="px-3 py-2.5 rounded-lg bg-foreground/[0.035] flex flex-col gap-[9px]">
       {stages.map((stage, index) => {
         const finished = progress?.phase === "finished" || currentIndex > index;
         const skippedCachedModel =
@@ -1522,31 +1436,27 @@ function FoundryPrepareProgressBlock({
           : t("localAsr.foundryPrepareWaiting");
         return (
           <div key={stage.phase}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 5 }}>
-              <span style={{ fontSize: 12, color: "var(--ink-2)", fontWeight: 600 }}>{stage.label}</span>
-              <span style={{ fontSize: 11, color: "var(--ink-4)" }}>
+            <div className="flex justify-between gap-3 mb-[5px]">
+              <span className="text-xs text-foreground font-semibold">{stage.label}</span>
+              <span className="text-[11px] text-foreground-variant">
                 {failed ? t("localAsr.failed") : `${Math.round(percent)}%`}
               </span>
             </div>
-            <div style={{ height: 6, borderRadius: 3, overflow: "hidden", background: "rgba(0,0,0,0.08)" }}>
+            <div className="h-1.5 rounded-[3px] overflow-hidden bg-foreground/8">
               <div
-                style={{
-                  height: "100%",
-                  width: `${percent}%`,
-                  background: failed ? "#d04545" : "var(--accent-blue, #2c5cff)",
-                  transition: "width 120ms linear",
-                }}
+                className={`h-full transition-[width] duration-[120ms] ease-linear ${failed ? "bg-destructive" : "bg-primary"}`}
+                style={{ width: `${percent}%` }}
               />
             </div>
-            <div style={{ fontSize: 11, color: "var(--ink-4)", marginTop: 4 }}>{detail}</div>
+            <div className="text-[11px] text-foreground-variant mt-1">{detail}</div>
           </div>
         );
       })}
       {cancelRequested && (
-        <div style={{ fontSize: 11.5, color: "#8a5a00", lineHeight: 1.5 }}>{t("localAsr.foundryCancelBestEffort")}</div>
+        <div className="text-[11.5px] text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelBestEffort")}</div>
       )}
       {progress?.phase === "failed" && progress.error && (
-        <div style={{ fontSize: 11.5, color: "#9b2c2c", lineHeight: 1.5 }}>{progress.error}</div>
+        <div className="text-[11.5px] text-destructive leading-[1.5]">{progress.error}</div>
       )}
     </div>
   );
@@ -1567,42 +1477,27 @@ function DownloadProgressBlock({
   const ratio = totalBytes > 0 ? Math.min(1, downloadedBytes / totalBytes) : 0;
   const failed = progress?.phase === "failed";
   return (
-    <div
-      style={{
-        padding: "10px 12px",
-        borderRadius: 8,
-        background: "rgba(0,0,0,0.035)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 8,
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-        <span style={{ fontSize: 12, color: "var(--ink-2)", fontWeight: 600 }}>
-          {t("localAsr.foundryPrepareModel")}
-        </span>
-        <span style={{ fontSize: 11, color: "var(--ink-4)" }}>
+    <div className="px-3 py-2.5 rounded-lg bg-foreground/[0.035] flex flex-col gap-2">
+      <div className="flex justify-between gap-3">
+        <span className="text-xs text-foreground font-semibold">{t("localAsr.foundryPrepareModel")}</span>
+        <span className="text-[11px] text-foreground-variant">
           {failed ? t("localAsr.failed") : `${Math.round(ratio * 100)}%`}
         </span>
       </div>
-      <div style={{ height: 6, borderRadius: 3, overflow: "hidden", background: "rgba(0,0,0,0.08)" }}>
+      <div className="h-1.5 rounded-[3px] overflow-hidden bg-foreground/8">
         <div
-          style={{
-            height: "100%",
-            width: `${ratio * 100}%`,
-            background: failed ? "#d04545" : "var(--accent-blue, #2c5cff)",
-            transition: "width 120ms linear",
-          }}
+          className={`h-full transition-[width] duration-[120ms] ease-linear ${failed ? "bg-destructive" : "bg-primary"}`}
+          style={{ width: `${ratio * 100}%` }}
         />
       </div>
-      <div style={{ fontSize: 11, color: "var(--ink-4)" }}>
+      <div className="text-[11px] text-foreground-variant">
         {failed ?
           `${t("localAsr.failed")}: ${progress?.error ?? ""}`
         : `${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes)}` + (progress?.file ? ` · ${progress.file}` : "")
         }
       </div>
       {cancelRequested && (
-        <div style={{ fontSize: 11.5, color: "#8a5a00", lineHeight: 1.5 }}>{t("localAsr.foundryCancelRequested")}</div>
+        <div className="text-[11.5px] text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelRequested")}</div>
       )}
     </div>
   );
