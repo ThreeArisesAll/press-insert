@@ -40,6 +40,18 @@ const LEGACY_PRESSINSERT_STORAGE_KEY = "pi.locale";
 
 // ── Locale detection ─────────────────────────────────────────────────────────
 
+/** Resolve the current i18n instance language to a SupportedLocale. */
+export function resolvedLocaleFromI18n(): SupportedLocale {
+  const lang = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
+  return (
+    lang.startsWith("zh-tw") || lang.includes("hant") ? "zh-TW"
+    : lang.startsWith("zh-cn") || lang.startsWith("zh") ? "zh-CN"
+    : lang.startsWith("ja") ? "ja"
+    : lang.startsWith("ko") ? "ko"
+    : "en"
+  );
+}
+
 function detectSystemLocale(): SupportedLocale {
   if (typeof navigator === "undefined") return "en";
   const nav = (navigator.language || "").toLowerCase();

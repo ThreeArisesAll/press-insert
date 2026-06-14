@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getHotkeyCapability, getSettings, isTauri, setSettings } from "../lib/ipc";
 import type { HotkeyBinding, HotkeyCapability, UserPreferences } from "../lib/types";
-import i18n, { outputPrefsForLocale, type SupportedLocale } from "../i18n";
+import { outputPrefsForLocale, resolvedLocaleFromI18n, useI18n } from "../i18n";
 
 interface HotkeySettingsContextValue {
   prefs: UserPreferences | null;
@@ -18,6 +18,7 @@ const HotkeySettingsContext = createContext<HotkeySettingsContextValue | null>(n
 const errorMessage = (error: unknown) => String(error instanceof Error ? error.message : error);
 
 export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
+  const { locale } = useI18n();
   const [prefs, setPrefs] = useState<UserPreferences | null>(null);
   const [capability, setCapability] = useState<HotkeyCapability | null>(null);
   const [loading, setLoading] = useState(true);
@@ -101,13 +102,7 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const currentPrefs = latestPrefsRef.current;
     if (!currentPrefs || !currentPrefs.outputLanguageFollowSystem) return;
-    const lang = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
-    const resolvedLocale: SupportedLocale =
-      lang.startsWith("zh-tw") || lang.includes("hant") ? "zh-TW"
-      : lang.startsWith("zh-cn") || lang.startsWith("zh") ? "zh-CN"
-      : lang.startsWith("ja") ? "ja"
-      : lang.startsWith("ko") ? "ko"
-      : "en";
+    const resolvedLocale = resolvedLocaleFromI18n();
     const nextLocalePrefs = outputPrefsForLocale(resolvedLocale);
     if (
       currentPrefs.outputLanguagePreference === nextLocalePrefs.outputLanguagePreference &&
@@ -121,7 +116,7 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
     void queueSetSettings(merged).catch((error) => {
       console.warn("[settings] sync locale output preferences failed", error);
     });
-  }, [prefs, queueSetSettings]);
+  }, [prefs, locale, queueSetSettings]);
 
   const updatePrefs = useCallback(
     async (next: UserPreferences | ((current: UserPreferences) => UserPreferences)) => {

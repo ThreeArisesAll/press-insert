@@ -10,6 +10,7 @@ export {
   getLocalePreference,
   setLocalePreference,
   outputPrefsForLocale,
+  resolvedLocaleFromI18n,
   SUPPORTED_LOCALES,
   FOLLOW_SYSTEM,
 } from "./I18nProvider";

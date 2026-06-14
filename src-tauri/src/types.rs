@@ -1691,7 +1691,7 @@ impl Default for UserPreferences {
             working_languages: default_working_languages(),
             translation_target_language: String::new(),
             chinese_script_preference: ChineseScriptPreference::Auto,
-            output_language_preference: OutputLanguagePreference::Auto,
+            output_language_preference: OutputLanguagePreference::En,
             output_language_follow_system: true,
             qa_hotkey: default_qa_hotkey(),
             qa_save_history: false,

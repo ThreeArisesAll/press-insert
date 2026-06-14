@@ -3,22 +3,11 @@
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import i18n, { outputPrefsForLocale, type SupportedLocale } from "../../../../i18n";
+import { outputPrefsForLocale, resolvedLocaleFromI18n } from "../../../../i18n";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { SegmentedControl } from "../";
 
 type OutputLanguagePreference = "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
-
-function resolvedLocaleFromI18n(): SupportedLocale {
-  const lang = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
-  return (
-    lang.startsWith("zh-tw") || lang.includes("hant") ? "zh-TW"
-    : lang.startsWith("zh-cn") || lang.startsWith("zh") ? "zh-CN"
-    : lang.startsWith("ja") ? "ja"
-    : lang.startsWith("ko") ? "ko"
-    : "en"
-  );
-}
 
 export function OutputLanguageSection() {
   const { t } = useTranslation();
