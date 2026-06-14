@@ -1,5 +1,5 @@
 // 录音提示音：监听 capsule:state 事件，在"开始录音"边沿播放合成提示音。
-// 独立组件，不依赖胶囊窗口显示——Linux 上胶囊隐藏也能正常工作。
+// 独立组件，不依赖胶囊窗口显示——胶囊隐藏也能正常工作。
 // 全平台通用，在 FloatingShellBody 中渲染。
 
 import { useEffect, useRef } from "react";

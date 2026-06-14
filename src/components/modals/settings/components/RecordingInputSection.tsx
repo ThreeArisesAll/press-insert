@@ -11,7 +11,6 @@ import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { MicrophoneSelect } from "./MicrophoneSelect";
-import { detectOS } from "../../../../components/WindowChrome";
 import { SettingsSwitchRow, SegmentedControl, SettingsCollapsible, STYLES } from "../";
 
 async function autostartIsEnabled(): Promise<boolean> {
@@ -31,7 +30,6 @@ async function autostartDisable(): Promise<void> {
 
 export function RecordingInputSection() {
   const { t } = useTranslation();
-  const os = detectOS();
   const { prefs, capability, hotkey, updatePrefs: savePrefs } = useHotkeySettings();
   const [microphoneDevices, setMicrophoneDevices] = useState<MicrophoneDevice[]>([]);
   const [microphoneDevicesLoaded, setMicrophoneDevicesLoaded] = useState(false);
@@ -185,14 +183,12 @@ export function RecordingInputSection() {
       </div>
 
       {/* Capsule */}
-      {os !== "linux" && (
-        <SettingsSwitchRow
-          title={t("settings.recording.capsuleLabel")}
-          description={t("settings.recording.capsuleDesc")}
-          checked={prefs.showCapsule}
-          onToggle={() => onShowCapsuleChange(!prefs.showCapsule)}
-        />
-      )}
+      <SettingsSwitchRow
+        title={t("settings.recording.capsuleLabel")}
+        description={t("settings.recording.capsuleDesc")}
+        checked={prefs.showCapsule}
+        onToggle={() => onShowCapsuleChange(!prefs.showCapsule)}
+      />
 
       {/* Mute while recording */}
       <SettingsSwitchRow
@@ -235,77 +231,64 @@ export function RecordingInputSection() {
         </div>
       </div>
 
-      {/* Streaming insert (linux only) */}
-      {os === "linux" && (
+      {/* ─── 插入与剪贴板（折叠，仅 macOS / Windows） ──────────────── */}
+      <SettingsCollapsible title={t("settings.recording.insertGroupTitle")}>
+        <SettingsSwitchRow
+          title={t("settings.recording.restoreClipboardLabel")}
+          description={t("settings.recording.restoreClipboardDesc")}
+          checked={prefs.restoreClipboardAfterPaste}
+          onToggle={() => onRestoreClipboardChange(!prefs.restoreClipboardAfterPaste)}
+        />
+        {capability.adapter !== "macEventTap" && (
+          <div className={STYLES.panel}>
+            <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
+            <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
+            <div className="mt-2 grid grid-cols-1 gap-2">
+              {(
+                [
+                  { value: "ctrlV", label: t("settings.recording.pasteShortcutCtrlV") },
+                  { value: "ctrlShiftV", label: t("settings.recording.pasteShortcutCtrlShiftV") },
+                ] as Array<{ value: PasteShortcut; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`rounded-sm p-2 text-xs uppercase transition-colors duration-200 ${
+                    prefs.pasteShortcut === opt.value ?
+                      "bg-secondary text-foreground"
+                    : "bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground"
+                  }`}
+                  onClick={() => onPasteShortcutChange(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {capability.adapter === "windowsLowLevel" && (
+          <SettingsSwitchRow
+            title={t("settings.recording.allowNonTsfFallbackLabel")}
+            description={t("settings.recording.allowNonTsfFallbackDesc")}
+            checked={prefs.allowNonTsfInsertionFallback}
+            onToggle={() => onAllowNonTsfFallbackChange(!prefs.allowNonTsfInsertionFallback)}
+          />
+        )}
         <SettingsSwitchRow
           title={t("settings.advanced.streamingInsertLabel")}
           description=""
           checked={!!prefs.streamingInsert}
           onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
         />
-      )}
-
-      {/* ─── 插入与剪贴板（折叠，仅 macOS / Windows） ──────────────── */}
-      {os !== "linux" && (
-        <SettingsCollapsible title={t("settings.recording.insertGroupTitle")}>
-          <SettingsSwitchRow
-            title={t("settings.recording.restoreClipboardLabel")}
-            description={t("settings.recording.restoreClipboardDesc")}
-            checked={prefs.restoreClipboardAfterPaste}
-            onToggle={() => onRestoreClipboardChange(!prefs.restoreClipboardAfterPaste)}
-          />
-          {capability.adapter !== "macEventTap" && (
-            <div className={STYLES.panel}>
-              <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
-              <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
-              <div className="mt-2 grid grid-cols-1 gap-2">
-                {(
-                  [
-                    { value: "ctrlV", label: t("settings.recording.pasteShortcutCtrlV") },
-                    { value: "ctrlShiftV", label: t("settings.recording.pasteShortcutCtrlShiftV") },
-                    { value: "shiftInsert", label: t("settings.recording.pasteShortcutShiftInsert") },
-                  ] as Array<{ value: PasteShortcut; label: string }>
-                ).map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`rounded-sm p-2 text-xs uppercase transition-colors duration-200 ${
-                      prefs.pasteShortcut === opt.value ?
-                        "bg-secondary text-foreground"
-                      : "bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground"
-                    }`}
-                    onClick={() => onPasteShortcutChange(opt.value)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {capability.adapter === "windowsLowLevel" && (
-            <SettingsSwitchRow
-              title={t("settings.recording.allowNonTsfFallbackLabel")}
-              description={t("settings.recording.allowNonTsfFallbackDesc")}
-              checked={prefs.allowNonTsfInsertionFallback}
-              onToggle={() => onAllowNonTsfFallbackChange(!prefs.allowNonTsfInsertionFallback)}
-            />
-          )}
-          <SettingsSwitchRow
-            title={t("settings.advanced.streamingInsertLabel")}
-            description=""
-            checked={!!prefs.streamingInsert}
-            onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
-          />
-          <SettingsSwitchRow
-            title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
-            description=""
-            checked={!!prefs.streamingInsertSaveClipboard}
-            onToggle={() =>
-              void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })
-            }
-          />
-        </SettingsCollapsible>
-      )}
+        <SettingsSwitchRow
+          title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
+          description=""
+          checked={!!prefs.streamingInsertSaveClipboard}
+          onToggle={() =>
+            void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })
+          }
+        />
+      </SettingsCollapsible>
 
       {/* ─── 启动（折叠） ──────────────────────────────────────────── */}
       <SettingsCollapsible title={t("settings.recording.startupGroupTitle")}>
@@ -330,7 +313,7 @@ export function RecordingInputSection() {
   );
 }
 
-// 不存进 prefs：autostart 状态由 OS 持有（mac LaunchAgent plist / linux .desktop /
+// 不存进 prefs：autostart 状态由 OS 持有（mac LaunchAgent plist /
 // windows HKCU\Run），prefs 缓存反而会与 OS 真相不一致。issue #194。
 function AutostartRow() {
   const { t } = useTranslation();

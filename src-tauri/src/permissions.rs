@@ -1,4 +1,3 @@
-#![cfg_attr(target_os = "linux", allow(dead_code, unused_variables))]
 //! 系统权限请求 / 检查（macOS / Windows）。
 //!
 //! 与 Swift `Sources/PressInsertHotkey/AccessibilityPermission.swift` +
@@ -257,7 +256,7 @@ mod platform {
     #[cfg(target_os = "windows")]
     use winreg::RegKey;
 
-    /// Windows / Linux 不存在 macOS 那种 Accessibility 概念。
+    /// Windows 不存在 macOS 那种 Accessibility 概念。
     pub fn check_accessibility() -> PermissionStatus {
         PermissionStatus::NotApplicable
     }

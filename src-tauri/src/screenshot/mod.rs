@@ -10,11 +10,6 @@
 //! **Platform Support**:
 //! - ✅ macOS: Uses WKWebView's `takeSnapshotWithConfiguration:completionHandler:`
 //! - ✅ Windows: Uses WebView2's `ICoreWebView2.CapturePreview`
-//! - ❌ Linux: Not supported (returns runtime error)
-//!
-//! Note: Linux support is not planned at this time. If needed in the future,
-//! a `linux_impl` module would need to be implemented using GTK WebKit or
-//! Qt WebEngine.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::atomic::{AtomicBool, Ordering};

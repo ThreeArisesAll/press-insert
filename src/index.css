@@ -2,10 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Design tokens — black + white + electric blue accent, glassy
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 @layer base {
   :root {
     /* Palette — neutrals */
@@ -93,12 +89,6 @@
     padding: 0;
     background: transparent;
     overflow: hidden;
-  }
-
-  html[data-pi-platform="linux"],
-  html[data-pi-platform="linux"] body,
-  html[data-pi-platform="linux"] #root {
-    background: var(--pi-surface);
   }
 
   body {
@@ -220,7 +210,7 @@
    是 Tauri 已知的上游限制（issue #2827 / #10064 / #6876）。所以这里**不做
    真实高斯模糊**：宿主元素保留半透明白底，这层 ::before 叠一张细颗粒噪点纹理
    （磨砂质感来源）；内描边高光与柔和阴影由宿主自带的 box-shadow 提供。
-   纯静态 CSS，零运行时 / 动画开销。Linux 主动禁用透明窗口后走纯不透明面。
+   纯静态 CSS，零运行时 / 动画开销。
    宿主元素自带 border-radius 即可，::before 噪点层 inherit 圆角；宿主不要再设
    backdrop-filter（死代码）。 */
 .pi-frost {
@@ -245,14 +235,6 @@
   background-size: 100px 100px;
   opacity: 0.32;
   pointer-events: none;
-}
-
-html[data-pi-platform="linux"] .pi-frost {
-  background: var(--pi-surface);
-}
-
-html[data-pi-platform="linux"] .pi-frost::before {
-  content: none;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

@@ -1,8 +1,7 @@
 //! 极简 CLI 参数解析 — 用于支持桌面环境快捷键调起 PressInsert 触发听写 / QA。
 //!
-//! 这条路径的来历：Linux 上 fcitx5 插件提供了热键 + 文字提交的完整方案，
-//! `pressinsert --toggle-dictation` → tauri-plugin-single-instance 转发的 CLI 路径。
-//! macOS / Windows 上仍走原生 hotkey 监听器，CLI 是补充而非替代。
+//! 这条路径的来历：`pressinsert --toggle-dictation` → tauri-plugin-single-instance 转发的 CLI 路径。
+//! macOS / Windows 上走原生 hotkey 监听器，CLI 是补充而非替代。
 //!
 //! 解析约束：
 //! - **不依赖 clap**。CLI surface 极小（4 个 flag、无子命令），引入 clap 既增加二进制体积

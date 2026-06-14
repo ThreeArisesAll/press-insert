@@ -11,7 +11,6 @@ import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import { useNotificationStore, useSelectionStore } from "./store";
-import { clearContentSelectionInStores } from "./store/selectedContentSync";
 import { hasTauriEventBridge } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { playSound } from "./utils/sound";

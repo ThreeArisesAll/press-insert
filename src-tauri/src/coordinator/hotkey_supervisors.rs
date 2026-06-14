@@ -17,23 +17,6 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
         if inner.hotkey.lock().is_some() {
             return;
         }
-        // Linux: 启动前检查 fcitx5 插件是否可用
-        #[cfg(target_os = "linux")]
-        if !crate::linux_fcitx::available() {
-            *inner.hotkey_status.lock() = HotkeyStatus {
-                adapter: capability.adapter,
-                state: HotkeyStatusState::Failed,
-                message: Some("fcitx5 插件不可用 — 请确保 fcitx5 已安装且在运行".into()),
-                last_error: Some(crate::types::HotkeyInstallError {
-                    code: "fcitx5_unavailable".into(),
-                    message: "fcitx5 插件 DBus 接口无响应".into(),
-                }),
-            };
-            log::warn!("[hotkey-supervisor] fcitx5 plugin unavailable, retrying...");
-            attempts += 1;
-            std::thread::sleep(std::time::Duration::from_secs(3));
-            continue;
-        }
         *inner.hotkey_status.lock() = HotkeyStatus {
             adapter: capability.adapter,
             state: HotkeyStatusState::Starting,
@@ -48,8 +31,6 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
             keys: None,
         };
         let (tx, rx) = mpsc::channel::<HotkeyEvent>();
-        #[cfg(target_os = "linux")]
-        let (fcitx_tx, fcitx_binding) = (tx.clone(), binding.clone());
         match HotkeyMonitor::start(binding, tx) {
             Ok(monitor) => {
                 let adapter = monitor.kind();
@@ -73,24 +54,6 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
                     .name("press-insert-hotkey-bridge".into())
                     .spawn(move || hotkey_bridge_loop(inner_clone, rx))
                     .ok();
-                // Linux: 启动 fcitx5 插件信号监听作为热键源。
-                #[cfg(target_os = "linux")]
-                {
-                    let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
-                    let custom_key = custom_dictation_key_string(&inner);
-                    crate::linux_fcitx::start_dictation_signal_listener(
-                        fcitx_tx,
-                        fcitx_binding.clone(),
-                        qa_trigger,
-                        translation_trigger,
-                        custom_key,
-                    );
-                    if fcitx_binding.trigger == crate::types::HotkeyTrigger::Custom {
-                        sync_custom_dictation_to_plugin(&inner);
-                    } else {
-                        crate::linux_fcitx::sync_binding_to_plugin(&fcitx_binding);
-                    }
-                }
                 return;
             }
             Err(e) => {
@@ -674,35 +637,6 @@ pub(crate) fn action_hotkey_bridge_thread_name(kind: ActionHotkeyKind) -> &'stat
 
 pub(crate) fn is_builtin_translation_shift(binding: &crate::types::ShortcutBinding) -> bool {
     binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift")
-}
-
-/// Linux: 从 prefs 读取自定义组合键，同步到 fcitx5 插件。
-#[cfg(target_os = "linux")]
-pub(crate) fn custom_dictation_key_string(inner: &Arc<Inner>) -> Option<String> {
-    let prefs = inner.prefs.get();
-    let key_string = crate::linux_fcitx::binding_to_fcitx_key_string(&prefs.dictation_hotkey);
-    if key_string.is_empty() {
-        None
-    } else {
-        Some(key_string)
-    }
-}
-
-#[cfg(target_os = "linux")]
-pub(crate) fn sync_custom_dictation_to_plugin(inner: &Arc<Inner>) {
-    let prefs = inner.prefs.get();
-    let dictation = &prefs.dictation_hotkey;
-    let key_string = crate::linux_fcitx::binding_to_fcitx_key_string(dictation);
-    if key_string.is_empty() {
-        return;
-    }
-    match crate::linux_fcitx::set_custom_dictation_trigger(&key_string) {
-        Ok(()) => log::info!(
-            "[fcitx] Synced custom dictation trigger '{}' to plugin",
-            key_string
-        ),
-        Err(e) => log::warn!("[fcitx] Failed to sync custom dictation trigger: {e}"),
-    }
 }
 
 pub(crate) fn modifier_shortcut_triggers(

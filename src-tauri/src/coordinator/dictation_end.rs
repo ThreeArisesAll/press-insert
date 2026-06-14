@@ -480,9 +480,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         "[coord] polish dispatch: translation={translation_active} mode={mode:?} streaming_eligible={streaming_eligible}"
     );
 
-    // Linux: emit_capsule(Polishing) 已通过 fcitx5 auxDown 显示 "✨ 润色中..."，
-    // 无需在此重复调用。
-
     // 翻译会话润色后的源语言文本（译文前的中间产物），仅翻译路径解析成功时有值，
     // 写进 history 供后续普通润色轮复用（剔除译文、避免外语污染）。
     let mut polish_source: Option<String> = None;
@@ -613,14 +610,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 .insert(&polished, restore_clipboard, paste_shortcut)
         }
     } else {
-        #[cfg(target_os = "linux")]
-        {
-            // Linux: fcitx5 commitString 无需窗口焦点，始终尝试插入。
-            inner
-                .inserter
-                .insert(&polished, restore_clipboard, paste_shortcut)
-        }
-        #[cfg(not(target_os = "linux"))]
         {
             log::warn!(
                 "[coord] original insertion target is not foreground; copied output without paste"

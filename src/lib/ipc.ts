@@ -541,10 +541,6 @@ export function stopMicrophoneLevelMonitor(): Promise<void> {
   return invokeOrMock("stop_microphone_level_monitor", undefined, () => undefined);
 }
 
-export function isWaylandCliMode(): Promise<boolean> {
-  return invokeOrMock("is_wayland_cli_mode", undefined, () => false);
-}
-
 // ── Credentials ────────────────────────────────────────────────────────
 export function getCredentials(): Promise<CredentialsStatus> {
   return invokeOrMock("get_credentials", undefined, () => mockCredentialsStatus);

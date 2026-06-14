@@ -63,7 +63,7 @@ struct PiTriggerRuntime {
     shutdown_requested: AtomicBool,
 }
 
-/// Bundled state for the macOS/GNU/Linux PI trigger listener.
+/// Bundled state for the macOS PI trigger listener.
 ///
 /// Contains the PiTriggerRuntime (channel, buffer, flags), the listener status
 /// (ready state, mode description), and the join handle for the listener thread.

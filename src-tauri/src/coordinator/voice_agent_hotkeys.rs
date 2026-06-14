@@ -18,7 +18,7 @@ pub(crate) fn coding_agent_hotkey_supervisor_loop(inner: Arc<Inner>) {
 pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
     #[cfg(not(target_os = "macos"))]
     {
-        // Less Computer is intentionally macOS-only for now; keep Windows/Linux hidden and inert.
+        // Less Computer is intentionally macOS-only for now; keep Windows hidden and inert.
         take_coding_agent_hotkeys_on_main_thread(inner);
         return;
     }

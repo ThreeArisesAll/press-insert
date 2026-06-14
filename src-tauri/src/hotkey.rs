@@ -1,11 +1,9 @@
-#![cfg_attr(target_os = "linux", allow(dead_code))]
 //! 全局热键监听：发送按下 / 抬起 / 取消三类边沿事件。
 //!
 //! - macOS：原生 CGEventTap（core-foundation + core-graphics FFI），与 Swift
 //!   `PressInsertHotkey/HotkeyMonitor.swift` 同源。
 //! - Windows：原生 `WH_KEYBOARD_LL` low-level keyboard hook，保留 modifier-only
 //!   trigger（如右 Control / 右 Alt）的真实语义。
-//! - Linux：fcitx5 插件提供热键事件（DBus 信号 `DictationKeyEvent`）。
 //!
 //! 仅产出"边沿"事件，toggle vs hold 由 Coordinator 解释。
 
@@ -1195,51 +1193,4 @@ mod platform {
     }
 }
 
-// ─────────────────────────── Linux / other implementation ───────────────────────────
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-mod platform {
-    use std::sync::mpsc::Sender;
-
-    use super::{HotkeyAdapter, HotkeyEvent};
-    use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
-
-    /// Linux 统一使用 fcitx5 插件作为热键源（Wayland / X11 均可）。
-    ///
-    /// 实际的热键事件由 `linux_fcitx::start_dictation_signal_listener` 接收
-    /// fcitx5 插件的 DBus 信号并转发到 `Sender<HotkeyEvent>`。
-    pub fn start_adapter(
-        _binding: HotkeyBinding,
-        _tx: Sender<HotkeyEvent>,
-    ) -> Result<Box<dyn HotkeyAdapter>, HotkeyInstallError> {
-        log::info!("[hotkey] Linux — fcitx5 plugin handles hotkeys");
-        Ok(Box::new(PlaceholderAdapter { _tx }))
-    }
-
-    /// Linux 占位 adapter：实现接口但不监听键盘。
-    /// 热键事件由 fcitx5 插件的 `DictationKeyEvent` DBus 信号提供。
-    struct PlaceholderAdapter {
-        _tx: Sender<HotkeyEvent>,
-    }
-
-    impl HotkeyAdapter for PlaceholderAdapter {
-        fn kind(&self) -> HotkeyAdapterKind {
-            HotkeyAdapterKind::Fcitx5
-        }
-
-        fn update_binding(&self, _binding: HotkeyBinding) {
-            // fcitx5 插件热键由 sync_binding_to_plugin 单独同步。
-        }
-
-        fn update_modifier_shortcuts(
-            &self,
-            qa_trigger: Option<HotkeyTrigger>,
-            translation_trigger: Option<HotkeyTrigger>,
-        ) {
-            crate::linux_fcitx::sync_qa_binding(qa_trigger);
-            crate::linux_fcitx::sync_translation_binding(translation_trigger);
-        }
-
-        fn reset_held_state(&self) {}
-    }
-}

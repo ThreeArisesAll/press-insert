@@ -765,13 +765,12 @@ export const en: typeof zhCN = {
       audioCuePreview: "Preview",
       insertGroupTitle: "Insertion & clipboard",
       restoreClipboardLabel: "Restore clipboard after insert",
-      restoreClipboardDesc: "Restore your original clipboard after a successful paste (Windows / Linux only).",
+      restoreClipboardDesc: "Restore your original clipboard after a successful paste (Windows only).",
       pasteShortcutLabel: "Simulated paste shortcut",
       pasteShortcutDesc:
-        "Which paste combo to simulate when inserting; some terminals need Ctrl+Shift+V (Windows / Linux only).",
+        "Which paste combo to simulate when inserting; some terminals need Ctrl+Shift+V (Windows only).",
       pasteShortcutCtrlV: "Ctrl+V (default / most apps)",
       pasteShortcutCtrlShiftV: "Ctrl+Shift+V (kitty / alacritty / wezterm / most terminals)",
-      pasteShortcutShiftInsert: "Shift+Insert (xterm / urxvt)",
       comboRecordLabel: "Record shortcut",
       comboRecordDesc:
         "Click, then press your desired key combination (e.g. \u2318\u21E7D). Supports Toggle and Push-to-talk modes.",
@@ -966,7 +965,6 @@ export const en: typeof zhCN = {
     },
     advanced: {
       streamingInsertTitle: "Streaming insertion",
-      streamingInsertTitleLinux: "Streaming insertion (experimental)",
       streamingInsertDesc:
         "Streams text to cursor character by character, reducing perceived latency. Falls back to one-shot paste when conditions are not met.",
       streamingInsertLabel: "Streaming insertion",
@@ -974,8 +972,6 @@ export const en: typeof zhCN = {
         "Temporarily switches the input source to ABC so CJK IMEs cannot intercept keystrokes; restored on session end.",
       streamingInsertHintWindows:
         "SendInput Unicode types directly, bypassing TSF / IME — no input-method switching needed.",
-      streamingInsertHintLinux:
-        "Uses fcitx5 plugin for text submission; streaming insertion uses enigo + XTest for keystroke synthesis.",
       streamingInsertSaveClipboardLabel: "Copy to clipboard",
       streamingInsertSaveClipboardHint:
         "After a successful insert, write the final text to the clipboard so Cmd+V can paste it again. Off = clipboard is never touched.",
@@ -1111,11 +1107,7 @@ export const en: typeof zhCN = {
     modeToggleSuffix: " (start / stop)",
     usageHold: "Hold {{trigger}} to talk, release to stop.",
     usageToggle: "Press {{trigger}} to start, press again to stop.",
-    adapter: {
-      macEventTap: "macOS Event Tap",
-      windowsLowLevel: "Windows low-level keyboard hook",
-      fcitx5: "fcitx5 input method plugin",
-    },
+    adapter: { macEventTap: "macOS Event Tap", windowsLowLevel: "Windows low-level keyboard hook" },
   },
 
   localAsr: {

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Content, ContentId, Library, LibraryId } from "../types";
+import type { Content, Library, LibraryId } from "../types";
 import { useLibraryStore } from "./useLibraryStore";
 import { useContentDataStore } from "./useContentDataStore";
 

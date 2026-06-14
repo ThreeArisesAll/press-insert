@@ -749,13 +749,12 @@ export const ja: typeof zhCN = {
       audioCuePreview: "試聴",
       insertGroupTitle: "挿入とクリップボード",
       restoreClipboardLabel: "入力後にクリップボードを復元",
-      restoreClipboardDesc: "ペースト成功後に元のクリップボード内容を復元（Windows / Linux のみ）。",
+      restoreClipboardDesc: "ペースト成功後に元のクリップボード内容を復元（Windows のみ）。",
       pasteShortcutLabel: "貼り付けショートカット",
       pasteShortcutDesc:
-        "挿入時に模擬するペーストショートカット。一部のターミナルでは Ctrl+Shift+V が必要（Windows / Linux のみ）。",
+        "挿入時に模擬するペーストショートカット。一部のターミナルでは Ctrl+Shift+V が必要（Windows のみ）。",
       pasteShortcutCtrlV: "Ctrl+V（既定 / ほとんどのアプリ）",
       pasteShortcutCtrlShiftV: "Ctrl+Shift+V（kitty / alacritty / wezterm / ほとんどのターミナル）",
-      pasteShortcutShiftInsert: "Shift+Insert（xterm / urxvt）",
       comboRecordLabel: "ショートカットを記録",
       comboRecordDesc:
         "クリック後、希望するキーの組み合わせ（例：⌘⇧D）を押してください。トグル / 押し続けの両方に対応。",
@@ -950,13 +949,11 @@ export const ja: typeof zhCN = {
     },
     advanced: {
       streamingInsertTitle: "ストリーミング入力",
-      streamingInsertTitleLinux: "ストリーミング入力（実験的）",
       streamingInsertDesc: "逐字リアルタイム挿入で体感遅延を低減。条件不一致時はワンショット貼り付けにフォールバック。",
       streamingInsertLabel: "ストリーミング入力",
       streamingInsertHintMac:
         "ストリーミング中は一時的に ABC 入力ソースへ切替（CJK IME による傍受を回避）。セッション終了時に自動で元へ戻ります。",
       streamingInsertHintWindows: "SendInput Unicode で TSF / IME を迂回。入力ソースの切替は不要です。",
-      streamingInsertHintLinux: "fcitx5 プラグインで文字を送信。ストリーミング入力は enigo + XTest でキー合成。",
       streamingInsertSaveClipboardLabel: "クリップボードに保存",
       streamingInsertSaveClipboardHint:
         "挿入成功後に最終テキストをクリップボードへ書き込み、Cmd+V で再貼付け可能にします。OFF ではクリップボードに触れません。",
@@ -1098,11 +1095,7 @@ export const ja: typeof zhCN = {
     modeToggleSuffix: "（開始 / 停止）",
     usageHold: "{{trigger}} を押し続けて話し、離して終了。",
     usageToggle: "{{trigger}} で録音開始、もう 1 回押して終了。",
-    adapter: {
-      macEventTap: "macOS Event Tap",
-      windowsLowLevel: "Windows 低レベルキーボードフック",
-      fcitx5: "fcitx5 インプットメソッドプラグイン",
-    },
+    adapter: { macEventTap: "macOS Event Tap", windowsLowLevel: "Windows 低レベルキーボードフック" },
   },
   localAsr: {
     kicker: "ローカル ASR",

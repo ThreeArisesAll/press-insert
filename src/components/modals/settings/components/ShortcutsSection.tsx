@@ -37,9 +37,7 @@ export function ShortcutsSection() {
 
   const readonlyRows: Array<[string, string]> = [
     [t("settings.shortcuts.cancel"), "Esc"],
-    ...(os !== "linux" ?
-      ([[t("settings.shortcuts.confirm"), t("settings.shortcuts.confirmHint")]] as Array<[string, string]>)
-    : []),
+    [t("settings.shortcuts.confirm"), t("settings.shortcuts.confirmHint")] as [string, string],
   ];
 
   return (

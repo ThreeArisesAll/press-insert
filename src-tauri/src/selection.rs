@@ -1,15 +1,10 @@
-#![cfg_attr(
-    target_os = "linux",
-    allow(dead_code, unused_imports, unused_variables)
-)]
 //! 跨平台「划词捕获」工具：在用户触发 QA 快捷键时尝试拿到当前前台 app 的选区文本。
 //!
-//! 三级 fallback：
+//! 两级 fallback：
 //! 1. **macOS** AX：`AXUIElementCopyAttributeValue(focused, kAXSelectedTextAttribute)`
 //!    走辅助功能 API 直读焦点元素的选区，**不**触碰剪贴板。
 //! 2. **macOS / Windows** Cmd+C / Ctrl+C：snapshot 用户原剪贴板 → 模拟复制 → 80ms
 //!    后读出新内容 → 还原原剪贴板。
-//! 3. **Linux**：返回 `None`（AX 模式不统一，留作 best-effort 后续）。
 //!
 //! 截断策略：超过 4000 字符的选区只保留首 2000 + 尾 2000 + `[…truncated…]` 标记，
 //! 避免给 LLM 灌过长 context。
@@ -66,26 +61,6 @@ pub fn capture_selection() -> Option<SelectionContext> {
         if !trimmed.is_empty() {
             log::info!(
                 "[selection] simulate-copy fallback OK ({} chars){}",
-                trimmed.chars().count(),
-                source_app
-                    .as_deref()
-                    .map(|a| format!(" front_app={a}"))
-                    .unwrap_or_default()
-            );
-            return Some(SelectionContext {
-                text: truncate_selection(trimmed),
-                source_app,
-            });
-        }
-    }
-
-    // 3. Linux：best-effort 读 PRIMARY selection（wl-paste / xclip / xsel）。
-    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    if let Some(text) = linux_selection::read_selected_text() {
-        let trimmed = text.trim();
-        if !trimmed.is_empty() {
-            log::info!(
-                "[selection] linux primary selection OK ({} chars){}",
                 trimmed.chars().count(),
                 source_app
                     .as_deref()
@@ -192,42 +167,6 @@ fn post_copy_shortcut() -> bool {
 #[cfg(target_os = "windows")]
 fn post_copy_shortcut() -> bool {
     windows_paste::send_ctrl_c().is_ok()
-}
-
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-mod linux_selection {
-    use std::process::Command;
-
-    const PRIMARY_SELECTION_COMMANDS: &[(&str, &[&str])] = &[
-        ("wl-paste", &["--primary", "--no-newline"]),
-        ("xclip", &["-o", "-selection", "primary"]),
-        ("xsel", &["--primary", "--output"]),
-    ];
-
-    pub fn read_selected_text() -> Option<String> {
-        for (bin, args) in PRIMARY_SELECTION_COMMANDS {
-            if let Some(text) = run_capture(bin, args) {
-                return Some(text);
-            }
-        }
-        log::info!(
-            "[selection] linux primary selection unavailable (wl-paste/xclip/xsel all failed)"
-        );
-        None
-    }
-
-    fn run_capture(bin: &str, args: &[&str]) -> Option<String> {
-        let output = Command::new(bin).args(args).output().ok()?;
-        if !output.status.success() {
-            return None;
-        }
-        let text = String::from_utf8(output.stdout).ok()?;
-        let trimmed = text.trim();
-        if trimmed.is_empty() {
-            return None;
-        }
-        Some(trimmed.to_string())
-    }
 }
 
 // ─────────────────────────── macOS AX read ───────────────────────────
@@ -561,11 +500,6 @@ fn current_front_app() -> Option<String> {
             Some(title)
         }
     }
-}
-
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-fn current_front_app() -> Option<String> {
-    None
 }
 
 #[cfg(test)]

@@ -6,7 +6,6 @@
 //! * Windows — `GetForegroundWindow` / `GetWindowThreadProcessId` / HWND.
 //! * macOS — `CGWindowList` / `NSWorkspace` / AXObserver for focus-change
 //!   callbacks.
-//! * Linux — X11 `_NET_ACTIVE_WINDOW` query.
 
 // Module declarations — each platform module is only compiled on its target.
 #[cfg(target_os = "macos")]

@@ -246,8 +246,7 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
   const shadowAlpha = 0.2 + ambient * 0.1;
 
   return (
-    // 非 Linux 走假毛玻璃；Linux 禁用透明窗口后由 .pi-frost 平台规则退成不透明面。
-    // 不写 backdrop-filter —— webview 模糊不了透明窗口背后的桌面（Tauri 上游限制）。
+    // 走假毛玻璃。不写 backdrop-filter —— webview 模糊不了透明窗口背后的桌面（Tauri 上游限制）。
     <div
       className="pi-frost"
       style={{
@@ -310,7 +309,7 @@ export function Capsule() {
   // - 若期间 state 又切回非 idle（例如用户连按热键），立刻中止 leaving 并恢复显示。
   const [leaving, setLeaving] = useState<boolean>(false);
   const [lastVisibleState, setLastVisibleState] = useState<CapsuleState>(INITIAL_VISIBLE_STATE);
-  // Windows 端 host 在翻译模式从 84 长到 118；macOS / Linux 上 capsuleLayout 已固定 42 忽略此参数。
+  // Windows 端 host 在翻译模式从 84 长到 118；macOS 上 capsuleLayout 已固定 42 忽略此参数。
   const hostMetrics = getCapsuleHostMetrics(os, translation);
 
   useEffect(() => {
@@ -425,7 +424,7 @@ export function Capsule() {
         style={{
           position: "absolute",
           left: "50%",
-          // macOS / Linux：胶囊窗口 220×110、pill 居中，badge 锚到 pill 中线上方 21+8。
+          // macOS：胶囊窗口 220×110、pill 居中，badge 锚到 pill 中线上方 21+8。
           // Windows：host 比 pill 多出左右 12px / 底部 12px 的阴影空间，pill 仍保持居中。
           bottom:
             os === "win" ?

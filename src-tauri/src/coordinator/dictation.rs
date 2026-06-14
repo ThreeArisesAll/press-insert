@@ -36,7 +36,7 @@ pub(super) async fn handle_pressed_edge(inner: &Arc<Inner>) {
         // 路由：QA 浮窗可见时，rightOption 边沿走 QA；否则走主听写。详见 issue #118 v2。
         // 例外：dictation session 已经在跑（Starting / Listening / Processing / Inserting），
         // 即使 QA 浮窗被打开了，这条边沿也必须先走 dictation。否则 begin_qa_session 会
-        // 第二次抢同一个麦克风 device —— 在 Linux/PipeWire 上甚至会成功打开两路捕获，
+        // 第二次抢同一个麦克风 device —— 在 PipeWire 上甚至会成功打开两路捕获，
         // dictation 的 recorder 没人停；在 macOS/Windows 上 cpal 会拒绝第二次 build_input_stream
         // 但 dictation session 仍在跑、用户找不到从 QA 面板停掉它的入口。审计 3.3.1。
         let dictation_active = !matches!(inner.state.lock().phase, SessionPhase::Idle);
@@ -416,10 +416,5 @@ mod tests {
     #[cfg(target_os = "windows")]
     fn platform_type_error() -> crate::unicode_keystroke::TypeError {
         crate::unicode_keystroke::TypeError::SendInputFailed("fail".into())
-    }
-
-    #[cfg(target_os = "linux")]
-    fn platform_type_error() -> crate::unicode_keystroke::TypeError {
-        crate::unicode_keystroke::TypeError::EnigoText("fail".into())
     }
 }

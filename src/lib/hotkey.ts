@@ -94,7 +94,7 @@ export function getHotkeyBindingLabel(binding: HotkeyBinding | null | undefined)
 export function getHotkeyCodeLabel(code: string): string {
   const zh = i18n.language.toLowerCase().startsWith("zh");
   const isMac = currentPlatform().isMac;
-  // Alt 在 macOS 是 Option（⌥），Meta 在 macOS 是 Command（⌘），Linux 上 Meta 是 Super。
+  // Alt 在 macOS 是 Option（⌥），Meta 在 macOS 是 Command（⌘）。
   // 之前对所有平台一律返回 "Alt" / "Win"，QA 浮窗里 macOS 用户的"右 Option" 被显示成
   // "右 Alt"，"左 Cmd" 被显示成 "左 Win"——平台错配。下面按平台分流。
   // 用 ⌥/⌘ 与 formatPrimary 的输出（"Right ⌥" 等）保持一致。

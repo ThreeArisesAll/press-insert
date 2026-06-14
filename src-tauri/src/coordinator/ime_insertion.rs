@@ -280,7 +280,7 @@ pub(crate) fn capture_focus_target() -> Option<usize> {
 /// polish/translate 的上下文前提，让模型按 app 调风格。详见 issue #116。
 ///
 /// macOS 走 NSWorkspace.frontmostApplication（公开 API，无需额外权限）；
-/// Windows 复用前台 HWND 拿窗口标题；Linux/其他平台返回 None。
+/// Windows 复用前台 HWND 拿窗口标题；其他平台返回 None。
 #[cfg(target_os = "macos")]
 pub(crate) fn capture_frontmost_app() -> Option<String> {
     use objc2::msg_send;
@@ -573,22 +573,6 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
         let _: () = msg_send![ns_window, orderFrontRegardless];
     }
     true
-}
-
-#[cfg(target_os = "linux")]
-pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
-    _app: &AppHandle<R>,
-    _window: &tauri::WebviewWindow<R>,
-) -> bool {
-    true
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
-    _app: &AppHandle<R>,
-    _window: &tauri::WebviewWindow<R>,
-) -> bool {
-    false
 }
 
 #[cfg(target_os = "windows")]

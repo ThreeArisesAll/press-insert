@@ -556,7 +556,7 @@ function truncate(text: string, max: number): string {
 
 // ── 样式 ──────────────────────────────────────────────────────────────
 
-// 非 Linux 走 .pi-frost 假毛玻璃；Linux 禁用透明窗口后退成不透明面。
+// 走 .pi-frost 假毛玻璃。
 // 这里只管布局 + 内描边高光 + 柔和阴影，所以不写 background / backdrop-filter。
 const shellStyle: CSSProperties = {
   width: "100%",

@@ -211,7 +211,7 @@ export function LocalModelSection() {
           </>
         }
 
-        {/* 「禁用本地 ASR」逃生入口——只在行内 Toggle 关不掉的场景露出（Linux / 跨平台
+        {/* 「禁用本地 ASR」逃生入口——只在行内 Toggle 关不掉的场景露出（跨平台
             异常 profile 同步）。否则平台本机 Toggle 自身就能 off。 */}
         {isOnAnyLocal && !((isMac && isOnLocalQwen3) || (isWin && (isOnFoundry || isOnSherpaOnnx))) && (
           <SettingRow label={t("settings.advanced.disableLocalLabel")}>

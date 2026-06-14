@@ -345,41 +345,7 @@ fn main() {
                 if suppress_show {
                     log::info!("[main] start_minimized=true → 跳过初始 show");
                 } else {
-                    #[cfg(target_os = "linux")]
-                    {
-                        // Linux Wayland workaround
-                        let main_clone = main.clone();
-                        let _ = main_clone.set_focus();
-                        tauri::async_runtime::spawn(async move {
-                            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-                            let _ = main_clone.set_focus();
-                            if let Ok(orig) = main_clone.inner_size() {
-                                let bumped = tauri::PhysicalSize::new(
-                                    orig.width.saturating_add(1),
-                                    orig.height,
-                                );
-                                let _ = main_clone.set_size(bumped);
-                                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-                                let _ = main_clone.set_size(orig);
-                                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-                                if let Ok(after) = main_clone.inner_size() {
-                                    let dw = if after.width > orig.width {
-                                        after.width - orig.width
-                                    } else {
-                                        orig.width - after.width
-                                    };
-                                    let dh = if after.height > orig.height {
-                                        after.height - orig.height
-                                    } else {
-                                        orig.height - after.height
-                                    };
-                                    if dw <= 1 && dh <= 1 && (dw > 0 || dh > 0) {
-                                        let _ = main_clone.set_size(orig);
-                                    }
-                                }
-                            }
-                        });
-                    }
+
                     if let Err(e) = main.show() {
                         log::warn!("[main] initial show failed: {e}");
                     }
@@ -393,9 +359,7 @@ fn main() {
                 log::info!("[startup] Accessibility status = {:?}", status);
             }
 
-            // PressInsert: Linux fcitx5 插件自动安装
-            #[cfg(target_os = "linux")]
-            press_insert_lib::linux_fcitx::ensure_plugin_installed(app.handle());
+
 
             // ========================================
             // PressInsert Tray (existing)

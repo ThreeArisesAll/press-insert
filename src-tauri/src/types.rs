@@ -1,4 +1,3 @@
-#![cfg_attr(target_os = "linux", allow(dead_code, unused_variables))]
 //! Shared value types crossing the IPC boundary.
 
 use serde::{Deserialize, Serialize};
@@ -47,18 +46,16 @@ pub enum OutputLanguagePreference {
 }
 
 /// 模拟粘贴时实际按下的快捷键。macOS 走 AX 直写 / Cmd+V，本枚举只在
-/// Windows / Linux 的 simulate_paste 路径生效。详见 issue #360：kitty 等
-/// Linux 终端只接受 Ctrl+Shift+V，硬编码 Ctrl+V 会被吞掉，听写文本只剩
+/// Windows 的 simulate_paste 路径生效。详见 issue #360：kitty 等
+/// 终端只接受 Ctrl+Shift+V，硬编码 Ctrl+V 会被吞掉，听写文本只剩
 /// 在剪贴板里。默认 `CtrlV` 与历史行为一致；用户在 Settings 里改成
-/// `CtrlShiftV`（kitty/alacritty/wezterm/gnome-terminal/foot/...）或
-/// `ShiftInsert`（xterm/urxvt）后，simulate_paste 用对应组合。
+/// `CtrlShiftV`（kitty/alacritty/wezterm/...）后，simulate_paste 用对应组合。
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub enum PasteShortcut {
     #[default]
     CtrlV,
     CtrlShiftV,
-    ShiftInsert,
 }
 
 /// Auto-update 渠道。决定 Settings → 关于 里展示哪一类版本信息。
@@ -554,12 +551,12 @@ pub struct UserPreferences {
     /// 下发官方渠道级字段；OpenAI 官方渠道会跳过普通 chat 模型不支持的字段。详见 issue #402。
     #[serde(default)]
     pub llm_thinking_enabled: bool,
-    /// Windows/Linux 粘贴成功后是否恢复用户原剪贴板。默认 true 跟历史行为一致；
+    /// Windows 粘贴成功后是否恢复用户原剪贴板。默认 true 跟历史行为一致；
     /// 关掉就把听写文本留在剪贴板，让 simulate_paste 实际没生效时用户能 Ctrl+V 找回。
     /// macOS 走 AX 直写，不受这个开关影响。详见 issue #111。
     pub restore_clipboard_after_paste: bool,
-    /// Windows / Linux 的模拟粘贴键。macOS 走 AX 直写不受影响。详见 issue #360：
-    /// kitty 等 Linux 终端不接受 Ctrl+V，只能配 Ctrl+Shift+V。默认 CtrlV 与历史
+    /// Windows 的模拟粘贴键。macOS 走 AX 直写不受影响。详见 issue #360：
+    /// kitty 等终端不接受 Ctrl+V，只能配 Ctrl+Shift+V。默认 CtrlV 与历史
     /// 行为一致，不破坏既有用户。
     #[serde(default)]
     pub paste_shortcut: PasteShortcut,
@@ -699,7 +696,6 @@ pub struct UserPreferences {
     /// 平台原语：
     /// - macOS：CGEvent Unicode FFI；CJK / 日文 IME 会拦截，session 期间临时切到 ABC
     /// - Windows：SendInput Unicode（绕过 TSF）；不需要切输入法
-    /// - Linux：通过 fcitx5 插件 commitString 直写或剪贴板回落。
     ///
     /// 限制：
     /// - 不再走剪贴板路径，对 secure input 框（密码框 / 1Password）静默拒绝
@@ -1996,7 +1992,6 @@ pub enum HotkeyMode {
 pub enum HotkeyAdapterKind {
     MacEventTap,
     WindowsLowLevel,
-    Fcitx5,
 }
 
 impl HotkeyAdapterKind {
@@ -2004,7 +1999,6 @@ impl HotkeyAdapterKind {
         match self {
             HotkeyAdapterKind::MacEventTap => "macOS Event Tap",
             HotkeyAdapterKind::WindowsLowLevel => "Windows 低层键盘 hook",
-            HotkeyAdapterKind::Fcitx5 => "fcitx5 输入法插件",
         }
     }
 }
@@ -2206,25 +2200,7 @@ impl HotkeyCapability {
             };
         }
 
-        #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-        {
-            Self {
-                adapter: HotkeyAdapterKind::Fcitx5,
-                available_triggers: vec![
-                    HotkeyTrigger::RightAlt,
-                    HotkeyTrigger::RightControl,
-                    HotkeyTrigger::LeftControl,
-                    HotkeyTrigger::Custom,
-                ],
-                requires_accessibility_permission: false,
-                supports_modifier_only_trigger: true,
-                supports_side_specific_modifiers: true,
-                explicit_fallback_available: false,
-                status_hint: Some(
-                    "Linux 使用 fcitx5 插件监听热键和提交文字；无需桌面环境额外配置。".into(),
-                ),
-            }
-        }
+
     }
 }
 
@@ -2606,7 +2582,6 @@ mod tests {
         for (raw, expected) in [
             ("ctrlV", PasteShortcut::CtrlV),
             ("ctrlShiftV", PasteShortcut::CtrlShiftV),
-            ("shiftInsert", PasteShortcut::ShiftInsert),
         ] {
             let json = format!(r#"{{ "pasteShortcut": "{raw}" }}"#);
             let prefs: UserPreferences = serde_json::from_str(&json).unwrap();

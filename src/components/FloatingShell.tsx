@@ -354,8 +354,7 @@ function FloatingShellBody({
           </div>
         </aside>
 
-        {/* Main content — Linux 禁用透明窗口后使用不透明面；其他平台保留玻璃层。
-            悬浮台到右边 / 下边的间距相等（都 8px），左侧贴 sidebar（0）。 */}
+        {/* Main content — 悬浮台到右边 / 下边的间距相等（都 8px），左侧贴 sidebar（0）。 */}
         <div style={{ flex: 1, minWidth: 0, padding: "4px 8px 8px 0", display: "flex" }}>
           <main
             className="pi-console-main"
@@ -363,9 +362,9 @@ function FloatingShellBody({
               flex: 1,
               minWidth: 0,
               overflow: "hidden",
-              background: os === "linux" ? "var(--pi-surface)" : "rgba(255, 255, 255, 0.62)",
-              backdropFilter: os === "linux" ? "none" : "blur(18px) saturate(170%)",
-              WebkitBackdropFilter: os === "linux" ? "none" : "blur(18px) saturate(170%)",
+              background: "rgba(255, 255, 255, 0.62)",
+              backdropFilter: "blur(18px) saturate(170%)",
+              WebkitBackdropFilter: "blur(18px) saturate(170%)",
               borderRadius: "var(--pi-window-console-radius)",
               border: "0.5px solid rgba(0,0,0,0.06)",
               boxShadow:

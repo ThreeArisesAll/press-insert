@@ -126,8 +126,6 @@ pub mod correction;
 pub mod global_hotkey_runtime;
 pub mod hotkey;
 pub mod insertion;
-#[cfg(target_os = "linux")]
-pub mod linux_fcitx;
 pub mod llm_gemini;
 pub mod net;
 pub mod permissions;
@@ -594,7 +592,7 @@ fn activate_window_mode<R: Runtime>(app: &AppHandle<R>) {
     let _ = app.show();
 }
 // `set_activation_policy` / `set_dock_visibility` 仅 macOS 提供；
-// Windows/Linux 无等价 API，此处为空实现。
+// Windows 无等价 API，此处为空实现。
 #[cfg(not(target_os = "macos"))]
 fn activate_window_mode<R: Runtime>(_app: &AppHandle<R>) {}
 

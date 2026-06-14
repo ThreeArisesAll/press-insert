@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn text_then_image_separates_steps() {
-        // Use /dev/null which exists on macOS/Linux — it won't be skipped
+        // Use /dev/null which exists on macOS — it won't be skipped
         let parts = [
             InsertPart::Text("hello".to_string()),
             InsertPart::FilePath("/dev/null".to_string()),

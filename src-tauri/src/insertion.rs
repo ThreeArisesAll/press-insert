@@ -1,9 +1,8 @@
-#![cfg_attr(target_os = "linux", allow(dead_code, unused_variables))]
 //! 跨平台光标位置文本插入。
 //!
 //! 通用步骤：先写剪贴板（模拟失败时用户能手动粘贴）→ 模拟粘贴快捷键。
 //! - macOS：用 CoreGraphics CGEvent 直接 post Cmd+V。
-//! - Windows / Linux：用 enigo 按 `PasteShortcut` 模拟。
+//! - Windows：用 enigo 按 `PasteShortcut` 模拟。
 
 #[cfg(not(target_os = "macos"))]
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -20,31 +19,11 @@ use crate::types::{InsertStatus, PasteShortcut};
 #[cfg(target_os = "windows")]
 const CLIPBOARD_RESTORE_DELAY: Duration = Duration::from_millis(750);
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-const CLIPBOARD_RESTORE_DELAY: Duration = Duration::from_millis(750);
-
 pub struct TextInserter;
 
 impl TextInserter {
     pub fn new() -> Self {
         Self
-    }
-
-    /// Linux 路径：优先走 fcitx5 CommitText；插件不可用或提交失败时回退剪贴板粘贴。
-    #[cfg(target_os = "linux")]
-    pub fn insert(
-        &self,
-        text: &str,
-        restore_clipboard_after_paste: bool,
-        paste_shortcut: PasteShortcut,
-    ) -> InsertStatus {
-        insert_with_fcitx_or_clipboard_fallback(
-            text,
-            restore_clipboard_after_paste,
-            paste_shortcut,
-            crate::linux_fcitx::commit_text,
-            insert_with_clipboard_restore,
-        )
     }
 
     /// Windows 路径：写剪贴板 + 模拟 `paste_shortcut`。
@@ -116,32 +95,6 @@ impl TextInserter {
             InsertStatus::CopiedFallback
         } else {
             InsertStatus::Failed
-        }
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn insert_with_fcitx_or_clipboard_fallback<C, F>(
-    text: &str,
-    restore_clipboard_after_paste: bool,
-    paste_shortcut: PasteShortcut,
-    commit_text: C,
-    clipboard_fallback: F,
-) -> InsertStatus
-where
-    C: FnOnce(&str) -> Result<(), String>,
-    F: FnOnce(&str, bool, PasteShortcut) -> InsertStatus,
-{
-    if text.is_empty() {
-        return InsertStatus::CopiedFallback;
-    }
-    match commit_text(text) {
-        Ok(()) => InsertStatus::Inserted,
-        Err(err) => {
-            log::warn!(
-                "[insertion] fcitx commit_text failed, falling back to clipboard paste: {err}"
-            );
-            clipboard_fallback(text, restore_clipboard_after_paste, paste_shortcut)
         }
     }
 }
@@ -363,7 +316,6 @@ fn paste_keys(shortcut: PasteShortcut) -> (Vec<enigo::Key>, enigo::Key) {
     match shortcut {
         PasteShortcut::CtrlV => (vec![Key::Control], Key::Unicode('v')),
         PasteShortcut::CtrlShiftV => (vec![Key::Control, Key::Shift], Key::Unicode('v')),
-        PasteShortcut::ShiftInsert => (vec![Key::Shift], Key::Insert),
     }
 }
 
@@ -590,11 +542,6 @@ mod tests {
         assert!(matches!(mods[0], Key::Control));
         assert!(matches!(mods[1], Key::Shift));
         assert!(matches!(primary, Key::Unicode('v')));
-
-        let (mods, primary) = paste_keys(PasteShortcut::ShiftInsert);
-        assert_eq!(mods.len(), 1);
-        assert!(matches!(mods[0], Key::Shift));
-        assert!(matches!(primary, Key::Insert));
     }
 
     #[test]
@@ -613,81 +560,6 @@ mod tests {
             );
         }
         assert_eq!(inserter.copy_fallback(""), InsertStatus::CopiedFallback);
-    }
-
-    #[test]
-    #[cfg(target_os = "linux")]
-    fn linux_commit_text_success_skips_clipboard_fallback() {
-        let mut fallback_called = false;
-
-        let status = insert_with_fcitx_or_clipboard_fallback(
-            "dictated text",
-            true,
-            PasteShortcut::CtrlV,
-            |text| {
-                assert_eq!(text, "dictated text");
-                Ok(())
-            },
-            |_, _, _| {
-                fallback_called = true;
-                InsertStatus::CopiedFallback
-            },
-        );
-
-        assert_eq!(status, InsertStatus::Inserted);
-        assert!(!fallback_called);
-    }
-
-    #[test]
-    #[cfg(target_os = "linux")]
-    fn linux_commit_text_failure_uses_clipboard_fallback() {
-        let mut fallback_args = None;
-
-        let status = insert_with_fcitx_or_clipboard_fallback(
-            "dictated text",
-            true,
-            PasteShortcut::CtrlShiftV,
-            |_| Err("plugin unavailable".to_string()),
-            |text, restore_clipboard_after_paste, paste_shortcut| {
-                fallback_args = Some((
-                    text.to_string(),
-                    restore_clipboard_after_paste,
-                    paste_shortcut,
-                ));
-                InsertStatus::CopiedFallback
-            },
-        );
-
-        assert_eq!(status, InsertStatus::CopiedFallback);
-        assert_eq!(
-            fallback_args,
-            Some(("dictated text".to_string(), true, PasteShortcut::CtrlShiftV))
-        );
-    }
-
-    #[test]
-    #[cfg(target_os = "linux")]
-    fn linux_empty_insert_skips_commit_text_and_clipboard_fallback() {
-        let mut commit_called = false;
-        let mut fallback_called = false;
-
-        let status = insert_with_fcitx_or_clipboard_fallback(
-            "",
-            true,
-            PasteShortcut::CtrlV,
-            |_| {
-                commit_called = true;
-                Ok(())
-            },
-            |_, _, _| {
-                fallback_called = true;
-                InsertStatus::CopiedFallback
-            },
-        );
-
-        assert_eq!(status, InsertStatus::CopiedFallback);
-        assert!(!commit_called);
-        assert!(!fallback_called);
     }
 
     #[test]

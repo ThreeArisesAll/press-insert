@@ -1,14 +1,12 @@
-#![cfg_attr(target_os = "linux", allow(dead_code, unused_variables))]
 //! Local persistence: history JSON, user preferences JSON, vocab JSON, and
 //! platform-backed credentials vault.
 //!
 //! Storage roots:
 //! - macOS:   `~/Library/Application Support/PressInsert`
 //! - Windows: `%APPDATA%\PressInsert`
-//! - Linux:   `$XDG_DATA_HOME/PressInsert` or `~/.local/share/PressInsert`
 //!
 //! Credential storage policy: provider credentials are stored in the OS
-//! credential vault (macOS Keychain, Windows Credential Manager, Linux keyring).
+//! credential vault (macOS Keychain, Windows Credential Manager).
 //! A legacy plaintext JSON file is read once as a migration source and removed
 //! after a successful vault write; new writes never persist plaintext secrets.
 
@@ -646,7 +644,7 @@ impl CredsLlmEntry {
 }
 
 fn credentials_path() -> Result<PathBuf> {
-    // macOS / Linux: ~/.pressinsert/credentials.json (与 Swift 同源)
+    // macOS: ~/.pressinsert/credentials.json (与 Swift 同源)
     // Windows: %APPDATA%\PressInsert\credentials.json (Windows 没有标准 HOME 环境变量)
     #[cfg(target_os = "windows")]
     {
@@ -794,7 +792,7 @@ static HISTORY_HMAC_KEY: OnceLock<Option<Vec<u8>>> = OnceLock::new();
 /// 取（必要时生成）history HMAC 密钥。
 ///
 /// 首次用时从 keyring 读 32 字节 hex；不存在则用 OS CSPRNG 生成并写回 keyring。
-/// keyring 不可用（如 Linux 无 secret service）→ 返回 None，调用方据此**退化为不
+/// keyring 不可用 → 返回 None，调用方据此**退化为不
 /// 校验**（保持可用，但不提供完整性保证）；用 `OnceLock` 把这个状态固化到进程。
 ///
 /// issue #609 M-03：keyring 不可用时只能放弃完整性校验，这里 `log::warn!` 一次。
@@ -3021,7 +3019,6 @@ mod tests {
         let tmp: PathBuf =
             std::env::temp_dir().join(format!("press-insert-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp).expect("create temp dir");
-        // Linux path helper uses XDG_DATA_HOME first.
         unsafe {
             std::env::set_var("XDG_DATA_HOME", &tmp);
         }

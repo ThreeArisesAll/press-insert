@@ -15,8 +15,7 @@ pub(crate) enum CapsuleShowStrategy {
 
 pub(crate) fn capsule_show_strategy_for_platform() -> CapsuleShowStrategy {
     // ⚠️ 如果改下面的 cfg 列表，**必须**同步更新单元测试
-    // `capsule_show_strategy_matches_platform_activation_contract` 的两组 cfg —
-    // 否则 Linux CI 直接红（PR #451 即是这种漏改）。
+    // `capsule_show_strategy_matches_platform_activation_contract` 的两组 cfg。
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
         CapsuleShowStrategy::NoActivate
@@ -122,95 +121,6 @@ pub(crate) fn emit_capsule(
     // 闭包里读到的将是「下一帧」的 state，跟实际下发给 JS 的 payload 不一致。
     let visible = !matches!(state, CapsuleState::Idle);
 
-    // Linux: 通过 fcitx5 插件在候选词列表下方显示听写状态，不干扰输入法预编辑。
-    // 只在文本变化时调用 DBus，避免录音中 ~30Hz 的音频电平回调重复调用。
-    #[cfg(target_os = "linux")]
-    {
-        use std::sync::Mutex;
-        static LAST_AUX: Mutex<Option<String>> = Mutex::new(None);
-
-        let aux = match state {
-            CapsuleState::Idle => None,
-            CapsuleState::Recording => Some("🎤 收音中..."),
-            CapsuleState::Transcribing => Some("🔄 识别中..."),
-            CapsuleState::Polishing => Some("✨ 润色中..."),
-            CapsuleState::Done => Some("✅ 已插入"),
-            CapsuleState::Cancelled => Some("— 已取消"),
-            CapsuleState::Error => Some("❌ 出错"),
-        };
-
-        let mut last = LAST_AUX.lock().unwrap();
-        if aux != last.as_deref() {
-            *last = aux.map(String::from);
-            // 代数计数器：每次状态变化 +1，retry 线程只在自己代数仍为最新时生效。
-            // 避免 Recording→Idle→Recording 快速切换时多个 retry 重复触发。
-            static RETRY_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-            // fetch_add 返回旧值，所以 latest_gen > gen+1 才表示"在我之后又发生了变更"。
-            let gen = RETRY_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            match aux {
-                Some(t) => {
-                    log::info!("[capsule] set_aux_down: {t} gen={gen}");
-                    let text = t.to_string();
-                    std::thread::spawn(move || {
-                        let current = LAST_AUX.lock().unwrap().clone();
-                        if current.as_deref() != Some(&text) {
-                            log::info!(
-                                "[capsule] set_aux_down skipped: state changed to {current:?}"
-                            );
-                            return;
-                        }
-                        if let Err(e) = crate::linux_fcitx::set_aux_down(&text) {
-                            log::warn!("[capsule] set_aux_down failed: {e}");
-                        }
-                    });
-                    // 终态（Done/Cancelled/Error）3 秒后自动清除，避免一直跟随焦点。
-                    if matches!(
-                        state,
-                        CapsuleState::Done | CapsuleState::Cancelled | CapsuleState::Error
-                    ) {
-                        let text = t.to_string();
-                        std::thread::spawn(move || {
-                            std::thread::sleep(std::time::Duration::from_secs(3));
-                            let latest_gen = RETRY_GEN.load(std::sync::atomic::Ordering::SeqCst);
-                            if latest_gen > gen + 1 {
-                                return;
-                            }
-                            let current = LAST_AUX.lock().unwrap().clone();
-                            if current.as_deref() != Some(&text) {
-                                return;
-                            }
-                            log::info!("[capsule] auto-clear terminal state: {text}");
-                            let _ = crate::linux_fcitx::set_aux_down("");
-                            *LAST_AUX.lock().unwrap() = None;
-                        });
-                    }
-                }
-                None => {
-                    log::info!("[capsule] clear_aux_down gen={gen}");
-                    std::thread::spawn(move || {
-                        let latest_gen = RETRY_GEN.load(std::sync::atomic::Ordering::SeqCst);
-                        if latest_gen > gen + 1 {
-                            log::info!(
-                                "[capsule] clear_aux_down skipped: gen {gen}, latest {latest_gen}"
-                            );
-                            return;
-                        }
-                        let current = LAST_AUX.lock().unwrap().clone();
-                        if current.is_some() {
-                            log::info!(
-                                "[capsule] clear_aux_down skipped: state changed to {current:?}"
-                            );
-                            return;
-                        }
-                        if let Err(e) = crate::linux_fcitx::clear_aux_down() {
-                            log::warn!("[capsule] clear_aux_down failed: {e}");
-                        }
-                    });
-                }
-            }
-        }
-    }
-
     // emit_capsule 会被 cpal process_callback（音频回调线程）调用 ~30 Hz —— 在该
     // 线程上调用 NSWindow / HWND API 会撞 macOS dispatch_assert_queue_fail SIGTRAP
     // 或者 Win32 SendMessage 死锁。把 window.show/hide + 位置调整 marshal 到主线程；
@@ -234,14 +144,6 @@ pub(crate) fn emit_capsule(
             return;
         };
         let show_capsule = inner_for_main.prefs.get().show_capsule;
-        // Linux: 不操作胶囊窗口（不 show/hide，不 reposition）。
-        // 文字通过 fcitx5 插件直接 commit，用户始终在目标 app 中。
-        #[cfg(target_os = "linux")]
-        {
-            return;
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
 
         // 三平台统一：Done / Cancelled / Error 状态保留 ~1.5s toast
         // （schedule_capsule_idle 之后会回 Idle 隐藏）。
@@ -280,12 +182,11 @@ pub(crate) fn emit_capsule(
             hide_capsule_window_if_present();
             let _ = window.hide();
         }
-        }
     });
 
     let _ = app.emit_to("capsule", "capsule:state", &payload);
     // 主窗口也需要 capsule:state 事件：AudioCueListener 用它触发录音提示音。
-    // Linux 上胶囊隐藏时提示音仍应工作，所以同时发给 main 窗口。
+    // 胶囊隐藏时提示音仍应工作，所以同时发给 main 窗口。
     let _ = app.emit_to("main", "capsule:state", &payload);
 }
 

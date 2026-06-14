@@ -1,4 +1,3 @@
-#![cfg_attr(target_os = "linux", allow(dead_code, unused_variables))]
 #[cfg(target_os = "windows")]
 #[allow(dead_code)]
 mod imp {

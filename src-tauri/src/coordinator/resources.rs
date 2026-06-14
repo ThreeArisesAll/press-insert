@@ -113,8 +113,8 @@ pub(super) fn stop_microphone_preview_monitor(inner: &Arc<Inner>, owner: &str) {
 
 /// Acquire system-output mute for the duration of a recording session.
 ///
-/// `AudioMuteGuard::activate()` on macOS shells out to `osascript` (~100–300 ms)
-/// and on Linux to `wpctl`/`pactl` (similar). When called from the async
+/// `AudioMuteGuard::activate()` on macOS shells out to `osascript` (~100–300 ms).
+/// When called from the async
 /// `begin_session` path that blocks the tokio worker thread for the entire
 /// duration, delaying the recorder start by exactly that much. Wrap the
 /// activate + bookkeeping in `spawn_blocking` so the tokio worker is freed

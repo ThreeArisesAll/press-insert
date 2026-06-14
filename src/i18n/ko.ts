@@ -734,13 +734,11 @@ export const ko: typeof zhCN = {
       audioCuePreview: "미리듣기",
       insertGroupTitle: "삽입 및 클립보드",
       restoreClipboardLabel: "입력 후 클립보드 복원",
-      restoreClipboardDesc: "붙여넣기 성공 후 원래 클립보드 내용을 복원합니다 (Windows / Linux 만).",
+      restoreClipboardDesc: "붙여넣기 성공 후 원래 클립보드 내용을 복원합니다 (Windows 만).",
       pasteShortcutLabel: "붙여넣기 단축키",
-      pasteShortcutDesc:
-        "삽입 시 시뮬레이션할 붙여넣기 단축키. 일부 터미널은 Ctrl+Shift+V 가 필요 (Windows / Linux 만).",
+      pasteShortcutDesc: "삽입 시 시뮬레이션할 붙여넣기 단축키. 일부 터미널은 Ctrl+Shift+V 가 필요 (Windows 만).",
       pasteShortcutCtrlV: "Ctrl+V (기본 / 대부분 앱)",
       pasteShortcutCtrlShiftV: "Ctrl+Shift+V (kitty / alacritty / wezterm / 대부분 터미널)",
-      pasteShortcutShiftInsert: "Shift+Insert (xterm / urxvt)",
       comboRecordLabel: "단축키 녹화",
       comboRecordDesc: "클릭 후 원하는 단축키 조합(예: ⌘⇧D)을 누르세요. 토글 및 누르기 모드 모두 지원합니다.",
       comboRecordBtn: "단축키 녹화",
@@ -932,13 +930,11 @@ export const ko: typeof zhCN = {
     },
     advanced: {
       streamingInsertTitle: "스트리밍 입력",
-      streamingInsertTitleLinux: "스트리밍 입력 (실험적)",
       streamingInsertDesc: "실시간 글자별 삽입으로 체감 지연 감소. 조건 불충족 시 일괄 붙여넣기로 전환.",
       streamingInsertLabel: "스트리밍 입력",
       streamingInsertHintMac:
         "스트리밍 중 입력 소스를 ABC 로 임시 전환 (CJK IME 가로채기 방지). 세션 종료 시 자동 복원.",
       streamingInsertHintWindows: "SendInput Unicode 로 TSF / IME 를 우회. 입력 소스 전환 불필요.",
-      streamingInsertHintLinux: "fcitx5 플러그인으로 텍스트 전송. 스트리밍 입력은 enigo + XTest 키 합성 사용.",
       streamingInsertSaveClipboardLabel: "클립보드에 저장",
       streamingInsertSaveClipboardHint:
         "삽입 성공 후 최종 텍스트를 클립보드에 기록하여 Cmd+V 로 다시 붙여넣을 수 있게 합니다. 끄면 클립보드를 건드리지 않습니다.",
@@ -1092,11 +1088,7 @@ export const ko: typeof zhCN = {
     modeToggleSuffix: "(시작 / 정지)",
     usageHold: "{{trigger}} 를 누르고 말한 후 떼면 종료.",
     usageToggle: "{{trigger}} 로 녹음 시작, 다시 누르면 종료.",
-    adapter: {
-      macEventTap: "macOS Event Tap",
-      windowsLowLevel: "Windows 저수준 키보드 후크",
-      fcitx5: "fcitx5 입력기 플러그인",
-    },
+    adapter: { macEventTap: "macOS Event Tap", windowsLowLevel: "Windows 저수준 키보드 후크" },
   },
   localAsr: {
     kicker: "로컬 ASR",

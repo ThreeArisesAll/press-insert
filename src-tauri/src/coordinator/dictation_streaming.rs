@@ -13,8 +13,6 @@ const STREAMING_INSERT_FLUSH_INTERVAL: std::time::Duration = std::time::Duration
 ///   session 结束 `restore_input_source` 切回。`type_unicode_chunk` 走 CGEvent FFI。
 /// - **Windows**：`switch_to_ascii` 是 no-op（SendInput Unicode 绕过 TSF）；
 ///   `type_unicode_chunk` 走 `SendInput(KEYEVENTF_UNICODE)`。
-/// - **Linux（实验）**：`switch_to_ascii` 是 no-op；`type_unicode_chunk` 走 enigo
-///   `Keyboard::text`。X11 / XTest 稳定。
 ///
 /// 通用流程：
 /// 1. `switch_to_ascii`（macOS）/ no-op（其他）；失败则降级回一次性 `polish_or_passthrough`。
@@ -180,8 +178,6 @@ pub(crate) async fn run_streaming_polish(
                 None => (text, None),
             };
             // 把 final_text 写回剪贴板（默认 on，macOS/Windows 适用）。
-            // Linux：fcitx5 插件已直写文字到目标 app，跳过剪贴板避免破坏用户数据。
-            #[cfg(not(target_os = "linux"))]
             if inner.prefs.get().streaming_insert_save_clipboard {
                 match arboard::Clipboard::new() {
                     Ok(mut cb) => match cb.set_text(final_text.clone()) {
