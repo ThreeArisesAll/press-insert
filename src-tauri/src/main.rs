@@ -597,18 +597,6 @@ fn main() {
             pressinsert_commands::delete_history_entry,
             pressinsert_commands::clear_history,
             pressinsert_commands::read_audio_recording,
-            // ── PressInsert: Marketplace ──
-            pressinsert_commands::marketplace_list,
-            pressinsert_commands::marketplace_detail,
-            pressinsert_commands::marketplace_install,
-            pressinsert_commands::marketplace_upload,
-            pressinsert_commands::marketplace_like,
-            pressinsert_commands::marketplace_my_likes,
-            pressinsert_commands::marketplace_my_packs,
-            pressinsert_commands::marketplace_delete,
-            // ── PressInsert: GitHub OAuth ──
-            pressinsert_commands::github_device_flow_start,
-            pressinsert_commands::github_device_flow_poll,
             // ── PressInsert: Dictionary & Correction ──
             pressinsert_commands::list_vocab,
             pressinsert_commands::add_vocab,

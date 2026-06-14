@@ -287,11 +287,6 @@ pub struct StylePack {
     pub active: bool,
     pub recommended_model: Option<String>,
     pub compatible_app_version: Option<String>,
-    /// 衍生关系：从 marketplace 安装时记录 upstream pack id；
-    /// 后续编辑 + 发布时客户端把这两个字段带到 backend，让 backend 判 supersede vs derivative。
-    /// 全新本地创建的 pack 这两个字段为 None。
-    pub origin_pack_id: Option<String>,
-    pub origin_author_login: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -340,8 +335,6 @@ impl Default for StylePack {
             active: false,
             recommended_model: None,
             compatible_app_version: None,
-            origin_pack_id: None,
-            origin_author_login: None,
         }
     }
 }
@@ -388,8 +381,6 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             active: false,
             recommended_model: None,
             compatible_app_version: Some(env!("CARGO_PKG_VERSION").into()),
-            origin_pack_id: None,
-            origin_author_login: None,
         },
         PolishMode::Light => StylePack {
             id: BUILTIN_STYLE_PACK_LIGHT_ID.into(),
@@ -425,8 +416,6 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             active: false,
             recommended_model: None,
             compatible_app_version: Some(env!("CARGO_PKG_VERSION").into()),
-            origin_pack_id: None,
-            origin_author_login: None,
         },
         PolishMode::Structured => StylePack {
             id: BUILTIN_STYLE_PACK_STRUCTURED_ID.into(),
@@ -462,8 +451,6 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             active: false,
             recommended_model: None,
             compatible_app_version: Some(env!("CARGO_PKG_VERSION").into()),
-            origin_pack_id: None,
-            origin_author_login: None,
         },
         PolishMode::Formal => StylePack {
             id: BUILTIN_STYLE_PACK_FORMAL_ID.into(),
@@ -499,8 +486,6 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             active: false,
             recommended_model: None,
             compatible_app_version: Some(env!("CARGO_PKG_VERSION").into()),
-            origin_pack_id: None,
-            origin_author_login: None,
         },
     }
 }
@@ -737,14 +722,6 @@ pub struct UserPreferences {
     /// 这种「文本档案多 + 录音不占盘」组合下精确控制。
     #[serde(default)]
     pub audio_recording_max_entries: Option<u32>,
-    /// Style Pack Marketplace HTTP 基地址。空 = 本地开发默认 http://127.0.0.1:8090；
-    /// 用户在 Settings 里填生产 URL (如 https://api.pressinsert-marketplace.com)。
-    #[serde(default)]
-    pub marketplace_base_url: String,
-    /// Marketplace dev-mode 模拟登录用户名（GitHub login 风格）。生产换 OAuth token 后此字段废弃。
-    /// 上传 / 点赞需要带这个 header；空时上传被后端 401。
-    #[serde(default)]
-    pub marketplace_dev_login: String,
 }
 
 fn default_local_asr_model() -> String {
@@ -890,10 +867,6 @@ struct UserPreferencesWire {
     record_audio_for_debug: bool,
     #[serde(default)]
     audio_recording_max_entries: Option<u32>,
-    #[serde(default)]
-    marketplace_base_url: String,
-    #[serde(default)]
-    marketplace_dev_login: String,
 }
 
 impl Default for UserPreferencesWire {
@@ -959,8 +932,6 @@ impl Default for UserPreferencesWire {
             history_max_entries: prefs.history_max_entries,
             record_audio_for_debug: prefs.record_audio_for_debug,
             audio_recording_max_entries: prefs.audio_recording_max_entries,
-            marketplace_base_url: prefs.marketplace_base_url,
-            marketplace_dev_login: prefs.marketplace_dev_login,
         }
     }
 }
@@ -1055,8 +1026,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
             history_max_entries: wire.history_max_entries,
             record_audio_for_debug: wire.record_audio_for_debug,
             audio_recording_max_entries: wire.audio_recording_max_entries,
-            marketplace_base_url: wire.marketplace_base_url,
-            marketplace_dev_login: wire.marketplace_dev_login,
         })
     }
 }
@@ -1783,8 +1752,6 @@ impl Default for UserPreferences {
             history_max_entries: None,
             record_audio_for_debug: false,
             audio_recording_max_entries: None,
-            marketplace_base_url: String::new(),
-            marketplace_dev_login: String::new(),
         }
     }
 }

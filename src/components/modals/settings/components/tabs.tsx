@@ -6,7 +6,6 @@ import { RecordingInputSection } from "./RecordingInputSection";
 import { ShortcutsSection } from "./ShortcutsSection";
 import { LanguageSection } from "./LanguageSection";
 import { ProvidersSection } from "./ProvidersSection";
-import { MarketplaceSection } from "./MarketplaceSection";
 import { PermissionsSection } from "./PermissionsSection";
 import { DataStorageSection } from "./DataStorageSection";
 import { LocalModelSection } from "./LocalModelSection";
@@ -27,12 +26,11 @@ export function GeneralTab() {
   );
 }
 
-// 服务：AI 提供商 · 扩展市场。
+// 服务：AI 提供商。
 export function ServicesTab() {
   return (
     <>
       <ProvidersSection />
-      <MarketplaceSection />
     </>
   );
 }

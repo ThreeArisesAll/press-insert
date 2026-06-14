@@ -56,11 +56,9 @@ mod credentials;
 mod dictation;
 mod dictionary;
 mod foundry_asr;
-mod github_oauth;
 mod history;
 mod hotkeys;
 mod local_asr;
-mod marketplace;
 mod misc;
 mod permissions_cmds;
 mod providers;
@@ -73,11 +71,9 @@ pub use credentials::*;
 pub use dictation::*;
 pub use dictionary::*;
 pub use foundry_asr::*;
-pub use github_oauth::*;
 pub use history::*;
 pub use hotkeys::*;
 pub use local_asr::*;
-pub use marketplace::*;
 pub use misc::*;
 pub use permissions_cmds::*;
 pub use providers::*;
@@ -115,7 +111,6 @@ impl AudioConsumer for LevelProbeConsumer {
 // ─────────────────────────── 跨域共享校验 helper ───────────────────────────
 
 /// UUID-v4 字面校验：36 字符 + 5 段 `-` 分隔（8-4-4-4-12）+ 仅 ASCII 十六进制。
-/// 用于 install/detail/like —— pack_id 来自远端服务器，必须是它发的 UUID。
 pub(crate) fn is_valid_session_id(s: &str) -> bool {
     if s.len() != 36 {
         return false;
@@ -132,17 +127,6 @@ pub(crate) fn is_valid_session_id(s: &str) -> bool {
         }
     }
     true
-}
-
-/// 本地 style pack id 白名单：`[A-Za-z0-9._-]`、长度 1..=128。
-/// 上传走本地 id（`builtin.light` / 用户自取 slug / UUID 都可），不是远端 UUID。
-/// 仍阻断 `..` / `/` / `\` / 控制字符，避免 path traversal 进临时 zip 文件名。
-pub(crate) fn is_valid_local_pack_id(s: &str) -> bool {
-    if s.is_empty() || s.len() > 128 {
-        return false;
-    }
-    s.bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-' || b == b'_')
 }
 
 // ─── 在系统文件管理器中打开路径（三个 ASR 模块共用，cfg 分平台）───
@@ -185,17 +169,15 @@ pub(crate) fn open_path_in_file_manager(path: &std::path::Path) -> Result<(), St
         .map_err(|e| e.to_string())
 }
 
-
-
 #[cfg(test)]
 mod tests {
-    use super::{is_valid_local_pack_id, is_valid_session_id};
+    use super::is_valid_session_id;
+    #[cfg(target_os = "windows")]
+    use crate::commands::credentials::release_foundry_runtime_if_inactive;
     use crate::commands::credentials::{
         asr_configured_for_provider, llm_configured_for_provider,
         local_asr_release_plan_for_provider, release_sherpa_runtime_if_inactive,
     };
-    #[cfg(target_os = "windows")]
-    use crate::commands::credentials::release_foundry_runtime_if_inactive;
     use crate::commands::foundry_asr::{
         active_foundry_model_from_prefs, normalize_foundry_language_hint,
         validate_foundry_model_alias,
@@ -1320,29 +1302,5 @@ mod tests {
         // 百分号编码与绝对路径
         assert!(!is_valid_session_id("%2e%2e/recordings/x"));
         assert!(!is_valid_session_id("/Users/attacker/secret.wav"));
-    }
-
-    #[test]
-    fn is_valid_local_pack_id_accepts_realistic_ids() {
-        assert!(is_valid_local_pack_id("builtin.light"));
-        assert!(is_valid_local_pack_id("builtin.structured"));
-        assert!(is_valid_local_pack_id("custom.meeting"));
-        assert!(is_valid_local_pack_id(
-            "550e8400-e29b-41d4-a716-446655440000"
-        ));
-        assert!(is_valid_local_pack_id("my_pack_v2"));
-        assert!(is_valid_local_pack_id("Pack-2026.05"));
-    }
-
-    #[test]
-    fn is_valid_local_pack_id_rejects_path_traversal() {
-        assert!(!is_valid_local_pack_id(""));
-        assert!(!is_valid_local_pack_id("../etc/passwd"));
-        assert!(!is_valid_local_pack_id("..\\windows\\system32"));
-        assert!(!is_valid_local_pack_id("pack/../../etc"));
-        assert!(!is_valid_local_pack_id("/abs/path"));
-        assert!(!is_valid_local_pack_id("with space"));
-        assert!(!is_valid_local_pack_id("with\x00null"));
-        assert!(!is_valid_local_pack_id(&"a".repeat(129)));
     }
 }

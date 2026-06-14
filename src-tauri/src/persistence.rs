@@ -176,7 +176,10 @@ pub fn models_root() -> Result<PathBuf> {
 /// 校验用户选择的父目录，并返回实际模型根目录。
 pub fn validate_models_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
     let root = models_root_for_base_dir(base_dir)?;
-    let probe = root.join(format!(".pressinsert-write-test-{}", Uuid::new_v4().simple()));
+    let probe = root.join(format!(
+        ".pressinsert-write-test-{}",
+        Uuid::new_v4().simple()
+    ));
     fs::write(&probe, b"ok").with_context(|| format!("write probe failed: {}", probe.display()))?;
     fs::remove_file(&probe).with_context(|| format!("remove probe failed: {}", probe.display()))?;
     Ok(root)
@@ -1540,22 +1543,6 @@ struct StylePackArchiveManifest {
     icon_file: Option<String>,
     recommended_model: Option<String>,
     compatible_app_version: Option<String>,
-    /// Marketplace 上游关系。旧 ZIP 没有此字段时自动为 None；
-    /// 兼容早期口误/拼写包里可能出现的 `orion*` 字段名。
-    #[serde(
-        default,
-        alias = "orionPackId",
-        alias = "orion_pack_id",
-        alias = "origin_pack_id"
-    )]
-    origin_pack_id: Option<String>,
-    #[serde(
-        default,
-        alias = "orionAuthorLogin",
-        alias = "orion_author_login",
-        alias = "origin_author_login"
-    )]
-    origin_author_login: Option<String>,
 }
 
 pub struct StylePackStore {
@@ -1711,27 +1698,6 @@ impl StylePackStore {
         Ok(updated)
     }
 
-    /// 设置衍生关系；marketplace_install 安装本地包后绑定 upstream id + author。
-    /// 单独走这里是为了不让前端通用 save 路径误清这两字段。
-    pub fn set_origin(
-        &self,
-        id: &str,
-        origin_pack_id: Option<String>,
-        origin_author_login: Option<String>,
-    ) -> Result<StylePack> {
-        let mut packs = self.state.lock();
-        let index = packs
-            .iter()
-            .position(|pack| pack.id == id)
-            .ok_or_else(|| anyhow!("style pack {} not found", id))?;
-        packs[index].origin_pack_id = normalize_optional_text(origin_pack_id);
-        packs[index].origin_author_login = normalize_optional_text(origin_author_login);
-        packs[index].updated_at = Some(Utc::now().to_rfc3339());
-        let updated = packs[index].clone();
-        write_style_packs_file(&self.path, &packs)?;
-        Ok(updated)
-    }
-
     pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<StylePack> {
         let mut packs = self.state.lock();
         let index = packs
@@ -1847,8 +1813,6 @@ impl StylePackStore {
             compatible_app_version: manifest
                 .compatible_app_version
                 .and_then(|value| normalize_optional_text(Some(value))),
-            origin_pack_id: normalize_optional_text(manifest.origin_pack_id),
-            origin_author_login: normalize_optional_text(manifest.origin_author_login),
         };
         packs.insert(0, pack.clone());
         write_style_packs_file(&self.path, &packs)?;
@@ -1898,8 +1862,6 @@ impl StylePackStore {
             icon_file: icon_file.clone(),
             recommended_model: pack.recommended_model.clone(),
             compatible_app_version: pack.compatible_app_version.clone(),
-            origin_pack_id: pack.origin_pack_id.clone(),
-            origin_author_login: pack.origin_author_login.clone(),
         };
 
         zip.start_file("manifest.json", options)
@@ -2200,8 +2162,6 @@ fn merge_style_pack_update(existing: StylePack, incoming: StylePack) -> Result<S
     updated.tags = normalize_tags(&incoming.tags);
     updated.recommended_model = normalize_optional_text(incoming.recommended_model);
     updated.compatible_app_version = normalize_optional_text(incoming.compatible_app_version);
-    // origin 字段是 marketplace_install 之后的「衍生关系绑定」，**不能**走通用 save 路径覆盖
-    // ——否则前端 save 时丢失 originPackId 就会清掉关联。要写 origin 走专用的 set_origin。
     updated.updated_at = Some(Utc::now().to_rfc3339());
     Ok(updated)
 }
