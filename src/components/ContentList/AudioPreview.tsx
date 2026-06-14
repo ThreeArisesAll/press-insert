@@ -127,11 +127,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
               {extension && <span className="uppercase">{extension}</span>}
               {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
             </div>
-            {noteTextPreview && (
-              <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
-                {noteTextPreview}
-              </p>
-            )}
+            {noteTextPreview && <p className={`${noteTextClassName} leading-5`}>{noteTextPreview}</p>}
           </div>
         </div>
       : <div className="flex items-center gap-3 h-full">
@@ -146,11 +142,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
               {extension && <span className="uppercase">{extension}</span>}
               {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
             </div>
-            {noteTextPreview && (
-              <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
-                {noteTextPreview}
-              </p>
-            )}
+            {noteTextPreview && <p className={`${noteTextClassName} leading-5`}>{noteTextPreview}</p>}
           </div>
         </div>
       }

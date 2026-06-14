@@ -80,45 +80,15 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   };
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 40,
-        fontFamily: "var(--font-sans)",
-      }}
-    >
-      <div
-        style={{
-          width: 520,
-          padding: 32,
-          background: "var(--surface)",
-          borderRadius: 14,
-          border: "0.5px solid var(--line)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 18 }}>
-          <div
-            style={{
-              width: 52,
-              height: 52,
-              borderRadius: 13,
-              background: "linear-gradient(135deg, #0a0a0b 0%, #2563eb 100%)",
-              color: "#fff",
-              fontSize: 22,
-              fontWeight: 700,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
+    <div className="flex-1 flex items-center justify-center p-10">
+      <div className="w-[520px] p-8 bg-surface rounded-[14px] border border-border/50">
+        <div className="flex items-center gap-3.5 mb-[18px]">
+          <div className="w-[52px] h-[52px] rounded-[13px] bg-gradient-to-br from-foreground to-primary text-primary-foreground text-[22px] font-bold flex items-center justify-center">
             OL
           </div>
           <div>
-            <div style={{ fontSize: 18, fontWeight: 600 }}>{t("onboarding.welcome")}</div>
-            <div style={{ fontSize: 12.5, color: "var(--ink-3)", marginTop: 2 }}>{t("onboarding.intro")}</div>
+            <div className="text-lg font-semibold">{t("onboarding.welcome")}</div>
+            <div className="text-[12.5px] text-foreground-variant mt-0.5">{t("onboarding.intro")}</div>
           </div>
         </div>
 
@@ -169,17 +139,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           disabled={busy || microphone === "granted"}
         />
 
-        <div
-          style={{
-            marginTop: 18,
-            padding: "12px 14px",
-            borderRadius: 8,
-            background: "var(--surface-2)",
-            fontSize: 11.5,
-            color: "var(--ink-3)",
-            lineHeight: 1.6,
-          }}
-        >
+        <div className="mt-[18px] px-3.5 py-3 rounded-lg bg-surface-variant text-[11.5px] text-foreground-variant leading-relaxed">
           {t("onboarding.footerHint")}
         </div>
       </div>
@@ -201,41 +161,23 @@ interface StepProps {
 function PermissionStep({ index, title, desc, status, actionLabel, onAction, disabled, hint }: StepProps) {
   const granted = status === "granted" || status === "notApplicable";
   return (
-    <div
-      style={{
-        padding: "14px 0",
-        borderTop: "0.5px solid var(--line-soft)",
-        display: "flex",
-        gap: 14,
-        alignItems: "flex-start",
-      }}
-    >
+    <div className="py-3.5 border-t border-border/20 flex gap-3.5 items-start">
       <div
-        style={{
-          width: 22,
-          height: 22,
-          borderRadius: 999,
-          background: granted ? "var(--blue)" : "rgba(0,0,0,0.06)",
-          color: granted ? "#fff" : "var(--ink-3)",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 11,
-          fontWeight: 600,
-          flexShrink: 0,
-        }}
+        className={`w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center text-[11px] font-semibold ${
+          granted ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06] text-foreground-variant"
+        }`}
       >
         {granted ? "✓" : index}
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 600 }}>{title}</div>
-        <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 3, lineHeight: 1.5 }}>{desc}</div>
+      <div className="flex-1 min-w-0">
+        <div className="text-[13.5px] font-semibold">{title}</div>
+        <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{desc}</div>
         {hint && (
-          <div style={{ fontSize: 11, color: "var(--ink-4)", marginTop: 4, lineHeight: 1.5 }}>
+          <div className="text-[11px] text-foreground-variant mt-1 leading-relaxed">
             {hint.split("**").map((seg, i) =>
               i % 2 === 0 ?
                 seg
-              : <b key={i} style={{ color: "var(--ink-2)" }}>
+              : <b key={i} className="text-foreground">
                   {seg}
                 </b>,
             )}
@@ -245,21 +187,9 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
       <button
         onClick={disabled ? undefined : onAction}
         disabled={disabled}
-        style={{
-          flexShrink: 0,
-          padding: "7px 14px",
-          fontSize: 12.5,
-          fontWeight: 500,
-          fontFamily: "inherit",
-          border: 0,
-          borderRadius: 8,
-          background: granted ? "var(--surface-2)" : "var(--ink)",
-          color: granted ? "var(--ink-3)" : "#fff",
-          cursor: disabled ? "not-allowed" : "default",
-          opacity: disabled && !granted ? 0.6 : 1,
-          transition:
-            "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), opacity 0.18s var(--motion-soft), transform 0.12s var(--motion-quick)",
-        }}
+        className={`shrink-0 px-3.5 py-[7px] text-[12.5px] font-medium rounded-lg border-0 transition-colors duration-150 ease-out ${
+          granted ? "bg-surface-variant text-foreground-variant" : "bg-foreground text-background"
+        } ${disabled && !granted ? "opacity-60" : ""} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
       >
         {actionLabel}
       </button>

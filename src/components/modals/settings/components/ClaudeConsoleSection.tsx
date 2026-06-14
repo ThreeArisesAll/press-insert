@@ -247,7 +247,7 @@ export function ClaudeConsoleSection() {
             </div>
             <pre
               ref={outRef}
-              className="mt-2.5 p-3 min-h-24 max-h-65 overflow-auto rounded-[10px] bg-[#0f1117] text-[#d7dbe0] font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
+              className="mt-2.5 p-3 min-h-24 max-h-65 overflow-auto rounded-[10px] bg-surface-variant text-foreground font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
             >
               {output || t("settings.codingConsole.outputPlaceholder")}
             </pre>
