@@ -100,11 +100,7 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const currentPrefs = latestPrefsRef.current;
-    if (!currentPrefs) return;
-    // Follow system when explicitly enabled, or when legacy outputLanguagePreference is "auto"
-    // (missing outputLanguageFollowSystem field from older versions).
-    const followSystem = currentPrefs.outputLanguageFollowSystem ?? currentPrefs.outputLanguagePreference === "auto";
-    if (!followSystem) return;
+    if (!currentPrefs || !currentPrefs.outputLanguageFollowSystem) return;
     const lang = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
     const resolvedLocale: SupportedLocale =
       lang.startsWith("zh-tw") || lang.includes("hant") ? "zh-TW"
@@ -119,12 +115,7 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
     ) {
       return;
     }
-    const merged = {
-      ...currentPrefs,
-      ...nextLocalePrefs,
-      // Migrate legacy users: ensure outputLanguageFollowSystem is explicitly set.
-      outputLanguageFollowSystem: currentPrefs.outputLanguageFollowSystem ?? true,
-    };
+    const merged = { ...currentPrefs, ...nextLocalePrefs };
     latestPrefsRef.current = merged;
     setPrefs(merged);
     void queueSetSettings(merged).catch((error) => {
