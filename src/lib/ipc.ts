@@ -78,6 +78,7 @@ let mockSettings: UserPreferences = {
   qaHotkey: defaultQaShortcut(),
   chineseScriptPreference: "auto",
   outputLanguagePreference: "auto",
+  outputLanguageFollowSystem: true,
   qaSaveHistory: false,
   customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },

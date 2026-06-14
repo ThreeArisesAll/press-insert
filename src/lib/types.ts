@@ -238,6 +238,8 @@ export interface UserPreferences {
   chineseScriptPreference: "auto" | "simplified" | "traditional";
   /** 最终输出语言偏好：由界面语言自动同步，不单独暴露设置项。 */
   outputLanguagePreference: "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
+  /** 输出语言是否跟随应用界面语言。true 时根据界面语言自动解析 outputLanguagePreference。 */
+  outputLanguageFollowSystem: boolean;
   /** 划词语音问答快捷键。null = 未启用。详见 issue #118。 */
   qaHotkey: QaHotkeyBinding | null;
   /** 是否把 Q&A 历史写到本地存档。详见 issue #118。 */

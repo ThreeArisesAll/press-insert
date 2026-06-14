@@ -555,6 +555,10 @@ pub struct UserPreferences {
     /// 由前端「界面语言」选择同步驱动：zh-CN/zh-TW/en/ja/ko，其他为 Auto。
     #[serde(default)]
     pub output_language_preference: OutputLanguagePreference,
+    /// 输出语言是否跟随应用界面语言。true 时前端根据界面语言自动解析
+    /// output_language_preference 为具体值；false 时保持用户手动选择。
+    #[serde(default = "default_true")]
+    pub output_language_follow_system: bool,
     /// 划词语音问答（QA）的全局快捷键。`None` = 关闭功能；`Some(...)` 时
     /// coordinator 用 global-hotkey crate 注册组合键（modifier + 主键）。
     /// 默认 Cmd+Shift+; (macOS) / Ctrl+Shift+; (Windows)。详见 issue #118。
@@ -777,6 +781,8 @@ struct UserPreferencesWire {
     chinese_script_preference: ChineseScriptPreference,
     #[serde(default)]
     output_language_preference: OutputLanguagePreference,
+    #[serde(default = "default_true")]
+    output_language_follow_system: bool,
     qa_hotkey: Option<ShortcutBinding>,
     qa_save_history: bool,
     custom_combo_hotkey: Option<ComboBinding>,
@@ -867,6 +873,7 @@ impl Default for UserPreferencesWire {
             translation_target_language: prefs.translation_target_language,
             chinese_script_preference: prefs.chinese_script_preference,
             output_language_preference: prefs.output_language_preference,
+            output_language_follow_system: prefs.output_language_follow_system,
             qa_hotkey: prefs.qa_hotkey,
             qa_save_history: prefs.qa_save_history,
             custom_combo_hotkey: prefs.custom_combo_hotkey,
@@ -952,6 +959,7 @@ impl<'de> Deserialize<'de> for UserPreferences {
             translation_target_language: wire.translation_target_language,
             chinese_script_preference: wire.chinese_script_preference,
             output_language_preference: wire.output_language_preference,
+            output_language_follow_system: wire.output_language_follow_system,
             qa_hotkey: wire.qa_hotkey,
             qa_save_history: wire.qa_save_history,
             coding_agent_enabled: wire.coding_agent_enabled,
@@ -1684,6 +1692,7 @@ impl Default for UserPreferences {
             translation_target_language: String::new(),
             chinese_script_preference: ChineseScriptPreference::Auto,
             output_language_preference: OutputLanguagePreference::Auto,
+            output_language_follow_system: true,
             qa_hotkey: default_qa_hotkey(),
             qa_save_history: false,
             custom_combo_hotkey: None,
