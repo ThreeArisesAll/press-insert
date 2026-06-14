@@ -315,6 +315,9 @@ export function SelectLite({
               WebkitBackdropFilter: "blur(20px) saturate(180%)",
               boxShadow: "0 12px 30px -10px rgba(15, 17, 22, 0.25), 0 0 0 0.5px rgba(0, 0, 0, 0.06)",
               zIndex: 9999,
+              // Radix Dialog 会给 body 设 pointer-events:none（disableOutsidePointerEvents），
+              // popover 通过 createPortal 渲染到 body 下会继承该值，必须显式覆盖才能接收点击。
+              pointerEvents: "auto",
               fontFamily: "inherit",
               fontSize: 12.5,
               animation:
