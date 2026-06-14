@@ -4,6 +4,13 @@ import { currentPlatform, formatComboLabel } from "../lib/hotkey";
 import { setShortcutRecordingActive, validateShortcutBinding } from "../lib/ipc";
 import type { ShortcutBinding } from "../lib/types";
 
+// 模块级录制计数器：供 ModalTemplate 等上层组件查询是否有 ShortcutRecorder 正在录制，
+// 以便在 onEscapeKeyDown 中阻止 ESC 关闭模态框。
+let activeRecordingCount = 0;
+export function isAnyShortcutRecording(): boolean {
+  return activeRecordingCount > 0;
+}
+
 export function ShortcutRecorder({
   value,
   onSave,
@@ -47,8 +54,14 @@ export function ShortcutRecorder({
 
   useEffect(() => {
     void setShortcutRecordingActive(recording);
+    if (recording) {
+      activeRecordingCount++;
+    }
     return () => {
-      if (recording) void setShortcutRecordingActive(false);
+      if (recording) {
+        void setShortcutRecordingActive(false);
+        activeRecordingCount--;
+      }
     };
   }, [recording]);
 

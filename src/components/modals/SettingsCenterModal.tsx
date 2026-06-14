@@ -34,6 +34,7 @@ import { DebugToolsSection } from "./settings/components/DebugToolsSection";
 import { CodingAgentSection } from "./settings/components/CodingAgentSection";
 import { ClaudeConsoleSection } from "./settings/components/ClaudeConsoleSection";
 import { AboutSection } from "./settings/components/AboutSection";
+import { isAnyShortcutRecording } from "../ShortcutRecorder";
 
 import {
   useTheme,
@@ -253,6 +254,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       description={t("settings.title") + " — " + t("settings.behavior")}
       maxWidth="lg"
       className="max-h-[90vh]"
+      onEscapeKeyDown={(e) => {
+        if (isAnyShortcutRecording()) e.preventDefault();
+      }}
     >
       <div className="grid grid-cols-1 gap-4">
         {/* 通用设置 */}
