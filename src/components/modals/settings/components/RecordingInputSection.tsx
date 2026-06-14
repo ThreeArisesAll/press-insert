@@ -107,7 +107,6 @@ export function RecordingInputSection() {
   const onAllowNonTsfFallbackChange = (allowNonTsfInsertionFallback: boolean) =>
     savePrefs({ ...prefs, allowNonTsfInsertionFallback });
   const onStartMinimizedChange = (startMinimized: boolean) => savePrefs({ ...prefs, startMinimized });
-  const onAutoUpdateCheckChange = (autoUpdateCheck: boolean) => savePrefs({ ...prefs, autoUpdateCheck });
 
   const modeOptions: Array<{ value: HotkeyMode; label: string }> = [
     { value: "toggle", label: t("settings.recording.modeToggle") },
@@ -298,12 +297,6 @@ export function RecordingInputSection() {
           description={t("settings.recording.startMinimizedDesc")}
           checked={prefs.startMinimized}
           onToggle={() => onStartMinimizedChange(!prefs.startMinimized)}
-        />
-        <SettingsSwitchRow
-          title={t("settings.recording.autoUpdateCheckLabel")}
-          description={t("settings.recording.autoUpdateCheckDesc")}
-          checked={prefs.autoUpdateCheck}
-          onToggle={() => onAutoUpdateCheckChange(!prefs.autoUpdateCheck)}
         />
         {capability.statusHint && (
           <p className="text-[11px] text-foreground-variant leading-normal">{capability.statusHint}</p>

@@ -48,8 +48,8 @@ pub(crate) use crate::types::{
     builtin_style_pack_id, default_active_style_pack_id, ChineseScriptPreference, ComboBinding,
     CorrectionRule, CredentialsStatus, DictationSession, DictionaryEntry, HotkeyCapability,
     HotkeyStatus, OutputLanguagePreference, PolishMode, ShortcutBinding, StylePack, StylePackKind,
-    StylePackRuntimeDiagnostics, StyleSystemPrompts, UpdateChannel, UserPreferences,
-    VocabPresetStore, WindowsImeStatus,
+    StylePackRuntimeDiagnostics, StyleSystemPrompts, UserPreferences, VocabPresetStore,
+    WindowsImeStatus,
 };
 
 mod credentials;
@@ -186,9 +186,7 @@ mod tests {
         active_asr_is_keyless_for_validation, asr_transcriptions_url, fetch_provider_models,
         is_gemini_base_url, models_url, parse_gemini_model_ids, parse_model_ids, ProviderConfig,
     };
-    use crate::commands::settings::{
-        parse_latest_beta_from_atom, persist_settings, SettingsWriter,
-    };
+    use crate::commands::settings::{persist_settings, SettingsWriter};
     use crate::commands::sherpa_asr::{
         active_sherpa_model_from_prefs, normalize_sherpa_language_hint, validate_sherpa_model_alias,
     };
@@ -1189,45 +1187,6 @@ mod tests {
             Err("打开应用快捷键不能和切换风格快捷键相同".into())
         );
         assert!(writer.saved.lock().unwrap().is_none());
-    }
-
-    #[test]
-    fn parse_latest_beta_from_atom_picks_first_beta_tagged_entry() {
-        // Fixture trimmed from real `releases.atom`：包含一条 stable + 一条 Beta。
-        // 解析必须跳过 stable（tag 不以 -beta-tauri 结尾），返回 Beta。
-        let body = r#"<?xml version="1.0"?>
-<feed>
-  <entry>
-    <id>tag:github.com,2008:Repository/X/v1.2.23-tauri</id>
-    <updated>2026-05-07T09:05:00Z</updated>
-    <link rel="alternate" type="text/html" href="https://github.com/ThreeArisesAll/press-insert/releases/tag/v1.2.23-tauri"/>
-    <title>PressInsert v1.2.23-tauri</title>
-  </entry>
-  <entry>
-    <id>tag:github.com,2008:Repository/X/v1.2.24-2-beta-tauri</id>
-    <updated>2026-05-08T01:27:23Z</updated>
-    <link rel="alternate" type="text/html" href="https://github.com/ThreeArisesAll/press-insert/releases/tag/v1.2.24-2-beta-tauri"/>
-    <title>PressInsert v1.2.24-2-beta-tauri</title>
-  </entry>
-</feed>"#;
-        let got = parse_latest_beta_from_atom(body).expect("must find a Beta entry");
-        assert_eq!(got.tag_name, "v1.2.24-2-beta-tauri");
-        assert_eq!(
-            got.html_url,
-            "https://github.com/ThreeArisesAll/press-insert/releases/tag/v1.2.24-2-beta-tauri"
-        );
-        assert_eq!(got.published_at, "2026-05-08T01:27:23Z");
-    }
-
-    #[test]
-    fn parse_latest_beta_from_atom_returns_none_when_only_stable_releases() {
-        let body = r#"<feed>
-  <entry>
-    <link rel="alternate" type="text/html" href="https://github.com/ThreeArisesAll/press-insert/releases/tag/v1.2.23-tauri"/>
-    <updated>2026-05-07T09:05:00Z</updated>
-  </entry>
-</feed>"#;
-        assert!(parse_latest_beta_from_atom(body).is_none());
     }
 
     #[tokio::test]

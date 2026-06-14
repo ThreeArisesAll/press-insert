@@ -12,7 +12,6 @@ import { LocalModelSection } from "./LocalModelSection";
 import { DebugToolsSection } from "./DebugToolsSection";
 import { CodingAgentSection } from "./CodingAgentSection";
 import { ClaudeConsoleSection } from "./ClaudeConsoleSection";
-import { BetaChannelSection } from "./BetaChannelSection";
 import { detectOS } from "../../../../components/WindowChrome";
 
 // 通用：录音与输入 · 快捷键 · 语言。
@@ -83,7 +82,6 @@ export function AdvancedTab() {
       <DebugToolsSection />
       {os !== "win" && <CodingAgentSection />}
       {os !== "win" && <ClaudeConsoleSection />}
-      <BetaChannelSection />
     </>
   );
 }

@@ -1,7 +1,5 @@
-// 关于 → 版本信息 / 检查更新 / 字体大小 / 文档链接。
+// 关于 → 版本信息 / 字体大小 / 文档链接。
 // 「个性化」原本是独立 tab，但只剩字体大小一项、整页太空，遂并入「关于」。
-// 「加入 Beta 渠道」已挪到「高级」页底部（见 BetaChannelSection），这里图标旁
-// 只保留查正式版的「检查更新」按钮。
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +9,6 @@ import { openExternal } from "../../../../lib/ipc";
 import { APP_VERSION_LABEL } from "../../../../lib/appVersion";
 import { Card } from "../../../../pages/Atoms";
 import { SectionTitle } from "./shared";
-import { CheckUpdateButton } from "./CheckUpdateButton";
 
 export function AboutSection() {
   const { t } = useTranslation();
@@ -34,7 +31,7 @@ export function AboutSection() {
 
   return (
     <>
-      {/* ─── 版本信息 + 检查更新（正式版）─────────────────────────────── */}
+      {/* ─── 版本信息 ─────────────────────────────────────────────── */}
       <Card>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <img
@@ -53,8 +50,6 @@ export function AboutSection() {
               {t("modal.about.tagline")} · {APP_VERSION_LABEL}
             </div>
           </div>
-          {/* 图标右上方：查正式版的检查更新按钮。Beta 渠道在「高级」页。 */}
-          <CheckUpdateButton channel="stable" />
         </div>
       </Card>
 

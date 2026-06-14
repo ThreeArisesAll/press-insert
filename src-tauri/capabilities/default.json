@@ -29,7 +29,6 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "shell:default",
-    "updater:default",
     "autostart:default"
   ]
 }

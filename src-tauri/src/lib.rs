@@ -62,9 +62,7 @@ mod tests {
     #[test]
     fn context_multiple_calls_chain() {
         let result: Result<i32, &str> = Err("inner error");
-        let got = result
-            .context("Intermediate step")
-            .context("Outer step");
+        let got = result.context("Intermediate step").context("Outer step");
         assert_eq!(
             got,
             Err("Outer step: Intermediate step: inner error".to_string())
@@ -92,10 +90,9 @@ pub mod autostart;
 pub mod clipboard;
 pub mod constants;
 pub mod data_exchange;
+pub mod database;
 pub mod error;
 pub mod events;
-pub mod database;
-pub mod services;
 pub mod file_utils;
 pub mod insert_coordinator;
 pub mod insert_session;
@@ -107,6 +104,7 @@ pub mod performance;
 pub mod pi_trigger;
 pub mod screenshot;
 pub mod secure_storage;
+pub mod services;
 pub mod shortcut;
 pub mod template;
 pub mod trackpad_gesture;
@@ -151,8 +149,6 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Runtime};
 
 const LOG_ROTATE_LIMIT_BYTES: u64 = 10 * 1024 * 1024;
-#[cfg(target_os = "macos")]
-const PRESSINSERT_BUNDLE_ID: &str = "com.pressinsert.app";
 
 /// 第一次 show 时把 QA 浮窗摆到屏幕底部居中
 static QA_WINDOW_POSITIONED: AtomicBool = AtomicBool::new(false);
@@ -169,7 +165,11 @@ pub(crate) struct LogicalMonitorFrame {
 }
 
 pub(crate) fn logical_monitor_frame(
-    physical_x: i32, physical_y: i32, physical_width: u32, physical_height: u32, scale: f64,
+    physical_x: i32,
+    physical_y: i32,
+    physical_width: u32,
+    physical_height: u32,
+    scale: f64,
 ) -> LogicalMonitorFrame {
     let scale = scale.max(0.1);
     LogicalMonitorFrame {
@@ -181,7 +181,10 @@ pub(crate) fn logical_monitor_frame(
 }
 
 pub(crate) fn bottom_center_position(
-    frame: LogicalMonitorFrame, window_width: f64, window_height: f64, bottom_offset: f64,
+    frame: LogicalMonitorFrame,
+    window_width: f64,
+    window_height: f64,
+    bottom_offset: f64,
 ) -> (f64, f64) {
     let x = frame.x + ((frame.width - window_width) / 2.0).max(0.0);
     let y = frame.y + (frame.height - bottom_offset - window_height).max(0.0);
@@ -189,7 +192,11 @@ pub(crate) fn bottom_center_position(
 }
 
 pub(crate) fn bottom_visual_position(
-    frame: LogicalMonitorFrame, window_width: f64, visual_height: f64, bottom_padding: f64, bottom_inset: f64,
+    frame: LogicalMonitorFrame,
+    window_width: f64,
+    visual_height: f64,
+    bottom_padding: f64,
+    bottom_inset: f64,
 ) -> (f64, f64) {
     let x = frame.x + ((frame.width - window_width) / 2.0).max(0.0);
     let y = frame.y + (frame.height - visual_height - bottom_padding - bottom_inset).max(0.0);
@@ -197,14 +204,26 @@ pub(crate) fn bottom_visual_position(
 }
 
 fn capsule_visual_height(_translation_active: bool) -> f64 {
-    #[cfg(target_os = "windows")] { 52.0 }
-    #[cfg(not(target_os = "windows"))] { 96.0 }
+    #[cfg(target_os = "windows")]
+    {
+        52.0
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        96.0
+    }
 }
 
-fn capsule_height_for_qa() -> f64 { capsule_visual_height(false) }
+fn capsule_height_for_qa() -> f64 {
+    capsule_visual_height(false)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct CapsuleWindowBounds { width: f64, height: f64, bottom_inset: f64 }
+struct CapsuleWindowBounds {
+    width: f64,
+    height: f64,
+    bottom_inset: f64,
+}
 
 fn capsule_window_bounds(translation_active: bool) -> CapsuleWindowBounds {
     #[cfg(target_os = "windows")]
@@ -220,23 +239,35 @@ fn capsule_window_bounds(translation_active: bool) -> CapsuleWindowBounds {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = translation_active;
-        CapsuleWindowBounds { width: 220.0, height: 110.0, bottom_inset: 0.0 }
+        CapsuleWindowBounds {
+            width: 220.0,
+            height: 110.0,
+            bottom_inset: 0.0,
+        }
     }
 }
 
 pub fn position_capsule_bottom_center<R: tauri::Runtime>(
-    window: &tauri::WebviewWindow<R>, translation_active: bool,
+    window: &tauri::WebviewWindow<R>,
+    translation_active: bool,
 ) -> tauri::Result<()> {
     let bounds = capsule_window_bounds(translation_active);
     let monitor = match window.current_monitor()? {
-        Some(m) => m, None => return Ok(()),
+        Some(m) => m,
+        None => return Ok(()),
     };
     window.set_size(LogicalSize::new(bounds.width, bounds.height))?;
     let scale = monitor.scale_factor();
     let size = monitor.size();
     let pos = monitor.position();
     let frame = logical_monitor_frame(pos.x, pos.y, size.width, size.height, scale);
-    let (x, y) = bottom_visual_position(frame, bounds.width, capsule_visual_height(translation_active), 80.0, bounds.bottom_inset);
+    let (x, y) = bottom_visual_position(
+        frame,
+        bounds.width,
+        capsule_visual_height(translation_active),
+        80.0,
+        bounds.bottom_inset,
+    );
     window.set_position(LogicalPosition::new(x, y))?;
     Ok(())
 }
@@ -248,16 +279,24 @@ const QA_WINDOW_HEIGHT: f64 = 440.0;
 const QA_WINDOW_GAP_TO_CAPSULE: f64 = 8.0;
 const DOCK_BOTTOM_PADDING_FOR_QA: f64 = 80.0;
 
-pub fn position_qa_window<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tauri::Result<()> {
+pub fn position_qa_window<R: tauri::Runtime>(
+    window: &tauri::WebviewWindow<R>,
+) -> tauri::Result<()> {
     let monitor = match window.current_monitor()? {
-        Some(m) => m, None => return Ok(()),
+        Some(m) => m,
+        None => return Ok(()),
     };
     let scale = monitor.scale_factor();
     let size = monitor.size();
     let pos = monitor.position();
     let frame = logical_monitor_frame(pos.x, pos.y, size.width, size.height, scale);
     let capsule_height = capsule_height_for_qa();
-    let (x, y) = bottom_center_position(frame, QA_WINDOW_WIDTH, QA_WINDOW_HEIGHT, DOCK_BOTTOM_PADDING_FOR_QA + capsule_height + QA_WINDOW_GAP_TO_CAPSULE);
+    let (x, y) = bottom_center_position(
+        frame,
+        QA_WINDOW_WIDTH,
+        QA_WINDOW_HEIGHT,
+        DOCK_BOTTOM_PADDING_FOR_QA + capsule_height + QA_WINDOW_GAP_TO_CAPSULE,
+    );
     window.set_size(tauri::LogicalSize::new(QA_WINDOW_WIDTH, QA_WINDOW_HEIGHT))?;
     window.set_position(LogicalPosition::new(x, y))?;
     Ok(())
@@ -286,7 +325,9 @@ pub(crate) fn show_qa_window<R: tauri::Runtime>(app: &AppHandle<R>, content_kind
                     if ns.is_null() {
                         let _ = window_clone.show();
                     } else {
-                        unsafe { let _: () = msg_send![ns, orderFrontRegardless]; }
+                        unsafe {
+                            let _: () = msg_send![ns, orderFrontRegardless];
+                        }
                     }
                 }
                 Err(e) => {
@@ -298,12 +339,20 @@ pub(crate) fn show_qa_window<R: tauri::Runtime>(app: &AppHandle<R>, content_kind
     }
     #[cfg(target_os = "windows")]
     {
-        if window.show().is_err() { return; }
+        if window.show().is_err() {
+            return;
+        }
         let _ = window.set_focus();
     }
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    { let _ = window.show(); }
-    let _ = app.emit_to("qa", "qa:state", serde_json::json!({ "kind": content_kind }));
+    {
+        let _ = window.show();
+    }
+    let _ = app.emit_to(
+        "qa",
+        "qa:state",
+        serde_json::json!({ "kind": content_kind }),
+    );
 }
 
 pub(crate) fn hide_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
@@ -334,17 +383,29 @@ const LESS_COMPUTER_WINDOW_MIN_HEIGHT: f64 = 120.0;
 const LESS_COMPUTER_WINDOW_MAX_HEIGHT: f64 = 520.0;
 
 #[cfg(target_os = "macos")]
-fn position_less_computer_window<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>, height: f64) -> tauri::Result<()> {
+fn position_less_computer_window<R: tauri::Runtime>(
+    window: &tauri::WebviewWindow<R>,
+    height: f64,
+) -> tauri::Result<()> {
     let monitor = match window.current_monitor()? {
-        Some(m) => m, None => return Ok(()),
+        Some(m) => m,
+        None => return Ok(()),
     };
     let scale = monitor.scale_factor();
     let size = monitor.size();
     let pos = monitor.position();
     let frame = logical_monitor_frame(pos.x, pos.y, size.width, size.height, scale);
-    let height = height.clamp(LESS_COMPUTER_WINDOW_MIN_HEIGHT, LESS_COMPUTER_WINDOW_MAX_HEIGHT);
+    let height = height.clamp(
+        LESS_COMPUTER_WINDOW_MIN_HEIGHT,
+        LESS_COMPUTER_WINDOW_MAX_HEIGHT,
+    );
     let capsule_height = capsule_height_for_qa();
-    let (x, y) = bottom_center_position(frame, LESS_COMPUTER_WINDOW_WIDTH, height, DOCK_BOTTOM_PADDING_FOR_QA + capsule_height + QA_WINDOW_GAP_TO_CAPSULE);
+    let (x, y) = bottom_center_position(
+        frame,
+        LESS_COMPUTER_WINDOW_WIDTH,
+        height,
+        DOCK_BOTTOM_PADDING_FOR_QA + capsule_height + QA_WINDOW_GAP_TO_CAPSULE,
+    );
     window.set_size(tauri::LogicalSize::new(LESS_COMPUTER_WINDOW_WIDTH, height))?;
     window.set_position(LogicalPosition::new(x, y))?;
     Ok(())
@@ -352,7 +413,9 @@ fn position_less_computer_window<R: tauri::Runtime>(window: &tauri::WebviewWindo
 
 #[cfg(target_os = "macos")]
 pub(crate) fn show_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
-    let Some(window) = app.get_webview_window("less-computer") else { return; };
+    let Some(window) = app.get_webview_window("less-computer") else {
+        return;
+    };
     if let Err(e) = position_less_computer_window(&window, LESS_COMPUTER_WINDOW_MIN_HEIGHT) {
         log::warn!("[less-computer] position before show failed: {e}");
     }
@@ -363,10 +426,18 @@ pub(crate) fn show_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
         match window_clone.ns_window() {
             Ok(handle) => {
                 let ns = handle as *mut AnyObject;
-                if ns.is_null() { let _ = window_clone.show(); }
-                else { unsafe { let _: () = msg_send![ns, orderFrontRegardless]; } }
+                if ns.is_null() {
+                    let _ = window_clone.show();
+                } else {
+                    unsafe {
+                        let _: () = msg_send![ns, orderFrontRegardless];
+                    }
+                }
             }
-            Err(e) => { log::warn!("[less-computer] ns_window unavailable: {e}"); let _ = window_clone.show(); }
+            Err(e) => {
+                log::warn!("[less-computer] ns_window unavailable: {e}");
+                let _ = window_clone.show();
+            }
         }
     });
 }
@@ -378,7 +449,9 @@ pub(crate) fn show_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) 
 
 #[cfg(target_os = "macos")]
 pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("less-computer") { let _ = window.hide(); }
+    if let Some(window) = app.get_webview_window("less-computer") {
+        let _ = window.hide();
+    }
 }
 // 见 show_less_computer_window 注释。
 #[cfg(not(target_os = "macos"))]
@@ -386,13 +459,24 @@ pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) 
 
 #[cfg(target_os = "macos")]
 pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
-    let Some(window) = app.get_webview_window("less-computer-glow") else { return; };
-    let monitor = window.current_monitor().ok().flatten().or_else(|| app.primary_monitor().ok().flatten());
+    let Some(window) = app.get_webview_window("less-computer-glow") else {
+        return;
+    };
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| app.primary_monitor().ok().flatten());
     let bounds: Option<(f64, f64, f64, f64)> = monitor.map(|m| {
         let scale = m.scale_factor();
         let size = m.size();
         let pos = m.position();
-        (pos.x as f64 / scale, pos.y as f64 / scale, size.width as f64 / scale, size.height as f64 / scale)
+        (
+            pos.x as f64 / scale,
+            pos.y as f64 / scale,
+            size.width as f64 / scale,
+            size.height as f64 / scale,
+        )
     });
     if let Some((x, y, w, h)) = bounds {
         let _ = window.set_position(tauri::LogicalPosition::new(x, y));
@@ -413,9 +497,13 @@ pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
                         let _: () = msg_send![ns, setIgnoresMouseEvents: true];
                         let _: () = msg_send![ns, orderFrontRegardless];
                     }
-                } else { let _ = window_clone.show(); }
+                } else {
+                    let _ = window_clone.show();
+                }
             }
-            Err(_) => { let _ = window_clone.show(); }
+            Err(_) => {
+                let _ = window_clone.show();
+            }
         }
         if let Some((x, y, w, h)) = bounds {
             let _ = window_clone.set_position(tauri::LogicalPosition::new(x, y));
@@ -431,7 +519,9 @@ pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
 pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("less-computer-glow") { let _ = window.hide(); }
+    if let Some(window) = app.get_webview_window("less-computer-glow") {
+        let _ = window.hide();
+    }
 }
 // 见 show_less_computer_glow 注释。
 #[cfg(not(target_os = "macos"))]
@@ -439,8 +529,13 @@ pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
 pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>, height: f64) {
-    let Some(window) = app.get_webview_window("less-computer") else { return; };
-    let height = height.clamp(LESS_COMPUTER_WINDOW_MIN_HEIGHT, LESS_COMPUTER_WINDOW_MAX_HEIGHT);
+    let Some(window) = app.get_webview_window("less-computer") else {
+        return;
+    };
+    let height = height.clamp(
+        LESS_COMPUTER_WINDOW_MIN_HEIGHT,
+        LESS_COMPUTER_WINDOW_MAX_HEIGHT,
+    );
     let scale = window.scale_factor().unwrap_or(1.0);
     match (window.outer_position(), window.outer_size()) {
         (Ok(pos), Ok(size)) => {
@@ -448,9 +543,13 @@ pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>,
             let cur_top = pos.y as f64 / scale;
             let cur_h = size.height as f64 / scale;
             let bottom = cur_top + cur_h;
-            let monitor_top = window.current_monitor().ok().flatten()
+            let monitor_top = window
+                .current_monitor()
+                .ok()
+                .flatten()
                 .map(|m| {
-                    let p = m.position(); let s = m.size();
+                    let p = m.position();
+                    let s = m.size();
                     logical_monitor_frame(p.x, p.y, s.width, s.height, m.scale_factor()).y
                 })
                 .unwrap_or(f64::NEG_INFINITY);
@@ -487,16 +586,26 @@ pub(crate) fn restore_main_window_key_if_active<R: Runtime>(app: &AppHandle<R>) 
         use objc2::msg_send;
         use objc2::runtime::{AnyClass, AnyObject, Bool};
         unsafe {
-            let Some(cls) = AnyClass::get("NSApplication") else { return; };
+            let Some(cls) = AnyClass::get("NSApplication") else {
+                return;
+            };
             let ns_app: *mut AnyObject = msg_send![cls, sharedApplication];
-            if ns_app.is_null() { return; }
+            if ns_app.is_null() {
+                return;
+            }
             let is_active: Bool = msg_send![ns_app, isActive];
-            if !is_active.as_bool() { return; }
-            let Some(main) = main else { return; };
+            if !is_active.as_bool() {
+                return;
+            }
+            let Some(main) = main else {
+                return;
+            };
             match main.ns_window() {
                 Ok(handle) => {
                     let main_win = handle as *mut AnyObject;
-                    if !main_win.is_null() { let _: () = msg_send![main_win, makeKeyWindow]; }
+                    if !main_win.is_null() {
+                        let _: () = msg_send![main_win, makeKeyWindow];
+                    }
                 }
                 Err(e) => log::warn!("[main] ns_window unavailable: {e}"),
             }
@@ -508,7 +617,9 @@ pub(crate) fn restore_main_window_key_if_active<R: Runtime>(_app: &AppHandle<R>)
 
 // ── 麦克风权限 ──
 
-pub(crate) fn request_microphone_from_foreground<R: Runtime>(app: &AppHandle<R>) -> permissions::PermissionStatus {
+pub(crate) fn request_microphone_from_foreground<R: Runtime>(
+    app: &AppHandle<R>,
+) -> permissions::PermissionStatus {
     show_main_window(app);
     permissions::request_microphone()
 }
@@ -519,19 +630,28 @@ pub fn log_dir_path() -> std::path::PathBuf {
     #[cfg(target_os = "macos")]
     {
         if let Ok(home) = std::env::var("HOME") {
-            return std::path::PathBuf::from(home).join("Library").join("Logs").join("PressInsert");
+            return std::path::PathBuf::from(home)
+                .join("Library")
+                .join("Logs")
+                .join("PressInsert");
         }
     }
     #[cfg(target_os = "windows")]
     {
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            return std::path::PathBuf::from(local).join("PressInsert").join("Logs");
+            return std::path::PathBuf::from(local)
+                .join("PressInsert")
+                .join("Logs");
         }
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         if let Ok(home) = std::env::var("HOME") {
-            return std::path::PathBuf::from(home).join(".local").join("share").join("PressInsert").join("logs");
+            return std::path::PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join("PressInsert")
+                .join("logs");
         }
     }
     std::env::temp_dir().join("PressInsert")
@@ -611,7 +731,9 @@ fn activate_app<R: Runtime>(app: &AppHandle<R>) {
         use objc2::msg_send;
         use objc2::runtime::{AnyClass, AnyObject, Bool};
         unsafe {
-            let Some(cls) = AnyClass::get("NSApplication") else { return; };
+            let Some(cls) = AnyClass::get("NSApplication") else {
+                return;
+            };
             let ns_app: *mut AnyObject = msg_send![cls, sharedApplication];
             if !ns_app.is_null() {
                 let _: () = msg_send![ns_app, activateIgnoringOtherApps: Bool::YES];
@@ -726,9 +848,7 @@ pub fn apply_windows_caption_color<R: Runtime>(window: &tauri::WebviewWindow<R>)
 
 // ── 托盘菜单 ──
 
-use tauri::menu::{
-    CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder,
-};
+use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 
 pub(crate) struct MicrophoneTrayMenu {
     pub(crate) submenu: tauri::menu::Submenu<tauri::Wry>,
@@ -935,7 +1055,9 @@ pub fn start_tray_microphone_watcher(app: AppHandle) {
                 let refresh_app = app.clone();
                 let _ = app.run_on_main_thread(move || {
                     if let Err(err) = refresh_tray_microphone_menu(&refresh_app) {
-                        log::warn!("[tray] refresh microphone menu after device change failed: {err}");
+                        log::warn!(
+                            "[tray] refresh microphone menu after device change failed: {err}"
+                        );
                     }
                     let _ = refresh_app.emit("microphone:devices-changed", serde_json::json!({}));
                 });
@@ -1030,58 +1152,4 @@ pub fn dispatch_cli_intent<R: Runtime>(app: &AppHandle<R>, intent: cli::CliInten
             coordinator.cancel_dictation();
         }
     }
-}
-
-// ── 应用重启 ──
-
-#[cfg(target_os = "macos")]
-fn is_beta_build() -> bool {
-    env!("CARGO_PKG_VERSION").contains('-')
-}
-
-#[cfg(target_os = "macos")]
-fn reset_tcc_service_for_beta_restart(service: &str) {
-    match std::process::Command::new("/usr/bin/tccutil")
-        .args(["reset", service, PRESSINSERT_BUNDLE_ID])
-        .status()
-    {
-        Ok(status) if status.success() => {
-            log::info!("[updater] reset TCC {service} before beta restart");
-        }
-        Ok(status) => {
-            log::warn!("[updater] reset TCC {service} before beta restart exited with {status}");
-        }
-        Err(e) => {
-            log::warn!("[updater] reset TCC {service} before beta restart failed: {e}");
-        }
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn reset_tcc_for_beta_restart() {
-    if !is_beta_build() {
-        log::info!("[updater] skipping TCC reset before stable restart");
-        return;
-    }
-    reset_tcc_service_for_beta_restart("Accessibility");
-    reset_tcc_service_for_beta_restart("Microphone");
-}
-
-pub fn restart_app_impl(app: AppHandle) {
-    #[cfg(target_os = "macos")]
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(bundle) = exe
-            .ancestors()
-            .find(|p| p.extension().map(|e| e == "app").unwrap_or(false))
-        {
-            let _ = std::process::Command::new("/usr/bin/xattr")
-                .arg("-cr")
-                .arg(bundle)
-                .status();
-            log::info!("[updater] stripped xattr on {:?} before restart", bundle);
-        }
-    }
-    #[cfg(target_os = "macos")]
-    reset_tcc_for_beta_restart();
-    app.restart();
 }

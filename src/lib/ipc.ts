@@ -21,12 +21,10 @@ import type {
   StylePackKind,
   StylePackRuntimeDiagnostics,
   StyleSystemPrompts,
-  UpdateChannel,
   UserPreferences,
   VocabPresetStore,
   WindowsImeStatus,
 } from "./types";
-export type { UpdateChannel } from "./types";
 import { OL_DATA } from "./mockData";
 import { defaultAppShortcutModifiers, defaultQaShortcut, formatComboLabel } from "./hotkey";
 
@@ -106,11 +104,9 @@ let mockSettings: UserPreferences = {
   historyRetentionDays: 7,
   polishContextWindowMinutes: 5,
   startMinimized: false,
-  updateChannel: "stable",
   streamingInsert: true,
   streamingInsertDefaultMigrated: true,
   streamingInsertSaveClipboard: true,
-  autoUpdateCheck: true,
   historyMaxEntries: null,
   recordAudioForDebug: false,
   audioRecordingMaxEntries: null,
@@ -479,30 +475,6 @@ export function setSettings(prefs: UserPreferences): Promise<void> {
   });
 }
 
-// ── Release channel (Beta opt-in) ──────────────────────────────────────
-// 渠道偏好与 fetch_latest_beta_release 实际效果只在 Tauri runtime 内有意义；
-// 浏览器开发模式下走 mock，避免设置页因 invoke 抛错而白屏。
-// UpdateChannel 类型搬到 types.ts（UserPreferences.updateChannel 字段使用），
-// 这里 re-export 保持外部模块（SettingsModal 等）import 路径不变。
-
-export interface LatestBetaRelease {
-  tagName: string;
-  htmlUrl: string;
-  publishedAt: string;
-}
-
-export function getUpdateChannel(): Promise<UpdateChannel> {
-  return invokeOrMock("get_update_channel", undefined, () => "stable" as UpdateChannel);
-}
-
-export function setUpdateChannel(channel: UpdateChannel): Promise<void> {
-  return invokeOrMock("set_update_channel", { channel }, () => undefined);
-}
-
-export function fetchLatestBetaRelease(): Promise<LatestBetaRelease | null> {
-  return invokeOrMock("fetch_latest_beta_release", undefined, () => null);
-}
-
 export function getHotkeyStatus(): Promise<HotkeyStatus> {
   return invokeOrMock("get_hotkey_status", undefined, () => mockHotkeyStatus);
 }
@@ -864,10 +836,6 @@ export function openSystemSettings(pane: "accessibility" | "microphone"): Promis
 
 export function triggerMicrophonePrompt(): Promise<void> {
   return invokeOrMock("trigger_microphone_prompt", undefined, () => undefined);
-}
-
-export function restartApp(): Promise<void> {
-  return invokeOrMock("restart_app", undefined, () => undefined);
 }
 
 // ── QA (划词语音问答) ───────────────────────────────────────────────────

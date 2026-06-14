@@ -54,10 +54,6 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
     },
     { title: t("upgradePrompt.featurePrioritySupport"), description: t("upgradePrompt.featurePrioritySupportDesc") },
     { title: t("upgradePrompt.featureEarlyAccess"), description: t("upgradePrompt.featureEarlyAccessDesc") },
-    {
-      title: t("upgradePrompt.featureContinuousUpdates"),
-      description: t("upgradePrompt.featureContinuousUpdatesDesc"),
-    },
   ];
 
   return (

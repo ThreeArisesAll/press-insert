@@ -118,14 +118,6 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
     trackpad_gesture::shutdown_trackpad_gesture_listener();
 }
 
-/// PressInsert: 重启应用（供更新器调用）。
-/// 实现逻辑在 lib.rs 的 `restart_app_impl` 中；
-/// 本函数仅提供 `#[tauri::command]` 包装，避免 lib.rs 中 proc macro 重复定义问题。
-#[tauri::command]
-fn restart_app(app: tauri::AppHandle) {
-    press_insert_lib::restart_app_impl(app);
-}
-
 fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
@@ -167,8 +159,6 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        // PressInsert: 自动更新插件
-        .plugin(tauri_plugin_updater::Builder::new().build())
         // 合并 single-instance：PressInsert + PressInsert 的二级实例处理逻辑
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             // PressInsert: CLI intent dispatch（如 --toggle-dictation）
@@ -345,7 +335,6 @@ fn main() {
                 if suppress_show {
                     log::info!("[main] start_minimized=true → 跳过初始 show");
                 } else {
-
                     if let Err(e) = main.show() {
                         log::warn!("[main] initial show failed: {e}");
                     }
@@ -358,8 +347,6 @@ fn main() {
                 let status = press_insert_lib::permissions::request_accessibility();
                 log::info!("[startup] Accessibility status = {:?}", status);
             }
-
-
 
             // ========================================
             // PressInsert Tray (existing)
@@ -577,10 +564,6 @@ fn main() {
             pressinsert_commands::get_settings,
             pressinsert_commands::get_default_style_system_prompts,
             pressinsert_commands::set_settings,
-            pressinsert_commands::get_update_channel,
-            pressinsert_commands::set_update_channel,
-            pressinsert_commands::fetch_latest_beta_release,
-            pressinsert_commands::app_check_update_with_channel,
             pressinsert_commands::check_network,
             // ── PressInsert: Hotkey & IME status ──
             pressinsert_commands::get_hotkey_status,
@@ -719,7 +702,6 @@ fn main() {
             pressinsert_commands::sherpa_onnx_asr_reveal_model_dir,
             // ── PressInsert: Misc ──
             pressinsert_commands::export_error_log,
-            restart_app,
         ])
         .build(tauri::generate_context!())
         .unwrap_or_else(|error| {

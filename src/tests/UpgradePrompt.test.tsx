@@ -20,9 +20,9 @@ describe("UpgradePrompt", () => {
   it("renders premium features list", () => {
     render(<UpgradePrompt />);
 
-    // The component renders 4 premium feature items with CheckIcon
+    // The component renders 3 premium feature items with CheckIcon
     const featureItems = screen.getByRole("dialog").querySelectorAll(".bg-secondary\\/10");
-    expect(featureItems.length).toBe(4);
+    expect(featureItems.length).toBe(3);
   });
 
   it("renders skip button when onClose is provided", () => {
