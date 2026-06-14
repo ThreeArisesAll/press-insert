@@ -1,4 +1,4 @@
-// 快捷键设置：开始/停止、翻译、问答、切风格、唤起 App、以及只读取消/确认提示。
+// 快捷键设置：翻译、问答、切风格、唤起 App、以及只读取消/确认提示。
 
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
@@ -8,13 +8,7 @@ import {
   defaultQaShortcut,
   defaultSwitchStyleShortcut,
 } from "../../../../lib/hotkey";
-import {
-  setDictationHotkey,
-  setOpenAppHotkey,
-  setQaHotkey,
-  setSwitchStyleHotkey,
-  setTranslationHotkey,
-} from "../../../../lib/ipc";
+import { setOpenAppHotkey, setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { detectOS } from "../../../../components/WindowChrome";
 import { STYLES } from "../";
@@ -42,24 +36,6 @@ export function ShortcutsSection() {
 
   return (
     <>
-      {/* Start/Stop recording */}
-      <div className={STYLES.panel}>
-        <p className="text-sm text-foreground">{t("settings.shortcuts.startStop")}</p>
-        <div className="mt-2">
-          <ShortcutRecorder
-            value={prefs.dictationHotkey}
-            alignRecordButton
-            onSave={async (binding) => {
-              await setDictationHotkey(binding);
-              await savePrefs({ ...prefs, dictationHotkey: binding });
-            }}
-          />
-        </div>
-        <p className="mt-1.5 text-[11px] text-foreground-variant">
-          {hotkey.mode === "hold" ? t("hotkey.modeHoldSuffix") : t("hotkey.modeToggleSuffix")}
-        </p>
-      </div>
-
       {/* Translation shortcut */}
       <div className={STYLES.panel}>
         <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
