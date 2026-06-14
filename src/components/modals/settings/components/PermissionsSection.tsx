@@ -17,8 +17,8 @@ import {
 import type { NetworkCheckResult } from "../../../../lib/ipc";
 import type { HotkeyStatus, PermissionStatus, WindowsImeStatus } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Btn, Card, Pill } from "../../../../pages/Atoms";
 import { SettingRow } from "./shared";
+import { STYLES } from "../";
 
 export function PermissionsSection() {
   const { t } = useTranslation();
@@ -95,55 +95,42 @@ export function PermissionsSection() {
   };
 
   return (
-    <Card>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{t("settings.permissions.title")}</div>
+    <div className={STYLES.aiCard}>
+      <div className="text-[13px] font-semibold mb-1.5">{t("settings.permissions.title")}</div>
       <SettingRow label={t("settings.permissions.micLabel")}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-end", width: "100%" }}>
+        <div className="flex gap-2 items-center justify-end w-full">
           <PermissionPill status={microphone} />
           {microphone !== "granted" && microphone !== "notApplicable" && microphone !== "loading" && (
-            <Btn variant="ghost" size="sm" onClick={reRequestMicrophone}>
+            <button
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground-variant bg-transparent hover:bg-surface-variant transition-colors cursor-pointer"
+              onClick={reRequestMicrophone}
+            >
               {microphone === "denied" || microphone === "restricted" ?
                 t("settings.permissions.openSystem")
               : t("settings.permissions.grant")}
-            </Btn>
+            </button>
           )}
         </div>
       </SettingRow>
       {capability?.requiresAccessibilityPermission && (
         <SettingRow label={t("settings.permissions.accLabel")}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-end", width: "100%" }}>
+          <div className="flex gap-2 items-center justify-end w-full">
             <PermissionPill status={accessibility} />
             {accessibility !== "granted" && accessibility !== "notApplicable" && (
-              <Btn variant="ghost" size="sm" onClick={reRequestAccessibility}>
+              <button
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground-variant bg-transparent hover:bg-surface-variant transition-colors cursor-pointer"
+                onClick={reRequestAccessibility}
+              >
                 {t("settings.permissions.grant")}
-              </Btn>
+              </button>
             )}
           </div>
         </SettingRow>
       )}
       <SettingRow label={t("settings.permissions.hotkeyLabel")}>
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            minWidth: 0,
-            justifyContent: "flex-end",
-            width: "100%",
-          }}
-        >
+        <div className="flex gap-2 items-center min-w-0 justify-end w-full">
           {hotkey?.message && (
-            <span
-              style={{
-                fontSize: 11.5,
-                color: "var(--pi-ink-4)",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                minWidth: 0,
-                flex: "0 1 auto",
-              }}
-            >
+            <span className="text-[11.5px] text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
               {hotkey.message}
             </span>
           )}
@@ -152,28 +139,9 @@ export function PermissionsSection() {
       </SettingRow>
       {windowsIme?.state !== "notWindows" && (
         <SettingRow label={t("settings.permissions.windowsImeLabel")}>
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              alignItems: "center",
-              minWidth: 0,
-              justifyContent: "flex-end",
-              width: "100%",
-            }}
-          >
+          <div className="flex gap-2 items-center min-w-0 justify-end w-full">
             {windowsIme && (
-              <span
-                style={{
-                  fontSize: 11.5,
-                  color: "var(--pi-ink-4)",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  minWidth: 0,
-                  flex: "0 1 auto",
-                }}
-              >
+              <span className="text-[11.5px] text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
                 {t(`settings.permissions.windowsIme.${windowsIme.state}`)}
               </span>
             )}
@@ -182,91 +150,138 @@ export function PermissionsSection() {
         </SettingRow>
       )}
       <SettingRow label={t("settings.permissions.networkLabel")}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-end", width: "100%" }}>
+        <div className="flex gap-2 items-center justify-end w-full">
           {network && network.latencyMs != null && (
-            <span style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>{network.latencyMs}ms</span>
+            <span className="text-[11px] text-foreground-variant">{network.latencyMs}ms</span>
           )}
           <NetworkStatusPill status={network} />
           {network && !network.online && (
-            <Btn variant="ghost" size="sm" onClick={refreshNetwork}>
+            <button
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground-variant bg-transparent hover:bg-surface-variant transition-colors cursor-pointer"
+              onClick={refreshNetwork}
+            >
               {t("common.retry") ?? "重试"}
-            </Btn>
+            </button>
           )}
         </div>
       </SettingRow>
-    </Card>
+    </div>
   );
 }
 
 function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
   const { t } = useTranslation();
   if (status === "loading") {
-    return <Pill tone="default">{t("settings.permissions.checking")}</Pill>;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+        {t("settings.permissions.checking")}
+      </span>
+    );
   }
   if (status === "granted") {
     return (
-      <Pill tone="ok">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
         <Icon name="check" size={11} />
         {t("settings.permissions.granted")}
-      </Pill>
+      </span>
     );
   }
   if (status === "notApplicable") {
-    return <Pill tone="default">{t("settings.permissions.notApplicable")}</Pill>;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+        {t("settings.permissions.notApplicable")}
+      </span>
+    );
   }
   if (status === "denied" || status === "restricted") {
-    return <Pill tone="outline">{t("settings.permissions.denied")}</Pill>;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
+        {t("settings.permissions.denied")}
+      </span>
+    );
   }
-  return <Pill tone="outline">{t("settings.permissions.indeterminate")}</Pill>;
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+      {t("settings.permissions.indeterminate")}
+    </span>
+  );
 }
 
 function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
   const { t } = useTranslation();
   if (!status) {
-    return <Pill tone="default">{t("settings.permissions.checking")}</Pill>;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+        {t("settings.permissions.checking")}
+      </span>
+    );
   }
   if (status.state === "installed") {
     return (
-      <Pill tone="ok">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
         <Icon name="check" size={11} />
         {t("settings.permissions.hotkeyInstalled")}
-      </Pill>
+      </span>
     );
   }
   if (status.state === "starting") {
-    return <Pill tone="default">{t("settings.permissions.hotkeyStarting")}</Pill>;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+        {t("settings.permissions.hotkeyStarting")}
+      </span>
+    );
   }
-  return <Pill tone="outline">{t("settings.permissions.hotkeyFailed")}</Pill>;
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
+      {t("settings.permissions.hotkeyFailed")}
+    </span>
+  );
 }
 
 function WindowsImeStatusPill({ status }: { status: WindowsImeStatus | null }) {
   const { t } = useTranslation();
   if (!status) {
-    return <Pill tone="default">{t("settings.permissions.checking")}</Pill>;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+        {t("settings.permissions.checking")}
+      </span>
+    );
   }
   if (status.state === "installed") {
     return (
-      <Pill tone="ok">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
         <Icon name="check" size={11} />
         {t("settings.permissions.windowsImeInstalled")}
-      </Pill>
+      </span>
     );
   }
-  return <Pill tone="outline">{t("settings.permissions.windowsImeUnavailable")}</Pill>;
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
+      {t("settings.permissions.windowsImeUnavailable")}
+    </span>
+  );
 }
 
 function NetworkStatusPill({ status }: { status: NetworkCheckResult | null }) {
   const { t } = useTranslation();
   if (!status) {
-    return <Pill tone="default">{t("settings.permissions.checking")}</Pill>;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+        {t("settings.permissions.checking")}
+      </span>
+    );
   }
   if (status.online) {
     return (
-      <Pill tone="ok">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
         <Icon name="check" size={11} />
         {t("settings.permissions.networkOk")}
-      </Pill>
+      </span>
     );
   }
-  return <Pill tone="outline">{t("settings.permissions.networkOffline") ?? "不可用"}</Pill>;
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
+      {t("settings.permissions.networkOffline") ?? "不可用"}
+    </span>
+  );
 }

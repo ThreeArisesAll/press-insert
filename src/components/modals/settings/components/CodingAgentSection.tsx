@@ -6,8 +6,9 @@ import { useTranslation } from "react-i18next";
 import { detectOS } from "../../../../components/WindowChrome";
 import type { CodingAgentPermissionMode, CodingAgentProviderId } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Card } from "../../../../pages/Atoms";
-import { SectionDesc, SectionTitle, SettingRow, Toggle, inputStyle } from "./shared";
+import { STYLES } from "../";
+import Select from "../../../ui/Select";
+import { SectionDesc, SectionTitle, SettingRow, Toggle } from "./shared";
 
 const PERMISSION_MODES: CodingAgentPermissionMode[] = ["acceptEdits", "plan", "default", "bypassPermissions"];
 
@@ -20,16 +21,16 @@ export function CodingAgentSection() {
 
   if (!prefs) {
     return (
-      <Card>
-        <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
-      </Card>
+      <div className={STYLES.aiCard}>
+        <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
+      </div>
     );
   }
 
   const enabled = prefs.codingAgentEnabled;
 
   return (
-    <Card>
+    <div className={STYLES.aiCard}>
       <SectionTitle>{t("settings.codingAgent.title")}</SectionTitle>
       <SectionDesc>{t("settings.codingAgent.desc")}</SectionDesc>
 
@@ -41,48 +42,38 @@ export function CodingAgentSection() {
         <>
           {/* 「按住说话键」配置已挪到 通用 → 快捷键，避免和这里重复。本区只留后端/模型等高级项。 */}
           <SettingRow label={t("settings.codingAgent.provider")}>
-            <select
+            <Select
               value={prefs.codingAgentProvider}
-              onChange={(e) =>
-                void savePrefs({ ...prefs, codingAgentProvider: e.target.value as CodingAgentProviderId })
-              }
-              style={{ ...inputStyle, maxWidth: 240, cursor: "pointer" }}
-            >
-              <option value="claude-code-cli">Claude Code</option>
-              <option value="opencode-cli">{t("settings.codingAgent.providerOpenCodeSoon")}</option>
-            </select>
+              options={[
+                { value: "claude-code-cli", label: "Claude Code" },
+                { value: "opencode-cli", label: t("settings.codingAgent.providerOpenCodeSoon") },
+              ]}
+              onChange={(v) => void savePrefs({ ...prefs, codingAgentProvider: v as CodingAgentProviderId })}
+              className={`${STYLES.aiSelect} max-w-[240px]`}
+            />
           </SettingRow>
 
           <SettingRow label={t("settings.codingConsole.permissionMode")}>
-            <select
+            <Select
               value={prefs.codingAgentPermissionMode}
-              onChange={(e) =>
-                void savePrefs({ ...prefs, codingAgentPermissionMode: e.target.value as CodingAgentPermissionMode })
-              }
-              style={{ ...inputStyle, maxWidth: 240, cursor: "pointer" }}
-            >
-              {PERMISSION_MODES.map((m) => (
-                <option key={m} value={m}>
-                  {t(`settings.codingConsole.mode.${m}`)}
-                </option>
-              ))}
-            </select>
+              options={PERMISSION_MODES.map((m) => ({ value: m, label: t(`settings.codingConsole.mode.${m}`) }))}
+              onChange={(v) => void savePrefs({ ...prefs, codingAgentPermissionMode: v as CodingAgentPermissionMode })}
+              className={`${STYLES.aiSelect} max-w-[240px]`}
+            />
           </SettingRow>
 
           <SettingRow label={t("settings.codingAgent.model")} desc={t("settings.codingAgent.modelHint")}>
-            <select
+            <Select
               value={prefs.codingAgentModel ?? ""}
-              onChange={(e) => {
-                const v = e.target.value;
-                void savePrefs({ ...prefs, codingAgentModel: v === "" ? null : v });
-              }}
-              style={{ ...inputStyle, maxWidth: 240, cursor: "pointer" }}
-            >
-              <option value="">{t("settings.codingAgent.modelDefault")}</option>
-              <option value="haiku">Haiku</option>
-              <option value="sonnet">Sonnet</option>
-              <option value="opus">Opus</option>
-            </select>
+              options={[
+                { value: "", label: t("settings.codingAgent.modelDefault") },
+                { value: "haiku", label: "Haiku" },
+                { value: "sonnet", label: "Sonnet" },
+                { value: "opus", label: "Opus" },
+              ]}
+              onChange={(v) => void savePrefs({ ...prefs, codingAgentModel: v === "" ? null : String(v) })}
+              className={`${STYLES.aiSelect} max-w-[240px]`}
+            />
           </SettingRow>
 
           <SettingRow label={t("settings.codingConsole.workdir")} desc={t("settings.codingConsole.workdirDesc")}>
@@ -95,11 +86,11 @@ export function CodingAgentSection() {
                 const v = e.target.value.trim();
                 void savePrefs({ ...prefs, codingAgentWorkdir: v === "" ? null : v });
               }}
-              style={inputStyle}
+              className={STYLES.aiInput}
             />
           </SettingRow>
         </>
       )}
-    </Card>
+    </div>
   );
 }

@@ -8,7 +8,7 @@ import { LocalAsr } from "../../../../pages/LocalAsr";
 import { detectOS } from "../../../../components/WindowChrome";
 import { setActiveAsrProvider } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Btn, Card } from "../../../../pages/Atoms";
+import { STYLES } from "../";
 import { SettingRow, Toggle, type AsrPresetId } from "./shared";
 
 export function LocalModelSection() {
@@ -67,85 +67,60 @@ export function LocalModelSection() {
         <div
           role="dialog"
           aria-modal="true"
+          className="fixed inset-0 flex items-center justify-center p-4"
           style={{
-            position: "fixed",
-            inset: 0,
+            zIndex: 1000,
             background: "rgba(0, 0, 0, 0.32)",
             backdropFilter: "blur(8px)",
             WebkitBackdropFilter: "blur(8px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: 16,
           }}
           onClick={(e) => {
             if (e.target === e.currentTarget && !busy) setPendingTarget(null);
           }}
         >
-          <Card
-            style={{
-              background: "rgba(255, 188, 60, 0.12)",
-              border: "1px solid rgba(220, 110, 0, 0.55)",
-              maxWidth: 360,
-              width: "100%",
-            }}
+          <div
+            className={`${STYLES.aiCard} w-full max-w-[360px]`}
+            style={{ background: "rgba(255, 188, 60, 0.12)", border: "1px solid rgba(220, 110, 0, 0.55)" }}
           >
-            <div style={{ fontSize: 13, fontWeight: 600, color: "#A04500", marginBottom: 6 }}>
+            <div className="mb-1.5 text-[13px] font-semibold text-[#A04500]">
               ⚠️ {t("settings.advanced.confirmEnableLocalTitle")}
             </div>
-            <div style={{ fontSize: 12.5, color: "var(--pi-ink-2)", lineHeight: 1.6, marginBottom: 10 }}>
+            <div className="mb-2.5 text-[12.5px] leading-relaxed text-foreground-variant">
               {t("settings.advanced.confirmEnableLocalBody", {
                 target: t(`settings.providers.presets.${pendingNameKey}`),
               })}
             </div>
-            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-              <Btn variant="ghost" size="sm" disabled={busy} onClick={() => setPendingTarget(null)}>
+            <div className="flex justify-end gap-2">
+              <button className={STYLES.aiInlineButton} disabled={busy} onClick={() => setPendingTarget(null)}>
                 {t("common.cancel")}
-              </Btn>
-              <Btn variant="primary" size="sm" disabled={busy} onClick={() => void performSwitch(pendingTarget)}>
+              </button>
+              <button
+                className={STYLES.aiInlineButton}
+                disabled={busy}
+                onClick={() => void performSwitch(pendingTarget)}
+              >
                 {t("settings.advanced.confirm")}
-              </Btn>
+              </button>
             </div>
-          </Card>
+          </div>
         </div>
       )}
 
-      <Card>
+      <div className={STYLES.aiCard}>
         {/* 标题 + 右上角 inline 警告小字。 */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 12,
-            marginBottom: 14,
-          }}
-        >
-          <div style={{ minWidth: 0, opacity: isWin ? 0.45 : 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em" }}>
-              {t("settings.advanced.localAsrTitle")}
-            </div>
+        <div className="mb-3.5 flex items-start justify-between gap-3">
+          <div className={`min-w-0 ${isWin ? "opacity-45" : ""}`}>
+            <div className="text-sm font-semibold tracking-tight">{t("settings.advanced.localAsrTitle")}</div>
           </div>
           <div
-            style={{
-              fontSize: 11,
-              color: "#A04500",
-              fontWeight: 500,
-              lineHeight: 1.4,
-              textAlign: "right",
-              flexShrink: 0,
-              maxWidth: "52%",
-              paddingTop: 2,
-              opacity: isWin ? 0.45 : 1,
-            }}
+            className={`shrink-0 max-w-[52%] pt-0.5 text-right text-[11px] font-medium leading-snug text-[#A04500] ${isWin ? "opacity-45" : ""}`}
           >
             ⚠️ {t("settings.advanced.localAsrWarningShort")}
           </div>
         </div>
 
         {!platformSupported ?
-          <div style={{ fontSize: 12.5, color: "var(--pi-ink-3)", lineHeight: 1.6, padding: "8px 0" }}>
+          <div className="py-2 text-[12.5px] leading-relaxed text-foreground-variant">
             {t("settings.advanced.platformNotSupported")}
           </div>
         : <>
@@ -153,7 +128,7 @@ export function LocalModelSection() {
             {isWin && (
               <>
                 <SettingRow label={t("settings.providers.presets.asrFoundryLocalWhisper")}>
-                  <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
+                  <div className="flex w-full justify-end">
                     <Toggle
                       on={isOnFoundry}
                       onToggle={
@@ -168,7 +143,7 @@ export function LocalModelSection() {
                   </div>
                 </SettingRow>
                 <SettingRow label={t("settings.providers.presets.asrSherpaOnnxLocal")}>
-                  <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
+                  <div className="flex w-full justify-end">
                     <Toggle
                       on={isOnSherpaOnnx}
                       onToggle={
@@ -191,15 +166,14 @@ export function LocalModelSection() {
             异常 profile 同步）。否则平台本机 Toggle 自身就能 off。 */}
         {isOnAnyLocal && !(isWin && (isOnFoundry || isOnSherpaOnnx)) && (
           <SettingRow label={t("settings.advanced.disableLocalLabel")}>
-            <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
-              <Btn
-                variant="primary"
-                size="sm"
+            <div className="flex w-full justify-end">
+              <button
+                className={STYLES.aiInlineButton}
                 disabled={busy || pendingTarget !== null}
                 onClick={() => void performSwitch("volcengine")}
               >
                 {t("settings.advanced.disable")}
-              </Btn>
+              </button>
             </div>
           </SettingRow>
         )}
@@ -207,11 +181,11 @@ export function LocalModelSection() {
         {/* 模型下载 / 加载（镜像源 · 模型列表 · 下载 · 删除 · 设为默认 · Foundry / sherpa）
             —— 跟上面的启动开关收进同一个框：「本地 ASR」是一个整体。 */}
         {platformSupported && (
-          <div style={{ marginTop: 16, borderTop: "0.5px solid var(--pi-line)", paddingTop: 16 }}>
+          <div className="mt-4 border-t border-border/20 pt-4">
             <LocalAsr embedded />
           </div>
         )}
-      </Card>
+      </div>
     </>
   );
 }

@@ -2,7 +2,7 @@
 // 并护栏化地无头跑一次 claude、流式查看输出与用量。这是「快速 Agent」引擎的
 // 最小可用垂直切片，不依赖录音 / coordinator。
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   codingAgentCancelTest,
@@ -14,27 +14,11 @@ import {
   type CodingAgentEvent,
   type CodingAgentPermissionMode,
 } from "../../../../lib/ipc";
-import { Btn, Card } from "../../../../pages/Atoms";
-import { SectionDesc, SectionTitle, SettingRow, inputStyle } from "./shared";
+import { STYLES } from "../";
+import Select from "../../../ui/Select";
+import { SectionDesc, SectionTitle, SettingRow } from "./shared";
 
 const PERMISSION_MODES: CodingAgentPermissionMode[] = ["acceptEdits", "plan", "default", "bypassPermissions"];
-
-const consoleStyle: CSSProperties = {
-  margin: 0,
-  marginTop: 10,
-  padding: "12px 14px",
-  minHeight: 96,
-  maxHeight: 260,
-  overflow: "auto",
-  borderRadius: 10,
-  background: "#0f1117",
-  color: "#d7dbe0",
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-  fontSize: 12,
-  lineHeight: 1.6,
-  whiteSpace: "pre-wrap",
-  wordBreak: "break-word",
-};
 
 export function ClaudeConsoleSection() {
   const { t } = useTranslation();
@@ -144,13 +128,13 @@ export function ClaudeConsoleSection() {
   const installed = detection?.installed === true;
 
   return (
-    <Card>
+    <div className={STYLES.aiCard}>
       <button
         onClick={() => setExpanded((v) => !v)}
-        style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, width: "100%" }}
+        className="flex items-center gap-2 w-full cursor-pointer bg-transparent border-none p-0 text-left"
       >
         <SectionTitle>{t("settings.codingConsole.title")}</SectionTitle>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--pi-ink-4)" }}>
+        <span className="ml-auto text-xs text-foreground-variant">
           {expanded ? `${t("common.hide")} ▴` : `${t("common.show")} ▾`}
         </span>
       </button>
@@ -159,13 +143,13 @@ export function ClaudeConsoleSection() {
       {expanded && (
         <>
           <SettingRow label={t("settings.codingConsole.status")} desc={t("settings.codingConsole.guardNote")}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <Btn variant="ghost" size="sm" disabled={detecting} onClick={() => void runDetect()}>
+            <div className="flex flex-col gap-1.5 w-full">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <button className={STYLES.aiInlineButton} disabled={detecting} onClick={() => void runDetect()}>
                   {detecting ? t("settings.codingConsole.detecting") : t("settings.codingConsole.detect")}
-                </Btn>
+                </button>
                 {detection && (
-                  <span style={{ fontSize: 12, color: installed ? "var(--pi-ok)" : "var(--pi-err)" }}>
+                  <span className={`text-xs ${installed ? "text-green-500" : "text-red-500"}`}>
                     {installed ?
                       `${t("settings.codingConsole.installed")} · v${detection.version ?? "?"}`
                     : t("settings.codingConsole.notInstalled")}
@@ -173,12 +157,12 @@ export function ClaudeConsoleSection() {
                 )}
               </div>
               {detection && !installed && (
-                <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.5 }}>
+                <span className="text-[11.5px] text-foreground-variant leading-relaxed">
                   {t("settings.codingConsole.notInstalledHint")}
                 </span>
               )}
               {detection && installed && (
-                <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.5 }}>
+                <span className="text-[11.5px] text-foreground-variant leading-relaxed">
                   {t("settings.codingConsole.mcpServers", { count: detection.mcpServers.length })}
                   {" · "}
                   {detection.hasComputerUse ?
@@ -196,7 +180,7 @@ export function ClaudeConsoleSection() {
               placeholder="claude"
               spellCheck={false}
               onChange={(e) => setExe(e.target.value)}
-              style={inputStyle}
+              className={STYLES.aiInput}
             />
           </SettingRow>
 
@@ -207,81 +191,69 @@ export function ClaudeConsoleSection() {
               placeholder={t("settings.codingConsole.workdirPlaceholder")}
               spellCheck={false}
               onChange={(e) => setWorkdir(e.target.value)}
-              style={inputStyle}
+              className={STYLES.aiInput}
             />
           </SettingRow>
 
           <SettingRow label={t("settings.codingConsole.permissionMode")}>
-            <select
+            <Select
               value={permMode}
-              onChange={(e) => setPermMode(e.target.value as CodingAgentPermissionMode)}
-              style={{ ...inputStyle, maxWidth: 220, cursor: "pointer" }}
-            >
-              {PERMISSION_MODES.map((m) => (
-                <option key={m} value={m}>
-                  {t(`settings.codingConsole.mode.${m}`)}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setPermMode(v as CodingAgentPermissionMode)}
+              options={PERMISSION_MODES.map((m) => ({ value: m, label: t(`settings.codingConsole.mode.${m}`) }))}
+              className={`${STYLES.aiSelect} max-w-[220px]`}
+              menuClassName="border border-border/20"
+            />
           </SettingRow>
 
-          <div style={{ paddingTop: 14, borderTop: "0.5px solid var(--pi-line-soft)" }}>
+          <div className="pt-3.5 border-t border-border/20">
             <textarea
               value={prompt}
               placeholder={t("settings.codingConsole.promptPlaceholder")}
               rows={3}
               spellCheck={false}
               onChange={(e) => setPrompt(e.target.value)}
-              style={{
-                ...inputStyle,
-                maxWidth: "100%",
-                height: "auto",
-                padding: "10px 12px",
-                resize: "vertical",
-                lineHeight: 1.5,
-              }}
+              className={STYLES.aiTextarea}
             />
             {risk && (
-              <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--pi-err)", lineHeight: 1.5 }}>
+              <div className="mt-2 text-[11.5px] text-red-500 leading-relaxed">
                 ⚠ {t("settings.codingConsole.riskWarn", { reason: risk })}
               </div>
             )}
-            <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "center" }}>
-              <Btn
-                variant="primary"
-                size="sm"
+            <div className="flex gap-2 mt-2.5 items-center">
+              <button
+                className={STYLES.aiInlineButton}
                 disabled={!installed || running || prompt.trim() === ""}
                 onClick={() => void onRun()}
               >
                 {running ? t("settings.codingConsole.running") : t("settings.codingConsole.run")}
-              </Btn>
+              </button>
               {running && (
-                <Btn variant="ghost" size="sm" onClick={() => void codingAgentCancelTest()}>
+                <button className={STYLES.aiDangerButton} onClick={() => void codingAgentCancelTest()}>
                   {t("settings.codingConsole.cancel")}
-                </Btn>
+                </button>
               )}
               {!running && output !== "" && (
-                <Btn
-                  variant="ghost"
-                  size="sm"
+                <button
+                  className={STYLES.aiInlineButton}
                   onClick={() => {
                     setOutput("");
                     setSummary(null);
                   }}
                 >
                   {t("settings.codingConsole.clear")}
-                </Btn>
+                </button>
               )}
-              {summary && (
-                <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", marginLeft: "auto" }}>{summary}</span>
-              )}
+              {summary && <span className="text-[11.5px] text-foreground-variant ml-auto">{summary}</span>}
             </div>
-            <pre ref={outRef} style={consoleStyle}>
+            <pre
+              ref={outRef}
+              className="mt-2.5 p-3 min-h-24 max-h-65 overflow-auto rounded-[10px] bg-[#0f1117] text-[#d7dbe0] font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
+            >
               {output || t("settings.codingConsole.outputPlaceholder")}
             </pre>
           </div>
         </>
       )}
-    </Card>
+    </div>
   );
 }

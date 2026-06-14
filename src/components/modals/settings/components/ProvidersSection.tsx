@@ -1,7 +1,7 @@
 // 服务 → AI 提供商：LLM 润色模型 + ASR 语音转写两张卡片。
 // 自 Settings.tsx 整体迁出，逻辑零改动；i18n key 全部保持 `settings.providers.*`。
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
 import { detectOS } from "../../../../components/WindowChrome";
@@ -15,20 +15,23 @@ import {
 } from "../../../../lib/ipc";
 import { emitSaved } from "../../../../lib/savedEvent";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { SelectLite } from "../../../../components/ui/SelectLite";
-import { Card } from "../../../../pages/Atoms";
-import { SettingRow, SectionTitle, Toggle, inputStyle, type AsrPresetId } from "./shared";
+import Select from "../../../ui/Select";
+import { STYLES } from "../constants";
+import { SettingRow, SectionTitle, Toggle, type AsrPresetId } from "./shared";
+
+const ICON_BTN_CLASS =
+  "inline-flex items-center justify-center w-8 h-8 border border-border/40 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat";
 
 function LlmThinkingToggle({ enabled, onToggle }: { enabled: boolean; onToggle: (next: boolean) => void }) {
   const { t } = useTranslation();
   return (
     <div
       title={t("settings.providers.thinkingModeHint")}
-      style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: 2, whiteSpace: "nowrap" }}
+      className="flex items-center gap-1.5 pl-0.5 whitespace-nowrap"
     >
-      <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)" }}>{t("settings.providers.thinkingModeLabel")}</span>
+      <span className="text-[11.5px] text-foreground-variant">{t("settings.providers.thinkingModeLabel")}</span>
       <Toggle on={enabled} onToggle={onToggle} />
-      <span style={{ fontSize: 11.5, color: enabled ? "var(--pi-blue)" : "var(--pi-ink-4)" }}>
+      <span className={`text-[11.5px] ${enabled ? "text-secondary" : "text-foreground-variant"}`}>
         {enabled ? t("settings.providers.thinkingModeOn") : t("settings.providers.thinkingModeOff")}
       </span>
     </div>
@@ -233,7 +236,7 @@ export function ProvidersSection() {
           setLlmProvider(committedLlmProvider);
         }
       }
-      // 不再 rethrow：本 handler 作为 SelectLite onChange 是即发即忘调用，
+      // 不再 rethrow：本 handler 作为 Select onChange 是即发即忘调用，
       // rethrow 会变成未处理的 promise rejection。错误已 emitSaved + 记日志。
       console.error("[settings] switch LLM provider failed", err);
     }
@@ -298,26 +301,26 @@ export function ProvidersSection() {
   const asrPreset = visibleAsrPresets.find((p) => p.id === committedAsrProvider);
   return (
     <>
-      <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6, marginBottom: 10 }}>
+      <div className="text-[11.5px] text-foreground-variant leading-relaxed mb-2.5">
         {t("settings.providers.credentialStorageNotice")}
       </div>
-      <Card>
-        <div style={{ marginBottom: 10 }}>
+      <div className={STYLES.aiCard}>
+        <div className="mb-2.5">
           <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         </div>
         {/* desc 已去掉——'选择后将自动填入 Base URL 默认值' 在 180px label 列必换行成两行，
             视觉上 label 区出现"字体单独占一行"。下拉自身已经表达了"切换"含义，desc 冗余。 */}
         <SettingRow label={t("settings.providers.providerLabel")}>
-          <SelectLite
+          <Select
             value={llmProvider}
             onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
             options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-            ariaLabel={t("settings.providers.providerLabel")}
-            style={{ ...inputStyle, width: "100%", maxWidth: 200 }}
+            className={`${STYLES.aiSelect} w-full max-w-[200px]`}
+            menuClassName="border border-border/20"
           />
         </SettingRow>
         {codexOAuthSelected ?
-          <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6, margin: "2px 0 10px" }}>
+          <div className="text-[11.5px] text-foreground-variant leading-relaxed my-0.5 mb-2.5">
             {t("settings.providers.codexOAuthNotice")}
           </div>
         : <>
@@ -350,10 +353,10 @@ export function ProvidersSection() {
           modelAccount="ark.model_id"
           onModelSelected={() => setLlmModelRevision((v) => v + 1)}
         />
-      </Card>
+      </div>
 
-      <Card>
-        <div style={{ marginBottom: 10 }}>
+      <div className={STYLES.aiCard}>
+        <div className="mb-2.5">
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         </div>
         {/* 下拉只放云端选项；本地引擎激活时锁住 + 在下方放一行"ASR 提供商已被接管"提示，
@@ -372,8 +375,8 @@ export function ProvidersSection() {
               : anomalousLocal === "sherpa-onnx-local" ? "asrSherpaOnnxLocal"
               : null;
             return (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start", minWidth: 0 }}>
-                <SelectLite
+              <div className="flex flex-col gap-1.5 items-start min-w-0">
+                <Select
                   value={selectedValue}
                   disabled={isLocked}
                   onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
@@ -392,11 +395,11 @@ export function ProvidersSection() {
                       ]
                     : []),
                   ]}
-                  ariaLabel={t("settings.providers.providerLabel")}
-                  style={{ ...inputStyle, width: "100%", maxWidth: 200 }}
+                  className={`${STYLES.aiSelect} w-full max-w-[200px]`}
+                  menuClassName="border border-border/20"
                 />
                 {isLocked && (
-                  <div style={{ fontSize: 11, color: "var(--pi-ink-4)", lineHeight: 1.5 }}>
+                  <div className="text-[11px] text-foreground-variant leading-snug">
                     {t("settings.providers.asrProviderTakenOver")}
                   </div>
                 )}
@@ -428,7 +431,7 @@ export function ProvidersSection() {
               placeholder={ASR_DEFAULT_RESOURCE_ID}
               defaultValue={ASR_DEFAULT_RESOURCE_ID}
             />
-            <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6 }}>
+            <div className="mt-0.5 text-[11.5px] text-foreground-variant leading-relaxed">
               {t("settings.providers.volcengineMappingNote")}
             </div>
           </>
@@ -467,7 +470,7 @@ export function ProvidersSection() {
                   mono
                   placeholder="vocab-..."
                 />
-                <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.6 }}>
+                <div className="mt-0.5 text-[11.5px] text-foreground-variant leading-relaxed">
                   {t("settings.providers.bailianVocabularyIdNote")}
                 </div>
               </>
@@ -479,7 +482,7 @@ export function ProvidersSection() {
             />
           </>
         }
-      </Card>
+      </div>
     </>
   );
 }
@@ -561,36 +564,33 @@ function ProviderTools({
 
   return (
     <SettingRow label={t("settings.providers.toolsLabel")}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", maxWidth: 420 }}>
-        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <button onClick={validate} style={miniBtnStyle} disabled={status === "loading"}>
+      <div className="flex flex-col gap-2 w-full max-w-[420px]">
+        <div className="flex gap-1.5 items-center flex-wrap">
+          <button onClick={validate} className={STYLES.aiInlineButton} disabled={status === "loading"}>
             {t("settings.providers.validate")}
           </button>
-          <button onClick={loadModels} style={miniBtnStyle} disabled={status === "loading"}>
+          <button onClick={loadModels} className={STYLES.aiInlineButton} disabled={status === "loading"}>
             {t("settings.providers.fetchModels")}
           </button>
           {models.length > 0 && (
-            <SelectLite
+            <Select
               value={selectedModel}
               onChange={applyModel}
               disabled={status === "loading"}
               options={models.map((model) => ({ value: model, label: model }))}
               placeholder={t("settings.providers.selectModel")}
-              ariaLabel={t("settings.providers.selectModel")}
-              style={{ ...inputStyle, maxWidth: 220 }}
+              className={`${STYLES.aiSelect} max-w-[220px]`}
+              menuClassName="border border-border/20"
             />
           )}
         </div>
         {message && (
           <span
-            style={{
-              fontSize: 11,
-              color:
-                status === "error" ? "var(--pi-warn)"
-                : status === "empty" ? "var(--pi-ink-4)"
-                : "var(--pi-ok)",
-              lineHeight: 1.4,
-            }}
+            className={`text-[11px] leading-snug ${
+              status === "error" ? "text-destructive"
+              : status === "empty" ? "text-foreground-variant"
+              : "text-secondary"
+            }`}
           >
             {message}
           </span>
@@ -755,8 +755,8 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
 
   return (
     <SettingRow label={label}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 5, width: "100%", maxWidth: 420 }}>
-        <div style={{ display: "flex", gap: 6, alignItems: "center", width: "100%" }}>
+      <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
+        <div className="flex gap-1.5 items-center w-full">
           <input
             type={inputType}
             value={value}
@@ -764,13 +764,13 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
             onChange={handleChange}
             onBlur={onBlur}
             disabled={disabled}
-            style={{ ...inputStyle, fontFamily: mono ? "var(--pi-font-mono)" : "inherit" }}
+            className={`${STYLES.aiInput} ${mono ? "font-mono" : ""}`}
           />
           {defaultValue && !value && loaded && (
             <button
               onClick={fillDefault}
               title={t("settings.providers.fillDefault")}
-              style={iconBtnStyle}
+              className={ICON_BTN_CLASS}
               disabled={!loaded}
             >
               <Icon name="check" size={13} />
@@ -781,26 +781,29 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
             <button
               onClick={() => setRevealed((r) => !r)}
               title={revealed ? t("common.hide") : t("common.show")}
-              style={iconBtnStyle}
+              className={ICON_BTN_CLASS}
               disabled={disabled}
             >
               <Icon name="eye" size={14} />
             </button>
           )}
-          <button onClick={onCopy} title={t("common.copy")} style={iconBtnStyle} disabled={!value || disabled}>
+          <button
+            onClick={onCopy}
+            title={t("common.copy")}
+            className="inline-flex items-center justify-center w-8 h-8 border border-border/40 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
+            disabled={!value || disabled}
+          >
             <Icon name="copy" size={14} />
           </button>
           {/* readError 是字段无法读取的持续错误，留在原位提示用户该字段不可用；
               其它瞬态状态（saving / saved / saveError / copied / copyError）都通过
               emitSaved 发到右上角统一 toast，不再内联占位。 */}
           {status === "readError" && (
-            <span style={{ fontSize: 11, color: "var(--pi-warn)", whiteSpace: "nowrap" }}>
-              {t("settings.providers.readFailed")}
-            </span>
+            <span className="text-[11px] text-destructive whitespace-nowrap">{t("settings.providers.readFailed")}</span>
           )}
         </div>
         {showInsecureAsrEndpointWarning && (
-          <span style={{ fontSize: 11, color: "var(--pi-warn)", lineHeight: 1.45 }}>
+          <span className="text-[11px] text-destructive leading-snug">
             {t("settings.providers.endpointMustUseHttps")}
           </span>
         )}
@@ -808,37 +811,3 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
     </SettingRow>
   );
 }
-
-const miniBtnStyle: CSSProperties = {
-  height: 32,
-  padding: "0 12px",
-  border: "0.5px solid var(--pi-line-strong)",
-  borderRadius: 8,
-  background: "var(--pi-surface)",
-  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(255,255,255,0.2) inset",
-  color: "var(--pi-ink-2)",
-  cursor: "default",
-  flexShrink: 0,
-  fontSize: 12.5,
-  fontWeight: 500,
-  letterSpacing: "0.01em",
-  transition:
-    "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), box-shadow 0.16s var(--pi-motion-quick)",
-};
-
-const iconBtnStyle: CSSProperties = {
-  width: 32,
-  height: 32,
-  border: "0.5px solid var(--pi-line-strong)",
-  borderRadius: 8,
-  background: "var(--pi-surface)",
-  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(255,255,255,0.2) inset",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  color: "var(--pi-ink-3)",
-  cursor: "default",
-  flexShrink: 0,
-  transition:
-    "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
-};

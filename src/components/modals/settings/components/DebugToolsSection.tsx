@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { exportErrorLog } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Btn, Card } from "../../../../pages/Atoms";
-import { SettingRow, Toggle, SectionTitle, inputStyle } from "./shared";
+import { STYLES } from "../";
+import { SettingRow, Toggle, SectionTitle } from "./shared";
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
@@ -47,9 +47,9 @@ export function DebugToolsSection() {
 
   if (!prefs) {
     return (
-      <Card>
-        <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
-      </Card>
+      <div className={STYLES.aiCard}>
+        <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
+      </div>
     );
   }
 
@@ -67,7 +67,7 @@ export function DebugToolsSection() {
   };
 
   return (
-    <Card>
+    <div className={STYLES.aiCard}>
       <SectionTitle>{t("settings.debug.title")}</SectionTitle>
       <SettingRow label={t("settings.recording.recordAudioForDebugLabel")}>
         <Toggle on={prefs.recordAudioForDebug} onToggle={onRecordAudioForDebugChange} />
@@ -80,47 +80,27 @@ export function DebugToolsSection() {
           placeholder="200"
           value={prefs.audioRecordingMaxEntries ?? ""}
           onChange={(e) => onAudioRecordingMaxEntriesChange(e.target.value)}
-          style={{ ...inputStyle, width: 80, textAlign: "right" }}
+          className={`${STYLES.aiInput} w-20 text-right`}
           disabled={!prefs.recordAudioForDebug}
         />
       </SettingRow>
       <SettingRow label={t("modal.about.exportErrorLog")}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Btn variant="ghost" size="sm" disabled={exportStatus === "busy"} onClick={onExportLog}>
+        <div className="flex items-center gap-2">
+          <button className={STYLES.aiInlineButton} disabled={exportStatus === "busy"} onClick={onExportLog}>
             {exportStatus === "busy" ? t("modal.about.exporting") : t("modal.about.exportErrorLogBtn")}
-          </Btn>
+          </button>
           {exportStatus === "ok" && (
-            <span
-              style={{
-                fontSize: 11,
-                color: "var(--pi-ok)",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                maxWidth: 220,
-              }}
-              title={exportMessage}
-            >
+            <span className="text-[11px] text-secondary truncate max-w-[220px]" title={exportMessage}>
               {t("modal.about.exportSuccess")}
             </span>
           )}
           {exportStatus === "err" && (
-            <span
-              style={{
-                fontSize: 11,
-                color: "var(--pi-err)",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                maxWidth: 220,
-              }}
-              title={exportMessage}
-            >
+            <span className="text-[11px] text-destructive truncate max-w-[220px]" title={exportMessage}>
               {t("modal.about.exportFailed")}
             </span>
           )}
         </div>
       </SettingRow>
-    </Card>
+    </div>
   );
 }

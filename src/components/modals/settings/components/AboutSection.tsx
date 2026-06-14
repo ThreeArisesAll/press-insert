@@ -1,13 +1,11 @@
-// 关于 → 版本信息 / 字体大小 / 文档链接。
-// 「个性化」原本是独立 tab，但只剩字体大小一项、整页太空，遂并入「关于」。
+// 关于 → 版本信息 / 文档链接。
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
-import { Row } from "../../../../components/ui/Row";
 import { openExternal } from "../../../../lib/ipc";
 import { APP_VERSION_LABEL } from "../../../../lib/appVersion";
-import { Card } from "../../../../pages/Atoms";
+import { STYLES } from "../";
 import { SectionTitle } from "./shared";
 
 export function AboutSection() {
@@ -32,90 +30,87 @@ export function AboutSection() {
   return (
     <>
       {/* ─── 版本信息 ─────────────────────────────────────────────── */}
-      <Card>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div className={STYLES.aiCard}>
+        <div className="flex items-center gap-3.5">
           <img
             src="AppIcon.png"
             alt=""
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 13,
-              boxShadow: "0 4px 10px rgba(0,0,0,.10), 0 0 0 0.5px rgba(0,0,0,.06)",
-            }}
+            className="h-14 w-14 rounded-[13px] shadow-[0_4px_10px_rgba(0,0,0,.10),0_0_0_0.5px_rgba(0,0,0,.06)]"
           />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 600 }}>PressInsert</div>
-            <div style={{ fontSize: 12, color: "var(--pi-ink-3)", marginTop: 2 }}>
+          <div className="min-w-0 flex-1">
+            <div className="text-[17px] font-semibold">PressInsert</div>
+            <div className="mt-0.5 text-xs text-foreground-variant">
               {t("modal.about.tagline")} · {APP_VERSION_LABEL}
             </div>
           </div>
         </div>
-      </Card>
-
-      {/* 个性化（字体大小）已按需求移除（页面瘦身）。 */}
+      </div>
 
       {/* ─── 文档链接 ─────────────────────────────────────────────── */}
-      <Card>
+      <div className={STYLES.aiCard}>
         <SectionTitle>{t("settings.about.linksTitle")}</SectionTitle>
-        <Row label={t("modal.about.source")}>
-          <button style={btnGhost} onClick={() => openExternal("https://github.com/ThreeArisesAll/press-insert")}>
-            GitHub
-          </button>
-        </Row>
-        <Row label={t("modal.about.docs")}>
-          <button
-            style={btnGhost}
-            onClick={() => openExternal("https://github.com/ThreeArisesAll/press-insert#readme")}
-          >
-            {t("modal.about.docsBtn")}
-          </button>
-        </Row>
-        <Row label={t("modal.about.feedback")}>
-          <button
-            style={btnGhost}
-            onClick={() => openExternal("https://github.com/ThreeArisesAll/press-insert/issues")}
-          >
-            {t("modal.about.feedbackBtn")}
-          </button>
-        </Row>
-        <Row label={t("modal.about.qq")}>
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <kbd
-              style={{
-                padding: "4px 10px",
-                fontSize: 12,
-                fontFamily: "var(--pi-font-mono)",
-                borderRadius: 6,
-                background: "var(--pi-surface-2)",
-                border: "0.5px solid var(--pi-line-strong)",
-                boxShadow: "0 1px 0 rgba(0,0,0,0.04)",
-                color: "var(--pi-ink-2)",
-              }}
+        <div
+          className="grid gap-4 border-t border-border/20 py-3.5"
+          style={{ gridTemplateColumns: "minmax(0, 180px) minmax(0, 1fr)" }}
+        >
+          <div className="flex items-center">{t("modal.about.source")}</div>
+          <div>
+            <button
+              className="px-2.5 py-1.5 text-xs rounded-md border border-border/40 bg-surface text-foreground cursor-pointer font-inherit transition-colors duration-200 hover:bg-surface-variant"
+              onClick={() => openExternal("https://github.com/ThreeArisesAll/press-insert")}
             >
+              GitHub
+            </button>
+          </div>
+        </div>
+        <div
+          className="grid gap-4 border-t border-border/20 py-3.5"
+          style={{ gridTemplateColumns: "minmax(0, 180px) minmax(0, 1fr)" }}
+        >
+          <div className="flex items-center">{t("modal.about.docs")}</div>
+          <div>
+            <button
+              className="px-2.5 py-1.5 text-xs rounded-md border border-border/40 bg-surface text-foreground cursor-pointer font-inherit transition-colors duration-200 hover:bg-surface-variant"
+              onClick={() => openExternal("https://github.com/ThreeArisesAll/press-insert#readme")}
+            >
+              {t("modal.about.docsBtn")}
+            </button>
+          </div>
+        </div>
+        <div
+          className="grid gap-4 border-t border-border/20 py-3.5"
+          style={{ gridTemplateColumns: "minmax(0, 180px) minmax(0, 1fr)" }}
+        >
+          <div className="flex items-center">{t("modal.about.feedback")}</div>
+          <div>
+            <button
+              className="px-2.5 py-1.5 text-xs rounded-md border border-border/40 bg-surface text-foreground cursor-pointer font-inherit transition-colors duration-200 hover:bg-surface-variant"
+              onClick={() => openExternal("https://github.com/ThreeArisesAll/press-insert/issues")}
+            >
+              {t("modal.about.feedbackBtn")}
+            </button>
+          </div>
+        </div>
+        <div
+          className="grid gap-4 border-t border-border/20 py-3.5 items-center"
+          style={{ gridTemplateColumns: "minmax(0, 180px) minmax(0, 1fr)" }}
+        >
+          <div className="flex items-center">{t("modal.about.qq")}</div>
+          <div className="flex gap-1.5 items-center">
+            <kbd className="px-2.5 text-xs font-mono rounded-md bg-surface-variant border border-border/40 shadow-[0_1px_0_rgba(0,0,0,0.04)] text-foreground-variant">
               1078960553
             </kbd>
-            <button onClick={copyQq} title={t("modal.about.copyQq")} style={btnGhost}>
+            <button
+              onClick={copyQq}
+              title={t("modal.about.copyQq")}
+              className="px-2.5 py-1.5 text-xs rounded-md border border-border/40 bg-surface text-foreground cursor-pointer font-inherit transition-colors duration-200 hover:bg-surface-variant"
+            >
               <Icon name="copy" size={14} />
             </button>
-            {qqCopied && (
-              <span style={{ fontSize: 11, color: "var(--pi-ok)", whiteSpace: "nowrap" }}>{t("common.copied")}</span>
-            )}
+            {qqCopied && <span className="text-[11px] text-green-500 whitespace-nowrap">{t("common.copied")}</span>}
           </div>
-        </Row>
-      </Card>
+        </div>
+      </div>
     </>
   );
 }
-
-const btnGhost: CSSProperties = {
-  padding: "5px 10px",
-  fontSize: 12,
-  borderRadius: 6,
-  border: "0.5px solid var(--pi-line-strong)",
-  background: "#fff",
-  color: "var(--pi-ink-2)",
-  cursor: "default",
-  fontFamily: "inherit",
-  transition: "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
-};

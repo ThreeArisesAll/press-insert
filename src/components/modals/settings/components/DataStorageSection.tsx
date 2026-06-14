@@ -3,8 +3,8 @@
 
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Card } from "../../../../pages/Atoms";
-import { SettingRow, SectionTitle, inputStyle } from "./shared";
+import { STYLES } from "../";
+import { SettingRow, SectionTitle } from "./shared";
 
 // 范围限制：retention 0-365 天，context window 0-60 分钟（再大对实际对话场景没意义且白烧 token）。
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
@@ -15,9 +15,9 @@ export function DataStorageSection() {
 
   if (!prefs) {
     return (
-      <Card>
-        <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
-      </Card>
+      <div className={STYLES.aiCard}>
+        <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
+      </div>
     );
   }
 
@@ -46,7 +46,7 @@ export function DataStorageSection() {
   };
 
   return (
-    <Card>
+    <div className={STYLES.aiCard}>
       <SectionTitle>{t("settings.dataStorage.title")}</SectionTitle>
       <SettingRow label={t("settings.recording.historyRetentionLabel")}>
         <input
@@ -55,7 +55,7 @@ export function DataStorageSection() {
           max={365}
           value={prefs.historyRetentionDays}
           onChange={(e) => onHistoryRetentionChange(e.target.value)}
-          style={{ ...inputStyle, width: 80, textAlign: "right" }}
+          className={`${STYLES.aiInput} w-20 text-right`}
         />
       </SettingRow>
       <SettingRow label={t("settings.recording.historyMaxEntriesLabel")}>
@@ -66,7 +66,7 @@ export function DataStorageSection() {
           placeholder="200"
           value={prefs.historyMaxEntries ?? ""}
           onChange={(e) => onHistoryMaxEntriesChange(e.target.value)}
-          style={{ ...inputStyle, width: 80, textAlign: "right" }}
+          className={`${STYLES.aiInput} w-20 text-right`}
         />
       </SettingRow>
       <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
@@ -76,9 +76,9 @@ export function DataStorageSection() {
           max={60}
           value={prefs.polishContextWindowMinutes}
           onChange={(e) => onPolishContextWindowChange(e.target.value)}
-          style={{ ...inputStyle, width: 80, textAlign: "right" }}
+          className={`${STYLES.aiInput} w-20 text-right`}
         />
       </SettingRow>
-    </Card>
+    </div>
   );
 }
