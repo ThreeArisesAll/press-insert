@@ -66,7 +66,6 @@ const DEFAULT_TRIGGER_STYLE: CSSProperties = {
   background: "var(--pi-surface-2)",
   color: "var(--pi-ink)",
   cursor: "default",
-  outline: "none",
   textAlign: "left",
   minWidth: 160,
 };

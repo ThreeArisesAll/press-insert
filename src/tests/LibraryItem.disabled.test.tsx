@@ -179,7 +179,7 @@ describe("LibraryItem isDisabled prop", () => {
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected={false} isDisabled onSelect={vi.fn()} />);
 
       const tab = screen.getByRole("tab");
-      expect(tab).toHaveClass("flex-shrink-0", "px-2.5", "py-2", "perfect-flat", "focus:outline-none", "select-none");
+      expect(tab).toHaveClass("flex-shrink-0", "px-2.5", "py-2", "perfect-flat", "select-none");
     });
   });
 

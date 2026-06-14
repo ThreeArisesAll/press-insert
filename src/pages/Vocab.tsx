@@ -396,7 +396,6 @@ export function Vocab() {
                 borderRadius: 8,
                 fontSize: 13,
                 fontFamily: "inherit",
-                outline: "none",
                 background: "var(--pi-surface-2)",
                 transition: "border-color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick)",
               }}

@@ -178,7 +178,7 @@ export function ShortcutRecorder({
           tabIndex={-1}
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
-          className="py-2 px-3 rounded-md bg-secondary/10 border border-secondary/30 text-xs text-secondary outline-none"
+          className="py-2 px-3 rounded-md bg-secondary/10 border border-secondary/30 text-xs text-secondary"
           ref={(el) => el?.focus()}
         >
           {t("settings.recording.comboRecordHint")}

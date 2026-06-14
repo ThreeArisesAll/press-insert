@@ -156,7 +156,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({ rightSlot }) => {
             placeholder={t("search.placeholder")}
             aria-label={t("search.ariaLabel")}
             data-search-input
-            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:outline-none focus:bg-surface-variant perfect-flat border border-border/20 transition-colors duration-200"
+            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 transition-colors duration-200"
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">

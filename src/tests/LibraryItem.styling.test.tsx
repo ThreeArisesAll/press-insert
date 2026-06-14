@@ -135,7 +135,7 @@ describe("LibraryItem styling", () => {
 
       const tab = screen.getByRole("tab");
       expect(tab).toHaveClass("flex-shrink-0", "px-2.5", "py-2", "perfect-flat");
-      expect(tab).toHaveClass("focus:outline-none", "cursor-pointer", "select-none");
+      expect(tab).toHaveClass("cursor-pointer", "select-none");
     });
 
     it("selected item applies selection-specific classes", () => {

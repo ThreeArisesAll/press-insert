@@ -45,7 +45,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
     onSelect();
   };
 
-  const baseClasses = ["flex-shrink-0", "px-2.5", "py-2", "perfect-flat", "focus:outline-none", "select-none"];
+  const baseClasses = ["flex-shrink-0", "px-2.5", "py-2", "perfect-flat", "select-none"];
 
   if (isDisabled) {
     baseClasses.push(
