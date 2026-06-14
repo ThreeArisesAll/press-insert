@@ -26,7 +26,7 @@ export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeade
               fontWeight: 600,
               letterSpacing: ".08em",
               textTransform: "uppercase",
-              color: "var(--pi-ink-4)",
+              color: "var(--ink-4)",
               marginBottom: 8,
             }}
           >
@@ -34,13 +34,13 @@ export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeade
           </div>
         )}
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--pi-ink)" }}>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--ink)" }}>
             {title}
           </h1>
           {titleRight}
         </div>
         {desc && (
-          <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--pi-ink-3)", maxWidth: 640, lineHeight: 1.55 }}>
+          <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--ink-3)", maxWidth: 640, lineHeight: 1.55 }}>
             {desc}
           </p>
         )}
@@ -82,11 +82,11 @@ interface PillProps {
 
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
   const tones: Record<PillTone, { bg: string; color: string; bd: string }> = {
-    default: { bg: "rgba(0,0,0,0.05)", color: "var(--pi-ink-2)", bd: "transparent" },
-    blue: { bg: "var(--pi-blue-soft)", color: "var(--pi-blue)", bd: "transparent" },
-    ok: { bg: "var(--pi-ok-soft)", color: "var(--pi-ok)", bd: "transparent" },
-    outline: { bg: "transparent", color: "var(--pi-ink-3)", bd: "var(--pi-line-strong)" },
-    dark: { bg: "var(--pi-ink)", color: "#fff", bd: "transparent" },
+    default: { bg: "rgba(0,0,0,0.05)", color: "var(--ink-2)", bd: "transparent" },
+    blue: { bg: "var(--blue-soft)", color: "var(--blue)", bd: "transparent" },
+    ok: { bg: "var(--ok-soft)", color: "var(--ok)", bd: "transparent" },
+    outline: { bg: "transparent", color: "var(--ink-3)", bd: "var(--line-strong)" },
+    dark: { bg: "var(--ink)", color: "#fff", bd: "transparent" },
   };
   const t = tones[tone];
   const sz = size === "sm" ? { padding: "2px 8px", fontSize: 10.5 } : { padding: "4px 10px", fontSize: 11.5 };
@@ -127,10 +127,10 @@ interface BtnProps {
 
 export function Btn({ children, variant = "ghost", size = "md", icon, style, onClick, disabled = false }: BtnProps) {
   const variants: Record<BtnVariant, { bg: string; color: string; bd: string; sh: string }> = {
-    primary: { bg: "var(--pi-ink)", color: "#fff", bd: "transparent", sh: "0 1px 2px rgba(0,0,0,.08)" },
-    blue: { bg: "var(--pi-blue)", color: "#fff", bd: "transparent", sh: "0 1px 2px rgba(37,99,235,.18)" },
-    ghost: { bg: "transparent", color: "var(--pi-ink-2)", bd: "var(--pi-line-strong)", sh: "none" },
-    soft: { bg: "rgba(0,0,0,0.04)", color: "var(--pi-ink-2)", bd: "transparent", sh: "none" },
+    primary: { bg: "var(--ink)", color: "#fff", bd: "transparent", sh: "0 1px 2px rgba(0,0,0,.08)" },
+    blue: { bg: "var(--blue)", color: "#fff", bd: "transparent", sh: "0 1px 2px rgba(37,99,235,.18)" },
+    ghost: { bg: "transparent", color: "var(--ink-2)", bd: "var(--line-strong)", sh: "none" },
+    soft: { bg: "rgba(0,0,0,0.04)", color: "var(--ink-2)", bd: "transparent", sh: "none" },
   };
   const v = variants[variant];
   const sizes: Record<BtnSize, { padding: string; fontSize: number }> = {
@@ -154,7 +154,7 @@ export function Btn({ children, variant = "ghost", size = "md", icon, style, onC
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.55 : 1,
         transition:
-          "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
+          "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick), transform 0.12s var(--motion-quick)",
         ...sizes[size],
         ...style,
       }}
@@ -191,10 +191,10 @@ export function Collapsible({ title, desc, defaultOpen = false, embedded = false
   return (
     <div
       style={{
-        borderBottom: embedded ? "0.5px solid var(--pi-line)" : undefined,
-        border: embedded ? undefined : "0.5px solid var(--pi-line)",
-        borderRadius: embedded ? 0 : "var(--pi-r-lg)",
-        background: embedded ? "transparent" : "var(--pi-surface)",
+        borderBottom: embedded ? "0.5px solid var(--line)" : undefined,
+        border: embedded ? undefined : "0.5px solid var(--line)",
+        borderRadius: embedded ? 0 : "var(--r-lg)",
+        background: embedded ? "transparent" : "var(--surface)",
         overflow: "hidden",
         // 父级 flex column 带 minHeight:0 + overflow:auto 时，所有 flex 子项默认
         // shrink:1，会把 header 按钮也压成一条线。锁住不压缩，溢出走父容器滚动。
@@ -224,9 +224,7 @@ export function Collapsible({ title, desc, defaultOpen = false, embedded = false
       >
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 600 }}>{title}</div>
-          {desc && (
-            <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", marginTop: 3, lineHeight: 1.5 }}>{desc}</div>
-          )}
+          {desc && <div style={{ fontSize: 11.5, color: "var(--ink-4)", marginTop: 3, lineHeight: 1.5 }}>{desc}</div>}
         </div>
         <span
           aria-hidden="true"
@@ -236,9 +234,9 @@ export function Collapsible({ title, desc, defaultOpen = false, embedded = false
             justifyContent: "center",
             width: 18,
             height: 18,
-            color: "var(--pi-ink-4)",
+            color: "var(--ink-4)",
             transform: open ? "rotate(90deg)" : "rotate(0deg)",
-            transition: "transform 0.18s var(--pi-motion-quick)",
+            transition: "transform 0.18s var(--motion-quick)",
           }}
         >
           <Icon name="chevRight" size={14} />
@@ -249,7 +247,7 @@ export function Collapsible({ title, desc, defaultOpen = false, embedded = false
           display: "grid",
           // grid-template-rows: 0fr → 1fr 让浏览器把 1fr 解析为内容实际高度。
           gridTemplateRows: open ? "1fr" : "0fr",
-          transition: "grid-template-rows 0.22s var(--pi-motion-soft)",
+          transition: "grid-template-rows 0.22s var(--motion-soft)",
         }}
         // inert 把内部交互元素从 tab 顺序 + a11y 树移除，避免折叠后键盘用户
         // 仍能 tab 到不可见的输入框 / 按钮 / Toggle（pr-agent #407 反馈）。

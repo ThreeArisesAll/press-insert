@@ -137,7 +137,7 @@ function LevelMeter({ level }: { level: number }) {
               width: 3,
               height,
               borderRadius: 999,
-              background: intensity > 0.08 ? "var(--pi-blue)" : "rgba(0,0,0,0.14)",
+              background: intensity > 0.08 ? "var(--blue)" : "rgba(0,0,0,0.14)",
               opacity: 0.4 + intensity * 0.6,
               transition: "height 70ms linear, opacity 90ms ease, background 120ms ease",
             }}

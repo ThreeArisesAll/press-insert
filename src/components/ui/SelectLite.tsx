@@ -62,9 +62,9 @@ const DEFAULT_TRIGGER_STYLE: CSSProperties = {
   fontSize: 12.5,
   fontFamily: "inherit",
   borderRadius: 8,
-  border: "0.5px solid var(--pi-line-strong)",
-  background: "var(--pi-surface-2)",
-  color: "var(--pi-ink)",
+  border: "0.5px solid var(--line-strong)",
+  background: "var(--surface-2)",
+  color: "var(--ink)",
   cursor: "default",
   textAlign: "left",
   minWidth: 160,
@@ -284,7 +284,7 @@ export function SelectLite({
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
-            color: selected ? "var(--pi-ink)" : "var(--pi-ink-4)",
+            color: selected ? "var(--ink)" : "var(--ink-4)",
           }}
         >
           {displayLabel}
@@ -321,7 +321,7 @@ export function SelectLite({
               animation:
                 leaving ?
                   "pi-select-pop-out .14s cubic-bezier(.4,.0,.7,.2) forwards"
-                : "pi-select-pop .14s var(--pi-motion-quick) both",
+                : "pi-select-pop .14s var(--motion-quick) both",
               transformOrigin: "top center",
             }}
           >
@@ -349,12 +349,12 @@ export function SelectLite({
                     cursor: option.disabled ? "not-allowed" : "default",
                     opacity: option.disabled ? 0.45 : 1,
                     background: isHighlighted && !option.disabled ? "rgba(37, 99, 235, 0.10)" : "transparent",
-                    color: isSelected ? "var(--pi-blue)" : "var(--pi-ink)",
+                    color: isSelected ? "var(--blue)" : "var(--ink)",
                     fontWeight: isSelected ? 600 : 500,
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
-                    transition: "background 0.10s var(--pi-motion-quick)",
+                    transition: "background 0.10s var(--motion-quick)",
                   }}
                 >
                   <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>

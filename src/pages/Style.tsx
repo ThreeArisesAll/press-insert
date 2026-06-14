@@ -511,7 +511,7 @@ export function Style() {
         padding={0}
         style={{ overflow: "hidden", flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column" }}
       >
-        <div style={{ padding: 18, borderBottom: "0.5px solid var(--pi-line)", flexShrink: 0 }}>
+        <div style={{ padding: 18, borderBottom: "0.5px solid var(--line)", flexShrink: 0 }}>
           <div
             style={{
               display: "flex",
@@ -523,8 +523,8 @@ export function Style() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", minWidth: 0 }}>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--pi-ink)" }}>{t("style.pack.listTitle")}</div>
-                <div style={{ fontSize: 12, color: "var(--pi-ink-3)", marginTop: 4, maxWidth: 760 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>{t("style.pack.listTitle")}</div>
+                <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4, maxWidth: 760 }}>
                   {t("style.pack.listDesc")}
                 </div>
               </div>
@@ -541,15 +541,15 @@ export function Style() {
                     padding: "6px 12px",
                     borderRadius: 999,
                     border: "0.5px solid",
-                    borderColor: rawPack.active ? "var(--pi-blue)" : "var(--pi-line-strong)",
-                    background: rawPack.active ? "var(--pi-blue-soft)" : "transparent",
-                    color: rawPack.active ? "var(--pi-blue)" : "var(--pi-ink-2)",
+                    borderColor: rawPack.active ? "var(--blue)" : "var(--line-strong)",
+                    background: rawPack.active ? "var(--blue-soft)" : "transparent",
+                    color: rawPack.active ? "var(--blue)" : "var(--ink-2)",
                     fontSize: 12.5,
                     fontWeight: rawPack.active ? 600 : 500,
                     whiteSpace: "nowrap",
                     cursor: rawPack.active ? "default" : "pointer",
                     transition:
-                      "border-color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick)",
+                      "border-color 0.16s var(--motion-quick), background 0.16s var(--motion-quick), color 0.16s var(--motion-quick)",
                   }}
                 >
                   <span>{rawPack.name}</span>
@@ -583,7 +583,7 @@ export function Style() {
                       textAlign: "left",
                       position: "relative",
                       border: "0.5px solid",
-                      borderColor: pack.active ? "var(--pi-blue)" : "var(--pi-line)",
+                      borderColor: pack.active ? "var(--blue)" : "var(--line)",
                       background:
                         pack.active ? "linear-gradient(180deg, rgba(239,246,255,0.92), rgba(255,255,255,0.98))"
                         : isBuiltin ? "linear-gradient(180deg, rgba(248,250,252,0.92), rgba(241,245,249,0.85))"
@@ -609,7 +609,7 @@ export function Style() {
                             style={{
                               fontSize: 14,
                               fontWeight: 600,
-                              color: isBuiltin && !pack.active ? "var(--pi-ink-2)" : "var(--pi-ink)",
+                              color: isBuiltin && !pack.active ? "var(--ink-2)" : "var(--ink)",
                             }}
                           >
                             {pack.name}
@@ -626,7 +626,7 @@ export function Style() {
                         <div
                           style={{
                             fontSize: 12.5,
-                            color: "var(--pi-ink-3)",
+                            color: "var(--ink-3)",
                             lineHeight: 1.6,
                             display: "-webkit-box",
                             WebkitBoxOrient: "vertical",
@@ -649,7 +649,7 @@ export function Style() {
                             display: "grid",
                             placeItems: "center",
                             background: pack.active ? "rgba(37,99,235,0.12)" : "rgba(15,23,42,0.05)",
-                            color: pack.active ? "var(--pi-blue)" : "var(--pi-ink-3)",
+                            color: pack.active ? "var(--blue)" : "var(--ink-3)",
                             flexShrink: 0,
                           }}
                         >
@@ -671,11 +671,10 @@ export function Style() {
                             flexShrink: 0,
                             border: "0.5px solid rgba(239,68,68,0.32)",
                             background: "rgba(254,242,242,0.6)",
-                            color: "var(--pi-red, #ef4444)",
+                            color: "var(--red, #ef4444)",
                             cursor: busy === "deleting" ? "wait" : "pointer",
                             opacity: busy === "deleting" ? 0.55 : 1,
-                            transition:
-                              "background 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
+                            transition: "background 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick)",
                           }}
                         >
                           <Icon name="trash" size={15} />
@@ -755,16 +754,16 @@ export function Style() {
                   justifyContent: "center",
                   gap: 8,
                   textAlign: "center",
-                  border: "0.5px dashed var(--pi-line-strong)",
+                  border: "0.5px dashed var(--line-strong)",
                   borderRadius: 18,
                   padding: 16,
                   background: "transparent",
-                  color: "var(--pi-ink-3)",
+                  color: "var(--ink-3)",
                   cursor: busy === "creating" ? "wait" : "pointer",
                   opacity: busy === "creating" ? 0.55 : 1,
                   minHeight: 204,
                   transition:
-                    "border-color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick)",
+                    "border-color 0.16s var(--motion-quick), background 0.16s var(--motion-quick), color 0.16s var(--motion-quick)",
                 }}
               >
                 <div
@@ -776,15 +775,15 @@ export function Style() {
                     alignItems: "center",
                     justifyContent: "center",
                     background: "rgba(15,23,42,0.04)",
-                    color: "var(--pi-ink-2)",
+                    color: "var(--ink-2)",
                   }}
                 >
                   <Icon name="plus" size={22} />
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--pi-ink-2)" }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink-2)" }}>
                   {t("style.pack.addPackTileTitle")}
                 </div>
-                <div style={{ fontSize: 12, color: "var(--pi-ink-4)", lineHeight: 1.55, maxWidth: 220 }}>
+                <div style={{ fontSize: 12, color: "var(--ink-4)", lineHeight: 1.55, maxWidth: 220 }}>
                   {t("style.pack.addPackTileHint")}
                 </div>
               </motion.button>
@@ -833,13 +832,13 @@ export function Style() {
                 padding={0}
                 style={{ height: "100%", display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", overflow: "hidden" }}
               >
-                <div style={{ padding: 18, borderBottom: "0.5px solid var(--pi-line)" }}>
+                <div style={{ padding: 18, borderBottom: "0.5px solid var(--line)" }}>
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 600, color: "var(--pi-ink)" }}>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>
                         {t("style.pack.editorTitle")}
                       </div>
-                      <div style={{ fontSize: 12, color: "var(--pi-ink-3)", marginTop: 4, lineHeight: 1.6 }}>
+                      <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4, lineHeight: 1.6 }}>
                         {t("style.pack.editorDesc")}
                       </div>
                     </div>
@@ -853,7 +852,7 @@ export function Style() {
                         borderRadius: 999,
                         border: 0,
                         background: "transparent",
-                        color: "var(--pi-ink-3)",
+                        color: "var(--ink-3)",
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -866,7 +865,7 @@ export function Style() {
                 </div>
 
                 {!draft ?
-                  <div style={{ padding: 28, color: "var(--pi-ink-3)", fontSize: 13, lineHeight: 1.6 }}>
+                  <div style={{ padding: 28, color: "var(--ink-3)", fontSize: 13, lineHeight: 1.6 }}>
                     {busy === "loading" ? t("common.loading") : t("style.pack.summaryCurrentEmpty")}
                   </div>
                 : <div
@@ -914,7 +913,7 @@ export function Style() {
                       style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}
                     >
                       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.fieldName")}
                         </span>
                         <input
@@ -924,7 +923,7 @@ export function Style() {
                         />
                       </label>
                       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.fieldAuthor")}
                         </span>
                         <input
@@ -935,7 +934,7 @@ export function Style() {
                         />
                       </label>
                       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.fieldVersion")}
                         </span>
                         <input
@@ -945,7 +944,7 @@ export function Style() {
                         />
                       </label>
                       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.fieldTags")}
                         </span>
                         <input
@@ -965,7 +964,7 @@ export function Style() {
                     </div>
 
                     <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                         {t("style.pack.fieldDescription")}
                       </span>
                       <textarea
@@ -979,7 +978,7 @@ export function Style() {
                       style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}
                     >
                       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.fieldModel")}
                         </span>
                         <input
@@ -988,12 +987,12 @@ export function Style() {
                           style={inputStyle}
                           placeholder={t("style.pack.fieldModelPlaceholder")}
                         />
-                        <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.55 }}>
+                        <span style={{ fontSize: 11.5, color: "var(--ink-4)", lineHeight: 1.55 }}>
                           {t("style.pack.fieldModelHint")}
                         </span>
                       </label>
                       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.fieldCompatibility")}
                         </span>
                         <input
@@ -1015,14 +1014,14 @@ export function Style() {
                           flexWrap: "wrap",
                         }}
                       >
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.fullPromptTitle")}
                         </span>
                         <Pill tone="default" size="sm">
                           {t("style.pack.promptChars", { count: draft.prompt.length })}
                         </Pill>
                       </div>
-                      <span style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.55 }}>
+                      <span style={{ fontSize: 11.5, color: "var(--ink-4)", lineHeight: 1.55 }}>
                         {t("style.pack.fullPromptHint")}
                       </span>
                       <textarea
@@ -1050,10 +1049,10 @@ export function Style() {
                         }}
                       >
                         <div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--pi-ink)" }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
                             {t("style.pack.runtimeTitle")}
                           </div>
-                          <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", marginTop: 4, lineHeight: 1.6 }}>
+                          <div style={{ fontSize: 11.5, color: "var(--ink-4)", marginTop: 4, lineHeight: 1.6 }}>
                             {t("style.pack.runtimeDesc")}
                           </div>
                         </div>
@@ -1088,7 +1087,7 @@ export function Style() {
                       <div
                         style={{
                           fontSize: 11.5,
-                          color: runtimePreviewError ? "var(--pi-red, #b91c1c)" : "var(--pi-ink-4)",
+                          color: runtimePreviewError ? "var(--red, #b91c1c)" : "var(--ink-4)",
                           marginTop: 10,
                           lineHeight: 1.55,
                         }}
@@ -1148,11 +1147,11 @@ export function Style() {
                         padding: 14,
                         borderRadius: 14,
                         background: "linear-gradient(180deg, rgba(248,250,252,0.98), rgba(241,245,249,0.95))",
-                        border: "0.5px solid var(--pi-line)",
+                        border: "0.5px solid var(--line)",
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.metaTitle")}
                         </div>
                         <Pill tone="default" size="sm">
@@ -1188,10 +1187,10 @@ export function Style() {
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--pi-ink)" }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
                           {t("style.pack.examplesTitle")}
                         </div>
-                        <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", marginTop: 4 }}>
+                        <div style={{ fontSize: 11.5, color: "var(--ink-4)", marginTop: 4 }}>
                           {t("style.pack.examplesDesc")}
                         </div>
                       </div>
@@ -1202,8 +1201,8 @@ export function Style() {
 
                     <div style={{ display: "grid", gap: 12 }}>
                       {draft.examples.length === 0 && (
-                        <Card padding={18} style={{ background: "var(--pi-surface-2)" }}>
-                          <div style={{ fontSize: 12.5, color: "var(--pi-ink-3)", lineHeight: 1.6 }}>
+                        <Card padding={18} style={{ background: "var(--surface-2)" }}>
+                          <div style={{ fontSize: 12.5, color: "var(--ink-3)", lineHeight: 1.6 }}>
                             {t("style.pack.examplesEmpty")}
                           </div>
                         </Card>
@@ -1240,16 +1239,16 @@ export function Style() {
                                 width: 32,
                                 height: 32,
                                 flexShrink: 0,
-                                border: "0.5px solid var(--pi-line-strong)",
+                                border: "0.5px solid var(--line-strong)",
                                 borderRadius: 8,
                                 background: "transparent",
-                                color: "var(--pi-ink-2)",
+                                color: "var(--ink-2)",
                                 display: "inline-flex",
                                 alignItems: "center",
                                 justifyContent: "center",
                                 cursor: "pointer",
                                 transition:
-                                  "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
+                                  "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick)",
                               }}
                             >
                               <Icon name="trash" size={15} />
@@ -1332,13 +1331,13 @@ function MetaItem({ label, value }: { label: string; value: string }) {
           fontSize: 11,
           textTransform: "uppercase",
           letterSpacing: ".08em",
-          color: "var(--pi-ink-4)",
+          color: "var(--ink-4)",
           marginBottom: 6,
         }}
       >
         {label}
       </div>
-      <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--pi-ink-2)", wordBreak: "break-word" }}>{value}</div>
+      <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--ink-2)", wordBreak: "break-word" }}>{value}</div>
     </div>
   );
 }
@@ -1372,8 +1371,8 @@ function DirectiveRow({
       }}
     >
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--pi-ink)" }}>{title}</div>
-        <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)", lineHeight: 1.5, marginTop: 2 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink)" }}>{title}</div>
+        <div style={{ fontSize: 11.5, color: "var(--ink-4)", lineHeight: 1.5, marginTop: 2 }}>
           {active ? detail : inactiveHint}
         </div>
       </div>
@@ -1390,9 +1389,9 @@ const inputStyle: CSSProperties = {
   minHeight: 38,
   padding: "9px 11px",
   borderRadius: 10,
-  border: "0.5px solid var(--pi-line-strong)",
+  border: "0.5px solid var(--line-strong)",
   background: "#fff",
-  color: "var(--pi-ink)",
+  color: "var(--ink)",
   font: "inherit",
   fontSize: 12.5,
 };
@@ -1402,9 +1401,9 @@ const textareaStyle: CSSProperties = {
   boxSizing: "border-box",
   padding: "11px 12px",
   borderRadius: 12,
-  border: "0.5px solid var(--pi-line-strong)",
+  border: "0.5px solid var(--line-strong)",
   background: "#fff",
-  color: "var(--pi-ink)",
+  color: "var(--ink)",
   font: "inherit",
   fontSize: 12.5,
   lineHeight: 1.65,

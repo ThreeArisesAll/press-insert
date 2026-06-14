@@ -176,7 +176,7 @@ export function History() {
       />
       <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, flex: 1, minHeight: 0 }}>
         <Card padding={0} style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-          <div style={{ padding: "12px 14px", borderBottom: "0.5px solid var(--pi-line)" }}>
+          <div style={{ padding: "12px 14px", borderBottom: "0.5px solid var(--line)" }}>
             <div
               style={{
                 display: "flex",
@@ -184,10 +184,10 @@ export function History() {
                 gap: 6,
                 padding: "6px 10px",
                 fontSize: 12,
-                border: "0.5px solid var(--pi-line-strong)",
+                border: "0.5px solid var(--line-strong)",
                 borderRadius: 8,
-                background: "var(--pi-surface-2)",
-                color: "var(--pi-ink-3)",
+                background: "var(--surface-2)",
+                color: "var(--ink-3)",
               }}
             >
               <Icon name="search" size={12} />
@@ -202,14 +202,14 @@ export function History() {
                     padding: "3px 9px",
                     fontSize: 11,
                     borderRadius: 999,
-                    border: "0.5px solid " + (filter === f.id ? "var(--pi-ink)" : "var(--pi-line-strong)"),
-                    background: filter === f.id ? "var(--pi-ink)" : "transparent",
-                    color: filter === f.id ? "#fff" : "var(--pi-ink-3)",
+                    border: "0.5px solid " + (filter === f.id ? "var(--ink)" : "var(--line-strong)"),
+                    background: filter === f.id ? "var(--ink)" : "transparent",
+                    color: filter === f.id ? "#fff" : "var(--ink-3)",
                     cursor: "default",
                     fontFamily: "inherit",
                     fontWeight: 500,
                     transition:
-                      "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), border-color 0.16s var(--pi-motion-quick)",
+                      "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick)",
                   }}
                 >
                   {f.label}
@@ -225,7 +225,7 @@ export function History() {
                   padding: "9px 10px",
                   borderRadius: 8,
                   background: "rgba(239,68,68,0.08)",
-                  color: "var(--pi-red, #ef4444)",
+                  color: "var(--red, #ef4444)",
                   fontSize: 12,
                   lineHeight: 1.45,
                 }}
@@ -233,15 +233,13 @@ export function History() {
                 {actionError}
               </div>
             )}
-            {loading && (
-              <div style={{ padding: 16, fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>
-            )}
+            {loading && <div style={{ padding: 16, fontSize: 12, color: "var(--ink-4)" }}>{t("common.loading")}</div>}
             {!loading && loadError && (
               <div
                 style={{
                   padding: 16,
                   fontSize: 12,
-                  color: "var(--pi-ink-4)",
+                  color: "var(--ink-4)",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "flex-start",
@@ -255,7 +253,7 @@ export function History() {
               </div>
             )}
             {!loading && !loadError && filtered.length === 0 && (
-              <div style={{ padding: 16, fontSize: 12, color: "var(--pi-ink-4)" }}>
+              <div style={{ padding: 16, fontSize: 12, color: "var(--ink-4)" }}>
                 {t("history.empty", { trigger: prefs ? formatComboLabel(prefs.dictationHotkey) : "" })}
               </div>
             )}
@@ -277,21 +275,21 @@ export function History() {
                     cursor: "default",
                     fontFamily: "inherit",
                     marginBottom: 1,
-                    transition: "background 0.16s var(--pi-motion-quick)",
+                    transition: "background 0.16s var(--motion-quick)",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ fontSize: 11, fontFamily: "var(--pi-font-mono)", color: "var(--pi-ink-3)" }}>
+                    <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>
                       {formatTime(s.createdAt)}
                     </span>
-                    <span style={{ fontSize: 10, color: "var(--pi-ink-4)", fontFamily: "var(--pi-font-mono)" }}>
+                    <span style={{ fontSize: 10, color: "var(--ink-4)", fontFamily: "var(--font-mono)" }}>
                       {formatDuration(s.durationMs, t)}
                     </span>
                   </div>
                   <div
                     style={{
                       fontSize: 12,
-                      color: "var(--pi-ink-2)",
+                      color: "var(--ink-2)",
                       lineHeight: 1.45,
                       display: "-webkit-box",
                       WebkitLineClamp: 2,
@@ -316,13 +314,13 @@ export function History() {
             <>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 13, fontFamily: "var(--pi-font-mono)", color: "var(--pi-ink-3)" }}>
+                  <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>
                     {formatTime(item.createdAt)}
                   </span>
                   <Pill size="sm" tone="default">
                     {MODE_LABEL[item.mode]}
                   </Pill>
-                  <span style={{ fontSize: 11, color: "var(--pi-ink-4)" }}>{formatDuration(item.durationMs, t)}</span>
+                  <span style={{ fontSize: 11, color: "var(--ink-4)" }}>{formatDuration(item.durationMs, t)}</span>
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <Btn icon={justCopied ? "check" : "copy"} variant="ghost" size="sm" onClick={() => void onCopy()}>
@@ -345,22 +343,16 @@ export function History() {
                 <div
                   style={{
                     padding: 14,
-                    border: "0.5px solid var(--pi-line)",
+                    border: "0.5px solid var(--line)",
                     borderRadius: 10,
-                    background: "var(--pi-surface-2)",
+                    background: "var(--surface-2)",
                   }}
                 >
                   <Pill size="sm" tone="outline" style={{ marginBottom: 10 }}>
                     {t("history.rawLabel")}
                   </Pill>
                   <p
-                    style={{
-                      margin: 0,
-                      fontSize: 13,
-                      lineHeight: 1.7,
-                      color: "var(--pi-ink-2)",
-                      whiteSpace: "pre-wrap",
-                    }}
+                    style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--ink-2)", whiteSpace: "pre-wrap" }}
                   >
                     {item.rawTranscript || t("history.rawEmpty")}
                   </p>
@@ -368,17 +360,15 @@ export function History() {
                 <div
                   style={{
                     padding: 14,
-                    border: "0.5px solid var(--pi-blue)",
+                    border: "0.5px solid var(--blue)",
                     borderRadius: 10,
-                    background: "var(--pi-blue-soft)",
+                    background: "var(--blue-soft)",
                   }}
                 >
                   <Pill size="sm" tone="blue" style={{ marginBottom: 10 }}>
                     {MODE_LABEL[item.mode]}
                   </Pill>
-                  <p
-                    style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--pi-ink)", whiteSpace: "pre-line" }}
-                  >
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--ink)", whiteSpace: "pre-line" }}>
                     {item.finalText}
                   </p>
                 </div>
@@ -387,17 +377,17 @@ export function History() {
                 style={{
                   marginTop: 18,
                   paddingTop: 14,
-                  borderTop: "0.5px solid var(--pi-line-soft)",
+                  borderTop: "0.5px solid var(--line-soft)",
                   display: "flex",
                   gap: 18,
                   fontSize: 11,
-                  color: "var(--pi-ink-4)",
+                  color: "var(--ink-4)",
                   flexWrap: "wrap",
                 }}
               >
                 {item.appName && (
                   <span>
-                    {t("history.insertedTo")} <b style={{ color: "var(--pi-ink-2)" }}>{item.appName}</b>
+                    {t("history.insertedTo")} <b style={{ color: "var(--ink-2)" }}>{item.appName}</b>
                   </span>
                 )}
                 <span>{t("history.chars", { count: item.finalText.length })}</span>
@@ -415,7 +405,7 @@ export function History() {
                 </span>
               </div>
             </>
-          : <div style={{ padding: 40, textAlign: "center", fontSize: 13, color: "var(--pi-ink-4)" }}>
+          : <div style={{ padding: 40, textAlign: "center", fontSize: 13, color: "var(--ink-4)" }}>
               {loading ?
                 t("common.loading")
               : loadError ?
@@ -489,7 +479,7 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
       <Btn icon="play" variant="ghost" size="sm" onClick={() => void load()} disabled={status === "loading"}>
         {status === "loading" ? t("history.audioLoading") : t("history.playRecording")}
       </Btn>
-      {status === "error" && <span style={{ fontSize: 11, color: "var(--pi-err)" }}>{errorText}</span>}
+      {status === "error" && <span style={{ fontSize: 11, color: "var(--err)" }}>{errorText}</span>}
     </div>
   );
 }

@@ -301,7 +301,7 @@ export const TemplateVariablesWindow: React.FC = () => {
                 }}
                 placeholder={t("templateVariablesWindow.valuePlaceholder", { variable })}
                 className="w-full p-3 bg-background-variant rounded-xl !text-background text-sm placeholder:text-foreground-variant perfect-flat"
-                style={{ color: "var(--pi-canvas)" }}
+                style={{ color: "var(--canvas)" }}
                 autoComplete="off"
               />
             </div>

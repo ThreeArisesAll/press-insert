@@ -9,7 +9,7 @@ import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common
 import ModalAlert from "./common/ModalAlert";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
-import { clearContentSelectionInStores } from "../../store/selectedContentSync";
+import { clearContentSelection } from "../../store/stateActions";
 import type { ContentId } from "../../types";
 
 /**
@@ -51,7 +51,7 @@ export const DeleteContentModal: React.FC = () => {
 
       const deletedContentIdSet = new Set(resolvedDeletingContentIds);
       setContents(contents.filter((content) => !deletedContentIdSet.has(content.id)));
-      clearContentSelectionInStores();
+      clearContentSelection();
       playSound("/sounds/success-3.mp3");
       closeDeleteContentModal();
     } catch (error) {

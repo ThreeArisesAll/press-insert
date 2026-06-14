@@ -42,22 +42,22 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
       className="pi-winchrome"
       style={
         {
-          "--pi-window-shell-radius": `${shellRadius}px`,
-          "--pi-window-console-radius": `${consoleRadius}px`,
-          "--pi-window-titlebar-height": `${titlebarHeight}px`,
+          "--window-shell-radius": `${shellRadius}px`,
+          "--window-console-radius": `${consoleRadius}px`,
+          "--window-titlebar-height": `${titlebarHeight}px`,
           width: "100%",
           height,
           position: "relative",
-          borderRadius: "var(--pi-window-shell-radius)",
+          borderRadius: "var(--window-shell-radius)",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
           border: "none",
           background: background,
-          backdropFilter: "blur(var(--pi-glass-blur-strong)) saturate(190%)",
-          WebkitBackdropFilter: "blur(var(--pi-glass-blur-strong)) saturate(190%)",
-          animation: os === "win" ? undefined : "pi-window-enter 0.42s var(--pi-motion-spring) both",
-          transition: "border-color 0.28s var(--pi-motion-soft), backdrop-filter 0.28s var(--pi-motion-soft)",
+          backdropFilter: "blur(var(--glass-blur-strong)) saturate(190%)",
+          WebkitBackdropFilter: "blur(var(--glass-blur-strong)) saturate(190%)",
+          animation: os === "win" ? undefined : "pi-window-enter 0.42s var(--motion-spring) both",
+          transition: "border-color 0.28s var(--motion-soft), backdrop-filter 0.28s var(--motion-soft)",
           willChange: "opacity, transform, filter",
         } as CSSProperties
       }

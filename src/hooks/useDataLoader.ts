@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { listen } from "@tauri-apps/api/event";
 import { Content, LibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
-import { setSelectedContentIdInStores } from "../store/selectedContentSync";
+import { setSelectedContentId } from "../store/stateActions";
 import { getLibraries, getContents, getContentsBulk } from "../api";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
@@ -26,7 +26,11 @@ let globalLoadPromise: Promise<void> | null = null;
  * Merge library contents, deduplicating by content ID.
  * Replaces existing contents for the target library while preserving others.
  */
-function mergeLibraryContents(currentContents: Content[], libraryId: LibraryId, incomingContents: Content[]): Content[] {
+function mergeLibraryContents(
+  currentContents: Content[],
+  libraryId: LibraryId,
+  incomingContents: Content[],
+): Content[] {
   const otherLibrariesContents = currentContents.filter((content) => content.library_id !== libraryId);
   const uniqueIncoming = new Map(incomingContents.map((content) => [content.id, content]));
   return [...otherLibrariesContents, ...uniqueIncoming.values()];
@@ -195,7 +199,7 @@ export function useDataLoader(): UseDataLoaderReturn {
           const newContent = contents.find((content) => !oldContentIds.has(content.id));
           if (newContent) {
             useContentUiStore.getState().setLastAddedContentId(newContent.id);
-            setSelectedContentIdInStores(newContent.id);
+            setSelectedContentId(newContent.id);
           }
         }
       } catch (err) {

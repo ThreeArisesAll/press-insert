@@ -9,6 +9,25 @@ export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
 export { useSelectionStore } from "./useSelectionStore";
 export type { SelectionScope } from "./useSelectionStore";
 
+// Unified state actions — coordinated multi-store mutations
+export {
+  coordinatedUpdate,
+  isInsideCoordinatedUpdate,
+  getSelectedContentId,
+  setSelectedContentId,
+  clearContentSelection,
+  selectSingleContent,
+  toggleSingleContent,
+  toggleCtrlSelectedContent,
+  pruneSelectedContentIds,
+  toggleSelectedContentId,
+  selectRangeContent,
+  extendRangeContent,
+  selectAllContent,
+  setContentFocusId,
+  getSelectionSnapshot,
+} from "./stateActions";
+
 // Domain-specific stores (split out of the legacy useAppStore).
 export { useLibraryStore, useLibraries, useLibraryActions } from "./useLibraryStore";
 export type { LibraryStoreState } from "./useLibraryStore";

@@ -87,16 +87,16 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         alignItems: "center",
         justifyContent: "center",
         padding: 40,
-        fontFamily: "var(--pi-font-sans)",
+        fontFamily: "var(--font-sans)",
       }}
     >
       <div
         style={{
           width: 520,
           padding: 32,
-          background: "var(--pi-surface)",
+          background: "var(--surface)",
           borderRadius: 14,
-          border: "0.5px solid var(--pi-line)",
+          border: "0.5px solid var(--line)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 18 }}>
@@ -118,7 +118,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           </div>
           <div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>{t("onboarding.welcome")}</div>
-            <div style={{ fontSize: 12.5, color: "var(--pi-ink-3)", marginTop: 2 }}>{t("onboarding.intro")}</div>
+            <div style={{ fontSize: 12.5, color: "var(--ink-3)", marginTop: 2 }}>{t("onboarding.intro")}</div>
           </div>
         </div>
 
@@ -174,9 +174,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             marginTop: 18,
             padding: "12px 14px",
             borderRadius: 8,
-            background: "var(--pi-surface-2)",
+            background: "var(--surface-2)",
             fontSize: 11.5,
-            color: "var(--pi-ink-3)",
+            color: "var(--ink-3)",
             lineHeight: 1.6,
           }}
         >
@@ -204,7 +204,7 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
     <div
       style={{
         padding: "14px 0",
-        borderTop: "0.5px solid var(--pi-line-soft)",
+        borderTop: "0.5px solid var(--line-soft)",
         display: "flex",
         gap: 14,
         alignItems: "flex-start",
@@ -215,8 +215,8 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
           width: 22,
           height: 22,
           borderRadius: 999,
-          background: granted ? "var(--pi-blue)" : "rgba(0,0,0,0.06)",
-          color: granted ? "#fff" : "var(--pi-ink-3)",
+          background: granted ? "var(--blue)" : "rgba(0,0,0,0.06)",
+          color: granted ? "#fff" : "var(--ink-3)",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -229,13 +229,13 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13.5, fontWeight: 600 }}>{title}</div>
-        <div style={{ fontSize: 12, color: "var(--pi-ink-3)", marginTop: 3, lineHeight: 1.5 }}>{desc}</div>
+        <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 3, lineHeight: 1.5 }}>{desc}</div>
         {hint && (
-          <div style={{ fontSize: 11, color: "var(--pi-ink-4)", marginTop: 4, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11, color: "var(--ink-4)", marginTop: 4, lineHeight: 1.5 }}>
             {hint.split("**").map((seg, i) =>
               i % 2 === 0 ?
                 seg
-              : <b key={i} style={{ color: "var(--pi-ink-2)" }}>
+              : <b key={i} style={{ color: "var(--ink-2)" }}>
                   {seg}
                 </b>,
             )}
@@ -253,12 +253,12 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
           fontFamily: "inherit",
           border: 0,
           borderRadius: 8,
-          background: granted ? "var(--pi-surface-2)" : "var(--pi-ink)",
-          color: granted ? "var(--pi-ink-3)" : "#fff",
+          background: granted ? "var(--surface-2)" : "var(--ink)",
+          color: granted ? "var(--ink-3)" : "#fff",
           cursor: disabled ? "not-allowed" : "default",
           opacity: disabled && !granted ? 0.6 : 1,
           transition:
-            "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick), opacity 0.18s var(--pi-motion-soft), transform 0.12s var(--pi-motion-quick)",
+            "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), opacity 0.18s var(--motion-soft), transform 0.12s var(--motion-quick)",
         }}
       >
         {actionLabel}

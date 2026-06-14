@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { safeInvoke } from "../../utils/safeInvoke";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
-import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
+import { setSelectedContentId } from "../../store/stateActions";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
@@ -254,7 +254,7 @@ export function CreateContentModal(): React.JSX.Element {
         insertContentToStores(contentWithTags);
       }
       setLastAddedContentId(contentWithTags.id);
-      setSelectedContentIdInStores(contentWithTags.id);
+      setSelectedContentId(contentWithTags.id);
       playSound("/sounds/success-3.mp3");
       handleClose();
       return;
@@ -278,7 +278,7 @@ export function CreateContentModal(): React.JSX.Element {
 
     insertContentToStores(newContent);
     setLastAddedContentId(newContent.id);
-    setSelectedContentIdInStores(newContent.id);
+    setSelectedContentId(newContent.id);
     playSound("/sounds/success-3.mp3");
     handleClose();
   }, [

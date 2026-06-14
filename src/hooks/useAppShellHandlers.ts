@@ -10,14 +10,14 @@ import type { Content, LibraryId } from "../types";
 import { asLibraryId } from "../types";
 import { useModalStore } from "../store/useModalStore";
 import { useLibraryStore } from "../store/useLibraryStore";
-import { useContentDataStore } from "../store/useContentDataStore";
 import {
-  clearContentSelectionInStores,
-  extendRangeContentInStores,
-  selectRangeContentInStores,
-  toggleCtrlSelectedContentInStores,
-  toggleSingleContentInStores,
-} from "../store/selectedContentSync";
+  clearContentSelection,
+  extendRangeContent,
+  selectRangeContent,
+  toggleCtrlSelectedContent,
+  toggleSingleContent,
+  setContentFocusId,
+} from "../store/stateActions";
 
 interface UseAppShellHandlersOptions {
   sortedSearchResults: Content[];
@@ -50,7 +50,7 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
     (libraryId: string) => {
       const id = parseInt(libraryId, 10);
       setSelectedLibraryId(asLibraryId(id));
-      clearContentSelectionInStores();
+      clearContentSelection();
     },
     [setSelectedLibraryId],
   );
@@ -63,24 +63,24 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
 
       if (isShift && isCtrl) {
         const resultContentIds = sortedSearchResults.map((r) => r.id);
-        extendRangeContentInStores(content.id, resultContentIds, "search-results");
-        useContentDataStore.getState().setFocusContentId(content.id);
+        extendRangeContent(content.id, resultContentIds, "search-results");
+        setContentFocusId(content.id);
         return;
       }
       if (isShift) {
         const resultContentIds = sortedSearchResults.map((r) => r.id);
-        selectRangeContentInStores(content.id, resultContentIds, "search-results");
-        useContentDataStore.getState().setFocusContentId(content.id);
+        selectRangeContent(content.id, resultContentIds, "search-results");
+        setContentFocusId(content.id);
         return;
       }
       if (isCtrl) {
-        toggleCtrlSelectedContentInStores(content.id, "search-results");
-        useContentDataStore.getState().setFocusContentId(content.id);
+        toggleCtrlSelectedContent(content.id, "search-results");
+        setContentFocusId(content.id);
         return;
       }
 
-      toggleSingleContentInStores(content.id, "search-results");
-      useContentDataStore.getState().setFocusContentId(content.id);
+      toggleSingleContent(content.id, "search-results");
+      setContentFocusId(content.id);
     },
     [setSelectedLibraryId, sortedSearchResults],
   );
@@ -92,7 +92,7 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
   const handleGoHome = useCallback(() => {
     setSelectedLibraryId(null);
     setSearchQuery("");
-    clearContentSelectionInStores();
+    clearContentSelection();
   }, [setSelectedLibraryId, setSearchQuery]);
 
   return {

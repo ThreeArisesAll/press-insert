@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import {
-  extendRangeContentInStores,
-  selectRangeContentInStores,
-  toggleCtrlSelectedContentInStores,
-  toggleSingleContentInStores,
-} from "../../store/selectedContentSync";
+  extendRangeContent,
+  selectRangeContent,
+  toggleCtrlSelectedContent,
+  toggleSingleContent,
+} from "../../store/stateActions";
 import type { Content, ContentId, InputMode, LibraryId } from "../../types";
 
 interface UseContentListRefsParams {
@@ -15,10 +15,10 @@ interface UseContentListRefsParams {
 }
 
 interface UseContentListRefsReturn {
-  toggleCtrlSelectedContentInStoresRef: React.MutableRefObject<typeof toggleCtrlSelectedContentInStores>;
-  toggleSingleContentInStoresRef: React.MutableRefObject<typeof toggleSingleContentInStores>;
-  selectRangeContentInStoresRef: React.MutableRefObject<typeof selectRangeContentInStores>;
-  extendRangeContentInStoresRef: React.MutableRefObject<typeof extendRangeContentInStores>;
+  toggleCtrlSelectedContentRef: React.MutableRefObject<typeof toggleCtrlSelectedContent>;
+  toggleSingleContentRef: React.MutableRefObject<typeof toggleSingleContent>;
+  selectRangeContentRef: React.MutableRefObject<typeof selectRangeContent>;
+  extendRangeContentRef: React.MutableRefObject<typeof extendRangeContent>;
   inputModeRef: React.MutableRefObject<InputMode>;
   contentByIdRef: React.MutableRefObject<Map<ContentId, Content>>;
   orderedSelectedContentIdsRef: React.MutableRefObject<ContentId[]>;
@@ -37,10 +37,10 @@ export function useContentListRefs({
   sortedContentIds,
   inputMode,
 }: UseContentListRefsParams): UseContentListRefsReturn {
-  const toggleCtrlSelectedContentInStoresRef = useRef(toggleCtrlSelectedContentInStores);
-  const toggleSingleContentInStoresRef = useRef(toggleSingleContentInStores);
-  const selectRangeContentInStoresRef = useRef(selectRangeContentInStores);
-  const extendRangeContentInStoresRef = useRef(extendRangeContentInStores);
+  const toggleCtrlSelectedContentRef = useRef(toggleCtrlSelectedContent);
+  const toggleSingleContentRef = useRef(toggleSingleContent);
+  const selectRangeContentRef = useRef(selectRangeContent);
+  const extendRangeContentRef = useRef(extendRangeContent);
   const inputModeRef = useRef(inputMode);
   const contentByIdRef = useRef(contentById);
   const orderedSelectedContentIdsRef = useRef(orderedSelectedContentIds);
@@ -48,10 +48,10 @@ export function useContentListRefs({
 
   // Sync stable function refs and inputMode on every render
   useEffect(() => {
-    toggleCtrlSelectedContentInStoresRef.current = toggleCtrlSelectedContentInStores;
-    toggleSingleContentInStoresRef.current = toggleSingleContentInStores;
-    selectRangeContentInStoresRef.current = selectRangeContentInStores;
-    extendRangeContentInStoresRef.current = extendRangeContentInStores;
+    toggleCtrlSelectedContentRef.current = toggleCtrlSelectedContent;
+    toggleSingleContentRef.current = toggleSingleContent;
+    selectRangeContentRef.current = selectRangeContent;
+    extendRangeContentRef.current = extendRangeContent;
     inputModeRef.current = inputMode;
   }, [inputMode]);
 
@@ -63,10 +63,10 @@ export function useContentListRefs({
   }, [contentById, orderedSelectedContentIds, sortedContentIds]);
 
   return {
-    toggleCtrlSelectedContentInStoresRef,
-    toggleSingleContentInStoresRef,
-    selectRangeContentInStoresRef,
-    extendRangeContentInStoresRef,
+    toggleCtrlSelectedContentRef,
+    toggleSingleContentRef,
+    selectRangeContentRef,
+    extendRangeContentRef,
     inputModeRef,
     contentByIdRef,
     orderedSelectedContentIdsRef,

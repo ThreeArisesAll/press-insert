@@ -29,7 +29,7 @@ function AudioBars({ level }: AudioBarsProps) {
             width: 3,
             height: base + (max - base) * visualVoice * env,
             borderRadius: 999,
-            background: "var(--pi-blue)",
+            background: "var(--blue)",
             opacity: 0.82,
             transformOrigin: "center",
             // 0.08s 在 60Hz audio-level 更新下太快，每次 re-render 都重启 transition，
@@ -50,7 +50,7 @@ interface CenterTextProps {
   color?: string;
 }
 
-function CenterText({ os, kind, text, color = "var(--pi-ink-3)" }: CenterTextProps) {
+function CenterText({ os, kind, text, color = "var(--ink-3)" }: CenterTextProps) {
   const metrics = getCapsulePillMetrics(os);
   const layout = getCapsuleMessageLayout(os, kind);
   return (
@@ -104,7 +104,7 @@ function CircleButton({ variant, enabled, onClick }: CircleButtonProps) {
         background: isCancel ? "rgba(255, 255, 255, 0.55)" : "rgba(255, 255, 255, 0.92)",
         backdropFilter: useBackdrop ? "blur(12px) saturate(160%)" : "none",
         WebkitBackdropFilter: useBackdrop ? "blur(12px) saturate(160%)" : "none",
-        color: "var(--pi-ink)",
+        color: "var(--ink)",
         border: "0.8px solid rgba(0, 0, 0, 0.08)",
         display: "inline-flex",
         alignItems: "center",
@@ -115,7 +115,7 @@ function CircleButton({ variant, enabled, onClick }: CircleButtonProps) {
         flexShrink: 0,
         padding: 0,
         transition:
-          "opacity 0.18s var(--pi-motion-soft), background 0.16s var(--pi-motion-quick), transform 0.12s var(--pi-motion-quick)",
+          "opacity 0.18s var(--motion-soft), background 0.16s var(--motion-quick), transform 0.12s var(--motion-quick)",
       }}
     >
       {isCancel ?
@@ -179,7 +179,7 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
       center = (
         <div
           style={{
-            display: "inline-flex",
+            display: "flex",
             alignItems: "center",
             // 左右 4px 内边距 + 外层 gap 已经让 "thinking" ↔ ✗/✓ 视觉间距落在 ~4-5px。
             padding: "0 4px",
@@ -189,7 +189,7 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
             justifyContent: "center",
             // state 进入动画 —— 用户从 recording 切到 polishing 时多一道淡入提示，
             // 比纯切换 center 内容更容易被感知。
-            animation: "cap-state-enter 220ms var(--pi-motion-soft) both",
+            animation: "cap-state-enter 220ms var(--motion-soft) both",
           }}
         >
           <span
@@ -201,9 +201,9 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
               letterSpacing: 0.3,
               // line-height: 1 下 g/y/p 等下伸字符会被 clip，给 padding 留 descender 空间。
               paddingBlock: 1,
-              color: "var(--pi-ink-2)",
+              color: "var(--ink-2)",
               backgroundImage:
-                "linear-gradient(100deg, var(--pi-ink) 0%, var(--pi-ink) 35%, var(--pi-blue) 50%, var(--pi-ink) 65%, var(--pi-ink) 100%)",
+                "linear-gradient(100deg, var(--ink) 0%, var(--ink) 35%, var(--blue) 50%, var(--ink) 65%, var(--ink) 100%)",
               backgroundSize: "220% auto",
               WebkitBackgroundClip: "text",
               backgroundClip: "text",
@@ -234,7 +234,7 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
       center = <CenterText os={os} kind="default" text={t("capsule.cancelled")} />;
       break;
     case "error":
-      center = <CenterText os={os} kind="error" text={message || t("capsule.error")} color="var(--pi-err)" />;
+      center = <CenterText os={os} kind="error" text={message || t("capsule.error")} color="var(--err)" />;
       break;
     default:
       center = <AudioBars level={0} />;
@@ -259,11 +259,11 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
         boxSizing: metrics.boxSizing,
         borderRadius: 999,
         border: "1px solid rgba(255, 255, 255, 0.55)",
-        color: "var(--pi-ink)",
-        fontFamily: "var(--pi-font-sans)",
+        color: "var(--ink)",
+        fontFamily: "var(--font-sans)",
         transform: `scale(${scale.toFixed(4)})`,
         transformOrigin: "center",
-        transition: "transform 0.08s var(--pi-motion-quick)",
+        transition: "transform 0.08s var(--motion-quick)",
       }}
     >
       <CircleButton variant="cancel" enabled={cancelEnabled} onClick={onCancel} />
@@ -437,7 +437,7 @@ export function Capsule() {
             borderRadius: 999,
             fontSize: 10.5,
             fontWeight: 600,
-            color: "var(--pi-blue)",
+            color: "var(--blue)",
             background: "rgba(255, 255, 255, 0.78)",
             backdropFilter: "blur(20px) saturate(180%)",
             WebkitBackdropFilter: "blur(20px) saturate(180%)",
@@ -452,7 +452,7 @@ export function Capsule() {
             willChange: "opacity, transform",
           }}
         >
-          <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--pi-blue)" }} />
+          <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--blue)" }} />
           {t("capsule.translating")}
         </div>
       </div>

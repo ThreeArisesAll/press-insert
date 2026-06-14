@@ -34,7 +34,12 @@ import {
   useContentSortMode,
   useContentSortDirection,
 } from "../../store";
-import { selectSingleContentInStores, setSelectedContentIdInStores } from "../../store/selectedContentSync";
+import {
+  selectSingleContent,
+  setSelectedContentId,
+  setContentFocusId,
+  getSelectionSnapshot,
+} from "../../store/stateActions";
 import { useContentListActions } from "../../hooks/useContentListActions";
 import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api";
 import { sortContentsForDisplay } from "../../utils/contentReorder";
@@ -183,10 +188,10 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const {
-    toggleCtrlSelectedContentInStoresRef,
-    toggleSingleContentInStoresRef,
-    selectRangeContentInStoresRef,
-    extendRangeContentInStoresRef,
+    toggleCtrlSelectedContentRef,
+    toggleSingleContentRef,
+    selectRangeContentRef,
+    extendRangeContentRef,
     inputModeRef,
     contentByIdRef,
     orderedSelectedContentIdsRef,
@@ -199,11 +204,13 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   const moveSelection = useCallback(
     (direction: NavigationDirection, shift: boolean) => {
+      const { selectedContentId: currentSelectedContentId, focusContentId: currentFocusContentId } =
+        getSelectionSnapshot();
       const plan = planSelectionAction({
         direction,
         shift,
-        currentSelectedContentId: useContentDataStore.getState().selectedContentId,
-        currentFocusContentId: useContentDataStore.getState().focusContentId,
+        currentSelectedContentId,
+        currentFocusContentId,
         contentIdToSortedIndex,
         sortedContents,
         pageJumpSize: PAGE_JUMP_SIZE,
@@ -211,19 +218,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       if (!plan) return;
 
       if (plan.mode === "range") {
-        selectRangeContentInStoresRef.current(plan.targetId, sortedContentIds, "content-list");
+        selectRangeContentRef.current(plan.targetId, sortedContentIds, "content-list");
       } else {
-        toggleSingleContentInStoresRef.current(plan.targetId, "content-list");
+        toggleSingleContentRef.current(plan.targetId, "content-list");
       }
-      useContentDataStore.getState().setFocusContentId(plan.targetId);
+      setContentFocusId(plan.targetId);
     },
-    [
-      contentIdToSortedIndex,
-      sortedContents,
-      sortedContentIds,
-      selectRangeContentInStoresRef,
-      toggleSingleContentInStoresRef,
-    ],
+    [contentIdToSortedIndex, sortedContents, sortedContentIds, selectRangeContentRef, toggleSingleContentRef],
   );
 
   // ============================================================
@@ -267,25 +268,17 @@ export const ContentList: React.FC<ContentListProps> = ({
       const isShift = event.shiftKey;
 
       if (isShift && isCtrl) {
-        nextSelectedContentIds = extendRangeContentInStoresRef.current(
-          contentId,
-          sortedContentIdsRef.current,
-          "content-list",
-        );
+        nextSelectedContentIds = extendRangeContentRef.current(contentId, sortedContentIdsRef.current, "content-list");
       } else if (isShift) {
-        nextSelectedContentIds = selectRangeContentInStoresRef.current(
-          contentId,
-          sortedContentIdsRef.current,
-          "content-list",
-        );
+        nextSelectedContentIds = selectRangeContentRef.current(contentId, sortedContentIdsRef.current, "content-list");
       } else if (isCtrl) {
-        nextSelectedContentIds = toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list");
+        nextSelectedContentIds = toggleCtrlSelectedContentRef.current(contentId, "content-list");
       } else {
-        nextSelectedContentIds = toggleSingleContentInStoresRef.current(contentId, "content-list");
+        nextSelectedContentIds = toggleSingleContentRef.current(contentId, "content-list");
       }
 
       const nextSelectedContentId = nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
-      useContentDataStore.getState().setFocusContentId(contentId);
+      setContentFocusId(contentId);
       if (nextSelectedContentId === null) {
         if (document.activeElement instanceof HTMLElement) {
           document.activeElement.blur();
@@ -293,10 +286,10 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
     },
     [
-      extendRangeContentInStoresRef,
-      selectRangeContentInStoresRef,
-      toggleCtrlSelectedContentInStoresRef,
-      toggleSingleContentInStoresRef,
+      extendRangeContentRef,
+      selectRangeContentRef,
+      toggleCtrlSelectedContentRef,
+      toggleSingleContentRef,
       sortedContentIdsRef,
     ],
   );
@@ -409,7 +402,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         return [...orderedSelectedContentIdsRef.current];
       }
 
-      const nextSelectedContentIds = selectSingleContentInStores(contentId, "content-list");
+      const nextSelectedContentIds = selectSingleContent(contentId, "content-list");
       orderedSelectedContentIdsRef.current = nextSelectedContentIds;
       return [...nextSelectedContentIds];
     },
@@ -479,7 +472,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
       }
       setLastAddedContentId(newContent.id);
-      setSelectedContentIdInStores(newContent.id);
+      setSelectedContentId(newContent.id);
     },
     [setLastAddedContentId],
   );

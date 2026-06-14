@@ -27,7 +27,7 @@ import { useCallback } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useModalStore, useContentDataStore, useLibraryStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
-import { clearContentSelectionInStores, selectAllContentInStores } from "../store/selectedContentSync";
+import { clearContentSelection, selectAllContent } from "../store/stateActions";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import type { Content, ContentId, Library } from "../types";
 
@@ -75,7 +75,7 @@ export function useGlobalAppShortcuts({
 
     const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
     if (currentSelectedContentId !== null) {
-      clearContentSelectionInStores();
+      clearContentSelection();
       return true;
     }
 
@@ -138,11 +138,11 @@ export function useGlobalAppShortcuts({
         if (isSearchActive) {
           const searchResultIds = sortedSearchResults.map((c) => c.id);
           if (searchResultIds.length > 0) {
-            selectAllContentInStores(searchResultIds, "search-results");
+            selectAllContent(searchResultIds, "search-results");
           }
         } else {
           if (currentLibraryContentIds.length > 0) {
-            selectAllContentInStores(currentLibraryContentIds, "content-list");
+            selectAllContent(currentLibraryContentIds, "content-list");
           }
         }
         return;
@@ -203,7 +203,7 @@ export function useGlobalAppShortcuts({
 
           const nextLibraryId = stateLibraries[newIndex].id;
           libraryState.setSelectedLibraryId(nextLibraryId);
-          clearContentSelectionInStores();
+          clearContentSelection();
 
           requestAnimationFrame(() => {
             const libraryButton = document.querySelector(

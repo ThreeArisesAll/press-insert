@@ -276,11 +276,11 @@ export function Vocab() {
                 key={p.id}
                 onClick={() => togglePreset(p.id)}
                 style={{
-                  border: "0.5px solid var(--pi-line-strong)",
+                  border: "0.5px solid var(--line-strong)",
                   borderRadius: 999,
                   padding: "4px 10px",
                   fontSize: 12,
-                  background: selectedPresetIds.includes(p.id) ? "var(--pi-blue-soft)" : "var(--pi-surface-2)",
+                  background: selectedPresetIds.includes(p.id) ? "var(--blue-soft)" : "var(--surface-2)",
                 }}
               >
                 {p.name}
@@ -343,12 +343,12 @@ export function Vocab() {
                 style={{
                   height: 32,
                   padding: "0 10px",
-                  border: "0.5px solid var(--pi-line-strong)",
+                  border: "0.5px solid var(--line-strong)",
                   borderRadius: 8,
-                  background: "var(--pi-surface-2)",
+                  background: "var(--surface-2)",
                 }}
               />
-              <span style={{ color: "var(--pi-ink-4)", fontSize: 12 }}>→</span>
+              <span style={{ color: "var(--ink-4)", fontSize: 12 }}>→</span>
               <input
                 value={ruleReplacementDraft}
                 onChange={(e) => setRuleReplacementDraft(e.target.value)}
@@ -356,9 +356,9 @@ export function Vocab() {
                 style={{
                   height: 32,
                   padding: "0 10px",
-                  border: "0.5px solid var(--pi-line-strong)",
+                  border: "0.5px solid var(--line-strong)",
                   borderRadius: 8,
-                  background: "var(--pi-surface-2)",
+                  background: "var(--surface-2)",
                 }}
               />
               <Btn size="sm" variant="primary" onClick={() => void onAddCorrectionRule()}>
@@ -369,7 +369,7 @@ export function Vocab() {
               style={{ display: "flex", flexWrap: "wrap", gap: 8, minHeight: correctionRules.length ? undefined : 20 }}
             >
               {correctionRules.length === 0 && (
-                <span style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("vocab.corrections.empty")}</span>
+                <span style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("vocab.corrections.empty")}</span>
               )}
               {correctionRules.map((rule) => (
                 <CorrectionRuleChip
@@ -392,12 +392,12 @@ export function Vocab() {
                 flex: 1,
                 height: 36,
                 padding: "0 12px",
-                border: "0.5px solid var(--pi-line-strong)",
+                border: "0.5px solid var(--line-strong)",
                 borderRadius: 8,
                 fontSize: 13,
                 fontFamily: "inherit",
-                background: "var(--pi-surface-2)",
-                transition: "border-color 0.16s var(--pi-motion-quick), background 0.16s var(--pi-motion-quick)",
+                background: "var(--surface-2)",
+                transition: "border-color 0.16s var(--motion-quick), background 0.16s var(--motion-quick)",
               }}
             />
             <Btn variant="primary" icon="plus" onClick={onAdd}>
@@ -405,14 +405,14 @@ export function Vocab() {
             </Btn>
           </div>
           <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8, minHeight: 80 }}>
-            {loading && <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("common.loading")}</div>}
+            {loading && <div style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("common.loading")}</div>}
             {!loading && error && (
-              <div style={{ fontSize: 12, color: "var(--pi-err)", lineHeight: 1.6 }}>
+              <div style={{ fontSize: 12, color: "var(--err)", lineHeight: 1.6 }}>
                 {t("vocab.loadFailed", { err: error })}
               </div>
             )}
             {!loading && !error && entries.length === 0 && (
-              <div style={{ fontSize: 12, color: "var(--pi-ink-4)" }}>{t("vocab.empty")}</div>
+              <div style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("vocab.empty")}</div>
             )}
             {!error &&
               entries.map((e) => (
@@ -448,11 +448,11 @@ function CorrectionRuleChip({ rule, onToggle, onRemove }: CorrectionRuleChipProp
         gap: 6,
         padding: "5px 8px 5px 10px",
         borderRadius: 999,
-        border: "0.5px solid var(--pi-line-strong)",
-        background: enabled ? "var(--pi-surface)" : "var(--pi-surface-2)",
+        border: "0.5px solid var(--line-strong)",
+        background: enabled ? "var(--surface)" : "var(--surface-2)",
         opacity: enabled ? 1 : 0.55,
         fontSize: 12,
-        fontFamily: "var(--pi-font-mono)",
+        fontFamily: "var(--font-mono)",
       }}
     >
       <button
@@ -478,7 +478,7 @@ function CorrectionRuleChip({ rule, onToggle, onRemove }: CorrectionRuleChipProp
           borderRadius: 999,
           border: 0,
           background: "rgba(0,0,0,0.06)",
-          color: "var(--pi-ink-4)",
+          color: "var(--ink-4)",
           cursor: "default",
         }}
       >
@@ -509,20 +509,20 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
         gap: 6,
         padding: "5px 10px 5px 12px",
         borderRadius: 999,
-        border: "0.5px solid var(--pi-line-strong)",
+        border: "0.5px solid var(--line-strong)",
         background:
           enabled ?
             entry.hits > 0 ?
-              "var(--pi-blue-soft)"
-            : "var(--pi-surface)"
-          : "var(--pi-surface-2)",
+              "var(--blue-soft)"
+            : "var(--surface)"
+          : "var(--surface-2)",
         opacity: enabled ? 1 : 0.55,
         fontSize: 12,
-        color: "var(--pi-ink)",
-        fontFamily: "var(--pi-font-mono)",
+        color: "var(--ink)",
+        fontFamily: "var(--font-mono)",
         transition:
-          "background 0.16s var(--pi-motion-quick), opacity 0.18s var(--pi-motion-soft), border-color 0.16s var(--pi-motion-quick)",
-        animation: "pi-chip-in 0.22s var(--pi-motion-spring)",
+          "background 0.16s var(--motion-quick), opacity 0.18s var(--motion-soft), border-color 0.16s var(--motion-quick)",
+        animation: "pi-chip-in 0.22s var(--motion-spring)",
       }}
     >
       <button
@@ -550,9 +550,9 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
-          background: entry.hits > 0 && enabled ? "var(--pi-blue)" : "rgba(0,0,0,0.06)",
-          color: entry.hits > 0 && enabled ? "#fff" : "var(--pi-ink-4)",
-          fontFamily: "var(--pi-font-sans)",
+          background: entry.hits > 0 && enabled ? "var(--blue)" : "rgba(0,0,0,0.06)",
+          color: entry.hits > 0 && enabled ? "#fff" : "var(--ink-4)",
+          fontFamily: "var(--font-sans)",
         }}
       >
         {entry.hits}
@@ -567,7 +567,7 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
           border: 0,
           borderRadius: 999,
           background: "transparent",
-          color: "var(--pi-ink-4)",
+          color: "var(--ink-4)",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",

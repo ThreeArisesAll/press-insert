@@ -29,7 +29,7 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   scrollContainer,
   isEmpty,
   height = 64,
-  backgroundColor = "var(--pi-canvas)",
+  backgroundColor = "var(--canvas)",
 }) => {
   const [hasMoreContent, setHasMoreContent] = useState(false);
   const rafRef = useRef<number | undefined>(undefined);
@@ -107,7 +107,7 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   scrollContainer,
   isEmpty,
   height = 64,
-  backgroundColor = "var(--pi-canvas)",
+  backgroundColor = "var(--canvas)",
 }) => {
   const [hasScrolledDown, setHasScrolledDown] = useState(false);
   const rafRef = useRef<number | undefined>(undefined);

@@ -280,7 +280,7 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
       aria-label={label}
       style={{
         ...iconBtnBaseStyle,
-        color: active ? "var(--pi-blue)" : "var(--pi-ink-3)",
+        color: active ? "var(--blue)" : "var(--ink-3)",
         background: active ? "rgba(37,99,235,0.12)" : "transparent",
       }}
     >
@@ -292,12 +292,10 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
 function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["t"]; recordHotkey: string }) {
   return (
     <div style={emptyHintStyle}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: "var(--pi-ink)" }}>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: "var(--ink)" }}>
         {t("qa.emptyTitle", { recordHotkey })}
       </div>
-      <div style={{ fontSize: 12, color: "var(--pi-ink-3)", lineHeight: 1.6 }}>
-        {t("qa.emptyDesc", { recordHotkey })}
-      </div>
+      <div style={{ fontSize: 12, color: "var(--ink-3)", lineHeight: 1.6 }}>{t("qa.emptyDesc", { recordHotkey })}</div>
     </div>
   );
 }
@@ -318,11 +316,11 @@ function RecordingHeader({
     <div style={recordingHeaderStyle}>
       {truncated && (
         <div style={previewStyle}>
-          <span style={{ color: "var(--pi-ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
-          <span style={{ color: "var(--pi-ink-2)" }}>{truncated}</span>
+          <span style={{ color: "var(--ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
+          <span style={{ color: "var(--ink-2)" }}>{truncated}</span>
         </div>
       )}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--pi-ink-2)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink-2)" }}>
         <span style={recordingDotStyle} />
         {t("qa.recordingHint", { recordHotkey })}
       </div>
@@ -340,8 +338,8 @@ function LevelBar({ level }: { level: number }) {
         style={{
           height: "100%",
           width: `${pct}%`,
-          background: "var(--pi-blue)",
-          transition: "width 0.08s var(--pi-motion-quick)",
+          background: "var(--blue)",
+          transition: "width 0.08s var(--motion-quick)",
         }}
       />
     </div>
@@ -378,9 +376,9 @@ function MessageRow({ message }: { message: QaChatMessage }) {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
         {selection && (
           <div style={selectionQuoteStyle}>
-            <span style={{ color: "var(--pi-ink-4)", marginRight: 4 }}>“</span>
+            <span style={{ color: "var(--ink-4)", marginRight: 4 }}>“</span>
             {truncate(selection, 120)}
-            <span style={{ color: "var(--pi-ink-4)", marginLeft: 4 }}>”</span>
+            <span style={{ color: "var(--ink-4)", marginLeft: 4 }}>”</span>
           </div>
         )}
         <div style={userBubbleStyle}>{question}</div>
@@ -422,9 +420,9 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
           display: "inline-block",
           width: 6,
           height: 12,
-          background: "var(--pi-blue)",
+          background: "var(--blue)",
           marginLeft: 12,
-          animation: "qa-pulse 0.9s var(--pi-motion-soft) infinite",
+          animation: "qa-pulse 0.9s var(--motion-soft) infinite",
           borderRadius: 1,
         }}
       />
@@ -458,11 +456,11 @@ function TurnIndicator({
       <div style={turnIndicatorStyle}>
         {truncated && (
           <div style={previewInlineStyle}>
-            <span style={{ color: "var(--pi-ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
-            <span style={{ color: "var(--pi-ink-2)" }}>{truncated}</span>
+            <span style={{ color: "var(--ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
+            <span style={{ color: "var(--ink-2)" }}>{truncated}</span>
           </div>
         )}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--pi-ink-2)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink-2)" }}>
           <span style={recordingDotStyle} />
           {t("qa.recordingHint", { recordHotkey: recordHotkey ?? "" })}
         </div>
@@ -472,10 +470,10 @@ function TurnIndicator({
   }
   return (
     <div style={turnIndicatorStyle}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--pi-ink-3)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink-3)" }}>
         <SkeletonLine width="60%" />
       </div>
-      <div style={{ fontSize: 12, color: "var(--pi-ink-3)", fontWeight: 500 }}>{t("qa.thinking")}</div>
+      <div style={{ fontSize: 12, color: "var(--ink-3)", fontWeight: 500 }}>{t("qa.thinking")}</div>
     </div>
   );
 }
@@ -491,8 +489,8 @@ function ErrorRow({
 }) {
   return (
     <div style={errorRowStyle}>
-      <div style={{ fontSize: 12.5, color: "var(--pi-err)", lineHeight: 1.55 }}>{message}</div>
-      <div style={{ fontSize: 11.5, color: "var(--pi-ink-4)" }}>{t("qa.errorRetryHint", { recordHotkey })}</div>
+      <div style={{ fontSize: 12.5, color: "var(--err)", lineHeight: 1.55 }}>{message}</div>
+      <div style={{ fontSize: 11.5, color: "var(--ink-4)" }}>{t("qa.errorRetryHint", { recordHotkey })}</div>
     </div>
   );
 }
@@ -515,21 +513,21 @@ function StatusBar({
       break;
     case "recording":
       label = t("qa.statusRecording");
-      dotColor = "var(--pi-err)";
+      dotColor = "var(--err)";
       break;
     case "thinking":
       label = t("qa.statusThinking");
-      dotColor = "var(--pi-blue)";
+      dotColor = "var(--blue)";
       break;
     case "error":
       label = t("qa.statusError");
-      dotColor = "var(--pi-err)";
+      dotColor = "var(--err)";
       break;
   }
   return (
     <div style={statusBarStyle}>
       <span style={{ width: 7, height: 7, borderRadius: "50%", background: dotColor, flexShrink: 0 }} />
-      <span style={{ fontSize: 11.5, color: "var(--pi-ink-3)", fontWeight: 500 }}>{label}</span>
+      <span style={{ fontSize: 11.5, color: "var(--ink-3)", fontWeight: 500 }}>{label}</span>
     </div>
   );
 }
@@ -543,7 +541,7 @@ function SkeletonLine({ width }: { width: string }) {
         borderRadius: 4,
         background: "linear-gradient(90deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 100%)",
         backgroundSize: "200% 100%",
-        animation: "qa-skeleton 1.4s var(--pi-motion-soft) infinite",
+        animation: "qa-skeleton 1.4s var(--motion-soft) infinite",
       }}
     />
   );
@@ -566,8 +564,8 @@ const shellStyle: CSSProperties = {
   borderRadius: 14,
   overflow: "hidden",
   border: "0.5px solid rgba(0, 0, 0, 0.08)",
-  fontFamily: "var(--pi-font-sans)",
-  color: "var(--pi-ink)",
+  fontFamily: "var(--font-sans)",
+  color: "var(--ink)",
 };
 
 const toolbarStyle: CSSProperties = {
@@ -591,7 +589,7 @@ const iconBtnBaseStyle: CSSProperties = {
   justifyContent: "center",
   cursor: "default",
   padding: 0,
-  transition: "background 0.16s var(--pi-motion-quick), color 0.16s var(--pi-motion-quick)",
+  transition: "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick)",
 };
 
 const contentStyle: CSSProperties = {
@@ -626,7 +624,7 @@ const userBubbleStyle: CSSProperties = {
   padding: "8px 12px",
   borderRadius: 14,
   borderBottomRightRadius: 4,
-  background: "var(--pi-blue)",
+  background: "var(--blue)",
   color: "#fff",
   fontSize: 13,
   lineHeight: 1.55,
@@ -640,7 +638,7 @@ const selectionQuoteStyle: CSSProperties = {
   background: "rgba(0,0,0,0.04)",
   border: "0.5px solid rgba(0,0,0,0.06)",
   fontSize: 11.5,
-  color: "var(--pi-ink-3)",
+  color: "var(--ink-3)",
   fontStyle: "italic",
   lineHeight: 1.5,
 };
@@ -653,7 +651,7 @@ const assistantBubbleStyle: CSSProperties = {
   background: "rgba(0,0,0,0.04)",
   fontSize: 13,
   lineHeight: 1.6,
-  color: "var(--pi-ink)",
+  color: "var(--ink)",
   wordBreak: "break-word",
   alignSelf: "flex-start",
 };
@@ -672,8 +670,8 @@ const recordingDotStyle: CSSProperties = {
   width: 8,
   height: 8,
   borderRadius: "50%",
-  background: "var(--pi-err)",
-  animation: "qa-pulse 1.2s var(--pi-motion-soft) infinite",
+  background: "var(--err)",
+  animation: "qa-pulse 1.2s var(--motion-soft) infinite",
 };
 
 const statusBarStyle: CSSProperties = {
@@ -708,18 +706,18 @@ const globalCss = `
 .qa-answer ul,
 .qa-answer ol       { margin: 0 0 6px; padding-left: 18px; }
 .qa-answer li       { margin: 2px 0; }
-.qa-answer code     { font-family: var(--pi-font-mono); font-size: 12px;
+.qa-answer code     { font-family: var(--font-mono); font-size: 12px;
                       padding: 1px 5px; border-radius: 4px;
                       background: rgba(0,0,0,0.05); }
 .qa-answer pre      { margin: 0 0 6px; padding: 8px 10px;
                       border-radius: 8px; background: rgba(0,0,0,0.05);
                       overflow-x: auto; }
 .qa-answer pre code { padding: 0; background: transparent; }
-.qa-answer a        { color: var(--pi-blue); text-decoration: none; }
+.qa-answer a        { color: var(--blue); text-decoration: none; }
 .qa-answer a:hover  { text-decoration: underline; }
 .qa-answer blockquote { margin: 0 0 6px; padding: 4px 0 4px 8px;
                         border-left: 2px solid rgba(0,0,0,0.15);
-                        color: var(--pi-ink-3); }
+                        color: var(--ink-3); }
 .qa-answer hr       { border: 0; border-top: 0.5px solid rgba(0,0,0,0.10);
                       margin: 8px 0; }
 `;

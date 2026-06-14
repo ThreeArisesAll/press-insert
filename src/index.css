@@ -4,80 +4,80 @@
 
 @layer base {
   :root {
-    --pi-primary: 15 65% 55%;
-    --pi-secondary: 15 65% 65%;
-    --pi-tertiary: 15 65% 75%;
-    --pi-destructive: 0 80% 40%;
-    --pi-error: 0 70% 45%;
+    --primary: 15 65% 55%;
+    --secondary: 15 65% 65%;
+    --tertiary: 15 65% 75%;
+    --destructive: 0 80% 40%;
+    --error: 0 70% 45%;
 
-    --pi-background: 250 5% 100%;
-    --pi-surface: 250 5% 95%;
-    --pi-surface-variant: 250 5% 85%;
-    --pi-foreground: 250 5% 5%;
-    --pi-foreground-variant: 250 5% 50%;
+    --background: 250 5% 100%;
+    --surface: 250 5% 95%;
+    --surface-variant: 250 5% 85%;
+    --foreground: 250 5% 5%;
+    --foreground-variant: 250 5% 50%;
 
-    --pi-border: 250 5% 50%;
-    --pi-input: 250 5% 50%;
-    --pi-ring: 15 65% 55%;
+    --border: 250 5% 50%;
+    --input: 250 5% 50%;
+    --ring: 15 65% 55%;
 
-    --pi-primary-foreground: 0 0% 98%;
-    --pi-secondary-foreground: 0 0% 98%;
-    --pi-tertiary-foreground: 250 5% 5%;
-    --pi-destructive-foreground: 0 0% 98%;
+    --primary-foreground: 0 0% 98%;
+    --secondary-foreground: 0 0% 98%;
+    --tertiary-foreground: 250 5% 5%;
+    --destructive-foreground: 0 0% 98%;
 
-    --pi-muted: 250 5% 95%;
-    --pi-muted-foreground: 250 5% 50%;
-    --pi-accent: 250 5% 95%;
-    --pi-accent-foreground: 250 5% 5%;
-    --pi-popover: 250 5% 100%;
-    --pi-popover-foreground: 250 5% 5%;
-    --pi-card: 250 5% 95%;
-    --pi-card-foreground: 250 5% 5%;
+    --muted: 250 5% 95%;
+    --muted-foreground: 250 5% 50%;
+    --accent: 250 5% 95%;
+    --accent-foreground: 250 5% 5%;
+    --popover: 250 5% 100%;
+    --popover-foreground: 250 5% 5%;
+    --card: 250 5% 95%;
+    --card-foreground: 250 5% 5%;
 
-    --pi-radius: 0.75rem;
+    --radius: 0.75rem;
   }
 
   .dark {
-    --pi-primary: 15 65% 55%;
-    --pi-secondary: 15 65% 65%;
-    --pi-tertiary: 15 65% 75%;
-    --pi-destructive: 0 80% 40%;
-    --pi-error: 0 70% 45%;
+    --primary: 15 65% 55%;
+    --secondary: 15 65% 65%;
+    --tertiary: 15 65% 75%;
+    --destructive: 0 80% 40%;
+    --error: 0 70% 45%;
 
-    --pi-background: 250 5% 10%;
-    --pi-surface: 250 5% 15%;
-    --pi-surface-variant: 250 5% 25%;
-    --pi-foreground: 250 5% 95%;
-    --pi-foreground-variant: 250 5% 50%;
+    --background: 250 5% 10%;
+    --surface: 250 5% 15%;
+    --surface-variant: 250 5% 25%;
+    --foreground: 250 5% 95%;
+    --foreground-variant: 250 5% 50%;
 
-    --pi-border: 250 5% 50%;
-    --pi-input: 250 5% 50%;
-    --pi-ring: 15 65% 55%;
+    --border: 250 5% 50%;
+    --input: 250 5% 50%;
+    --ring: 15 65% 55%;
 
-    --pi-primary-foreground: 0 0% 98%;
-    --pi-secondary-foreground: 0 0% 98%;
-    --pi-tertiary-foreground: 250 5% 5%;
-    --pi-destructive-foreground: 0 0% 98%;
+    --primary-foreground: 0 0% 98%;
+    --secondary-foreground: 0 0% 98%;
+    --tertiary-foreground: 250 5% 5%;
+    --destructive-foreground: 0 0% 98%;
 
-    --pi-muted: 250 5% 15%;
-    --pi-muted-foreground: 250 5% 50%;
-    --pi-accent: 250 5% 15%;
-    --pi-accent-foreground: 250 5% 95%;
-    --pi-popover: 250 5% 10%;
-    --pi-popover-foreground: 250 5% 95%;
-    --pi-card: 250 5% 15%;
-    --pi-card-foreground: 250 5% 95%;
+    --muted: 250 5% 15%;
+    --muted-foreground: 250 5% 50%;
+    --accent: 250 5% 15%;
+    --accent-foreground: 250 5% 95%;
+    --popover: 250 5% 10%;
+    --popover-foreground: 250 5% 95%;
+    --card: 250 5% 15%;
+    --card-foreground: 250 5% 95%;
 
-    --pi-radius: 0.75rem;
+    --radius: 0.75rem;
   }
 
   * {
-    border-color: hsl(var(--pi-border));
+    border-color: hsl(var(--border));
   }
 
   body {
-    background-color: hsl(var(--pi-background));
-    color: hsl(var(--pi-foreground));
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -100,16 +100,16 @@
 }
 
 .glass {
-  background-color: hsl(var(--pi-background) / 0.8);
+  background-color: hsl(var(--background) / 0.8);
 }
 
 .glass:hover {
-  background-color: hsl(var(--pi-background));
+  background-color: hsl(var(--background));
 }
 
 .card-main {
   min-height: 100vh;
-  background-color: hsl(var(--pi-background));
+  background-color: hsl(var(--background));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,8 +117,8 @@
 }
 
 .button-secondary {
-  background-color: hsl(var(--pi-secondary));
-  color: hsl(var(--pi-foreground));
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--foreground));
   text-transform: uppercase;
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
@@ -129,13 +129,13 @@
 }
 
 .button-secondary:hover {
-  background-color: hsl(var(--pi-foreground));
-  color: hsl(var(--pi-background));
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--background));
 }
 
 .button-secondary-large {
-  background-color: hsl(var(--pi-secondary));
-  color: hsl(var(--pi-foreground));
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--foreground));
   font-size: 1.125rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -147,8 +147,8 @@
 }
 
 .button-secondary-large:hover {
-  background-color: hsl(var(--pi-foreground));
-  color: hsl(var(--pi-background));
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--background));
 }
 
 @layer utilities {
@@ -172,7 +172,7 @@
 @layer components {
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--pi-surface-variant)) transparent;
+    scrollbar-color: hsl(var(--surface-variant)) transparent;
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -185,12 +185,12 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: hsl(var(--pi-surface-variant));
+    background-color: hsl(var(--surface-variant));
     border-radius: 4px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background-color: hsl(var(--pi-foreground-variant));
+    background-color: hsl(var(--foreground-variant));
   }
 
   .scrollbar-hide {
@@ -278,10 +278,10 @@
 }
 
 .tooltip {
-  background-color: hsl(var(--pi-foreground));
-  color: hsl(var(--pi-background));
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--background));
   padding: 0.5rem 0.75rem;
-  border-radius: calc(var(--pi-radius) - 0.25rem);
+  border-radius: calc(var(--radius) - 0.25rem);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.4;
@@ -451,9 +451,9 @@
 
 [data-content-id]:not([data-selected="true"]):hover {
   transition: background-color 200ms ease;
-  background-color: hsl(var(--pi-surface-variant) / 0.8);
+  background-color: hsl(var(--surface-variant) / 0.8);
 }
 
 .content-hover-suppressed [data-content-id]:not([data-selected="true"]):hover {
-  background-color: hsl(var(--pi-surface));
+  background-color: hsl(var(--surface));
 }

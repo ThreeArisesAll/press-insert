@@ -22,7 +22,7 @@
  */
 import { useCallback } from "react";
 import { useContentUiStore } from "../../store/useContentStore";
-import { clearContentSelectionInStores, pruneSelectedContentIdsInStores } from "../../store/selectedContentSync";
+import { clearContentSelection, pruneSelectedContentIds as pruneSelectionInStores } from "../../store/stateActions";
 import { useStarActions } from "./useStarActions";
 import { useSwapActions } from "./useSwapActions";
 import { useKeyboardNavigation } from "./useKeyboardNavigation";
@@ -117,7 +117,7 @@ export function useContentListActions(config: ContentListActionsConfig): Content
   // ============================================================
 
   const pruneSelectedContentIds = useCallback(() => {
-    pruneSelectedContentIdsInStores(
+    pruneSelectionInStores(
       contents.map((c) => c.id),
       scope,
     );
@@ -135,7 +135,7 @@ export function useContentListActions(config: ContentListActionsConfig): Content
       if (target.closest("[data-content-id]")) return;
       if (target.closest('[data-content-context-menu="true"]')) return;
 
-      clearContentSelectionInStores();
+      clearContentSelection();
       if (blurOnBackgroundClick && document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }

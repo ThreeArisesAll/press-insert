@@ -3,7 +3,7 @@ import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
-import { setSelectedContentIdInStores } from "../store/selectedContentSync";
+import { setSelectedContentId } from "../store/stateActions";
 import type { Content } from "../types";
 import { findContentByRapidId, findContentByRapidIdIndexed, getContentRapidId } from "../utils/contentRapidId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
@@ -192,7 +192,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         const matchedContent = findContentByRapidIdIndexed(contentIndexRef.current, latestContents, targetId);
 
         if (matchedContent) {
-          setSelectedContentIdInStores(matchedContent.id);
+          setSelectedContentId(matchedContent.id);
           updateLocateState("located");
           setMatchedContentState(matchedContent);
           setIsInvalidState(false);

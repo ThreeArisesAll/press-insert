@@ -42,7 +42,7 @@ import {
   deleteLibrary as deleteLibraryApi,
   reorderLibraries as reorderLibrariesApi,
 } from "../api";
-import { clearContentSelectionInStores } from "../store/selectedContentSync";
+import { clearContentSelection } from "../store/stateActions";
 import { playSound } from "../utils/sound";
 import { moveContentsBetweenLibraries } from "../store/useContentDataStore";
 
@@ -127,7 +127,7 @@ export function useLibraryHandlers({
     } else {
       useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage: result.message });
     }
-    clearContentSelectionInStores();
+    clearContentSelection();
   }, []);
 
   const handleMoveToLibrary = useCallback((libraryId: string) => {

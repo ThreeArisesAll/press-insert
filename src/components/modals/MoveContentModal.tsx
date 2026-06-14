@@ -173,7 +173,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
                 isEmpty={false}
                 height={80}
-                backgroundColor="var(--pi-surface)"
+                backgroundColor="var(--surface)"
               />
               <div
                 ref={targetLibrariesScrollContainerRef}
@@ -221,7 +221,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
                 isEmpty={false}
                 height={80}
-                backgroundColor="var(--pi-surface)"
+                backgroundColor="var(--surface)"
               />
             </div>
           : <ModalAlert>{t("moveContent.noLibrary")}</ModalAlert>}
