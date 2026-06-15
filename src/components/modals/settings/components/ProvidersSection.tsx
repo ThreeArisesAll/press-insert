@@ -307,58 +307,6 @@ export function ProvidersSection() {
       </div>
       <div className={STYLES.aiCard}>
         <div className="mb-2.5">
-          <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
-        </div>
-        {/* desc removed — "After selection, Base URL default value will be auto-filled" would wrap to two lines
-            in the 180px label column, causing "font alone on its own line" visually.
-            The dropdown itself already expresses "switching" meaning, desc was redundant. */}
-        <SettingRow label={t("settings.providers.providerLabel")}>
-          <Select
-            value={llmProvider}
-            onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
-            options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-            className={`${STYLES.aiSelect} w-full max-w-[200px]`}
-            menuClassName="border border-border/20"
-          />
-        </SettingRow>
-        {codexOAuthSelected ?
-          <div className="text-[11.5px] text-foreground-variant leading-relaxed my-0.5 mb-2.5">
-            {t("settings.providers.codexOAuthNotice")}
-          </div>
-        : <>
-            <CredentialField
-              key={`${committedLlmProvider}:api_key`}
-              label={t("settings.providers.apiKeyLabel")}
-              account="ark.api_key"
-              mono
-              mask
-            />
-            <CredentialField
-              key={`${committedLlmProvider}:endpoint`}
-              label={t("settings.providers.baseUrlLabel")}
-              account="ark.endpoint"
-              placeholder={preset.baseUrl || "https://your-endpoint/v1"}
-            />
-          </>
-        }
-        <CredentialField
-          key={`${committedLlmProvider}:model:${llmModelRevision}`}
-          label={t("settings.providers.modelLabel")}
-          account="ark.model_id"
-          placeholder={preset.modelPlaceholder || "model-name"}
-          mono
-          trailing={<LlmThinkingToggle enabled={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinkingToggle} />}
-        />
-        <ProviderTools
-          key={committedLlmProvider}
-          kind="llm"
-          modelAccount="ark.model_id"
-          onModelSelected={() => setLlmModelRevision((v) => v + 1)}
-        />
-      </div>
-
-      <div className={STYLES.aiCard}>
-        <div className="mb-2.5">
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         </div>
         {/* Dropdown shows cloud options only; when local engine is active, it's locked and a
@@ -485,6 +433,58 @@ export function ProvidersSection() {
             />
           </>
         }
+      </div>
+
+      <div className={STYLES.aiCard}>
+        <div className="mb-2.5">
+          <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
+        </div>
+        {/* desc removed — "After selection, Base URL default value will be auto-filled" would wrap to two lines
+            in the 180px label column, causing "font alone on its own line" visually.
+            The dropdown itself already expresses "switching" meaning, desc was redundant. */}
+        <SettingRow label={t("settings.providers.providerLabel")}>
+          <Select
+            value={llmProvider}
+            onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
+            options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
+            className={`${STYLES.aiSelect} w-full max-w-[200px]`}
+            menuClassName="border border-border/20"
+          />
+        </SettingRow>
+        {codexOAuthSelected ?
+          <div className="text-[11.5px] text-foreground-variant leading-relaxed my-0.5 mb-2.5">
+            {t("settings.providers.codexOAuthNotice")}
+          </div>
+        : <>
+            <CredentialField
+              key={`${committedLlmProvider}:api_key`}
+              label={t("settings.providers.apiKeyLabel")}
+              account="ark.api_key"
+              mono
+              mask
+            />
+            <CredentialField
+              key={`${committedLlmProvider}:endpoint`}
+              label={t("settings.providers.baseUrlLabel")}
+              account="ark.endpoint"
+              placeholder={preset.baseUrl || "https://your-endpoint/v1"}
+            />
+          </>
+        }
+        <CredentialField
+          key={`${committedLlmProvider}:model:${llmModelRevision}`}
+          label={t("settings.providers.modelLabel")}
+          account="ark.model_id"
+          placeholder={preset.modelPlaceholder || "model-name"}
+          mono
+          trailing={<LlmThinkingToggle enabled={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinkingToggle} />}
+        />
+        <ProviderTools
+          key={committedLlmProvider}
+          kind="llm"
+          modelAccount="ark.model_id"
+          onModelSelected={() => setLlmModelRevision((v) => v + 1)}
+        />
       </div>
     </>
   );
