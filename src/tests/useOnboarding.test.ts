@@ -1,0 +1,110 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { renderHook, act, waitFor } from "./testUtils";
+import { useOnboarding } from "../hooks/useOnboarding";
+
+const mockCheckAccessibility = vi.fn();
+const mockCheckMicrophone = vi.fn();
+
+vi.mock("../lib/ipc", () => ({
+  checkAccessibilityPermission: (...args: unknown[]) => mockCheckAccessibility(...args),
+  checkMicrophonePermission: (...args: unknown[]) => mockCheckMicrophone(...args),
+}));
+
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
+
+describe("useOnboarding", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows onboarding when accessibility is not granted", async () => {
+    mockCheckAccessibility.mockResolvedValue("notDetermined");
+    mockCheckMicrophone.mockResolvedValue("granted");
+
+    const { result } = renderHook(() => useOnboarding());
+
+    // Initial state: showOnboarding = true (Tauri env)
+    expect(result.current.showOnboarding).toBe(true);
+
+    await waitFor(() => {
+      expect(mockCheckAccessibility).toHaveBeenCalled();
+    });
+
+    // Still true because accessibility is not granted
+    expect(result.current.showOnboarding).toBe(true);
+  });
+
+  it("shows onboarding when microphone is not granted", async () => {
+    mockCheckAccessibility.mockResolvedValue("granted");
+    mockCheckMicrophone.mockResolvedValue("denied");
+
+    const { result } = renderHook(() => useOnboarding());
+
+    expect(result.current.showOnboarding).toBe(true);
+
+    await waitFor(() => {
+      expect(mockCheckMicrophone).toHaveBeenCalled();
+    });
+
+    expect(result.current.showOnboarding).toBe(true);
+  });
+
+  it("hides onboarding when both permissions are granted", async () => {
+    mockCheckAccessibility.mockResolvedValue("granted");
+    mockCheckMicrophone.mockResolvedValue("granted");
+
+    const { result } = renderHook(() => useOnboarding());
+
+    expect(result.current.showOnboarding).toBe(true);
+
+    await waitFor(() => {
+      expect(result.current.showOnboarding).toBe(false);
+    });
+  });
+
+  it("hides onboarding when both are notApplicable", async () => {
+    mockCheckAccessibility.mockResolvedValue("notApplicable");
+    mockCheckMicrophone.mockResolvedValue("notApplicable");
+
+    const { result } = renderHook(() => useOnboarding());
+
+    await waitFor(() => {
+      expect(result.current.showOnboarding).toBe(false);
+    });
+  });
+
+  it("dismiss callback hides onboarding immediately", async () => {
+    mockCheckAccessibility.mockResolvedValue("notDetermined");
+    mockCheckMicrophone.mockResolvedValue("notDetermined");
+
+    const { result } = renderHook(() => useOnboarding());
+
+    await waitFor(() => {
+      expect(mockCheckAccessibility).toHaveBeenCalled();
+    });
+
+    expect(result.current.showOnboarding).toBe(true);
+
+    act(() => {
+      result.current.dismiss();
+    });
+
+    expect(result.current.showOnboarding).toBe(false);
+  });
+});
+
+describe("useOnboarding (non-Tauri environment)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("never shows onboarding in non-Tauri environment", async () => {
+    vi.doMock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
+
+    const { useOnboarding: hook } = await import("../hooks/useOnboarding");
+    const { result } = renderHook(() => hook());
+
+    expect(result.current.showOnboarding).toBe(false);
+  });
+});

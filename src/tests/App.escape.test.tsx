@@ -75,6 +75,8 @@ vi.mock("../hooks/useAppInitialization", () => ({ useAppInitialization: () => {}
 
 vi.mock("../hooks/useDataLoader", () => ({ useDataLoader: () => ({ isLoading: false, error: null }) }));
 
+vi.mock("../hooks/useOnboarding", () => ({ useOnboarding: () => ({ showOnboarding: false, dismiss: () => {} }) }));
+
 vi.mock("../hooks/useWindowBehaviorSync", () => ({ useWindowBehaviorSync: () => {} }));
 
 vi.mock("../hooks/useQuickInsertKeyHandler", () => ({ useQuickInsertKeyHandler: () => {} }));
