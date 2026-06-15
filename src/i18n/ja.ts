@@ -1,8 +1,7 @@
 import type { zhCN } from "./zh-CN";
 
-// 日本語 (Beta) — AI 機械翻訳ベース。ネイティブ話者によるレビューを推奨。
-// 構造は zh-CN.ts に追従。新しい key を追加する場合は ja.ts / ko.ts も同時に
-// 更新してください。
+// Japanese (Beta) — AI machine translation based. Native speaker review recommended.
+// Structure follows zh-CN.ts. When adding new keys, please also update ja.ts / ko.ts simultaneously.
 export const ja: typeof zhCN = {
   app: { name: "PressInsert", tagline: "自然に話し、きれいに書く", title: "PressInsert", version: "v{{version}}" },
   common: {
