@@ -1,4 +1,4 @@
-// Advanced → Less Computer config: enable toggle, backend (Claude / OpenCode), model / permission mode / workdir.
+// Advanced → PressInsert Computer Use config: enable toggle, backend (Claude / OpenCode), model / permission mode / workdir.
 // "Hold-to-talk hotkey" is configured in General → Shortcuts (see ShortcutsSection), not repeated here.
 // Config persisted via UserPreferences; coordinator only registers hotkey when enabled.
 

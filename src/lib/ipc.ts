@@ -858,20 +858,20 @@ export function qaWindowPin(pinned: boolean): Promise<void> {
   return invokeOrMock("qa_window_pin", { pinned }, () => undefined);
 }
 
-// ── Less Computer floating window ────────────────────────────────────────
-/** User clicks ✕ / presses Esc to close Less Computer floating window (hides window). */
-export function lessComputerWindowDismiss(): Promise<void> {
-  return invokeOrMock("less_computer_window_dismiss", undefined, () => undefined);
+// ── Computer Use floating window ────────────────────────────────────────
+/** User clicks ✕ / presses Esc to close Computer Use floating window (hides window). */
+export function computerUseWindowDismiss(): Promise<void> {
+  return invokeOrMock("computer_use_window_dismiss", undefined, () => undefined);
 }
 
 /** Receipt for inline approval card's Approve/Deny. Token links to the pending blocking action. */
-export function lessComputerApprove(token: string, approved: boolean): Promise<void> {
-  return invokeOrMock("less_computer_approve", { token, approved }, () => undefined);
+export function computerUseApprove(token: string, approved: boolean): Promise<void> {
+  return invokeOrMock("computer_use_approve", { token, approved }, () => undefined);
 }
 
 /** Frontend measures content height and reports back; backend clamps and bottom-anchors to reposition the floating window. */
-export function lessComputerWindowResize(height: number): Promise<void> {
-  return invokeOrMock("less_computer_window_resize", { height }, () => undefined);
+export function computerUseWindowResize(height: number): Promise<void> {
+  return invokeOrMock("computer_use_window_resize", { height }, () => undefined);
 }
 
 // ── Combo Hotkey (custom recording combo key) ───────────────────────────

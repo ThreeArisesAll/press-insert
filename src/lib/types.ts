@@ -254,7 +254,7 @@ export interface UserPreferences {
   switchStyleHotkey: ShortcutBinding | null;
   /** Global hotkey to open main window. null = user has disabled it (issue #576). */
   openAppHotkey: ShortcutBinding | null;
-  /** Less Computer: whether to enable. Default off. */
+  /** PressInsert Computer Use: whether to enable. Default off. */
   codingAgentEnabled: boolean;
   /** Agent backend: claude-code-cli (default) / opencode-cli. */
   codingAgentProvider: CodingAgentProviderId;
@@ -264,7 +264,7 @@ export interface UserPreferences {
   codingAgentPermissionMode: CodingAgentPermissionMode;
   /** Agent working directory, null = temp directory. */
   codingAgentWorkdir: string | null;
-  /** Less Computer hold-to-speak hotkey. null = disabled; currently only effective on macOS. */
+  /** PressInsert Computer Use hold-to-speak hotkey. null = disabled; currently only effective on macOS. */
   codingAgentVoiceHotkey: ShortcutBinding | null;
   /** Hotkey 1: voice Agent panel key. null = disabled. */
   codingAgentPanelHotkey: ShortcutBinding | null;
@@ -348,10 +348,10 @@ export interface QaStatePayload {
 }
 
 /**
- * Less Computer voice Agent floating window event (window label = "less-computer", event name
- * `less-computer:event`). Backend marks by `kind`, frontend renders interaction as chat structure accordingly.
+ * PressInsert Computer Use voice Agent floating window event (window label = "computer-use", event name
+ * `computer-use:event`). Backend marks by `kind`, frontend renders interaction as chat structure accordingly.
  */
-export type LessComputerEvent =
+export type ComputerUseEvent =
   /** User bubble turn (voice command transcription). fresh=true means new session (clear history); otherwise append as subsequent turn. */
   | { kind: "user"; text: string; fresh?: boolean }
   /** Agent started, entering running state. */
@@ -399,7 +399,7 @@ export interface CapsulePayload {
   insertedChars: number | null;
   /** Whether current session is in translation mode (user pressed Shift). See issue #4. */
   translation: boolean;
-  /** Whether current is Less Computer session: processing state text shows "using" instead of "thinking". */
+  /** Whether current is PressInsert Computer Use session: processing state text shows "using" instead of "thinking". */
   operating?: boolean;
 }
 

@@ -5,8 +5,8 @@ import InsertWindow from "./components/InsertWindow";
 import TemplateVariablesWindow from "./components/windows/TemplateVariablesWindow";
 import { Capsule } from "./components/Capsule";
 import { QaPanel } from "./pages/QaPanel";
-import { LessComputerPanel } from "./pages/LessComputerPanel";
-import { LessComputerGlow } from "./pages/LessComputerGlow";
+import { ComputerUsePanel } from "./pages/ComputerUsePanel";
+import { ComputerUseGlow } from "./pages/ComputerUseGlow";
 import { I18nProvider } from "./i18n";
 import "@fontsource-variable/outfit";
 import "@fontsource-variable/space-grotesk";
@@ -23,8 +23,8 @@ initializeThemeFromStore();
 //   main              → press-insert clipboard manager (App + InsertWindow)
 //   capsule           → recording status capsule
 //   qa                → selection-ask QA panel
-//   less-computer     → voice agent chat overlay
-//   less-computer-glow→ fullscreen glow effect (macOS only)
+//   computer-use     → voice agent chat overlay
+//   computer-use-glow→ fullscreen glow effect (macOS only)
 //
 // Also supports legacy `?view=template-variables` for the detached template
 // variables window.
@@ -45,10 +45,10 @@ function resolveWindowComponent() {
       return <Capsule />;
     case "qa":
       return <QaPanel />;
-    case "less-computer":
-      return <LessComputerPanel />;
-    case "less-computer-glow":
-      return <LessComputerGlow />;
+    case "computer-use":
+      return <ComputerUsePanel />;
+    case "computer-use-glow":
+      return <ComputerUseGlow />;
     default:
       // Template variables detached window or the main press-insert UI.
       if (isTemplateVariablesView) {

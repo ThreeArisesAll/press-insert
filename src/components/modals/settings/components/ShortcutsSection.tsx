@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
 import {
-  defaultLessComputerShortcut,
+  defaultComputerUseShortcut,
   defaultOpenAppShortcut,
   defaultQaShortcut,
   defaultSwitchStyleShortcut,
@@ -168,7 +168,7 @@ export function ShortcutsSection() {
                   void savePrefs({
                     ...prefs,
                     codingAgentEnabled: true,
-                    codingAgentVoiceHotkey: prefs.codingAgentVoiceHotkey ?? defaultLessComputerShortcut(),
+                    codingAgentVoiceHotkey: prefs.codingAgentVoiceHotkey ?? defaultComputerUseShortcut(),
                   })
                 }
                 className={enableBtnClass}

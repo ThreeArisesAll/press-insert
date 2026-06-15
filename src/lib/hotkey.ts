@@ -19,7 +19,7 @@ export function defaultOpenAppShortcut(): ShortcutBinding {
   return { primary: "O", modifiers: defaultAppShortcutModifiers() };
 }
 
-export function defaultLessComputerShortcut(): ShortcutBinding {
+export function defaultComputerUseShortcut(): ShortcutBinding {
   return { primary: "LeftControl", modifiers: [] };
 }
 
