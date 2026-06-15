@@ -1,9 +1,9 @@
 /**
- * ContentList Tooltip 组件模块
+ * ContentList Tooltip components module
  *
- * 本模块包含内容项相关的 Tooltip 组件：
- * - ContentItemTooltip: 内容项的 Tooltip，支持文本截断
- * - ActionButtonTooltip: 操作按钮的 Tooltip，始终启用
+ * This module contains Tooltip components related to content items:
+ * - ContentItemTooltip: Tooltip for content items, supports text truncation
+ * - ActionButtonTooltip: Tooltip for action buttons, always enabled
  *
  * @module ContentList/TooltipComponents
  */
@@ -19,17 +19,17 @@ import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from 
 // ============================================================
 
 /**
- * 内容项 Tooltip 组件
+ * Content item Tooltip component
  *
- * 功能：
- * - 当 enabled 为 false 时，直接返回 children，不显示 Tooltip
- * - 当 content 为字符串时，进行智能截断后显示
- * - 当 content 为其他类型时，直接传递给 Tooltip
+ * Features:
+ * - When enabled is false, returns children directly without showing Tooltip
+ * - When content is a string, performs smart truncation before display
+ * - When content is other types, passes directly to Tooltip
  *
- * 智能截断配置：
- * - maxLength: 最大字符数
- * - maxLines: 最大行数
- * - atWordBoundary: 在单词边界截断
+ * Smart truncation configuration:
+ * - maxLength: Maximum character count
+ * - maxLines: Maximum line count
+ * - atWordBoundary: Truncate at word boundaries
  */
 export const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
   enabled,
@@ -72,11 +72,11 @@ export const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
 // ============================================================
 
 /**
- * 操作按钮 Tooltip 组件
+ * Action button Tooltip component
  *
- * 特性：
- * - 始终启用，不受全局 tooltip 设置影响
- * - 操作按钮是功能控件，应该始终提供 tooltip
+ * Features:
+ * - Always enabled, not affected by global tooltip settings
+ * - Action buttons are functional controls and should always provide tooltips
  */
 export const ActionButtonTooltip: React.FC<ActionButtonTooltipProps> = ({ children, ...tooltipProps }) => {
   return <Tooltip {...tooltipProps}>{children}</Tooltip>;

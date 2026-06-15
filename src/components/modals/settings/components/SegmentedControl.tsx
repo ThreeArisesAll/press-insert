@@ -1,44 +1,44 @@
 import React from "react";
 
 /**
- * SegmentedControl 组件属性接口
+ * SegmentedControl component props interface
  */
 export interface SegmentedControlProps<T extends string> {
   /**
-   * 标签文本
+   * Label text
    */
   label: string;
 
   /**
-   * 描述文本（可选）
+   * Description text (optional)
    */
   description?: string;
 
   /**
-   * 标签样式类名（可选）
+   * Label style class name (optional)
    */
   labelClassName?: string;
 
   /**
-   * 选项列表
+   * Options list
    */
   options: Array<{ value: T; label: string }>;
 
   /**
-   * 当前选中值
+   * Current selected value
    */
   value: T;
 
   /**
-   * 值变化回调
+   * Value change callback
    */
   onChange: (value: T) => void;
 }
 
 /**
- * 获取分段按钮的样式类名
- * @param isActive 是否为激活状态
- * @returns 样式类名
+ * Get segment button style class name
+ * @param isActive Whether in active state
+ * @returns Style class name
  */
 function getSegmentButtonClass(isActive: boolean): string {
   const baseClass = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
@@ -48,8 +48,8 @@ function getSegmentButtonClass(isActive: boolean): string {
 }
 
 /**
- * 分段控制组件
- * 用于在设置中心展示互斥选项的选择器
+ * Segmented control component
+ * Used to display mutually exclusive option selectors in settings center
  */
 export const SegmentedControl = <T extends string>({
   label,

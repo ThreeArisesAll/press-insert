@@ -6,24 +6,24 @@ import { hasCustomSystemPrompt } from "../utils";
 import { STYLES } from "../constants";
 
 /**
- * 系统提示配置区组件属性接口
+ * System prompts configuration section component props interface
  */
 export interface SystemPromptsSectionProps {
   /**
-   * 当前AI引擎配置
+   * Current AI engine configuration
    */
   config: AiEngineConfig;
 
   /**
-   * 配置更新回调
+   * Configuration update callback
    */
   onConfigChange: (config: AiEngineConfig) => void;
 }
 
 /**
- * 获取系统提示配置区段列表
- * @param t 国际化翻译函数
- * @returns 系统提示配置区段列表
+ * Get system prompt configuration section list
+ * @param t Internationalization translation function
+ * @returns System prompt configuration section list
  */
 function getAiSystemPromptSection(
   t: (key: string, params?: Record<string, string | number>) => string,
@@ -54,21 +54,21 @@ function getAiSystemPromptSection(
 }
 
 /**
- * 系统提示配置区组件
- * 负责管理内置AI函数的系统提示配置
+ * System prompts configuration section component
+ * Responsible for managing system prompt configuration for built-in AI functions
  */
 export const SystemPromptsSection: React.FC<SystemPromptsSectionProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
   /**
-   * 更新配置的辅助函数
+   * Helper function to update configuration
    */
   const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
     onConfigChange(updater(config));
   };
 
   /**
-   * 重置系统提示为默认值
+   * Reset system prompt to default value
    */
   const handleRestoreDefault = (functionType: AiFunctionType) => {
     updateConfig((prev) => ({
@@ -81,7 +81,7 @@ export const SystemPromptsSection: React.FC<SystemPromptsSectionProps> = ({ conf
   };
 
   /**
-   * 更新系统提示
+   * Update system prompt
    */
   const handleSystemPromptChange = (functionType: AiFunctionType, value: string) => {
     const normalizedOverride = value.trim().length === 0 ? null : value;

@@ -1,10 +1,10 @@
 /**
- * ContentList 虚拟化行组件模块
+ * ContentList virtualized row component module
  *
- * 本模块包含 VirtualizedContentRow 组件：
- * - 作为 react-window List 的行组件
- * - 根据 index 从 sortedContents 获取数据
- * - 处理 AI overlay 的 z-index
+ * This module contains the VirtualizedContentRow component:
+ * - Serves as the row component for react-window List
+ * - Retrieves data from sortedContents based on index
+ * - Handles AI overlay z-index
  *
  * @module ContentList/VirtualizedContentRow
  */
@@ -20,12 +20,12 @@ import { resolveStarToggleTargetContentIds } from "../../utils/starToggle";
 import { playSound } from "../../utils/sound";
 
 /**
- * VirtualizedContentRow 组件
+ * VirtualizedContentRow component
  *
- * 职责：
- * 1. 根据 index 从 sortedContents 获取对应的 Content
- * 2. 计算 AI overlay 是否在此行打开（用于 z-index 控制）
- * 3. 渲染 BaseContentItem
+ * Responsibilities:
+ * 1. Retrieves corresponding Content from sortedContents based on index
+ * 2. Calculates whether AI overlay is open on this row (for z-index control)
+ * 3. Renders BaseContentItem
  */
 export const VirtualizedContentRow = ({
   index,

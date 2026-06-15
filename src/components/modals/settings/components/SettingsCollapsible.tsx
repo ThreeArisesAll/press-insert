@@ -2,10 +2,10 @@ import React, { useState } from "react";
 import { Icon } from "../../../Icon";
 
 /**
- * 设置模态框专用折叠组件
+ * Collapsible component for settings modal
  *
- * 使用 Tailwind CSS 类名，视觉风格与 STYLES.panel 保持一致。
- * 使用 grid-template-rows 动画实现展开/收起过渡。
+ * Uses Tailwind CSS classes, visual style consistent with STYLES.panel.
+ * Implements expand/collapse transition using grid-template-rows animation.
  */
 export interface SettingsCollapsibleProps {
   title: string;

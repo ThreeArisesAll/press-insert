@@ -1,7 +1,7 @@
 /**
- * AllLibrariesDropdown 组件
+ * AllLibrariesDropdown Component
  *
- * 显示所有 libraries 的下拉菜单，支持搜索过滤功能。
+ * Displays a dropdown menu of all libraries with search filtering support.
  *
  * @module LibraryList/AllLibrariesDropdown
  */

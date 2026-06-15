@@ -1,11 +1,11 @@
 /**
- * ContentList 内容项主体组件模块
+ * ContentList content item body component module
  *
- * 本模块包含 BaseContentItemBody 组件，作为轻量协调层组合子组件：
- * - RapidIdInlineEditor: ID 标签显示与内联编辑
- * - ContentPreview: 内容预览（图片/视频/音频/文本/URL）
- * - ContentItemContextMenu: 右键菜单
- * - 操作按钮（收藏/编辑/移动/删除/AI）
+ * This module contains the BaseContentItemBody component, which composes sub-components as a lightweight coordinator:
+ * - RapidIdInlineEditor: ID label display and inline editing
+ * - ContentPreview: Content preview (image/video/audio/text/URL)
+ * - ContentItemContextMenu: Right-click menu
+ * - Action buttons (star/edit/move/delete/AI)
  *
  * @module ContentList/ContentItemBody
  */
@@ -29,13 +29,13 @@ const getButtonClassName = (isSelected = false): string => {
 };
 
 /**
- * 内容项主体组件（使用 React.memo 优化重渲染）
+ * Content item body component (optimized with React.memo for re-rendering)
  *
- * 作为轻量协调层，组合以下子组件：
- * - RapidIdInlineEditor: ID 标签显示与内联编辑
- * - ContentPreview: 内容预览区域
- * - ContentItemContextMenu: 右键菜单
- * - 操作按钮栏
+ * Serves as a lightweight coordinator, composing the following sub-components:
+ * - RapidIdInlineEditor: ID label display and inline editing
+ * - ContentPreview: Content preview area
+ * - ContentItemContextMenu: Right-click menu
+ * - Action buttons bar
  */
 export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(
   ({

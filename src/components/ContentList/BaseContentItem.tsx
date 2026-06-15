@@ -1,9 +1,9 @@
 /**
- * ContentList 基础内容项组件模块
+ * ContentList base content item component module
  *
- * 本模块包含 BaseContentItem 组件：
- * - 负责容器样式和 data 属性
- * - 合并默认样式与自定义样式
+ * This module contains the BaseContentItem component:
+ * - Responsible for container styling and data attributes
+ * - Merges default styles with custom styles
  *
  * @module ContentList/BaseContentItem
  */
@@ -29,13 +29,13 @@ const getDefaultIdLabelClassName = (): string => {
 };
 
 /**
- * BaseContentItem 组件
+ * BaseContentItem component
  *
- * 职责：
- * 1. 应用容器样式（选中状态、内容类型边框、背景色）
- * 2. 合并默认类名与自定义类名
- * 3. 添加 data 属性用于测试和样式控制
- * 4. 渲染 BaseContentItemBody（实际内容渲染）
+ * Responsibilities:
+ * 1. Apply container styling (selection state, content type border, background color)
+ * 2. Merge default and custom class names
+ * 3. Add data attributes for testing and style control
+ * 4. Render BaseContentItemBody (actual content rendering)
  */
 export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   content,

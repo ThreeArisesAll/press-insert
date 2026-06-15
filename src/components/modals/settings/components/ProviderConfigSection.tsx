@@ -14,52 +14,52 @@ import { ModalButton } from "../../common/ModalTemplate";
 import Select from "../../../ui/Select";
 
 /**
- * Provider配置区组件属性接口
+ * Props interface for ProviderConfigSection component
  */
 export interface ProviderConfigSectionProps {
   /**
-   * 当前AI引擎配置
+   * Current AI engine configuration
    */
   config: AiEngineConfig;
 
   /**
-   * 配置更新回调
+   * Configuration update callback
    */
   onConfigChange: (config: AiEngineConfig) => void;
 
   /**
-   * Provider验证回调
+   * Provider validation callback
    */
   onValidateProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
 
   /**
-   * 当前正在编辑的Provider ID
+   * ID of the Provider currently being edited
    */
   editingProviderId: string | null;
 
   /**
-   * 编辑状态更新回调
+   * Editing state update callback
    */
   onEditingProviderIdChange: (id: string | null) => void;
 
   /**
-   * 验证加载状态
+   * Validation loading state
    */
   validationLoadingId: string | null;
 
   /**
-   * 验证加载状态更新回调
+   * Validation loading state update callback
    */
   onValidationLoadingIdChange: (id: string | null) => void;
 
   /**
-   * 验证消息映射
+   * Validation messages map
    */
   validationMessages: Record<string, string>;
 
   /**
-   * 验证消息更新回调
-   * 支持直接传递新值或函数式更新
+   * Validation messages update callback
+   * Supports direct value or functional update
    */
   onValidationMessagesChange: (
     messages: Record<string, string> | ((prev: Record<string, string>) => Record<string, string>),
@@ -67,8 +67,8 @@ export interface ProviderConfigSectionProps {
 }
 
 /**
- * Provider配置区组件
- * 负责管理AI Provider的配置、验证和绑定
+ * Provider configuration section component
+ * Responsible for managing AI Provider configuration, validation, and binding
  */
 export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   config,
@@ -84,14 +84,14 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   const { t } = useI18n();
 
   /**
-   * 更新配置的辅助函数
+   * Helper function to update configuration
    */
   const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
     onConfigChange(updater(config));
   };
 
   /**
-   * 当前正在编辑的Provider
+   * Provider currently being edited
    */
   const editingProvider = useMemo(() => {
     if (!editingProviderId) return null;
@@ -99,7 +99,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   }, [config.providers, editingProviderId]);
 
   /**
-   * Provider选项列表（用于下拉选择）
+   * Provider options list (for dropdown selection)
    */
   const providerOptions = useMemo(() => {
     return [
@@ -109,12 +109,12 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   }, [config.providers, t]);
 
   /**
-   * 是否有配置好的Provider
+   * Whether there are configured Providers
    */
   const isAiConfigReady = config.providers.length > 0;
 
   /**
-   * 添加新Provider
+   * Add new Provider
    */
   const handleAddProvider = () => {
     const provider = createProviderDraft();
@@ -127,7 +127,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   };
 
   /**
-   * 删除Provider
+   * Delete Provider
    */
   const handleDeleteProvider = (providerId: string) => {
     updateConfig((prev) => ({
@@ -142,7 +142,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   };
 
   /**
-   * 更新Provider字段
+   * Update Provider field
    */
   const handleProviderFieldChange = <K extends keyof AiProviderConfig>(
     providerId: string,
@@ -156,7 +156,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   };
 
   /**
-   * 验证Provider连接
+   * Validate Provider connection
    */
   const handleProviderValidation = async (provider: AiProviderConfig) => {
     onValidationLoadingIdChange(provider.id);
@@ -178,14 +178,14 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   };
 
   /**
-   * 更新绑定配置
+   * Update binding configuration
    */
   const handleBindingChange = (functionType: keyof AiEngineConfig["bindings"], instanceId: string | null) => {
     updateConfig((prev) => ({ ...prev, bindings: { ...prev.bindings, [functionType]: { instance_id: instanceId } } }));
   };
 
   /**
-   * 内置函数绑定配置列表
+   * Built-in function binding configuration list
    */
   const bindingConfigs = [
     { key: "translation" as const, label: t("aiBuiltinFunc.translate") },

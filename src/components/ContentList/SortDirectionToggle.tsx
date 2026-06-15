@@ -1,8 +1,8 @@
 /**
- * SortDirectionToggle 组件
+ * SortDirectionToggle component
  *
- * 升序/降序切换按钮，放置在 SortModeSelector 右侧。
- * 仅在非 Manual 排序模式下可用。
+ * Ascending/descending toggle button, placed to the right of SortModeSelector.
+ * Only available in non-Manual sort modes.
  */
 import React, { useCallback } from "react";
 import { useI18n } from "../../i18n";

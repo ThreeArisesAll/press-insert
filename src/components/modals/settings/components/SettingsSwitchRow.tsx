@@ -1,38 +1,38 @@
 import React from "react";
 
 /**
- * SettingsSwitchRow 组件属性接口
+ * SettingsSwitchRow component props interface
  */
 export interface SettingsSwitchRowProps {
   /**
-   * 开关标题
+   * Switch title
    */
   title: string;
 
   /**
-   * 开关描述
+   * Switch description
    */
   description: string;
 
   /**
-   * 当前选中状态
+   * Current checked state
    */
   checked: boolean;
 
   /**
-   * 切换回调
+   * Toggle callback
    */
   onToggle: () => void;
 
   /**
-   * 是否禁用
+   * Whether disabled
    */
   disabled?: boolean;
 }
 
 /**
- * 设置开关行组件
- * 用于在设置中心展示可开关的选项
+ * Settings switch row component
+ * Used to display toggleable options in settings center
  */
 export const SettingsSwitchRow: React.FC<SettingsSwitchRowProps> = ({
   title,

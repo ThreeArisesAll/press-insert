@@ -1,8 +1,8 @@
 /**
- * LibraryList 组件
+ * LibraryList Component
  *
- * 显示和管理 libraries 列表，支持：
- * - 所有 libraries 下拉菜单
+ * Displays and manages the libraries list, supporting:
+ * - All libraries dropdown menu
  *
  * @module LibraryList
  */

@@ -14,23 +14,23 @@ import {
 import SegmentedControl from "./SegmentedControl";
 
 /**
- * AI参数配置区组件属性接口
+ * Props interface for the AI parameters configuration section component.
  */
 export interface AiParamsSectionProps {
   /**
-   * 当前AI引擎配置
+   * Current AI engine configuration
    */
   config: AiEngineConfig;
 
   /**
-   * 配置更新回调
+   * Configuration update callback
    */
   onConfigChange: (config: AiEngineConfig) => void;
 }
 
 /**
- * AI参数配置区组件
- * 负责管理AI函数的各种参数配置
+ * AI parameters configuration section component
+ * Responsible for managing various parameter configurations for AI functions
  */
 export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
@@ -39,28 +39,28 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
     options.map((o) => ({ ...o, label: t(o.label) }));
 
   /**
-   * 更新配置的辅助函数
+   * Helper function to update configuration
    */
   const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
     onConfigChange(updater(config));
   };
 
   /**
-   * 翻译优先级输入（本地状态，允许自由输入）
+   * Translation priority input (local state, allows free input)
    */
   const [translationPriorityInput, setTranslationPriorityInput] = useState(
     config.function_params.translation.target_languages_priority.join(", "),
   );
 
   /**
-   * 当配置变化时同步输入状态
+   * Sync input state when configuration changes
    */
   useEffect(() => {
     setTranslationPriorityInput(config.function_params.translation.target_languages_priority.join(", "));
   }, [config.function_params.translation.target_languages_priority]);
 
   /**
-   * 更新翻译语言优先级
+   * Update translation language priority
    */
   const handleTranslationPriorityChange = () => {
     updateConfig((prev) => ({
