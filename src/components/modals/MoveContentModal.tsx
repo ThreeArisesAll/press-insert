@@ -173,7 +173,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
                 isEmpty={false}
                 height={80}
-                backgroundColor="var(--surface)"
+                backgroundColor="hsl(var(--surface))"
               />
               <div
                 ref={targetLibrariesScrollContainerRef}
