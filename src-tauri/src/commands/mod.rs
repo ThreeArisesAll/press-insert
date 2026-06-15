@@ -749,7 +749,7 @@ mod tests {
     }
 
     #[test]
-    fn persist_settings_rejects_less_computer_dictation_overlap() {
+    fn persist_settings_rejects_computer_use_dictation_overlap() {
         let writer = FakeSettingsWriter::default();
         let binding = ShortcutBinding {
             primary: "LeftControl".into(),
@@ -763,7 +763,7 @@ mod tests {
 
         assert_eq!(
             persist_settings(&writer, prefs),
-            Err("Less Computer 快捷键不能和听写快捷键相同".into())
+            Err("PressInsert Computer Use 快捷键不能和听写快捷键相同".into())
         );
         assert!(writer.saved.lock().unwrap().is_none());
     }

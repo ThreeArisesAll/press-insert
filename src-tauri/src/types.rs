@@ -614,7 +614,7 @@ pub struct UserPreferences {
     /// Default `Some(default key)`.
     #[serde(default = "default_open_app_hotkey")]
     pub open_app_hotkey: Option<ShortcutBinding>,
-    /// Less Computer: whether to enable. Disabled by default, requires user
+    /// PressInsert Computer Use: whether to enable. Disabled by default, requires user
     /// to enable in advanced settings.
     #[serde(default)]
     pub coding_agent_enabled: bool,
@@ -631,7 +631,7 @@ pub struct UserPreferences {
     /// Agent working directory (`None` = temp directory).
     #[serde(default)]
     pub coding_agent_workdir: Option<String>,
-    /// Less Computer voice trigger key. Effective on macOS; supports single
+    /// PressInsert Computer Use voice trigger key. Effective on macOS; supports single
     /// modifier (left/right Control, left/right Option, Fn) and normal combo
     /// keys. `None` = disable.
     #[serde(default = "default_coding_agent_voice_hotkey")]
@@ -2352,7 +2352,7 @@ pub struct CapsulePayload {
     /// letting user immediately know this output will go through translation
     /// pipeline. See issue #4.
     pub translation: bool,
-    /// Whether current session is Less Computer (voice Agent operating
+    /// Whether current session is PressInsert Computer Use (voice Agent operating
     /// computer). Frontend switches processing state text from "thinking" to
     /// "using" -- telling user Agent is operating computer rather than just
     /// thinking.

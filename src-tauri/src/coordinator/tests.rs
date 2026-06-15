@@ -79,10 +79,10 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
     std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
-/// Reproduce and verify target 2(a): pressing Less Computer key must show visible capsule.
+/// Reproduce and verify target 2(a): pressing PressInsert Computer Use key must show visible capsule.
 /// Directly drives the handler called by bridge, asserts that begin_session indeed emits visible capsule.
 #[tokio::test]
-async fn less_computer_press_emits_visible_capsule() {
+async fn computer_use_press_emits_visible_capsule() {
     let _guard = ENV_LOCK.lock().await;
     std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
@@ -95,13 +95,13 @@ async fn less_computer_press_emits_visible_capsule() {
     // Precondition: no capsule has been shown yet.
     assert!(coordinator.inner.last_capsule_state.lock().is_none());
 
-    // Equivalent to "pressing Less Computer key": bridge_loop calls this handler after Pressed.
-    super::handle_less_computer_pressed(&coordinator.inner).await;
+    // Equivalent to "pressing PressInsert Computer Use key": bridge_loop calls this handler after Pressed.
+    super::handle_computer_use_pressed(&coordinator.inner).await;
 
     assert_eq!(
         *coordinator.inner.last_capsule_state.lock(),
         Some(CapsuleState::Recording),
-        "pressing Less Computer key must enter recording and show visible capsule"
+        "pressing PressInsert Computer Use key must enter recording and show visible capsule"
     );
     std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }

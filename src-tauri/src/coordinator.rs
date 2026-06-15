@@ -86,12 +86,12 @@ pub(crate) use llm_pipeline::*;
 pub(crate) use qa_session::*;
 pub(crate) use voice_agent_hotkeys::*;
 
-#[cfg(test)]
-use dictation_session::dictation_error_code;
-use dictation::{handle_pressed_edge, handle_released_edge};
-use dictation_session::{begin_session, cancel_session, request_stop_during_starting};
 #[cfg(any(debug_assertions, test))]
 use dictation::{handle_pressed, handle_released};
+use dictation::{handle_pressed_edge, handle_released_edge};
+#[cfg(test)]
+use dictation_session::dictation_error_code;
+use dictation_session::{begin_session, cancel_session, request_stop_during_starting};
 use qa::{close_qa_panel, handle_qa_hotkey_pressed, QaPhase, QaSessionState};
 #[cfg(test)]
 use resources::discard_startup_resources_for_session;
@@ -240,10 +240,10 @@ pub(crate) struct Inner {
     /// threads, but integration tests and future RunEvent::Exit hooks need this explicit exit path.
     /// Audit 3.1.2.
     shutdown: AtomicBool,
-    /// Less Computer continuous conversation: true = floating window already has an in-progress session,
+    /// PressInsert Computer Use continuous conversation: true = floating window already has an in-progress session,
     /// next turn uses `claude --continue` to continue context; dismissing the floating window (dismiss)
     /// resets to false, next speech starts a new session.
-    less_computer_conversation: AtomicBool,
+    computer_use_conversation: AtomicBool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -320,7 +320,7 @@ impl Coordinator {
                     qa_recorder: Mutex::new(None),
                     qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
                     shutdown: AtomicBool::new(false),
-                    less_computer_conversation: AtomicBool::new(false),
+                    computer_use_conversation: AtomicBool::new(false),
                 }),
             }
         }
@@ -387,7 +387,7 @@ impl Coordinator {
                 foundry_local_runtime,
                 sherpa_onnx_runtime,
                 shutdown: AtomicBool::new(false),
-                less_computer_conversation: AtomicBool::new(false),
+                computer_use_conversation: AtomicBool::new(false),
             }),
         }
     }
@@ -440,7 +440,7 @@ impl Coordinator {
                 qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
                 sherpa_onnx_runtime,
                 shutdown: AtomicBool::new(false),
-                less_computer_conversation: AtomicBool::new(false),
+                computer_use_conversation: AtomicBool::new(false),
             }),
         }
     }
@@ -745,7 +745,9 @@ impl Coordinator {
         };
         if is_modifier_only_shortcut(&binding) {
             take_action_hotkey_on_main_thread(&self.inner, kind);
-            log::warn!("[coord] action hotkey {kind:?} uses unsupported modifier-only binding, disabled");
+            log::warn!(
+                "[coord] action hotkey {kind:?} uses unsupported modifier-only binding, disabled"
+            );
             return;
         }
 
@@ -802,29 +804,29 @@ impl Coordinator {
         log::info!("[coord] QA window pinned={pinned}");
     }
 
-    /// User clicks ✕ or presses Esc to close Less Computer floating window: hide window + end continuous
+    /// User clicks ✕ or presses Esc to close PressInsert Computer Use floating window: hide window + end continuous
     /// conversation (next speech starts new session, no longer --continue old context).
-    pub fn less_computer_window_dismiss(&self) {
+    pub fn computer_use_window_dismiss(&self) {
         self.inner
-            .less_computer_conversation
+            .computer_use_conversation
             .store(false, Ordering::SeqCst);
         if let Some(app) = self.inner.app.lock().clone() {
-            crate::hide_less_computer_window(&app);
-            crate::hide_less_computer_glow(&app);
+            crate::hide_computer_use_window(&app);
+            crate::hide_computer_use_glow(&app);
         }
     }
 
     /// Frontend reports measured height after content measurement; backend clamps and bottom-anchors
-    /// to reposition Less Computer floating window.
-    pub fn less_computer_window_resize(&self, height: f64) {
+    /// to reposition PressInsert Computer Use floating window.
+    pub fn computer_use_window_resize(&self, height: f64) {
         if let Some(app) = self.inner.app.lock().clone() {
-            crate::resize_less_computer_window(&app, height);
+            crate::resize_computer_use_window(&app, height);
         }
     }
 
     /// Inline approval card Approve / Deny receipt: resolves pending token.
-    pub fn less_computer_approve(&self, token: &str, approved: bool) {
-        dictation_voice_agent::resolve_less_computer_approval(token, approved);
+    pub fn computer_use_approve(&self, token: &str, approved: bool) {
+        dictation_voice_agent::resolve_computer_use_approval(token, approved);
     }
 
     pub fn history(&self) -> &HistoryStore {

@@ -3,49 +3,49 @@ use std::sync::Arc;
 
 use super::*;
 
-/// Less Computer floating window Tauri event name (subscribed by frontend LessComputerPanel).
-const LESS_COMPUTER_EVENT: &str = "less-computer:event";
+/// PressInsert Computer Use floating window Tauri event name (subscribed by frontend ComputerUsePanel).
+const COMPUTER_USE_EVENT: &str = "computer-use:event";
 
-/// Less Computer inline approval: token → oneshot sender registry for pending user decisions.
+/// PressInsert Computer Use inline approval: token → oneshot sender registry for pending user decisions.
 ///
 /// Headless `claude -p` has no mid-run `--permission-prompt-tool` channel (v2.1.165 not supported),
 /// so guard interception happens after "entire round completed, guard deny takes effect". This
 /// registry is the approval UI's live circuit: backend sends `approval` event and hangs a oneshot
-/// receiver here, waiting for frontend `less_computer_approve` command to parse user decision
+/// receiver here, waiting for frontend `computer_use_approve` command to parse user decision
 /// (true=Approve / false=Deny).
-static LESS_COMPUTER_APPROVALS: std::sync::OnceLock<
+static COMPUTER_USE_APPROVALS: std::sync::OnceLock<
     std::sync::Mutex<std::collections::HashMap<String, tokio::sync::oneshot::Sender<bool>>>,
 > = std::sync::OnceLock::new();
 
-fn less_computer_approvals(
+fn computer_use_approvals(
 ) -> &'static std::sync::Mutex<std::collections::HashMap<String, tokio::sync::oneshot::Sender<bool>>>
 {
-    LESS_COMPUTER_APPROVALS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+    COMPUTER_USE_APPROVALS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
 }
 
-/// Called by the frontend `less_computer_approve` command: resolves a pending approval by token.
+/// Called by the frontend `computer_use_approve` command: resolves a pending approval by token.
 /// Silently ignored when the token does not exist (already timed out / already resolved).
-pub(crate) fn resolve_less_computer_approval(token: &str, approved: bool) {
-    let sender = less_computer_approvals()
+pub(crate) fn resolve_computer_use_approval(token: &str, approved: bool) {
+    let sender = computer_use_approvals()
         .lock()
         .ok()
         .and_then(|mut m| m.remove(token));
     if let Some(tx) = sender {
         let _ = tx.send(approved);
-        log::info!("[less-computer] approval token={token} approved={approved}");
+        log::info!("[computer-use] approval token={token} approved={approved}");
     } else {
-        log::info!("[less-computer] 审批 token={token} 已失效（超时/重复）");
+        log::info!("[computer-use] 审批 token={token} 已失效（超时/重复）");
     }
 }
 
-/// Emit an event to Less Computer floating window (macOS only; frontend renders chat structure by `kind`).
-fn emit_less_computer(inner: &Arc<Inner>, payload: serde_json::Value) {
+/// Emit an event to PressInsert Computer Use floating window (macOS only; frontend renders chat structure by `kind`).
+fn emit_computer_use(inner: &Arc<Inner>, payload: serde_json::Value) {
     if let Some(app) = inner.app.lock().clone() {
-        let _ = app.emit_to("less-computer", LESS_COMPUTER_EVENT, payload);
+        let _ = app.emit_to("computer-use", COMPUTER_USE_EVENT, payload);
     }
 }
 
-/// Less Computer wrap-up: treats transcript as instruction for headless Claude, results
+/// PressInsert Computer Use wrap-up: treats transcript as instruction for headless Claude, results
 /// displayed via capsule (not inserted at cursor).
 pub(crate) async fn run_voice_agent_transcript(
     inner: &Arc<Inner>,
@@ -71,17 +71,15 @@ pub(crate) async fn run_voice_agent_transcript(
     // Chat floating window: show window + drop user bubble (voice instruction transcription).
     // macOS only (gated inside the helper).
     if let Some(app) = inner.app.lock().clone() {
-        crate::show_less_computer_window(&app);
-        // Full-screen rainbow border was lit when key was pressed (handle_less_computer_pressed);
+        crate::show_computer_use_window(&app);
+        // Full-screen rainbow border was lit when key was pressed (handle_computer_use_pressed);
         // don't repeat here.
     }
     // Continuous conversation: if floating window already has an in-progress session,
     // this round uses `claude --continue` to continue context; otherwise it's a fresh session.
     // dismiss close-window resets the flag to false.
-    let continue_session = inner
-        .less_computer_conversation
-        .swap(true, Ordering::SeqCst);
-    emit_less_computer(
+    let continue_session = inner.computer_use_conversation.swap(true, Ordering::SeqCst);
+    emit_computer_use(
         inner,
         serde_json::json!({ "kind": "user", "text": transcript, "fresh": !continue_session }),
     );
@@ -98,7 +96,7 @@ pub(crate) async fn run_voice_agent_transcript(
     // useful for rolling back file changes.
     if let Some(dir) = &cwd {
         if let Some(sha) = crate::coding_agent::create_git_snapshot(dir) {
-            log::info!("[less-computer] pre-run git snapshot {sha} (git stash apply can rollback)");
+            log::info!("[computer-use] pre-run git snapshot {sha} (git stash apply can rollback)");
         }
     }
 
@@ -108,7 +106,7 @@ pub(crate) async fn run_voice_agent_transcript(
     let mode = match coding_agent_mode_from_pref(&prefs.coding_agent_permission_mode) {
         crate::coding_agent::CodingAgentPermissionMode::BypassPermissions => {
             log::warn!(
-                "[less-computer] voice Agent path forbids bypassPermissions, downgraded to acceptEdits (guardrails preserved)"
+                "[computer-use] voice Agent path forbids bypassPermissions, downgraded to acceptEdits (guardrails preserved)"
             );
             crate::coding_agent::CodingAgentPermissionMode::AcceptEdits
         }
@@ -124,7 +122,7 @@ pub(crate) async fn run_voice_agent_transcript(
     // Round 1: default guardrails (high-risk all deny). After running, if guard interception is
     // detected, show approval card; if user Approves, remove that high-risk mode from deny in
     // round 2 and add to allowed, re-run once.
-    let outcome = run_less_computer_once(
+    let outcome = run_computer_use_once(
         inner,
         &prompt,
         cwd.as_deref(),
@@ -137,8 +135,8 @@ pub(crate) async fn run_voice_agent_transcript(
 
     let final_outcome = match maybe_request_approval(inner, &outcome).await {
         Some(approved_pattern) => {
-            log::info!("[less-computer] approval granted, re-running with high-risk mode allowed: {approved_pattern}");
-            run_less_computer_once(
+            log::info!("[computer-use] approval granted, re-running with high-risk mode allowed: {approved_pattern}");
+            run_computer_use_once(
                 inner,
                 &prompt,
                 cwd.as_deref(),
@@ -156,15 +154,15 @@ pub(crate) async fn run_voice_agent_transcript(
     // Work complete: turn off full-screen rainbow border (chat floating window persists,
     // waiting for user to read/close).
     if let Some(app) = inner.app.lock().clone() {
-        crate::hide_less_computer_glow(&app);
+        crate::hide_computer_use_glow(&app);
     }
 
     match final_outcome {
-        LessComputerOutcome::Done { text, cost_usd } => {
+        ComputerUseOutcome::Done { text, cost_usd } => {
             let text = text.trim().to_string();
             if text.is_empty() {
                 let msg = "Claude 无结果（确认已登录 claude 且额度充足）".to_string();
-                emit_less_computer(
+                emit_computer_use(
                     inner,
                     serde_json::json!({ "kind": "error", "message": msg }),
                 );
@@ -173,7 +171,7 @@ pub(crate) async fn run_voice_agent_transcript(
                 return Err("voice agent empty".to_string());
             }
             log::info!("[coord] Cloud Agent 语音：返回 {} 字", text.chars().count());
-            emit_less_computer(
+            emit_computer_use(
                 inner,
                 serde_json::json!({ "kind": "completed", "text": text, "costUsd": cost_usd }),
             );
@@ -181,9 +179,9 @@ pub(crate) async fn run_voice_agent_transcript(
             schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
             Ok(())
         }
-        LessComputerOutcome::Failed { message } => {
+        ComputerUseOutcome::Failed { message } => {
             log::warn!("[coord] Cloud Agent voice failed: {message}");
-            emit_less_computer(
+            emit_computer_use(
                 inner,
                 serde_json::json!({ "kind": "error", "message": message }),
             );
@@ -198,9 +196,9 @@ pub(crate) async fn run_voice_agent_transcript(
             schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
             Err("voice agent failed".to_string())
         }
-        LessComputerOutcome::Cancelled => {
+        ComputerUseOutcome::Cancelled => {
             log::info!("[coord] Cloud Agent 语音已取消");
-            emit_less_computer(inner, serde_json::json!({ "kind": "cancelled" }));
+            emit_computer_use(inner, serde_json::json!({ "kind": "cancelled" }));
             emit_capsule(inner, CapsuleState::Cancelled, 0.0, elapsed, None, None);
             schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
             Err("voice agent cancelled".to_string())
@@ -208,18 +206,18 @@ pub(crate) async fn run_voice_agent_transcript(
     }
 }
 
-/// Result of one round of headless Less Computer execution.
-enum LessComputerOutcome {
+/// Result of one round of headless PressInsert Computer Use execution.
+enum ComputerUseOutcome {
     Done { text: String, cost_usd: Option<f64> },
     Failed { message: String },
     Cancelled,
 }
 
 /// Runs one round of headless Claude ("allow + guardrails"), streaming Delta/ToolUse
-/// in real-time to the chat floating window, converging to [`LessComputerOutcome`].
+/// in real-time to the chat floating window, converging to [`ComputerUseOutcome`].
 /// `extra_allow_patterns` are high-risk substrings approved by user after inline approval
 /// (e.g., "git push --force"): removed from deny list + added to allowed as `Bash(<pat>:*)`.
-async fn run_less_computer_once(
+async fn run_computer_use_once(
     inner: &Arc<Inner>,
     prompt: &str,
     cwd: Option<&std::path::Path>,
@@ -227,7 +225,7 @@ async fn run_less_computer_once(
     model: Option<&str>,
     extra_allow_patterns: &[String],
     continue_session: bool,
-) -> LessComputerOutcome {
+) -> ComputerUseOutcome {
     // Guardrail deny: default all; patterns approved via approval UI are removed from deny.
     // The approval UI only returns the single matched high-risk substring, but equivalent
     // variants exist for the same risk (e.g., --force / -f). Release by entire "risk-equivalent
@@ -256,7 +254,7 @@ async fn run_less_computer_once(
         "permissions": { "defaultMode": mode.as_cli_arg(), "deny": deny }
     });
     let settings_path = std::env::temp_dir().join(format!(
-        "pressinsert-less-computer-guard-{}.json",
+        "pressinsert-computer-use-guard-{}.json",
         uuid::Uuid::new_v4()
     ));
     // fail-closed: if serialization or write fails, abort immediately rather than handing
@@ -265,8 +263,8 @@ async fn run_less_computer_once(
     let settings_bytes = match serde_json::to_vec_pretty(&settings_json) {
         Ok(b) => b,
         Err(e) => {
-            log::warn!("[less-computer] guardrail config serialization failed: {e}");
-            return LessComputerOutcome::Failed {
+            log::warn!("[computer-use] guardrail config serialization failed: {e}");
+            return ComputerUseOutcome::Failed {
                 message:
                     "Guardrail config write failed, aborted (refusing to run without guardrails)"
                         .into(),
@@ -274,14 +272,14 @@ async fn run_less_computer_once(
         }
     };
     if let Err(e) = std::fs::write(&settings_path, settings_bytes) {
-        log::warn!("[less-computer] guardrail config write failed: {e}");
-        return LessComputerOutcome::Failed {
+        log::warn!("[computer-use] guardrail config write failed: {e}");
+        return ComputerUseOutcome::Failed {
             message: "Guardrail config write failed, aborted (refusing to run without guardrails)"
                 .into(),
         };
     }
 
-    let mut req = crate::coding_agent::CodingAgentRequest::new("less-computer", prompt.to_string());
+    let mut req = crate::coding_agent::CodingAgentRequest::new("computer-use", prompt.to_string());
     req.cwd = cwd.map(|p| p.to_path_buf());
     req.model = model.map(|m| m.to_string());
     req.permission_mode = mode;
@@ -340,13 +338,13 @@ async fn run_less_computer_once(
         use crate::coding_agent::CodingAgentEvent as E;
         match ev {
             E::Started { .. } => {
-                emit_less_computer(inner, serde_json::json!({ "kind": "started" }));
+                emit_computer_use(inner, serde_json::json!({ "kind": "started" }));
             }
             E::Delta { text, .. } => {
-                emit_less_computer(inner, serde_json::json!({ "kind": "delta", "text": text }));
+                emit_computer_use(inner, serde_json::json!({ "kind": "delta", "text": text }));
             }
             E::ToolUse { name, .. } => {
-                emit_less_computer(inner, serde_json::json!({ "kind": "tool", "name": name }));
+                emit_computer_use(inner, serde_json::json!({ "kind": "tool", "name": name }));
             }
             E::Completed {
                 text, cost_usd: c, ..
@@ -369,12 +367,12 @@ async fn run_less_computer_once(
             Ok(Err(crate::coding_agent::CodingAgentError::Cancelled))
         )
     {
-        return LessComputerOutcome::Cancelled;
+        return ComputerUseOutcome::Cancelled;
     }
 
     let trimmed = final_text.trim().to_string();
     if !trimmed.is_empty() {
-        LessComputerOutcome::Done {
+        ComputerUseOutcome::Done {
             text: trimmed,
             cost_usd,
         }
@@ -388,7 +386,7 @@ async fn run_less_computer_once(
                 "Claude returned no result (verify claude is logged in and quota is sufficient)"
                     .to_string()
             });
-        LessComputerOutcome::Failed { message }
+        ComputerUseOutcome::Failed { message }
     }
 }
 
@@ -398,7 +396,7 @@ async fn run_less_computer_once(
 // we can only judge after "one round completed" whether guardrails blocked a high-risk action:
 // scan final text for high-risk patterns + permission/denied/blocked keywords. On hit, emit
 // `approval` event and hang a oneshot waiting for user decision (frontend Approve/Deny →
-// `less_computer_approve` command parses).
+// `computer_use_approve` command parses).
 //
 // Returns `Some(pattern)` if user Approved a high-risk pattern → caller should allow that
 // pattern and re-run another round; `None` means no approval needed / user Denied / timeout.
@@ -406,12 +404,12 @@ async fn run_less_computer_once(
 // mid-run round-trip under headless; see report for details.
 async fn maybe_request_approval(
     inner: &Arc<Inner>,
-    outcome: &LessComputerOutcome,
+    outcome: &ComputerUseOutcome,
 ) -> Option<String> {
     let text = match outcome {
-        LessComputerOutcome::Done { text, .. } => text.as_str(),
-        LessComputerOutcome::Failed { message } => message.as_str(),
-        LessComputerOutcome::Cancelled => return None,
+        ComputerUseOutcome::Done { text, .. } => text.as_str(),
+        ComputerUseOutcome::Failed { message } => message.as_str(),
+        ComputerUseOutcome::Cancelled => return None,
     };
     let lowered = text.to_lowercase();
     // Must see both "deny/permission/blocked" semantics + some known high-risk pattern to
@@ -439,10 +437,10 @@ async fn maybe_request_approval(
     // Hang oneshot to wait for user decision.
     let token = uuid::Uuid::new_v4().to_string();
     let (tx, rx) = tokio::sync::oneshot::channel::<bool>();
-    if let Ok(mut map) = less_computer_approvals().lock() {
+    if let Ok(mut map) = computer_use_approvals().lock() {
         map.insert(token.clone(), tx);
     }
-    emit_less_computer(
+    emit_computer_use(
         inner,
         serde_json::json!({
             "kind": "approval",
@@ -456,7 +454,7 @@ async fn maybe_request_approval(
     let approved = match tokio::time::timeout(std::time::Duration::from_secs(90), rx).await {
         Ok(Ok(v)) => v,
         _ => {
-            less_computer_approvals()
+            computer_use_approvals()
                 .lock()
                 .ok()
                 .map(|mut m| m.remove(&token));

@@ -1,4 +1,4 @@
-//! Less Computer voice Agent hotkey (coding_agent / less_computer) supervisor /
+//! PressInsert Computer Use voice Agent hotkey (coding_agent / computer_use) supervisor /
 //! bridge / event handling. Mechanically extracted from `coordinator.rs` (behavior
 //! preserved, only visibility promoted).
 
@@ -19,7 +19,7 @@ pub(crate) fn coding_agent_hotkey_supervisor_loop(inner: Arc<Inner>) {
 pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
     #[cfg(not(target_os = "macos"))]
     {
-        // Less Computer is intentionally macOS-only for now; keep Windows hidden and inert.
+        // PressInsert Computer Use is intentionally macOS-only for now; keep Windows hidden and inert.
         take_coding_agent_hotkeys_on_main_thread(inner);
         return;
     }
@@ -29,7 +29,7 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
         let prefs = inner.prefs.get();
         let Some(binding) = prefs.coding_agent_voice_hotkey.clone() else {
             take_coding_agent_hotkeys_on_main_thread(inner);
-            log::info!("[less-computer] hotkey disabled");
+            log::info!("[computer-use] hotkey disabled");
             return;
         };
         if !prefs.coding_agent_enabled || is_unconfigured_shortcut(&binding) {
@@ -37,7 +37,7 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
             return;
         }
 
-        if let Some(modifier_binding) = less_computer_modifier_binding(&binding) {
+        if let Some(modifier_binding) = computer_use_modifier_binding(&binding) {
             take_coding_agent_combo_hotkey_on_main_thread(inner);
             if let Some(monitor) = inner.coding_agent_modifier_hotkey.lock().as_ref() {
                 monitor.update_binding(modifier_binding);
@@ -48,16 +48,16 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
                 Ok(monitor) => {
                     *inner.coding_agent_modifier_hotkey.lock() = Some(monitor);
                     log::info!(
-                        "[less-computer] modifier hotkey installed ({})",
+                        "[computer-use] modifier hotkey installed ({})",
                         binding.display_label()
                     );
                     let bridge_inner = Arc::clone(inner);
                     std::thread::Builder::new()
-                        .name("press-insert-less-computer-modifier-bridge".into())
-                        .spawn(move || less_computer_modifier_bridge_loop(bridge_inner, rx))
+                        .name("press-insert-computer-use-modifier-bridge".into())
+                        .spawn(move || computer_use_modifier_bridge_loop(bridge_inner, rx))
                         .ok();
                 }
-                Err(e) => log::warn!("[less-computer] modifier hotkey install failed: {e}"),
+                Err(e) => log::warn!("[computer-use] modifier hotkey install failed: {e}"),
             }
             return;
         }
@@ -66,7 +66,7 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
         let app = match inner.app.lock().clone() {
             Some(app) => app,
             None => {
-                log::warn!("[less-computer] AppHandle 未 bind，跳过组合键注册");
+                log::warn!("[computer-use] AppHandle 未 bind，跳过组合键注册");
                 return;
             }
         };
@@ -75,7 +75,7 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
         let _ = app.run_on_main_thread(move || {
             if let Some(monitor) = inner_clone.coding_agent_combo_hotkey.lock().as_ref() {
                 if let Err(e) = monitor.update_binding(binding_for_main.clone()) {
-                    log::warn!("[less-computer] combo hotkey update failed: {e}");
+                    log::warn!("[computer-use] combo hotkey update failed: {e}");
                 }
                 return;
             }
@@ -84,23 +84,23 @@ pub(crate) fn update_coding_agent_hotkey_binding_now(inner: &Arc<Inner>) {
                 Ok(monitor) => {
                     *inner_clone.coding_agent_combo_hotkey.lock() = Some(monitor);
                     log::info!(
-                        "[less-computer] combo hotkey installed ({})",
+                        "[computer-use] combo hotkey installed ({})",
                         binding_for_main.display_label()
                     );
                     let bridge_inner = Arc::clone(&inner_clone);
                     std::thread::Builder::new()
-                        .name("press-insert-less-computer-combo-bridge".into())
-                        .spawn(move || less_computer_combo_bridge_loop(bridge_inner, rx))
+                        .name("press-insert-computer-use-combo-bridge".into())
+                        .spawn(move || computer_use_combo_bridge_loop(bridge_inner, rx))
                         .ok();
                 }
-                Err(e) => log::warn!("[less-computer] combo hotkey install failed: {e}"),
+                Err(e) => log::warn!("[computer-use] combo hotkey install failed: {e}"),
             }
         });
     }
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn less_computer_modifier_binding(
+pub(crate) fn computer_use_modifier_binding(
     binding: &crate::types::ShortcutBinding,
 ) -> Option<crate::types::HotkeyBinding> {
     let trigger = crate::shortcut_binding::legacy_modifier_trigger(binding)?;
@@ -111,23 +111,23 @@ pub(crate) fn less_computer_modifier_binding(
     })
 }
 
-/// Less Computer bridge loop normalizes event enumerations from different sources (modifier key
+/// PressInsert Computer Use bridge loop normalizes event enumerations from different sources (modifier key
 /// `HotkeyEvent` / combo `ComboHotkeyEvent`) into semantic edges.
-enum LessComputerEdge {
+enum ComputerUseEdge {
     Pressed,
     Released,
     Cancelled,
-    /// Irrelevant to Less Computer (e.g. translation/qa), ignore.
+    /// Irrelevant to PressInsert Computer Use (e.g. translation/qa), ignore.
     Ignore,
 }
 
 /// Modifier and combo bridge loops are word-for-word identical, differing only in event enumeration
-/// type. Extract generic loop; caller passes in closure that maps each event to `LessComputerEdge`.
+/// type. Extract generic loop; caller passes in closure that maps each event to `ComputerUseEdge`.
 /// `block_on(handle_*)` call semantics remain unchanged.
-fn less_computer_bridge_loop<E>(
+fn computer_use_bridge_loop<E>(
     inner: Arc<Inner>,
     rx: mpsc::Receiver<E>,
-    to_edge: impl Fn(&E) -> LessComputerEdge,
+    to_edge: impl Fn(&E) -> ComputerUseEdge,
 ) {
     while let Ok(evt) = rx.recv() {
         if inner.shortcut_recording_active.load(Ordering::SeqCst) {
@@ -135,57 +135,55 @@ fn less_computer_bridge_loop<E>(
         }
         let inner_cloned = Arc::clone(&inner);
         match to_edge(&evt) {
-            LessComputerEdge::Pressed => {
+            ComputerUseEdge::Pressed => {
+                async_runtime::block_on(async { handle_computer_use_pressed(&inner_cloned).await });
+            }
+            ComputerUseEdge::Released => {
                 async_runtime::block_on(async {
-                    handle_less_computer_pressed(&inner_cloned).await
+                    handle_computer_use_released(&inner_cloned).await
                 });
             }
-            LessComputerEdge::Released => {
-                async_runtime::block_on(async {
-                    handle_less_computer_released(&inner_cloned).await
-                });
-            }
-            LessComputerEdge::Cancelled => cancel_session(&inner_cloned),
-            LessComputerEdge::Ignore => {}
+            ComputerUseEdge::Cancelled => cancel_session(&inner_cloned),
+            ComputerUseEdge::Ignore => {}
         }
     }
 }
 
-pub(crate) fn less_computer_modifier_bridge_loop(
+pub(crate) fn computer_use_modifier_bridge_loop(
     inner: Arc<Inner>,
     rx: mpsc::Receiver<HotkeyEvent>,
 ) {
-    less_computer_bridge_loop(inner, rx, |evt| match evt {
-        HotkeyEvent::Pressed => LessComputerEdge::Pressed,
-        HotkeyEvent::Released => LessComputerEdge::Released,
-        HotkeyEvent::Cancelled => LessComputerEdge::Cancelled,
+    computer_use_bridge_loop(inner, rx, |evt| match evt {
+        HotkeyEvent::Pressed => ComputerUseEdge::Pressed,
+        HotkeyEvent::Released => ComputerUseEdge::Released,
+        HotkeyEvent::Cancelled => ComputerUseEdge::Cancelled,
         HotkeyEvent::TranslationModifierPressed | HotkeyEvent::QaShortcutPressed => {
-            LessComputerEdge::Ignore
+            ComputerUseEdge::Ignore
         }
     });
 }
 
-pub(crate) fn less_computer_combo_bridge_loop(
+pub(crate) fn computer_use_combo_bridge_loop(
     inner: Arc<Inner>,
     rx: mpsc::Receiver<ComboHotkeyEvent>,
 ) {
-    less_computer_bridge_loop(inner, rx, |evt| match evt {
-        ComboHotkeyEvent::Pressed => LessComputerEdge::Pressed,
-        ComboHotkeyEvent::Released => LessComputerEdge::Released,
+    computer_use_bridge_loop(inner, rx, |evt| match evt {
+        ComboHotkeyEvent::Pressed => ComputerUseEdge::Pressed,
+        ComboHotkeyEvent::Released => ComputerUseEdge::Released,
     });
 }
 
-pub(crate) async fn handle_less_computer_pressed(inner: &Arc<Inner>) {
+pub(crate) async fn handle_computer_use_pressed(inner: &Arc<Inner>) {
     let prefs = inner.prefs.get();
     if !prefs.coding_agent_enabled {
         return;
     }
     if !matches!(inner.state.lock().phase, SessionPhase::Idle) {
-        log::info!("[less-computer] press ignored: dictation session already active");
+        log::info!("[computer-use] press ignored: dictation session already active");
         return;
     }
     if !matches!(inner.qa_state.lock().phase, QaPhase::Idle) {
-        log::info!("[less-computer] press ignored: QA session active");
+        log::info!("[computer-use] press ignored: QA session active");
         return;
     }
 
@@ -200,7 +198,7 @@ pub(crate) async fn handle_less_computer_pressed(inner: &Arc<Inner>) {
         ) {
             state.voice_agent = true;
             log::info!(
-                "[less-computer] voice session started (session={:?})",
+                "[computer-use] voice session started (session={:?})",
                 state.session_id
             );
             true
@@ -213,12 +211,12 @@ pub(crate) async fn handle_less_computer_pressed(inner: &Arc<Inner>) {
     // completed/closed only turns it off.
     if started {
         if let Some(app) = inner.app.lock().clone() {
-            crate::show_less_computer_glow(&app);
+            crate::show_computer_use_glow(&app);
         }
     }
 }
 
-pub(crate) async fn handle_less_computer_released(inner: &Arc<Inner>) {
+pub(crate) async fn handle_computer_use_released(inner: &Arc<Inner>) {
     let (phase, voice_agent) = {
         let state = inner.state.lock();
         (state.phase, state.voice_agent)
@@ -234,19 +232,19 @@ pub(crate) async fn handle_less_computer_released(inner: &Arc<Inner>) {
             // transcript / error path that doesn't enter run_voice_agent_transcript
             // relies on this, otherwise the border would get stuck on.
             if let Some(app) = inner.app.lock().clone() {
-                crate::hide_less_computer_glow(&app);
+                crate::hide_computer_use_glow(&app);
             }
         }
         SessionPhase::Starting => {
             // Released during handshake: queue it; normal path cleanup happens
             // via begin continuing flow end_session → run_voice_agent_transcript turns it off.
-            request_stop_during_starting(inner, "less-computer release edge");
+            request_stop_during_starting(inner, "computer-use release edge");
             // But if initialization fails it will never reach Listening (won't enter
             // run_voice_agent_transcript), border will be stuck on screen → fallback
             // turn it off here. Listening branch already has the off logic, so only
             // add it to Starting.
             if let Some(app) = inner.app.lock().clone() {
-                crate::hide_less_computer_glow(&app);
+                crate::hide_computer_use_glow(&app);
             }
         }
         _ => {}

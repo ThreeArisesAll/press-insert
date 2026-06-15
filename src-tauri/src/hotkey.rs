@@ -231,7 +231,7 @@ fn update_shared_binding(shared: &Shared, binding: HotkeyBinding) {
         if *current == binding {
             // Binding unchanged (e.g. supervisor reapplies same binding every 5s periodically): don't touch held latch.
             // Otherwise during long press it would clear "already held" to false, so on release `!is_active && was_held`
-            // doesn't hold, no Released sent — hold mode (Less Computer hold-to-speak) recording won't stop,
+            // doesn't hold, no Released sent — hold mode (PressInsert Computer Use hold-to-speak) recording won't stop,
             // need to press again.
             // Reproduction: long press >5s crossing one supervisor poll triggers it.
             return;

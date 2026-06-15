@@ -51,7 +51,7 @@ pub(crate) struct SessionState {
     /// Front app label when user started dictation ("Mail (com.apple.mail)" / Windows window title).
     /// Used as context for LLM polish/translate, letting the model adjust style based on app. See issue #116.
     pub(crate) front_app: Option<String>,
-    /// Less Computer voice mode: set to true when the dedicated Agent key is pressed.
+    /// PressInsert Computer Use voice mode: set to true when the dedicated Agent key is pressed.
     /// end_session routes transcription based on this flag — instead of polish & insert,
     /// it hands the transcription to Claude to run a task and pops the result in capsule. Default false.
     pub(crate) voice_agent: bool,
@@ -88,7 +88,7 @@ pub(crate) fn begin_session_state(
     state.focus_target = focus_target;
     state.session_id = new_session_id();
     state.front_app = front_app;
-    // Each new session defaults to normal dictation; the Less Computer dedicated entry explicitly marks it as a voice Agent.
+    // Each new session defaults to normal dictation; the PressInsert Computer Use dedicated entry explicitly marks it as a voice Agent.
     state.voice_agent = false;
     Some(state.session_id)
 }
@@ -268,7 +268,10 @@ mod tests {
             ..Default::default()
         };
         begin_session_state(&mut state, None, None).unwrap();
-        assert!(!state.voice_agent, "new session must start as normal dictation");
+        assert!(
+            !state.voice_agent,
+            "new session must start as normal dictation"
+        );
     }
 
     #[test]

@@ -109,7 +109,7 @@ pub(super) async fn handle_released(inner: &Arc<Inner>) {
     let phase = inner.state.lock().phase;
     log::info!("[coord] hotkey released (mode={mode:?}, phase={phase:?})");
     if mode == HotkeyMode::Toggle {
-        // Toggle dictation: release does nothing (one tap stops). Less Computer uses a separate dedicated key listener.
+        // Toggle dictation: release does nothing (one tap stops). PressInsert Computer Use uses a separate dedicated key listener.
         return;
     }
     if mode == HotkeyMode::Hold {

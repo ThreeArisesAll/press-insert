@@ -294,8 +294,8 @@ fn main() {
                 log::info!("[qa] qa window not declared in tauri.conf.json");
             }
 
-            // ── Less Computer floating window (macOS only: depends on NSWindow approval card UI) ──
-            if let Some(lc) = app.get_webview_window("less-computer") {
+            // ── PressInsert Computer Use floating window (macOS only: depends on NSWindow approval card UI) ──
+            if let Some(lc) = app.get_webview_window("computer-use") {
                 let _ = lc.hide();
             }
 
@@ -635,9 +635,9 @@ fn main() {
             pressinsert_commands::set_open_app_hotkey,
             pressinsert_commands::qa_window_dismiss,
             pressinsert_commands::qa_window_pin,
-            pressinsert_commands::less_computer_window_dismiss,
-            pressinsert_commands::less_computer_window_resize,
-            pressinsert_commands::less_computer_approve,
+            pressinsert_commands::computer_use_window_dismiss,
+            pressinsert_commands::computer_use_window_resize,
+            pressinsert_commands::computer_use_approve,
             pressinsert_commands::validate_combo_hotkey,
             pressinsert_commands::set_combo_hotkey,
             // ── PressInsert: Coding Agent ──

@@ -62,7 +62,7 @@ pub struct CodingAgentRequest {
     pub settings_json_path: Option<PathBuf>,
     /// Whether to preserve session (false adds `--no-session-persistence`, faster for quick tasks).
     pub session_persistence: bool,
-    /// Continue from the most recent session (`--continue`). Used for Less Computer
+    /// Continue from the most recent session (`--continue`). Used for PressInsert Computer Use
     /// continuous dialogue: from round 2 onwards it carries context.
     pub continue_session: bool,
 }

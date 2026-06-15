@@ -218,12 +218,12 @@ pub(crate) fn reject_hotkey_collisions(prefs: &UserPreferences) -> Result<(), St
     // Disabled (None) action hotkeys do not participate in any collision detection.
     let switch_style = prefs.switch_style_hotkey.as_ref();
     let open_app = prefs.open_app_hotkey.as_ref();
-    let less_computer = prefs.coding_agent_voice_hotkey.as_ref();
+    let computer_use = prefs.coding_agent_voice_hotkey.as_ref();
     if let Some(qa_hotkey) = prefs.qa_hotkey.as_ref() {
         reject_dictation_qa_hotkey_overlap(&prefs.dictation_hotkey, qa_hotkey)?;
         reject_qa_translation_hotkey_overlap(qa_hotkey, &prefs.translation_hotkey)?;
-        if let Some(less_computer) = less_computer {
-            reject_qa_less_computer_hotkey_overlap(qa_hotkey, less_computer)?;
+        if let Some(computer_use) = computer_use {
+            reject_qa_computer_use_hotkey_overlap(qa_hotkey, computer_use)?;
         }
         if let Some(switch_style) = switch_style {
             reject_qa_switch_style_hotkey_overlap(qa_hotkey, switch_style)?;
@@ -236,22 +236,22 @@ pub(crate) fn reject_hotkey_collisions(prefs: &UserPreferences) -> Result<(), St
         &prefs.dictation_hotkey,
         &prefs.translation_hotkey,
     )?;
-    if let Some(less_computer) = less_computer {
-        reject_dictation_less_computer_hotkey_overlap(&prefs.dictation_hotkey, less_computer)?;
-        reject_translation_less_computer_hotkey_overlap(&prefs.translation_hotkey, less_computer)?;
+    if let Some(computer_use) = computer_use {
+        reject_dictation_computer_use_hotkey_overlap(&prefs.dictation_hotkey, computer_use)?;
+        reject_translation_computer_use_hotkey_overlap(&prefs.translation_hotkey, computer_use)?;
     }
     if let Some(switch_style) = switch_style {
         reject_dictation_switch_style_hotkey_overlap(&prefs.dictation_hotkey, switch_style)?;
         reject_translation_switch_style_hotkey_overlap(&prefs.translation_hotkey, switch_style)?;
-        if let Some(less_computer) = less_computer {
-            reject_less_computer_switch_style_hotkey_overlap(less_computer, switch_style)?;
+        if let Some(computer_use) = computer_use {
+            reject_computer_use_switch_style_hotkey_overlap(computer_use, switch_style)?;
         }
     }
     if let Some(open_app) = open_app {
         reject_dictation_open_app_hotkey_overlap(&prefs.dictation_hotkey, open_app)?;
         reject_translation_open_app_hotkey_overlap(&prefs.translation_hotkey, open_app)?;
-        if let Some(less_computer) = less_computer {
-            reject_less_computer_open_app_hotkey_overlap(less_computer, open_app)?;
+        if let Some(computer_use) = computer_use {
+            reject_computer_use_open_app_hotkey_overlap(computer_use, open_app)?;
         }
     }
     if let (Some(switch_style), Some(open_app)) = (switch_style, open_app) {
@@ -285,14 +285,14 @@ fn reject_dictation_open_app_hotkey_overlap(
     reject_hotkey_overlap(dictation, open_app, "打开应用快捷键不能和听写快捷键相同")
 }
 
-fn reject_dictation_less_computer_hotkey_overlap(
+fn reject_dictation_computer_use_hotkey_overlap(
     dictation: &ShortcutBinding,
-    less_computer: &ShortcutBinding,
+    computer_use: &ShortcutBinding,
 ) -> Result<(), String> {
     reject_hotkey_overlap(
         dictation,
-        less_computer,
-        "Less Computer 快捷键不能和听写快捷键相同",
+        computer_use,
+        "PressInsert Computer Use 快捷键不能和听写快捷键相同",
     )
 }
 
@@ -317,14 +317,14 @@ pub(crate) fn reject_qa_open_app_hotkey_overlap(
     reject_hotkey_overlap(qa, open_app, "打开应用快捷键不能和 QA 快捷键相同")
 }
 
-fn reject_qa_less_computer_hotkey_overlap(
+fn reject_qa_computer_use_hotkey_overlap(
     qa: &ShortcutBinding,
-    less_computer: &ShortcutBinding,
+    computer_use: &ShortcutBinding,
 ) -> Result<(), String> {
     reject_hotkey_overlap(
         qa,
-        less_computer,
-        "Less Computer 快捷键不能和 QA 快捷键相同",
+        computer_use,
+        "PressInsert Computer Use 快捷键不能和 QA 快捷键相同",
     )
 }
 
@@ -346,14 +346,14 @@ fn reject_translation_open_app_hotkey_overlap(
     reject_hotkey_overlap(translation, open_app, "打开应用快捷键不能和翻译快捷键相同")
 }
 
-fn reject_translation_less_computer_hotkey_overlap(
+fn reject_translation_computer_use_hotkey_overlap(
     translation: &ShortcutBinding,
-    less_computer: &ShortcutBinding,
+    computer_use: &ShortcutBinding,
 ) -> Result<(), String> {
     reject_hotkey_overlap(
         translation,
-        less_computer,
-        "Less Computer 快捷键不能和翻译快捷键相同",
+        computer_use,
+        "PressInsert Computer Use 快捷键不能和翻译快捷键相同",
     )
 }
 
@@ -368,25 +368,25 @@ fn reject_switch_style_open_app_hotkey_overlap(
     )
 }
 
-fn reject_less_computer_switch_style_hotkey_overlap(
-    less_computer: &ShortcutBinding,
+fn reject_computer_use_switch_style_hotkey_overlap(
+    computer_use: &ShortcutBinding,
     switch_style: &ShortcutBinding,
 ) -> Result<(), String> {
     reject_hotkey_overlap(
-        less_computer,
+        computer_use,
         switch_style,
-        "Less Computer 快捷键不能和切换风格快捷键相同",
+        "PressInsert Computer Use 快捷键不能和切换风格快捷键相同",
     )
 }
 
-fn reject_less_computer_open_app_hotkey_overlap(
-    less_computer: &ShortcutBinding,
+fn reject_computer_use_open_app_hotkey_overlap(
+    computer_use: &ShortcutBinding,
     open_app: &ShortcutBinding,
 ) -> Result<(), String> {
     reject_hotkey_overlap(
-        less_computer,
+        computer_use,
         open_app,
-        "Less Computer 快捷键不能和打开应用快捷键相同",
+        "PressInsert Computer Use 快捷键不能和打开应用快捷键相同",
     )
 }
 

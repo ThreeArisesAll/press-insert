@@ -637,7 +637,7 @@ pub(crate) fn cancel_session(inner: &Arc<Inner>) {
     // Also turn off full-screen rainbow border on cancel (dictation session didn't enable glow,
     // hide is a harmless no-op).
     if let Some(app) = inner.app.lock().clone() {
-        crate::hide_less_computer_glow(&app);
+        crate::hide_computer_use_glow(&app);
     }
 }
 

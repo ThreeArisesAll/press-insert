@@ -373,17 +373,17 @@ pub(crate) fn refocus_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn refocus_qa_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
-// ── Less Computer Window (macOS only) ──
+// ── PressInsert Computer Use Window (macOS only) ──
 
 #[cfg(target_os = "macos")]
-const LESS_COMPUTER_WINDOW_WIDTH: f64 = 400.0;
+const COMPUTER_USE_WINDOW_WIDTH: f64 = 400.0;
 #[cfg(target_os = "macos")]
-const LESS_COMPUTER_WINDOW_MIN_HEIGHT: f64 = 120.0;
+const COMPUTER_USE_WINDOW_MIN_HEIGHT: f64 = 120.0;
 #[cfg(target_os = "macos")]
-const LESS_COMPUTER_WINDOW_MAX_HEIGHT: f64 = 520.0;
+const COMPUTER_USE_WINDOW_MAX_HEIGHT: f64 = 520.0;
 
 #[cfg(target_os = "macos")]
-fn position_less_computer_window<R: tauri::Runtime>(
+fn position_computer_use_window<R: tauri::Runtime>(
     window: &tauri::WebviewWindow<R>,
     height: f64,
 ) -> tauri::Result<()> {
@@ -396,28 +396,28 @@ fn position_less_computer_window<R: tauri::Runtime>(
     let pos = monitor.position();
     let frame = logical_monitor_frame(pos.x, pos.y, size.width, size.height, scale);
     let height = height.clamp(
-        LESS_COMPUTER_WINDOW_MIN_HEIGHT,
-        LESS_COMPUTER_WINDOW_MAX_HEIGHT,
+        COMPUTER_USE_WINDOW_MIN_HEIGHT,
+        COMPUTER_USE_WINDOW_MAX_HEIGHT,
     );
     let capsule_height = capsule_height_for_qa();
     let (x, y) = bottom_center_position(
         frame,
-        LESS_COMPUTER_WINDOW_WIDTH,
+        COMPUTER_USE_WINDOW_WIDTH,
         height,
         DOCK_BOTTOM_PADDING_FOR_QA + capsule_height + QA_WINDOW_GAP_TO_CAPSULE,
     );
-    window.set_size(tauri::LogicalSize::new(LESS_COMPUTER_WINDOW_WIDTH, height))?;
+    window.set_size(tauri::LogicalSize::new(COMPUTER_USE_WINDOW_WIDTH, height))?;
     window.set_position(LogicalPosition::new(x, y))?;
     Ok(())
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn show_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
-    let Some(window) = app.get_webview_window("less-computer") else {
+pub(crate) fn show_computer_use_window<R: tauri::Runtime>(app: &AppHandle<R>) {
+    let Some(window) = app.get_webview_window("computer-use") else {
         return;
     };
-    if let Err(e) = position_less_computer_window(&window, LESS_COMPUTER_WINDOW_MIN_HEIGHT) {
-        log::warn!("[less-computer] position before show failed: {e}");
+    if let Err(e) = position_computer_use_window(&window, COMPUTER_USE_WINDOW_MIN_HEIGHT) {
+        log::warn!("[computer-use] position before show failed: {e}");
     }
     let window_clone = window.clone();
     let _ = app.run_on_main_thread(move || {
@@ -435,32 +435,32 @@ pub(crate) fn show_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
                 }
             }
             Err(e) => {
-                log::warn!("[less-computer] ns_window unavailable: {e}");
+                log::warn!("[computer-use] ns_window unavailable: {e}");
                 let _ = window_clone.show();
             }
         }
     });
 }
-// Less Computer is the Coding Agent approval floating window, relying on NSWindow
+// PressInsert Computer Use is the Coding Agent approval floating window, relying on NSWindow
 // level management (orderFrontRegardless / setLevel / setIgnoresMouseEvents).
 // Only available on macOS. Non-macOS platforms have no equivalent window level API,
 // so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
-pub(crate) fn show_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
+pub(crate) fn show_computer_use_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
-pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("less-computer") {
+pub(crate) fn hide_computer_use_window<R: tauri::Runtime>(app: &AppHandle<R>) {
+    if let Some(window) = app.get_webview_window("computer-use") {
         let _ = window.hide();
     }
 }
-// See show_less_computer_window comment.
+// See show_computer_use_window comment.
 #[cfg(not(target_os = "macos"))]
-pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
+pub(crate) fn hide_computer_use_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
-pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
-    let Some(window) = app.get_webview_window("less-computer-glow") else {
+pub(crate) fn show_computer_use_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
+    let Some(window) = app.get_webview_window("computer-use-glow") else {
         return;
     };
     let monitor = window
@@ -512,30 +512,30 @@ pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
         }
     });
 }
-// Less Computer Glow is a full-screen frosted glass overlay, relying on NSWindow
+// PressInsert Computer Use Glow is a full-screen frosted glass overlay, relying on NSWindow
 // + vibrancy effects (setLevel / setIgnoresMouseEvents / setCollectionBehavior).
 // Non-macOS platforms have no equivalent API, so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
-pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
+pub(crate) fn show_computer_use_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
-pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("less-computer-glow") {
+pub(crate) fn hide_computer_use_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
+    if let Some(window) = app.get_webview_window("computer-use-glow") {
         let _ = window.hide();
     }
 }
-// See show_less_computer_glow comment.
+// See show_computer_use_glow comment.
 #[cfg(not(target_os = "macos"))]
-pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
+pub(crate) fn hide_computer_use_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
-pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>, height: f64) {
-    let Some(window) = app.get_webview_window("less-computer") else {
+pub(crate) fn resize_computer_use_window<R: tauri::Runtime>(app: &AppHandle<R>, height: f64) {
+    let Some(window) = app.get_webview_window("computer-use") else {
         return;
     };
     let height = height.clamp(
-        LESS_COMPUTER_WINDOW_MIN_HEIGHT,
-        LESS_COMPUTER_WINDOW_MAX_HEIGHT,
+        COMPUTER_USE_WINDOW_MIN_HEIGHT,
+        COMPUTER_USE_WINDOW_MAX_HEIGHT,
     );
     let scale = window.scale_factor().unwrap_or(1.0);
     match (window.outer_position(), window.outer_size()) {
@@ -555,20 +555,20 @@ pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>,
                 })
                 .unwrap_or(f64::NEG_INFINITY);
             let new_y = (bottom - height).max(monitor_top);
-            let _ = window.set_size(tauri::LogicalSize::new(LESS_COMPUTER_WINDOW_WIDTH, height));
+            let _ = window.set_size(tauri::LogicalSize::new(COMPUTER_USE_WINDOW_WIDTH, height));
             let _ = window.set_position(tauri::LogicalPosition::new(x, new_y));
         }
         _ => {
-            if let Err(e) = position_less_computer_window(&window, height) {
-                log::warn!("[less-computer] resize fallback failed: {e}");
+            if let Err(e) = position_computer_use_window(&window, height) {
+                log::warn!("[computer-use] resize fallback failed: {e}");
             }
         }
     }
 }
-// Less Computer window resizing relies on NSWindow coordinate system and monitor
+// PressInsert Computer Use window resizing relies on NSWindow coordinate system and monitor
 // frame calculations, only implemented on macOS. Other platforms have no equivalent API.
 #[cfg(not(target_os = "macos"))]
-pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>, _height: f64) {}
+pub(crate) fn resize_computer_use_window<R: tauri::Runtime>(_app: &AppHandle<R>, _height: f64) {}
 
 // ── Main Window ──
 
