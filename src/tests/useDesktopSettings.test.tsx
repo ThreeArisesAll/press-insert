@@ -1,16 +1,11 @@
 import { act, renderHook, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAutostartEnabled, getSetting, setAutostartEnabled, setSetting } from "../api";
+import { getSetting, setSetting } from "../api";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { useDesktopSettings } from "../hooks/useDesktopSettings";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 
-vi.mock("../api", () => ({
-  getAutostartEnabled: vi.fn(),
-  getSetting: vi.fn(),
-  setAutostartEnabled: vi.fn(),
-  setSetting: vi.fn(),
-}));
+vi.mock("../api", () => ({ getSetting: vi.fn(), setSetting: vi.fn() }));
 
 const CONTENT_ITEM_TOOLTIP_SETTING_KEY = "pi_content_item_tooltip_enabled";
 const PASTE_HOTKEY_MODE_SETTING_KEY = "pi_paste_hotkey_mode";
@@ -21,8 +16,6 @@ describe("useDesktopSettings", () => {
     localStorage.clear();
     useUiPreferencesStore.setState({ autoAppendComboSpace: true, contentItemTooltipEnabled: false, theme: "system" });
 
-    vi.mocked(getAutostartEnabled).mockResolvedValue(false);
-    vi.mocked(setAutostartEnabled).mockResolvedValue(false);
     vi.mocked(setSetting).mockResolvedValue(undefined);
     vi.mocked(getSetting).mockImplementation(async (key: string) => {
       if (key === PASTE_HOTKEY_MODE_SETTING_KEY) {

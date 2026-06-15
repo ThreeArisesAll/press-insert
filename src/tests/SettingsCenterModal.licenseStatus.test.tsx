@@ -30,7 +30,6 @@ vi.mock("../store", async (importOriginal) => {
 
 vi.mock("../hooks/useDesktopSettings", () => ({
   useDesktopSettings: () => ({
-    launchAtStartupEnabled: false,
     isLaunchAtStartupAvailable: true,
     handleLaunchAtStartupToggle: vi.fn(),
     pasteHotkeyMode: "ctrl-v",

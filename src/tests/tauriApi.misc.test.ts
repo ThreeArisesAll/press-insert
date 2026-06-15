@@ -35,8 +35,6 @@ import {
   checkIsPro,
   // Settings
   getSetting,
-  getAutostartEnabled,
-  setAutostartEnabled,
   // AI Engine
   getAiEngineConfig,
   setAiEngineConfig,
@@ -548,33 +546,6 @@ describe("tauri API settings gaps", () => {
     mockInvoke.mockRejectedValueOnce(new Error("Setting error"));
 
     await expect(getSetting("key")).rejects.toThrow("Setting error");
-  });
-
-  it("getAutostartEnabled returns autostart state", async () => {
-    mockInvoke.mockResolvedValueOnce(true);
-
-    const result = await getAutostartEnabled();
-
-    expect(mockInvoke).toHaveBeenCalledWith("is_autostart_enabled");
-    expect(result).toBe(true);
-  });
-
-  it("setAutostartEnabled enables autostart and returns effective status", async () => {
-    mockInvoke.mockResolvedValueOnce(true);
-
-    const result = await setAutostartEnabled(true);
-
-    expect(mockInvoke).toHaveBeenCalledWith("set_autostart_enabled", { enabled: true });
-    expect(result).toBe(true);
-  });
-
-  it("setAutostartEnabled disables autostart and returns effective status", async () => {
-    mockInvoke.mockResolvedValueOnce(false);
-
-    const result = await setAutostartEnabled(false);
-
-    expect(mockInvoke).toHaveBeenCalledWith("set_autostart_enabled", { enabled: false });
-    expect(result).toBe(false);
   });
 });
 

@@ -96,15 +96,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     setQuickSettingsBarVisible,
   } = useUIActions();
 
-  // --- Desktop settings (launch at startup, paste hotkey) ---
+  // --- Desktop settings (paste hotkey) ---
   const showAppNotice = useAppNotice();
-  const {
-    launchAtStartupEnabled,
-    isLaunchAtStartupAvailable,
-    handleLaunchAtStartupToggle,
-    pasteHotkeyMode,
-    handlePasteHotkeyModeChange,
-  } = useDesktopSettings({ showAppNotice });
+  const { pasteHotkeyMode, handlePasteHotkeyModeChange } = useDesktopSettings({ showAppNotice });
 
   // --- AI engine config ---
   const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
@@ -209,15 +203,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
           <SettingsSwitchRow
-            title={t("settings.launchAtStartup")}
-            description={
-              isLaunchAtStartupAvailable ? t("settings.launchAtStartupDesc") : t("settings.launchAtStartupNotAvailable")
-            }
-            checked={launchAtStartupEnabled}
-            onToggle={handleLaunchAtStartupToggle}
-            disabled={!isLaunchAtStartupAvailable}
-          />
-          <SettingsSwitchRow
             title={t("settings.quickSettingsBarVisible")}
             description={t("settings.quickSettingsBarVisibleDesc")}
             checked={quickSettingsBarVisible}
@@ -295,11 +280,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
+          <PermissionsSection />
           <RecordingInputSection />
           <ShortcutsSection />
           <OutputLanguageSection />
           <ProvidersSection />
-          <PermissionsSection />
           <DataStorageSection />
           <LocalModelSection />
           <DebugToolsSection />

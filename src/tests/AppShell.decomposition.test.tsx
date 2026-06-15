@@ -95,10 +95,8 @@ describe("AppInitializer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseDesktopSettings.mockReturnValue({
-      handleLaunchAtStartupToggle: vi.fn(),
       handlePasteHotkeyModeChange: vi.fn(),
       isLaunchAtStartupAvailable: false,
-      launchAtStartupEnabled: false,
       pasteHotkeyMode: "ctrl-v",
     });
     mockUseLibraryRefresh.mockReturnValue({
@@ -230,10 +228,8 @@ describe("ShortcutLayer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseDesktopSettings.mockReturnValue({
-      handleLaunchAtStartupToggle: vi.fn(),
       handlePasteHotkeyModeChange: vi.fn(),
       isLaunchAtStartupAvailable: false,
-      launchAtStartupEnabled: false,
       pasteHotkeyMode: "ctrl-v",
     });
     mockUseLibraryRefresh.mockReturnValue({
@@ -352,10 +348,8 @@ describe("ModalManager", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseDesktopSettings.mockReturnValue({
-      handleLaunchAtStartupToggle: vi.fn(),
       handlePasteHotkeyModeChange: vi.fn(),
       isLaunchAtStartupAvailable: false,
-      launchAtStartupEnabled: false,
       pasteHotkeyMode: "ctrl-v",
     });
     mockUseLibraryRefresh.mockReturnValue({

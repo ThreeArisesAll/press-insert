@@ -87,13 +87,7 @@ vi.mock("../hooks/useAiEngineConfig", () => ({
 vi.mock("../hooks/useInsertTimingLog", () => ({ useInsertTimingLog: () => {} }));
 
 vi.mock("../hooks/useDesktopSettings", () => ({
-  useDesktopSettings: () => ({
-    handleLaunchAtStartupToggle: () => {},
-    handlePasteHotkeyModeChange: () => {},
-    isLaunchAtStartupAvailable: false,
-    launchAtStartupEnabled: false,
-    pasteHotkeyMode: "ctrl-v",
-  }),
+  useDesktopSettings: () => ({ handlePasteHotkeyModeChange: () => {}, pasteHotkeyMode: "ctrl-v" }),
 }));
 
 vi.mock("../hooks/useLibraryRefresh", () => ({
@@ -140,10 +134,8 @@ vi.mock("../api", () => ({
     },
     custom_functions: [],
   })),
-  getAutostartEnabled: vi.fn(async () => false),
   getContentsBulk: vi.fn(async () => []),
   setAiEngineConfig: vi.fn(async () => undefined),
-  setAutostartEnabled: vi.fn(async (enabled: boolean) => enabled),
   setSetting: vi.fn(),
   updateLibrary: vi.fn(),
   deleteLibrary: vi.fn(),

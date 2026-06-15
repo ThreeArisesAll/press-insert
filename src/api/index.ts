@@ -73,7 +73,7 @@ export { extractTemplateVariables, renderTemplateText, resolveDirectInsertTempla
 export { activateLicense, validateLicense, getMachineCode, checkIsPro, getLicenseInfo } from "./license";
 
 // Settings
-export { getSetting, setSetting, getAutostartEnabled, setAutostartEnabled } from "./settings";
+export { getSetting, setSetting } from "./settings";
 
 // AI
 export { getAiEngineConfig, setAiEngineConfig, startAiTask, cancelAiTask, validateAiProvider } from "./ai";

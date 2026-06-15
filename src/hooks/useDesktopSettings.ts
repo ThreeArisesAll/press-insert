@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  getAutostartEnabled as getAutostartEnabledApi,
-  getSetting as getSettingApi,
-  setAutostartEnabled as setAutostartEnabledApi,
-  setSetting as setSettingApi,
-} from "../api";
+import { getSetting as getSettingApi, setSetting as setSettingApi } from "../api";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { applyThemeToDocument } from "../store/useUiPreferencesStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { PasteHotkeyMode } from "../types";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
-const LAUNCH_AT_STARTUP_CACHE_KEY = "press-insert-launch-at-startup";
 const DEFAULT_PASTE_HOTKEY_MODE: PasteHotkeyMode = "ctrl-v";
 const PASTE_HOTKEY_MODE_SETTING_KEY = "pi_paste_hotkey_mode";
 const CONTENT_ITEM_TOOLTIP_SETTING_KEY = "pi_content_item_tooltip_enabled";
@@ -21,20 +15,8 @@ interface UseDesktopSettingsOptions {
 }
 
 interface UseDesktopSettingsResult {
-  handleLaunchAtStartupToggle: () => void;
   handlePasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
-  isLaunchAtStartupAvailable: boolean;
-  launchAtStartupEnabled: boolean;
   pasteHotkeyMode: PasteHotkeyMode;
-}
-
-function readStoredBoolean(key: string, fallbackValue: boolean): boolean {
-  const rawValue = localStorage.getItem(key);
-  if (rawValue === null) {
-    return fallbackValue;
-  }
-
-  return rawValue === "true";
 }
 
 function normalizePasteHotkeyMode(value: string | null | undefined): PasteHotkeyMode {
@@ -57,40 +39,8 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
   const autoAppendComboSpace = useUiPreferencesStore((state) => state.autoAppendComboSpace);
   const contentItemTooltipEnabled = useUiPreferencesStore((state) => state.contentItemTooltipEnabled);
   const setContentItemTooltipEnabled = useUiPreferencesStore((state) => state.setContentItemTooltipEnabled);
-  const [launchAtStartupEnabled, setLaunchAtStartupEnabled] = useState(() =>
-    readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false),
-  );
-  const [isLaunchAtStartupAvailable, setIsLaunchAtStartupAvailable] = useState(false);
   const [pasteHotkeyMode, setPasteHotkeyMode] = useState<PasteHotkeyMode>(DEFAULT_PASTE_HOTKEY_MODE);
   const contentItemTooltipSyncReadyRef = useRef(false);
-  const launchAtStartupToggleRequestSeqRef = useRef(0);
-
-  const syncLaunchAtStartupFromBackend = useCallback(() => {
-    if (!isTauriEnvironment()) {
-      setIsLaunchAtStartupAvailable(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    void getAutostartEnabledApi()
-      .then((enabled) => {
-        if (!cancelled) {
-          setLaunchAtStartupEnabled(enabled);
-          setIsLaunchAtStartupAvailable(true);
-        }
-      })
-      .catch((error) => {
-        console.error("[useDesktopSettings] Failed to load Launch at Startup setting:", error);
-        if (!cancelled) {
-          setIsLaunchAtStartupAvailable(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const syncPasteHotkeyModeFromBackend = useCallback(() => {
     if (!isTauriEnvironment()) {
@@ -175,16 +125,8 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
   }, [contentItemTooltipEnabled]);
 
   useEffect(() => {
-    return syncLaunchAtStartupFromBackend();
-  }, [syncLaunchAtStartupFromBackend]);
-
-  useEffect(() => {
     return syncPasteHotkeyModeFromBackend();
   }, [syncPasteHotkeyModeFromBackend]);
-
-  useEffect(() => {
-    localStorage.setItem(LAUNCH_AT_STARTUP_CACHE_KEY, String(launchAtStartupEnabled));
-  }, [launchAtStartupEnabled]);
 
   useEffect(() => {
     const handleSettingsSync = () => {
@@ -198,16 +140,6 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
       void setSettingApi("pi_auto_append_combo_space", String(state.autoAppendComboSpace)).catch((error) => {
         console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space after settings close:", error);
       });
-
-      void getAutostartEnabledApi()
-        .then((enabled) => {
-          setLaunchAtStartupEnabled(enabled);
-          setIsLaunchAtStartupAvailable(true);
-        })
-        .catch((error) => {
-          console.error("[useDesktopSettings] Failed to sync Launch at Startup setting after settings close:", error);
-          setIsLaunchAtStartupAvailable(false);
-        });
 
       void getSettingApi(PASTE_HOTKEY_MODE_SETTING_KEY)
         .then((value) => {
@@ -242,35 +174,6 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
     };
   }, [setContentItemTooltipEnabled]);
 
-  const handleLaunchAtStartupToggle = useCallback(() => {
-    const nextEnabled = !launchAtStartupEnabled;
-    setLaunchAtStartupEnabled(nextEnabled);
-
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
-    const requestSeq = ++launchAtStartupToggleRequestSeqRef.current;
-    void setAutostartEnabledApi(nextEnabled)
-      .then((effectiveEnabled) => {
-        if (requestSeq !== launchAtStartupToggleRequestSeqRef.current) {
-          return;
-        }
-
-        setLaunchAtStartupEnabled(effectiveEnabled);
-        setIsLaunchAtStartupAvailable(true);
-      })
-      .catch((error) => {
-        if (requestSeq !== launchAtStartupToggleRequestSeqRef.current) {
-          return;
-        }
-
-        console.error("[useDesktopSettings] Failed to toggle Launch at Startup:", error);
-        setLaunchAtStartupEnabled(!nextEnabled);
-        showAppNotice("Failed to update Launch at Startup setting.", "error");
-      });
-  }, [launchAtStartupEnabled, showAppNotice]);
-
   const handlePasteHotkeyModeChange = useCallback(
     (mode: PasteHotkeyMode) => {
       const previousMode = pasteHotkeyMode;
@@ -289,11 +192,5 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
     [pasteHotkeyMode, showAppNotice],
   );
 
-  return {
-    handleLaunchAtStartupToggle,
-    handlePasteHotkeyModeChange,
-    isLaunchAtStartupAvailable,
-    launchAtStartupEnabled,
-    pasteHotkeyMode,
-  };
+  return { handlePasteHotkeyModeChange, pasteHotkeyMode };
 }

@@ -11,7 +11,6 @@ use press_insert_lib::{
     ai_config,
     ai_engine,
     asr,
-    autostart,
     // PressInsert helper functions (pub in lib.rs)
     cli,
     clipboard,
@@ -464,8 +463,6 @@ fn main() {
             ai_engine::ai_start_task,
             ai_engine::ai_cancel_task,
             ai_engine::ai_validate_provider,
-            autostart::is_autostart_enabled,
-            autostart::set_autostart_enabled,
             pi_trigger::resolve_pi_direct_insert_template_values,
             // ── PressInsert: Data exchange commands ──
             data_exchange::export_custom_libraries_json,

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as tauriApi from "../api";
 import { asLibraryId, asContentId, Content } from "../types";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
@@ -123,13 +122,7 @@ vi.mock("../hooks/useAiEngineConfig", () => ({
 vi.mock("../hooks/useInsertTimingLog", () => ({ useInsertTimingLog: () => {} }));
 
 vi.mock("../hooks/useDesktopSettings", () => ({
-  useDesktopSettings: () => ({
-    handleLaunchAtStartupToggle: () => {},
-    handlePasteHotkeyModeChange: () => {},
-    isLaunchAtStartupAvailable: false,
-    launchAtStartupEnabled: false,
-    pasteHotkeyMode: "ctrl-v",
-  }),
+  useDesktopSettings: () => ({ handlePasteHotkeyModeChange: () => {}, pasteHotkeyMode: "ctrl-v" }),
 }));
 
 vi.mock("../hooks/useLibraryRefresh", () => ({
@@ -176,10 +169,8 @@ vi.mock("../api", () => ({
     },
     custom_functions: [],
   })),
-  getAutostartEnabled: vi.fn(async () => false),
   getContentsBulk: vi.fn(async () => []),
   setAiEngineConfig: vi.fn(async () => undefined),
-  setAutostartEnabled: vi.fn(async (enabled: boolean) => enabled),
   setSetting: vi.fn(),
   updateLibrary: vi.fn(),
   deleteLibrary: vi.fn(),
@@ -251,26 +242,12 @@ vi.mock("../components/modals", () => ({
   DeleteLibraryModal: () => null,
   ClearLibraryModal: () => null,
   LibraryImportExportWizardModal: () => null,
-  SettingsCenterModal: ({
-    isOpen,
-    onOpenLicenseManager,
-    onToggleLaunchAtStartup,
-    launchAtStartupEnabled,
-  }: {
-    isOpen: boolean;
-    onOpenLicenseManager: () => void;
-    onToggleLaunchAtStartup: () => void;
-    launchAtStartupEnabled: boolean;
-  }) =>
+  SettingsCenterModal: ({ isOpen, onOpenLicenseManager }: { isOpen: boolean; onOpenLicenseManager: () => void }) =>
     isOpen ?
       <div>
         <button type="button" onClick={onOpenLicenseManager} aria-label="Open License Manager">
           Open License Manager
         </button>
-        <button type="button" onClick={onToggleLaunchAtStartup} aria-label="Toggle Launch at Startup">
-          Toggle Launch at Startup
-        </button>
-        <span data-testid="launch-at-startup-state">{String(Boolean(launchAtStartupEnabled))}</span>
       </div>
     : null,
   CreateContentModal: () => null,
@@ -481,9 +458,6 @@ function MockAppShell() {
           // @ts-expect-error strictNullChecks — branded type mismatch in test
           autoAppendComboSpace={false}
           onToggleAutoAppendComboSpace={() => {}}
-          launchAtStartupEnabled={false}
-          isLaunchAtStartupAvailable={false}
-          onToggleLaunchAtStartup={() => {}}
           windowBehavior="normal"
           onWindowBehaviorChange={() => {}}
           pasteHotkeyMode="ctrl-v"
@@ -514,16 +488,6 @@ mockAppShellRef.current = MockAppShell;
 // App-level coverage lives here. These tests verify wiring decisions such as
 // which search mode and callbacks are passed down after hook computation.
 describe("App Escape handling", () => {
-  function createDeferred<T>() {
-    let resolve!: (value: T | PromiseLike<T>) => void;
-    let reject!: (reason?: unknown) => void;
-    const promise = new Promise<T>((res, rej) => {
-      resolve = res;
-      reject = rej;
-    });
-    return { promise, resolve, reject };
-  }
-
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers();
@@ -1118,58 +1082,5 @@ describe("App Escape handling", () => {
 
     expect(escEvent.defaultPrevented).toBe(false);
     expect(useContentDataStore.getState().selectedContentId).toBeNull();
-  });
-
-  it("keeps latest launch-at-startup intent when toggle requests resolve out of order", async () => {
-    const tauriWindow = window as unknown as Record<string, unknown>;
-    tauriWindow.__TAURI__ = {};
-
-    const getAutostartEnabledMock = vi.mocked(tauriApi.getAutostartEnabled);
-    const setAutostartEnabledMock = vi.mocked(tauriApi.setAutostartEnabled);
-    getAutostartEnabledMock.mockResolvedValue(false);
-
-    const firstRequest = createDeferred<boolean>();
-    const secondRequest = createDeferred<boolean>();
-    setAutostartEnabledMock
-      .mockImplementationOnce(() => firstRequest.promise)
-      .mockImplementationOnce(() => secondRequest.promise);
-
-    try {
-      render(<App />);
-
-      act(() => {
-        vi.advanceTimersByTime(600);
-      });
-      vi.useRealTimers();
-
-      await waitFor(() => {
-        expect(screen.getByRole("button", { name: "Open Settings Center" })).toBeInTheDocument();
-      });
-
-      fireEvent.click(screen.getByRole("button", { name: "Open Settings Center" }));
-      await waitFor(() => {
-        expect(screen.getByRole("button", { name: "Toggle Launch at Startup" })).toBeInTheDocument();
-      });
-      const toggleButton = screen.getByRole("button", { name: "Toggle Launch at Startup" });
-      fireEvent.click(toggleButton); // false -> true (request #1)
-      fireEvent.click(toggleButton); // true -> false (request #2)
-
-      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent("false");
-
-      await act(async () => {
-        secondRequest.resolve(false);
-        await Promise.resolve();
-      });
-      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent("false");
-
-      await act(async () => {
-        firstRequest.resolve(true);
-        await Promise.resolve();
-      });
-
-      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent("false");
-    } finally {
-      delete tauriWindow.__TAURI__;
-    }
   });
 });

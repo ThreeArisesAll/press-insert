@@ -86,7 +86,6 @@ mod tests {
 
 pub mod ai_config;
 pub mod ai_engine;
-pub mod autostart;
 pub mod clipboard;
 pub mod constants;
 pub mod data_exchange;

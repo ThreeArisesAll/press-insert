@@ -100,8 +100,6 @@ describe("api/index.ts re-export completeness", () => {
   it("exports all settings API functions", () => {
     expect(typeof api.getSetting).toBe("function");
     expect(typeof api.setSetting).toBe("function");
-    expect(typeof api.getAutostartEnabled).toBe("function");
-    expect(typeof api.setAutostartEnabled).toBe("function");
   });
 
   it("exports all AI API functions", () => {

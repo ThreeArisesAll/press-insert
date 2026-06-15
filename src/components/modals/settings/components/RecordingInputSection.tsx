@@ -133,6 +133,27 @@ export function RecordingInputSection() {
         </div>
       )}
 
+      {/* Microphone */}
+      <div className={STYLES.panel}>
+        <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
+        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
+        <div className="mt-2">
+          <MicrophoneSelect
+            devices={microphoneDevices}
+            selectedName={effectiveMicrophoneDeviceName}
+            onSelect={onMicrophoneDeviceChange}
+            onOpen={() => {
+              void loadMicrophoneDevices(undefined, { showLoading: false });
+            }}
+          />
+        </div>
+        {microphoneDevicesError && (
+          <p className="mt-1.5 text-[11px] text-destructive leading-normal">
+            {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
+          </p>
+        )}
+      </div>
+
       {/* Recording hotkey */}
       <div className={STYLES.panel}>
         <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
@@ -159,27 +180,6 @@ export function RecordingInputSection() {
         value={prefs.hotkey.mode}
         onChange={onModeChange}
       />
-
-      {/* Microphone */}
-      <div className={STYLES.panel}>
-        <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
-        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
-        <div className="mt-2">
-          <MicrophoneSelect
-            devices={microphoneDevices}
-            selectedName={effectiveMicrophoneDeviceName}
-            onSelect={onMicrophoneDeviceChange}
-            onOpen={() => {
-              void loadMicrophoneDevices(undefined, { showLoading: false });
-            }}
-          />
-        </div>
-        {microphoneDevicesError && (
-          <p className="mt-1.5 text-[11px] text-destructive leading-normal">
-            {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
-          </p>
-        )}
-      </div>
 
       {/* Capsule */}
       <SettingsSwitchRow

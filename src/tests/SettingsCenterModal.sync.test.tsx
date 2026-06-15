@@ -41,7 +41,6 @@ vi.mock("../store", async (importOriginal) => {
 
 vi.mock("../hooks/useDesktopSettings", () => ({
   useDesktopSettings: () => ({
-    launchAtStartupEnabled: false,
     isLaunchAtStartupAvailable: true,
     handleLaunchAtStartupToggle: mockedHandleLaunchAtStartupToggle,
     pasteHotkeyMode: "ctrl-v",
@@ -250,9 +249,6 @@ describe("SettingsCenterModal sync event", () => {
     expect(helpSection).toBeTruthy();
 
     expect(
-      within(behaviorSection as HTMLElement).getByRole("switch", { name: "Launch at Startup" }),
-    ).toBeInTheDocument();
-    expect(
       within(quickInsertSection as HTMLElement).getByRole("switch", { name: "Auto-Space in Combo Insert" }),
     ).toBeInTheDocument();
     expect(within(behaviorSection as HTMLElement).getByRole("switch", { name: "Content Preview" })).toBeInTheDocument();
@@ -280,12 +276,6 @@ describe("SettingsCenterModal sync event", () => {
     expect(autoSpaceKnob).toBeTruthy();
     expect(autoSpaceKnob?.className).toContain("left-0.5");
     expect(autoSpaceKnob?.className).toContain("translate-x-5");
-
-    const startupSwitch = screen.getByRole("switch", { name: "Launch at Startup" });
-    const startupKnob = startupSwitch.querySelector("span");
-    expect(startupKnob).toBeTruthy();
-    expect(startupKnob?.className).toContain("left-0.5");
-    expect(startupKnob?.className).toContain("translate-x-0");
   });
 
   it("uses the same title styling for segmented controls as other setting rows", () => {

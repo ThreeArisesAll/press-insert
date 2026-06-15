@@ -460,8 +460,6 @@ export const en: typeof zhCN = {
     kicker: "SETTINGS",
     title: "Settings",
     desc: "Recording, providers, shortcuts, and permissions.",
-    launchAtStartup: "Launch at Startup",
-    launchAtStartupDesc: "Automatically start PressInsert when you log in to your computer.",
     behavior: "General",
     quickInsert: "Quick Insert",
     windowMode: "Window Mode",
@@ -529,7 +527,6 @@ export const en: typeof zhCN = {
     activatePro: "Activate Pro",
     userGuide: "User Guide",
     helpAndLicense: "Help & License",
-    launchAtStartupNotAvailable: "Launch at startup is not available on this operating system.",
     translationLanguagesDesc:
       "Translate into multiple languages simultaneously. Results appear in left-to-right order.",
     optimizePromptOutputFormat: "Optimize Prompt: Output Format",
