@@ -1056,7 +1056,7 @@ export const ja: typeof zhCN = {
     keepForever: "解放しない（常にロード）",
   },
 
-  // ── press-insert exclusive namespace ──
+  // press-insert exclusive namespace
 
   loading: { spinner: "読み込み中..." },
 

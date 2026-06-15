@@ -197,7 +197,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Provider列表 */}
+      {/* Provider list */}
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold text-foreground">{t("settings.aiEngine")}</h3>
         <ModalButton
@@ -260,7 +260,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
         }
       </div>
 
-      {/* Provider编辑表单 */}
+      {/* Provider edit form */}
       {editingProvider && (
         <div className={`${STYLES.aiCard} space-y-2`}>
           <div className="flex items-center justify-between">
@@ -367,7 +367,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
         </div>
       )}
 
-      {/* Provider绑定配置 */}
+      {/* Provider binding configuration */}
       <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
         <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
         <div className="grid grid-cols-1 gap-2">

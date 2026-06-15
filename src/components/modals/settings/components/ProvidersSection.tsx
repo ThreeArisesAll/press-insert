@@ -309,7 +309,7 @@ export function ProvidersSection() {
         <div className="mb-2.5">
           <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         </div>
-        {/* desc removed — "选择后将自动填入 Base URL 默认值" would wrap to two lines
+        {/* desc removed — "After selection, Base URL default value will be auto-filled" would wrap to two lines
             in the 180px label column, causing "font alone on its own line" visually.
             The dropdown itself already expresses "switching" meaning, desc was redundant. */}
         <SettingRow label={t("settings.providers.providerLabel")}>

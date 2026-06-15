@@ -79,7 +79,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
 
-      {/* 翻译语言优先级 */}
+      {/* Translation language priority */}
       <div className="space-y-2 rounded-md bg-surface p-4">
         <p className="text-xs text-foreground">{t("settings.translationLanguages")}</p>
         <input
@@ -97,7 +97,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
         <p className="text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
       </div>
 
-      {/* 写作语气 */}
+      {/* Writing tone */}
       <SegmentedControl
         label={t("settings.toneOutput")}
         labelClassName="text-xs text-foreground"
@@ -114,7 +114,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
         }}
       />
 
-      {/* 提示优化输出格式 */}
+      {/* Prompt optimize output format */}
       <SegmentedControl
         label={t("settings.optimizePromptOutputFormat")}
         labelClassName="text-xs text-foreground"
@@ -131,7 +131,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
         }}
       />
 
-      {/* TikTok脚本时长 */}
+      {/* TikTok script duration */}
       <SegmentedControl
         label={t("settings.duration")}
         labelClassName="text-xs text-foreground"
@@ -148,7 +148,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
         }}
       />
 
-      {/* TikTok脚本语气 */}
+      {/* TikTok script tone */}
       <SegmentedControl
         label={t("settings.tikTokScriptTone")}
         labelClassName="text-xs text-foreground"
@@ -165,7 +165,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
         }}
       />
 
-      {/* X帖子语气 */}
+      {/* X post tone */}
       <SegmentedControl
         label={t("settings.xPostTone")}
         labelClassName="text-xs text-foreground"
@@ -179,7 +179,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
         }}
       />
 
-      {/* X帖子最大长度 */}
+      {/* X post max length */}
       <SegmentedControl
         label={t("settings.xPostMaxLength")}
         labelClassName="text-xs text-foreground"
