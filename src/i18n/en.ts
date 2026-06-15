@@ -64,7 +64,7 @@ export const en: typeof zhCN = {
     statusError: "Error",
   },
 
-  lessComputer: {
+  computerUse: {
     you: "You",
     working: "Operating…",
     tool: "Used {{name}}",
@@ -593,9 +593,9 @@ export const en: typeof zhCN = {
       outputPlaceholder: "Output streams here…",
     },
     codingAgent: {
-      title: "Less Computer",
+      title: "PressInsert Computer Use",
       desc: "Hold a key, speak, and Claude operates your computer. macOS only.",
-      enable: "Enable Less Computer",
+      enable: "Enable PressInsert Computer Use",
       comingSoonNote: "Config is saved now; hotkey triggering and the execution flow land in a later version.",
       hotkeyHint:
         "When enabled, hold the shortcut below to talk; release it and Claude shows the result in the capsule.",
@@ -787,10 +787,10 @@ export const en: typeof zhCN = {
       openApp: "Open PressInsert",
       agentPolish: "Polish selected text",
       agentPolishDesc: "Select text → press → Claude polishes it → replaces the selection.",
-      agentVoice: "Less Computer",
+      agentVoice: "PressInsert Computer Use",
       agentVoiceDesc: "Hold a custom key → speak → Claude runs the task → result shown in a capsule.",
-      agentVoiceHint: "Set the hold-to-talk key under Advanced → Less Computer.",
-      agentVoiceTrigger: "Less Computer hold-to-talk key",
+      agentVoiceHint: "Set the hold-to-talk key under Advanced → PressInsert Computer Use.",
+      agentVoiceTrigger: "PressInsert Computer Use hold-to-talk key",
       enable: "Enable",
       disable: "Disable",
       confirmHint: "Click ✓ on the capsule",
