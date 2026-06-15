@@ -1,4 +1,4 @@
-// LessComputerPanel.tsx — Less Computer voice Agent floating window (window label = "less-computer").
+// ComputerUsePanel.tsx — PressInsert Computer Use voice Agent floating window (window label = "computer-use").
 //
 // Renders the "hold dedicated key to speak → Agent controls computer" interaction as a chat structure:
 //   - User bubble: voice command transcription (`user` event, starts new session and clears old content).
@@ -7,14 +7,14 @@
 //   - Completed (`completed`) finalizes result + cost; error (`error`) shows red style.
 //
 // Window height adapts to content (measure content → setSize), not draggable, always on top, frosted.
-// Only actually triggers on macOS (backend only registers Less Computer hotkey and emits events on macOS).
-// Closing: Esc / ✕ → less_computer_window_dismiss → backend hides window.
+// Only actually triggers on macOS (backend only registers Computer Use hotkey and emits events on macOS).
+// Closing: Esc / ✕ → computer_use_window_dismiss → backend hides window.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import DOMPurify from "dompurify";
-import { isTauri, lessComputerApprove, lessComputerWindowDismiss, lessComputerWindowResize } from "../lib/ipc";
-import type { LessComputerEvent } from "../lib/types";
+import { isTauri, computerUseApprove, computerUseWindowDismiss, computerUseWindowResize } from "../lib/ipc";
+import type { ComputerUseEvent } from "../lib/types";
 import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
 
 type RunStatus = "idle" | "working" | "done" | "error" | "cancelled";
@@ -56,7 +56,7 @@ const WINDOW_MIN_HEIGHT = 120;
 const WINDOW_MAX_HEIGHT = 520;
 const TOOLBAR_HEIGHT = 28;
 
-export function LessComputerPanel() {
+export function ComputerUsePanel() {
   const { t } = useTranslation();
   // Continuous conversation: each press of the speak key adds a new turn (unless backend marks fresh=new session, then clear and restart).
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -69,11 +69,11 @@ export function LessComputerPanel() {
     (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
-        const handle = await listen<LessComputerEvent>("less-computer:event", (event) => applyEvent(event.payload));
+        const handle = await listen<ComputerUseEvent>("computer-use:event", (event) => applyEvent(event.payload));
         if (cancelled) handle();
         else unlisten = handle;
       } catch (error) {
-        console.error("[LessComputer] listener setup failed", error);
+        console.error("[ComputerUse] listener setup failed", error);
       }
     })();
     return () => {
@@ -82,7 +82,7 @@ export function LessComputerPanel() {
     };
   }, []);
 
-  const applyEvent = (ev: LessComputerEvent) => {
+  const applyEvent = (ev: ComputerUseEvent) => {
     switch (ev.kind) {
       case "user": {
         // A new turn of conversation. If fresh=true (backend has no resumable session → new session),
@@ -148,17 +148,17 @@ export function LessComputerPanel() {
         ),
       })),
     );
-    void lessComputerApprove(token, approved);
+    void computerUseApprove(token, approved);
   };
 
-  const onClose = () => void lessComputerWindowDismiss();
+  const onClose = () => void computerUseWindowDismiss();
 
   // ── Esc to close ──────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        void lessComputerWindowDismiss();
+        void computerUseWindowDismiss();
       }
     };
     window.addEventListener("keydown", onKey, true);
@@ -174,7 +174,7 @@ export function LessComputerPanel() {
     if (!el) return;
     const measured = Math.ceil(el.scrollHeight) + TOOLBAR_HEIGHT;
     const target = Math.min(WINDOW_MAX_HEIGHT, Math.max(WINDOW_MIN_HEIGHT, measured));
-    void lessComputerWindowResize(target);
+    void computerUseWindowResize(target);
   }, [turns]);
 
   // Auto scroll to bottom
@@ -187,7 +187,7 @@ export function LessComputerPanel() {
   return (
     <div className="backdrop-blur-xl lc-shell w-full h-screen flex flex-col rounded-[14px] overflow-hidden border border-foreground/12 bg-surface text-foreground isolate">
       <div className="lc-bg" aria-hidden />
-      <Toolbar label={t("lessComputer.closeTooltip")} onClose={onClose} />
+      <Toolbar label={t("computerUse.closeTooltip")} onClose={onClose} />
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto relative z-[1]">
         <div ref={contentRef} className="p-[14px] flex flex-col gap-[10px]">
           {turns.map((turn, ti) => (
@@ -213,18 +213,18 @@ function TurnView({
 }) {
   return (
     <>
-      <UserBubble text={turn.user} label={t("lessComputer.you")} />
+      <UserBubble text={turn.user} label={t("computerUse.you")} />
       {turn.activities.map((a, i) =>
         a.kind === "tool" ?
           <ToolChipRow key={`t${i}`} name={a.name} t={t} />
         : <ApprovalRow key={a.token} card={a} onDecide={onApproval} t={t} />,
       )}
       {turn.answer && <AssistantBubble markdown={turn.answer} working={turn.status === "working"} />}
-      {turn.status === "working" && !turn.answer && <WorkingRow label={t("lessComputer.working")} />}
-      {turn.status === "error" && <ErrorRow message={turn.errorMsg || t("lessComputer.error")} />}
+      {turn.status === "working" && !turn.answer && <WorkingRow label={t("computerUse.working")} />}
+      {turn.status === "error" && <ErrorRow message={turn.errorMsg || t("computerUse.error")} />}
       {turn.status === "cancelled" && <CostRow label={t("common.cancelled")} />}
       {turn.status === "done" && turn.costUsd != null && (
-        <CostRow label={t("lessComputer.cost", { cost: turn.costUsd.toFixed(3) })} />
+        <CostRow label={t("computerUse.cost", { cost: turn.costUsd.toFixed(3) })} />
       )}
     </>
   );
@@ -273,7 +273,7 @@ function AssistantBubble({ markdown, working }: { markdown: string; working: boo
     try {
       rendered = renderQaMarkdown(markdown);
     } catch (error) {
-      console.error("[LessComputer] markdown render failed", error);
+      console.error("[ComputerUse] markdown render failed", error);
       rendered = renderQaPlainText(String(markdown ?? ""));
     }
     // Fallback sanitization: qaMarkdown has already escaped raw HTML tokens; DOMPurify adds an extra layer here
@@ -299,7 +299,7 @@ function ToolChipRow({ name, t }: { name: string; t: ReturnType<typeof useTransl
         <span aria-hidden className="mr-1">
           {"\u{1F6E0}"}
         </span>
-        {t("lessComputer.tool", { name })}
+        {t("computerUse.tool", { name })}
       </span>
     </div>
   );
@@ -326,19 +326,19 @@ function ApprovalRow({
   const decided = card.decision != null;
   return (
     <div className="lc-enter flex flex-col gap-1.5 px-3 py-[10px] rounded-xl bg-destructive/5 border border-destructive/20">
-      <div className="text-[12.5px] font-semibold text-foreground">{t("lessComputer.approvalTitle")}</div>
+      <div className="text-[12.5px] font-semibold text-foreground">{t("computerUse.approvalTitle")}</div>
       <code className="font-mono text-[11.5px] text-foreground bg-foreground/5 rounded-md px-2 py-[5px] break-all">
         {card.command}
       </code>
       <div className="text-[11.5px] text-foreground-variant">{card.reason}</div>
       {!decided && (
         <div className="text-[11px] leading-[1.45] text-amber-700 dark:text-amber-500 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-[5px]">
-          {t("lessComputer.approvalRerunWarning")}
+          {t("computerUse.approvalRerunWarning")}
         </div>
       )}
       {decided ?
         <div className="text-[11.5px] font-semibold text-foreground-variant">
-          {card.decision === "approved" ? t("lessComputer.approved") : t("lessComputer.denied")}
+          {card.decision === "approved" ? t("computerUse.approved") : t("computerUse.denied")}
         </div>
       : <div className="flex gap-2">
           <button
@@ -346,14 +346,14 @@ function ApprovalRow({
             onMouseDown={(event) => event.stopPropagation()}
             onClick={() => onDecide(card.token, false)}
           >
-            {t("lessComputer.deny")}
+            {t("computerUse.deny")}
           </button>
           <button
             className="flex-1 border-0 rounded-lg px-[10px] py-[6px] text-xs font-semibold cursor-default bg-primary text-primary-foreground"
             onMouseDown={(event) => event.stopPropagation()}
             onClick={() => onDecide(card.token, true)}
           >
-            {t("lessComputer.approve")}
+            {t("computerUse.approve")}
           </button>
         </div>
       }
@@ -423,9 +423,9 @@ const globalCss = `
 .lc-dot   { animation: lc-pulse 1.2s cubic-bezier(.16,1,.3,1) infinite; }
 `;
 
-if (typeof document !== "undefined" && !document.getElementById("less-computer-panel-style")) {
+if (typeof document !== "undefined" && !document.getElementById("computer-use-panel-style")) {
   const tag = document.createElement("style");
-  tag.id = "less-computer-panel-style";
+  tag.id = "computer-use-panel-style";
   tag.textContent = globalCss;
   document.head.appendChild(tag);
 }

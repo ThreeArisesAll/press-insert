@@ -1,4 +1,4 @@
-// Less Computer fullscreen rainbow edge glow (standalone window with window=less-computer-glow).
+// PressInsert Computer Use fullscreen rainbow edge glow (standalone window with window=computer-use-glow).
 // Only draws edge light bands, does not cover the dark field; colorful arc segments flow along the edges,
 // simulating Apple Intelligence's varying thickness. Pure visual: pointer-events:none, backend calls
 // set_ignore_cursor_events(true). macOS only.
@@ -83,14 +83,14 @@ html, body, #root { background: transparent !important; margin: 0; height: 100%;
 }
 `;
 
-if (typeof document !== "undefined" && !document.getElementById("less-computer-glow-style")) {
+if (typeof document !== "undefined" && !document.getElementById("computer-use-glow-style")) {
   const tag = document.createElement("style");
-  tag.id = "less-computer-glow-style";
+  tag.id = "computer-use-glow-style";
   tag.textContent = glowCss;
   document.head.appendChild(tag);
 }
 
-export function LessComputerGlow() {
+export function ComputerUseGlow() {
   return (
     <div className="lcg-root" aria-hidden>
       <span className="lcg-flow" />
