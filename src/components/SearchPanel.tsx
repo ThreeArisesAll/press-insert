@@ -5,38 +5,41 @@ import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 import { blurAllFocusableElements } from "../utils/domFocus";
-import { useContentSearch } from "../hooks/useContentSearch";
-import { useContentDataStore } from "../store/useContentDataStore";
-import { useLibraryStore } from "../store/useLibraryStore";
-import { useAppLibraryViewData } from "../store/libraryViewData";
 
 const SEARCH_FOCUS_EVENT = "search:focus";
 
-interface SearchPanelProps {
+export interface SearchPanelProps {
+  availableTags: string[];
+  contentTypes: SearchContentType[];
+  matchRapidId: boolean;
+  onClearTags: () => void;
+  onContentTypesChange: (types: SearchContentType[]) => void;
+  onMatchRapidIdChange: (value: boolean) => void;
+  onQueryChange: (value: string) => void;
+  onScopeChange: (scope: SearchScope) => void;
+  onToggleTag: (tag: string) => void;
+  query: string;
+  scope: SearchScope;
+  selectedTags: string[];
   /** Optional element rendered to the left of the search input */
   rightSlot?: React.ReactNode;
 }
 
-export const SearchPanel: React.FC<SearchPanelProps> = ({ rightSlot }) => {
-  const contents = useContentDataStore((state) => state.contents);
-  const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
-  const libraries = useLibraryStore((state) => state.libraries);
-  const { currentContents } = useAppLibraryViewData();
-
-  const {
-    availableSearchTags: availableTags,
-    handleClearSearchTags: onClearTags,
-    handleToggleSearchTag: onToggleTag,
-    searchContentTypes: contentTypes,
-    searchMatchRapidId: matchRapidId,
-    searchQuery: query,
-    searchScope: scope,
-    selectedSearchTags: selectedTags,
-    setSearchContentTypes: onContentTypesChange,
-    setSearchMatchRapidId: onMatchRapidIdChange,
-    setSearchQuery: onQueryChange,
-    setSearchScope: onScopeChange,
-  } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId });
+export const SearchPanel: React.FC<SearchPanelProps> = ({
+  availableTags,
+  contentTypes,
+  matchRapidId,
+  onClearTags,
+  onContentTypesChange,
+  onMatchRapidIdChange,
+  onQueryChange,
+  onScopeChange,
+  onToggleTag,
+  query,
+  scope,
+  selectedTags,
+  rightSlot,
+}) => {
   const { t } = useI18n();
   const contentTypeOptions = useMemo<Array<{ value: SearchContentType; label: string }>>(
     () => [

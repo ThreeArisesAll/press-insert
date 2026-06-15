@@ -1,26 +1,11 @@
 import React from "react";
 import { act, fireEvent, render, screen, within } from "./testUtils";
-import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { SearchPanel } from "../components/SearchPanel";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 
 // ---------------------------------------------------------------------------
-// Mock stores — SearchPanel reads these to feed useContentSearch options
-// ---------------------------------------------------------------------------
-vi.mock("../store/useContentDataStore", () => ({
-  useContentDataStore: vi.fn((selector: (state: Record<string, unknown>) => unknown) => selector({ contents: [] })),
-}));
-
-vi.mock("../store/useLibraryStore", () => ({
-  useLibraryStore: vi.fn((selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ selectedLibraryId: null, libraries: [] }),
-  ),
-}));
-
-vi.mock("../store/libraryViewData", () => ({ useAppLibraryViewData: vi.fn(() => ({ currentContents: [] })) }));
-
-// ---------------------------------------------------------------------------
-// Mock useContentSearch — returns configurable state for each test
+// Mock handlers
 // ---------------------------------------------------------------------------
 const setSearchQuery = vi.fn();
 const setSearchScope = vi.fn();
@@ -29,37 +14,26 @@ const setSearchMatchRapidId = vi.fn();
 const handleToggleSearchTag = vi.fn();
 const handleClearSearchTags = vi.fn();
 
-let hookOverrides: Record<string, unknown> = {};
-
-function hookDefaults() {
-  return {
-    availableSearchTags: ["work", "urgent"],
-    handleClearSearchTags,
-    handleToggleSearchTag,
-    isSearchActive: false,
-    searchContentTypes: [] as SearchContentType[],
-    searchMatchRapidId: true,
-    searchQuery: "",
-    searchResults: [] as unknown[],
-    searchResultsSortMode: "recent" as const,
-    searchScope: "current" as SearchScope,
-    selectedSearchTags: [] as string[],
-    setSearchContentTypes,
-    setSearchMatchRapidId,
-    setSearchQuery,
-    setSearchScope,
-    ...hookOverrides,
-  };
-}
-
-vi.mock("../hooks/useContentSearch", () => ({ useContentSearch: vi.fn(() => hookDefaults()) }));
-
 // ---------------------------------------------------------------------------
 // Helper
 // ---------------------------------------------------------------------------
 function renderSearchPanel(overrides: Record<string, unknown> = {}) {
-  hookOverrides = overrides;
-  const result = render(<SearchPanel />);
+  const defaultProps = {
+    availableTags: ["work", "urgent"],
+    contentTypes: [] as SearchContentType[],
+    matchRapidId: true,
+    onClearTags: handleClearSearchTags,
+    onContentTypesChange: setSearchContentTypes,
+    onMatchRapidIdChange: setSearchMatchRapidId,
+    onQueryChange: setSearchQuery,
+    onScopeChange: setSearchScope,
+    onToggleTag: handleToggleSearchTag,
+    query: "",
+    scope: "current" as SearchScope,
+    selectedTags: [] as string[],
+    ...overrides,
+  };
+  const result = render(<SearchPanel {...defaultProps} />);
   return { ...result };
 }
 
@@ -69,7 +43,6 @@ function renderSearchPanel(overrides: Record<string, unknown> = {}) {
 describe("SearchPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    hookOverrides = {};
   });
 
   it("treats current scope as the default baseline filter state", () => {
@@ -95,7 +68,7 @@ describe("SearchPanel", () => {
   });
 
   it("changes scope from filters popover", () => {
-    renderSearchPanel({ searchScope: "global" });
+    renderSearchPanel({ scope: "global" });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
     fireEvent.click(screen.getByRole("button", { name: "Current" }));
@@ -147,12 +120,7 @@ describe("SearchPanel", () => {
   });
 
   it("shows reset button when filters are active and resets all filters", () => {
-    renderSearchPanel({
-      searchScope: "global",
-      searchContentTypes: ["image"],
-      selectedSearchTags: ["urgent"],
-      isSearchActive: true,
-    });
+    renderSearchPanel({ scope: "global", contentTypes: ["image"], selectedTags: ["urgent"] });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
 
@@ -164,12 +132,7 @@ describe("SearchPanel", () => {
   });
 
   it("renders reset button to the left of the filters button", () => {
-    renderSearchPanel({
-      searchScope: "global",
-      searchContentTypes: ["image"],
-      selectedSearchTags: ["urgent"],
-      isSearchActive: true,
-    });
+    renderSearchPanel({ scope: "global", contentTypes: ["image"], selectedTags: ["urgent"] });
 
     const resetButton = screen.getByRole("button", { name: "Reset" });
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
@@ -186,12 +149,7 @@ describe("SearchPanel", () => {
   });
 
   it("uses split button corners and min widths when reset is visible", () => {
-    renderSearchPanel({
-      searchScope: "global",
-      searchContentTypes: ["image"],
-      selectedSearchTags: ["urgent"],
-      isSearchActive: true,
-    });
+    renderSearchPanel({ scope: "global", contentTypes: ["image"], selectedTags: ["urgent"] });
 
     const resetButton = screen.getByRole("button", { name: "Reset" });
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
@@ -203,7 +161,7 @@ describe("SearchPanel", () => {
   });
 
   it("toggles Rapid ID matching in filters", () => {
-    renderSearchPanel({ searchMatchRapidId: true });
+    renderSearchPanel({ matchRapidId: true });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
     fireEvent.click(screen.getByRole("switch", { name: "Match Rapid ID" }));
@@ -212,7 +170,7 @@ describe("SearchPanel", () => {
   });
 
   it("resets Rapid ID matching when it is disabled", () => {
-    renderSearchPanel({ searchQuery: "", searchMatchRapidId: false, isSearchActive: false });
+    renderSearchPanel({ query: "", matchRapidId: false });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -221,7 +179,7 @@ describe("SearchPanel", () => {
   });
 
   it("shows reset button when only scope is global and search is inactive", () => {
-    renderSearchPanel({ searchScope: "global", isSearchActive: false, searchContentTypes: [], selectedSearchTags: [] });
+    renderSearchPanel({ scope: "global", contentTypes: [], selectedTags: [] });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -229,37 +187,27 @@ describe("SearchPanel", () => {
   });
 
   it("highlights filters button when scope is global", () => {
-    renderSearchPanel({ searchScope: "global", isSearchActive: false });
+    renderSearchPanel({ scope: "global" });
 
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
     expect(filterButton).toHaveClass("bg-secondary");
   });
 
   it("highlights filters button when Rapid ID matching is disabled without query", () => {
-    renderSearchPanel({ searchQuery: "", searchMatchRapidId: false, isSearchActive: false });
+    renderSearchPanel({ query: "", matchRapidId: false });
 
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
     expect(filterButton).toHaveClass("bg-secondary");
   });
 
   it("shows reset button when content type filter is active even without query", () => {
-    renderSearchPanel({
-      searchScope: "current",
-      isSearchActive: true,
-      searchContentTypes: ["image"],
-      selectedSearchTags: [],
-    });
+    renderSearchPanel({ scope: "current", contentTypes: ["image"], selectedTags: [] });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
   });
 
   it("does not render inline filter chips when filters are active", () => {
-    renderSearchPanel({
-      searchScope: "current",
-      searchContentTypes: ["image"],
-      selectedSearchTags: ["urgent"],
-      isSearchActive: true,
-    });
+    renderSearchPanel({ scope: "current", contentTypes: ["image"], selectedTags: ["urgent"] });
 
     // Filter panel is rendered but hidden via CSS (not in DOM via conditional rendering)
     // The panel exists in DOM but is visually hidden using visibility:hidden
@@ -270,12 +218,11 @@ describe("SearchPanel", () => {
 
   it("does not show active filter count on the filters button", () => {
     renderSearchPanel({
-      searchQuery: "42",
-      searchScope: "current",
-      searchContentTypes: ["image"],
-      selectedSearchTags: ["urgent"],
-      searchMatchRapidId: false,
-      isSearchActive: true,
+      query: "42",
+      scope: "current",
+      contentTypes: ["image"],
+      selectedTags: ["urgent"],
+      matchRapidId: false,
     });
 
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
@@ -284,12 +231,12 @@ describe("SearchPanel", () => {
   });
 
   it("does not render a scope toggle button in the search bar", () => {
-    renderSearchPanel({ searchScope: "global" });
+    renderSearchPanel({ scope: "global" });
     expect(screen.queryByRole("button", { name: /Search scope:/i })).toBeNull();
   });
 
   it("shows empty tags message when no tags are available", () => {
-    const { container } = renderSearchPanel({ availableSearchTags: [] });
+    const { container } = renderSearchPanel({ availableTags: [] });
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
 
     expect(screen.getByText("No tags available.")).toBeInTheDocument();
@@ -299,12 +246,12 @@ describe("SearchPanel", () => {
   });
 
   it("shows disabled clear button when query is empty", () => {
-    renderSearchPanel({ searchQuery: "" });
+    renderSearchPanel({ query: "" });
     expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
   });
 
   it("clears search query from the inline clear button", () => {
-    renderSearchPanel({ searchQuery: "invoice" });
+    renderSearchPanel({ query: "invoice" });
 
     const clearButton = screen.getByRole("button", { name: "Clear" });
     expect(clearButton).toBeEnabled();
@@ -314,7 +261,7 @@ describe("SearchPanel", () => {
   });
 
   it("clears whitespace-only query from clear button", () => {
-    renderSearchPanel({ searchQuery: "   " });
+    renderSearchPanel({ query: "   " });
 
     const clearButton = screen.getByRole("button", { name: "Clear" });
     expect(clearButton).toBeEnabled();
@@ -326,7 +273,7 @@ describe("SearchPanel", () => {
   it("shows tooltip for filter button", async () => {
     vi.useFakeTimers();
     try {
-      renderSearchPanel({ searchScope: "global" });
+      renderSearchPanel({ scope: "global" });
 
       const filterButton = screen.getByRole("button", { name: "Toggle filters" });
       const filterTrigger = filterButton.closest("span[aria-describedby]") ?? filterButton;
@@ -357,7 +304,7 @@ describe("SearchPanel", () => {
   });
 
   it("supports selecting multiple content types", async () => {
-    renderSearchPanel({ searchContentTypes: ["file"] });
+    renderSearchPanel({ contentTypes: ["file"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
     const urlButton = await screen.findByRole("button", { name: "URL" }, { timeout: 3000 });
@@ -367,7 +314,7 @@ describe("SearchPanel", () => {
   });
 
   it("clears type filter when toggling off the last selected content type", async () => {
-    renderSearchPanel({ searchContentTypes: ["file"] });
+    renderSearchPanel({ contentTypes: ["file"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
     const fileButton = await screen.findByRole("button", { name: "File" }, { timeout: 3000 });
@@ -383,7 +330,7 @@ describe("SearchPanel", () => {
       HTMLInputElement.prototype.select = selectSpy;
 
       try {
-        const { container } = renderSearchPanel({ searchQuery: "existing query" });
+        const { container } = renderSearchPanel({ query: "existing query" });
 
         const searchInput = container.querySelector('input[type="text"]') as HTMLInputElement;
         expect(searchInput).not.toBeNull();
