@@ -13,7 +13,6 @@ use press_insert_lib::{
     asr,
     autostart,
     // PressInsert helper functions (pub in lib.rs)
-    build_tray_menu,
     cli,
     clipboard,
     coding_agent,
@@ -23,8 +22,6 @@ use press_insert_lib::{
     data_exchange,
     database,
     dispatch_cli_intent,
-    handle_microphone_tray_menu_event,
-    handle_style_tray_menu_event,
     hide_main_window,
     init_file_logger,
     insert_session,
@@ -36,11 +33,9 @@ use press_insert_lib::{
     pi_trigger,
     position_capsule_bottom_center,
     position_qa_window,
-    refresh_tray_microphone_menu,
     screenshot,
     shortcut,
     show_main_window_full,
-    start_tray_microphone_watcher,
     template,
     trackpad_gesture,
     tray,
@@ -51,7 +46,6 @@ use press_insert_lib::{
 use performance::PerformanceMonitor;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
 #[cfg(any(target_os = "macos", windows))]
 use tauri_plugin_autostart::MacosLauncher;
@@ -349,55 +343,13 @@ fn main() {
             }
 
             // ========================================
-            // PressInsert Tray (existing)
+            // PressInsert Tray (single, consolidated icon)
             // ========================================
             perf_monitor.checkpoint("tray_init_start");
-            tray::init(app).map_err(|error| {
+            tray::init(app, &coordinator).map_err(|error| {
                 std::io::Error::other(format!("Failed to initialize system tray: {}", error))
             })?;
             perf_monitor.checkpoint("tray_init");
-
-            // ── PressInsert: Tray menu + microphone monitoring ──
-            let tray_menu = build_tray_menu(app.handle(), &coordinator)?;
-            let menu = tray_menu.menu;
-            {
-                let state = app.state::<pressinsert_commands::TrayMicrophoneMenuState>();
-                *state.lock() = tray_menu.microphone_items;
-            }
-            if let Some(icon) = app.default_window_icon() {
-                // NOTE: If conflicting with press-insert tray, can update existing tray instead
-                let _tray = TrayIconBuilder::with_id("main-tray")
-                    .icon(icon.clone())
-                    .icon_as_template(false)
-                    .menu(&menu)
-                    .show_menu_on_left_click(false)
-                    .on_menu_event(move |app, event| match event.id.as_ref() {
-                        "toggle" => show_main_window_full(app),
-                        "quit" => app.exit(0),
-                        id => {
-                            if handle_style_tray_menu_event(app, id) {
-                                return;
-                            }
-                            handle_microphone_tray_menu_event(app, id);
-                        }
-                    })
-                    .on_tray_icon_event(move |tray, event| match event {
-                        TrayIconEvent::Enter { .. } => {
-                            if let Err(err) = refresh_tray_microphone_menu(tray.app_handle()) {
-                                log::warn!("[tray] refresh microphone menu on hover failed: {err}");
-                            }
-                        }
-                        TrayIconEvent::Click {
-                            button: MouseButton::Left,
-                            ..
-                        } => show_main_window_full(tray.app_handle()),
-                        _ => {}
-                    })
-                    .build(app)?;
-                start_tray_microphone_watcher(app.handle().clone());
-            } else {
-                log::warn!("[startup] default window icon missing; tray icon disabled");
-            }
 
             // ========================================
             // Phase 2: Important but non-critical initialization

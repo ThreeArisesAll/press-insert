@@ -1,29 +1,31 @@
 //! System tray icon and menu management
 //!
-//! This module handles the creation and management of the system tray icon,
-//! including the context menu with options to show the window, change modes,
-//! and quit the application.
+//! This module handles the creation and management of the single system tray
+//! icon, including the context menu (show window / microphone / output style
+//! on Windows / quit), the dynamic tooltip that reflects the window behavior
+//! mode, and the microphone device watcher.
+//!
+//! NOTE: Only one tray icon is created here. Building a second
+//! `TrayIconBuilder::with_id(TRAY_ID)` elsewhere produces a *second* native
+//! icon (Tauri dedups nothing), which is exactly the dual-icon bug this module
+//! was consolidated to fix.
 
-use crate::window::{
-    get_stored_window_behavior, restore_main_window_for_interaction, set_window_behavior_mode,
-    WindowBehaviorMode,
+use std::sync::Arc;
+
+use crate::coordinator::Coordinator;
+use crate::window::{get_stored_window_behavior, WindowBehaviorMode};
+use crate::{
+    build_tray_menu, commands, handle_microphone_tray_menu_event, handle_style_tray_menu_event,
+    refresh_tray_microphone_menu, show_main_window_full, start_tray_microphone_watcher,
+    ErrorContext,
 };
 use tauri::image::Image;
-use tauri::menu::{MenuBuilder, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{App, AppHandle};
-use crate::ErrorContext;
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use tauri::{App, AppHandle, Manager};
 
 // ============================================================================
 // Constants
 // ============================================================================
-
-/// Menu item IDs
-const MENU_ITEM_SHOW: &str = "show_window";
-const MENU_ITEM_MODE_NORMAL: &str = "mode_normal";
-const MENU_ITEM_MODE_MINIMIZE: &str = "mode_minimize";
-const MENU_ITEM_MODE_ALWAYS_ON_TOP: &str = "mode_always_on_top";
-const MENU_ITEM_QUIT: &str = "quit";
 
 /// Tray icon ID
 const TRAY_ID: &str = "main-tray";
@@ -66,155 +68,92 @@ pub fn update_tray_tooltip(app_handle: &AppHandle, mode: &WindowBehaviorMode) {
 // Tray Icon Initialization
 // ============================================================================
 
-/// Initialize the system tray
+/// Initialize the single system tray.
 ///
-/// This function must be called from within the tauri::Builder::setup closure
-/// where we have access to the full App context (not just AppHandle).
-pub fn init(app: &App) -> Result<(), String> {
-    // Get current mode so we can set the initial tooltip
+/// Consolidates the legacy mode-switching menu with the PressInsert
+/// microphone/style menu into one tray icon. Must be called from within the
+/// `tauri::Builder::setup` closure where we have access to the full `App`
+/// context and the coordinator.
+pub fn init(app: &App, coordinator: &Arc<Coordinator>) -> Result<(), String> {
+    // Reflect the current window behavior mode in the initial tooltip.
     let current_mode =
         get_stored_window_behavior(app.handle()).unwrap_or(WindowBehaviorMode::Normal);
 
-    // Create menu items
-    let show_item = MenuItem::with_id(app, MENU_ITEM_SHOW, "Show Window", true, None::<&str>)
-        .context("Failed to create show menu item")?;
+    // Build the PressInsert tray menu (show window / microphone / style(Win) / quit).
+    let tray_menu =
+        build_tray_menu(app.handle(), coordinator).context("Failed to build tray menu")?;
+    let menu = tray_menu.menu;
+    {
+        let state = app.state::<commands::TrayMicrophoneMenuState>();
+        *state.lock() = tray_menu.microphone_items;
+    }
 
-    let mode_normal_item =
-        MenuItem::with_id(app, MENU_ITEM_MODE_NORMAL, "Normal", true, None::<&str>)
-            .context("Failed to create normal mode item")?;
+    // Prefer the app's default window icon; fall back to the bundled 32x32 png.
+    let icon = match app.default_window_icon().cloned() {
+        Some(icon) => icon,
+        None => {
+            let icon_bytes = include_bytes!("../icons/32x32.png");
+            Image::from_bytes(icon_bytes).context("Failed to create tray icon from bytes")?
+        }
+    };
 
-    #[cfg(not(target_os = "macos"))]
-    let mode_minimize_item = MenuItem::with_id(
-        app,
-        MENU_ITEM_MODE_MINIMIZE,
-        "Minimize to Tray",
-        true,
-        None::<&str>,
-    )
-    .context("Failed to create minimize mode item")?;
-
-    let mode_always_on_top_item = MenuItem::with_id(
-        app,
-        MENU_ITEM_MODE_ALWAYS_ON_TOP,
-        "Always on Top",
-        true,
-        None::<&str>,
-    )
-    .context("Failed to create always on top mode item")?;
-
-    let quit_item = MenuItem::with_id(app, MENU_ITEM_QUIT, "Quit", true, None::<&str>)
-        .context("Failed to create quit menu item")?;
-
-    // macOS: minimize-to-tray has no meaningful effect, so hide it from the menu
-    #[cfg(target_os = "macos")]
-    let menu = MenuBuilder::new(app)
-        .item(&show_item)
-        .separator()
-        .item(&mode_normal_item)
-        .item(&mode_always_on_top_item)
-        .separator()
-        .item(&quit_item)
-        .build()
-        .context("Failed to build menu")?;
-
-    #[cfg(not(target_os = "macos"))]
-    let menu = MenuBuilder::new(app)
-        .item(&show_item)
-        .separator()
-        .item(&mode_normal_item)
-        .item(&mode_minimize_item)
-        .item(&mode_always_on_top_item)
-        .separator()
-        .item(&quit_item)
-        .build()
-        .context("Failed to build menu")?;
-
-    // Load the tray icon using include_bytes! for compile-time embedding
-    let icon_bytes = include_bytes!("../icons/32x32.png");
-    let icon = Image::from_bytes(icon_bytes)
-        .context("Failed to create icon from bytes")?;
-
-    // Get app_handle for menu event handler
-    let app_handle = app.handle().clone();
-
-    // Create the tray icon with handlers for both menu events and icon clicks
     let _tray = TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
+        .icon_as_template(false)
         .tooltip(build_tooltip(&current_mode))
         .menu(&menu)
-        .on_menu_event(move |app, event| handle_menu_event(app, event, app_handle.clone()))
-        .on_tray_icon_event(handle_tray_icon_event)
+        .show_menu_on_left_click(false)
+        .on_menu_event(move |app, event| match event.id.as_ref() {
+            "toggle" => show_main_window_full(app),
+            "quit" => handle_quit(app),
+            id => {
+                if handle_style_tray_menu_event(app, id) {
+                    return;
+                }
+                handle_microphone_tray_menu_event(app, id);
+            }
+        })
+        .on_tray_icon_event(move |tray, event| match event {
+            TrayIconEvent::Enter { .. } => {
+                if let Err(err) = refresh_tray_microphone_menu(tray.app_handle()) {
+                    log::warn!("[tray] refresh microphone menu on hover failed: {err}");
+                }
+            }
+            TrayIconEvent::Click {
+                button: MouseButton::Left,
+                ..
+            } => show_main_window_full(tray.app_handle()),
+            _ => {}
+        })
         .build(app)
         .context("Failed to create tray icon")?;
+
+    start_tray_microphone_watcher(app.handle().clone());
 
     Ok(())
 }
 
-/// Handle tray icon click events
-fn handle_tray_icon_event(tray: &tauri::tray::TrayIcon, event: TrayIconEvent) {
-    match event {
-        TrayIconEvent::Click {
-            button: MouseButton::Left,
-            button_state: MouseButtonState::Up,
-            ..
-        } => {
-            // Left-click released - show and focus the main window
-            let app = tray.app_handle();
-            if let Err(error) = restore_main_window_for_interaction(app, "[tray:left-click]") {
-                tracing::error!(error = %error, "Failed to restore main window from tray click");
-            }
-        }
-        _ => {
-            // Ignore non-left-button release events.
+/// Quit the application, marking the window state as quitting first so the
+/// close handler lets the window close instead of hiding to tray.
+fn handle_quit(app: &AppHandle) {
+    crate::window::set_quitting(app);
+    #[cfg(target_os = "macos")]
+    {
+        // Defer NSApp.terminate() to the next run-loop iteration to avoid
+        // reentrancy with the Tauri menu-event callback. Using Cocoa's
+        // normal termination path prevents the "unexpectedly quit" dialog
+        // that std::process::exit(0) would trigger.
+        use cocoa::base::nil;
+        use objc::{class, msg_send, sel, sel_impl};
+        unsafe {
+            let ns_app: *mut objc::runtime::Object =
+                msg_send![class!(NSApplication), sharedApplication];
+            let _: () = msg_send![ns_app, performSelector: sel!(terminate:) withObject: nil afterDelay: 0.0];
         }
     }
-}
-
-/// Handle menu item click events
-fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent, _app_handle: AppHandle) {
-    match event.id().as_ref() {
-        MENU_ITEM_SHOW => {
-            if let Err(error) = restore_main_window_for_interaction(app, "[tray:show-menu]") {
-                tracing::error!(error = %error, "Failed to restore main window from menu");
-            }
-        }
-        MENU_ITEM_MODE_NORMAL => {
-            if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::Normal) {
-                tracing::error!(error = %e, "Failed to switch window behavior to normal");
-            }
-        }
-        MENU_ITEM_MODE_MINIMIZE => {
-            if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::Minimize) {
-                tracing::error!(error = %e, "Failed to switch window behavior to minimize");
-            }
-        }
-        MENU_ITEM_MODE_ALWAYS_ON_TOP => {
-            if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::AlwaysOnTop) {
-                tracing::error!(error = %e, "Failed to switch window behavior to always-on-top");
-            }
-        }
-        MENU_ITEM_QUIT => {
-            crate::window::set_quitting(app);
-            #[cfg(target_os = "macos")]
-            {
-                // Defer NSApp.terminate() to the next run-loop iteration to avoid
-                // reentrancy with the Tauri menu-event callback. Using Cocoa's
-                // normal termination path prevents the "unexpectedly quit" dialog
-                // that std::process::exit(0) would trigger.
-                use cocoa::base::nil;
-                use objc::{class, msg_send, sel, sel_impl};
-                unsafe {
-                    let ns_app: *mut objc::runtime::Object =
-                        msg_send![class!(NSApplication), sharedApplication];
-                    let _: () = msg_send![ns_app, performSelector: sel!(terminate:) withObject: nil afterDelay: 0.0];
-                }
-            }
-            #[cfg(not(target_os = "macos"))]
-            {
-                app.exit(0);
-            }
-        }
-        _ => {}
+    #[cfg(not(target_os = "macos"))]
+    {
+        app.exit(0);
     }
 }
 
