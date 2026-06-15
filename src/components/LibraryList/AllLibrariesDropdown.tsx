@@ -176,7 +176,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
               <TopContentIndicator
                 scrollContainer={resolveActiveScrollContainer()}
                 isEmpty={false}
-                backgroundColor="var(--surface-2)"
+                backgroundColor="hsl(var(--surface-variant))"
               />
               <ul ref={listRef} className="max-h-64 overflow-y-auto scrollbar-hide">
                 {visibleLibraries.map((library) => {
@@ -208,7 +208,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
               <MoreContentIndicator
                 scrollContainer={resolveActiveScrollContainer()}
                 isEmpty={false}
-                backgroundColor="var(--surface-2)"
+                backgroundColor="hsl(var(--surface-variant))"
               />
             </div>
           }

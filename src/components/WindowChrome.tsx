@@ -44,13 +44,13 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
           borderRadius: "var(--window-shell-radius)",
           background: `
             radial-gradient(120% 80% at 0% 0%, hsl(var(--background) / 0.55) 0%, hsl(var(--background) / 0) 60%),
-            radial-gradient(100% 70% at 100% 100%, hsl(var(--primary) / 0.07) 0%, hsl(var(--primary) / 0) 55%),
-            linear-gradient(180deg, hsl(var(--surface) / 0.92) 0%, hsl(var(--surface-variant) / 0.92) 100%)
+            radial-gradient(100% 70% at 100% 100%, hsl(var(--primary) / 0.1) 0%, hsl(var(--primary) / 0) 55%),
+            linear-gradient(180deg, hsl(var(--surface) / 0.9) 0%, hsl(var(--surface-variant) / 0.9) 100%)
           `,
           backdropFilter: "blur(var(--glass-blur-strong)) saturate(190%)",
           WebkitBackdropFilter: "blur(var(--glass-blur-strong)) saturate(190%)",
-          animation: os === "win" ? undefined : "pi-window-enter 0.42s cubic-bezier(.16,1,.3,1) both",
-          transition: "border-color 0.28s ease-out, backdrop-filter 0.28s ease-out",
+          animation: os === "win" ? undefined : "pi-window-enter 0.4s cubic-bezier(.15,1,.3,1) both",
+          transition: "border-color 0.3s ease-out, backdrop-filter 0.3s ease-out",
           willChange: "opacity, transform, filter",
         } as CSSProperties
       }
