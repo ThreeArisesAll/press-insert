@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 
-// 许可证数据接口
+// License data interface
 interface LicenseData {
   email: string;
   transactionId: string;
@@ -8,14 +8,14 @@ interface LicenseData {
   expiresAt?: number;
 }
 
-// 许可证验证结果接口
+// License verification result interface
 interface LicenseVerificationResult {
   valid: boolean;
   data?: LicenseData;
   error?: string;
 }
 
-// 模拟许可证生成器，因为在浏览器环境中无法使用 Node.js crypto
+// Mock license generator since Node.js crypto cannot be used in browser environment
 class MockLicenseGenerator {
   private privateKey: string;
   private publicKey: string;
@@ -59,7 +59,7 @@ describe("LicenseGenerator", () => {
   let publicKey: string;
 
   beforeEach(() => {
-    // 使用模拟的密钥对
+    // Use mock key pair
     privateKey = "mock-private-key-12345";
     publicKey = "mock-public-key-67890";
     generator = new MockLicenseGenerator(privateKey, publicKey);
@@ -67,28 +67,20 @@ describe("LicenseGenerator", () => {
 
   describe("generateLicense", () => {
     it("应该生成有效的许可证密钥", () => {
-      const licenseData = {
-        email: "test@example.com",
-        transactionId: "txn_123",
-        issuedAt: Date.now(),
-      };
+      const licenseData = { email: "test@example.com", transactionId: "txn_123", issuedAt: Date.now() };
 
       const license = generator.generateLicense(licenseData);
 
-      // 验证许可证格式：base64数据.base64签名
+      // Verify license format: base64data.base64signature
       expect(license).toMatch(/^[A-Za-z0-9+/]+=*\.[A-Za-z0-9+/]+=*$/);
 
-      // 验证许可证包含两个部分
+      // Verify license contains two parts
       const parts = license.split(".");
       expect(parts).toHaveLength(2);
     });
 
     it("应该为相同数据生成相同的许可证", () => {
-      const licenseData = {
-        email: "test@example.com",
-        transactionId: "txn_123",
-        issuedAt: 1234567890,
-      };
+      const licenseData = { email: "test@example.com", transactionId: "txn_123", issuedAt: 1234567890 };
 
       const license1 = generator.generateLicense(licenseData);
       const license2 = generator.generateLicense(licenseData);
@@ -97,17 +89,9 @@ describe("LicenseGenerator", () => {
     });
 
     it("应该为不同数据生成不同的许可证", () => {
-      const licenseData1 = {
-        email: "test1@example.com",
-        transactionId: "txn_123",
-        issuedAt: Date.now(),
-      };
+      const licenseData1 = { email: "test1@example.com", transactionId: "txn_123", issuedAt: Date.now() };
 
-      const licenseData2 = {
-        email: "test2@example.com",
-        transactionId: "txn_456",
-        issuedAt: Date.now(),
-      };
+      const licenseData2 = { email: "test2@example.com", transactionId: "txn_456", issuedAt: Date.now() };
 
       const license1 = generator.generateLicense(licenseData1);
       const license2 = generator.generateLicense(licenseData2);
@@ -120,7 +104,7 @@ describe("LicenseGenerator", () => {
         email: "test@example.com",
         transactionId: "txn_123",
         issuedAt: Date.now(),
-        expiresAt: Date.now() + 365 * 24 * 60 * 60 * 1000, // 1年后过期
+        expiresAt: Date.now() + 365 * 24 * 60 * 60 * 1000, // Expires in 1 year
       };
 
       const license = generator.generateLicense(licenseData);
@@ -130,11 +114,7 @@ describe("LicenseGenerator", () => {
 
   describe("verifyLicense", () => {
     it("应该验证有效的许可证", () => {
-      const licenseData = {
-        email: "test@example.com",
-        transactionId: "txn_123",
-        issuedAt: Date.now(),
-      };
+      const licenseData = { email: "test@example.com", transactionId: "txn_123", issuedAt: Date.now() };
 
       const license = generator.generateLicense(licenseData);
       const verification = generator.verifyLicense(license);
@@ -154,17 +134,13 @@ describe("LicenseGenerator", () => {
     });
 
     it("应该拒绝被篡改的许可证", () => {
-      const licenseData = {
-        email: "test@example.com",
-        transactionId: "txn_123",
-        issuedAt: Date.now(),
-      };
+      const licenseData = { email: "test@example.com", transactionId: "txn_123", issuedAt: Date.now() };
 
       const license = generator.generateLicense(licenseData);
 
-      // 篡改许可证数据部分
+      // Tamper with license data part
       const [data, signature] = license.split(".");
-      const tamperedData = data.slice(0, -1) + "X"; // 修改最后一个字符
+      const tamperedData = data.slice(0, -1) + "X"; // Modify last character
       const tamperedLicense = `${tamperedData}.${signature}`;
 
       const verification = generator.verifyLicense(tamperedLicense);
@@ -174,17 +150,13 @@ describe("LicenseGenerator", () => {
     });
 
     it("应该拒绝错误的签名", () => {
-      const licenseData = {
-        email: "test@example.com",
-        transactionId: "txn_123",
-        issuedAt: Date.now(),
-      };
+      const licenseData = { email: "test@example.com", transactionId: "txn_123", issuedAt: Date.now() };
 
       const license = generator.generateLicense(licenseData);
 
-      // 篡改签名部分
+      // Tamper with signature part
       const [data, signature] = license.split(".");
-      const tamperedSignature = signature.slice(0, -1) + "X"; // 修改最后一个字符
+      const tamperedSignature = signature.slice(0, -1) + "X"; // Modify last character
       const tamperedLicense = `${data}.${tamperedSignature}`;
 
       const verification = generator.verifyLicense(tamperedLicense);
@@ -194,13 +166,7 @@ describe("LicenseGenerator", () => {
     });
 
     it("应该处理格式错误的许可证", () => {
-      const malformedLicenses = [
-        "no-dot-separator",
-        "too.many.dots.here",
-        "",
-        "onlydata.",
-        ".onlysignature",
-      ];
+      const malformedLicenses = ["no-dot-separator", "too.many.dots.here", "", "onlydata.", ".onlysignature"];
 
       malformedLicenses.forEach((license) => {
         const verification = generator.verifyLicense(license);
@@ -215,8 +181,8 @@ describe("LicenseGenerator", () => {
       const licenseData = {
         email: "test@example.com",
         transactionId: "txn_123",
-        issuedAt: Date.now() - 1000, // 1秒前签发
-        expiresAt: Date.now() + 1000, // 1秒后过期
+        issuedAt: Date.now() - 1000, // Issued 1 second ago
+        expiresAt: Date.now() + 1000, // Expires in 1 second
       };
 
       const license = generator.generateLicense(licenseData);
@@ -231,7 +197,7 @@ describe("LicenseGenerator", () => {
         email: "test@example.com",
         transactionId: "txn_123",
         issuedAt: Date.now(),
-        // 没有 expiresAt 字段表示永不过期
+        // No expiresAt field means never expires
       };
 
       const license = generator.generateLicense(licenseData);

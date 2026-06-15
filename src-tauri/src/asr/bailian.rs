@@ -528,8 +528,8 @@ fn drain_audio_chunks(buffer: &mut Vec<u8>) -> Vec<Vec<u8>> {
 /// to avoid cumulative text duplication caused by API replay or duplicate events.
 ///
 /// Minimum overlap length is 2 characters to avoid single-character coincidental matches
-/// (e.g., "今天" + "天气" → "今天天气")
-/// For example ["你好吗", "好吗我们"] → "你好吗我们"
+/// (e.g., "good" + "morning" → "goodmorning")
+/// For example ["howare", "areyou"] → "howareyou"
 fn merge_segments(segments: &[String]) -> String {
     let mut result = String::new();
     for seg in segments {

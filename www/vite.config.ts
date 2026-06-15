@@ -6,27 +6,20 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  server: {
-    host: "::",
-    port: 3000,
-  },
+  server: { host: "::", port: 3000 },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
-  },
-  // 明确指定入口文件
+  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  // Explicitly specify entry file
   root: ".",
   publicDir: "public",
   build: {
-    // 确保构建输出目录正确
+    // Ensure build output directory is correct
     outDir: "dist",
-    // 确保资源路径正确
+    // Ensure asset paths are correct
     assetsDir: "assets",
-    // 生成 source map 用于调试
+    // Generate source map for debugging
     sourcemap: false,
-    // 优化构建
+    // Optimize build
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, "index.html"),
@@ -54,10 +47,5 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-  test: {
-    globals: true,
-    environment: "jsdom",
-    setupFiles: ["./src/tests/setup.ts"],
-    css: true,
-  },
+  test: { globals: true, environment: "jsdom", setupFiles: ["./src/tests/setup.ts"], css: true },
 }));

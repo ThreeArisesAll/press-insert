@@ -1,9 +1,10 @@
 //! Rust-only backend unit harness.
 //!
-//! 这个测试 crate 只把纯 Rust 后端模块按源码路径编进来，不链接完整 Tauri
-//! `pressinsert_lib`，避免 Windows CI 在 test harness 启动前被桌面运行时 DLL 拦截。
-//! Cargo 以 `cfg(test)` 编译这些 path-included 模块，所以各模块自己的
-//! `#[cfg(test)]` 单测会在这里实际执行（见 hotkey / recorder / insertion）。
+//! This test crate compiles pure Rust backend modules by source path without linking
+//! the full Tauri `pressinsert_lib`, avoiding Windows CI DLL interception before the
+//! test harness starts.
+//! Cargo compiles these path-included modules with `cfg(test)`, so each module's own
+//! `#[cfg(test)]` unit tests execute here (see hotkey / recorder / insertion).
 
 #![allow(dead_code, unused_variables)]
 

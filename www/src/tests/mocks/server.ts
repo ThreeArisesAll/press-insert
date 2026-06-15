@@ -2,14 +2,14 @@ import { setupServer } from "msw/node";
 import { beforeAll, afterEach, afterAll } from "vitest";
 import { handlers } from "./handlers";
 
-// 设置 MSW 服务器用于测试
+// Set up MSW server for testing
 export const server = setupServer(...handlers);
 
-// 在所有测试开始前启动服务器
+// Start server before all tests
 beforeAll(() => server.listen());
 
-// 在每个测试后重置处理器
+// Reset handlers after each test
 afterEach(() => server.resetHandlers());
 
-// 在所有测试结束后关闭服务器
+// Close server after all tests end
 afterAll(() => server.close());

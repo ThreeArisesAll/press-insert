@@ -692,7 +692,7 @@ mod tests {
     #[test]
     fn drain_complete_sse_events_handles_multibyte_split_across_chunks() {
         // Regression test for PR #398 pr_agent UTF-8 SSE vulnerability:
-        // "你好" UTF-8 bytes are e4 bd a0 e5 a5 bd (6 bytes total).
+        // "hello" UTF-8 bytes are 68 65 6c 6c 6f (5 bytes total).
         // Simulate reqwest::chunk() cutting at byte e4 bd (first 1/3 of first character),
         // old code immediately called from_utf8(&chunk) and errored, killing the stream;
         // new code buffers bytes until complete event (\n\n) received, should decode losslessly.

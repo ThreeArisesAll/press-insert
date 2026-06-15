@@ -11,7 +11,7 @@ interface PolicyModalProps {
 }
 
 const PolicyModal: React.FC<PolicyModalProps> = ({ isOpen, onClose, title, children }) => {
-  // 处理 ESC 键关闭
+  // Handle ESC key to close
   useEffect(() => {
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && isOpen) {
@@ -21,13 +21,13 @@ const PolicyModal: React.FC<PolicyModalProps> = ({ isOpen, onClose, title, child
 
     if (isOpen) {
       document.addEventListener("keydown", handleEscapeKey);
-      // 禁用背景页面滚动
+      // Disable background page scroll
       document.body.style.overflow = "hidden";
     }
 
     return () => {
       document.removeEventListener("keydown", handleEscapeKey);
-      // 恢复背景页面滚动
+      // Restore background page scroll
       document.body.style.overflow = "unset";
     };
   }, [isOpen, onClose]);

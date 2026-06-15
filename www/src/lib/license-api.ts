@@ -1,5 +1,5 @@
-// 许可证 API 客户端
-// 与 Supabase Edge Functions 交互
+// License API client
+// Interacts with Supabase Edge Functions
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -8,16 +8,16 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   throw new Error("Supabase URL and Anon Key must be configured in Vite environment variables.");
 }
 
-// API 基础 URL
+// API base URL
 const API_BASE_URL = `${SUPABASE_URL}/functions/v1`;
 
-// 通用请求配置
+// Common request configuration
 const getRequestConfig = (options: RequestInit = {}): RequestInit => ({
   ...options,
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_ANON_KEY}`, ...options.headers },
 });
 
-// 设备信息接口
+// Device info interface
 export interface DeviceInfo {
   userAgent: string;
   platform: string;
@@ -27,32 +27,32 @@ export interface DeviceInfo {
   timezone?: string;
 }
 
-// 许可证元数据接口
+// License metadata interface
 export interface LicenseMetadata {
   [key: string]: string | number | boolean | null | undefined;
 }
 
-// 许可证验证请求接口
+// License verification request interface
 export interface VerifyLicenseRequest {
   licenseKey: string;
   instanceId?: string;
 }
 
-// 许可证验证响应接口
+// License verification response interface
 export interface VerifyLicenseResponse {
   valid: boolean;
   error?: string;
   license?: { id: string; email: string; seats: number; activations: number; expires_at?: string };
 }
 
-// 许可证激活请求接口
+// License activation request interface
 export interface ActivateLicenseRequest {
   licenseKey: string;
   deviceLabel?: string;
   deviceInfo?: DeviceInfo;
 }
 
-// 许可证激活响应接口
+// License activation response interface
 export interface ActivateLicenseResponse {
   success: boolean;
   error?: string;
@@ -62,13 +62,13 @@ export interface ActivateLicenseResponse {
   license?: { id: string; email: string; seats: number; activations: number; expires_at?: string };
 }
 
-// 许可证撤销请求接口
+// License deactivation request interface
 export interface DeactivateLicenseRequest {
   licenseKey: string;
   instanceId: string;
 }
 
-// 许可证撤销响应接口
+// License deactivation response interface
 export interface DeactivateLicenseResponse {
   success: boolean;
   error?: string;
@@ -76,20 +76,20 @@ export interface DeactivateLicenseResponse {
   deactivatedDevice?: string;
 }
 
-// 获取许可证请求参数
+// Get license request parameters
 export interface GetLicenseParams {
   transactionId?: string;
   checkoutId?: string;
 }
 
-// 获取许可证响应接口
-// SECURITY NOTE: `licenseKey` 应在 Edge Function 服务端掩码（仅显示最后 4 位），
-// 而非返回完整密钥。当前 Edge Function 实现不在此仓库中，
-// 服务端修复前，客户端在 useGetLicense 中会对完整 key 做掩码处理。
-// 服务端应实施的修复：
-//   1. get-license 端点返回掩码后的 licenseKey
-//   2. 增加 claim token 或 HMAC 签名验证
-//   3. 将 Edge Function 代码纳入版本控制
+// Get license response interface
+// SECURITY NOTE: `licenseKey` should be masked on the Edge Function server side (show last 4 digits only),
+// not returned as the full key. The current Edge Function implementation is not in this repository.
+// Until the server-side fix is applied, the client-side useGetLicense masks the full key.
+// Server-side fixes to implement:
+//   1. get-license endpoint returns masked licenseKey
+//   2. Add claim token or HMAC signature verification
+//   3. Include Edge Function code in version control
 export interface GetLicenseResponse {
   success: boolean;
   error?: string;
@@ -114,7 +114,7 @@ export interface GetLicenseResponse {
 }
 
 /**
- * 验证许可证
+ * Verify license
  */
 export async function verifyLicense(request: VerifyLicenseRequest): Promise<VerifyLicenseResponse> {
   try {
@@ -138,7 +138,7 @@ export async function verifyLicense(request: VerifyLicenseRequest): Promise<Veri
 }
 
 /**
- * 激活许可证
+ * Activate license
  */
 export async function activateLicense(request: ActivateLicenseRequest): Promise<ActivateLicenseResponse> {
   try {
@@ -162,7 +162,7 @@ export async function activateLicense(request: ActivateLicenseRequest): Promise<
 }
 
 /**
- * 撤销许可证激活
+ * Deactivate license
  */
 export async function deactivateLicense(request: DeactivateLicenseRequest): Promise<DeactivateLicenseResponse> {
   try {
@@ -186,7 +186,7 @@ export async function deactivateLicense(request: DeactivateLicenseRequest): Prom
 }
 
 /**
- * 获取许可证信息
+ * Get license information
  */
 export async function getLicense(params: GetLicenseParams): Promise<GetLicenseResponse> {
   try {
@@ -217,14 +217,14 @@ export async function getLicense(params: GetLicenseParams): Promise<GetLicenseRe
 }
 
 /**
- * 生成设备信息
+ * Generate device information
  */
 export function generateDeviceInfo(): DeviceInfo {
-  // 从 userAgent 中提取平台信息，避免使用已弃用的 navigator.platform
+  // Extract platform info from userAgent, avoid deprecated navigator.platform
   const userAgent = navigator.userAgent || "";
   let platform = "Unknown Platform";
 
-  // 先检测移动端，避免被桌面端关键字误判
+  // Detect mobile first to avoid desktop keyword misdetection
   if (userAgent.includes("iPhone") || userAgent.includes("iPad") || userAgent.includes("iPod")) {
     platform = "iOS";
   } else if (userAgent.includes("Android")) {
@@ -242,30 +242,30 @@ export function generateDeviceInfo(): DeviceInfo {
     timestamp: new Date().toISOString(),
   };
 
-  // 添加屏幕信息（如果可用）
+  // Add screen info if available
   if (typeof screen !== "undefined") {
     deviceInfo.screen = { width: screen.width, height: screen.height, colorDepth: screen.colorDepth };
   }
 
-  // 添加时区信息
+  // Add timezone info
   try {
     deviceInfo.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   } catch (error) {
-    // 忽略时区检测错误
+    // Ignore timezone detection errors
   }
 
   return deviceInfo;
 }
 
 /**
- * 生成设备标签
+ * Generate device label
  */
 export function generateDeviceLabel(): string {
   const userAgent = navigator.userAgent || "";
 
-  // 尝试检测操作系统
+  // Try to detect operating system
   let os = "Unknown OS";
-  // 先检测移动端，避免被桌面端关键字误判
+  // Detect mobile first to avoid desktop keyword misdetection
   if (userAgent.includes("iPhone") || userAgent.includes("iPad") || userAgent.includes("iPod")) {
     os = "iOS";
   } else if (userAgent.includes("Android")) {
@@ -276,9 +276,9 @@ export function generateDeviceLabel(): string {
     os = "macOS";
   }
 
-  // 尝试检测浏览器
+  // Try to detect browser
   let browser = "Unknown Browser";
-  // Edge UA 通常也包含 Chrome 关键字，需优先识别
+  // Edge UA usually also contains Chrome keyword, detect Edge first
   if (userAgent.includes("Edg/") || userAgent.includes("Edge")) {
     browser = "Edge";
   } else if (userAgent.includes("Chrome")) {

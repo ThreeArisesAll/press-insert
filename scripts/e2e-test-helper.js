@@ -1,43 +1,43 @@
 /**
- * PressInsert E2E 测试诊断脚本
+ * PressInsert E2E Test Diagnostic Script
  *
- * 使用方法：
- * 1. 在 PressInsert Tauri 窗口中按 F12 打开开发者控制台
- * 2. 复制整个脚本到控制台并按 Enter 执行
- * 3. 脚本会列出所有可用的 display_id 和内容
+ * Usage:
+ * 1. Press F12 in PressInsert Tauri window to open developer console
+ * 2. Copy the entire script to the console and press Enter to execute
+ * 3. The script will list all available display_ids and contents
  */
 
 async function diagnoseE2EData() {
   console.log("========================================");
-  console.log("  PressInsert E2E 测试数据诊断");
+  console.log("  PressInsert E2E Test Data Diagnostics");
   console.log("========================================\n");
 
   const invoke = window.__TAURI__?.core?.invoke;
   if (!invoke) {
-    console.error("❌ 错误：不在 Tauri 环境中！");
+    console.error("❌ Error: Not in Tauri environment!");
     return;
   }
 
   try {
-    // 获取所有库
+    // Get all libraries
     const libraries = await invoke("get_libraries");
-    console.log("【库列表】");
+    console.log("[Library List]");
     libraries.forEach((lib) => {
       console.log(`  [${lib.id}] ${lib.name} (type: ${lib.library_type})`);
     });
 
-    // 获取剪贴板库的内容
+    // Get clipboard library contents
     const clipboardLib = libraries.find((l) => l.library_type === "clipboard");
     if (clipboardLib) {
       const contents = await invoke("get_contents", { libraryId: clipboardLib.id });
-      console.log(`\n【剪贴板历史内容】(共 ${contents.length} 条)`);
+      console.log(`\n[Clipboard History Content] (${contents.length} entries)`);
       console.log("  ID | Display ID | Type    | Text Preview");
       console.log("  ---|-------------|---------|------------");
 
-      // 只显示前20条
+      // Only show first 20 entries
       const displayContents = contents.slice(0, 20);
       displayContents.forEach((c) => {
-        const textPreview = c.text_value ? c.text_value.substring(0, 30).replace(/\n/g, " ") : "[无文本]";
+        const textPreview = c.text_value ? c.text_value.substring(0, 30).replace(/\n/g, " ") : "[No text]";
         console.log(
           `  ${String(c.id).padEnd(3)} | ${String(c.display_id).padEnd(
             11,
@@ -46,50 +46,50 @@ async function diagnoseE2EData() {
       });
 
       if (contents.length > 20) {
-        console.log(`  ... 还有 ${contents.length - 20} 条内容`);
+        console.log(`  ... and ${contents.length - 20} more entries`);
       }
 
-      // 生成测试 ID 建议
-      console.log("\n【推荐测试 ID】");
+      // Generate test ID suggestions
+      console.log("\n[Recommended Test IDs]");
       const textContents = contents.filter((c) => c.content_type === "text" && c.text_value);
       if (textContents.length > 0) {
         const sample = textContents.slice(0, 3);
         sample.forEach((c) => {
-          console.log(`  Quick Insert: 输入 "${c.display_id}" 然后按 Enter`);
-          console.log(`  Direct Insert: 在目标应用中输入 "*-${c.display_id}" 然后按 Enter`);
+          console.log(`  Quick Insert: Enter "${c.display_id}" then press Enter`);
+          console.log(`  Direct Insert: In target app, enter "*-${c.display_id}" then press Enter`);
         });
 
         if (textContents.length >= 2) {
-          console.log(`  Combo Insert: 在 PressInsert 窗口中按 "-" 进入 combo 模式`);
-          console.log(`                输入 "${textContents[0].display_id}" 按 "+"`);
-          console.log(`                输入 "${textContents[1].display_id}" 按 Enter`);
+          console.log(`  Combo Insert: Press "-" in PressInsert window to enter combo mode`);
+          console.log(`                Enter "${textContents[0].display_id}" press "+"`);
+          console.log(`                Enter "${textContents[1].display_id}" press Enter`);
         }
       }
     }
 
-    // 检查 Direct Insert 状态
-    console.log("\n【Direct Insert 状态】");
+    // Check Direct Insert status
+    console.log("\n[Direct Insert Status]");
     try {
       const diEnabled = await invoke("get_pi_direct_insert_enabled");
-      console.log(`  全局触发器: ${diEnabled ? "✅ 启用" : "❌ 禁用"}`);
+      console.log(`  Global trigger: ${diEnabled ? "✅ Enabled" : "❌ Disabled"}`);
     } catch (e) {
-      console.log(`  状态查询失败: ${e}`);
+      console.log(`  Status query failed: ${e}`);
     }
 
-    // 检查剪贴板监听
-    console.log("\n【剪贴板监听状态】");
+    // Check clipboard monitoring
+    console.log("\n[Clipboard Monitoring Status]");
     try {
       const monitoringEnabled = await invoke("is_clipboard_monitoring_enabled");
-      console.log(`  监听状态: ${monitoringEnabled ? "✅ 运行中" : "❌ 未运行"}`);
+      console.log(`  Monitoring status: ${monitoringEnabled ? "✅ Running" : "❌ Not running"}`);
     } catch (e) {
-      console.log(`  状态查询失败: ${e}`);
+      console.log(`  Status query failed: ${e}`);
     }
   } catch (e) {
-    console.error("❌ 错误:", e);
+    console.error("❌ Error:", e);
   }
 
   console.log("\n========================================");
-  console.log("  诊断完成！");
+  console.log("  Diagnostics Complete!");
   console.log("========================================");
 }
 

@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 
-// 获取环境变量
+// Get environment variables
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
@@ -8,24 +8,19 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error("Missing Supabase environment variables. Please check your .env file.");
 }
 
-// 客户端 Supabase 实例（使用匿名密钥）
+// Client Supabase instance (using anonymous key)
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// 注意：在 Vite 项目中，服务角色密钥不应该在客户端代码中使用
-// 服务端操作应该通过 Edge Functions 进行
-// 这里保留 supabaseAdmin 的定义仅用于类型兼容性，但不建议在客户端使用
+// Note: In Vite projects, service role keys should not be used in client-side code
+// Server-side operations should go through Edge Functions
+// Here we keep the supabaseAdmin definition only for type compatibility, but it's not recommended to use on the client
 export const supabaseAdmin = createClient(
   supabaseUrl,
-  supabaseAnonKey, // 在客户端只能使用匿名密钥
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  }
+  supabaseAnonKey, // Only anonymous key should be used on the client
+  { auth: { autoRefreshToken: false, persistSession: false } },
 );
 
-// 数据库类型定义
+// Database type definitions
 export interface License {
   id: string;
   license_key: string;
@@ -51,7 +46,7 @@ export interface LicenseActivation {
   activation_label?: string;
 }
 
-// 扩展数据库类型
+// Extended database types
 export interface Database {
   public: {
     Tables: {

@@ -4,18 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLicense } from "@/hooks/useLicense";
 import "../mocks/server";
 
-// 创建测试用的 QueryClient 包装器
+// Create a QueryClient wrapper for testing
 const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-      mutations: {
-        retry: false,
-      },
-    },
-  });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -24,9 +15,9 @@ const createWrapper = () => {
 
 describe("useLicense", () => {
   beforeEach(() => {
-    // 清理 localStorage 模拟
+    // Clear localStorage mock
     vi.clearAllMocks();
-    // 重置 localStorage 模拟的返回值
+    // Reset localStorage mock return values
     vi.mocked(localStorage.getItem).mockReturnValue(null);
     vi.mocked(localStorage.setItem).mockClear();
     vi.mocked(localStorage.removeItem).mockClear();
@@ -34,9 +25,7 @@ describe("useLicense", () => {
   });
 
   it("应该初始化为默认状态", () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
     expect(result.current.licenseState).toEqual({
       isValid: false,
@@ -47,16 +36,14 @@ describe("useLicense", () => {
   });
 
   it("应该从 localStorage 恢复状态", () => {
-    // 模拟 localStorage 中有保存的数据
+    // Mock data saved in localStorage
     vi.mocked(localStorage.getItem).mockImplementation((key: string) => {
       if (key === "press_insert_license_key") return "saved-license-key";
       if (key === "press_insert_instance_id") return "saved-instance-id";
       return null;
     });
 
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
     expect(result.current.licenseState).toEqual({
       isValid: false,
@@ -67,28 +54,26 @@ describe("useLicense", () => {
   });
 
   it("应该成功验证许可证", async () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
-    // 确保初始状态正确
+    // Ensure initial state is correct
     expect(result.current.licenseState.isValid).toBe(false);
     expect(result.current.licenseState.licenseKey).toBeUndefined();
 
-    // 执行验证
+    // Execute verification
     await act(async () => {
       await result.current.verify("valid-license-key");
     });
 
-    // 等待状态更新
+    // Wait for state update
     await waitFor(
       () => {
         expect(result.current.licenseState.isValid).toBe(true);
       },
-      { timeout: 3000 }
+      { timeout: 3000 },
     );
 
-    // 验证最终状态
+    // Verify final state
     expect(result.current.licenseState.licenseKey).toBe("valid-license-key");
     expect(result.current.licenseState.license).toEqual({
       id: "test-license-id",
@@ -98,17 +83,12 @@ describe("useLicense", () => {
       status: "active",
     });
 
-    // 验证 localStorage 被调用
-    expect(localStorage.setItem).toHaveBeenCalledWith(
-      "press_insert_license_key",
-      "valid-license-key"
-    );
+    // Verify localStorage was called
+    expect(localStorage.setItem).toHaveBeenCalledWith("press_insert_license_key", "valid-license-key");
   });
 
   it("应该处理许可证验证失败", async () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
     await act(async () => {
       await result.current.verify("invalid-license-key");
@@ -121,69 +101,60 @@ describe("useLicense", () => {
   });
 
   it("应该成功激活许可证", async () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
-    // 先验证许可证
+    // First verify the license
     await act(async () => {
       await result.current.verify("valid-license-key");
     });
 
-    // 等待验证完成
+    // Wait for verification to complete
     await waitFor(
       () => {
         expect(result.current.licenseState.isValid).toBe(true);
       },
-      { timeout: 3000 }
+      { timeout: 3000 },
     );
 
-    // 然后激活
+    // Then activate
     await act(async () => {
       await result.current.activate("Test Device");
     });
 
-    // 等待激活完成
+    // Wait for activation to complete
     await waitFor(
       () => {
         expect(result.current.licenseState.isActivated).toBe(true);
       },
-      { timeout: 3000 }
+      { timeout: 3000 },
     );
 
     expect(result.current.licenseState.instanceId).toBe("test-instance-id");
 
-    // 验证 localStorage 被调用
-    expect(localStorage.setItem).toHaveBeenCalledWith(
-      "press_insert_instance_id",
-      "test-instance-id"
-    );
+    // Verify localStorage was called
+    expect(localStorage.setItem).toHaveBeenCalledWith("press_insert_instance_id", "test-instance-id");
   });
 
   it("应该处理许可证激活失败", async () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
-    // 尝试在没有有效许可证的情况下激活，应该抛出错误
+    // Attempt to activate without a valid license, should throw an error
     await act(async () => {
       try {
         await result.current.activate("Test Device");
-        // 如果没有抛出错误，测试应该失败
+        // If no error is thrown, the test should fail
         expect(true).toBe(false);
       } catch (error) {
-        // 期望抛出特定错误
+        // Expect specific error to be thrown
         expect(error.message).toBe("No license key available for activation");
       }
     });
   });
 
   it("应该成功撤销许可证", async () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
-    // 先验证许可证
+    // First verify the license
     await act(async () => {
       await result.current.verify("valid-license-key");
     });
@@ -192,7 +163,7 @@ describe("useLicense", () => {
       expect(result.current.licenseState.isValid).toBe(true);
     });
 
-    // 然后激活
+    // Then activate
     await act(async () => {
       await result.current.activate("Test Device");
     });
@@ -201,7 +172,7 @@ describe("useLicense", () => {
       expect(result.current.licenseState.isActivated).toBe(true);
     });
 
-    // 最后撤销
+    // Finally deactivate
     await act(async () => {
       await result.current.deactivate();
     });
@@ -211,16 +182,14 @@ describe("useLicense", () => {
       expect(result.current.licenseState.instanceId).toBeUndefined();
     });
 
-    // 验证 localStorage 被清理
+    // Verify localStorage was cleaned up
     expect(localStorage.removeItem).toHaveBeenCalledWith("press_insert_instance_id");
   });
 
   it("应该清理许可证状态", () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
-    // 设置一些状态
+    // Set some state
     act(() => {
       result.current.licenseState.isValid = true;
       result.current.licenseState.licenseKey = "test-key";
@@ -238,39 +207,37 @@ describe("useLicense", () => {
       instanceId: undefined,
     });
 
-    // 验证 localStorage 被清理
+    // Verify localStorage was cleaned up
     expect(localStorage.removeItem).toHaveBeenCalledWith("press_insert_license_key");
     expect(localStorage.removeItem).toHaveBeenCalledWith("press_insert_instance_id");
   });
 
   it("应该正确报告加载状态", async () => {
-    const { result } = renderHook(() => useLicense(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLicense(), { wrapper: createWrapper() });
 
-    // 初始状态应该不是加载中
+    // Initial state should not be loading
     expect(result.current.isLoading).toBe(false);
 
-    // 记录加载状态的变化
+    // Track loading state changes
     const loadingStates: boolean[] = [];
 
-    // 开始验证
+    // Start verification
     await act(async () => {
       const promise = result.current.verify("valid-license-key");
 
-      // 记录初始加载状态
+      // Record initial loading state
       loadingStates.push(result.current.isLoading);
 
-      // 等待操作完成
+      // Wait for operation to complete
       await promise;
 
-      // 记录最终加载状态
+      // Record final loading state
       loadingStates.push(result.current.isLoading);
     });
 
-    // 验证加载状态的变化过程
-    // 至少应该有一个时刻是加载中的，或者操作太快直接完成
-    expect(result.current.isLoading).toBe(false); // 最终应该不是加载中
-    expect(loadingStates.length).toBeGreaterThan(0); // 应该记录了状态
+    // Verify loading state change process
+    // At least one moment should be loading, or operation completed too quickly
+    expect(result.current.isLoading).toBe(false); // Final should not be loading
+    expect(loadingStates.length).toBeGreaterThan(0); // Should have recorded state
   });
 });

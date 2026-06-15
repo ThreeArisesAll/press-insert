@@ -4,11 +4,11 @@ import type { VerifyLicenseRequest, ActivateLicenseRequest, DeactivateLicenseReq
 const API_BASE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
 export const handlers = [
-  // 验证许可证 API
+  // Verify license API
   http.post(`${API_BASE_URL}/verify-license`, async ({ request }) => {
     const body = (await request.json()) as VerifyLicenseRequest;
 
-    // 模拟网络错误
+    // Simulate network error
     if (body.licenseKey === "network-error-key") {
       return HttpResponse.json({ valid: false, error: "Network error during verification" }, { status: 500 });
     }
@@ -23,11 +23,11 @@ export const handlers = [
     return HttpResponse.json({ valid: false, error: "Invalid license key" }, { status: 400 });
   }),
 
-  // 激活许可证 API
+  // Activate license API
   http.post(`${API_BASE_URL}/activate-license`, async ({ request }) => {
     const body = (await request.json()) as ActivateLicenseRequest;
 
-    // 模拟网络错误
+    // Simulate network error
     if (body.licenseKey === "network-error-key") {
       return HttpResponse.json({ success: false, error: "Network error during activation" }, { status: 500 });
     }
@@ -43,11 +43,11 @@ export const handlers = [
     return HttpResponse.json({ success: false, error: "License not found" }, { status: 404 });
   }),
 
-  // 撤销许可证 API
+  // Deactivate license API
   http.post(`${API_BASE_URL}/deactivate-license`, async ({ request }) => {
     const body = (await request.json()) as DeactivateLicenseRequest;
 
-    // 检查必需的参数
+    // Check required parameters
     if (!body.licenseKey || !body.instanceId) {
       return HttpResponse.json(
         { success: false, error: "Missing required parameters: licenseKey and instanceId" },
@@ -55,17 +55,17 @@ export const handlers = [
       );
     }
 
-    // 模拟网络错误
+    // Simulate network error
     if (body.instanceId === "network-error-instance") {
       return HttpResponse.json({ success: false, error: "Network error during deactivation" }, { status: 500 });
     }
 
-    // 验证许可证密钥
+    // Validate license key
     if (body.licenseKey !== "valid-license-key") {
       return HttpResponse.json({ success: false, error: "Invalid license key" }, { status: 400 });
     }
 
-    // 验证实例 ID
+    // Validate instance ID
     if (body.instanceId === "test-instance-id") {
       return HttpResponse.json({ success: true, message: "License deactivated successfully" });
     }
@@ -73,13 +73,13 @@ export const handlers = [
     return HttpResponse.json({ success: false, error: "Instance not found" }, { status: 404 });
   }),
 
-  // 获取许可证信息 API (GET 方法)
+  // Get license info API (GET method)
   http.get(`${API_BASE_URL}/get-license`, ({ request }) => {
     const url = new URL(request.url);
     const transactionId = url.searchParams.get("transaction_id");
     const checkoutId = url.searchParams.get("checkout_id");
 
-    // 模拟网络错误
+    // Simulate network error
     if (transactionId === "network-error-transaction" || checkoutId === "network-error-checkout") {
       return HttpResponse.json({ success: false, error: "Network error while fetching license" }, { status: 500 });
     }

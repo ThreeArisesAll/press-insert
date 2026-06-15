@@ -25,10 +25,10 @@ describe("utils", () => {
       expect(result).toBe("base valid");
     });
 
-    it("应该合并 Tailwind 冲突类", () => {
-      // tailwind-merge 应该处理冲突的 Tailwind 类
+    it("should merge conflicting Tailwind classes", () => {
+      // tailwind-merge should handle conflicting Tailwind classes
       const result = cn("px-2 py-1", "px-4");
-      expect(result).toBe("py-1 px-4"); // px-4 应该覆盖 px-2
+      expect(result).toBe("py-1 px-4"); // px-4 should override px-2
     });
 
     it("应该处理复杂的类名组合", () => {
@@ -59,24 +59,12 @@ describe("utils", () => {
     });
 
     it("应该处理对象输入", () => {
-      const result = cn({
-        class1: true,
-        class2: false,
-        class3: true,
-      });
+      const result = cn({ class1: true, class2: false, class3: true });
       expect(result).toBe("class1 class3");
     });
 
     it("应该处理混合输入类型", () => {
-      const result = cn(
-        "base",
-        ["array1", "array2"],
-        {
-          obj1: true,
-          obj2: false,
-        },
-        "final"
-      );
+      const result = cn("base", ["array1", "array2"], { obj1: true, obj2: false }, "final");
       expect(result).toBe("base array1 array2 obj1 final");
     });
 
@@ -92,13 +80,13 @@ describe("utils", () => {
 
     it("应该去重重复的类名", () => {
       const result = cn("class1", "class2", "class1");
-      expect(result).toBe("class1 class2 class1"); // 实际行为：不去重非 Tailwind 类
+      expect(result).toBe("class1 class2 class1"); // Actual behavior: non-Tailwind classes are not deduplicated
     });
 
     it("应该保持 Tailwind 类的优先级", () => {
-      // 测试 Tailwind 特定的合并逻辑
+      // Test Tailwind-specific merge logic
       const result = cn("text-red-500", "text-blue-500");
-      expect(result).toBe("text-blue-500"); // 后面的应该覆盖前面的
+      expect(result).toBe("text-blue-500"); // Later classes should override earlier ones
     });
 
     it("应该处理响应式类名", () => {
