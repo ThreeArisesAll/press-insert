@@ -1,5 +1,5 @@
 // General → Recording & Input: recording hotkey / mode / microphone / capsule / mute,
-// plus "Insert & Clipboard" and "Startup" two collapsible groups. Streaming input also here (part of insert behavior).
+// plus "Insert & Clipboard" collapsible group. Streaming input also here (part of insert behavior).
 // Extracted from Settings.tsx RecordingSection, recording-related logic unchanged.
 
 import { useCallback, useEffect, useState } from "react";
@@ -106,7 +106,6 @@ export function RecordingInputSection() {
   const onPasteShortcutChange = (pasteShortcut: PasteShortcut) => savePrefs({ ...prefs, pasteShortcut });
   const onAllowNonTsfFallbackChange = (allowNonTsfInsertionFallback: boolean) =>
     savePrefs({ ...prefs, allowNonTsfInsertionFallback });
-  const onStartMinimizedChange = (startMinimized: boolean) => savePrefs({ ...prefs, startMinimized });
 
   const modeOptions: Array<{ value: HotkeyMode; label: string }> = [
     { value: "toggle", label: t("settings.recording.modeToggle") },
@@ -287,26 +286,13 @@ export function RecordingInputSection() {
           }
         />
       </SettingsCollapsible>
-
-      <SettingsCollapsible title={t("settings.recording.startupGroupTitle")}>
-        <AutostartRow />
-        <SettingsSwitchRow
-          title={t("settings.recording.startMinimizedLabel")}
-          description={t("settings.recording.startMinimizedDesc")}
-          checked={prefs.startMinimized}
-          onToggle={() => onStartMinimizedChange(!prefs.startMinimized)}
-        />
-        {capability.statusHint && (
-          <p className="text-[11px] text-foreground-variant leading-normal">{capability.statusHint}</p>
-        )}
-      </SettingsCollapsible>
     </>
   );
 }
 
 // Not persisted in prefs: autostart state is owned by the OS (mac LaunchAgent plist /
 // windows HKCU\Run), prefs cache would become inconsistent with OS truth. issue #194.
-function AutostartRow() {
+export function AutostartRow() {
   const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);

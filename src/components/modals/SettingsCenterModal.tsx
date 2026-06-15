@@ -7,7 +7,7 @@ import { detectOS } from "../WindowChrome";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
-import { RecordingInputSection } from "./settings/components/RecordingInputSection";
+import { RecordingInputSection, AutostartRow } from "./settings/components/RecordingInputSection";
 import { ShortcutsSection } from "./settings/components/ShortcutsSection";
 import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
@@ -40,6 +40,7 @@ import {
 import { useDesktopSettings } from "../../hooks/useDesktopSettings";
 import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useAppNotice } from "../../hooks/useAppNotice";
+import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 
 import {
   SettingsSwitchRow,
@@ -99,6 +100,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   // --- Desktop settings (paste hotkey) ---
   const showAppNotice = useAppNotice();
   const { pasteHotkeyMode, handlePasteHotkeyModeChange } = useDesktopSettings({ showAppNotice });
+
+  // --- Hotkey settings (startMinimized) ---
+  const { prefs: hotkeyPrefs, updatePrefs: saveHotkeyPrefs } = useHotkeySettings();
 
   // --- AI engine config ---
   const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
@@ -202,6 +206,15 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       <div className="grid grid-cols-1 gap-4">
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
+          <AutostartRow />
+          {hotkeyPrefs && (
+            <SettingsSwitchRow
+              title={t("settings.recording.startMinimizedLabel")}
+              description={t("settings.recording.startMinimizedDesc")}
+              checked={hotkeyPrefs.startMinimized}
+              onToggle={() => saveHotkeyPrefs({ ...hotkeyPrefs, startMinimized: !hotkeyPrefs.startMinimized })}
+            />
+          )}
           <SettingsSwitchRow
             title={t("settings.quickSettingsBarVisible")}
             description={t("settings.quickSettingsBarVisibleDesc")}
