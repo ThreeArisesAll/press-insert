@@ -31,9 +31,10 @@ vi.mock("../api", () => ({
   deleteLibrary: (...args: unknown[]) => mockDeleteLibraryApi(...args),
   reorderLibraries: (...args: unknown[]) => mockReorderLibrariesApi(...args),
 }));
-vi.mock("../store/selectedContentSync", () => ({
-  clearContentSelectionInStores: (...args: unknown[]) => mockClearContentSelection(...args),
-}));
+vi.mock("../store/stateActions", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../store/stateActions")>();
+  return { ...mod, clearContentSelection: (...args: unknown[]) => mockClearContentSelection(...args) };
+});
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 vi.mock("../store/useContentStore", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../store/useContentStore")>();
@@ -111,7 +112,10 @@ describe("useLibraryHandlers", () => {
 
   describe("handleRenameLibrary", () => {
     it("renames library via API and updates store", async () => {
-      useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "Old Name" })], selectedLibraryId: asLibraryId(1) });
+      useLibraryStore.setState({
+        libraries: [createLibrary({ id: asLibraryId(1), name: "Old Name" })],
+        selectedLibraryId: asLibraryId(1),
+      });
       const { result } = await renderHandlers();
       await act(async () => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
@@ -123,7 +127,10 @@ describe("useLibraryHandlers", () => {
 
     it("shows app notice when API call fails", async () => {
       mockUpdateLibraryApi.mockRejectedValue(new Error("rename failed"));
-      useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "Old" })], selectedLibraryId: asLibraryId(1) });
+      useLibraryStore.setState({
+        libraries: [createLibrary({ id: asLibraryId(1), name: "Old" })],
+        selectedLibraryId: asLibraryId(1),
+      });
       const { result, props } = await renderHandlers();
       await act(async () => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
@@ -135,7 +142,10 @@ describe("useLibraryHandlers", () => {
 
   describe("handleDeleteLibrary", () => {
     it("deletes library via API and removes from store", async () => {
-      useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "To Delete" })], selectedLibraryId: asLibraryId(1) });
+      useLibraryStore.setState({
+        libraries: [createLibrary({ id: asLibraryId(1), name: "To Delete" })],
+        selectedLibraryId: asLibraryId(1),
+      });
       const { result } = await renderHandlers();
       await act(async () => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
@@ -178,7 +188,10 @@ describe("useLibraryHandlers", () => {
     it("does nothing when selectedLibraryId is null", async () => {
       useLibraryStore.setState({ selectedLibraryId: null });
       useContentDataStore.setState({
-        contents: [createContent({ id: asContentId(1), library_id: asLibraryId(1) }), createContent({ id: asContentId(3), library_id: asLibraryId(2) })],
+        contents: [
+          createContent({ id: asContentId(1), library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(3), library_id: asLibraryId(2) }),
+        ],
       });
       const { result } = await renderHandlers({ selectedLibraryId: null });
       act(() => {
@@ -202,7 +215,10 @@ describe("useLibraryHandlers", () => {
 
   describe("handleMoveToLibrary", () => {
     it("moves swap contents to library, clears swap, plays sound", async () => {
-      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(3) });
+      useContentUiStore.setState({
+        sharedSwapContentIds: [asContentId(1), asContentId(2)],
+        sharedSwapSourceLibraryId: asLibraryId(3),
+      });
       const { result } = await renderHandlers();
       act(() => {
         result.current.handleMoveToLibrary("5");
@@ -249,7 +265,10 @@ describe("useLibraryHandlers", () => {
 
     it("returns early at leftmost position", async () => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: asLibraryId(1), name: "A", position: 0 }), createLibrary({ id: asLibraryId(2), name: "B", position: 1 })],
+        libraries: [
+          createLibrary({ id: asLibraryId(1), name: "A", position: 0 }),
+          createLibrary({ id: asLibraryId(2), name: "B", position: 1 }),
+        ],
         selectedLibraryId: asLibraryId(1),
       });
       const { result } = await renderHandlers();
@@ -278,7 +297,10 @@ describe("useLibraryHandlers", () => {
     it("shows app notice when API call fails", async () => {
       mockReorderLibrariesApi.mockRejectedValue(new Error("reorder failed"));
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: asLibraryId(1), name: "A", position: 0 }), createLibrary({ id: asLibraryId(2), name: "B", position: 1 })],
+        libraries: [
+          createLibrary({ id: asLibraryId(1), name: "A", position: 0 }),
+          createLibrary({ id: asLibraryId(2), name: "B", position: 1 }),
+        ],
         selectedLibraryId: asLibraryId(1),
       });
       const { result, props } = await renderHandlers();
@@ -313,7 +335,10 @@ describe("useLibraryHandlers", () => {
 
     it("returns early at rightmost position", async () => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: asLibraryId(1), name: "A", position: 0 }), createLibrary({ id: asLibraryId(2), name: "B", position: 1 })],
+        libraries: [
+          createLibrary({ id: asLibraryId(1), name: "A", position: 0 }),
+          createLibrary({ id: asLibraryId(2), name: "B", position: 1 }),
+        ],
         selectedLibraryId: asLibraryId(1),
       });
       const { result } = await renderHandlers();
