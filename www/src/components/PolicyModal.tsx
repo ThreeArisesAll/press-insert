@@ -35,7 +35,7 @@ const PolicyModal: React.FC<PolicyModalProps> = ({ isOpen, onClose, title, child
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-none w-[90vw] h-[90vh] p-0 gap-0 overflow-hidden flex flex-col">
-        {/* 自定义头部 */}
+        {/* Custom header */}
         <DialogHeader className="p-6 bg-background sticky top-0 z-10 flex-shrink-0 border-b border-foreground/30">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-2xl font-bold text-foreground">{title}</DialogTitle>
@@ -50,7 +50,7 @@ const PolicyModal: React.FC<PolicyModalProps> = ({ isOpen, onClose, title, child
           </div>
         </DialogHeader>
 
-        {/* 内容区域 */}
+        {/* Content area */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background">
           <motion.div
             initial={{ opacity: 0, y: 20 }}

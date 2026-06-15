@@ -1,7 +1,7 @@
 import type { zhCN } from "./zh-CN";
 
-// 繁體中文資源 — 與產品當前文案保持一致。
-// 新增 key 時，必須同步更新 en.ts，避免切換到 English 後出現中文殘留。
+// Traditional Chinese resources — keep in sync with current product copy.
+// When adding new keys, you must also update en.ts to avoid leftover Chinese when switching to English.
 
 export const zhTW: typeof zhCN = {
   app: { name: "PressInsert", tagline: "自然說話，完美書寫", title: "PressInsert", version: "v{{version}}" },
@@ -1029,7 +1029,7 @@ export const zhTW: typeof zhCN = {
     keepForever: "不釋放（始終保留）",
   },
 
-  // ── press-insert 專屬命名空間 ──
+  // ── press-insert exclusive namespace ──
 
   loading: { spinner: "加載中..." },
 

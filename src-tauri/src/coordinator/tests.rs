@@ -485,8 +485,8 @@ fn validate_llm_endpoint_rejects_non_https_public() {
 #[test]
 fn validate_llm_endpoint_normalizes_obfuscated_loopback_to_local() {
     // url crate normalizes hex/dec dotted and integer forms to 127.0.0.1 = local whitelist → accepted.
-    validate_llm_endpoint("http://0x7f.0.0.1/v1").expect("0x7f.0.0.1 规范化为 127.0.0.1，本地放行");
-    validate_llm_endpoint("http://2130706433/v1").expect("2130706433 规范化为 127.0.0.1，本地放行");
+    validate_llm_endpoint("http://0x7f.0.0.1/v1").expect("0x7f.0.0.1 normalizes to 127.0.0.1, local whitelist");
+    validate_llm_endpoint("http://2130706433/v1").expect("2130706433 normalizes to 127.0.0.1, local whitelist");
 }
 
 #[test]
@@ -495,11 +495,11 @@ fn validate_llm_endpoint_userinfo_does_not_spoof_host() {
     // userinfo will not trick the system into allowing it as a "valid user name".
     assert!(
         validate_llm_endpoint("http://user@169.254.169.254/v1").is_err(),
-        "userinfo 不应让元数据 host 绕过 SSRF 校验"
+        "userinfo should not allow metadata host to bypass SSRF validation"
     );
     // Reverse: host takes 192.168.1.1 (LAN) → allowed (F-01 relaxation), userinfo doesn't affect judgment.
     validate_llm_endpoint("http://user@192.168.1.1/v1")
-        .expect("userinfo 不应影响局域网 host 的放行判定");
+        .expect("userinfo should not affect LAN host validation");
 }
 
 #[test]

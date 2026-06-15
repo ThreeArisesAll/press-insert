@@ -1,4 +1,4 @@
-// 添加新 key 时，必须同步更新 en.ts，否则首次切换到 English 会回落到中文残留。
+// When adding new keys, you must also update en.ts, otherwise switching to English for the first time will show leftover Chinese.
 
 export const zhCN = {
   app: { name: "PressInsert", tagline: "自然说话，即时插入", title: "PressInsert", version: "v{{version}}" },
@@ -1026,7 +1026,7 @@ export const zhCN = {
     keepForever: "不释放（始终保留）",
   },
 
-  // ── press-insert 专属命名空间 ──
+  // ── press-insert exclusive namespace ──
 
   loading: { spinner: "加载中..." },
 
