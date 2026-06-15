@@ -83,11 +83,11 @@ fn read_openai_provider_config(kind: &str) -> Result<ProviderConfig, String> {
     if base_url.trim().is_empty() {
         return Err("Endpoint 为空".to_string());
     }
-    // issue #609 F-01 孪生 gap（@claude 复审 #617 指出）：ASR / provider 自定义 endpoint
-    // 同样是 attacker-controlled，且 ASR 请求也带 API Key。复用 LLM 路径已有的 SSRF 配置
-    // 校验，拒绝指向内网/回环/link-local/CGNAT/IPv6 ULA/元数据服务的地址；localhost/
-    // 127.0.0.1/::1 仍放行 http（本地 Whisper 服务）。覆盖 validate_provider_credentials
-    // (asr/llm) 连通性测试与 list_provider_models 模型列表两条 HTTP 路径。
+    // issue #609 F-01 twin gap (@claude review #617): ASR / provider custom endpoint
+    // is also attacker-controlled, and ASR requests also carry API Key. Reuse the existing SSRF configuration
+    // validation from the LLM path, reject addresses pointing to private network/loopback/link-local/CGNAT/IPv6 ULA/metadata service;
+    // localhost/127.0.0.1/::1 still allow http (local Whisper service).
+    // Covers validate_provider_credentials (asr/llm) connectivity test and list_provider_models model list two HTTP paths.
     crate::coordinator::validate_llm_endpoint(&base_url)
         .map_err(|_| "endpointInvalid".to_string())?;
     Ok(ProviderConfig { base_url, api_key })
@@ -211,8 +211,9 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
     if api_key.trim().is_empty() {
         return Err("API Key 为空".to_string());
     }
-    // 已知残留（issue #609 F-01 孪生 gap）：Bailian endpoint 走 `wss://`，与 http/https-only 的
-    // validate_llm_endpoint 不兼容，无法直接复用，需单独的 ws/wss 感知 SSRF 校验器（超本次范围）。
+    // Known residual (issue #609 F-01 twin gap): Bailian endpoint uses `wss://`, which is
+    // incompatible with http/https-only validate_llm_endpoint and cannot be reused directly;
+    // a separate ws/wss-aware SSRF validator is needed (out of scope for this change).
     let endpoint = CredentialsVault::get(CredentialAccount::AsrEndpoint)
         .map_err(|e| e.to_string())?
         .filter(|s| !s.trim().is_empty())
@@ -245,8 +246,7 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
 }
 
 pub(crate) fn active_asr_is_keyless_for_validation(provider: &str) -> bool {
-    active_foundry_asr_is_supported(provider)
-        || active_sherpa_asr_is_supported(provider)
+    active_foundry_asr_is_supported(provider) || active_sherpa_asr_is_supported(provider)
 }
 
 pub(crate) fn active_foundry_asr_is_supported(provider: &str) -> bool {
@@ -281,8 +281,9 @@ async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Res
     let client = http_client_builder(&url, 20)
         .build()
         .map_err(|_| "providerClientInitFailed".to_string())?;
-    // 连接 / 请求未送出类失败做指数退避重试 —— 这类失败请求尚未送达服务端，重试
-    // 安全。超时不重试（服务端可能已在处理）。multipart 是流式 body，每次重建。
+    // Connection / request-not-sent failures use exponential backoff retry — these failed requests have not
+    // reached the server yet, retry is safe. Timeouts do not retry (server may already be processing). multipart
+    // is streaming body, rebuilt each time.
     let mut attempt: u32 = 0;
     let response = loop {
         attempt += 1;
@@ -394,8 +395,8 @@ pub(crate) async fn fetch_provider_models(config: &ProviderConfig) -> Result<Vec
         .map_err(|e| format!("HTTP client 初始化失败: {e}"))?;
     let mut request = client.get(&url);
     if !config.api_key.trim().is_empty() {
-        // 谷歌原生 generativelanguage.googleapis.com 不识别 Bearer Authorization,
-        // 必须用 x-goog-api-key 头。其它 OpenAI 兼容 provider 仍走 Bearer。
+        // Google's native generativelanguage.googleapis.com doesn't recognize Bearer Authorization,
+        // must use x-goog-api-key header. Other OpenAI-compatible providers still use Bearer.
         if is_gemini {
             request = request.header("x-goog-api-key", config.api_key.as_str());
         } else {
@@ -458,17 +459,18 @@ pub(crate) fn parse_model_ids(body: &str) -> Result<Vec<String>, String> {
     Ok(models)
 }
 
-/// 谷歌 v1beta/models 响应形状：`{models: [{name: "models/gemini-2.5-flash",
-/// supportedGenerationMethods: ["generateContent", ...], ...}, ...]}`。
-/// 与 OpenAI `{data: [{id: "..."}]}` 不兼容，所以单独解析；name 字段去掉
-/// "models/" 前缀后即是 ProviderTools「拉取模型」按钮可直接写入 ark.model_id
-/// 的字符串。
+/// Google v1beta/models response shape: `{models: [{name: "models/gemini-2.5-flash",
+/// supportedGenerationMethods: ["generateContent", ...], ...}, ...]}`.
+/// Incompatible with OpenAI's `{data: [{id: "..."}]}` format, so parsed separately; the name field
+/// with "models/" prefix stripped is the string that ProviderTools' "Fetch Models" button can
+/// directly write to ark.model_id.
 ///
-/// 过滤：只保留声明支持 `generateContent` 的模型——Google 的 model list 同时
-/// 暴露 embedding (`gemini-embedding-2`)、TTS、image 等不支持
-/// generateContent 的家族；用户选中那种 ID 后 polish 必失败（PR #398 pr_agent
-/// 漏洞反馈）。`supportedGenerationMethods` 字段缺失时保守保留——某些 preview
-/// 模型可能未暴露这个字段，宁误显示也不要把新模型挡在外面。
+/// Filtering: only keep models that declare support for `generateContent` — Google's model list
+/// also exposes embedding (`gemini-embedding-2`), TTS, image and other families that don't
+/// support generateContent; if users select such an ID, polish will fail (PR #398 pr_agent
+/// advisory). When `supportedGenerationMethods` field is missing, conservatively include it —
+/// some preview models may not expose this field; better to display erroneously than to block
+/// new models unnecessarily.
 pub(crate) fn parse_gemini_model_ids(body: &str) -> Result<Vec<String>, String> {
     let json: Value =
         serde_json::from_str(body).map_err(|e| format!("模型列表不是有效 JSON: {e}"))?;
@@ -486,7 +488,7 @@ pub(crate) fn parse_gemini_model_ids(body: &str) -> Result<Vec<String>, String> 
                 Some(methods) => methods
                     .iter()
                     .any(|m| m.as_str() == Some("generateContent")),
-                None => true, // 字段缺失：保守包含
+                None => true, // field missing: conservatively include
             }
         })
         .filter_map(|item| item.get("name").and_then(|n| n.as_str()))
@@ -505,15 +507,16 @@ pub(crate) fn parse_gemini_model_ids(body: &str) -> Result<Vec<String>, String> 
 
 #[cfg(test)]
 mod tests {
-    // issue #609 F-01 孪生 gap（@claude 复审 #617）：ASR / provider 自定义 endpoint 也带
-    // API Key 发请求，read_openai_provider_config（连通性测试 + 模型列表 chokepoint）现在复用
-    // LLM 路径的 SSRF 校验。read_openai_provider_config 依赖凭据库无法纯单测，这里直接对它调用
-    // 的校验器锁定 ASR 形态 endpoint 的拒绝/放行契约。
+    // issue #609 F-01 twin gap (@claude review #617): ASR / provider custom endpoint also carries
+    // API Key in requests, read_openai_provider_config (connectivity test + model list chokepoint) now reuses
+    // LLM path's SSRF validation. read_openai_provider_config depends on credential library and cannot be pure unit tested,
+    // here we directly call the validator to lock down the ASR-shaped endpoint's reject/allow contract.
     use crate::coordinator::validate_llm_endpoint;
 
     #[test]
     fn asr_endpoint_rejects_metadata_cgnat_and_non_https_public() {
-        // 元数据 / CGNAT / 非 https 外网：拒绝，避免带 API Key 的 ASR 请求被指向高价值目标 / 明文外泄。
+        // Metadata / CGNAT / non-https public: reject to prevent ASR requests with API keys
+        // from being redirected to high-value targets or leaking in plaintext.
         assert!(validate_llm_endpoint("http://169.254.169.254/v1/audio/transcriptions").is_err());
         assert!(validate_llm_endpoint("http://100.64.0.1/v1/audio/transcriptions").is_err());
         assert!(validate_llm_endpoint("http://api.example.com/v1/audio/transcriptions").is_err());
@@ -521,17 +524,17 @@ mod tests {
 
     #[test]
     fn asr_endpoint_accepts_public_https_localhost_and_lan() {
-        // 公网 https（如自建 Whisper 网关）放行。
+        // Public https (e.g., self-hosted Whisper gateway): allow.
         validate_llm_endpoint("https://api.example.com/v1/audio/transcriptions")
-            .expect("公网 https ASR endpoint 必须通过");
-        // 本地 Whisper 服务：localhost / 127.0.0.1 http 放行。
-        validate_llm_endpoint("http://localhost:9000/v1").expect("本地 Whisper http 必须通过");
-        validate_llm_endpoint("http://127.0.0.1:9000/v1").expect("本地 Whisper http 必须通过");
-        // F-01 放宽：局域网（RFC1918）http ASR 网关放行（用户局域网自托管 Whisper）。
+            .expect("public https ASR endpoint must pass");
+        // Local Whisper service: localhost / 127.0.0.1 http allowed.
+        validate_llm_endpoint("http://localhost:9000/v1").expect("local Whisper http must pass");
+        validate_llm_endpoint("http://127.0.0.1:9000/v1").expect("local Whisper http must pass");
+        // F-01 relaxation: LAN (RFC1918) http ASR gateway allowed (user LAN self-hosted Whisper).
         validate_llm_endpoint("http://192.168.1.50:9000/v1/audio/transcriptions")
-            .expect("局域网 http ASR endpoint 必须通过");
-        // Mimo 官方默认 endpoint（https）放行。
+            .expect("LAN http ASR endpoint must pass");
+        // Mimo official default endpoint (https): allow.
         validate_llm_endpoint(crate::asr::mimo::DEFAULT_ENDPOINT)
-            .expect("Mimo 官方默认 endpoint 必须通过");
+            .expect("Mimo official default endpoint must pass");
     }
 }

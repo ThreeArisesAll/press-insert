@@ -553,12 +553,12 @@ export function clearHistory(): Promise<void> {
   return invokeOrMock("clear_history", undefined, () => undefined);
 }
 
-/** 读取某次会话的原始麦克风 wav 字节流。仅当 prefs.recordAudioForDebug 当时打开
- *  并且文件没被 retention 清理掉时才有内容；其他情况后端会返回 "recording not found" 错。
- *  调用方应仅在 session.hasAudioRecording === true 时触发，避免无效 IPC。 */
+/** Reads raw microphone wav bytes for a session. Only has content when prefs.recordAudioForDebug was
+ * enabled at the time and the file wasn't cleaned up by retention; otherwise backend returns "recording not found" error.
+ * Caller should only invoke when session.hasAudioRecording === true to avoid unnecessary IPC. */
 export function readAudioRecording(sessionId: string): Promise<Uint8Array> {
   return invokeOrMock("read_audio_recording", { sessionId }, () => new Uint8Array()).then((value) => {
-    // Tauri 默认把 Vec<u8> 序列化为 number[]，前端拿到的是普通数组；统一转 Uint8Array。
+    // Tauri serializes Vec<u8> as number[] by default; frontend receives a plain array. Convert to Uint8Array uniformly.
     if (value instanceof Uint8Array) return value;
     if (Array.isArray(value)) return new Uint8Array(value as number[]);
     return new Uint8Array(value as ArrayBuffer);
@@ -839,9 +839,9 @@ export function triggerMicrophonePrompt(): Promise<void> {
   return invokeOrMock("trigger_microphone_prompt", undefined, () => undefined);
 }
 
-// ── QA (划词语音问答) ───────────────────────────────────────────────────
-// 详见 issue #118。后端会发 `qa:state` / `qa:dismiss` 事件；前端通过下面四个
-// 命令查询与控制 QA 浮窗。
+// ── QA (selection voice Q&A) ──────────────────────────────────────────
+// See issue #118. Backend emits `qa:state` / `qa:dismiss` events; frontend uses the four
+// commands below to query and control the QA floating window.
 export function getQaHotkeyLabel(): Promise<string> {
   return invokeOrMock("get_qa_hotkey_label", undefined, () => formatComboLabel(defaultQaShortcut()));
 }
@@ -858,23 +858,23 @@ export function qaWindowPin(pinned: boolean): Promise<void> {
   return invokeOrMock("qa_window_pin", { pinned }, () => undefined);
 }
 
-// ── Less Computer 浮窗 ────────────────────────────────────────────────
-/** 用户点 ✕ / 按 Esc 关闭 Less Computer 浮窗（隐藏窗口）。 */
+// ── Less Computer floating window ────────────────────────────────────────
+/** User clicks ✕ / presses Esc to close Less Computer floating window (hides window). */
 export function lessComputerWindowDismiss(): Promise<void> {
   return invokeOrMock("less_computer_window_dismiss", undefined, () => undefined);
 }
 
-/** 内联审批卡的 Approve / Deny 回执。token 关联到等待中的拦截动作。 */
+/** Receipt for inline approval card's Approve/Deny. Token links to the pending blocking action. */
 export function lessComputerApprove(token: string, approved: boolean): Promise<void> {
   return invokeOrMock("less_computer_approve", { token, approved }, () => undefined);
 }
 
-/** 前端按内容测高后回传，后端 clamp + bottom-anchored 重新摆放浮窗。 */
+/** Frontend measures content height and reports back; backend clamps and bottom-anchors to reposition the floating window. */
 export function lessComputerWindowResize(height: number): Promise<void> {
   return invokeOrMock("less_computer_window_resize", { height }, () => undefined);
 }
 
-// ── Combo Hotkey (自定义录音组合键) ───────────────────────────────────
+// ── Combo Hotkey (custom recording combo key) ───────────────────────────
 export function validateComboHotkey(binding: ComboBinding): Promise<void> {
   return invokeOrMock("validate_combo_hotkey", { binding }, () => undefined);
 }
@@ -895,7 +895,7 @@ export function setTranslationHotkey(binding: ShortcutBinding): Promise<void> {
   return invokeOrMock("set_translation_hotkey", { binding }, () => undefined);
 }
 
-// binding = null 表示停用（清空全局键），与 set_qa_hotkey 一致（issue #576）。
+// binding = null means disable (clear global key), consistent with set_qa_hotkey (issue #576).
 export function setSwitchStyleHotkey(binding: ShortcutBinding | null): Promise<void> {
   return invokeOrMock("set_switch_style_hotkey", { binding }, () => undefined);
 }
@@ -917,10 +917,6 @@ export async function openExternal(url: string): Promise<void> {
   await open(url);
 }
 
-/**
- * 让用户选 save 路径并把当前会话日志复制过去。
- * 浏览器开发模式下走 mock 不实际写盘。返回最终 save 的绝对路径，取消选择则返回 null。
- */
 export async function exportErrorLog(suggestedFileName: string): Promise<string | null> {
   if (!isTauri) {
     return `~/Downloads/${suggestedFileName}`;
@@ -934,7 +930,7 @@ export async function exportErrorLog(suggestedFileName: string): Promise<string 
 
 export { isTauri };
 
-// ── Coding Agent / Claude 控制台 ───────────────────────────────────────
+// ── Coding Agent / Claude Console ─────────────────────────────────────
 export type { CodingAgentPermissionMode };
 
 export type McpHealth = "connected" | "failed" | "needs_auth" | "unknown";
@@ -953,7 +949,7 @@ export interface ClaudeDetection {
   hasComputerUse: boolean;
 }
 
-/** 无头 Claude 运行事件，由后端 `coding-agent:test` 流式推送（tag 为 `kind`）。 */
+/** Headless Claude run events, streamed from backend `coding-agent:test` command (tagged as `kind`). */
 export type CodingAgentEvent =
   | { kind: "started"; session_id: string }
   | { kind: "delta"; session_id: string; text: string }

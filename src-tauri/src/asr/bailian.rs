@@ -95,11 +95,12 @@ struct SyncState {
     start: Option<Instant>,
     final_tx: Option<oneshot::Sender<Result<RawTranscript, BailianASRError>>>,
     send_tx: Option<mpsc::UnboundedSender<SendItem>>,
-    /// sentence_id → text，按 sentence_id 排序拼接得到最终文本。
-    /// 同一 sentence_id 的后到结果覆盖前一个，消除累积文本导致的重复。
+    /// sentence_id → text, sorted by sentence_id and concatenated to produce final text.
+    /// Later results with the same sentence_id overwrite earlier ones, eliminating
+    /// duplication caused by cumulative text.
     final_segments: BTreeMap<i64, String>,
-    /// sentence_id → interim 文本，sentence_end == false 时更新，
-    /// 收到同 sentence_id 的 final 结果时将内容移入 final_segments。
+    /// sentence_id → interim text, updated when sentence_end == false,
+    /// moved to final_segments when final result with same sentence_id arrives.
     partial_segments: BTreeMap<i64, String>,
     last_result_text: String,
 }
@@ -367,7 +368,7 @@ impl BailianRealtimeASR {
             return;
         };
 
-        // 跳过 heartbeat 事件（不含识别文本）
+        // Skip heartbeat events (contain no recognition text)
         if sentence
             .get("heartbeat")
             .and_then(Value::as_bool)
@@ -384,10 +385,10 @@ impl BailianRealtimeASR {
             return;
         }
 
-        // 使用 API 文档标注的 sentence_end 作为 finality 判断。
-        // end_time > 0 仅在 sentence_end 字段完全不存在时作为兼容 fallback，
-        // 因为 DashScope 的 interim 结果也包含正数的 end_time（随音频推进增长），
-        // 直接 fallback 会导致 interim 结果被误判为 final，重现累积文本重复。
+        // Use sentence_end as marked in the API docs for finality determination.
+        // end_time > 0 only as compatibility fallback when sentence_end field is completely absent,
+        // because DashScope interim results also contain positive end_time (increasing with audio progress),
+        // directly falling back would cause interim results to be incorrectly marked as final, reproducing cumulative text duplication.
         let sentence_end_val = sentence.get("sentence_end");
         let sentence_end = sentence_end_val.and_then(Value::as_bool).unwrap_or(false);
         let end_time = sentence
@@ -408,13 +409,14 @@ impl BailianRealtimeASR {
         st.last_result_text = trimmed.to_string();
 
         if is_sentence_final {
-            // 所有 final 结果（含 sentence_id == 0）都存入 final_segments。
-            // BTreeMap 覆盖语义保证同一 sentence_id 不会重复追加。
+            // All final results (including sentence_id == 0) are stored in final_segments.
+            // BTreeMap's ordering semantics guarantee no duplicate appending for same sentence_id.
             st.final_segments.insert(sentence_id, trimmed.to_string());
-            // 清理该句的 interim 缓存
+            // Clean up the interim cache for this sentence
             st.partial_segments.remove(&sentence_id);
         } else {
-            // interim 结果暂存 partial，同一 sentence_id 后到覆盖前到
+            // Interim results are temporarily stored in partial; same sentence_id later
+            // results overwrite earlier ones
             st.partial_segments.insert(sentence_id, trimmed.to_string());
         }
     }
@@ -456,7 +458,7 @@ impl BailianRealtimeASR {
                 || !st.partial_segments.is_empty()
         };
         if has_partial {
-            // 与 Volcengine 保持一致：连接异常但已有 partial 时优先兜底返回，避免丢失用户已识别出的内容。
+            // Consistent with Volcengine: prioritize fallback return on connection error when partial exists, to avoid losing user's already recognized content.
             self.finish_success();
         } else {
             self.finish_error(error);
@@ -521,11 +523,13 @@ fn drain_audio_chunks(buffer: &mut Vec<u8>) -> Vec<Vec<u8>> {
     chunks
 }
 
-/// 带重叠检测的文本段拼接：如果后一段的开头与前一段的末尾存在重叠，
-/// 只追加不重叠的尾部，避免因 API 重放或重复事件导致的累积文本重复。
+/// Text segment merging with overlap detection: if the start of the next segment
+/// overlaps with the end of the previous segment, only append the non-overlapping tail
+/// to avoid cumulative text duplication caused by API replay or duplicate events.
 ///
-/// 最小重叠长度为 2 个字符，避免单字巧合匹配（如"今天"+"天气"）。
-/// 例如 ["你好吗", "好吗我们"] → "你好吗我们"
+/// Minimum overlap length is 2 characters to avoid single-character coincidental matches
+/// (e.g., "今天" + "天气" → "今天天气")
+/// For example ["你好吗", "好吗我们"] → "你好吗我们"
 fn merge_segments(segments: &[String]) -> String {
     let mut result = String::new();
     for seg in segments {
@@ -634,8 +638,8 @@ mod tests {
                         "sentence_id": sentence_id,
                         "text": text,
                         "sentence_end": is_final,
-                        // end_time 始终为正数，匹配 DashScope 真实 API 行为：
-                        // interim 和 final 都携带正数的 end_time。
+                        // end_time is always positive, matching DashScope real API behavior:
+                        // both interim and final carry positive end_time.
                         "end_time": 1000 + sentence_id * 100
                     }
                 }
@@ -746,8 +750,8 @@ mod tests {
 
     #[test]
     fn interim_with_positive_end_time_not_mistaken_for_final() {
-        // DashScope 真实 API 中 interim 结果同时带有 sentence_end: false
-        // 和正数的 end_time，验证这不会被误判为 final。
+        // DashScope real API interim results carry both sentence_end: false
+        // and positive end_time; verify this is not mistaken for final.
         let asr = create_test_asr();
         asr.record_result(&make_result_event(1, "中间结果", false));
         let st = asr.state.lock();

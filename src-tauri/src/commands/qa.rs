@@ -5,9 +5,9 @@ pub fn get_qa_hotkey_label(coord: CoordinatorState<'_>) -> String {
     coord.qa_hotkey_label()
 }
 
-/// 设置 QA 快捷键并热更新 monitor。
-/// 传入 `None` 形式的字段不在这里支持——前端用 `binding == null` 时调下面的
-/// "disable" 写法（写 prefs.qa_hotkey = None）即可。
+/// Set QA hotkey and hot-reload the monitor.
+/// Fields passed as `None` are not supported here — when the frontend passes
+/// `binding == null`, use the "disable" approach below (set prefs.qa_hotkey = None).
 #[tauri::command]
 pub fn set_qa_hotkey(
     coord: CoordinatorState<'_>,
@@ -36,31 +36,32 @@ pub fn set_qa_hotkey(
     Ok(())
 }
 
-/// 用户点 ✕ / 按 Esc 关 QA 浮窗。
+/// User clicks ✕ or presses Esc to dismiss the QA popup.
 #[tauri::command]
 pub fn qa_window_dismiss(coord: CoordinatorState<'_>) {
     coord.qa_window_dismiss();
 }
 
-/// 用户点 📌 / 取消 📌。pinned=true 时浮窗不会自动隐藏。
+/// User clicks 📌 to toggle pin. When pinned=true, the popup will not auto-hide.
 #[tauri::command]
 pub fn qa_window_pin(coord: CoordinatorState<'_>, pinned: bool) {
     coord.qa_window_pin(pinned);
 }
 
-/// 用户点 ✕ / 按 Esc 关 Less Computer 浮窗。
+/// User clicks ✕ or presses Esc to dismiss the Less Computer popup.
 #[tauri::command]
 pub fn less_computer_window_dismiss(coord: CoordinatorState<'_>) {
     coord.less_computer_window_dismiss();
 }
 
-/// 前端按内容测高后回传高度，后端 clamp + bottom-anchored 重新摆放浮窗。
+/// Frontend measures height after content layout and passes it back; backend clamps and
+/// repositions the popup with bottom-anchor.
 #[tauri::command]
 pub fn less_computer_window_resize(coord: CoordinatorState<'_>, height: f64) {
     coord.less_computer_window_resize(height);
 }
 
-/// 内联审批卡的 Approve / Deny 回执。token 关联到等待中的拦截动作。
+/// Inline approval card Approve/Deny receipt. Token is associated with the pending intercept action.
 #[tauri::command]
 pub fn less_computer_approve(coord: CoordinatorState<'_>, token: String, approved: bool) {
     coord.less_computer_approve(&token, approved);

@@ -1,13 +1,13 @@
-//! 划词语音问答（QA）专用的全局快捷键监听器。
+//! Global hotkey listener for text selection QA (Question-Answer).
 //!
-//! 与 `hotkey.rs`（modifier-only 听写热键）平行——QA 用的是组合键
-//! `Cmd+Shift+;` / `Ctrl+Shift+;`，所以走 `global-hotkey` crate（macOS 内部
-//! 用 Carbon `RegisterEventHotKey`，Windows 用 `RegisterHotKey`）。
+//! Parallel to `hotkey.rs` (modifier-only dictation hotkey) — QA uses combo key
+//! `Cmd+Shift+;` / `Ctrl+Shift+;`, so it goes through the `global-hotkey` crate
+//! (macOS internally uses Carbon `RegisterEventHotKey`, Windows uses `RegisterHotKey`).
 //!
-//! 仅产出 `QaHotkeyEvent::Pressed` 边沿事件；toggle / 录音生命周期由
-//! coordinator 解释（第一次按 → 开始问答；第二次按 → 结束）。
+//! Only emits `QaHotkeyEvent::Pressed` edge events; toggle / recording lifecycle is
+//! interpreted by the coordinator (first press → start QA; second press → end).
 //!
-//! 通过 `global_hotkey_runtime` 共享进程级 manager / event receiver。
+//! Shares the process-level manager / event receiver via `global_hotkey_runtime`.
 
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
@@ -21,51 +21,52 @@ use crate::types::ShortcutBinding;
 
 #[derive(Debug, Clone, Copy)]
 pub enum QaHotkeyEvent {
-    /// 用户按下了配置的 QA 组合键（toggle 模式：第一次开始，第二次结束）。
+    /// User pressed the configured QA combo key (toggle mode: first press starts, second press ends).
     Pressed,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum QaHotkeyError {
-    #[error("不支持的修饰键: {0}")]
+    #[error("unsupported modifier: {0}")]
     UnsupportedModifier(String),
-    #[error("不支持的主键: {0}")]
+    #[error("unsupported key: {0}")]
     UnsupportedKey(String),
-    #[error("注册全局快捷键失败: {0}")]
+    #[error("global hotkey registration failed: {0}")]
     RegisterFailed(String),
-    #[error("初始化全局快捷键管理器失败: {0}")]
+    #[error("global hotkey manager initialization failed: {0}")]
     ManagerInitFailed(String),
 }
 
-/// QA 全局快捷键监听器。`Drop` 时反注册。
+/// QA global hotkey listener. Unregisters on `Drop`.
 ///
-/// 内部用 `global-hotkey` crate；事件转发线程持有一个共享的 `Sender`。
+/// Internally uses `global-hotkey` crate; event forwarding thread holds a shared `Sender`.
 pub struct QaHotkeyMonitor {
     inner: Arc<Inner>,
 }
 
 struct Inner {
-    /// 当前注册的 hotkey 句柄；用于 unregister。
+    /// The currently registered hotkey handle; used for unregister.
     registered: Mutex<Option<RegisteredHotkey>>,
     tx: Sender<QaHotkeyEvent>,
 }
 
-// global-hotkey 0.6 的 GlobalHotKeyManager 在 Windows 内部持有 HHOOK / window
-// handle 等 `*mut c_void`，crate 没标 Send/Sync。但这些句柄实际是 OS 进程级
-// 资源，跨线程读写是 OS 自己同步的；coordinator.rs 又需要把 `Arc<Inner>`（间接含
-// QaHotkeyMonitor）放进 async_runtime::spawn 里，强制要求 Send。手动标记。
-// macOS 上 GlobalHotKeyManager 内部用 Carbon EventHotKey，同理。
-// 与 hotkey.rs::CallbackContext 已有的 unsafe impl Send/Sync 同款做法。
+// global-hotkey 0.6's GlobalHotKeyManager internally holds HHOOK / window handle etc. `*mut c_void`,
+// which the crate doesn't mark as Send/Sync. But these handles are actually OS process-level
+// resources; cross-thread read/write is synchronized by the OS itself. coordinator.rs needs to
+// put `Arc<Inner>` (indirectly containing QaHotkeyMonitor) into async_runtime::spawn, which
+// requires Send. Manually marking it.
+// On macOS, GlobalHotKeyManager internally uses Carbon EventHotKey, same reasoning.
+// Same approach as existing unsafe impl Send/Sync in hotkey.rs::CallbackContext.
 unsafe impl Send for Inner {}
 unsafe impl Sync for Inner {}
 
 impl QaHotkeyMonitor {
-    /// 启动监听并注册一个 hotkey。`tx` 在每次按下边沿收到 `QaHotkeyEvent::Pressed`。
+    /// Start listening and register a hotkey. `tx` receives `QaHotkeyEvent::Pressed` on each press edge.
     ///
-    /// **注意**：`global-hotkey` crate 在 macOS 要求 manager 在主线程构造。
-    /// 调用方需要确保从主线程触发（coordinator 的 supervisor 线程会通过
-    /// `AppHandle::run_on_main_thread` 跳到主线程后再 spawn 这个 monitor）。
-    /// 本函数不强制断言主线程——单元 / 集成测试也跑不到 manager 创建那一行。
+    /// **Note**: `global-hotkey` crate on macOS requires manager to be constructed on main thread.
+    /// Caller must ensure triggering from main thread (coordinator's supervisor thread will
+    /// jump to main thread via `AppHandle::run_on_main_thread` before spawning this monitor).
+    /// This function does not forcibly assert main thread — unit/integration tests never reach manager creation line.
     pub fn start(
         binding: ShortcutBinding,
         tx: Sender<QaHotkeyEvent>,
@@ -78,8 +79,8 @@ impl QaHotkeyMonitor {
             .register(hotkey)
             .map_err(|e| QaHotkeyError::RegisterFailed(e.to_string()))?;
 
-        // 启动转发线程：runtime 已按 hotkey id 分发；这里保留 id 检查作为防线，
-        // 避免未来误接回进程级事件流后串到其他快捷键。
+        // Start forwarding thread: runtime already dispatches by hotkey id; keep id check here as a
+        // defense line to avoid future misconnection of process-level event stream to other hotkeys.
         let hotkey_id = registered.hotkey().id();
         let tx_for_thread = tx.clone();
         std::thread::Builder::new()
@@ -95,7 +96,7 @@ impl QaHotkeyMonitor {
         })
     }
 
-    /// 替换当前注册的 hotkey（用户在设置里改了组合键时）。
+    /// Replace the currently registered hotkey (when user changed combo key in settings).
     pub fn update_binding(&self, binding: ShortcutBinding) -> Result<(), QaHotkeyError> {
         let next = parse_binding(&binding)?;
         let mut current = self.inner.registered.lock();
@@ -138,11 +139,11 @@ fn forward_loop(hotkey_id: u32, rx: Receiver<GlobalHotKeyEvent>, tx: Sender<QaHo
             continue;
         }
         if let Err(e) = tx.send(QaHotkeyEvent::Pressed) {
-            log::warn!("[qa-hotkey] 事件投递失败: {e}");
+            log::warn!("[qa-hotkey] event send failed: {e}");
             break;
         }
     }
-    log::info!("[qa-hotkey] 转发线程退出");
+    log::info!("[qa-hotkey] forwarding thread exited");
 }
 
 fn parse_binding(

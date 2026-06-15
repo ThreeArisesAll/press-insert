@@ -1,14 +1,14 @@
 #![allow(dead_code, unused_imports, unused_variables)]
-//! sherpa-onnx 本地 ASR provider（Windows offline batch + online streaming）。
+//! sherpa-onnx local ASR provider (Windows offline batch + online streaming).
 //!
-//! 形状与 `foundry_provider.rs` 对齐：
-//! - 作为 `Recorder::AudioConsumer` 持续吃 PCM
-//! - 录音结束后 `transcribe(timeout)` 返回 `RawTranscript`
-//! - `cancel()` 让任何 in-flight transcription 提前结束，并清理已缓存 PCM
+//! Shape aligns with `foundry_provider.rs`:
+//! - Acts as `Recorder::AudioConsumer` to continuously consume PCM
+//! - After recording ends, `transcribe(timeout)` returns `RawTranscript`
+//! - `cancel()` terminates any in-flight transcription early and clears cached PCM
 //!
-//! Offline 模型停止录音后把整段 16kHz mono s16le PCM 交给
-//! `SherpaOnnxRuntime::transcribe_pcm`。Online 模型在独立 worker 中实时消费 PCM，
-//! partial token 通过回调上抛，停止录音后返回 final `RawTranscript`。
+//! Offline model hands the entire 16kHz mono s16le PCM to
+//! `SherpaOnnxRuntime::transcribe_pcm` after recording stops. Online model consumes PCM in a separate worker,
+//! raising partial tokens via callback, and returns final `RawTranscript` after recording stops.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -138,7 +138,8 @@ impl SherpaOnnxAsr {
             anyhow::bail!("sherpa-onnx transcription cancelled");
         }
 
-        // 与 Foundry 行为对齐：进入推理后清 buffer，避免下一轮重复消费。
+        // Aligns with Foundry behavior: clear buffer after entering inference to avoid
+        // re-consuming on next round.
         buffer.lock().clear();
 
         let text = result?;

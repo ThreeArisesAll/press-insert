@@ -178,14 +178,16 @@ pub fn set_settings(
 ) -> Result<(), String> {
     let packs = coord.style_packs().list().map_err(|e| e.to_string())?;
     sync_style_pack_preferences(&mut prefs, &packs);
-    // 广播给所有 webview。issue #205：QaPanel 跑在独立 webview，
-    // 没有 HotkeySettingsContext，必须靠事件感知录音键变化，否则面板可见时
-    // 用户改键会让浮窗里的 "{recordHotkey}" 文案一直停留在旧值。
+    // Broadcast to all webviews. issue #205: QaPanel runs in an independent webview
+    // without HotkeySettingsContext, so it must rely on events to detect hotkey changes;
+    // otherwise when the panel is visible and the user changes the hotkey, the
+    // "{recordHotkey}" text in the popup will remain stuck at the old value.
     persist_settings(&*coord, prefs.clone())?;
-    // refresh_tray_microphone_menu 内部会调用 NSStatusItem.set_menu，必须在主线程上跑。
-    // set_settings 本身是同步 Tauri command，在 IPC handler 线程上执行；从这里直接调
-    // 会触发 macOS 主线程断言或在 dispatch 队列上死锁，导致整个 UI 无响应（用户改
-    // 偏好后所有按键都没反应即此根因）。dispatch 到主线程后立即返回，IPC 线程不阻塞。
+    // refresh_tray_microphone_menu internally calls NSStatusItem.set_menu and must run on the main thread.
+    // set_settings itself is a synchronous Tauri command running on the IPC handler thread; calling it
+    // directly from here triggers macOS main thread assertions or deadlocks in the dispatch queue, causing
+    // the entire UI to become unresponsive (user presses keys but nothing happens - this is the root cause).
+    // Dispatch to main thread returns immediately without blocking the IPC thread.
     let app_for_main = app.clone();
     let prefs_for_main = prefs.clone();
     let _ = app.run_on_main_thread(move || {
@@ -198,8 +200,8 @@ pub fn set_settings(
             );
         }
     });
-    // 抑制 unused 警告：tray_microphones 现在改在闭包里通过 app.state 取，
-    // 但函数签名保留 State 入参，以便 Tauri 在调用前注入。
+    // Suppress unused warning: tray_microphones is now retrieved via app.state in the closure,
+    // but the function signature retains the State parameter so Tauri can inject it before calling.
     let _ = tray_microphones;
     let _ = app.emit("prefs:changed", &prefs);
     Ok(())

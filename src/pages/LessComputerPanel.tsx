@@ -1,14 +1,14 @@
-// LessComputerPanel.tsx — Less Computer 语音 Agent 浮窗（窗口 label = "less-computer"）。
+// LessComputerPanel.tsx — Less Computer voice Agent floating window (window label = "less-computer").
 //
-// 把「按住专用键说话 → Agent 操控电脑」的交互渲染成聊天结构：
-//   - 用户气泡：语音指令转写（`user` 事件，开启新会话并清空旧内容）。
-//   - 助手气泡：流式回复（`delta` 累积）+ 工具调用 chip（`tool`）。
-//   - 内联审批卡（`approval`）：高风险动作被护栏拦下时弹 Approve / Deny。
-//   - 完成（`completed`）落最终结果 + 成本；出错（`error`）红色样式。
+// Renders the "hold dedicated key to speak → Agent controls computer" interaction as a chat structure:
+//   - User bubble: voice command transcription (`user` event, starts new session and clears old content).
+//   - Assistant bubble: streaming reply (`delta` accumulates) + tool call chips (`tool`).
+//   - Inline approval card (`approval`): pop up Approve / Deny when high-risk actions are blocked by guardrails.
+//   - Completed (`completed`) finalizes result + cost; error (`error`) shows red style.
 //
-// 窗口随内容自适应高度（measure content → setSize），不可拖动、置顶、磨砂。
-// 仅 macOS 实际触发（后端只在 macOS 注册 Less Computer 热键并 emit 事件）。
-// 关闭：Esc / ✕ → less_computer_window_dismiss → 后端隐藏窗口。
+// Window height adapts to content (measure content → setSize), not draggable, always on top, frosted.
+// Only actually triggers on macOS (backend only registers Less Computer hotkey and emits events on macOS).
+// Closing: Esc / ✕ → less_computer_window_dismiss → backend hides window.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,14 +29,14 @@ interface ApprovalCard {
   token: string;
   command: string;
   reason: string;
-  /** 用户已点过的结果，决定按钮禁用态。undefined = 待处理。 */
+  /** User's already-clicked result, determines button disabled state. undefined = pending. */
   decision?: "approved" | "denied";
 }
 
-/** 助手回复流里穿插的工具 chip / 审批卡，按到达顺序排列。 */
+/** Tool chips / approval cards interspersed in assistant response stream, ordered by arrival time. */
 type Activity = ToolChip | ApprovalCard;
 
-/** 一轮对话：用户一句 + 助手流式回复 + 其间的工具/审批 + 本轮收尾态。连续对话累积成数组。 */
+/** One turn of dialogue: user speaks once + assistant streaming reply + intermediate tools/approvals + turn-ending state. Multiple turns accumulate into an array. */
 interface Turn {
   user: string;
   answer: string;
@@ -46,7 +46,7 @@ interface Turn {
   costUsd: number | null;
 }
 
-/** 对 turns 数组「最后一轮」做不可变更新。 */
+/** Immutable update to the "last turn" of the turns array. */
 function updateLastTurn(turns: Turn[], fn: (t: Turn) => Turn): Turn[] {
   if (turns.length === 0) return turns;
   return [...turns.slice(0, -1), fn(turns[turns.length - 1])];
@@ -58,10 +58,10 @@ const TOOLBAR_HEIGHT = 28;
 
 export function LessComputerPanel() {
   const { t } = useTranslation();
-  // 连续对话：每按一次说话键追加一轮（除非后端标记 fresh=新会话则清空重开）。
+  // Continuous conversation: each press of the speak key adds a new turn (unless backend marks fresh=new session, then clear and restart).
   const [turns, setTurns] = useState<Turn[]>([]);
 
-  // ── 后端事件订阅（mount 一次）────────────────────────────────────────
+  // ── Backend event subscription (subscribed once on mount) ─────────────────────────
   useEffect(() => {
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;
@@ -85,7 +85,8 @@ export function LessComputerPanel() {
   const applyEvent = (ev: LessComputerEvent) => {
     switch (ev.kind) {
       case "user": {
-        // 一轮新对话。fresh=true（后端无可续会话→新会话）则清空历史重开；否则追加为后续轮次。
+        // A new turn of conversation. If fresh=true (backend has no resumable session → new session),
+        // clear history and restart; otherwise append as a subsequent turn.
         const fresh: Turn = {
           user: ev.text,
           answer: "",
@@ -152,7 +153,7 @@ export function LessComputerPanel() {
 
   const onClose = () => void lessComputerWindowDismiss();
 
-  // ── Esc 关闭 ────────────────────────────────────────────────────────
+  // ── Esc to close ──────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -164,8 +165,8 @@ export function LessComputerPanel() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  // ── 内容自适应：measure 内容高 + toolbar → 回传后端 clamp + bottom-anchored 摆放，
-  // 让内容增长向上撑开。超出 max 则窗口内部滚动。
+  // ── Content self-adaptation: measure content height + toolbar → send to backend for clamp + bottom-anchored placement,
+  // so content grows upward. If exceeding max, window scrolls internally.
   const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isTauri) return;
@@ -176,7 +177,7 @@ export function LessComputerPanel() {
     void lessComputerWindowResize(target);
   }, [turns]);
 
-  // 自动滚动到底
+  // Auto scroll to bottom
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scrollRef.current;
@@ -198,9 +199,9 @@ export function LessComputerPanel() {
   );
 }
 
-// ── 子组件 ────────────────────────────────────────────────────────────
+// ── Subcomponents ────────────────────────────────────────────────────────────
 
-/** 渲染单轮对话：用户气泡 → 工具/审批 → 助手流式回复 → 收尾(错误/花费)。 */
+/** Render a single turn: user bubble → tools/approvals → assistant streaming reply → end state (error/cost). */
 function TurnView({
   turn,
   onApproval,
@@ -231,7 +232,7 @@ function TurnView({
 
 function Toolbar({ label, onClose }: { label: string; onClose: () => void }) {
   return (
-    // 顶栏作为拖动把手：按住空白处可把整个聊天框拖到屏幕任意位置（resize 会保住拖后的位置）。
+    // Toolbar as drag handle: dragging empty space moves the entire chat window to any position on screen (resize preserves dragged position).
     <div
       data-tauri-drag-region
       className="h-7 flex items-center px-2 border-b border-foreground/8 bg-surface-variant/70 backdrop-blur-[18px] backdrop-saturate-150 shrink-0 relative z-[1] cursor-grab"
@@ -275,8 +276,8 @@ function AssistantBubble({ markdown, working }: { markdown: string; working: boo
       console.error("[LessComputer] markdown render failed", error);
       rendered = renderQaPlainText(String(markdown ?? ""));
     }
-    // 兜底再消毒：qaMarkdown 已转义 raw HTML token，这里 DOMPurify 多一道防线，
-    // 即便上游渲染逻辑回归也不会把恶意标记注入 DOM。
+    // Fallback sanitization: qaMarkdown has already escaped raw HTML tokens; DOMPurify adds an extra layer here
+    // to prevent malicious markup from being injected into the DOM even if upstream rendering logic regresses.
     return DOMPurify.sanitize(rendered, { ADD_ATTR: ["target", "rel"] });
   }, [markdown]);
   return (
@@ -376,14 +377,14 @@ function CostRow({ label }: { label: string }) {
   );
 }
 
-// ── 样式 ──────────────────────────────────────────────────────────────
+// ── Styles ──────────────────────────────────────────────────────────────
 
 const globalCss = `
 @keyframes lc-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50%      { opacity: 0.35; transform: scale(.94); }
 }
-/* 内容进场：工具芯片 / 气泡 / 审批卡出现时柔和淡入上滑，而不是直接闪出。 */
+/* Content entrance: tool chips / bubbles / approval cards fade in and slide up gently when appearing, rather than abruptly appearing. */
 @keyframes lc-enter {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }

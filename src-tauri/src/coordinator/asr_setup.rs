@@ -1,10 +1,11 @@
-//! ASR 引擎构建与生命周期：麦克风/凭证前置校验、本地模型释放调度（Foundry/sherpa）、
-//! QA-ASR provider 构建（QaAsrStart）、全局超时常量与各 provider 超时，
-//! 以及音频线程驱动的 DeferredAsrBridge。
+//! ASR engine building and lifecycle: microphone/credential pre-validation, local model release scheduling (Foundry/sherpa),
+//! QA-ASR provider building (QaAsrStart), global timeout constants and per-provider timeouts,
+//! and audio-thread-driven DeferredAsrBridge.
 //!
-//! 从 `coordinator.rs` 机械拆出（行为保持，仅可见性提升）。schedule_*_release 的
-//! session-staleness 守卫与 DeferredAsrBridge 的 attach/flush 交错是并发敏感路径，只搬不改。
-//! ActiveAsr/ActiveAsrProviderKind 及其分类器留在父模块（Inner 字段类型）。
+//! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted). schedule_*_release's
+//! session-staleness guard and DeferredAsrBridge's attach/flush interleaving are concurrency-sensitive paths,
+//! only moved, not changed.
+//! ActiveAsr/ActiveAsrProviderKind and its classifiers remain in the parent module (Inner field types).
 
 use super::*;
 
@@ -27,9 +28,10 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
         return Ok(());
     }
 
-    // 听写路径不抢前台焦点：缺 mic 权限时直接请求系统授权，不再先 show_main_window。
-    // 用户在设置页手动点“请求权限”仍走 request_microphone_from_foreground，那是显式操作。
-    // 这里若系统不弹框，后续会通过 capsule error 引导用户主动去权限页处理。详见 #166。
+    // Dictation path doesn't grab foreground focus: when mic permission is missing, directly request system authorization,
+    // no longer first show_main_window. When user manually clicks "request permission" in settings page,
+    // it still goes through request_microphone_from_foreground, that's an explicit action.
+    // If system doesn't show dialog here, capsule error will later guide user to proactively handle in permissions page. See #166.
     let requested = permissions::request_microphone();
     if matches!(
         requested,
@@ -103,7 +105,6 @@ pub(crate) fn is_keyless_local_asr_provider(id: &str) -> bool {
     }
 }
 
-
 #[cfg(target_os = "windows")]
 pub(crate) fn foundry_local_asr_release_keep_secs(inner: &Arc<Inner>) -> u32 {
     inner.prefs.get().foundry_local_asr_keep_loaded_secs
@@ -150,8 +151,8 @@ pub(crate) fn sherpa_onnx_release_keep_secs(inner: &Arc<Inner>) -> u32 {
     inner.prefs.get().sherpa_onnx_keep_loaded_secs
 }
 
-/// 与 `schedule_foundry_local_asr_release` 同形：session_id 老旧则不释放，
-/// 避免下一轮 session 立即重加载同一个 offline batch 模型。
+/// Same shape as `schedule_foundry_local_asr_release`: if session_id is stale, don't release,
+/// to avoid next round session immediately reloading the same offline batch model.
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) fn schedule_sherpa_onnx_release(inner: &Arc<Inner>, session: AsrReleaseSession) {
     let keep_secs = sherpa_onnx_release_keep_secs(inner);
@@ -330,9 +331,9 @@ pub(crate) async fn build_qa_asr_start(
     }
 }
 
-/// Coordinator 全局超时保护：防止 ASR await_final_result() 永远挂起。
-/// 设置为 15 秒（比 ASR 的 12 秒 FINAL_RESULT_TIMEOUT 稍长），
-/// 只在 ASR 超时机制失效时作为最后的防线触发。
+/// Coordinator global timeout protection: prevents ASR await_final_result() from hanging indefinitely.
+/// Set to 15 seconds (slightly longer than ASR's 12-second FINAL_RESULT_TIMEOUT),
+/// only triggers as the last line of defense when ASR timeout mechanism fails.
 pub(crate) const COORDINATOR_GLOBAL_TIMEOUT_SECS: u64 = 15;
 
 #[cfg(target_os = "windows")]
@@ -340,8 +341,8 @@ pub(crate) fn foundry_audio_transcribe_timeout_duration() -> std::time::Duration
     std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
 }
 
-/// sherpa-onnx offline batch 暂与 Foundry 同档；后续按真机 CPU/模型
-/// 实测结果再调整。
+/// sherpa-onnx offline batch temporarily at same tier as Foundry; will adjust based on
+/// actual machine CPU/model benchmark results later.
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) fn sherpa_audio_transcribe_timeout_duration() -> std::time::Duration {
     std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)

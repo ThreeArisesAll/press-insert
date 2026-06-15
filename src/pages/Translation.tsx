@@ -1,8 +1,8 @@
-// Translation.tsx — 独立的"翻译"页，从 Settings → 录音 中拆出来。
-// 用户在这里：
-//   - 勾选自己的工作语言（多选，用作 LLM polish/translate prompt 的前提）
-//   - 选一个翻译目标语言（单选；选"不启用"则 Shift 不触发翻译）
-//   - 看完整使用说明（怎么触发、按钮位置、胶囊显示）
+// Translation.tsx — standalone "Translation" page, split out from Settings → Recording.
+// Here users can:
+//   - Check their working languages (multi-select, used as LLM polish/translate prompt context)
+//   - Select a translation target language (single-select; selecting "disabled" means Shift doesn't trigger translation)
+//   - View complete usage instructions (how to trigger, button location, capsule display)
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,7 @@ import type { UserPreferences } from "../lib/types";
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
 
-export function Translation() {
+export function Translation({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -63,7 +63,7 @@ export function Translation() {
   if (!prefs) {
     return (
       <>
-        <PageHeader title={t("translation.title")} />
+        {!hideHeader && <PageHeader title={t("translation.title")} />}
         <Card>
           {error ?
             <div role="alert" className="flex flex-col gap-2.5">
@@ -115,7 +115,7 @@ export function Translation() {
 
   return (
     <>
-      <PageHeader title={t("translation.title")} />
+      {!hideHeader && <PageHeader title={t("translation.title")} />}
 
       <div className="flex flex-col gap-3">
         {error && (
@@ -141,7 +141,6 @@ export function Translation() {
 
         <SavedToast saveState={saveState} message={saveMessage} />
 
-        {/* 1. 工作语言 */}
         <Card>
           <div className="mb-3 text-[13px] font-semibold">{t("translation.working.title")}</div>
           <div className="flex flex-wrap gap-1.5">
@@ -160,7 +159,6 @@ export function Translation() {
           </div>
         </Card>
 
-        {/* 2. 翻译目标语言 */}
         <Card>
           <div className="mb-3 flex items-center justify-between">
             <div className="text-[13px] font-semibold">{t("translation.target.title")}</div>
@@ -180,7 +178,6 @@ export function Translation() {
           />
         </Card>
 
-        {/* 3. 使用方法 */}
         <Card>
           <div className="mb-2.5 text-[13px] font-semibold">{t("translation.howto.title")}</div>
           <ol className="m-0 pl-[18px] text-[12.5px] leading-[1.7] text-foreground">

@@ -1,13 +1,13 @@
 #![allow(dead_code, unused_imports, unused_variables)]
-//! sherpa-onnx 本地 ASR runtime（offline batch + online streaming）。
+//! sherpa-onnx local ASR runtime (offline batch + online streaming).
 //!
-//! 设计与 `foundry_runtime.rs` 对齐：runtime 是模型/会话/生命周期的单一持有者，
-//! 不感知 `Coordinator` / `Recorder` / UI / Tauri 事件。失败统一通过
-//! `anyhow::Error` 上抛，由上层翻译为用户可见文案。
+//! Design aligns with `foundry_runtime.rs`: the runtime is the sole holder of
+//! model/session/lifecycle and doesn't know about `Coordinator` / `Recorder` / UI / Tauri events.
+//! Failures are raised via `anyhow::Error` and translated to user-visible copy by upper layers.
 //!
-//! 接入 `sherpa-onnx` 的 `OfflineRecognizer` 和 `OnlineRecognizer`，支持模型加载、
-//! 缓存、整段 PCM 转写、online 分块解码和释放。非 macOS/Windows 平台保留可编译的
-//! 状态门面。
+//! Integrates sherpa-onnx's `OfflineRecognizer` and `OnlineRecognizer`, supporting model loading,
+//! caching, full PCM transcription, online chunked decoding, and release. Non-macOS/Windows
+//! platforms retain compilable state stubs.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,8 +30,8 @@ use sherpa_onnx::{
     OnlineRecognizer, OnlineRecognizerConfig,
 };
 
-/// Offline 模型加载状态。持有 native `OfflineRecognizer`；其他平台仅保留 alias
-/// 以维持跨平台编译与状态查询形状。
+/// Offline model loading state. Holds native `OfflineRecognizer`; other platforms retain only alias
+/// to maintain cross-platform compilation and state query shape.
 #[derive(Clone)]
 struct LoadedOfflineModel {
     alias: String,
@@ -39,7 +39,8 @@ struct LoadedOfflineModel {
     recognizer: Arc<OfflineRecognizer>,
 }
 
-/// Online 模型加载状态。每次听写会话会从 recognizer 创建独立 `OnlineStream`。
+/// Online model loading state. Each dictation session creates an independent `OnlineStream`
+/// from the recognizer.
 #[derive(Clone)]
 struct LoadedOnlineModel {
     alias: String,
@@ -62,7 +63,8 @@ struct RuntimeDiagnostics {
     last_error: Option<String>,
 }
 
-/// 跨会话单例。生命周期由 `AsyncMutex` 串行化，确保 ensure_loaded / release 不会并发。
+/// Cross-session singleton. Lifecycle serialized by `AsyncMutex`, ensuring ensure_loaded / release
+/// do not run concurrently.
 pub struct SherpaOnnxRuntime {
     lifecycle: AsyncMutex<()>,
     cancel_prepare: AtomicBool,
@@ -84,7 +86,7 @@ impl SherpaOnnxRuntime {
         }
     }
 
-    /// 返回当前 runtime 是否真的具备推理能力。
+    /// Returns whether the current runtime actually has inference capability.
     #[allow(dead_code)]
     pub fn is_available(&self) -> bool {
         cfg!(any(target_os = "windows", target_os = "macos"))
@@ -108,7 +110,7 @@ impl SherpaOnnxRuntime {
         }
     }
 
-    /// 返回静态 catalog，并合并本地缓存状态与已下载字节数。
+    /// Returns the static catalog, merging local cache status with downloaded byte count.
     #[allow(dead_code)]
     pub async fn catalog_snapshot(&self) -> Result<Vec<SherpaCatalogModel>> {
         let mut catalog = sherpa::static_catalog_models();
@@ -223,8 +225,9 @@ impl SherpaOnnxRuntime {
         Ok(alias.to_string())
     }
 
-    /// macOS/Windows 下用已加载的 `OfflineRecognizer` 做整段 PCM batch 转写；其他平台
-    /// 保持空实现，避免把 sherpa provider 暴露为可用推理能力。
+    /// On macOS/Windows, uses loaded `OfflineRecognizer` for full PCM batch transcription;
+    /// other platforms keep empty implementation to avoid exposing sherpa provider as
+    /// available inference capability.
     #[allow(dead_code)]
     pub async fn transcribe_pcm(
         &self,
@@ -283,8 +286,8 @@ impl SherpaOnnxRuntime {
         result
     }
 
-    /// 创建独立 online 解码 session。调用者负责按 Recorder PCM chunk 喂入，
-    /// 并在停止录音时调用 `finish()` 刷出 final text。
+    /// Creates an independent online decoding session. Caller is responsible for feeding
+    /// Recorder PCM chunks and calling `finish()` to flush final text when recording stops.
     pub async fn create_online_session(&self, alias: &str) -> Result<SherpaOnlineSession> {
         if sherpa::mode_for_alias(alias)? != SherpaMode::Online {
             anyhow::bail!("sherpa-onnx model {alias} is not an online streaming model");
@@ -848,7 +851,10 @@ mod tests {
         let status = runtime.status_snapshot("sense-voice-small-zh").await;
 
         assert_eq!(status.provider_id, PROVIDER_ID);
-        assert_eq!(status.available, cfg!(any(target_os = "windows", target_os = "macos")));
+        assert_eq!(
+            status.available,
+            cfg!(any(target_os = "windows", target_os = "macos"))
+        );
         assert!(!status.runtime_ready);
         assert_eq!(status.active_model, "sense-voice-small-zh");
         assert_eq!(status.loaded_model_id, None);

@@ -1,8 +1,8 @@
-//! 本地 ASR 引擎入口。
+//! Local ASR engine entry point.
 //!
-//! 当前本地引擎：
-//! - **Windows**：Foundry Local Whisper（`foundry_*`），以及 sherpa-onnx-local
-//!   实验 provider（`sherpa*`，offline batch + online streaming）
+//! Current local engines:
+//! - **Windows**: Foundry Local Whisper (`foundry_*`), and sherpa-onnx-local
+//!   experimental provider (`sherpa*`, offline batch + online streaming)
 
 pub mod download;
 pub use download::Mirror;

@@ -1,8 +1,9 @@
-//! 火山引擎大模型流式 ASR 二进制帧编解码。
+//! Volcengine BigModel streaming ASR binary frame encoding/decoding.
 //!
-//! 帧结构通常为：4 字节 header + 可选 sequence + 4 字节大端 payload size + payload。
-//! 为了避免运行时依赖 gzip 实现，这里显式使用 no compression；官方协议允许客户端选择
-//! no compression，服务端会沿用客户端声明的压缩方式。
+//! Frame structure is typically: 4-byte header + optional sequence + 4-byte big-endian
+//! payload size + payload. To avoid runtime dependency on gzip, no compression is
+//! explicitly used; the official protocol allows the client to choose no compression,
+//! and the server will respect the compression method declared by the client.
 
 const HEADER_BYTE_0: u8 = 0x11; // header_size = 1 * 4 = 4 bytes, version = 1
 const COMPRESSION_NONE: u8 = 0b0000;

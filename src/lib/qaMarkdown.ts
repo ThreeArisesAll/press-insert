@@ -55,6 +55,7 @@ export function renderQaPlainText(raw: string): string {
 }
 
 export function renderQaMarkdown(markdown: string): string {
-  // 保留 markdown 语义（尤其代码块），但把 raw HTML token 转义为纯文本，避免注入。
+  // Preserve markdown semantics (especially code blocks), but escape raw HTML tokens
+  // to plain text to prevent injection attacks.
   return marked.parse(markdown, { async: false, gfm: true, breaks: true, renderer: QA_MARKDOWN_RENDERER }) as string;
 }

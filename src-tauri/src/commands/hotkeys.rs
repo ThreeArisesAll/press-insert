@@ -61,8 +61,9 @@ pub fn set_translation_hotkey(
     Ok(())
 }
 
-/// 设置「切换风格」全局快捷键。`binding == None`（前端传 null）= 停用：清空绑定并
-/// 反注册全局键。镜像 `set_qa_hotkey` 的 `Option=None` 停用模式（issue #576）。
+/// Set "Switch Style" global hotkey. `binding == None` (frontend passes null) = disable:
+/// clear binding and unregister global key. Mirrors `set_qa_hotkey` `Option=None` disable mode
+/// (issue #576).
 #[tauri::command]
 pub fn set_switch_style_hotkey(
     coord: CoordinatorState<'_>,
@@ -89,7 +90,7 @@ pub fn set_switch_style_hotkey(
     Ok(())
 }
 
-/// 设置「唤起 App」全局快捷键。`binding == None`（前端传 null）= 停用（同上）。
+/// Set "Open App" global hotkey. `binding == None` (frontend passes null) = disable (same as above).
 #[tauri::command]
 pub fn set_open_app_hotkey(
     coord: CoordinatorState<'_>,
@@ -136,7 +137,7 @@ pub fn validate_combo_hotkey(binding: ComboBinding) -> Result<(), String> {
     crate::combo_hotkey::validate_binding(&shortcut).map_err(|e| e.to_string())
 }
 
-/// 设置自定义录音组合键并热更新 monitor。
+/// Set custom dictation combo hotkey and hot-reload the monitor.
 #[tauri::command]
 pub fn set_combo_hotkey(coord: CoordinatorState<'_>, binding: ComboBinding) -> Result<(), String> {
     let mut prefs = coord.prefs().get();
@@ -214,7 +215,7 @@ fn reject_hotkey_overlap(
 }
 
 pub(crate) fn reject_hotkey_collisions(prefs: &UserPreferences) -> Result<(), String> {
-    // 停用（None）的 action 快捷键不参与任何冲突检测。
+    // Disabled (None) action hotkeys do not participate in any collision detection.
     let switch_style = prefs.switch_style_hotkey.as_ref();
     let open_app = prefs.open_app_hotkey.as_ref();
     let less_computer = prefs.coding_agent_voice_hotkey.as_ref();

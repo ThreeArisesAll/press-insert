@@ -80,7 +80,7 @@ impl SherpaDownloadManager {
         let flag = {
             let mut flags = self.cancel_flags.lock();
             if flags.contains_key(&key) {
-                log::info!("[sherpa-asr] 模型下载已在进行中: {key}");
+                log::info!("[sherpa-asr] model download already in progress: {key}");
                 return;
             }
             let f = Arc::new(AtomicBool::new(false));
@@ -124,7 +124,7 @@ pub async fn fetch_remote_info(model_alias: &str, mirror: Mirror) -> Result<Sher
         .get(&url)
         .send()
         .await
-        .with_context(|| format!("HF tree API GET 失败: {url}"))?;
+        .with_context(|| format!("HF tree API GET failed: {url}"))?;
     if !resp.status().is_success() {
         anyhow::bail!("HF tree API HTTP {}: {url}", resp.status());
     }
@@ -175,12 +175,12 @@ async fn fetch_release_archive_info(
     let (size, sha256) = match fetch_release_archive_asset_info(&client, archive).await {
         Ok(info) => info,
         Err(error) => {
-            log::warn!("[sherpa-asr] GitHub release API 获取包大小失败，回退 HEAD: {error:#}");
+            log::warn!("[sherpa-asr] GitHub release API failed to get package size, falling back to HEAD: {error:#}");
             let resp = client
                 .head(archive.url)
                 .send()
                 .await
-                .with_context(|| format!("GitHub release HEAD 失败: {}", archive.url))?;
+                .with_context(|| format!("GitHub release HEAD failed: {}", archive.url))?;
             if !resp.status().is_success() {
                 anyhow::bail!("GitHub release HTTP {}: {}", resp.status(), archive.url);
             }
@@ -221,7 +221,7 @@ async fn fetch_release_archive_asset_info(
         .assets
         .into_iter()
         .find(|asset| asset.name == archive.file_name)
-        .with_context(|| format!("GitHub release asset 缺少: {}", archive.file_name))?;
+        .with_context(|| format!("GitHub release asset missing: {}", archive.file_name))?;
     let sha256 = asset
         .digest
         .as_deref()
@@ -528,7 +528,7 @@ async fn run_release_archive_download(
                     bytes_downloaded: 0,
                     bytes_total: 0,
                     phase: DownloadPhase::Failed,
-                    error: Some(format!("拉 release 包信息失败: {error:#}")),
+                    error: Some(format!("failed to fetch release package info: {error:#}")),
                 },
             );
             return Err(error);
@@ -758,7 +758,7 @@ fn verify_file(path: &Path, file: &SherpaRemoteFile) -> Result<()> {
         std::fs::metadata(path).with_context(|| format!("stat failed: {}", path.display()))?;
     if file.size > 0 && meta.len() != file.size {
         anyhow::bail!(
-            "文件大小不匹配: {} actual={} expected={}",
+            "file size mismatch: {} actual={} expected={}",
             path.display(),
             meta.len(),
             file.size
@@ -768,7 +768,7 @@ fn verify_file(path: &Path, file: &SherpaRemoteFile) -> Result<()> {
         let actual = sha256_file(path)?;
         if !actual.eq_ignore_ascii_case(expected) {
             anyhow::bail!(
-                "SHA-256 不匹配: {} actual={} expected={}",
+                "SHA-256 mismatch: {} actual={} expected={}",
                 path.display(),
                 actual,
                 expected
@@ -800,7 +800,7 @@ fn is_sha256_hex(value: &str) -> bool {
 
 fn emit(app: &AppHandle, payload: DownloadProgress) {
     if let Err(error) = app.emit("sherpa-onnx-asr-download-progress", payload) {
-        log::warn!("[sherpa-asr] 发送下载进度失败: {error}");
+        log::warn!("[sherpa-asr] failed to emit download progress: {error}");
     }
 }
 
@@ -917,7 +917,7 @@ mod tests {
 
         let message = format!("{:#}", verify_file(&path, &file).unwrap_err());
 
-        assert!(message.contains("文件大小不匹配"));
+        assert!(message.contains("file size mismatch"));
         assert!(message.contains("actual=3"));
         assert!(message.contains("expected=4"));
     }
@@ -936,7 +936,7 @@ mod tests {
 
         let message = format!("{:#}", verify_file(&path, &file).unwrap_err());
 
-        assert!(message.contains("SHA-256 不匹配"));
+        assert!(message.contains("SHA-256 mismatch"));
         assert!(message
             .contains("expected=0000000000000000000000000000000000000000000000000000000000000000"));
     }

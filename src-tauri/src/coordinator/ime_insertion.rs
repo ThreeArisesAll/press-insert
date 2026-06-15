@@ -1,8 +1,10 @@
-//! OS 级窗口 & 插入管线：Windows IME 会话（store/take/restore）、TSF 优先插入、
-//! 非 TSF 回退，以及焦点目标抓取/恢复、前台 App 抓取、capsule 窗口 no-activate 显示/隐藏。
+//! OS-level window & insertion pipeline: Windows IME session (store/take/restore), TSF-first insertion,
+//! non-TSF fallback, plus focus target capture/restore, frontmost app capture, capsule window
+//! no-activate show/hide.
 //!
-//! 从 `coordinator.rs` 机械拆出（行为保持，仅可见性提升）。大量 unsafe + Win32/objc2 FFI，
-//! 所有 cfg 分支与 SAFETY/issue 注释原样跟随。
+//! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted).
+//! Large amounts of unsafe + Win32/objc2 FFI; all cfg branches and SAFETY/issue comments
+//! follow as-is.
 
 use super::*;
 
@@ -231,9 +233,10 @@ mod non_tsf_fallback_tests {
     }
 }
 
-/// 与 capture_focus_target 类似，但前台窗口属于本进程（即用户停在 QA / capsule / main
-/// 等自家窗口）时返回 None，让 caller 区分"用户没切到别处" vs "用户切到了另一个真正的
-/// 外部 app"。issue #466 多轮场景下用来刷新 qa_focus_target。
+/// Similar to capture_focus_target, but returns None when the foreground window belongs to this process
+/// (i.e., user stopped at QA / capsule / main etc. our own windows), letting caller distinguish
+/// "user didn't switch elsewhere" vs "user switched to another real external app". Used in issue #466
+/// multi-round scenario to refresh qa_focus_target.
 #[cfg(target_os = "windows")]
 pub(crate) fn capture_external_focus_target() -> Option<usize> {
     use windows::Win32::System::Threading::GetCurrentProcessId;
@@ -276,11 +279,11 @@ pub(crate) fn capture_focus_target() -> Option<usize> {
     None
 }
 
-/// 捕获用户开始 dictation 时的前台 app 标签（"localizedName (bundle.id)"），用作 LLM
-/// polish/translate 的上下文前提，让模型按 app 调风格。详见 issue #116。
+/// Captures the frontmost app label when user starts dictation ("localizedName (bundle.id)"), used as
+/// context premise for LLM polish/translate, letting model adjust style according to app. See issue #116.
 ///
-/// macOS 走 NSWorkspace.frontmostApplication（公开 API，无需额外权限）；
-/// Windows 复用前台 HWND 拿窗口标题；其他平台返回 None。
+/// macOS uses NSWorkspace.frontmostApplication (public API, no additional permissions needed);
+/// Windows reuses foreground HWND to get window title; other platforms return None.
 #[cfg(target_os = "macos")]
 pub(crate) fn capture_frontmost_app() -> Option<String> {
     use objc2::msg_send;
@@ -456,18 +459,20 @@ pub(crate) fn capture_ime_submit_target() -> Option<ImeSubmitTarget> {
     })
 }
 
-// Windows topmost overlay 的已知 OS 级限制（issue #457）：
-// `SetWindowPos(HWND_TOPMOST)` 让 capsule 在普通桌面合成、最大化窗口、borderless
-// windowed fullscreen 上正常叠加；但**对独占全屏（exclusive fullscreen）DirectX /
-// OpenGL 应用无效** —— 那条路径绕过桌面合成器，标准 topmost 窗口不参与合成 →
-// 用户看不见 capsule。这是 OS 层面的限制，用户空间无法绕过（除非接入 DirectX
-// overlay，工程量与风险都不在 surgical 修复范围内）。
+// Known OS-level limitation of Windows topmost overlay (issue #457):
+// `SetWindowPos(HWND_TOPMOST)` lets capsule overlay normally on regular desktop composition,
+// maximized windows, borderless windowed fullscreen; but **ineffective on exclusive fullscreen
+// DirectX / OpenGL apps** -- that path bypasses desktop compositor, standard topmost windows
+// don't participate in composition -> user cannot see capsule. This is an OS-level limitation,
+// user space cannot bypass (unless DirectX overlay is hooked, engineering effort and risk
+// beyond surgical fix scope).
 //
-// 用户侧 workaround：把游戏切到 borderless windowed fullscreen（Minecraft Java 默认
-// 即是；F11 在不同版本表现不一致，按设置里的「全屏」选项决定）。
+// User-side workaround: switch game to borderless windowed fullscreen (Minecraft Java defaults
+// to this; F11 behavior inconsistent across versions, determined by "Fullscreen" option in settings).
 //
-// 相关 UIPI 限制：若游戏以管理员身份运行而 PressInsert 不是，`WH_KEYBOARD_LL` 收不到
-// 游戏的按键 → hotkey 完全不触发。这里跟 SetWindowPos 路径无关，但同源不可绕过。
+// Related UIPI limitation: if game runs as administrator but PressInsert does not, `WH_KEYBOARD_LL`
+// cannot receive game keystrokes -> hotkey completely fails to trigger. Unrelated to the
+// SetWindowPos path here, but same-origin cannot be bypassed.
 #[cfg(target_os = "windows")]
 pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
     _app: &AppHandle<R>,
@@ -480,12 +485,13 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
         SWP_SHOWWINDOW, SW_SHOWNOACTIVATE,
     };
 
-    // #470：首帧 show 时 webview 句柄常常还没 realize（window_handle() 暂不可用），
-    // 此前一拿不到就 return false → 回落到会抢焦点的 window.show()，正是「胶囊不显示 /
-    // 焦点 churn」的主嫌。改为短暂有界重试：最多 5 次、每次 18ms（总 < 100ms），拿到
-    // Win32 句柄就走 no-activate 正常路径；全部失败才让调用方回落 show()。
-    // 本函数在 run_on_main_thread 闭包里同步执行（见 capsule.rs），短暂阻塞主线程是
-    // 可接受代价 —— 否则那一帧本就要走 show() 抢焦点。
+    // #470: On first frame show, webview handle often hasn't been realized yet (window_handle() not yet available);
+    // previously, immediately returning false when unavailable -> fell back to window.show() which grabs focus,
+    // which was the main culprit for "capsule not showing / focus churn". Changed to brief bounded retry:
+    // up to 5 times, 18ms each (total < 100ms); once Win32 handle is obtained, go through no-activate normal
+    // path; only when all retries fail does caller fall back to show().
+    // This function executes synchronously in run_on_main_thread closure (see capsule.rs); briefly blocking
+    // main thread is an acceptable cost -- otherwise that frame would have gone through show() grabbing focus anyway.
     const HANDLE_RETRY_ATTEMPTS: u32 = 5;
     const HANDLE_RETRY_INTERVAL_MS: u64 = 18;
     let mut hwnd: Option<HWND> = None;
@@ -497,7 +503,7 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
                     break;
                 }
                 _ => {
-                    // 非 Win32 句柄不会随重试变化，直接放弃。
+                    // Non-Win32 handle won't change across retries, give up directly.
                     log::warn!(
                         "[capsule] no_activate failed: non-Win32 RawWindowHandle — Win32 show skipped"
                     );
@@ -508,7 +514,7 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
                 std::thread::sleep(std::time::Duration::from_millis(HANDLE_RETRY_INTERVAL_MS));
             }
             Err(e) => {
-                // #470：重试耗尽仍拿不到句柄，记录后让调用方回落 show()。
+                // #470: All retries exhausted, still can't get handle; log and let caller fall back to show().
                 log::warn!(
                     "[capsule] no_activate failed: window_handle() unavailable after {HANDLE_RETRY_ATTEMPTS} retries ({e}) — Win32 show skipped"
                 );
@@ -516,9 +522,9 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
             }
         }
     }
-    // 走到这里 hwnd 必为 Some：上面循环要么在 Win32 分支 break（hwnd 已赋值），
-    // 要么提前 return false。此 else 仅是 HANDLE_RETRY_ATTEMPTS == 0（循环体一次都不跑）
-    // 时的防御性兜底，当前常量为 5 时不可达，保留以防后续把次数改 0。
+    // Reaching here hwnd must be Some: the loop above either breaks in Win32 branch (hwnd already assigned)
+    // or returns false early. This else is only defensive fallback for HANDLE_RETRY_ATTEMPTS == 0 (loop body
+    // never runs), currently unreachable with constant set to 5, kept in case someone changes count to 0.
     let Some(hwnd) = hwnd else {
         return false;
     };
@@ -554,10 +560,10 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
         return false;
     }
 
-    // emit_capsule 已经把窗口操作 marshal 到 Tauri 主线程；这里不能再调用
-    // window.show()/set_focus()/NSApp.activate，否则 AeroSpace 会把 workspace 切回
-    // PressInsert 主窗口所在空间。先让胶囊加入所有 Spaces，再用
-    // orderFrontRegardless 做无激活展示。
+    // emit_capsule has already marshaled window operations to Tauri main thread; cannot call
+    // window.show()/set_focus()/NSApp.activate here, otherwise AeroSpace will switch workspace
+    // back to the space where PressInsert main window is. First add capsule to all Spaces, then use
+    // orderFrontRegardless for no-activate display.
     if let Err(e) = window.set_visible_on_all_workspaces(true) {
         log::warn!("[capsule] set visible on all macOS Spaces failed: {e}");
     }
@@ -585,7 +591,10 @@ pub(crate) fn hide_capsule_window_if_present() {
         SWP_NOMOVE, SWP_NOSIZE, SW_HIDE,
     };
 
-    let title: Vec<u16> = "PressInsert Capsule".encode_utf16().chain(once(0)).collect();
+    let title: Vec<u16> = "PressInsert Capsule"
+        .encode_utf16()
+        .chain(once(0))
+        .collect();
     let hwnd = match unsafe { FindWindowW(PCWSTR::null(), PCWSTR(title.as_ptr())) } {
         Ok(hwnd) => hwnd,
         Err(_) => return,

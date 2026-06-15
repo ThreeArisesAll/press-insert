@@ -20,7 +20,7 @@ pub fn request_microphone_permission(app: AppHandle) -> PermissionStatus {
     crate::request_microphone_from_foreground(&app)
 }
 
-/// 跳到 macOS 系统设置的指定隐私面板。pane: "accessibility" | "microphone".
+/// Jump to the specified privacy pane in macOS System Settings. pane: "accessibility" | "microphone".
 #[tauri::command]
 pub fn open_system_settings(pane: String) -> Result<(), String> {
     #[cfg(target_os = "macos")]
@@ -83,9 +83,9 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
     }
 }
 
-/// 触发 macOS 系统弹"是否允许 PressInsert 访问麦克风"对话框。
-/// 与 Swift `MicrophonePermission.request()` 同语义：只信系统权限回调，
-/// 不用 cpal stream 成功与否伪造授权状态。
+/// Triggers macOS system dialog "Should PressInsert be allowed to access the microphone?".
+/// Same semantics as Swift `MicrophonePermission.request()`: only trusts system permission callbacks,
+/// does not fake authorization status based on cpal stream success/failure.
 #[tauri::command]
 pub fn trigger_microphone_prompt(app: AppHandle) -> Result<(), String> {
     let status = crate::request_microphone_from_foreground(&app);

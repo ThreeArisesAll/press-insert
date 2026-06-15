@@ -1,4 +1,4 @@
-// Overview.tsx — 真实指标，从 listHistory + getCredentials 派生。
+// Overview.tsx — Real metrics, derived from listHistory + getCredentials.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ function useModeLabels(): Record<PolishMode, string> {
 
 interface OverviewProps {
   onOpenHistory?: () => void;
+  hideHeader?: boolean;
 }
 
 const ASR_NAME_KEY_BY_ID: Record<string, string> = {
@@ -50,7 +51,7 @@ const LLM_NAME_KEY_BY_ID: Record<string, string> = {
   custom: "custom",
 };
 
-export function Overview({ onOpenHistory }: OverviewProps) {
+export function Overview({ onOpenHistory, hideHeader }: OverviewProps) {
   const { t } = useTranslation();
   const modeLabel = useModeLabels();
   const [history, setHistory] = useState<DictationSession[]>([]);
@@ -102,9 +103,9 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     refreshCredentials();
   }, [refreshCredentials, prefs?.activeAsrProvider, prefs?.activeLlmProvider]);
 
-  // 凭据被保存后重新拉取状态（issue #532 / #573：在 Settings 中填写/更新凭据
-  // 但不切换提供商时，上面的 useEffect 不会重跑，导致概览页的状态仍停留在「未配置」）。
-  // 复用 refreshCredentials() 以带上 credentialsRequestSeq 防竞态。
+  // Re-fetch state after credentials are saved (issue #532 / #573: filling/updating credentials in Settings
+  // without switching providers doesn't trigger the useEffect above, leaving the overview page status still at "not configured").
+  // Reuses refreshCredentials() to include credentialsRequestSeq to prevent race conditions.
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
@@ -121,7 +122,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
           unlisten = handle;
         }
       } catch {
-        // browser dev mock — 没有 Tauri event bridge
+        // browser dev mock — no Tauri event bridge
       }
     })();
     return () => {
@@ -141,7 +142,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     return { charsToday, segmentsToday, totalDurationMs, avgLatencyMs };
   }, [history]);
 
-  // 周历:过去 7 天每天的条数
+  // Weekly: count per day for the past 7 days
   const weekly = useMemo(() => {
     const buckets = Array(7).fill(0);
     const today = new Date();
@@ -165,7 +166,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
 
   return (
     <>
-      <PageHeader title={t("overview.title")} />
+      {!hideHeader && <PageHeader title={t("overview.title")} />}
 
       <div className="grid grid-cols-2 gap-3 mb-[18px]">
         <ProviderCard
@@ -229,9 +230,9 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         />
       </div>
 
-      {/* 底部一行 = flex:1 撑满剩余高度（父 wrapper 是 display:flex/column）。
-          只有「最近识别」内部允许滚动；其他卡片按内容自然高度，不破裂底部圆角。
-          issue #243 follow-up：去掉外层 overflow 后底部圆角被裁的视觉问题。 */}
+      {/* Bottom row = flex:1 to fill remaining height (parent wrapper is display:flex/column).
+          Only "Recent Recognitions" allows internal scrolling; other cards use natural height without breaking bottom rounded corners.
+          issue #243 follow-up: removed outer overflow, fixed visual issue of bottom corners being cropped. */}
       <div className="grid grid-cols-[1fr_1.4fr] gap-3 flex-1 min-h-0">
         <Card padding={18} className="flex flex-col min-h-0">
           <div className="flex items-center justify-between mb-3.5">
@@ -292,7 +293,8 @@ interface ProviderCardProps {
 
 function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
   const { t } = useTranslation();
-  // ASR 卡用 mic 图标，其他用 sparkle —— 通过比较译文判断会随语言改变，故改用本地化无关的字面量比较。
+  // ASR cards use mic icon, others use sparkle — comparing translations would change with language,
+  // so we use a locale-independent literal comparison instead.
   const isAsr = kind === t("overview.asrKind");
   return (
     <Card padding={16} className="flex items-center gap-3.5">

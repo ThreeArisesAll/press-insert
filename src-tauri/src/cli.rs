@@ -1,37 +1,43 @@
-//! 极简 CLI 参数解析 — 用于支持桌面环境快捷键调起 PressInsert 触发听写 / QA。
+//! Minimal CLI argument parsing — used to support desktop environment hotkey invocation
+//! of PressInsert for dictation / QA.
 //!
-//! 这条路径的来历：`pressinsert --toggle-dictation` → tauri-plugin-single-instance 转发的 CLI 路径。
-//! macOS / Windows 上走原生 hotkey 监听器，CLI 是补充而非替代。
+//! Origin of this path: `pressinsert --toggle-dictation` → CLI path forwarded by
+//! tauri-plugin-single-instance. On macOS / Windows, native hotkey listeners are primary;
+//! CLI is supplementary, not a replacement.
 //!
-//! 解析约束：
-//! - **不依赖 clap**。CLI surface 极小（4 个 flag、无子命令），引入 clap 既增加二进制体积
-//!   也带来「未知参数即 panic exit」的风险——GUI app 必须吃下未知参数照常起来，否则
-//!   .desktop launcher 或发行版包装传 dragged-in 文件路径就直接崩。
-//! - **未知参数静默忽略**。第一个能识别的 flag 即返回；其他参数（路径 / 自动注入的
-//!   launcher 标志）不报错。
-//! - **同一份解析复用**首次启动 + single-instance 回调两个入口，行为完全一致。
+//! Parsing constraints:
+//! - **No clap dependency**. CLI surface is minimal (4 flags, no subcommands); bringing in clap
+//!   increases binary size and carries "unknown args cause panic exit" risk — GUI apps must
+//!   swallow unknown args and keep running normally, otherwise .desktop launchers or
+//!   distro packages passing dragged-in file paths would crash.
+//! - **Unknown args are silently ignored**. Returns on the first recognizable flag;
+//!   other arguments (paths / auto-injected launcher flags) don't error.
+//! - **Same parsing is reused** for both first launch and single-instance callback,
+//!   ensuring consistent behavior.
 
-/// 桌面环境快捷键能给 PressInsert 触发的动作集合。
+/// Set of actions that desktop environment hotkeys can trigger for PressInsert.
 ///
-/// 与 modifier-only / combo 热键对齐 — 只覆盖「单次触发」语义，不含 push-to-talk
-/// （桌面 OS 级快捷键大多只在 key-press 触发，不传 key-release，无法支持「按住说话」）。
+/// Aligned with modifier-only / combo hotkeys — only covers "single trigger" semantics,
+/// excludes push-to-talk (desktop OS-level hotkeys mostly only trigger on key-press,
+/// don't deliver key-release, so "hold to talk" cannot be supported).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CliIntent {
-    /// 等价于按一次主听写热键：Idle → 开始；Listening → 结束。
+    /// Equivalent to pressing the main dictation hotkey once: Idle → start; Listening → stop.
     ToggleDictation,
-    /// 等价于按一次 QA 热键：toggle QA 浮窗显隐。
+    /// Equivalent to pressing the QA hotkey once: toggle QA floating window visibility.
     ToggleQa,
-    /// 等价于按 Esc：取消当前听写 session。
+    /// Equivalent to pressing Esc: cancel the current dictation session.
     CancelDictation,
 }
 
-/// 扫描 argv 找第一个能识别的 intent。未知参数静默忽略，绝不 panic。
-///
-/// `args` 通常是 `std::env::args().collect::<Vec<_>>()` 或 single-instance 回调里
-/// 传入的 `Vec<String>`；两条路径走同一份解析。
+/// Scan argv for the first recognizable intent. Unknown args are silently ignored, never panic.
+ ///
+ /// `args` is typically `std::env::args().collect::<Vec<_>>()` or `Vec<String>` from single-instance
+ /// callback; both paths reuse the same parsing logic.
 pub fn parse_cli_intent<S: AsRef<str>>(args: &[S]) -> Option<CliIntent> {
-    // 跳过 argv[0]（自身路径），逐项匹配。命中第一个就返回 —
-    // 多个 flag 时取首个，避免出现"toggle + cancel"这种自相矛盾组合。
+    // Skip argv[0] (own path), match items one by one. Return on first hit —
+    // when multiple flags are present, take the first to avoid contradictory
+    // combinations like "toggle + cancel".
     for arg in args.iter().skip(1) {
         match arg.as_ref() {
             "--toggle-dictation" => return Some(CliIntent::ToggleDictation),
@@ -55,7 +61,7 @@ mod tests {
 
     #[test]
     fn parse_returns_none_when_only_argv0() {
-        // GUI 双击启动 / Tauri 默认启动场景：只有 argv[0]，没有 intent。
+        // GUI double-click launch / Tauri default launch scenario: only argv[0], no intent.
         let args = vec!["press-insert"];
         assert_eq!(parse_cli_intent(&args), None);
     }
@@ -80,29 +86,29 @@ mod tests {
 
     #[test]
     fn parse_accepts_cancel_alias() {
-        // --cancel 也接受（research doc 5 节里写成 --cancel；为兼容两种写法都收）。
+        // --cancel is also accepted (research doc section 5 writes it as --cancel; both accepted for compatibility).
         let args = vec!["pressinsert", "--cancel"];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::CancelDictation));
     }
 
     #[test]
     fn parse_ignores_unknown_args() {
-        // GUI app 必须吃下未知参数照常起来。
+        // GUI app must keep running normally even when receiving unknown args.
         let args = vec!["pressinsert", "--unknown-flag", "/some/path"];
         assert_eq!(parse_cli_intent(&args), None);
     }
 
     #[test]
     fn parse_returns_first_matching_intent() {
-        // 多个 flag 时取首个，确定行为。
+        // When multiple flags are present, take the first for deterministic behavior.
         let args = vec!["pressinsert", "--toggle-dictation", "--toggle-qa"];
         assert_eq!(parse_cli_intent(&args), Some(CliIntent::ToggleDictation));
     }
 
     #[test]
     fn parse_skips_argv0_even_if_it_looks_like_a_flag() {
-        // argv[0] 是进程路径，永远跳过。即便构造出诡异的"argv[0]=--toggle-dictation"
-        // 也不应被当作 intent —— skip(1) 已保证。
+        // argv[0] is the process path, always skipped. Even if someone constructs a weird
+        // "argv[0]=--toggle-dictation" it should not be treated as an intent — skip(1) already ensures this.
         let args = vec!["--toggle-dictation"];
         assert_eq!(parse_cli_intent(&args), None);
     }

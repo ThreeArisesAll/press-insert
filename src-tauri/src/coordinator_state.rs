@@ -1,8 +1,8 @@
-//! Coordinator 的纯状态转移层。
+//! Coordinator's pure state transition layer.
 //!
-//! 这里不依赖 Tauri / 音频 / 系统剪贴板，只描述 dictation session 的 Rust
-//! 状态机。这样 Windows CI 可以在不启动完整 Tauri test harness 的情况下实际运行
-//! 后端单测。
+//! This module does not depend on Tauri / audio / system clipboard; it only describes the Rust
+//! state machine for dictation sessions. This allows Windows CI to actually run backend unit
+//! tests without starting a full Tauri test harness.
 
 use std::time::Instant;
 
@@ -24,32 +24,36 @@ pub enum SessionPhase {
     Starting,
     Listening,
     Processing,
-    /// 已经过了最后一次 cancel 检查、即将 / 正在调用 inserter.insert 的窗口。
-    /// cancel_session 在此阶段拒绝介入：Cmd+V 模拟点击已开始或已发出，
-    /// 无法撤销，硬把 cancelled=true 也救不回来，只会让 UI 出现 cancelled
-    /// 但实际还是插入了的诡异状态。详见 PR 修 Codex audit HIGH #2。
+    /// Window that has passed the final cancel check and is about to / currently calling inserter.insert.
+    /// cancel_session refuses to intervene at this stage: Cmd+V simulation click has started or
+    /// been issued, cannot be undone. Forcefully setting cancelled=true won't save it — it would
+    /// only cause a strange state where UI shows cancelled but insertion actually happened. See PR
+    /// fix for Codex audit HIGH #2.
     Inserting,
 }
 
 pub(crate) struct SessionState {
     pub(crate) phase: SessionPhase,
     pub(crate) started_at: Instant,
-    /// Starting 阶段（ASR 握手中）按下 stop 边沿（toggle 第二次按 / hold 松开）→
-    /// 等握手完成 phase=Listening 后立刻 end_session，不丢边沿。issue #51。
+    /// During Starting phase (ASR handshake in progress), stop edge from user pressing stop
+    /// (toggle second press / hold release) → wait for handshake to complete, then if phase=Listening
+    /// immediately end_session without losing the edge. issue #51.
     pub(crate) pending_stop: bool,
-    /// 用户在 Processing 阶段按 Esc 取消：end_session 在 polish/insert 检查点跳过插入 +
-    /// 跳过 history.append。issue #52。
+    /// User pressed Esc to cancel during Processing phase: end_session skips insert at
+    /// polish/insert checkpoint + skips history.append. issue #52.
     pub(crate) cancelled: bool,
     pub(crate) focus_target: Option<usize>,
-    /// 每次 begin_session 生成新的 UUID session id。
-    /// recorder error monitor 持有 captured id，处理时若与当前不等说明
-    /// 是上一 session 的迟到错误，必须 drop，不要 abort 当前 active session。
+    /// New UUID session id generated each time begin_session is called.
+    /// recorder error monitor holds captured id; when processing, if it doesn't match current id,
+    /// it's a late-arriving error from the previous session and must be dropped, not abort
+    /// the current active session.
     pub(crate) session_id: SessionId,
-    /// 用户开始 dictation 时所处的前台 app 标签（"Mail (com.apple.mail)" / Windows 窗口标题）。
-    /// 用作 LLM polish/translate 的上下文前提，让模型按 app 调风格。详见 issue #116。
+    /// Front app label when user started dictation ("Mail (com.apple.mail)" / Windows window title).
+    /// Used as context for LLM polish/translate, letting the model adjust style based on app. See issue #116.
     pub(crate) front_app: Option<String>,
-    /// Less Computer 语音模式：专用 Agent 键按下后置 true。end_session 在拿到转写后
-    /// 据此分流——不走润色插入，转而把转写交给 Claude 跑任务、结果弹胶囊。默认 false。
+    /// Less Computer voice mode: set to true when the dedicated Agent key is pressed.
+    /// end_session routes transcription based on this flag — instead of polish & insert,
+    /// it hands the transcription to Claude to run a task and pops the result in capsule. Default false.
     pub(crate) voice_agent: bool,
 }
 
@@ -68,7 +72,7 @@ impl Default for SessionState {
     }
 }
 
-/// begin_session 的锁内转移：只有 Idle 能进入 Starting，并生成新 session id。
+/// begin_session lock transfer: only Idle can transition to Starting, and generates a new session id.
 pub(crate) fn begin_session_state(
     state: &mut SessionState,
     focus_target: Option<usize>,
@@ -84,12 +88,12 @@ pub(crate) fn begin_session_state(
     state.focus_target = focus_target;
     state.session_id = new_session_id();
     state.front_app = front_app;
-    // 每个新会话默认是普通听写；Less Computer 专用入口会显式把它标为语音 Agent。
+    // Each new session defaults to normal dictation; the Less Computer dedicated entry explicitly marks it as a voice Agent.
     state.voice_agent = false;
     Some(state.session_id)
 }
 
-/// stop_dictation / hold release 在 Starting 阶段只记录 pending_stop，等待启动完成后处理。
+/// request_stop during Starting only records pending_stop, waits for startup to complete to handle.
 pub(crate) fn request_stop_during_starting_state(state: &mut SessionState) -> bool {
     if state.phase != SessionPhase::Starting {
         return false;
@@ -98,17 +102,18 @@ pub(crate) fn request_stop_during_starting_state(state: &mut SessionState) -> bo
     true
 }
 
-/// begin_session 中各 await 之间的 cancel race 检查结果。
+/// Result of cancel race check between awaits in begin_session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BeginOutcome {
-    /// 启动 continuation 属于旧 session；不能改动当前 session 状态。
+    /// The startup continuation belongs to the old session; must not modify current session state.
     StaleContinuation,
-    /// 正常进入 Listening。
+    /// Normal transition to Listening.
     Started,
-    /// Starting 阶段积累了 pending_stop 边沿，应立即 end_session（hold 快速松开 / toggle 快速双击）。
+    /// A pending_stop edge accumulated during Starting phase; should end_session immediately
+    /// (hold quickly released / toggle quickly pressed twice).
     PendingStop,
-    /// 期间 cancel_session 触发（cancelled=true 或 phase 被外部改回 Idle）。
-    /// 必须回滚 recorder + ASR 资源，不进 Listening。
+    /// cancel_session triggered during the period (cancelled=true or phase externally changed to Idle).
+    /// Must roll back recorder + ASR resources; does not enter Listening.
     CancelRaced,
 }
 
@@ -157,7 +162,7 @@ pub(crate) struct CancelDecision {
     pub(crate) session_id: SessionId,
 }
 
-/// cancel_session 的锁内前半段。Idle / Inserting 不可取消；其他阶段设置 cancelled。
+/// First half of cancel_session's lock-in. Idle / Inserting are not cancelable; other phases set cancelled.
 pub(crate) fn begin_cancel_session_state(state: &mut SessionState) -> Option<CancelDecision> {
     let phase = state.phase;
     if matches!(phase, SessionPhase::Idle | SessionPhase::Inserting) {
@@ -170,10 +175,10 @@ pub(crate) fn begin_cancel_session_state(state: &mut SessionState) -> Option<Can
     })
 }
 
-/// cancel_session 外部资源清理后的锁内收尾。Processing 阶段把 phase 留给 end_session
-/// 自己收尾（防止与 polish/insert 路径竞争），但 focus_target 是当前 session 的窗口
-/// 资源句柄，cancel 之后无论处于哪个 phase 都应当释放，避免下一个 session 之前的
-/// 空档期被旧值污染。详见 audit 3.3.5。
+/// Lock-in completion after cancel_session external resource cleanup. Processing phase leaves phase
+/// to end_session to finish (prevent racing with polish/insert path), but focus_target is the
+/// current session's window resource handle; after cancel it should be released regardless of phase
+/// to avoid the next session's gap period being contaminated by stale values. See audit 3.3.5.
 pub(crate) fn finish_cancel_session_state(state: &mut SessionState, decision: CancelDecision) {
     state.focus_target = None;
     if decision.phase != SessionPhase::Processing {
@@ -255,14 +260,15 @@ mod tests {
 
     #[test]
     fn begin_session_resets_voice_agent_flag() {
-        // 安全护栏：上一会话残留的 voice_agent=true 绝不能让下一次普通听写被误判成
-        // Cloud Agent（否则听写内容会被发去跑 Claude 而不是插入光标）。
+        // Safety guard: stale voice_agent=true from previous session must never cause the next
+        // normal dictation to be misidentified as Cloud Agent (otherwise dictation content
+        // would be sent to Claude instead of being inserted at cursor).
         let mut state = SessionState {
             voice_agent: true,
             ..Default::default()
         };
         begin_session_state(&mut state, None, None).unwrap();
-        assert!(!state.voice_agent, "新会话必须从普通听写开始");
+        assert!(!state.voice_agent, "new session must start as normal dictation");
     }
 
     #[test]
@@ -388,8 +394,8 @@ mod tests {
 
             assert_eq!(state.phase, expected_phase, "initial={initial:?}");
             assert_eq!(state.cancelled, expected_cancelled, "initial={initial:?}");
-            // 任何被 begin_cancel_session_state 接受的 phase（即非 Idle/Inserting）
-            // 都应当清掉 focus_target，包括 Processing —— 这是 audit 3.3.5 的回归卡。
+            // Any phase accepted by begin_cancel_session_state (i.e. non-Idle/Inserting)
+            // should clear focus_target, including Processing — this is a regression guard for audit 3.3.5.
             if expected_cancelled {
                 assert!(
                     state.focus_target.is_none(),

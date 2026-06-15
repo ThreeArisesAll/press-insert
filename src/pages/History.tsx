@@ -1,5 +1,5 @@
-// History.tsx — 接 Tauri 后端 list_history / delete_history_entry / clear_history。
-// 真实数据来自后端 history.json。
+// History.tsx — connects to Tauri backend list_history / delete_history_entry / clear_history.
+// Real data comes from backend history.json.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,7 +32,7 @@ function useModeLabel(): Record<PolishMode, string> {
   };
 }
 
-export function History() {
+export function History({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const os = detectOS();
   const FILTERS = useFilters();
@@ -44,11 +44,11 @@ export function History() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [justCopied, setJustCopied] = useState(false);
-  // 录音文件 lazily-detected missing 状态：retention / 条数 cap 清理后磁盘上 wav
-  // 可能已被删，但 history 条目 hasAudioRecording 仍写 true。任一组件
-  // （播放 / 导出）首次 IPC 拿到 'recording not found' 时把 id 加进来，
-  // 之后渲染按钮的条件就转 false，避免反复点击得到同样的 error。
-  // 修 pr_agent "Missing file check" 反馈。
+  // Lazily-detected "recording file missing" state: after retention / entry count cap cleanup,
+  // the wav file may have been deleted, but the history entry's hasAudioRecording may still be true.
+  // When either component (play / export) first IPC gets 'recording not found', add the id here.
+  // After that, rendering logic for the button changes to false, avoiding repeated clicks that
+  // yield the same error. Fix per pr_agent "Missing file check" feedback.
   const [audioMissingIds, setAudioMissingIds] = useState<Set<string>>(() => new Set());
   const markAudioMissing = useCallback((id: string) => {
     setAudioMissingIds((prev) => {
@@ -142,13 +142,13 @@ export function History() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      // 浏览器异步触发下载，立刻 revoke 偶尔被中断；延后 60s 兜底。
+      // Browser triggers download asynchronously; revoking immediately may be interrupted occasionally. Delay 60s as backup.
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setActionError(null);
     } catch (error) {
       console.error("[history] failed to export recording", error);
       const msg = errorMessage(error);
-      // wav 已被 retention / 条数 cap 清理：把按钮隐藏，不显示错误（用户没干错事）。
+      // wav was cleaned up by retention / entry count cap: hide the button, don't show error (user did nothing wrong).
       if (msg.includes("recording not found") || msg.includes("not found")) {
         markAudioMissing(item.id);
         return;
@@ -159,21 +159,23 @@ export function History() {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <PageHeader
-        kicker={t("history.kicker")}
-        title={t("history.title")}
-        desc={t("history.desc")}
-        right={
-          <div className="flex gap-2">
-            <Btn icon="refresh" variant="ghost" size="sm" onClick={() => void refresh()}>
-              {t("common.refresh")}
-            </Btn>
-            <Btn icon="trash" variant="ghost" size="sm" onClick={onClear}>
-              {t("common.clear")}
-            </Btn>
-          </div>
-        }
-      />
+      {!hideHeader && (
+        <PageHeader
+          kicker={t("history.kicker")}
+          title={t("history.title")}
+          desc={t("history.desc")}
+          right={
+            <div className="flex gap-2">
+              <Btn icon="refresh" variant="ghost" size="sm" onClick={() => void refresh()}>
+                {t("common.refresh")}
+              </Btn>
+              <Btn icon="trash" variant="ghost" size="sm" onClick={onClear}>
+                {t("common.clear")}
+              </Btn>
+            </div>
+          }
+        />
+      )}
       <div className="grid grid-cols-[300px_1fr] gap-3.5 flex-1 min-h-0">
         <Card padding={0} className="flex flex-col overflow-hidden">
           <div className="px-3.5 py-3 border-b border-border">
@@ -336,10 +338,10 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
-/** 当 session.hasAudioRecording 为 true 时渲染：一个加载按钮 + 拿到字节后切换为
- *  原生 audio controls。Blob URL 在组件 unmount 时 revoke，避免泄漏。
- *  `onMissing` 在后端返回 'recording not found'（wav 已被 prune）时触发，让父组件
- *  把按钮永久隐藏，避免用户继续点击得到同样错误。 */
+/** Renders when session.hasAudioRecording is true: a load button that switches to native audio controls
+ * once bytes are received. Blob URL is revoked on component unmount to avoid leaks.
+ * `onMissing` is triggered when backend returns 'recording not found' (wav was pruned), letting
+ * the parent permanently hide the button so the user doesn't keep clicking and getting the same error. */
 function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onMissing?: () => void }) {
   const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
@@ -358,7 +360,7 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
     try {
       const bytes = await readAudioRecording(sessionId);
       if (bytes.byteLength === 0) throw new Error("empty recording");
-      // typed array 在严格 TS lib 下不直接是 BlobPart；构造独立 ArrayBuffer 后 cast。
+      // typed array is not directly BlobPart under strict TS lib; construct a separate ArrayBuffer then cast.
       const buffer = new ArrayBuffer(bytes.byteLength);
       new Uint8Array(buffer).set(bytes);
       const blob = new Blob([buffer], { type: "audio/wav" });
@@ -368,7 +370,7 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
     } catch (error) {
       console.error("[history] load recording failed", error);
       const msg = errorMessage(error);
-      // 文件被清理：通知父组件隐藏按钮组，自身不显示 error UI（用户没干错事）。
+      // File cleaned up: notify parent to hide button group, don't show error UI (user did nothing wrong).
       if (msg.includes("recording not found") || msg.includes("not found")) {
         onMissing?.();
         return;

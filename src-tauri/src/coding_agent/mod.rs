@@ -1,12 +1,12 @@
-//! 无头 Claude Code 调用子系统（「快速 Agent」后端）。
+//! Headless Claude Code invocation subsystem ("Quick Agent" backend).
 //!
-//! - [`args`]：`claude -p` 参数构造。
-//! - [`stream`]：stream-json 输出解析为 [`stream::CodingAgentEvent`]。
-//! - [`guard`]：高风险命令分类 + `--settings` 护栏 JSON。
-//! - [`detect`]：解析 `claude --version` / `claude mcp list`。
+//! - [`args`]: constructs `claude -p` arguments.
+//! - [`stream`]: parses stream-json output into [`stream::CodingAgentEvent`].
+//! - [`guard`]: high-risk command classification + `--settings` guard JSON.
+//! - [`detect`]: parses `claude --version` / `claude mcp list`.
 //!
-//! 本模块只负责「跑无头 Claude 并把事件抛出来」，不碰录音 / ASR / 前端——
-//! 那些由 coordinator 串联（镜像现有 QA 链路）。
+//! This module only handles "running headless Claude and emitting events" — it doesn't touch
+//! audio recording / ASR / frontend. Those are wired by the coordinator (mirroring the existing QA pipeline).
 
 pub mod args;
 pub mod commands;
@@ -27,12 +27,14 @@ pub use args::{build_claude_args, CodingAgentPermissionMode, CodingAgentRequest}
 pub use detect::McpServerStatus;
 pub use stream::{parse_stream_json_line, CodingAgentEvent};
 
-/// 无头 Claude 的「自动化前置说明」。
+/// Automation preamble for headless Claude.
 ///
-/// 无头 `claude -p` 是单次运行、没有多轮对话兜底：模型若中途提问、只给计划 / 半成品，
-/// 这一轮就废了。所以在把用户的真实需求交给它之前，统一包一层目标驱动（/goal 式）的
-/// 自动化指令，要求它一口气把任务彻底做完、只回最终结果。所有走 [`run_claude_agent`]
-/// 的「让 Claude 干活」入口都应该用它来构造 prompt。
+/// Headless `claude -p` is single-run without multi-turn conversation fallback: if the model
+/// stops mid-way to ask questions or only provides a plan/half-finished result, this run is
+/// wasted. So before handing the user's real request to it, wrap with a goal-driven (/goal-style)
+/// automation directive requiring it to complete the task in one shot and return only the final
+/// result. All "let Claude work" entry points via [`run_claude_agent`] should use this to
+/// construct the prompt.
 pub fn autonomous_prompt(task: &str) -> String {
     format!(
         "【自动化任务 · 一次性完成】这是一次无人值守的单次无头运行，没有多轮对话机会，\
@@ -47,27 +49,28 @@ pub fn autonomous_prompt(task: &str) -> String {
     )
 }
 
-/// 运行器把事件投递到这个 sink（coordinator / 命令层再转成 Tauri event）。
+/// Runner deposits events to this sink (coordinator / command layer forwards to Tauri event).
 pub type CodingAgentEventSink = tokio::sync::mpsc::UnboundedSender<CodingAgentEvent>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CodingAgentError {
-    #[error("找不到可执行文件: {0}")]
+    #[error("Executable not found: {0}")]
     ExecutableNotFound(String),
-    #[error("启动 agent 进程失败: {0}")]
+    #[error("Failed to spawn agent process: {0}")]
     Spawn(String),
-    #[error("agent 进程异常退出 (code={0:?})")]
+    #[error("Agent process exited abnormally (code={0:?})")]
     ProcessExit(Option<i32>),
-    #[error("agent 运行超时 ({0}s)")]
+    #[error("Agent run timed out ({0}s)")]
     Timeout(u64),
-    #[error("已取消")]
+    #[error("Cancelled")]
     Cancelled,
-    #[error("IO 错误: {0}")]
+    #[error("IO error: {0}")]
     Io(String),
 }
 
-/// 给 GUI 进程补 PATH / HOME：macOS 从 Finder 启动的进程不继承登录 shell 环境，
-/// `claude` 常装在 `~/.local/bin`、Homebrew 在 `/opt/homebrew/bin`。
+/// Augment PATH / HOME for GUI process: macOS processes launched from Finder don't inherit
+/// the login shell environment. `claude` is commonly installed at `~/.local/bin` and Homebrew
+/// at `/opt/homebrew/bin`.
 fn augment_env(cmd: &mut Command) {
     let mut path = std::env::var("PATH").unwrap_or_default();
     if let Some(home_os) = std::env::var_os("HOME") {
@@ -97,8 +100,9 @@ fn augmented_command(exe: &str) -> Command {
     cmd
 }
 
-/// `git stash create`：生成一个表示当前工作区的提交对象，**不改动工作区、也不进 stash 列表**。
-/// 返回该快照的 commit SHA，供出问题时 `git stash apply <sha>` 回滚。无改动时返回 `None`。
+/// `git stash create`: creates a commit object representing the current working state,
+/// **without modifying working directory or entering stash list**. Returns the snapshot's commit
+/// SHA for `git stash apply <sha>` rollback if issues occur. Returns `None` if no changes.
 pub fn create_git_snapshot(cwd: &Path) -> Option<String> {
     let out = std::process::Command::new("git")
         .arg("-C")
@@ -117,7 +121,7 @@ pub fn create_git_snapshot(cwd: &Path) -> Option<String> {
     }
 }
 
-/// 探测 `claude` 版本（`None` 表示未安装或无法运行）。
+/// Detects `claude` version (`None` means not installed or cannot run).
 pub async fn detect_claude(exe: &str) -> Option<String> {
     let out = augmented_command(exe)
         .arg("--version")
@@ -130,7 +134,7 @@ pub async fn detect_claude(exe: &str) -> Option<String> {
     detect::parse_claude_version(&String::from_utf8_lossy(&out.stdout))
 }
 
-/// 列出 Claude Code 已配置的 MCP server（含健康状态）。
+/// List Claude Code's configured MCP servers (including health status).
 pub async fn claude_mcp_list(exe: &str) -> Vec<McpServerStatus> {
     match augmented_command(exe).args(["mcp", "list"]).output().await {
         Ok(out) => detect::parse_mcp_list(&String::from_utf8_lossy(&out.stdout)),
@@ -147,8 +151,9 @@ async fn wait_cancel(cancel: &Arc<AtomicBool>) {
     }
 }
 
-/// 无头跑一次 Claude：写 prompt 到 stdin，逐行解析 stream-json，把事件投到 `sink`。
-/// 支持取消（`cancel` 置 true）与超时（`req.timeout_secs`），两者都会 kill 子进程。
+/// Runs Claude headless once: writes prompt to stdin, parses stream-json line by line, sends
+/// events to `sink`. Supports cancellation (`cancel` set to true) and timeout (`req.timeout_secs`);
+/// both kill the child process.
 pub async fn run_claude_agent(
     exe: &str,
     req: CodingAgentRequest,
@@ -174,13 +179,14 @@ pub async fn run_claude_agent(
         }
     })?;
 
-    // 写入 prompt 后立即关闭 stdin，触发 claude 开始处理。
+    // Write prompt to stdin then close it immediately to trigger Claude to start processing.
     if let Some(mut stdin) = child.stdin.take() {
         let _ = stdin.write_all(req.prompt.as_bytes()).await;
         let _ = stdin.shutdown().await;
     }
 
-    // 后台排空 stderr，避免管道写满导致子进程阻塞；出错时用作摘要。
+    // Drain stderr in the background to prevent pipe buffer from filling up and blocking
+    // the subprocess; use as summary when errors occur.
     let stderr_task = child.stderr.take().map(|s| {
         tokio::spawn(async move {
             let mut buf = String::new();
@@ -217,7 +223,7 @@ pub async fn run_claude_agent(
                 let _ = child.start_kill();
                 let _ = sink.send(CodingAgentEvent::Error {
                     session_id: req.session_id.clone(),
-                    message: format!("运行超时（{}s）", req.timeout_secs),
+                    message: format!("Run timed out ({}s)", req.timeout_secs),
                 });
                 got_terminal = true;
                 outcome = Err(CodingAgentError::Timeout(req.timeout_secs));
@@ -248,7 +254,7 @@ pub async fn run_claude_agent(
         .await
         .map_err(|e| CodingAgentError::Io(e.to_string()))?;
     if !status.success() && outcome.is_ok() {
-        // 进程非 0 退出且我们还没判终局：补一条 Error。
+        // Process exited non-zero and we haven't reached terminal yet: add an Error.
         if !got_terminal {
             let stderr = match stderr_task {
                 Some(t) => t.await.unwrap_or_default(),
@@ -277,16 +283,19 @@ mod tests {
     #[test]
     fn autonomous_prompt_wraps_task_with_oneshot_directive() {
         let p = autonomous_prompt("把这段话翻译成英文：你好");
-        // 原始需求必须原样带上。
+        // Original requirement must be preserved as-is.
         assert!(p.contains("把这段话翻译成英文：你好"));
-        // 必含「一次性完成 / 单次无头运行 / 不要提问 / 只输出最终结果」这些核心约束。
+        // Must contain core constraints: "one-shot completion / single headless run / don't ask questions / output only final result".
         assert!(p.contains("一次性完成"));
         assert!(p.contains("无头"));
         assert!(p.contains("不要中途停下来提问"));
         assert!(p.contains("只输出最终结果"));
-        // 需求要排在自动化说明之后（前置说明在前）。
+        // The requirement must come after the automation directive (directive first, then requirement).
         let directive_idx = p.find("自动化任务").unwrap();
         let task_idx = p.find("把这段话翻译成英文").unwrap();
-        assert!(directive_idx < task_idx, "自动化前置说明必须在需求之前");
+        assert!(
+            directive_idx < task_idx,
+            "Automation preamble must come before the requirement"
+        );
     }
 }

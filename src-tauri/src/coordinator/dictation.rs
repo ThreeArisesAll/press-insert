@@ -6,16 +6,17 @@ use crate::types::HotkeyMode;
 use super::qa::handle_qa_option_edge;
 use super::*;
 
-/// 同一个 hotkey 边沿之间的最小间隔。低于此阈值的连按整体作为误触丢弃 ——
-/// 避免微动开关回弹 / 用户手抖双击造成的空转写报错和 ASR session 抢资源。
+/// Minimum interval between hotkey edges. Consecutive presses below this threshold are treated as
+/// accidental and discarded — avoids empty transcription errors and ASR session resource contention
+/// caused by microswitch bounce / user accidentally double-pressing.
 const HOTKEY_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(250);
 
 pub(super) async fn handle_pressed_edge(inner: &Arc<Inner>) {
     let was_held = inner.hotkey_trigger_held.swap(true, Ordering::SeqCst);
     if !was_held {
-        // 防抖：相邻 < HOTKEY_DEBOUNCE 的边沿直接丢弃，记到 log 方便排查。
-        // 与 `hotkey_trigger_held` 互补：held 防 press-without-release，本检查防
-        // press-release-press 三连过快。每个有效边沿都会更新时间戳。
+        // Debounce: adjacent edges < HOTKEY_DEBOUNCE are discarded directly, logged for troubleshooting.
+        // Complements `hotkey_trigger_held`: held prevents press-without-release, this check prevents
+        // press-release-press too fast. Each valid edge updates the timestamp.
         let now = std::time::Instant::now();
         let too_soon = {
             let mut last = inner.last_hotkey_dispatch_at.lock();
@@ -33,12 +34,13 @@ pub(super) async fn handle_pressed_edge(inner: &Arc<Inner>) {
             return;
         }
 
-        // 路由：QA 浮窗可见时，rightOption 边沿走 QA；否则走主听写。详见 issue #118 v2。
-        // 例外：dictation session 已经在跑（Starting / Listening / Processing / Inserting），
-        // 即使 QA 浮窗被打开了，这条边沿也必须先走 dictation。否则 begin_qa_session 会
-        // 第二次抢同一个麦克风 device —— 在 PipeWire 上甚至会成功打开两路捕获，
-        // dictation 的 recorder 没人停；在 macOS/Windows 上 cpal 会拒绝第二次 build_input_stream
-        // 但 dictation session 仍在跑、用户找不到从 QA 面板停掉它的入口。审计 3.3.1。
+        // Routing: when QA panel is visible, rightOption edge goes to QA; otherwise goes to main dictation. See issue #118 v2.
+        // Exception: if dictation session is already running (Starting / Listening / Processing / Inserting),
+        // this edge must go to dictation first even if QA panel is open. Otherwise begin_qa_session would
+        // grab the same microphone device a second time — on PipeWire it could even successfully open two
+        // capture streams, dictation's recorder would never be stopped; on macOS/Windows cpal would
+        // refuse the second build_input_stream but dictation session keeps running and user has no way to
+        // stop it from QA panel. Audit 3.3.1.
         let dictation_active = !matches!(inner.state.lock().phase, SessionPhase::Idle);
         let panel_visible = inner.qa_state.lock().panel_visible;
         if panel_visible && !dictation_active {
@@ -55,8 +57,8 @@ pub(super) async fn handle_pressed(inner: &Arc<Inner>) {
     log::info!("[coord] hotkey pressed (mode={mode:?}, phase={phase:?})");
     match (mode, phase) {
         (HotkeyMode::Toggle, SessionPhase::Idle) => {
-            // 冷却检查：end_session 刚收尾时禁止短时间内再次激活，
-            // 避免三连按第 3 次误触（此时胶囊仍在离场动画周期内，issue #545）。
+            // Cooldown check: prohibit re-activation shortly after end_session just finished,
+            // avoids third consecutive press misfire (capsule still in exit animation cycle, issue #545).
             let now = std::time::Instant::now();
             let on_cooldown = inner
                 .session_cooldown_until
@@ -77,8 +79,8 @@ pub(super) async fn handle_pressed(inner: &Arc<Inner>) {
         (HotkeyMode::Hold, SessionPhase::Idle) => {
             let _ = begin_session(inner).await;
         }
-        // Toggle 模式 Starting 阶段第二次按 → 用户想停。
-        // 不能直接 end_session（ASR session 还没建好），存边沿，握手完成后立即触发。
+        // Toggle mode second press during Starting → user wants to stop.
+        // Cannot directly end_session (ASR session not ready yet), store edge, trigger after handshake completes.
         (HotkeyMode::Toggle, SessionPhase::Starting) => {
             request_stop_during_starting(inner, "toggle stop edge");
         }
@@ -89,10 +91,10 @@ pub(super) async fn handle_pressed(inner: &Arc<Inner>) {
 pub(super) async fn handle_released_edge(inner: &Arc<Inner>) {
     let was_held = inner.hotkey_trigger_held.swap(false, Ordering::SeqCst);
     if was_held {
-        // QA 浮窗可见时，Option 行为是 press-toggle（不分 hold/release），release 边沿忽略。
-        // 与 handle_pressed_edge 的路由对称：dictation session 在跑时 Pressed 已经被路由到
-        // dictation，那 Released 必须也路由到 dictation —— 否则 Hold 模式松开热键时
-        // end_session 不会触发，dictation 永远停不下来。审计 3.3.1。
+        // When QA panel is visible, Option behavior is press-toggle (no hold/release distinction), release edge ignored.
+        // Symmetric with handle_pressed_edge routing: when dictation session is running, Pressed has been routed to
+        // dictation, so Released must also route to dictation — otherwise in Hold mode releasing hotkey would
+        // not trigger end_session, dictation would never stop. Audit 3.3.1.
         let dictation_active = !matches!(inner.state.lock().phase, SessionPhase::Idle);
         let panel_visible = inner.qa_state.lock().panel_visible;
         if panel_visible && !dictation_active {
@@ -107,7 +109,7 @@ pub(super) async fn handle_released(inner: &Arc<Inner>) {
     let phase = inner.state.lock().phase;
     log::info!("[coord] hotkey released (mode={mode:?}, phase={phase:?})");
     if mode == HotkeyMode::Toggle {
-        // Toggle 听写松手不做事（点一下停）。Less Computer 走独立专用键监听器。
+        // Toggle dictation: release does nothing (one tap stops). Less Computer uses a separate dedicated key listener.
         return;
     }
     if mode == HotkeyMode::Hold {
@@ -115,7 +117,7 @@ pub(super) async fn handle_released(inner: &Arc<Inner>) {
             SessionPhase::Listening => {
                 let _ = end_session(inner).await;
             }
-            // Hold 模式 Starting 阶段松开 → 用户想停。同上：握手完成后再 end。
+            // Hold mode release during Starting → user wants to stop. Same as above: handshake completes then end.
             SessionPhase::Starting => {
                 request_stop_during_starting(inner, "hold release edge");
             }
@@ -191,7 +193,8 @@ mod tests {
 
     #[test]
     fn normal_turn_uses_polished_source_of_translation_history_not_the_translation() {
-        // 当前是普通润色轮：翻译历史喂"润色后的源文"，把译文剔除，避免外语污染。
+        // Current is normal polish round: translation history feeds "polished source text", excluding
+        // translations to avoid foreign language pollution.
         let sessions = vec![
             history_session(
                 "translation",
@@ -217,7 +220,7 @@ mod tests {
 
     #[test]
     fn normal_turn_skips_translation_history_without_polished_source() {
-        // 译文历史没有 polish_source（解析失败 / 旧历史）→ 普通轮整条跳过，宁缺毋滥。
+        // Translation history without polish_source (parse failed / old history) → skip entire entry for normal round, prefer quality over quantity.
         let sessions = vec![
             history_session("translation", "你好", "Hello", Some("pack.new"), true, None),
             history_session("dictation", "继续", "继续。", Some("pack.new"), false, None),
@@ -230,7 +233,7 @@ mod tests {
 
     #[test]
     fn translation_turn_keeps_translation_text_of_translation_history() {
-        // 当前还是翻译轮：翻译历史喂译文(final_text)，保持目标语言一致。
+        // Still in translation round: translation history feeds translation (final_text), to maintain target language consistency.
         let sessions = vec![history_session(
             "translation",
             "你好",
@@ -247,7 +250,7 @@ mod tests {
 
     #[test]
     fn translation_turn_uses_normal_history_final_text() {
-        // 当前是翻译轮，普通历史照常喂 final_text（本就是源语言润色结果，不需要剔除）。
+        // In translation round, normal history feeds final_text as-is (it's already the polished source result, no need to exclude).
         let sessions = vec![history_session(
             "dictation",
             "继续",

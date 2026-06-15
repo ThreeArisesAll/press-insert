@@ -1,8 +1,9 @@
-//! 用户自定义纠正规则。
+//! User-defined correction rules.
 //!
-//! 规则独立于词汇表：词汇表负责 ASR/LLM 热词提示，纠正规则负责在听写流水线里
-//! 做确定性的文本替换。当前只支持一个保守通配符 `{num}`，避免把任意正则暴露给
-//! 用户造成误替换。
+//! Rules are independent from vocabulary: vocabulary handles ASR/LLM hotword hints, correction
+//! rules handle deterministic text substitution in the dictation pipeline. Currently only a
+//! conservative wildcard `{num}` is supported to avoid exposing arbitrary regex to users
+//! and causing accidental replacements.
 
 use crate::types::CorrectionRule;
 

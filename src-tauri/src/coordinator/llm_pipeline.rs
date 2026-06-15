@@ -1,9 +1,9 @@
-//! LLM 润色 / 翻译 / provider 构建 / 凭证读取 管线。
+//! LLM polish / translate / provider building / credential reading pipeline.
 //!
-//! 从 `coordinator.rs` 机械拆出（行为保持，仅可见性提升）：流式/一次性润色、
-//! 润色+翻译合并、各 ASR/LLM provider 凭证读取与 ActiveLLMProvider 构建、
-//! provider 分类器与中文字形偏好、词库 phrases/hotwords 读取。
-//! polish-translate marker 常量原样保留（父模块 tests 经 super:: 引用）。
+//! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted): streaming/one-shot
+//! polish, polish+translate unified, ASR/LLM provider credential reading and ActiveLLMProvider construction,
+//! provider classifiers and Chinese script preference, vocabulary phrases/hotwords reading.
+//! polish-translate marker constants preserved as-is (parent module tests reference via super::).
 
 use super::*;
 
@@ -17,13 +17,13 @@ pub(crate) fn raw_mode_uses_llm(style_system_prompt: &str) -> bool {
     style_system_prompt != crate::types::StyleSystemPrompts::default().raw
 }
 
-/// `whisper` 是 OpenAI 原生；`siliconflow` / `zhipu` / `groq` 都暴露
-/// OpenAI 兼容的 `/audio/transcriptions`，统一走 `WhisperBatchASR`。
-/// 新增 OpenAI 兼容 ASR 时只需在这里加一项。
+/// `whisper` is OpenAI native; `siliconflow` / `zhipu` / `groq` all expose
+/// OpenAI-compatible `/audio/transcriptions`, unified through `WhisperBatchASR`.
+/// Adding a new OpenAI-compatible ASR only requires adding an entry here.
 ///
-/// 注：DashScope 的 Qwen3-ASR-Flash 不在此列——它用 MultiModalConversation
-/// (messages=[{content:[{audio:...}]}]) 协议，不是 Whisper multipart，需要
-/// 单独 ASR 客户端，留给 V2。
+/// Note: DashScope's Qwen3-ASR-Flash is not in this category — it uses MultiModalConversation
+/// (messages=[{content:[{audio:...}]}]) protocol, not Whisper multipart, requires
+/// a separate ASR client, deferred to V2.
 pub(crate) fn is_whisper_compatible_provider(id: &str) -> bool {
     matches!(
         id,
@@ -31,8 +31,8 @@ pub(crate) fn is_whisper_compatible_provider(id: &str) -> bool {
     )
 }
 
-/// 该 provider 的请求体编码方式。OpenRouter 的 `/audio/transcriptions` 是
-/// `application/json` + base64 音频（issue #582），其余兼容厂商沿用 multipart。
+/// Request body encoding for this provider. OpenRouter's `/audio/transcriptions` is
+/// `application/json` + base64 audio (issue #582), other compatible providers use multipart.
 pub(crate) fn whisper_request_format(provider_id: &str) -> crate::asr::whisper::AsrRequestFormat {
     match provider_id {
         "openrouter" => crate::asr::whisper::AsrRequestFormat::OpenRouterJson,
@@ -40,15 +40,15 @@ pub(crate) fn whisper_request_format(provider_id: &str) -> crate::asr::whisper::
     }
 }
 
-/// 该 provider 的 `/audio/transcriptions` 是否支持 `response_format=verbose_json`
-/// 并返回带 `no_speech_prob` / `avg_logprob` / `compression_ratio` 的 segments，
-/// 用于幻听过滤。
+/// Whether this provider's `/audio/transcriptions` supports `response_format=verbose_json`
+/// and returns segments with `no_speech_prob` / `avg_logprob` / `compression_ratio`,
+/// used for hallucination filtering.
 ///
-/// - `whisper`（OpenAI）/ `groq`：原生 Whisper，完整支持，过滤有效。
-/// - `siliconflow`：模型是 SenseVoice / TeleSpeech，文档无 `response_format`，
-///   发送 verbose_json 可能被拒，**保持关闭**走旧的 `json`。
-/// - `zhipu`（GLM-ASR）：虽接受 verbose_json，但不产出上述指标，过滤是空转；
-///   为最小化行为变更，这里也**保持关闭**，仅对确证有收益的 whisper/groq 开启。
+/// - `whisper` (OpenAI) / `groq`: native Whisper, full support, filtering effective.
+/// - `siliconflow`: models are SenseVoice / TeleSpeech, docs have no `response_format`,
+///   sending verbose_json may be rejected, **kept off** using legacy `json`.
+/// - `zhipu` (GLM-ASR): accepts verbose_json but doesn't produce the above metrics, filtering is no-op;
+///   to minimize behavior change, also **kept off** here, only enabled for whisper/groq where benefit is confirmed.
 pub(crate) fn whisper_supports_verbose_json(provider_id: &str) -> bool {
     matches!(provider_id, "whisper" | "groq")
 }
@@ -82,30 +82,30 @@ pub(crate) fn apply_chinese_script_preference(text: &str, pref: ChineseScriptPre
     }
 }
 
-/// 润色文本；失败时返回原文 + 失败原因，调用方据此弹错误胶囊 + 写历史 error_code。
-/// 之前固定返回 String，调用方拿不到失败信号 → 用户感知"为什么风格设置没生效"。issue #57。
-/// 流式润色的三态结果。让上层（dictation pipeline）能区分「已经流出去了」、
-/// 「降级到一次性」和「真失败了走 raw 兜底」三种 case。
+/// Polish text; on failure returns original text + reason, caller uses this to show error capsule + write history error_code.
+/// Previously always returned String, caller couldn't get failure signal → user wondered "why did style setting not take effect". issue #57.
+/// Three-state result for streaming polish, letting upper layer (dictation pipeline) distinguish:
+/// "already streamed out", "degraded to one-shot", and "truly failed, fallback to raw" three cases.
 pub(crate) enum StreamingPolishOutcome {
-    /// 流式润色成功，`String` 是已经一边流一边交给 `on_delta` 的全部文本（用于写
-    /// history、做词条命中统计）。调用方不应再 `inserter.insert(&text)`，因为字符
-    /// 已经通过键盘事件落到光标处。
+    /// Streaming polish succeeded, `String` is the complete text already delivered to `on_delta` during streaming (used for
+    /// writing history, hit statistics). Caller should NOT call `inserter.insert(&text)` again because characters
+    /// have already fallen at cursor via keyboard events.
     Streamed(String),
-    /// 当前配置不支持流式：用户没开 streaming_insert / Gemini provider / Codex
-    /// provider / Raw 模式 / 翻译模式 / 不是 macOS。调用方应回到现有的
-    /// `polish_or_passthrough` 一次性路径，跟历史行为完全一致。
+    /// Current config doesn't support streaming: user didn't enable streaming_insert / Gemini provider / Codex
+    /// provider / Raw mode / translate mode / not macOS. Caller should fall back to existing
+    /// `polish_or_passthrough` one-shot path, identical to historical behavior.
     UnsupportedFallback,
-    /// 流式过程中失败（HTTP / 解析 / 空流等）。`String` 是失败原因，调用方应当
-    /// 走 raw 兜底（同 `polish_or_passthrough` 失败分支的语义）。
+    /// Streaming failed (HTTP / parse / empty stream etc). `String` is the failure reason, caller should
+    /// fall back to raw (same semantics as `polish_or_passthrough` failure branch).
     Failed(String),
 }
 
-/// 流式润色入口。在不支持流式的所有 case 都返回 `UnsupportedFallback`，让调用方
-/// 透明降级。不修改任何持久化 / 焦点 / 光标状态。
+/// Streaming polish entry. Returns `UnsupportedFallback` for all cases that don't support streaming,
+/// allowing caller to transparently degrade. Does not modify any persistence / focus / cursor state.
 ///
-/// `on_delta` 每收到一个 SSE chunk 就被调用一次（同步），调用方负责把 chunk 实际
-/// 模拟键盘事件落到光标 —— 见 `coordinator/dictation.rs` 的流式分支。
-/// `should_cancel` 用户取消时返回 true，立即 break SSE 读循环避免烧 quota。
+/// `on_delta` is called once per SSE chunk received (synchronous), caller is responsible for actually
+/// simulating keyboard events to deliver chunk to cursor — see `coordinator/dictation.rs` streaming branch.
+/// `should_cancel` returns true when user cancels, immediately breaks SSE read loop to avoid burning quota.
 pub(crate) async fn polish_or_passthrough_streaming<F, C>(
     raw: &RawTranscript,
     mode: PolishMode,
@@ -130,7 +130,7 @@ where
     }
     let active_llm = CredentialsVault::get_active_llm();
     if active_llm == "gemini" {
-        // Gemini 走原生 :streamGenerateContent?alt=sse，不进 ActiveLLMProvider 枚举。
+        // Gemini uses native :streamGenerateContent?alt=sse, does not go through ActiveLLMProvider enum.
         return match build_gemini_streaming_polish(
             &raw.text,
             mode,
@@ -255,9 +255,9 @@ pub(crate) async fn polish_text(
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
 ) -> anyhow::Result<String> {
-    // 谷歌 Gemini 分支：所有 LLM provider 共用 ark.* 凭据槽，唯独 Gemini 走原生
-    // generateContent / 自带 thinkingConfig 控制；其余 provider 走 OpenAI
-    // 兼容协议，并在该路径里按 provider/channel 下发对应的思考开关。
+    // Google Gemini branch: all LLM providers share ark.* credential slots, only Gemini uses native
+    // generateContent / its own thinkingConfig control; other providers use OpenAI
+    // compatible protocol and dispatch corresponding thinking switches along provider/channel in that path.
     let active_llm = CredentialsVault::get_active_llm();
     if active_llm == "gemini" {
         let (api_key, model, base_url) = read_gemini_credentials()?;
@@ -295,8 +295,9 @@ pub(crate) async fn polish_text(
         .await?)
 }
 
-/// 专用翻译（仅翻译、不润色、单轮）。现作为"润色+翻译"合成调用解析失败时的兜底——
-/// 模型没按两段格式输出时，退回这里拿一段干净译文，而不是把畸形输出当译文插入。
+/// Dedicated translation (translate only, no polish, single turn). Currently serves as fallback when
+/// "polish+translate" unified call parsing fails — when model doesn't output two-section format,
+/// falls back here to get one clean translation instead of inserting malformed output as translation.
 pub(crate) async fn translate_text(
     raw: &str,
     target_language: &str,
@@ -306,7 +307,7 @@ pub(crate) async fn translate_text(
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
 ) -> anyhow::Result<String> {
-    // 见 polish_text 顶部注释——同样的 Gemini / OpenAI-compatible 路由逻辑。
+    // See polish_text top comment — same Gemini / OpenAI-compatible routing logic.
     let active_llm = CredentialsVault::get_active_llm();
     if active_llm == "gemini" {
         let (api_key, model, base_url) = read_gemini_credentials()?;
@@ -338,14 +339,16 @@ pub(crate) async fn translate_text(
         .await?)
 }
 
-/// "润色+翻译"单次调用的两段哨兵。模型按 `SRC\n源文\nTGT\n译文` 输出，解析器据此切分。
-/// 这两个串必须与 build_polish_translate_system_prompt 写给模型的完全一致。
+/// Two-section sentinel for "polish+translate" single call. Model outputs `SRC\npolished_source\nTGT\ntranslation`,
+/// parser splits accordingly. These two strings must exactly match what build_polish_translate_system_prompt
+/// tells the model.
 pub(crate) const POLISH_TRANSLATE_SRC_MARKER: &str = "[[PRESSINSERT_POLISHED_SOURCE]]";
 pub(crate) const POLISH_TRANSLATE_TGT_MARKER: &str = "[[PRESSINSERT_TRANSLATION]]";
 
-/// 合成"先润色源文、再翻译"的系统提示词：在原翻译 prompt 之上追加"额外输出润色后源文"
-/// 与严格两段格式（覆盖原 prompt 末尾的"只输出译文"）。译文仍是要插入用户光标的主产物，
-/// 故完整保留原翻译规则；润色后的源文只作对话上下文用，轻量清理即可。
+/// Compose "first polish source, then translate" system prompt: appends "additional output polished source"
+/// and strict two-section format (overrides original prompt's "only output translation") on top of original
+/// translation prompt. Translation is still the main product to insert at user cursor,
+/// so original translation rules are fully preserved; polished source is only for conversation context, lightly cleaned.
 pub(crate) fn build_polish_translate_system_prompt(target_language: &str) -> String {
     let base = crate::polish::prompts::translate_system_prompt(target_language);
     format!(
@@ -366,10 +369,12 @@ pub(crate) fn build_polish_translate_system_prompt(target_language: &str) -> Str
     )
 }
 
-/// 解析"润色+翻译"单次调用输出 → Some((润色后源文, 译文))。
-/// 找到译文标记且译文非空 → Some((源文, 译文))：源文标记缺失 / 源文段为空时源文为 None，
-/// 译文取标记之后的干净正文。**没有译文标记、或译文段为空（模型截断 / 只吐了标记）→ None**，
-/// 表示没拿到可信译文，交由调用方退回专用翻译——避免把空串当"成功译文"插进光标而丢字。
+/// Parse "polish+translate" single call output → Some((polished_source, translation)).
+/// If translation marker found and translation non-empty → Some((source, translation)): when source marker missing
+/// or source segment empty, source is None, translation takes clean body after marker.
+/// **No translation marker, or translation segment empty (model truncated / only output marker) → None**,
+/// means no credible translation obtained, caller should fall back to dedicated translation — avoid treating
+/// empty string as "successful translation" inserted at cursor and losing characters.
 pub(crate) fn split_polish_translate_output(raw: &str) -> Option<(Option<String>, String)> {
     let tgt_idx = raw.find(POLISH_TRANSLATE_TGT_MARKER)?;
     let translation = raw[tgt_idx + POLISH_TRANSLATE_TGT_MARKER.len()..]
@@ -390,8 +395,9 @@ pub(crate) fn split_polish_translate_output(raw: &str) -> Option<(Option<String>
     Some((source, translation))
 }
 
-/// 翻译路径——单次 LLM 调用同时润色源文 + 翻译。和 polish 一样失败时返回原文 + 失败原因，
-/// 避免"不丢字"约定被违反（CLAUDE.md）。返回 (要插入的译文, 润色后源文供上下文用, 失败原因)。
+/// Translation path -- single LLM call polishes source + translates simultaneously. Like polish, returns
+/// original text + failure reason on failure, avoiding "no character loss" contract violation (CLAUDE.md).
+/// Returns (translation to insert, polished source for context, failure reason).
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn polish_and_translate_or_passthrough(
     raw: &RawTranscript,
@@ -423,8 +429,10 @@ pub(crate) async fn polish_and_translate_or_passthrough(
         Ok(out) => match split_polish_translate_output(&out) {
             Some((source, translation)) => (translation, source, None),
             None => {
-                // 模型没按两段格式输出：退回专用翻译拿一段干净译文，避免把畸形输出插进光标。
-                // 此时无可信源文，这条翻译历史不参与后续普通润色上下文。
+                // Model didn't output two-section format: fall back to dedicated translate to get clean
+                // translation, avoid inserting malformed output at cursor. At this point there is no
+                // trusted source text, this translation history does not participate in subsequent normal
+                // polish context.
                 log::warn!(
                     "[coord] polish+translate output missing markers; falling back to plain translate"
                 );
@@ -456,14 +464,17 @@ pub(crate) async fn polish_and_translate_or_passthrough(
     }
 }
 
-/// issue #609 F-01 孪生 gap：ASR 自定义 endpoint 也带 API Key 发请求，运行期听写路径
-/// （非「测试连接」按钮）此前完全绕过 SSRF 校验。对 http/https 的 Whisper 兼容 / Mimo
-/// endpoint 做与 LLM 路径一致的字面 host/IP 校验；命中元数据/CGNAT/link-local 等被拒地址时
-/// **fail-closed** —— 返回提供的安全回退值（Whisper 用空串 → `transcription_url` 解析失败、
-/// 请求不发出；Mimo 用官方 DEFAULT_ENDPOINT），绝不把带 Key 的请求指向被拒地址。
-/// 注：F-01 放宽后，局域网（RFC1918/ULA）http ASR endpoint 会被 `validate_llm_endpoint`
-/// 放行（支持局域网自托管 Whisper 网关），故这里也原样返回、不再回退（见其 doc 安全取舍）。
-/// 注：Bailian 走 `wss://`，scheme 与本校验器不兼容，属已知残留（见下方 read_bailian_credentials）。
+/// issue #609 F-01 twin gap: ASR custom endpoints also carry API Key in requests; runtime dictation path
+/// (not "Test Connection" button) previously bypassed SSRF validation entirely. Performs literal host/IP
+/// validation on http/https Whisper-compatible / Mimo endpoints consistent with LLM path; when hitting
+/// rejected addresses like metadata/CGNAT/link-local, **fail-closed** -- returns provided safe fallback
+/// value (Whisper uses empty string -> transcription_url parsing fails, request not sent; Mimo uses
+/// official DEFAULT_ENDPOINT), never points Key-carrying requests to rejected address.
+/// Note: after F-01 relaxation, LAN (RFC1918/ULA) http ASR endpoints are allowed through by
+/// `validate_llm_endpoint` (supporting LAN self-hosted Whisper gateway), so we also return as-is here
+/// instead of falling back (see its doc security tradeoffs).
+/// Note: Bailian uses `wss://`, scheme incompatible with our validator (only http/https), known
+/// residual issue (see read_bailian_credentials below).
 pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> String {
     if base_url.trim().is_empty() {
         return base_url;
@@ -472,7 +483,7 @@ pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> 
         Ok(()) => base_url,
         Err(e) => {
             log::error!(
-                "[asr] 自定义 ASR endpoint 被 SSRF 校验拒绝，回退到安全默认值（防凭据外泄）: {e}"
+                "[asr] Custom ASR endpoint rejected by SSRF validation, falling back to safe default (prevent credential leak): {e}"
             );
             safe_fallback.to_string()
         }
@@ -488,7 +499,8 @@ pub(crate) fn read_whisper_credentials() -> (String, String, String) {
         .ok()
         .flatten()
         .unwrap_or_default();
-    // Whisper 无官方默认 endpoint：被拒时回退空串，使 transcription_url 解析失败、请求不发出。
+    // Whisper has no official default endpoint: when rejected, fallback to empty string so
+    // transcription_url parsing fails and request is not sent.
     let base_url = guard_asr_http_endpoint(base_url, "");
     let model = CredentialsVault::get(CredentialAccount::AsrModel)
         .ok()
@@ -508,7 +520,8 @@ pub(crate) fn read_mimo_credentials() -> (String, String, String) {
         .flatten()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| crate::asr::mimo::DEFAULT_ENDPOINT.to_string());
-    // 被拒时回退到 Mimo 官方 DEFAULT_ENDPOINT（合法 https），不把带 Key 的请求指向内网。
+    // When rejected, fall back to Mimo official DEFAULT_ENDPOINT (legal https), don't point
+    // Key-carrying requests to internal network.
     let base_url = guard_asr_http_endpoint(base_url, crate::asr::mimo::DEFAULT_ENDPOINT);
     let model = CredentialsVault::get(CredentialAccount::AsrModel)
         .ok()
@@ -518,9 +531,9 @@ pub(crate) fn read_mimo_credentials() -> (String, String, String) {
     (api_key, base_url, model)
 }
 
-/// 已知残留（issue #609 F-01 孪生 gap）：Bailian 自定义 endpoint 走 `wss://`，scheme 与
-/// `validate_llm_endpoint`（仅 http/https）不兼容，无法直接复用。需要单独的 ws/wss 感知
-/// SSRF 校验器，超本次收口范围，留作后续跟进。
+/// Known residual (issue #609 F-01 twin gap): Bailian custom endpoint uses `wss://`, scheme incompatible
+/// with `validate_llm_endpoint` (http/https only), cannot directly reuse. Requires separate ws/wss-aware
+/// SSRF validator, beyond this closure scope, left for follow-up.
 pub(crate) fn read_bailian_credentials() -> BailianCredentials {
     let api_key = CredentialsVault::get(CredentialAccount::AsrApiKey)
         .ok()
@@ -596,8 +609,8 @@ where
     F: Fn(&str) + Send + Sync,
     C: Fn() -> bool + Send + Sync,
 {
-    // 见 polish_text 顶部注释——同样的 Gemini / OpenAI-compatible 路由逻辑，
-    // QA 流式回答走 Gemini 原生 :streamGenerateContent?alt=sse。
+    // See polish_text top comment -- same Gemini / OpenAI-compatible routing logic,
+    // QA streaming answers use Gemini native :streamGenerateContent?alt=sse.
     let active_llm = CredentialsVault::get_active_llm();
     if active_llm == "gemini" {
         let (api_key, model, base_url) = read_gemini_credentials()?;
@@ -631,9 +644,9 @@ where
         .await?)
 }
 
-/// Gemini 原生流式润色——从凭据构建 `GeminiProvider` 然后调 `polish_streaming`。
-/// 不与 `build_active_llm_provider()` 合并：Gemini 不进 `ActiveLLMProvider` 枚举，
-/// 且认证用 `x-goog-api-key` 而非 Bearer。
+/// Gemini native streaming polish -- constructs `GeminiProvider` from credentials then calls `polish_streaming`.
+/// Not merged with `build_active_llm_provider()`: Gemini does not enter `ActiveLLMProvider` enum,
+/// and uses `x-goog-api-key` for auth instead of Bearer.
 async fn build_gemini_streaming_polish<F, C>(
     raw_text: &str,
     mode: PolishMode,
@@ -686,15 +699,17 @@ where
     Ok(text)
 }
 
-/// 读 Gemini 凭据。所有 LLM provider 共用 ark.* 槽位（persistence 没做 per-provider
-/// 隔离），所以这里也是从 `ArkApiKey` / `ArkModelId` / `ArkEndpoint` 三个槽读，
-/// 但回退默认值改成谷歌的：base_url 默认 `https://generativelanguage.googleapis.com/v1beta`，
-/// 模型默认 `gemini-2.5-flash`。Settings.tsx::onLlmProviderChange 在用户切到 gemini
-/// 时会强制把 endpoint/model 覆盖为这两个默认值，所以 99% 情况下槽里读出来就是
-/// 这两个；这里的 `unwrap_or_else` 是给极端情况兜底（如旧版本切换 bug 留下的脏数据）。
+/// Read Gemini credentials. All LLM providers share ark.* slots (persistence does not do per-provider
+/// isolation), so we also read from `ArkApiKey` / `ArkModelId` / `ArkEndpoint` three slots,
+/// but fallback defaults are changed to Google's: base_url defaults to
+/// `https://generativelanguage.googleapis.com/v1beta`, model defaults to `gemini-2.5-flash`.
+/// Settings.tsx::onLlmProviderChange forces endpoint/model to these two defaults when user switches to
+/// gemini, so 99% of the time what's read from slots is these two; the `unwrap_or_else` here is to
+/// corner-case protect (e.g., dirty data left by old version switching bug).
 ///
-/// base_url 末尾去掉 `/`，让 `llm_gemini::generate_content_url` 拼接稳定。
-/// 不去 `/chat/completions` 后缀——OpenAI 兼容路径才会有那个后缀，原生 Gemini 不会。
+/// Strips trailing `/` from base_url for stable `llm_gemini::generate_content_url` concatenation.
+/// Does not strip `/chat/completions` suffix -- only OpenAI-compatible path has that suffix, native
+/// Gemini does not.
 pub(crate) fn read_gemini_credentials() -> anyhow::Result<(String, String, String)> {
     let api_key = CredentialsVault::get(CredentialAccount::ArkApiKey)?.unwrap_or_default();
     let model = CredentialsVault::get(CredentialAccount::ArkModelId)?
@@ -703,17 +718,17 @@ pub(crate) fn read_gemini_credentials() -> anyhow::Result<(String, String, Strin
     let base_url =
         CredentialsVault::get(CredentialAccount::ArkEndpoint)?.filter(|s| !s.trim().is_empty());
     if api_key.trim().is_empty() {
-        anyhow::bail!("API Key 为空");
+        anyhow::bail!("API Key is empty");
     }
     let base_url = resolve_gemini_base_url(base_url)?;
     Ok((api_key, model, base_url))
 }
 
-/// 归一化并校验 Gemini base_url（纯函数，便于单测）。
+/// Normalize and validate Gemini base_url (pure function, convenient for unit tests).
 ///
-/// issue #609 H-01：Gemini 的 base_url 同样是 attacker-controlled（用户可在凭据库改
-/// `ArkEndpoint`），必须和 ark/OpenAI 路径一样过 SSRF 配置校验，否则带 API Key 的请求
-/// 可被指向内网/元数据服务。
+/// issue #609 H-01: Gemini's base_url is also attacker-controlled (user can modify
+/// `ArkEndpoint` in credentials), must pass SSRF configuration validation same as ark/OpenAI path,
+/// otherwise API Key-carrying requests can be pointed to internal network / metadata service.
 pub(crate) fn resolve_gemini_base_url(endpoint: Option<String>) -> anyhow::Result<String> {
     let base_url = endpoint
         .unwrap_or_else(|| "https://generativelanguage.googleapis.com/v1beta".to_string())
@@ -760,87 +775,90 @@ pub(crate) fn resolve_ark_endpoint_with_policy(
     endpoint: Option<String>,
 ) -> anyhow::Result<String> {
     if api_key.trim().is_empty() && endpoint.is_none() {
-        anyhow::bail!("API Key 为空");
+        anyhow::bail!("API Key is empty");
     }
     let resolved = endpoint
         .unwrap_or_else(|| "https://ark.cn-beijing.volces.com/api/v3/chat/completions".to_string());
-    // issue #609 F-01（SSRF）：用户自定义 endpoint 是 attacker-controlled，直接拿来发
-    // 带 API Key 的请求等于把凭据指哪打哪。这里对 host/IP 段 + scheme 做配置时校验，
-    // 默认官方 endpoint 也过一遍（它本就合法）。注意这只防住"配置即字面内网地址"，
-    // **DNS 重绑定**（主机名解析后落到内网 IP）属已知残留，超本 PR 范围。
+    // issue #609 F-01 (SSRF): user custom endpoint is attacker-controlled; directly using it to send
+    // API Key-carrying requests equals pointing credentials wherever attacker wants. Here we validate
+    // host/IP segment + scheme at configuration time; default official endpoint also goes through
+    // (it's already legitimate). Note this only prevents "configuration is literal internal network address",
+    // **DNS rebinding** (hostname resolves to internal network IP after resolution) is a known
+    // residual, beyond this PR scope.
     validate_llm_endpoint(&resolved)?;
     Ok(resolved)
 }
 
-/// issue #609 F-01：对 LLM endpoint 做 SSRF 配置校验。
+/// issue #609 F-01: SSRF configuration validation for LLM endpoint.
 ///
-/// 规则：
-/// - 已知云元数据主机名/地址子串（`metadata.google.internal`、`169.254.169.254`）：无条件拒绝。
-/// - loopback（`localhost` / `127.0.0.1` / `::1`）与**局域网**（RFC1918 私网 10/8、172.16/12、
-///   192.168/16；IPv6 ULA `fc00::/7`）：放行 http 或 https。
-/// - blocked 保留段（link-local 169.254/16、fe80::/10；CGNAT 100.64.0.0/10(RFC6598)；
-///   unspecified 0.0.0.0、`::`；broadcast 255.255.255.255）：始终拒绝。
-/// - 公网字面 IP 与公网主机名：强制 `https`（非 https 则拒绝）。
-/// - IPv4-mapped IPv6（`::ffff:a.b.c.d`）解包后按内层 v4 规则判定。
+/// Rules:
+/// - Known cloud metadata hostnames/address substrings (`metadata.google.internal`, `169.254.169.254`): unconditionally reject.
+/// - loopback (`localhost` / `127.0.0.1` / `::1`) and **LAN** (RFC1918 private 10/8, 172.16/12,
+///   192.168/16; IPv6 ULA `fc00::/7`): allow http or https.
+/// - blocked reserved segments (link-local 169.254/16, fe80::/10; CGNAT 100.64.0.0/10 (RFC6598);
+///   unspecified 0.0.0.0, `::`; broadcast 255.255.255.255): always reject.
+/// - Public literal IP and public hostname: enforce `https` (reject if not https).
+/// - IPv4-mapped IPv6 (`::ffff:a.b.c.d`): unpack to inner v4 and judge by inner v4 rules.
 ///
-/// **有意的安全取舍（issue #609 F-01 放宽，用户产品决策）**：
-/// 本应用支持「局域网自托管 ASR/LLM 服务」这一真实使用场景——很多用户在内网机器上跑
-/// ollama / LM Studio / 自建 Whisper 网关，endpoint 是 `http://192.168.x.x` 这类局域网地址。
-/// 为此我们**主动放行 RFC1918 私网与 IPv6 ULA 的 http 请求**。代价是：本校验器**不再防护
-/// 「endpoint 指向私网 HTTP 服务」类型的 SSRF**。这是可接受的，因为：
-/// 1. endpoint 完全由**用户本人**在设置界面手动配置，不是远程可注入的 attacker-controlled 输入；
-/// 2. 我们仍然拦住了**最高价值**的 SSRF 目标——云元数据服务（169.254.169.254 /
-///    metadata.google.internal，可偷取云凭据）、CGNAT、link-local、unspecified、broadcast；
-/// 3. 公网地址仍强制 https，防止凭据在公网明文外泄。
+/// **Intentional security trade-off (issue #609 F-01 relaxation, user product decision)**:
+/// This app supports "LAN self-hosted ASR/LLM service" as a real use case -- many users run
+/// ollama / LM Studio / self-built Whisper gateway on internal network machines; endpoint is
+/// `http://192.168.x.x` type LAN address. For this, we **actively allow through RFC1918 private
+/// network and IPv6 ULA http requests**. The cost is: this validator **no longer protects against
+/// "endpoint points to private network HTTP service" type SSRF**. This is acceptable because:
+/// 1. endpoint is entirely **manually configured by the user** in settings UI, not remote-injectable attacker-controlled input;
+/// 2. We still block **highest value** SSRF targets -- cloud metadata service (169.254.169.254 /
+///    metadata.google.internal, can steal cloud credentials), CGNAT, link-local, unspecified, broadcast;
+/// 3. Public addresses still enforce https, preventing credentials from leaking in plaintext on public network.
 ///
-/// **已知残留**：本函数只在配置时校验字面 host/IP，无法防住 DNS 重绑定
-/// （主机名解析后再落到内网 IP）。完整防护需在每次请求前解析 + 校验解析结果，
-/// 不在本 PR 范围。
+/// **Known residual**: this function only validates literal host/IP at configuration time, cannot
+/// prevent DNS rebinding (hostname resolves then lands on internal network IP). Complete protection
+/// requires resolving + validating before each request, not in this PR scope.
 pub(crate) fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
     use std::net::IpAddr;
 
-    let url =
-        url::Url::parse(raw).map_err(|e| anyhow::anyhow!("LLM endpoint 不是合法 URL：{e}"))?;
+    let url = url::Url::parse(raw)
+        .map_err(|e| anyhow::anyhow!("LLM endpoint is not a valid URL: {e}"))?;
 
     let host = url
         .host_str()
-        .ok_or_else(|| anyhow::anyhow!("LLM endpoint 缺少主机名"))?
+        .ok_or_else(|| anyhow::anyhow!("LLM endpoint missing hostname"))?
         .to_ascii_lowercase();
 
-    // ── 判定顺序：元数据黑名单 → loopback/LAN 放行 → blocked 段拒绝 → 公网强制 https ──
+    // ── Judgment order: metadata blacklist → loopback/LAN allow → blocked segment reject → public enforce https ──
 
-    // 1) 已知云元数据主机名/地址子串：无条件拒绝（最高价值 SSRF 目标，始终挡）。
+    // 1) Known cloud metadata hostnames/address substrings: unconditionally reject (highest value SSRF target, always block).
     const METADATA_HOSTS: [&str; 2] = ["metadata.google.internal", "169.254.169.254"];
     if METADATA_HOSTS.iter().any(|m| host.contains(m)) {
-        anyhow::bail!("LLM endpoint 指向云元数据服务，已拒绝：{host}");
+        anyhow::bail!("LLM endpoint points to cloud metadata service, rejected: {host}");
     }
 
     let scheme = url.scheme();
-    // `url::Host` 对 IPv6 字面量保留方括号（`host_str()` 返回 `[::1]`、`[fc00::1]`）。
-    // 先剥一次方括号得到裸 IP 形式，后面主机名判定与 IpAddr 解析都用它。
+    // `url::Host` preserves brackets for IPv6 literals (`host_str()` returns `[::1]`, `[fc00::1]`).
+    // Strip brackets once to get bare IP form; both hostname judgment and IpAddr parsing use it.
     let bare_host = host
         .strip_prefix('[')
         .and_then(|h| h.strip_suffix(']'))
         .unwrap_or(host.as_str());
 
-    // 2) host 不是字面 IP（纯主机名）：localhost 放行 http；其它公网域名强制 https。
+    // 2) host is not a literal IP (pure hostname): localhost allows http; other public hostnames enforce https.
     let Ok(ip) = bare_host.parse::<IpAddr>() else {
         if bare_host == "localhost" {
             return Ok(());
         }
         if scheme != "https" {
-            anyhow::bail!("LLM endpoint 必须使用 https（仅 localhost / 局域网允许 http）：{raw}");
+            anyhow::bail!("LLM endpoint must use https (only localhost / LAN allows http): {raw}");
         }
         return Ok(());
     };
 
-    // IPv4-mapped IPv6（::ffff:a.b.c.d）：解包出内层 v4，统一按 v4 规则判 LAN/blocked。
+    // IPv4-mapped IPv6 (::ffff:a.b.c.d): unpack to inner v4, uniformly judge LAN/blocked by v4 rules.
     let canonical = match ip {
         IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(ip),
         v4 => v4,
     };
 
-    // 3) loopback / 局域网（RFC1918、ULA）：放行，不看 scheme。用户的本机/局域网自托管服务。
+    // 3) loopback / LAN (RFC1918, ULA): allow, regardless of scheme. User's own machine / LAN self-hosted service.
     let is_lan = match canonical {
         IpAddr::V4(v4) => ip_v4_is_lan(v4),
         IpAddr::V6(v6) => ip_v6_is_lan(v6),
@@ -849,54 +867,56 @@ pub(crate) fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
         return Ok(());
     }
 
-    // 4) blocked 保留段（link-local / CGNAT / unspecified / broadcast）：始终拒绝。
+    // 4) blocked reserved segments (link-local / CGNAT / unspecified / broadcast): always reject.
     let is_blocked = match canonical {
         IpAddr::V4(v4) => ip_v4_is_blocked(v4),
         IpAddr::V6(v6) => ip_v6_is_blocked(v6),
     };
     if is_blocked {
-        anyhow::bail!("LLM endpoint 指向保留/危险地址，已拒绝（防 SSRF）：{ip}");
+        anyhow::bail!(
+            "LLM endpoint points to reserved/dangerous address, rejected (SSRF prevention): {ip}"
+        );
     }
 
-    // 5) 公网字面 IP：强制 https，防止凭据明文外泄。
+    // 5) Public literal IP: enforce https, prevent credential plaintext leak.
     if scheme != "https" {
-        anyhow::bail!("LLM endpoint 必须使用 https（仅 localhost / 局域网允许 http）：{raw}");
+        anyhow::bail!("LLM endpoint must use https (only localhost / LAN allows http): {raw}");
     }
 
     Ok(())
 }
 
-/// 判 IPv4 是否属于「可放行 http」的本机/局域网段：
-/// loopback（127/8）、RFC1918 私网（10/8、172.16/12、192.168/16）。
-/// 这些是用户自己的本机/局域网，支持局域网自托管服务（见 `validate_llm_endpoint` 安全取舍）。
+/// Judge whether IPv4 belongs to "http-allowable" local/LAN segment:
+/// loopback (127/8), RFC1918 private (10/8, 172.16/12, 192.168/16).
+/// These are user's own machine/LAN, supporting LAN self-hosted services (see `validate_llm_endpoint` security trade-off).
 fn ip_v4_is_lan(ip: std::net::Ipv4Addr) -> bool {
     ip.is_loopback() || ip.is_private()
 }
 
-/// 判 IPv4 是否属于「始终拒绝」的保留/危险段：
-/// link-local（169.254/16，含云元数据）、CGNAT（100.64.0.0/10，RFC6598）、
-/// unspecified（0.0.0.0）、broadcast（255.255.255.255）。
+/// Judge whether IPv4 belongs to "always reject" reserved/dangerous segment:
+/// link-local (169.254/16, including cloud metadata), CGNAT (100.64.0.0/10, RFC6598),
+/// unspecified (0.0.0.0), broadcast (255.255.255.255).
 fn ip_v4_is_blocked(ip: std::net::Ipv4Addr) -> bool {
-    // CGNAT 100.64.0.0/10（RFC6598）—— std 没有现成判定，手算。
+    // CGNAT 100.64.0.0/10 (RFC6598) -- std has no ready-made judgment, compute manually.
     let octets = ip.octets();
     let is_cgnat = octets[0] == 100 && (64..=127).contains(&octets[1]);
     ip.is_link_local() || ip.is_unspecified() || ip.is_broadcast() || is_cgnat
 }
 
-/// 判 IPv6 是否属于「可放行 http」的本机/局域网段：
-/// loopback（::1）、ULA `fc00::/7`。
+/// Judge whether IPv6 belongs to "http-allowable" local/LAN segment:
+/// loopback (::1), ULA `fc00::/7`.
 fn ip_v6_is_lan(ip: std::net::Ipv6Addr) -> bool {
     let segs = ip.segments();
-    // ULA fc00::/7：首字节高 7 位 == 0b1111110。
+    // ULA fc00::/7: high 7 bits of first byte == 0b1111110.
     let is_ula = (segs[0] & 0xfe00) == 0xfc00;
     ip.is_loopback() || is_ula
 }
 
-/// 判 IPv6 是否属于「始终拒绝」的保留/危险段：
-/// link-local（fe80::/10）、unspecified（::）。
+/// Judge whether IPv6 belongs to "always reject" reserved/dangerous segment:
+/// link-local (fe80::/10), unspecified (::).
 fn ip_v6_is_blocked(ip: std::net::Ipv6Addr) -> bool {
     let segs = ip.segments();
-    // link-local fe80::/10。
+    // link-local fe80::/10.
     let is_link_local = (segs[0] & 0xffc0) == 0xfe80;
     ip.is_unspecified() || is_link_local
 }

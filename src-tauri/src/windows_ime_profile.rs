@@ -320,17 +320,18 @@ mod windows_impl {
     }
 
     pub fn restore_profile(snapshot: &ImeProfileSnapshot) -> WindowsImeProfileResult<()> {
-        // 必须与 activate_pressinsert_profile 路径对称：激活同时调了 legacy
-        // ITfInputProcessorProfiles 的 ChangeCurrentLanguage + ActivateLanguageProfile，
-        // 单独调现代 ITfInputProcessorProfileMgr::ActivateProfile 不会更新 legacy
-        // current language / active profile 状态，OS 仍认 PressInsert 是当前输入法 →
-        // 用户的输入法切不回去。issue #469。
+        // Must mirror activate_pressinsert_profile path: activation calls both legacy
+        // ITfInputProcessorProfiles ChangeCurrentLanguage + ActivateLanguageProfile together;
+        // calling modern ITfInputProcessorProfileMgr::ActivateProfile alone will not update legacy
+        // current language / active profile state, OS still thinks PressInsert is current IME →
+        // user cannot switch input method back. issue #469.
         //
-        // 现代 ActivateProfile 失败降级为 warn：legacy 两步成功后，OS 视觉层已经把用户
-        // 原 IME 切回（语言指示器、键盘事件路由都走 legacy 视图）；现代 API 失败只是内部
-        // bookkeeping 不同步，不会让用户看到"还停在 PressInsert"。所以这一步降级为 warn，
-        // 不让 caller 把"已经切回了但 bookkeeping 慢"误判成"切回完全失败"。pr_agent
-        // partial-restore 关注点回应。
+        // Modern ActivateProfile failure degrades to warn: after legacy two-step succeeds, OS visual
+        // layer has already switched user's original IME back (language indicator, keyboard event
+        // routing both go through legacy view); modern API failure is only internal bookkeeping
+        // out of sync, user will not see "still stuck on PressInsert". So this step degrades to warn,
+        // preventing caller from misinterpreting "already switched back but bookkeeping slow" as
+        // "switch-back completely failed". pr_agent partial-restore response focus.
         match snapshot.kind() {
             ImeProfileKind::TextService => {
                 let clsid = parse_required_guid("text service CLSID", snapshot.clsid())?;
@@ -527,8 +528,9 @@ mod windows_impl {
         if !immersive_category_exists || !systray_category_exists {
             return RegistrationInspection::Broken {
                 dll_path: Some(dll_path),
-                reason: "PressInsert TSF immersive support registration is missing; reinstall the IME"
-                    .to_string(),
+                reason:
+                    "PressInsert TSF immersive support registration is missing; reinstall the IME"
+                        .to_string(),
             };
         }
 

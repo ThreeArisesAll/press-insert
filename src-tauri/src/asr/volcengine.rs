@@ -50,10 +50,11 @@ pub enum VolcengineASRError {
     CredentialsMissing,
     #[error("connection failed: {0}")]
     ConnectionFailed(String),
-    /// WebSocket 握手阶段服务端返回 401 / 403：凭据被拒。
-    /// 区分自 `ConnectionFailed`（DNS/TLS/网络层失败）—— 前者通常是 App ID / Access
-    /// Token / Resource ID 错或账号没开通 bigmodel；后者是网络断 / 防火墙 / DNS。
-    /// 文案简短，原因在文档里说明，capsule 不堆长引导。
+    /// WebSocket handshake stage: server returned 401 / 403 — credentials rejected.
+    /// Distinguished from `ConnectionFailed` (DNS/TLS/network-layer failure) — the former
+    /// usually means App ID / Access Token / Resource ID is wrong, or account hasn't
+    /// enabled bigmodel; the latter is network disconnect / firewall / DNS.
+    /// Copy is brief, full reason is in docs; capsule avoids long guidance.
     #[error("凭据被拒（{0}）")]
     AuthRejected(u16),
     #[error("authentication failed")]
@@ -82,9 +83,9 @@ struct SyncState {
     final_tx: Option<oneshot::Sender<Result<RawTranscript, VolcengineASRError>>>,
     runtime: Option<Handle>,
     start: Option<Instant>,
-    /// 最近一次 partial（非 final）的累积 transcript。服务端在 final 帧到达前
-    /// 关闭连接 / 网络中断时，作为 fallback 回给上层，避免「用户的话已经识别出来
-    /// 但没拿到 final」就丢光。
+    /// The most recent accumulated transcript from a non-final (partial) response.
+    /// Used as fallback when server closes the connection or network is interrupted
+    /// before the final frame arrives, so we don't lose text that was already recognized.
     last_partial_text: String,
 }
 
@@ -97,14 +98,16 @@ pub struct VolcengineStreamingASR {
     /// of the lifetime of any particular `&self` borrow.
     writer: SharedWriter,
     final_rx: ParkingMutex<Option<oneshot::Receiver<Result<RawTranscript, VolcengineASRError>>>>,
-    /// 单 worker 模式：consume_pcm_chunk 把 (seq, chunk) 入队这个 channel，
-    /// open_session 里 spawn 出的唯一 worker 串行 recv + send_binary，
-    /// 保证 seq 顺序严格等于实际发送顺序。session 结束时 take() 掉这个 sender，
-    /// worker 的 recv() 返回 None 自动退出。
+    /// Single worker mode: consume_pcm_chunk enqueues (seq, chunk) to this channel,
+    /// the unique worker spawned in open_session serializes recv + send_binary,
+    /// ensuring seq order strictly equals actual send order. When session ends, take() this sender,
+    /// and worker's recv() returns None to exit automatically.
     audio_tx: ParkingMutex<Option<mpsc::UnboundedSender<(i32, Vec<u8>)>>>,
-    /// 队列里 + worker 在飞的 audio 帧总数。consume +N，worker send 完一帧 -1。
-    /// send_last_frame 必须等它降到 0 才能安全发末帧，否则末帧可能被服务端先收到
-    /// 而把后续 chunk 当成「stream 已结束」之后的多余数据丢弃 → 尾句丢失。
+    /// Total count of audio frames in queue + in-flight (worker sending).
+    /// consume adds +N, worker decrements -1 after sending each frame.
+    /// send_last_frame must wait for this to drop to 0 before sending the final frame,
+    /// otherwise the final frame may be received by the server first and subsequent
+    /// chunks are treated as "after stream ended" and discarded → trailing sentence lost.
     pending_sends: Arc<AtomicUsize>,
     send_done: Arc<Notify>,
 }
@@ -185,10 +188,10 @@ impl VolcengineStreamingASR {
         *self.final_rx.lock() = Some(rx);
         *self.writer.lock().await = Some(write);
 
-        // 起一个唯一的 audio worker：consume_pcm_chunk 把 (seq, chunk) 推到 audio_tx，
-        // worker 这边 FIFO recv 然后串行 send_binary。session 结束后调用方
-        // (cancel / handle_frame error / fallback_to_partial_or_error) 会 take 掉
-        // self.audio_tx，channel 关闭，worker 自然退出。
+        // Spawn a unique audio worker: consume_pcm_chunk pushes (seq, chunk) to audio_tx,
+        // worker does FIFO recv then serializes send_binary. When session ends, caller
+        // (cancel / handle_frame error / fallback_to_partial_or_error) will take
+        // self.audio_tx, channel closes, worker exits naturally.
         let (audio_tx, mut audio_rx) = mpsc::unbounded_channel::<(i32, Vec<u8>)>();
         *self.audio_tx.lock() = Some(audio_tx);
         let writer_for_worker = Arc::clone(&self.writer);
@@ -204,7 +207,7 @@ impl VolcengineStreamingASR {
                     Some(seq),
                 );
                 if let Err(e) = send_binary(&writer_for_worker, frame).await {
-                    log::error!("[asr] audio frame seq={} send 失败: {}", seq, e);
+                    log::error!("[asr] audio frame seq={} send failed: {}", seq, e);
                 }
                 if pending_for_worker.fetch_sub(1, Ordering::SeqCst) == 1 {
                     notify_for_worker.notify_waiters();
@@ -242,14 +245,14 @@ impl VolcengineStreamingASR {
                         }
                     }
                     Ok(Message::Close(_)) => {
-                        // 服务端没发 final 就关连接 → 用最近一次 partial 兜底，不丢已识别的文字。
+                        // Server closed connection without sending final → use latest partial as fallback, don't lose recognized text.
                         this.fallback_to_partial_or_error(VolcengineASRError::NoFinalResult);
                         break;
                     }
                     Ok(_) => { /* ignore text/ping/pong */ }
                     Err(e) => {
                         log::error!("[asr] receive loop error: {}", e);
-                        // 网络中断同样回退到 partial，让用户至少拿到已经识别的部分。
+                        // Network interruption also falls back to partial, so user at least gets what was already recognized.
                         this.fallback_to_partial_or_error(VolcengineASRError::ConnectionFailed(
                             e.to_string(),
                         ));
@@ -266,9 +269,10 @@ impl VolcengineStreamingASR {
     }
 
     pub async fn send_last_frame(&self) -> Result<(), VolcengineASRError> {
-        // 等所有 fire-and-forget 发送完成。否则末帧（NegativeSequence）可能比尾部
-        // chunk 先到服务端，被识别为「流已结束」之后再到的 chunk 全部丢弃 = 尾句吞掉。
-        // 给一个 800ms 上限避免极端网络下永远等。
+        // Wait for all fire-and-forget sends to complete. Otherwise the final frame
+        // (NegativeSequence) may arrive at the server before trailing chunks,
+        // which treats them as "stream ended" and discards all subsequent chunks → trailing sentence lost.
+        // Allow 800ms max to avoid waiting forever on extreme network conditions.
         let drain_deadline = Instant::now() + std::time::Duration::from_millis(800);
         while self.pending_sends.load(Ordering::SeqCst) > 0 {
             let remaining = drain_deadline.saturating_duration_since(Instant::now());
@@ -279,7 +283,7 @@ impl VolcengineStreamingASR {
                 );
                 break;
             }
-            // notified() 返回 future，被 timeout 包住 → 等待发送完成或超时
+            // notified() returns a future, wrapped by timeout → wait for send completion or timeout
             let _ = tokio::time::timeout(remaining, self.send_done.notified()).await;
         }
 
@@ -312,7 +316,7 @@ impl VolcengineStreamingASR {
         }
 
         // Final frame: negativeSequence + negative seq number signals stream end.
-        // 末帧用 negativeSequence + 负序号收尾，告诉服务端"流到此结束"。
+        // Final frame uses negativeSequence + negative seq number to signal stream end to server.
         let final_seq = {
             let mut st = self.state.lock();
             let s = -st.next_sequence;
@@ -334,7 +338,7 @@ impl VolcengineStreamingASR {
         };
         let duration_ms = (total_bytes as f64 / BYTES_PER_MS) as u64;
         log::info!(
-            "[asr] 发送总结：{} audio frames, {} bytes (~{} ms)",
+            "[asr] send summary: {} audio frames, {} bytes (~{} ms)",
             total_frames,
             total_bytes,
             duration_ms
@@ -376,7 +380,7 @@ impl VolcengineStreamingASR {
             st.pending_audio.clear();
             st.runtime.clone()
         };
-        // Drop audio sender → worker.recv() 返回 None → worker 退出，不再 hold writer。
+        // Drop audio sender → worker.recv() returns None → worker exits, no longer holding writer.
         *self.audio_tx.lock() = None;
         if let Some(runtime) = runtime {
             // Close the writer asynchronously so the receive loop sees EOF.
@@ -427,7 +431,7 @@ impl VolcengineStreamingASR {
     /// Returns `false` once the session has terminated (caller should stop reading).
     fn handle_frame(&self, data: &[u8]) -> bool {
         let Some(parsed) = frame::parse(data) else {
-            log::error!("[asr] 帧解析失败 raw={}", hex_prefix(data, 32));
+            log::error!("[asr] frame parse failed raw={}", hex_prefix(data, 32));
             return true;
         };
 
@@ -467,10 +471,11 @@ impl VolcengineStreamingASR {
             return true;
         };
 
-        // 流结束信号只信帧头 flags（lastPacket / negativeSequence）。
-        // 之前误把 utterance.definite=true 当成流结束——但那只代表"这一段语音已固化"，
-        // 用户可能还在继续说。结果一收到第一个 definite=true 就关掉接收，
-        // 后面用户讲的内容全部丢失（实测丢了 9 秒）。
+        // Stream end signal trust frame header flags only (lastPacket / negativeSequence).
+        // Previously mistakenly treated utterance.definite=true as stream end — but it only means
+        // "this segment is solidified", user may still be speaking. Result: closing receiver
+        // immediately after first definite=true caused all subsequent user speech to be lost
+        // (measured 9 seconds lost in testing).
         let has_final = parsed.is_final();
         let mut full_text = result
             .get("text")
@@ -479,7 +484,7 @@ impl VolcengineStreamingASR {
             .to_string();
 
         if let Some(utterances) = result.get("utterances").and_then(|v| v.as_array()) {
-            // 优先用 utterances 拼接的文本（包含全部分段，不论 definite 与否）
+            // Prefer text assembled from utterances (contains all segments regardless of definite flag)
             let pieces: Vec<&str> = utterances
                 .iter()
                 .filter_map(|u| u.get("text").and_then(|t| t.as_str()))
@@ -489,8 +494,8 @@ impl VolcengineStreamingASR {
             }
         }
 
-        // 缓存最新的 partial transcript：服务端在 final 帧前断连时 fallback 用。
-        // 仅在非空且不是 final 时更新（final 走另一条路径）。
+        // Cache latest partial transcript: used as fallback when server disconnects before final frame.
+        // Only update when non-empty and not final (final takes another path).
         if !has_final && !full_text.is_empty() {
             self.state.lock().last_partial_text = full_text.clone();
         }
@@ -528,8 +533,9 @@ impl VolcengineStreamingASR {
         }
     }
 
-    /// 服务端 close / 网络中断时调用：如果有缓存的 partial 文本，作为 transcript
-    /// 兜底返回；否则才报错。配合 `last_partial_text` 实现「至少不丢用户已识别出的话」。
+    /// Called on server close / network interruption: if there's a cached partial text,
+    /// return it as transcript fallback; otherwise report error.
+    /// Works with `last_partial_text` to implement "at minimum don't lose user's recognized speech".
     fn fallback_to_partial_or_error(&self, err: VolcengineASRError) {
         let (partial, duration_ms) = {
             let st = self.state.lock();
@@ -560,9 +566,9 @@ impl VolcengineStreamingASR {
 
 impl AudioConsumer for VolcengineStreamingASR {
     fn consume_pcm_chunk(&self, pcm: &[u8]) {
-        // 单 worker 串行 send 模式：在 state 锁内 drain 并分配 seq（seq 单调），
-        // 然后把 (seq, chunk) push 进 mpsc。worker 端按入队顺序 send，
-        // 哪怕跨多个 consume 调用、多个 spawn 也不会再有 writer 锁竞争。
+        // Single-worker serial send mode: drain and allocate seq inside state lock (seq is monotonic),
+        // then push (seq, chunk) into mpsc. Worker sends in queue order,
+        // no writer lock contention across multiple consume calls or spawned tasks.
         let chunks: Vec<(i32, Vec<u8>)> = {
             let mut st = self.state.lock();
             if !st.is_connected {
@@ -590,12 +596,12 @@ impl AudioConsumer for VolcengineStreamingASR {
         };
 
         for entry in chunks {
-            // pending_sends 必须在 tx.send 之前 +1：否则 worker 可能先 recv + 发送 +
-            // 减 1，把 usize 计数器 underflow。
+            // pending_sends must be +1 before tx.send: otherwise worker might recv + send + decrement first,
+            // causing usize counter underflow.
             self.pending_sends.fetch_add(1, Ordering::SeqCst);
             if tx.send(entry).is_err() {
-                // worker 已退出（cancel / 错误路径里 audio_tx 被 take）。
-                // 撤销刚才的 +1，避免 send_last_frame 的 wait 永远等不到 0。
+                // worker has already exited (audio_tx was taken in cancel / error path).
+                // Undo the +1 to avoid send_last_frame's wait waiting forever for 0.
                 if self.pending_sends.fetch_sub(1, Ordering::SeqCst) == 1 {
                     self.send_done.notify_waiters();
                 }
@@ -643,9 +649,10 @@ fn normalized_result(json: &Value) -> Option<&Value> {
     None
 }
 
-/// 把 tokio-tungstenite 的 connect 错误分类：握手收到 HTTP 401 / 403 → `AuthRejected`
-/// （凭据被拒，要 user 检查 App ID / Access Token / 账号资源开通状态）；其它 → 通用
-/// `ConnectionFailed`（DNS / TLS / 网络层）。让 capsule 文案能跟泛泛 HTTP error 区分。
+/// Classifies tokio-tungstenite connect errors: handshake HTTP 401 / 403 → `AuthRejected`
+/// (credentials rejected, user should check App ID / Access Token / account resource enablement);
+/// others → generic `ConnectionFailed` (DNS / TLS / network layer).
+/// Allows capsule copy to distinguish from generic HTTP errors.
 fn classify_connect_error(err: tokio_tungstenite::tungstenite::Error) -> VolcengineASRError {
     use tokio_tungstenite::tungstenite::Error as WsError;
     if let WsError::Http(resp) = &err {

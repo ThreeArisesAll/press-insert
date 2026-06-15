@@ -1,19 +1,20 @@
 //! Tauri command surface — every IPC entry the React UI invokes lives here.
 //!
-//! issue: 历史上整个 IPC 表（127 个 `#[tauri::command]` + 跨域 helper）挤在单个
-//! 4800 行的 `commands.rs` 里。按单一职责拆成 `commands/` 下的域模块（settings /
-//! credentials / providers / history / …），每个文件聚焦一个领域。对外路径保持不变：
-//! 本模块用 `pub use <domain>::*` glob 重导出每个子模块，`commands::<name>` 仍然解析，
-//! `lib.rs` 的 `generate_handler!` 清单与类型引用零改动。`#[tauri::command]` 生成的
-//! `__cmd__<name>` 伴生项也随 glob 一并重导出——这是 Tauri 拆分命令文件的标准做法。
+//! Historically the entire IPC surface (127 `#[tauri::command]` + cross-domain helpers) was crammed
+//! into a single 4800-line `commands.rs`. Split into domain modules under `commands/` (settings /
+//! credentials / providers / history / …) following single responsibility. External paths unchanged:
+//! this module uses `pub use <domain>::*` glob re-exports, `commands::<name>` still resolves,
+//! and `lib.rs`'s `generate_handler!` list and type references unchanged. `#[tauri::command]` generates
+//! `__cmd__<name>` companion items that are also re-exported via glob — standard Tauri practice
+//! for splitting command files.
 
 use std::sync::Arc;
 
 use parking_lot::Mutex;
 use tauri::{Manager, State};
 
-// 跨域共享的 crate 级导入：以 `pub(crate) use` 重导出，子模块用 `use super::*;`
-// 即可拿到，避免在 16 个文件里重复同一组 import。
+// Cross-domain shared crate-level imports: re-exported via `pub(crate) use`, submodules
+// can access via `use super::*;` to avoid repeating the same imports across 16 files.
 pub(crate) use serde::Serialize;
 pub(crate) use serde_json::Value;
 pub(crate) use tauri::{AppHandle, Emitter, Window};
@@ -79,9 +80,9 @@ pub use permissions_cmds::*;
 pub use providers::*;
 pub use qa::*;
 pub use settings::*;
-// sherpa_onnx_asr_* 命令整组 `#[cfg(target_os = "windows")]`（见 lib.rs 的
-// generate_handler! 清单）。非 Windows 平台这组 glob 重导出无人引用，会触发
-// unused_imports；这是平台 cfg 的正常结果，不是真正的死代码。
+// sherpa_onnx_asr_* commands are entirely `#[cfg(target_os = "windows")]` (see lib.rs's
+// generate_handler! list). On non-Windows platforms this glob re-export has no references
+// and triggers unused_imports; this is a normal result of platform cfg, not actual dead code.
 #[allow(unused_imports)]
 pub use sherpa_asr::*;
 pub use style_packs::*;
@@ -108,9 +109,9 @@ impl AudioConsumer for LevelProbeConsumer {
     fn consume_pcm_chunk(&self, _pcm: &[u8]) {}
 }
 
-// ─────────────────────────── 跨域共享校验 helper ───────────────────────────
+// ─────────────────────────── Cross-domain shared validation helpers ───────────────────────────
 
-/// UUID-v4 字面校验：36 字符 + 5 段 `-` 分隔（8-4-4-4-12）+ 仅 ASCII 十六进制。
+/// UUID-v4 literal validation: 36 chars + 5 `-`-separated segments (8-4-4-4-12) + ASCII hex only.
 pub(crate) fn is_valid_session_id(s: &str) -> bool {
     if s.len() != 36 {
         return false;
@@ -129,7 +130,7 @@ pub(crate) fn is_valid_session_id(s: &str) -> bool {
     true
 }
 
-// ─── 在系统文件管理器中打开路径（三个 ASR 模块共用，cfg 分平台）───
+// ─── Open path in system file manager (shared by three ASR modules, platform-split) ───
 
 #[cfg(target_os = "windows")]
 pub(crate) fn open_path_in_file_manager(path: &std::path::Path) -> Result<(), String> {
@@ -626,10 +627,10 @@ mod tests {
 
     #[test]
     fn parse_gemini_model_ids_strips_models_prefix_and_dedups() {
-        // Google v1beta/models 真实响应的子集——name 字段带 `models/` 前缀，
-        // ProviderTools 选中后写入 ark.model_id 时不能带这个前缀（generateContent
-        // URL 拼接已经会加 `models/`，不去前缀就会变成 `models/models/...`）。
-        // 字段缺失时保守保留（视为支持 generateContent）。
+        // Google v1beta/models real response subset — name field carries `models/` prefix,
+        // ProviderTools writes to ark.model_id without this prefix (generateContent
+        // URL construction already adds `models/`, not stripping would result in `models/models/...`).
+        // When field is missing, conservatively keep it (treat as generateContent supported).
         let body = r#"{"models":[
             {"name":"models/gemini-2.5-pro"},
             {"name":"models/gemini-2.5-flash"},
@@ -649,10 +650,10 @@ mod tests {
 
     #[test]
     fn parse_gemini_model_ids_filters_out_non_generate_content_families() {
-        // 真实 Google v1beta/models 响应里同时有 generateContent / embedContent /
-        // generateMessage 等多种家族。用户选中 embedding/TTS/image 模型写入
-        // ark.model_id → polish 必败。这里是 PR #398 pr_agent advisory 的回归用例：
-        // 只把 supportedGenerationMethods 里含 generateContent 的过滤出来。
+        // Real Google v1beta/models response contains multiple families: generateContent / embedContent /
+        // generateMessage etc. When user selects embedding/TTS/image model and writes to
+        // ark.model_id → polish will fail. This is PR #398 pr_agent advisory regression test:
+        // only filter out those with generateContent in supportedGenerationMethods.
         let body = r#"{"models":[
             {"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent","streamGenerateContent","countTokens"]},
             {"name":"models/gemini-embedding-2","supportedGenerationMethods":["embedContent"]},
@@ -661,7 +662,7 @@ mod tests {
             {"name":"models/gemini-2.5-flash-image","supportedGenerationMethods":["predict"]}
         ]}"#;
         let ids = parse_gemini_model_ids(body).unwrap();
-        // 只剩两条声明 generateContent 的；embedding 与 image (predict-only) 必须被过滤。
+        // Only two entries declaring generateContent remain; embedding and image (predict-only) must be filtered out.
         assert_eq!(
             ids,
             vec![
@@ -1233,7 +1234,7 @@ mod tests {
 
     #[test]
     fn is_valid_session_id_accepts_canonical_uuid_v4() {
-        // canonical UUID-v4 字面：8-4-4-4-12，全小写、全大写、混合都接受。
+        // canonical UUID-v4 literal: 8-4-4-4-12, accepts all lowercase, all uppercase, mixed case.
         assert!(is_valid_session_id("550e8400-e29b-41d4-a716-446655440000"));
         assert!(is_valid_session_id("550E8400-E29B-41D4-A716-446655440000"));
         assert!(is_valid_session_id("Abc12345-6789-abcd-EF01-234567890abc"));
@@ -1244,21 +1245,21 @@ mod tests {
         assert!(!is_valid_session_id(""));
         assert!(!is_valid_session_id("../../etc/passwd"));
         assert!(!is_valid_session_id("..\\..\\windows\\system32"));
-        // 长度对但含 `/`：dash 位置错或非 hex 字符都不通过
+        // Correct length but contains `/`: dash position wrong or non-hex character fails
         assert!(!is_valid_session_id("550e8400-e29b-41d4-a716-44665544/000"));
-        assert!(!is_valid_session_id("550e8400_e29b_41d4_a716_446655440000")); // 用 _ 代 -
-                                                                               // 非 hex 字符
+        assert!(!is_valid_session_id("550e8400_e29b_41d4_a716_446655440000")); // uses _ instead of -
+                                                                               // non-hex character
         assert!(!is_valid_session_id("550e8400-e29b-41d4-a716-44665544000g"));
-        // 长度不对（35 / 37）
+        // Wrong length (35 / 37)
         assert!(!is_valid_session_id("550e8400-e29b-41d4-a716-44665544000"));
         assert!(!is_valid_session_id(
             "550e8400-e29b-41d4-a716-4466554400000"
         ));
-        // NUL 字节
+        // NUL byte
         assert!(!is_valid_session_id(
             "550e8400-e29b-41d4-a716-44665544\x00000"
         ));
-        // 百分号编码与绝对路径
+        // Percent encoding and absolute paths
         assert!(!is_valid_session_id("%2e%2e/recordings/x"));
         assert!(!is_valid_session_id("/Users/attacker/secret.wav"));
     }

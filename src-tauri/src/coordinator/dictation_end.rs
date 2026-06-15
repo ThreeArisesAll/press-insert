@@ -40,7 +40,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             if let Err(e) = asr.send_last_frame().await {
                 log::error!("[coord] send last frame failed: {e}");
             }
-            // 添加全局超时保护：防止 await_final_result() 永远挂起
+            // Add global timeout protection: prevent await_final_result() from hanging indefinitely
             let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
             match tokio::time::timeout(timeout_duration, asr.await_final_result()).await {
                 Ok(Ok(r)) => r,
@@ -60,12 +60,12 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                     return Err(e.to_string());
                 }
                 Err(_) => {
-                    // 全局超时：最后的防线
+                    // Global timeout: the last line of defense
                     log::error!(
-                        "[coord] 全局超时 {} 秒 - 强制恢复",
+                        "[coord] global timeout {} seconds - forcing recovery",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
-                    // 清理 ASR session，避免资源泄漏
+                    // Clean up ASR session to avoid resource leaks
                     asr.cancel();
                     emit_capsule(
                         inner,
@@ -84,7 +84,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
         ActiveAsr::Whisper(w) => {
             debug_assert!(uses_global_timeout);
-            // Whisper 也添加类似的超时保护
+            // Whisper also uses similar timeout protection
             let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
             match tokio::time::timeout(timeout_duration, w.transcribe()).await {
                 Ok(Ok(r)) => r,
@@ -254,8 +254,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 }
             }
         }
-        // sherpa-onnx offline batch：停止录音后整段转写，再复用现有
-        // polish / insert / history 收尾路径。
+        // sherpa-onnx offline batch: stop recording, transcribe the whole segment at once,
+        // then reuse the existing polish / insert / history cleanup path.
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         ActiveAsr::SherpaOnnxLocal(local) => {
             debug_assert!(!uses_global_timeout);
@@ -305,15 +305,15 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    // ASR 完成后 cancel 检查：用户在 transcribe 进行中按 Esc 时，这里就会命中。
-    // 优先级高于 empty 检查 — 用户取消 → 静默丢弃，不写失败历史也不弹错误胶囊。
+    // Post-ASR cancel check: triggers when user presses Esc during transcription.
+    // Takes priority over empty check — user cancellation → silent discard, no failure history or error capsule.
     if inner.state.lock().cancelled {
         log::info!("[coord] cancel detected after ASR — discarding transcript");
         restore_prepared_windows_ime_session(inner, current_session_id);
-        // PR #387 的「cancel 后清 focus_target」契约要在 Processing 路径上也成立。
-        // cancel_session 在 Processing 阶段故意跳过 finish_cancel_session_state（让
-        // 这里收尾），但此前的 end_session 没把 focus_target 清掉。logic-review
-        // 2026-05-10 P3 (🚩) 把这条补完。
+        // PR #387's "clear focus_target after cancel" contract must also hold on Processing path.
+        // cancel_session intentionally skips finish_cancel_session_state during Processing (letting
+        // this path handle cleanup), but previous end_session didn't clear focus_target. logic-review
+        // 2026-05-10 P3 (🚩) added this line to complete the contract.
         {
             let mut state = inner.state.lock();
             state.phase = SessionPhase::Idle;
@@ -322,8 +322,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
-    // ASR 返回空转写护栏（来自 PR #66）：写一条 emptyTranscript 失败历史 + 错误胶囊，
-    // 与 main 上其它 error 路径保持一致（带 schedule_capsule_idle 让胶囊自动消失）。
+    // ASR empty transcript guard (from PR #66): write emptyTranscript failure history + error capsule,
+    // consistent with other error paths on main (with schedule_capsule_idle to auto-hide capsule).
     let mut raw = raw;
 
     #[cfg(any(debug_assertions, test))]
@@ -353,9 +353,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             error_code: Some("emptyTranscript".to_string()),
             duration_ms: Some(raw.duration_ms),
             dictionary_entry_count: Some(enabled_phrases(inner).len() as u32),
-            // empty-transcript（ASR 没识别到任何文字）也保留 wav 标记——这是用户最想
-            // 通过原始录音定位"是不是麦克风太小声 / ASR 模型问题"的场景。修 pr_agent
-            // "Missing Audio" 反馈。
+            // empty-transcript (ASR didn't recognize any text) also preserves wav marker — this is the scenario
+            // where users most want to locate "is the microphone too quiet / ASR model issue" via original recording.
+            // Fixes pr_agent "Missing Audio" feedback.
             has_audio_recording: Some(inner.audio_archive_active.load(Ordering::Relaxed)),
         };
         let prefs_snapshot = inner.prefs.get();
@@ -400,7 +400,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    // Cloud Agent 语音分流：长按升级的会话不走润色/插入，转写交给 Claude 跑任务、结果弹胶囊。
+    // Cloud Agent voice routing: long-press upgraded sessions skip polish/insert, transcript is
+    // handed to Claude to run tasks, results displayed via capsule.
     if inner.state.lock().voice_agent {
         return run_voice_agent_transcript(inner, current_session_id, raw.text.clone(), elapsed)
             .await;
@@ -445,10 +446,12 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         hotword_strs.len(),
         working_languages
     );
-    // 对话感知 polish：拉最近 N 分钟的会话作为 LLM 上下文。翻译现在也走"润色+翻译"单次
-    // LLM 调用，所以翻译路径同样需要上下文；只有 Raw 且不走 LLM 才没意义。窗口=0 时为空 Vec。
-    // 只复用同一 active style pack 的历史；翻译历史按当前是否翻译决定喂译文还是润色后源文
-    // （见 eligible_polish_context_turns）。
+    // Conversational polish: pull recent N minutes of sessions as LLM context. Translation now also
+    // uses "polish + translate" single LLM call, so translation path also needs context; only Raw
+    // mode without LLM makes no sense. Window=0 results in empty Vec.
+    // Only reuse history from the same active style pack; translation history depends on whether
+    // translation is active to feed either the translated text or the polished source text
+    // (see eligible_polish_context_turns).
     let polish_context_window_minutes = prefs.polish_context_window_minutes;
     let prior_turns: Vec<(String, String)> = if (translation_active
         || mode != PolishMode::Raw
@@ -468,8 +471,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     } else {
         Vec::new()
     };
-    // 流式插入 opt-in 路径：开关打开 + 非翻译 + 非 Raw 模式 → 进入流式分支。
-    // 任何不满足都走原一次性 polish_or_passthrough 路径，行为跟历史完全一致。
+    // Streaming insert opt-in path: switch on + non-translation + non-Raw mode → enter streaming branch.
+    // Any unmet condition falls back to original one-shot polish_or_passthrough path,
+    // behavior identical to history.
     let streaming_eligible = streaming_insert_eligible(
         prefs.streaming_insert,
         translation_active,
@@ -480,8 +484,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         "[coord] polish dispatch: translation={translation_active} mode={mode:?} streaming_eligible={streaming_eligible}"
     );
 
-    // 翻译会话润色后的源语言文本（译文前的中间产物），仅翻译路径解析成功时有值，
-    // 写进 history 供后续普通润色轮复用（剔除译文、避免外语污染）。
+    // For translation sessions, the source-language text after polishing (intermediate product before
+    // translation) is only populated when translation path succeeds; written to history for
+    // subsequent regular polish rounds to reuse (excluding translations to avoid foreign language pollution).
     let mut polish_source: Option<String> = None;
     let (polished, polish_error, already_streamed) = if translation_active {
         log::info!(
@@ -547,14 +552,14 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         &correction_rules,
         already_streamed,
     );
-    // 原子化最后一次 cancel 检查 + 转 Inserting：
-    // 在同一 lock 内决定「丢弃」还是「进入 Inserting」。一旦设到 Inserting，
-    // cancel_session 就拒绝介入（Cmd+V 已发出，撤销不掉）。这是 audit HIGH #2 的修复，
-    // 之前 check 与 inserter.insert 之间有窗口期。
+    // Atomic final cancel check + transition to Inserting:
+    // Decide "discard" or "enter Inserting" within the same lock. Once set to Inserting,
+    // cancel_session refuses to intervene (Cmd+V already sent, cannot undo). This is audit HIGH #2 fix,
+    // previously there was a window between check and inserter.insert.
     //
-    // 流式路径例外：`already_streamed = true` 表示字符已经一边流一边落到光标了，
-    // 撤销不掉。即使 cancel 旗在中途被立起来，也只能尊重「已经发生」的事实，进入
-    // Inserting 状态完成 history / vocab 等收尾工作。
+    // Streaming path exception: `already_streamed = true` means characters have already landed at the
+    // cursor while streaming, cannot undo. Even if the cancel flag was set mid-stream, we must respect
+    // the "already happened" fact and enter Inserting state to complete history / vocab cleanup.
     let proceed_to_insert = {
         let mut state = inner.state.lock();
         if state.cancelled && !already_streamed {
@@ -580,7 +585,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let restore_clipboard = prefs.restore_clipboard_after_paste;
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
     let paste_shortcut = prefs.paste_shortcut;
-    // 流式路径下，字符已经通过 Unicode keystroke 落到光标处，跳过 inserter.insert。
+    // In streaming path, characters have already landed at cursor via Unicode keystroke, skip inserter.insert.
     let status = if already_streamed {
         log::info!(
             "[coord] insertion skipped: {} chars already streamed via unicode_keystroke (polish_error={:?})",
@@ -624,8 +629,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     restore_prepared_windows_ime_session(inner, current_session_id);
     let inserted_chars = polished.chars().count() as u32;
 
-    // 累计每条 enabled 词条在最终文本中的命中次数。
-    // 用 polished（最终插入的文本）扫描，与用户实际看到的输出一致。
+    // Accumulate hit count for each enabled phrase in the final text.
+    // Scan using polished (final inserted text), consistent with what user actually sees.
     let total_hits: u64 = match inner.vocab.record_hits(&polished) {
         Ok(n) => n,
         Err(e) => {
@@ -633,16 +638,18 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             0
         }
     };
-    // 词汇本页面在打开时通常需要立即看到 hits 增长，否则用户得手动切走再切回来才刷新。
-    // 命中数 > 0 时通知前端：Vocab 页面订阅 vocab:updated 即时 listVocab() 重新加载。
+    // Vocab page typically needs to immediately show hit count growth when opened, otherwise user
+    // has to manually switch away and back to refresh. When total_hits > 0, notify frontend:
+    // Vocab page subscribes to vocab:updated to instantly reload via listVocab().
     if total_hits > 0 {
         if let Some(app) = inner.app.lock().clone() {
             let _ = app.emit("vocab:updated", total_hits);
         }
     }
 
-    // polish 失败时在 history 里标记 polishFailed，让用户能在历史详情看到为什么这次输出
-    // 不是预期的 mode 风格。即使失败也不丢词 — final_text 仍是原文（保留"用户的话不丢"语义）。
+    // When polish fails, mark polishFailed in history so user can see in history details why output
+    // is not the expected mode style. Even on failure, words are not lost — final_text is still the
+    // original text (preserving "user's words are never lost" semantics).
     let error_code = dictation_error_code(
         status,
         polish_error.is_some(),
@@ -652,8 +659,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     .map(str::to_string);
     let tsf_required_insert_failed = error_code.as_deref() == Some("windowsImeTsfRequired");
 
-    // 与 coordinator 内部 SessionId 对齐：方便 recorder 旁路写盘的 `<session_id>.wav`
-    // 跟 history 这条 DictationSession.id 同名，前端凭 id 就能找到对应录音文件。
+    // Aligned with coordinator internal SessionId: recorder bypass write uses `<session_id>.wav`
+    // matching history DictationSession.id; frontend can find corresponding recording file by id.
     let history_session_id = current_session_id.to_string();
     let history_created_at = Utc::now().to_rfc3339();
     let prefs_snapshot = inner.prefs.get();
@@ -671,11 +678,13 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         insert_status: status,
         error_code,
         duration_ms: Some(raw.duration_ms),
-        // 历史详情页的"X 个热词"显示：用本次实际命中次数（每个匹配实例算一次），
-        // 比"启用词条总数"更能反映本段口述命中了多少。u64 → u32 截断对单段听写足够。
+        // History detail page "X hotwords" display: use actual hit count this session (each match instance
+        // counts as one), better reflects how many were hit in this dictation segment than "total enabled
+        // phrases". u64 → u32 truncation is sufficient for single-segment dictation.
         dictionary_entry_count: Some(total_hits.min(u32::MAX as u64) as u32),
-        // 用 begin_session 时 Recorder::start 返回的实际写盘状态，而不是 prefs 开关——
-        // 开关打开但路径创建失败时这里是 false，避免前端渲染播放按钮后端 404。
+        // Use actual disk-write state returned by Recorder::start at begin_session, not the prefs switch —
+        // when switch is on but path creation fails, this will be false, avoiding frontend rendering
+        // play button with backend 404.
         has_audio_recording: Some(inner.audio_archive_active.load(Ordering::Relaxed)),
     };
     if let Err(e) = inner.history.append_with_retention(
@@ -705,8 +714,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         state.phase = SessionPhase::Idle;
         state.focus_target = None;
     }
-    // Toggle 模式冷却：设冷却时间戳，POST_SESSION_COOLDOWN_MS 内禁止新的 activate。
-    // 覆盖胶囊离场动画周期，避免三连按第 3 次误激活（issue #545）。
+    // Toggle mode cooldown: set cooldown timestamp, prohibit new activate within POST_SESSION_COOLDOWN_MS.
+    // Covers capsule exit animation cycle, prevents third consecutive press mis-activation (issue #545).
     {
         let now = std::time::Instant::now();
         *inner.session_cooldown_until.lock() =

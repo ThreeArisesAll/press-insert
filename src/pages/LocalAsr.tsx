@@ -1,10 +1,10 @@
-// LocalAsr.tsx — 本地 ASR 模型管理页。
+// LocalAsr.tsx — Local ASR model management page.
 //
-// 功能：
-//  - 存储路径管理
-//  - Foundry Local Whisper 模型管理（Windows only）
-//  - sherpa-onnx 模型管理（Windows only）
-//  - 监听 `sherpa-onnx-asr-download-progress` 事件实时刷新下载进度
+// Features:
+//  - Storage path management
+//  - Foundry Local Whisper model management (Windows only)
+//  - sherpa-onnx model management (Windows only)
+//  - Listens to `sherpa-onnx-asr-download-progress` events to refresh download progress in real-time
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -59,9 +59,9 @@ import { detectOS } from "../components/WindowChrome";
 import { SelectLite } from "../components/ui/SelectLite";
 import { Btn, Card, PageHeader, Pill } from "./Atoms";
 
-// Foundry Local Whisper 后端只在 Windows 编译实体（foundry_local_sdk 仅 Windows），
-// 非 Windows 平台 runtime 是 stub 永远 unavailable。前端这一页对应的卡片、状态拉取、
-// 事件订阅都必须按 OS 隔离，避免 macOS 用户看到 Windows 专属的 UI。
+// Foundry Local Whisper backend is only compiled on Windows (foundry_local_sdk is Windows only).
+// On non-Windows platforms the runtime is a stub that is always unavailable. The cards, status fetching,
+// and event subscriptions on this page must be OS-isolated to avoid macOS users seeing Windows-only UI.
 const IS_WINDOWS = detectOS() === "win";
 
 interface RemoteSize {
@@ -72,11 +72,11 @@ interface RemoteSize {
 }
 
 interface LocalAsrProps {
-  /// `embedded=true` 表示作为子组件嵌入「高级」设置页（Settings → Advanced）；
-  /// 此时跳过外层 page padding/height、PageHeader 与独立警告 Card —— 这些由
-  /// 宿主 AdvancedSection 决定（包括把警告统一到页面顶部的浮层 popup 上）。
-  /// `embedded=false`（默认）保留原全屏页样式，供 v 旧版本的独立「模型设置」
-  /// 页面入口使用——但当前代码里该入口已删，本分支会一并移除。
+  /// `embedded=true` means embedded as a sub-component in the "Advanced" settings page (Settings → Advanced);
+  /// in this case skip outer page padding/height, PageHeader and standalone warning Card — these are determined
+  /// by the host AdvancedSection (including unifying warnings into a floating popup at the top of the page).
+  /// `embedded=false` (default) preserves the original full-screen page style, used by the standalone "Model Settings"
+  /// page entry for v old version — but this entry has been deleted in current code, this branch will be removed together.
   embedded?: boolean;
 }
 
@@ -325,8 +325,8 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 镜像变更后重拉一次远端尺寸（不同镜像 API 返回的 size 数值是一致的，
-  // 但请求路径不同——切镜像时强制刷新一次让用户看到新源能否访通）。
+  // After mirror change, re-fetch remote sizes once (different mirrors return the same size values
+  // but with different request paths — force refresh on mirror switch so user can verify the new source is accessible).
   useEffect(() => {
     if (!settings) return;
     setSherpaRemoteSizes({});
@@ -946,9 +946,9 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
     : sherpaProgress?.phase === "failed" ? t("localAsr.foundryRetryPrepare")
     : t("localAsr.sherpaPrepare");
 
-  // embedded=true 嵌入「高级」设置：跳过外层 page padding/height、PageHeader，
-  // 与独立警告 Card——AdvancedSection 自己负责标题与短警告 + 启用时的浮层 popup，
-  // LocalAsr 只输出实际功能 Cards（Foundry / sherpa-onnx 模型状态 / 模型列表）。
+  // embedded=true embedded in "Advanced" settings: skip outer page padding/height, PageHeader,
+  // and standalone warning Card — AdvancedSection handles its own title, short warning + enabled popup.
+  // LocalAsr only outputs the actual function Cards (Foundry / sherpa-onnx model status / model list).
   const Wrapper =
     embedded ?
       (props: { children: ReactNode }) => <>{props.children}</>
@@ -959,7 +959,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       {!embedded && <PageHeader kicker={t("localAsr.kicker")} title={t("localAsr.title")} desc={t("localAsr.desc")} />}
 
       {!embedded && (
-        /* 性能/质量预期警告 —— embedded 模式下由 AdvancedSection 自己渲染，避免重复。 */
+        /* Performance/quality expectation warning — in embedded mode, AdvancedSection renders this itself to avoid duplication. */
         <Card className="mb-4 !bg-amber-200/20">
           <div className="text-[13px] text-foreground leading-[1.6]">⚠️ {t("localAsr.performanceWarning")}</div>
         </Card>

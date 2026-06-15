@@ -1,12 +1,12 @@
-//! 系统权限请求 / 检查（macOS / Windows）。
+//! System permission request/check (macOS / Windows).
 //!
-//! 与 Swift `Sources/PressInsertHotkey/AccessibilityPermission.swift` +
-//! `Sources/PressInsertRecorder/MicrophonePermission.swift` 同源。
+//! Same origin as Swift `Sources/PressInsertHotkey/AccessibilityPermission.swift` +
+//! `Sources/PressInsertRecorder/MicrophonePermission.swift`.
 //!
-//! - macOS Accessibility：`AXIsProcessTrusted` 检查；
-//!   `AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: true})` 弹系统授权框。
-//! - macOS Microphone：`AVAudioApplication.shared.recordPermission` + requestRecordPermission。
-//! - Windows：cpal 不需要 Accessibility 等价权限；麦克风首次使用时 Win10+ 弹一次系统提示。
+//! - macOS Accessibility: `AXIsProcessTrusted` check;
+//!   `AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: true})` shows system authorization dialog.
+//! - macOS Microphone: `AVAudioApplication.shared.recordPermission` + requestRecordPermission.
+//! - Windows: cpal does not need Accessibility equivalent permission; microphone prompts on first use Win10+.
 
 use serde::Serialize;
 
@@ -17,7 +17,7 @@ pub enum PermissionStatus {
     Denied,
     NotDetermined,
     Restricted,
-    /// 当前平台不需要这个权限（如 Windows 上的 Accessibility）。
+    /// This permission is not needed on current platform (e.g. Accessibility on Windows).
     NotApplicable,
 }
 
@@ -55,12 +55,12 @@ mod platform {
 
     #[link(name = "AVFoundation", kind = "framework")]
     extern "C" {
-        // 直接拿 AVFoundation 导出的 NSString 静态符号；不用从 Rust 串构造 NSString。
+        // Directly use AVFoundation exported NSString static symbols; no need to construct NSString from Rust.
         static AVMediaTypeAudio: *const c_void;
     }
 
-    // AVAudioApplication 在 AVFAudio 框架（macOS 14+）。Swift 原版 MicrophonePermission.swift
-    // 走的就是这条；它是录音启动前判断权限的唯一真相源。
+    // AVAudioApplication is in AVFAudio framework (macOS 14+). Swift's MicrophonePermission.swift
+    // uses this path; it is the sole source of truth for permission checks before recording starts.
     #[link(name = "AVFAudio", kind = "framework")]
     extern "C" {}
 
@@ -74,7 +74,7 @@ mod platform {
         }
     }
 
-    /// 弹 Accessibility 系统授权框（只在未授权时弹）。返回当前授权状态。
+    /// Show Accessibility system authorization dialog (only shown when not authorized). Returns current authorization status.
     pub fn request_accessibility() -> PermissionStatus {
         unsafe {
             let key = kAXTrustedCheckOptionPrompt;
@@ -100,7 +100,7 @@ mod platform {
     }
 
     pub fn check_microphone() -> PermissionStatus {
-        // 与 Swift `MicrophonePermission.isGranted()` 保持同源。
+        // Same origin as Swift `MicrophonePermission.isGranted()`.
         if let Some(status) = check_microphone_via_avaudio_application() {
             return status;
         }
@@ -108,7 +108,7 @@ mod platform {
     }
 
     pub fn request_microphone() -> PermissionStatus {
-        // 与 Swift `MicrophonePermission.request()` 保持同源，8 秒兜底。
+        // Keep same origin as Swift `MicrophonePermission.request()`, 8-second fallback.
         if let Some(status) = request_microphone_via_avaudio_application() {
             return status;
         }
@@ -119,14 +119,14 @@ mod platform {
         use objc2::msg_send;
         use objc2::runtime::{AnyClass, AnyObject};
 
-        // 类不存在 = 在老 macOS（< 14）上跑，回落到 capture device 路径
+        // Class doesn't exist = running on old macOS (< 14), fall back to capture device path
         let cls = AnyClass::get("AVAudioApplication")?;
         let shared: *mut AnyObject = unsafe { msg_send![cls, sharedInstance] };
         if shared.is_null() {
             log::warn!("[mic] AVAudioApplication sharedInstance returned null");
             return None;
         }
-        // AVAudioApplicationRecordPermission 是 NS_ENUM(NSInteger, ...) FourCC：
+        // AVAudioApplicationRecordPermission is NS_ENUM(NSInteger, ...) FourCC:
         //   'grnt' = 0x67726e74 = 1735552628
         //   'deny' = 0x64656e79 = 1684368761
         //   'undt' = 0x756e6474 = 1970168948
@@ -243,7 +243,7 @@ mod platform {
     }
 }
 
-// ─────────────────────────── Windows / 其他 ───────────────────────────
+// ─────────────────────────── Windows / Others ───────────────────────────
 
 #[cfg(not(target_os = "macos"))]
 mod platform {
@@ -256,7 +256,7 @@ mod platform {
     #[cfg(target_os = "windows")]
     use winreg::RegKey;
 
-    /// Windows 不存在 macOS 那种 Accessibility 概念。
+    /// Windows does not have macOS-style Accessibility concept.
     pub fn check_accessibility() -> PermissionStatus {
         PermissionStatus::NotApplicable
     }
@@ -265,8 +265,9 @@ mod platform {
         PermissionStatus::NotApplicable
     }
 
-    /// Windows 的麦克风权限走系统设置 → 隐私 → 麦克风；
-    /// 这里用 cpal 建立一次短生命周期输入流，避免只查设备格式时误报已授权。
+    /// Windows microphone permission via System Settings → Privacy → Microphone;
+    /// Here we use cpal to establish a short-lived input stream to avoid false positive authorization
+    /// when only checking device format.
     pub fn check_microphone() -> PermissionStatus {
         if windows_microphone_registry_denied() {
             log::warn!("[mic] Windows microphone privacy registry is denied");
@@ -422,7 +423,7 @@ pub fn windows_microphone_access_explicitly_denied() -> bool {
     false
 }
 
-/// 兼容老调用：startup 时主动弹 Accessibility 框。
+/// Compatibility for old calls: proactively show Accessibility dialog at startup.
 pub fn request_accessibility_with_prompt(_prompt: bool) -> bool {
     matches!(request_accessibility(), PermissionStatus::Granted)
 }

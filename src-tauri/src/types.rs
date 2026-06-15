@@ -16,10 +16,10 @@ pub enum PolishMode {
 impl PolishMode {
     pub fn display_name(&self) -> &'static str {
         match self {
-            PolishMode::Raw => "原文",
-            PolishMode::Light => "轻度润色",
-            PolishMode::Structured => "清晰结构",
-            PolishMode::Formal => "正式表达",
+            PolishMode::Raw => "Raw",
+            PolishMode::Light => "Light Polish",
+            PolishMode::Structured => "Clear Structure",
+            PolishMode::Formal => "Formal",
         }
     }
 }
@@ -45,11 +45,13 @@ pub enum OutputLanguagePreference {
     Ko,
 }
 
-/// 模拟粘贴时实际按下的快捷键。macOS 走 AX 直写 / Cmd+V，本枚举只在
-/// Windows 的 simulate_paste 路径生效。详见 issue #360：kitty 等
-/// 终端只接受 Ctrl+Shift+V，硬编码 Ctrl+V 会被吞掉，听写文本只剩
-/// 在剪贴板里。默认 `CtrlV` 与历史行为一致；用户在 Settings 里改成
-/// `CtrlShiftV`（kitty/alacritty/wezterm/...）后，simulate_paste 用对应组合。
+/// Simulates the actual keystrokes pressed during paste. On macOS this uses AX
+/// direct-write / Cmd+V; this enum only takes effect on Windows simulate_paste
+/// path. See issue #360: terminals like kitty only accept Ctrl+Shift+V, and
+/// hardcoded Ctrl+V gets swallowed leaving only dictation text in clipboard.
+/// Default `CtrlV` is consistent with historical behavior; when user changes
+/// to `CtrlShiftV` in Settings (kitty/alacritty/wezterm/...), simulate_paste
+/// uses the corresponding combo.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub enum PasteShortcut {
@@ -75,17 +77,22 @@ pub struct DictationSession {
     pub raw_transcript: String,
     pub final_text: String,
     pub mode: PolishMode,
-    /// 本次 dictation 使用的风格包。旧历史没有此字段时为 None；对话感知 polish
-    /// 只复用同一风格包的历史，避免切换风格包后旧上下文污染新提示词。
+    /// Style pack used for this dictation session. None when old history has
+    /// no this field; context-aware polish reuses the same style pack history
+    /// to avoid old context polluting new prompts after style pack switch.
     #[serde(default)]
     pub style_pack_id: Option<String>,
-    /// 本次是否走翻译路径。决定对话感知上下文怎么复用这条历史：下一轮也是翻译时喂
-    /// `final_text`（译文）保持一致；下一轮是普通润色时改喂 `polish_source`（润色后的源文）
-    /// 以剔除译文、避免外语污染。
+    /// Whether this session uses translation path. Determines how context-aware
+    /// polish reuses this history: when next round is also translation, feed
+    /// `final_text` (translated text) to keep consistency; when next round is
+    /// normal polish, switch to feeding `polish_source` (polished source text)
+    /// to exclude translation and avoid foreign language contamination.
     #[serde(default)]
     pub translation_active: bool,
-    /// 翻译会话润色后的**源语言**文本（译文前的润色中间产物）。普通会话、解析失败或旧
-    /// 历史为 None。仅用于对话感知上下文：普通润色轮复用翻译历史时喂这一段而非译文。
+    /// Source language text (polished intermediate before translation) after
+    /// translation session polish. None for normal sessions, parse failures,
+    /// or old history. Only used for context-aware context: when normal polish
+    /// round reuses translation history, feed this instead of translated text.
     #[serde(default)]
     pub polish_source: Option<String>,
     pub app_bundle_id: Option<String>,
@@ -94,9 +101,11 @@ pub struct DictationSession {
     pub error_code: Option<String>,
     pub duration_ms: Option<u64>,
     pub dictionary_entry_count: Option<u32>,
-    /// 当 `prefs.record_audio_for_debug` 开启时，本次会话的原始麦克风音频被写到
-    /// `recordings/<id>.wav`。前端凭这个字段决定是否在 History 渲染播放按钮。
-    /// `None` / `Some(false)` 都按"无录音"处理；旧 JSON 不带这字段也兼容。
+    /// When `prefs.record_audio_for_debug` is enabled, raw microphone audio for
+    /// this session is written to `recordings/<id>.wav`. Frontend uses this
+    /// field to decide whether to render play button in History.
+    /// `None` / `Some(false)` both treated as "no recording"; old JSON without
+    /// this field also compatible.
     #[serde(default)]
     pub has_audio_recording: Option<bool>,
 }
@@ -106,16 +115,16 @@ pub struct DictationSession {
 pub struct DictionaryEntry {
     pub id: String,
     pub phrase: String,
-    /// Swift `DictionaryEntry.swift` 用的是 `notes`(复数)；Rust 用 `note`(单数)。
-    /// alias 接受老文件 + 自身字段名。
+    /// Swift `DictionaryEntry.swift` uses `notes` (plural); Rust uses `note` (singular).
+    /// alias accepts old files + its own field name.
     #[serde(default, alias = "notes")]
     pub note: Option<String>,
     #[serde(default = "default_true")]
     pub enabled: bool,
-    /// Swift 用 `hitCount`,Rust 用 `hits`。alias + default 让老文件不缺字段。
+    /// Swift uses `hitCount`, Rust uses `hits`. alias + default lets old files not miss this field.
     #[serde(default, alias = "hitCount")]
     pub hits: u64,
-    /// Swift 写 ISO8601;Rust 也用 String,直接通过。
+    /// Swift writes ISO8601; Rust also uses String, passed through directly.
     #[serde(default)]
     pub created_at: String,
 }
@@ -503,203 +512,255 @@ pub struct UserPreferences {
     pub custom_style_prompts: CustomStylePrompts,
     pub launch_at_login: bool,
     pub show_capsule: bool,
-    /// 录音期间临时静音系统输出，停止/取消/出错后恢复原静音状态。
+    /// Temporarily mute system output during recording; restore original mute state
+    /// after stop/cancel/error.
     #[serde(default)]
     pub mute_during_recording: bool,
-    /// 按下录音热键进入 recording 状态时，播放一段即时合成的提示音，提醒「已开始录音」。
-    /// 默认开启；可在「录音与输入」设置里关闭。提示音由 capsule 窗口用 Web Audio API 合成，
-    /// 不依赖 show_capsule —— 胶囊隐藏时仍会响。
+    /// When entering recording state via hotkey, play an immediate synthesized
+    /// audio cue to remind "recording started". Enabled by default; can be
+    /// disabled in "Recording & Input" settings. Audio cue is synthesized by
+    /// capsule window using Web Audio API, does not depend on show_capsule --
+    /// still plays when capsule is hidden.
     #[serde(default = "default_true")]
     pub audio_cue_on_record: bool,
-    /// 录音输入设备名称。空字符串 = 使用系统默认麦克风。
+    /// Recording input device name. Empty string = use system default microphone.
     #[serde(default)]
     pub microphone_device_name: String,
     pub active_asr_provider: String, // "volcengine" | "apple-speech" | ...
     pub active_llm_provider: String, // "ark" | "openai" | ...
-    /// LLM 思考模式开关。默认 false 以保持既有「尽量关闭思考」行为；
-    /// Gemini 走原生 thinkingConfig，OpenAI-compatible 路径仅按 provider/channel
-    /// 下发官方渠道级字段；OpenAI 官方渠道会跳过普通 chat 模型不支持的字段。详见 issue #402。
+    /// LLM thinking mode switch. Default false to preserve existing "try to
+    /// disable thinking" behavior; Gemini uses native thinkingConfig, OpenAI-
+    /// compatible path only sends official channel-level fields per
+    /// provider/channel; OpenAI official channel skips fields not supported by
+    /// regular chat models. See issue #402.
     #[serde(default)]
     pub llm_thinking_enabled: bool,
-    /// Windows 粘贴成功后是否恢复用户原剪贴板。默认 true 跟历史行为一致；
-    /// 关掉就把听写文本留在剪贴板，让 simulate_paste 实际没生效时用户能 Ctrl+V 找回。
-    /// macOS 走 AX 直写，不受这个开关影响。详见 issue #111。
+    /// Whether to restore user's original clipboard after Windows paste succeeds.
+    /// Default true for historical behavior consistency; turning off leaves
+    /// dictation text in clipboard so user can Ctrl+V to retrieve when
+    /// simulate_paste didn't actually take effect.
+    /// macOS uses AX direct-write, unaffected by this switch. See issue #111.
     pub restore_clipboard_after_paste: bool,
-    /// Windows 的模拟粘贴键。macOS 走 AX 直写不受影响。详见 issue #360：
-    /// kitty 等终端不接受 Ctrl+V，只能配 Ctrl+Shift+V。默认 CtrlV 与历史
-    /// 行为一致，不破坏既有用户。
+    /// Simulated paste key for Windows. macOS uses AX direct-write unaffected.
+    /// See issue #360: kitty and similar terminals don't accept Ctrl+V, must
+    /// use Ctrl+Shift+V. Default CtrlV is consistent with historical behavior,
+    /// does not break existing users.
     #[serde(default)]
     pub paste_shortcut: PasteShortcut,
-    /// Windows: 是否允许 TSF 失败后继续使用分批 Unicode SendInput / 剪贴板兜底。
-    /// Unicode SendInput 失败时才复制到剪贴板，避免文本丢失。
-    /// 默认开启以保持可用性；关闭后可验证文本是否真正由 TSF 上屏。
+    /// Windows: whether to allow continued batch Unicode SendInput / clipboard
+    /// fallback after TSF fails. Only copies to clipboard when Unicode SendInput
+    /// fails, avoiding text loss.
+    /// Enabled by default to maintain availability; can be disabled to verify
+    /// text is actually inserted via TSF.
     #[serde(default = "default_true")]
     pub allow_non_tsf_insertion_fallback: bool,
-    /// 用户的工作语言（多选，原生名）。会作为前提注入 LLM polish/translate 的 system prompt 头部，
-    /// 让模型知道该用户在哪些语言间工作。详见 issue #4。
+    /// User's working languages (multi-select, native names). Injected as
+    /// premise into LLM polish/translate system prompt header so model knows
+    /// which languages user works between. See issue #4.
     #[serde(default = "default_working_languages")]
     pub working_languages: Vec<String>,
-    /// 翻译输出的目标语言（单选，原生名）。空串 = 不启用翻译模式（Shift 组合键无效）。
-    /// 由前端从内置语言列表中选择，后端只接收最终的原生名字符串拼进 prompt。详见 issue #4。
+    /// Target language for translation output (single-select, native name).
+    /// Empty string = translation mode disabled (Shift combo key ineffective).
+    /// Selected by frontend from built-in language list, backend only receives
+    /// final native name string spliced into prompt. See issue #4.
     #[serde(default)]
     pub translation_target_language: String,
-    /// 中文输出字形偏好（不额外暴露为 UI 开关）：
-    /// - Simplified: 中文输出优先简体
-    /// - Traditional: 中文输出优先繁体
-    /// - Auto: 不额外约束
+    /// Chinese output glyph preference (not additionally exposed as UI switch):
+    /// - Simplified: Chinese output prefers simplified
+    /// - Traditional: Chinese output prefers traditional
+    /// - Auto: no additional constraint
     ///
-    /// 由前端「界面语言」选择同步驱动（简体/繁体），详见 issue #259。
+    /// Driven synchronously by frontend "UI language" selection (simplified/
+    /// traditional), see issue #259.
     #[serde(default)]
     pub chinese_script_preference: ChineseScriptPreference,
-    /// 最终输出语言偏好（不额外暴露为 UI 开关）：
-    /// 由前端「界面语言」选择同步驱动：zh-CN/zh-TW/en/ja/ko，其他为 Auto。
+    /// Final output language preference (not additionally exposed as UI switch):
+    /// Driven synchronously by frontend "UI language" selection: zh-CN/zh-TW/
+    /// en/ja/ko, others map to Auto.
     #[serde(default)]
     pub output_language_preference: OutputLanguagePreference,
-    /// 输出语言是否跟随应用界面语言。true 时前端根据界面语言自动解析
-    /// output_language_preference 为具体值；false 时保持用户手动选择。
+    /// Whether output language follows app UI language. When true, frontend
+    /// automatically resolves output_language_preference to specific value
+    /// based on UI language; when false, keeps user's manual selection.
     #[serde(default = "default_true")]
     pub output_language_follow_system: bool,
-    /// 划词语音问答（QA）的全局快捷键。`None` = 关闭功能；`Some(...)` 时
-    /// coordinator 用 global-hotkey crate 注册组合键（modifier + 主键）。
-    /// 默认 Cmd+Shift+; (macOS) / Ctrl+Shift+; (Windows)。详见 issue #118。
+    /// Global hotkey for text selection QA (question answering). `None` = disable
+    /// feature; when `Some(...)`, coordinator registers combo key (modifier +
+    /// main key) using global-hotkey crate.
+    /// Default Cmd+Shift+; (macOS) / Ctrl+Shift+; (Windows). See issue #118.
     #[serde(default = "default_qa_hotkey")]
     pub qa_hotkey: Option<ShortcutBinding>,
-    /// 是否把每次 QA 会话写进 history.json。默认 false：QA 默认临时不留痕。
-    /// 详见 issue #118。
+    /// Whether to write each QA session to history.json. Default false: QA
+    /// sessions are temporary by default without leaving traces.
+    /// See issue #118.
     #[serde(default)]
     pub qa_save_history: bool,
-    /// 自定义录音组合键。当 `hotkey.trigger == Custom` 时，coordinator 用
-    /// `global-hotkey` crate 注册此组合键（支持 Toggle + Hold 模式）。
-    /// `None` 且 trigger == Custom 表示用户选了自定义但还没录制。
+    /// Custom recording combo hotkey. When `hotkey.trigger == Custom`,
+    /// coordinator registers this combo using global-hotkey crate (supports
+    /// Toggle + Hold mode).
+    /// `None` with trigger == Custom means user selected custom but hasn't
+    /// recorded yet.
     #[serde(default)]
     pub custom_combo_hotkey: Option<ComboBinding>,
     #[serde(default = "default_translation_hotkey")]
     pub translation_hotkey: ShortcutBinding,
-    /// 「切换风格」全局快捷键。`None` = 停用（不注册全局键）；`Some(...)` = 注册。
-    /// 默认 `Some(默认键)`，对老用户零行为变化，仅新增可清空（issue #576）。
+    /// "Switch Style" global hotkey. `None` = disable (don't register global
+    /// key); `Some(...)` = register.
+    /// Default `Some(default key)`, zero behavior change for old users, only
+    /// adds ability to clear (issue #576).
     #[serde(default = "default_switch_style_hotkey")]
     pub switch_style_hotkey: Option<ShortcutBinding>,
-    /// 「唤起 App」全局快捷键。`None` = 停用；`Some(...)` = 注册。默认 `Some(默认键)`。
+    /// "Bring Up App" global hotkey. `None` = disable; `Some(...)` = register.
+    /// Default `Some(default key)`.
     #[serde(default = "default_open_app_hotkey")]
     pub open_app_hotkey: Option<ShortcutBinding>,
-    /// Less Computer：是否启用。默认关闭，需用户在高级设置开启。
+    /// Less Computer: whether to enable. Disabled by default, requires user
+    /// to enable in advanced settings.
     #[serde(default)]
     pub coding_agent_enabled: bool,
-    /// Agent 后端：`claude-code-cli`（默认）或 `opencode-cli`。
+    /// Agent backend: `claude-code-cli` (default) or `opencode-cli`.
     #[serde(default = "default_coding_agent_provider")]
     pub coding_agent_provider: String,
-    /// Agent 模型（`None` = 运行时取便宜默认 sonnet）。
+    /// Agent model (`None` = runtime takes cheap default sonnet).
     #[serde(default)]
     pub coding_agent_model: Option<String>,
-    /// 权限模式：plan/default/acceptEdits/bypassPermissions。默认 acceptEdits（放行+护栏）。
+    /// Permission mode: plan/default/acceptEdits/bypassPermissions. Default
+    /// acceptEdits (allow + guardrails).
     #[serde(default = "default_coding_agent_permission_mode")]
     pub coding_agent_permission_mode: String,
-    /// Agent 工作目录（`None` = 临时目录）。
+    /// Agent working directory (`None` = temp directory).
     #[serde(default)]
     pub coding_agent_workdir: Option<String>,
-    /// Less Computer 语音触发键。macOS 生效；支持单修饰键（左/右 Control、左/右 Option、Fn）
-    /// 和普通组合键。`None` = 停用。
+    /// Less Computer voice trigger key. Effective on macOS; supports single
+    /// modifier (left/right Control, left/right Option, Fn) and normal combo
+    /// keys. `None` = disable.
     #[serde(default = "default_coding_agent_voice_hotkey")]
     pub coding_agent_voice_hotkey: Option<ShortcutBinding>,
-    /// 热键 1：语音 Agent 面板键。默认 Cmd/Ctrl+Shift+Enter。`None` = 停用。
+    /// Hotkey 1: voice Agent panel key. Default Cmd/Ctrl+Shift+Enter.
+    /// `None` = disable.
     #[serde(default = "default_coding_agent_panel_hotkey")]
     pub coding_agent_panel_hotkey: Option<ShortcutBinding>,
-    /// 热键 2：快取用键（选中→Claude→回插）。默认 `None`（用户自配）。
+    /// Hotkey 2: quick cache key (select -> Claude -> insert back). Default
+    /// `None` (user configures).
     #[serde(default)]
     pub coding_agent_quick_hotkey: Option<ShortcutBinding>,
-    /// 本地 ASR 当前激活的模型 id。
+    /// Currently active model id for local ASR.
     #[serde(default = "default_local_asr_model")]
     pub local_asr_active_model: String,
-    /// 本地模型下载源镜像（"huggingface" / "hf-mirror"）。
+    /// Local model download source mirror ("huggingface" / "hf-mirror").
     #[serde(default = "default_local_asr_mirror")]
     pub local_asr_mirror: String,
-    /// 本地 ASR 引擎在内存中的保留时长（秒）。0 = 说完话即释放；
-    /// 较大值 = 上次使用后驻留 N 秒再释放；86400 = 一天 ≈ 永不释放。
-    /// 默认 300（5 分钟）：兼顾连续听写不重加载、长时间不用释放 1.2GB+ RAM。
+    /// How long (seconds) local ASR engine keeps in memory. 0 = release
+    /// immediately after speaking; larger value = keep for N seconds after last
+    /// use; 86400 = one day ≈ never release.
+    /// Default 300 (5 minutes): balances continuous dictation without reload
+    /// and releasing 1.2GB+ RAM after long idle.
     #[serde(default = "default_local_asr_keep_loaded_secs")]
     pub local_asr_keep_loaded_secs: u32,
-    /// 本地模型自定义父目录。空字符串 = 使用系统默认 app data 下的 `models/`。
-    /// 非空时，实际模型根目录为 `<local_asr_models_base_dir>/PressInsert/models/`，
-    /// 让用户选择一个普通磁盘目录即可隔离 PressInsert 模型文件。
+    /// Custom parent directory for local models. Empty string = use system
+    /// default app data `models/`.
+    /// When non-empty, actual model root is
+    /// `<local_asr_models_base_dir>/PressInsert/models/`, letting user select
+    /// a normal disk directory to isolate PressInsert model files.
     #[serde(default)]
     pub local_asr_models_base_dir: String,
-    /// Windows Foundry Local Whisper 当前激活的模型 alias。
+    /// Windows Foundry Local Whisper currently active model alias.
     #[serde(default = "default_foundry_local_asr_model")]
     pub foundry_local_asr_model: String,
-    /// Windows Foundry Local native runtime 下载源："auto" / "nuget" / "ort-nightly"。
+    /// Windows Foundry Local native runtime download source: "auto" / "nuget" /
+    /// "ort-nightly".
     #[serde(default = "default_foundry_local_runtime_source")]
     pub foundry_local_runtime_source: String,
-    /// Windows Foundry Local Whisper 语言 hint。空字符串 = 自动检测。
+    /// Windows Foundry Local Whisper language hint. Empty string = auto detect.
     #[serde(default)]
     pub foundry_local_asr_language_hint: String,
-    /// Windows Foundry Local Whisper 模型在 runtime 中保持加载多久。
+    /// How long Windows Foundry Local Whisper model stays loaded in runtime.
     #[serde(default = "default_local_asr_keep_loaded_secs")]
     pub foundry_local_asr_keep_loaded_secs: u32,
-    /// Windows sherpa-onnx 本地 ASR 当前激活的模型 alias。
+    /// Windows sherpa-onnx local ASR currently active model alias.
     #[serde(default = "default_sherpa_onnx_model")]
     pub sherpa_onnx_model: String,
-    /// Windows sherpa-onnx 语言 hint（BCP-47 / ISO 639-1 小写）。空 = 自动。
+    /// Windows sherpa-onnx language hint (BCP-47 / ISO 639-1 lowercase).
+    /// Empty = auto.
     #[serde(default)]
     pub sherpa_onnx_language_hint: String,
-    /// Windows sherpa-onnx 模型在 runtime 中保持加载多久（秒），语义与
-    /// foundry/qwen3 一致。
+    /// How long Windows sherpa-onnx model stays loaded in runtime (seconds),
+    /// semantics consistent with foundry/qwen3.
     #[serde(default = "default_local_asr_keep_loaded_secs")]
     pub sherpa_onnx_keep_loaded_secs: u32,
-    /// 历史记录保留天数。0 = 不按时间清理（仅受 200 条上限）。默认 7 天。
-    /// 写入新条目时执行清理，避免后台轮询。
+    /// History retention days. 0 = don't clean by time (only subject to 200
+    /// entry cap). Cleanup executes when new entry is written, avoiding
+    /// background polling. Default 7 days.
     #[serde(default = "default_history_retention_days")]
     pub history_retention_days: u32,
-    /// 对话感知 polish 的上下文窗口（分钟）：把最近 N 分钟的转写 + 已润色文本
-    /// 作为多轮上下文喂给 LLM，让代词 / 不完整句子能被正确解析。
-    /// 0 = 关闭（每次润色独立单轮，跟历史行为一致）。默认 5 分钟。
+    /// Context window (minutes) for context-aware polish: treats recent N
+    /// minutes of transcripts + polished text as multi-turn context fed to LLM,
+    /// enabling correct resolution of pronouns / incomplete sentences.
+    /// 0 = disable (each polish independent single turn, consistent with
+    /// historical behavior). Default 5 minutes.
     #[serde(default = "default_polish_context_window_minutes")]
     pub polish_context_window_minutes: u32,
-    /// 启动时静默运行（不弹主窗口）。开机自启用户用得多——本来想看托盘
-    /// 而不是被主窗口打扰。开关一开后所有启动路径都不弹窗（包括手动点击），
-    /// 用户改用托盘菜单访问主窗口。默认 false 跟历史行为一致。
+    /// Run silently at startup (don't pop main window). Often used by startup-
+    /// at-login users -- they want to see tray instead of being disturbed by
+    /// main window. When enabled, all startup paths don't popup (including
+    /// manual click), user accesses main window via tray menu instead.
+    /// Default false for historical behavior consistency.
     #[serde(default)]
     pub start_minimized: bool,
-    /// 流式输入：润色 SSE 一边到达一边逐字模拟键盘事件输出到当前焦点。开启后用户感知到
-    /// 的处理时延显著降低（润色 LLM 第一个 token 即开始落字）。
+    /// Streaming input: polish SSE arrives incrementally and simulates keyboard
+    /// events character by character output to current focus. When enabled,
+    /// user perceives significantly lower processing latency (polish LLM first
+    /// token begins typing immediately).
     ///
-    /// 平台原语：
-    /// - macOS：CGEvent Unicode FFI；CJK / 日文 IME 会拦截，session 期间临时切到 ABC
-    /// - Windows：SendInput Unicode（绕过 TSF）；不需要切输入法
+    /// Platform primitives:
+    /// - macOS: CGEvent Unicode FFI; CJK / Japanese IME intercepts, temporarily
+    ///   switch to ABC during session
+    /// - Windows: SendInput Unicode (bypasses TSF); no input method switching
     ///
-    /// 限制：
-    /// - 不再走剪贴板路径，对 secure input 框（密码框 / 1Password）静默拒绝
-    /// - 仅 OpenAI-compatible provider 实装（v1）；Gemini / Codex provider 走原一次性
-    ///   插入路径
+    /// Limitations:
+    /// - No longer uses clipboard path, silently refuses for secure input
+    ///   (password fields / 1Password)
+    /// - Only implemented for OpenAI-compatible provider (v1); Gemini /
+    ///   Codex provider falls back to original one-shot insert path
     ///
-    /// 默认 true（自 1.3.2-3 起）—— 流式落字感知延迟低，所有 fallback case 都已经接好，
-    /// 让开箱即用就能体验。CJK IME / Codex / Gemini provider 自动回落到一次性路径，
-    /// 用户无感。详见上面「限制」段。
+    /// Default true (since 1.3.2-3) -- streaming typing feels low latency,
+    /// all fallback cases are connected for out-of-box experience. CJK IME /
+    /// Codex / Gemini provider automatically falls back to one-shot path,
+    /// imperceptible to user. See "Limitations" above.
     #[serde(default = "default_true")]
     pub streaming_insert: bool,
-    /// issue #440 的一次性迁移标记。老版本会把默认 `streamingInsert:false`
-    /// 写进 preferences.json，升级后仅看 bool 无法区分「老默认」和「用户手动关」。
-    /// 缺少此标记的旧文件统一迁到 true；迁移后用户再关会带着标记保存，后续保留 false。
+    /// One-time migration marker for issue #440. Old versions wrote default
+    /// `streamingInsert:false` into preferences.json. After upgrade, bool alone
+    /// cannot distinguish "old default" from "user manually turned off".
+    /// Old files without this marker migrate to true; after migration, if user
+    /// turns off, it saves with marker, preserving false on subsequent loads.
     #[serde(default)]
     pub streaming_insert_default_migrated: bool,
-    /// 流式输入成功后是否把最终润色文本写回剪贴板。一次性路径天然走剪贴板，所以
-    /// Cmd+V 可以重复粘贴；流式路径直接合成键盘事件、不动剪贴板，会让用户失去这层
-    /// 兜底。开启后流式成功收尾时把 final text 写到系统剪贴板，跟一次性行为对齐。
-    /// 默认 true（更接近用户习惯）。
+    /// Whether to write final polished text back to clipboard after
+    /// successful streaming input. One-shot path naturally uses clipboard so
+    /// Cmd+V can paste repeatedly; streaming path synthesizes keyboard
+    /// events directly without touching clipboard, losing this fallback for
+    /// user. When enabled, writes final text to system clipboard at end of
+    /// successful streaming, aligning with one-shot behavior.
+    /// Default true (closer to user habit).
     #[serde(default = "default_true")]
     pub streaming_insert_save_clipboard: bool,
-    /// 历史记录上限（条数）。`None` = 使用代码内 200 条硬上限；
-    /// `Some(n)` 表示用户在 Settings 自定义了上限（5..=200 之间）。
+    /// History entry count cap. `None` = use 200 hard cap in code;
+    /// `Some(n)` means user customized cap in Settings (between 5..=200).
     #[serde(default)]
     pub history_max_entries: Option<u32>,
-    /// 是否为每次会话保留原始麦克风音频文件（wav）到 `recordings/` 目录，
-    /// 用于排查 ASR 误识别 / 麦克风灵敏度问题。默认 false。开启会占磁盘空间，
-    /// 受 `history_retention_days` 同样的清理策略约束。
+    /// Whether to keep raw microphone audio files (wav) for each session in
+    /// `recordings/` directory, for troubleshooting ASR misrecognition /
+    /// microphone sensitivity issues. Default false. Takes disk space when
+    /// enabled, subject to same cleanup policy as `history_retention_days`.
     #[serde(default)]
     pub record_audio_for_debug: bool,
-    /// `recordings/` 里保留的最近 wav 文件数（按 mtime 倒序保留最新的）。
-    /// `None` = 跟随 `HISTORY_CAP` (200)；`Some(n)` 时 clamp 到 1..=200。
-    /// 调用点：每次开新会话前裁旧。让用户在「文本历史保留 200 条但 wav 只留最近 5 条」
-    /// 这种「文本档案多 + 录音不占盘」组合下精确控制。
+    /// Number of most recent wav files to keep in `recordings/` (sorted by
+    /// mtime descending, keeps newest).
+    /// `None` = follows `HISTORY_CAP` (200); `Some(n)` clamps to 1..=200.
+    /// Called when starting new session to trim old files. Allows precise
+    /// control under combination like "200 text history but only keep 5 latest
+    /// wav files" -- "more text archives + audio doesn't take disk space".
     #[serde(default)]
     pub audio_recording_max_entries: Option<u32>,
 }
@@ -878,7 +939,9 @@ impl Default for UserPreferencesWire {
             qa_save_history: prefs.qa_save_history,
             custom_combo_hotkey: prefs.custom_combo_hotkey,
             translation_hotkey: None,
-            // 默认携带默认键（Some），保证缺字段时仍是启用状态；None 专表「用户主动停用」。
+            // Defaults to carrying default key (Some) to ensure missing fields
+            // still result in enabled state; None specifically means "user
+            // actively disabled".
             switch_style_hotkey: prefs.switch_style_hotkey,
             open_app_hotkey: prefs.open_app_hotkey,
             coding_agent_enabled: prefs.coding_agent_enabled,
@@ -974,9 +1037,11 @@ impl<'de> Deserialize<'de> for UserPreferences {
             translation_hotkey: wire
                 .translation_hotkey
                 .unwrap_or_else(default_translation_hotkey),
-            // 直传 Option：None = 用户主动停用，不再用 unwrap_or_else 塌缩成默认键
-            // （那正是 #576「无法关闭」的根因）。缺字段时 wire 的 serde struct-default
-            // 会落到 Some(默认键)，保证老用户/新用户仍是启用。
+            // Pass through Option directly: None = user actively disabled, no longer
+            // uses unwrap_or_else to collapse to default key (that's the root cause
+            // of #576 "cannot turn off"). When fields are missing, wire's serde
+            // struct-default lands at Some(default key), ensuring old/new users
+            // still have it enabled.
             switch_style_hotkey: wire.switch_style_hotkey,
             open_app_hotkey: wire.open_app_hotkey,
             local_asr_active_model: wire.local_asr_active_model,
@@ -1088,7 +1153,8 @@ fn default_working_languages() -> Vec<String> {
     vec!["简体中文".into()]
 }
 
-// 共享段落：所有 mode 复用，避免重复，便于一次性升级。
+// Shared paragraph: reused across all modes to avoid duplication and enable
+// one-time upgrades.
 const ROLE_BLOCK: &str = "# 角色\n\
     语音输入整理器。先理解用户意图，再贴合用户原本句子做语法整理与必要的结构化，\
     让最终结果就是用户真正想表达的内容。\n\
@@ -1132,10 +1198,13 @@ const OUTPUT_BLOCK: &str = "# 输出\n\
     - 直陈用户的实际诉求：原句说\u{201C}没问题\u{201D}就输出\u{201C}没问题\u{201D}，\u{4E0D}扩写为\u{201C}\u{6211}\u{4EEC}\u{770B}\u{4E86}\u{4E00}\u{4E0B}\u{6CA1}\u{4EC0}\u{4E48}\u{5927}\u{95EE}\u{9898}\u{201D}\u{3002}\n\
     - \u{4E0D}加修饰副词或铺垫句（\u{201C}\u{503C}\u{5F97}\u{4E00}\u{63D0}\u{7684}\u{662F}\u{201D}\u{201C}\u{503C}\u{5F97}\u{6CE8}\u{610F}\u{201D}\u{201C}\u{503C}\u{5F97}\u{8003}\u{8651}\u{201D}\u{7B49}\u{6F2B}\u{8C08}\u{8FC7}\u{6E21}\u{53E5}）\u{3002}";
 
-/// 内置「清晰结构」prompt（v2.0）。社区用户撰写、整体替换原 v1 结构化任务块。
-/// 自带 # 角色 + {{HOTWORDS}} + 八节主体（结构化判断、双层格式、首行收尾、ASR 纠错、
-/// 原样保留、禁止事项、输出），因此 Structured 模式跳过标准 ROLE_BLOCK / COMMON_RULES /
-/// OUTPUT_BLOCK wrapper，避免与 v2 内的同名段落重复。
+/// Built-in "Clear Structure" prompt (v2.0). Written by community, fully
+/// replaces original v1 structured task block.
+/// Comes with # Role + {{HOTWORDS}} + eight-section body (structure
+/// judgment, dual-layer format, opening/closing, ASR correction, preserve
+/// as-is, prohibitions, output), so Structured mode skips standard
+/// ROLE_BLOCK / COMMON_RULES / OUTPUT_BLOCK wrapper to avoid duplicating
+/// same-named sections within v2.
 const STRUCTURED_BUILTIN_PROMPT: &str = r#"# ⚡ 第一指令（高于一切，先执行再看细则）
 
 先数原文里有几件「可区分的事项」：
@@ -1343,9 +1412,11 @@ API、API Key、App ID、Access Key、Secret Key、Access Token、Refresh Token�
 今天的资讯播送完了，明天见！
 "#;
 
-/// 内置「轻度润色」prompt（v2.0）。社区用户撰写、整体替换原 v1 任务块。
-/// 自带 # 角色 + {{HOTWORDS}} + 七节主体（核心原则、润色强度、风格判断、ASR 纠错、
-/// 原样保留、禁止事项、输出）+ 三示例，因此 Light 模式跳过标准 wrapper。
+/// Built-in "Light Polish" prompt (v2.0). Written by community, fully replaces
+/// original v1 task block.
+/// Comes with # Role + {{HOTWORDS}} + seven-section body (core principles,
+/// polish intensity, style judgment, ASR correction, preserve as-is,
+/// prohibitions, output) + three examples, so Light mode skips standard wrapper.
 const LIGHT_BUILTIN_PROMPT: &str = r#"# 角色
 
 你是「轻度润色」整理器。用户输入来自语音识别（ASR），常带口癖、停顿、断句缺失、同音字、英文术语音译等问题。
@@ -1467,9 +1538,12 @@ API、API Key、App ID、Access Key、Secret Key、Access Token、Refresh Token�
 **出**：今天 Claude 4.7 和 Gemini 3.5 都更新了，感觉 Claude 这个版本写代码强了不少。Cappuccino 那个 Checkpoint 据说也打过了 GPT 5.5。
 "#;
 
-/// 内置「正式表达」prompt（v2.0）。社区用户撰写、整体替换原 v1 任务块。
-/// 自带 # 角色 + {{HOTWORDS}} + 七节主体（核心原则、正式化强度、风格判断、ASR 纠错、
-/// 原样保留、禁止事项、输出）+ 三示例（含邮件场景），因此 Formal 模式跳过标准 wrapper。
+/// Built-in "Formal" prompt (v2.0). Written by community, fully replaces original
+/// v1 task block.
+/// Comes with # Role + {{HOTWORDS}} + seven-section body (core principles,
+/// formalization intensity, style judgment, ASR correction, preserve as-is,
+/// prohibitions, output) + three examples (including email scenario), so Formal
+/// mode skips standard wrapper.
 const FORMAL_BUILTIN_PROMPT: &str = r#"# 角色
 
 你是「正式表达」整理器。用户输入来自语音识别（ASR），常带口癖、停顿、断句缺失、同音字、英文术语音译等问题。
@@ -1598,16 +1672,18 @@ API、API Key、App ID、Access Key、Secret Key、Access Token、Refresh Token�
 "#;
 
 pub fn default_style_system_prompt_for_mode(mode: PolishMode) -> String {
-    // 「轻度润色」「清晰结构」「正式表达」均切到 v2 PRO 自带 prompt（含角色 + 规则 + 输出），
-    // 跳过标准 ROLE_BLOCK / COMMON_RULES / OUTPUT_BLOCK wrapper，避免段落重复。
+    // "Light Polish" / "Clear Structure" / "Formal" all switch to v2 PRO built-in
+    // prompt (with role + rules + output), skipping standard ROLE_BLOCK /
+    // COMMON_RULES / OUTPUT_BLOCK wrapper to avoid paragraph duplication.
     match mode {
         PolishMode::Light => return LIGHT_BUILTIN_PROMPT.to_string(),
         PolishMode::Structured => return STRUCTURED_BUILTIN_PROMPT.to_string(),
         PolishMode::Formal => return FORMAL_BUILTIN_PROMPT.to_string(),
-        PolishMode::Raw => {} // 走下面 wrapper 路径
+        PolishMode::Raw => {} // Falls through to wrapper path below
     }
-    // 到这里只剩 Raw 一种模式（Light / Structured / Formal 都在上面 early-return 了）。
-    // 仍用 match 把 _ 兜底为 unreachable!()，让编译期挡住未来加新 mode 时忘了在上面分流。
+    // Only Raw mode reaches here (Light/Structured/Formal all early-return above).
+    // Still using match with _ as unreachable!() to let compiler catch when new
+    // modes are added without being handled above.
     let task_and_example = match mode {
         PolishMode::Raw => {
             "# 任务（原文）\n\
@@ -1625,21 +1701,26 @@ pub fn default_style_system_prompt_for_mode(mode: PolishMode) -> String {
         }
     };
 
-    // 热词与纠错模块以 `{{HOTWORDS}}` 占位符在 ROLE_BLOCK 之后预留位置——polish.rs
-    // 的 compose_system_prompt 拿到 prompt 后查找此占位符并替换为运行时构造的实际热词
-    // + 错别字纠正块。把它放在「人格之后、任务之前」让模型在确立角色后立刻收到这个
-    // 高优先级指令；与传统「拼在末尾」相比，对中段注意力衰减更友好。
+    // Hotword and correction module positioned after ROLE_BLOCK via `{{HOTWORDS}}`
+    // placeholder -- polish.rs::compose_system_prompt receives prompt, finds this
+    // placeholder, and replaces it with runtime-constructed actual hotword block +
+    // typo correction block. Placing it "after role, before task" gives model this
+    // high-priority instruction immediately after role establishment; compared to
+    // traditional "append at end", this is more friendly for middle-section
+    // attention decay.
     //
-    // 用户在 Style Pack 编辑器自定义 prompt 时可以保留 / 移动 / 删除 `{{HOTWORDS}}`：
-    // 含 → 替换位置；不含 → fallback 拼在末尾（兼容历史 prompt）。
+    // When user customizes prompt in Style Pack editor, they can keep / move /
+    // delete `{{HOTWORDS}}`: if included -> replace at position; if not included
+    // -> fallback append at end (compatible with legacy prompts).
     format!(
         "{}\n\n{}\n\n{}\n\n{}\n\n{}",
         ROLE_BLOCK, HOTWORDS_PLACEHOLDER, task_and_example, COMMON_RULES, OUTPUT_BLOCK
     )
 }
 
-/// 热词与纠错模块在 system prompt 里的位置占位符。
-/// polish.rs::compose_system_prompt 找到后替换为运行时实际热词块。
+/// Placeholder for hotword and correction module position in system prompt.
+/// polish.rs::compose_system_prompt finds and replaces this with actual
+/// runtime hotword block.
 pub const HOTWORDS_PLACEHOLDER: &str = "{{HOTWORDS}}";
 
 fn default_raw_style_system_prompt() -> String {
@@ -1769,12 +1850,13 @@ impl ShortcutBinding {
     }
 }
 
-/// 划词语音问答的全局快捷键绑定。原生名字符串：
-/// - `primary`：主键（如 `";"`、`"."`、`"A"`、`"F1"`）。
-/// - `modifiers`：修饰键集合，元素来自 `{"cmd","ctrl","alt","shift","super"}`。
-///   小写名简单序列化即可，前端 / 后端解析时统一 lowercase。
+/// Global hotkey binding for text selection QA. Native name string:
+/// - `primary`: main key (e.g. `";"`, `"."`, `"A"`, `"F1"`).
+/// - `modifiers`: modifier key set, elements from `{"cmd","ctrl","alt","shift","super"}`.
+///   Lowercase names for simple serialization, frontend/backend parsing
+///   converts to lowercase uniformly.
 ///
-/// 默认 `Cmd+Shift+;` (macOS) / `Ctrl+Shift+;` (Windows)。
+/// Default `Cmd+Shift+;` (macOS) / `Ctrl+Shift+;` (Windows).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct QaHotkeyBinding {
@@ -1802,11 +1884,11 @@ impl Default for QaHotkeyBinding {
 }
 
 impl QaHotkeyBinding {
-    /// 渲染成给前端展示的可读标签。
-    /// 顺序与人类阅读习惯一致：`Cmd+Shift+;`、`Ctrl+Alt+Shift+.`。
+    /// Renders to human-readable label for frontend display.
+    /// Order matches human reading habit: `Cmd+Shift+;`, `Ctrl+Alt+Shift+.`.
     pub fn display_label(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
-        // 固定输出顺序：Ctrl/Cmd → Alt/Option → Shift → Super
+        // Fixed output order: Ctrl/Cmd → Alt/Option → Shift → Super
         let modifier_order = ["cmd", "ctrl", "alt", "shift", "super"];
         for tag in modifier_order {
             if self.modifiers.iter().any(|m| m.eq_ignore_ascii_case(tag)) {
@@ -1819,12 +1901,13 @@ impl QaHotkeyBinding {
     }
 }
 
-/// 录音快捷键的自定义组合键绑定。结构与 `QaHotkeyBinding` 相同：
-/// - `primary`：主键（如 `"D"`、`"Space"`、`"F1"`）。
-/// - `modifiers`：修饰键集合，元素来自 `{"cmd","ctrl","alt","shift","super"}`。
+/// Custom combo binding for recording hotkey. Structure same as `QaHotkeyBinding`:
+/// - `primary`: main key (e.g. `"D"`, `"Space"`, `"F1"`).
+/// - `modifiers`: modifier key set, elements from `{"cmd","ctrl","alt","shift","super"}`.
 ///
-/// 当 `HotkeyBinding.trigger == Custom` 时，coordinator 用 `global-hotkey` crate
-/// 注册此组合键，而非 modifier-only 的 CGEventTap / WH_KEYBOARD_LL。
+/// When `HotkeyBinding.trigger == Custom`, coordinator registers this combo
+/// using `global-hotkey` crate, instead of modifier-only CGEventTap /
+/// WH_KEYBOARD_LL.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ComboBinding {
@@ -1833,7 +1916,8 @@ pub struct ComboBinding {
 }
 
 impl ComboBinding {
-    /// 渲染成给前端展示的可读标签。复用 QaHotkeyBinding 的格式化逻辑。
+    /// Renders to human-readable label for frontend display. Reuses
+    /// QaHotkeyBinding formatting logic.
     pub fn display_label(&self) -> String {
         let qa = QaHotkeyBinding {
             primary: self.primary.clone(),
@@ -1881,7 +1965,8 @@ fn display_primary(primary: &str) -> String {
     if trimmed.is_empty() {
         return "?".to_string();
     }
-    // 单个字母键归一为大写显示（"a" → "A"）；其余原样（如 ";"、"F1"）。
+    // Single letter keys normalized to uppercase display ("a" → "A"); others
+    // as-is (e.g. ";" or "F1").
     if trimmed.chars().count() == 1 {
         let ch = trimmed.chars().next().unwrap();
         if ch.is_ascii_alphabetic() {
@@ -2210,16 +2295,18 @@ impl Default for HotkeyStatus {
 
 impl Default for HotkeyBinding {
     fn default() -> Self {
-        // 注意：keys 必须是 None，不能预填具体 code。
+        // Note: keys must be None, cannot pre-fill specific code.
         //
-        // 原因：HotkeyBinding 用 `#[serde(default)]` **结构级 default**——反序列化时
-        // 整个 struct 先按 Default 填充再让 JSON 字段覆盖。如果这里 keys 预填了
-        // Some([...])，那么旧 prefs 里只写 `{"trigger":"rightControl","mode":"toggle"}`
-        // （不带 keys 字段）会被反序列化成 `{trigger=RightControl, keys=Some([默认值])}`
-        // 即 trigger 跟 keys 完全不一致——effective_codes() 直接信任 keys，导致
-        // 实际生效的快捷键跟用户当年选的 trigger 对不上。
-        // 现在 keys=None 时 effective_codes() 走 legacy_trigger_code(trigger) 路径，
-        // 跟 trigger 自动同步。
+        // Reason: HotkeyBinding uses `#[serde(default)]` **struct-level default** --
+        // during deserialization, the entire struct is first filled by Default, then
+        // JSON fields override. If keys here is pre-filled with Some([...]), then
+        // old prefs with only `{"trigger":"rightControl","mode":"toggle"}` (no keys
+        // field) deserializes to `{trigger=RightControl, keys=Some([default])`,
+        // i.e. trigger and keys completely inconsistent -- effective_codes()
+        // directly trusts keys, causing actual hotkey to mismatch what user
+        // originally selected trigger.
+        // Now with keys=None, effective_codes() goes through
+        // legacy_trigger_code(trigger) path, staying in sync with trigger.
         #[cfg(target_os = "windows")]
         {
             Self {
@@ -2260,11 +2347,15 @@ pub struct CapsulePayload {
     pub elapsed_ms: u64,
     pub message: Option<String>,
     pub inserted_chars: Option<u32>,
-    /// 当前 session 是否处于翻译模式（用户按过 Shift）。前端用它在胶囊顶部
-    /// 渲染"正在翻译"标签，让用户立刻知道这次输出会走翻译管线。详见 issue #4。
+    /// Whether current session is in translation mode (user pressed Shift).
+    /// Frontend uses this to render "translating" label at top of capsule,
+    /// letting user immediately know this output will go through translation
+    /// pipeline. See issue #4.
     pub translation: bool,
-    /// 当前是否是 Less Computer（语音 Agent 操控电脑）会话。前端据此把处理态文案
-    /// 从 "thinking" 换成 "using"——告诉用户 Agent 正在操作电脑而非单纯思考。
+    /// Whether current session is Less Computer (voice Agent operating
+    /// computer). Frontend switches processing state text from "thinking" to
+    /// "using" -- telling user Agent is operating computer rather than just
+    /// thinking.
     #[serde(default)]
     pub operating: bool,
 }
@@ -2278,7 +2369,7 @@ pub struct CredentialsStatus {
     pub active_llm_provider: String,
     pub asr_configured: bool,
     pub llm_configured: bool,
-    // 兼容旧前端字段（逐步迁移中）
+    // Compatible with old frontend fields (gradual migration in progress)
     pub volcengine_configured: bool,
     pub ark_configured: bool,
 }
@@ -2293,12 +2384,13 @@ pub struct TodayMetrics {
     pub total_duration_ms: u64,
 }
 
-/// 划词追问浮窗里一条对话消息。多轮提问会累积成 Vec<QaChatMessage>，
-/// 整段送给 LLM 维持上下文。详见 issue #118 v2。
+/// A single chat message in text selection QA popup. Multi-turn questions
+/// accumulate into Vec<QaChatMessage>, sent to LLM as a whole to maintain
+/// context. See issue #118 v2.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QaChatMessage {
-    /// "user" | "assistant" — 直接对应 OpenAI 消息 role 字段。
+    /// "user" | "assistant" -- directly corresponds to OpenAI message role field.
     pub role: String,
     pub content: String,
 }
@@ -2323,7 +2415,8 @@ mod tests {
 
     #[test]
     fn missing_audio_cue_on_record_pref_defaults_to_enabled() {
-        // 老用户的 preferences.json 没有这个字段 → 应默认开启（按下录音即提示）。
+        // Old user preferences.json missing this field -> should default to enabled
+        // (audio cue on when recording starts).
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
 
         assert!(prefs.audio_cue_on_record);
@@ -2331,8 +2424,9 @@ mod tests {
 
     #[test]
     fn audio_cue_on_record_pref_round_trips_explicit_false() {
-        // 用户在设置里关掉后，set_settings → 存盘 → get_settings 必须保住 false，
-        // 否则开关一刷新又跳回 true（字段在 Wire 往返时被丢掉的经典症状）。
+        // After user disables in settings, set_settings -> save -> get_settings must
+        // preserve false, otherwise toggle refresh jumps back to true (classic
+        // symptom of field being dropped during Wire round-trip).
         let disabled = UserPreferences {
             audio_cue_on_record: false,
             ..Default::default()
@@ -2349,7 +2443,8 @@ mod tests {
 
     #[test]
     fn action_hotkeys_default_to_enabled() {
-        // issue #576：默认仍开启（Some 默认键），对老用户零行为变化。
+        // issue #576: still enabled by default (Some default key), zero behavior
+        // change for old users.
         let prefs = UserPreferences::default();
         assert!(prefs.switch_style_hotkey.is_some());
         assert!(prefs.open_app_hotkey.is_some());
@@ -2357,7 +2452,8 @@ mod tests {
 
     #[test]
     fn missing_action_hotkeys_default_to_enabled() {
-        // 老用户/缺字段：wire 的 struct-default 落到 Some(默认键)，不应被当成停用。
+        // Old user / missing fields: wire's struct-default lands at Some(default
+        // key), should not be treated as disabled.
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
         assert!(prefs.switch_style_hotkey.is_some());
         assert!(prefs.open_app_hotkey.is_some());
@@ -2365,8 +2461,8 @@ mod tests {
 
     #[test]
     fn disabled_action_hotkeys_round_trip_as_null() {
-        // issue #576：用户清空（None=停用）后存盘→读回必须仍是 None，
-        // 不能像旧逻辑那样被 unwrap_or_else 塌缩回默认键。
+        // issue #576: user clears (None=disabled), save->readback must still be None,
+        // cannot be collapsed back to default key like old logic did.
         let disabled = UserPreferences {
             switch_style_hotkey: None,
             open_app_hotkey: None,
@@ -2384,7 +2480,8 @@ mod tests {
 
     #[test]
     fn explicit_action_hotkey_binding_round_trips() {
-        // 旧 preferences.json 里带实际绑定 → 读回应保留为 Some（启用）。
+        // Old preferences.json with actual binding -> should be preserved as Some
+        // (enabled) on readback.
         let prefs: UserPreferences = serde_json::from_str(
             r#"{"switchStyleHotkey":{"primary":"S","modifiers":["cmd","shift"]}}"#,
         )
@@ -2468,9 +2565,10 @@ mod tests {
         assert_eq!(twice.light.matches("# 用户自定义附加要求").count(), 1);
     }
 
-    /// issue #360: 默认值必须是 CtrlV，跟历史行为一致；老配置文件没有
-    /// pasteShortcut 字段时反序列化也得回到 CtrlV，否则会把现有用户的粘贴
-    /// 行为静默改掉。
+    /// issue #360: default value must be CtrlV, consistent with historical
+    /// behavior; old config files without pasteShortcut field must also
+    /// deserialize back to CtrlV, otherwise existing users' paste behavior
+    /// silently changes.
     #[test]
     fn paste_shortcut_defaults_to_ctrl_v() {
         let prefs = UserPreferences::default();
@@ -2480,9 +2578,9 @@ mod tests {
         assert_eq!(from_empty.paste_shortcut, PasteShortcut::CtrlV);
     }
 
-    /// issue #440: 老版本会把默认 `streamingInsert:false` 写进 preferences.json。
-    /// 缺少迁移标记的旧文件统一迁到 true；带有迁移标记后，用户再手动关掉的 false
-    /// 必须保留。
+    /// issue #440: old versions wrote default `streamingInsert:false` into
+    /// preferences.json. Without migration marker, old files migrate to true;
+    /// with migration marker, user's manually set false must be preserved.
     #[test]
     fn streaming_insert_defaults_to_enabled_for_missing_or_legacy_unmigrated_pref() {
         let prefs = UserPreferences::default();

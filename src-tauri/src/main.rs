@@ -132,7 +132,7 @@ fn main() {
     let shortcut_state = shortcut::init_shortcut_state();
     let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
 
-    // ── PressInsert: 初始化 ASR 运行时和 Coordinator ──
+    // ── PressInsert: Initialize ASR runtime and Coordinator ──
     #[cfg(target_os = "windows")]
     let foundry_local_runtime = Arc::new(asr::local::FoundryLocalRuntime::new());
     #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -159,9 +159,9 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        // 合并 single-instance：PressInsert + PressInsert 的二级实例处理逻辑
+        // Merge single-instance: PressInsert + secondary instance handling
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // PressInsert: CLI intent dispatch（如 --toggle-dictation）
+            // PressInsert: CLI intent dispatch (e.g. --toggle-dictation)
             if let Some(intent) = cli::parse_cli_intent(&args) {
                 log::info!(
                     "[single-instance] another instance launched with intent={intent:?}, dispatching"
@@ -169,7 +169,7 @@ fn main() {
                 dispatch_cli_intent(app, intent);
                 return;
             }
-            // 静默启动模式下跳过主窗口显示
+            // Skip main window display in silent startup mode
             if let Some(coord) = app
                 .try_state::<Arc<coordinator::Coordinator>>()
                 .map(|s| Arc::clone(&*s))
@@ -243,9 +243,9 @@ fn main() {
             observability::init_logging(&app_data_dir);
             observability::maybe_backup_database(&app_data_dir);
 
-            // PressInsert: 初始化文件日志
+            // PressInsert: Initialize file logger
             init_file_logger();
-            log::info!("=== PressInsert 启动 (含 PressInsert 引擎) ===");
+            log::info!("=== PressInsert started (with PressInsert engine) ===");
 
             // ========================================
             // Phase 1: Critical initialization
@@ -256,7 +256,7 @@ fn main() {
             let coord_state = app.state::<insert_session::ShortcutGlobalState>();
             coord_state.set_app_handle(app.handle().clone());
 
-            // PressInsert: 绑定 coordinator 到 AppHandle
+            // PressInsert: Bind coordinator to AppHandle
             coordinator.bind_app(app.handle().clone());
 
             // Bootstrap database schema/migrations on startup (critical - required for all operations)
@@ -274,7 +274,7 @@ fn main() {
             })?;
             perf_monitor.checkpoint("window_init");
 
-            // ── PressInsert: Capsule 窗口定位 ──
+            // ── PressInsert: Capsule window positioning ──
             if let Some(capsule) = app.get_webview_window("capsule") {
                 if let Err(e) = position_capsule_bottom_center(&capsule, false) {
                     log::warn!("[capsule] position failed: {e}");
@@ -282,7 +282,7 @@ fn main() {
                 let _ = capsule.hide();
             }
 
-            // ── PressInsert: QA 浮窗定位 ──
+            // ── PressInsert: QA floating window positioning ──
             if let Some(qa) = app.get_webview_window("qa") {
                 if let Err(e) = position_qa_window(&qa) {
                     log::warn!("[qa] position failed: {e}");
@@ -291,15 +291,15 @@ fn main() {
                 make_qa_window_draggable_macos(&qa);
                 let _ = qa.hide();
             } else {
-                log::info!("[qa] qa 窗口未在 tauri.conf.json 中声明");
+                log::info!("[qa] qa window not declared in tauri.conf.json");
             }
 
-            // ── Less Computer 浮窗（macOS 专属：依赖 NSWindow 审批卡 UI）──
+            // ── Less Computer floating window (macOS only: depends on NSWindow approval card UI) ──
             if let Some(lc) = app.get_webview_window("less-computer") {
                 let _ = lc.hide();
             }
 
-            // ── 主窗口磨砂效果（macOS 专属：依赖 NSVisualEffectView）──
+            // ── Main window vibrancy (macOS only: depends on NSVisualEffectView) ──
             if let Some(main) = app.get_webview_window("main") {
                 #[cfg(target_os = "macos")]
                 {
@@ -326,14 +326,14 @@ fn main() {
                     }
                     apply_windows_caption_color(&main);
                 }
-                // PressInsert: 静默启动 / 强制显示
+                // PressInsert: Silent start / force show
                 let force_show = std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
                     .ok()
                     .as_deref()
                     == Some("1");
                 let suppress_show = !force_show && coordinator.prefs().get().start_minimized;
                 if suppress_show {
-                    log::info!("[main] start_minimized=true → 跳过初始 show");
+                    log::info!("[main] start_minimized=true → skipping initial show");
                 } else {
                     if let Err(e) = main.show() {
                         log::warn!("[main] initial show failed: {e}");
@@ -341,7 +341,7 @@ fn main() {
                 }
             }
 
-            // PressInsert: macOS Accessibility 权限
+            // PressInsert: macOS Accessibility permission
             #[cfg(target_os = "macos")]
             {
                 let status = press_insert_lib::permissions::request_accessibility();
@@ -357,7 +357,7 @@ fn main() {
             })?;
             perf_monitor.checkpoint("tray_init");
 
-            // ── PressInsert: 托盘菜单 + 麦克风监听 ──
+            // ── PressInsert: Tray menu + microphone monitoring ──
             let tray_menu = build_tray_menu(app.handle(), &coordinator)?;
             let menu = tray_menu.menu;
             {
@@ -365,7 +365,7 @@ fn main() {
                 *state.lock() = tray_menu.microphone_items;
             }
             if let Some(icon) = app.default_window_icon() {
-                // NOTE: 若与 press-insert tray 冲突，可改为更新现有 tray
+                // NOTE: If conflicting with press-insert tray, can update existing tray instead
                 let _tray = TrayIconBuilder::with_id("main-tray")
                     .icon(icon.clone())
                     .icon_as_template(false)
@@ -433,10 +433,10 @@ fn main() {
             // Initialize trackpad gesture listener (macOS: Cmd+scroll to show/hide window)
             trackpad_gesture::init_trackpad_gesture_listener(app.handle());
 
-            // ── PressInsert: 启动热键监听 ──
+            // ── PressInsert: Start hotkey listener ──
             coordinator.start_hotkey_listener();
 
-            // PressInsert: 再次检查 PRESSINSERT_SHOW_MAIN_ON_START
+            // PressInsert: Re-check PRESSINSERT_SHOW_MAIN_ON_START
             if std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
                 .ok()
                 .as_deref()
@@ -445,7 +445,7 @@ fn main() {
                 show_main_window_full(app.handle());
             }
 
-            // PressInsert: 首次启动 CLI intent dispatch
+            // PressInsert: First launch CLI intent dispatch
             let first_run_args: Vec<String> = std::env::args().collect();
             if let Some(intent) = cli::parse_cli_intent(&first_run_args) {
                 log::info!("[startup] first-run CLI intent={intent:?}, dispatching");
@@ -710,7 +710,7 @@ fn main() {
         });
 
     app.run(|app_handle, event| match event {
-        // ── PressInsert: Ready → 启动所有热键监听 ──
+        // ── PressInsert: Ready → Start all hotkey listeners ──
         tauri::RunEvent::Ready => {
             let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
             coordinator.start_qa_hotkey_listener();
@@ -745,7 +745,7 @@ fn main() {
                 let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
             }
         }
-        // ── PressInsert: 主窗口关闭 → 隐藏而非退出 ──
+        // ── PressInsert: Main window close → hide instead of quit ──
         tauri::RunEvent::WindowEvent { label, event, .. } => {
             if label == "main" {
                 if let tauri::WindowEvent::CloseRequested { ref api, .. } = event {

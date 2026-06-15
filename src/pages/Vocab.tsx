@@ -1,5 +1,5 @@
-// Vocab.tsx — 接 Tauri 后端 list_vocab / add_vocab / remove_vocab / set_vocab_enabled。
-// 数据落地到后端 dictionary.json。
+// Vocab.tsx — interfaces with Tauri backend list_vocab / add_vocab / remove_vocab / set_vocab_enabled.
+// Data is persisted to the backend dictionary.json.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +33,7 @@ function isSupportedCorrectionRule(pattern: string, replacement: string) {
   return true;
 }
 
-export function Vocab() {
+export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<DictionaryEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +55,7 @@ export function Vocab() {
       const data = await listVocab();
       setEntries(data);
     } catch (e) {
-      // 之前没 try/catch,后端 decode 失败时 spinner 永久卡死。
+      // Previously no try/catch, backend decode failure caused spinner to permanently freeze.
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
@@ -81,8 +81,8 @@ export function Vocab() {
     void loadVocabPresets()
       .then(setPresets)
       .catch((err) => setError(err instanceof Error ? err.message : String(err)));
-    // 订阅后端 vocab:updated：每段口述结束、record_hits 触发后由 coordinator 推送。
-    // Vocab 页面打开期间能即时看到命中数累加，无需切到其他 tab 再切回。
+    // Subscribe to backend vocab:updated: pushed by coordinator after each dictation ends and record_hits triggers.
+    // While Vocab page is open, users can see hit counts accumulate in real time without switching tabs.
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;
     let cancelled = false;
@@ -160,8 +160,8 @@ export function Vocab() {
 
   const onToggle = async (entry: DictionaryEntry) => {
     const next = !entry.enabled;
-    // 乐观更新 UI；后端失败时回滚 + 让用户看到错误，避免 UI 显示「已禁用」但 ASR/polish
-    // 仍在注入此词条造成的诡异状态。issue #60。
+    // Optimistically update UI; rollback on backend failure and show error to user,
+    // avoiding the confusing state where UI shows "disabled" but ASR/polish is still injecting this entry. issue #60.
     setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, enabled: next } : e)));
     try {
       await setVocabEnabled(entry.id, next);
@@ -256,18 +256,20 @@ export function Vocab() {
 
   return (
     <>
-      <PageHeader
-        kicker={t("vocab.kicker")}
-        title={t("vocab.title")}
-        desc={t("vocab.desc")}
-        right={
-          <div className="flex gap-2">
-            <Btn icon="refresh" variant="ghost" size="sm" onClick={refreshAll}>
-              {t("common.refresh")}
-            </Btn>
-          </div>
-        }
-      />
+      {!hideHeader && (
+        <PageHeader
+          kicker={t("vocab.kicker")}
+          title={t("vocab.title")}
+          desc={t("vocab.desc")}
+          right={
+            <div className="flex gap-2">
+              <Btn icon="refresh" variant="ghost" size="sm" onClick={refreshAll}>
+                {t("common.refresh")}
+              </Btn>
+            </div>
+          }
+        />
+      )}
       <Card padding={0}>
         <Collapsible embedded title={t("vocab.presets.title")} desc={t("vocab.presets.tip")}>
           <div className="flex gap-2 items-center flex-wrap">

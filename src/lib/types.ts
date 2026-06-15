@@ -21,8 +21,8 @@ export interface DictationSession {
   errorCode: string | null;
   durationMs: number | null;
   dictionaryEntryCount: number | null;
-  /** 该会话是否在录音时归档了原始 wav（取决于当时 prefs.recordAudioForDebug）。
-   *  true 时前端在 History 渲染播放按钮，凭 id 通过 read_audio_recording IPC 拿字节流。 */
+  /** Whether this session recorded the original wav audio during recording (depends on prefs.recordAudioForDebug at that time).
+   *  When true, frontend renders a play button in History, fetching audio bytes via read_audio_recording IPC using the id. */
   hasAudioRecording: boolean | null;
 }
 
@@ -106,25 +106,25 @@ export interface HotkeyStatus {
 }
 
 export interface ShortcutBinding {
-  /** 主键，例如 "D" / "Space" / "F1" / "RightOption" / "Shift" */
+  /** Primary key, e.g. "D" / "Space" / "F1" / "RightOption" / "Shift" */
   primary: string;
-  /** 修饰符列表，元素小写："cmd" | "shift" | "alt" | "ctrl"。 */
+  /** Modifier list, lowercase elements: "cmd" | "shift" | "alt" | "ctrl". */
   modifiers: string[];
 }
 
-/** 划词语音问答快捷键绑定。null 表示未启用。详见 issue #118。 */
+/** Shortcut binding for selection voice Q&A. null means not enabled. See issue #118. */
 export type QaHotkeyBinding = ShortcutBinding;
 
-/** 自定义录音组合键绑定。当 hotkey.trigger == 'custom' 时使用。 */
+/** Custom dictation combo binding. Used when hotkey.trigger == 'custom'. */
 export type ComboBinding = ShortcutBinding;
 
 export type CodingAgentProviderId = "claude-code-cli" | "opencode-cli";
 export type CodingAgentPermissionMode = "plan" | "default" | "acceptEdits" | "bypassPermissions";
 
-/** 模拟粘贴时按下的快捷键。仅 Windows 生效；macOS 走 AX 直写。
- *  - ctrlV       : 标准粘贴（默认；大多数编辑器、浏览器、IDE）
- *  - ctrlShiftV  : kitty / alacritty / wezterm 等终端
- *  详见 issue #360。 */
+/** Simulated paste shortcut key. Only effective on Windows; macOS uses AX direct write.
+ *  - ctrlV       : standard paste (default; most editors, browsers, IDEs)
+ *  - ctrlShiftV  : terminals like kitty / alacritty / wezterm
+ *  See issue #360. */
 export type PasteShortcut = "ctrlV" | "ctrlShiftV";
 
 export type WindowsImeInstallState = "installed" | "notInstalled" | "registrationBroken" | "notWindows";
@@ -212,108 +212,111 @@ export interface UserPreferences {
   customStylePrompts: CustomStylePrompts;
   launchAtLogin: boolean;
   showCapsule: boolean;
-  /** 录音期间临时静音系统输出，停止/取消/出错后恢复原静音状态。 */
+  /** Temporary mute during recording, restore original mute state after stop/cancel/error. */
   muteDuringRecording: boolean;
-  /** 按下录音热键进入 recording 状态时，播放一段合成提示音提醒「已开始录音」。
-   *  默认开启；在 capsule 窗口用 Web Audio API 合成，不依赖 showCapsule。 */
+  /** Play audio cue when entering recording state, reminding "recording started".
+   *  Enabled by default; uses Web Audio API in capsule window, does not depend on showCapsule. */
   audioCueOnRecord: boolean;
-  /** 录音输入设备名称。空字符串 = 使用系统默认麦克风。 */
+  /** Recording input device name. Empty string = use system default microphone. */
   microphoneDeviceName: string;
   activeAsrProvider: string;
   activeLlmProvider: string;
-  /** LLM 思考模式开关。默认关闭；OpenAI 普通 chat 模型会跳过不支持的字段。详见 issue #402。 */
+  /** LLM thinking mode switch. Disabled by default; OpenAI regular chat models skip unsupported fields. See issue #402. */
   llmThinkingEnabled: boolean;
-  /** 仅 Windows：粘贴成功后是否恢复用户原剪贴板。默认 true。详见 issue #111。 */
+  /** Windows only: whether to restore user's original clipboard after paste succeeds. Default true. See issue #111. */
   restoreClipboardAfterPaste: boolean;
-  /** 仅 Windows：模拟粘贴时按下的快捷键。详见 issue #360：kitty/alacritty
-   *  等终端只接受 Ctrl+Shift+V，硬编码 Ctrl+V 会被吞掉，听写文本只剩在剪贴板里。
-   *  macOS 走 AX 直写不受影响。默认 'ctrlV' 与历史行为一致。 */
+  /** Windows only: shortcut key pressed when simulating paste. See issue #360: terminals like kitty/alacritty
+   *  only accept Ctrl+Shift+V, hardcoded Ctrl+V gets swallowed, dictation text only ends up in clipboard.
+   *  macOS is unaffected (uses AX direct write). Default 'ctrlV' for historical behavior consistency. */
   pasteShortcut: PasteShortcut;
-  /** Windows：TSF 失败后是否允许快捷键粘贴 / 剪贴板兜底。仅在剪贴板写失败时才再试 SendInput。关闭后可验证是否真实 TSF 上屏。 */
+  /** Windows: whether to allow shortcut paste / clipboard fallback after TSF failure. Only retried via SendInput when clipboard write fails.
+   *  Turning off verifies whether it's truly TSF on-screen. */
   allowNonTsfInsertionFallback: boolean;
-  /** 用户的工作语言（多选，原生名）；作为前提注入 LLM polish/translate prompt 头部。 */
+  /** User's working languages (multiple choice, native names); injected as premise into LLM polish/translate prompt header. */
   workingLanguages: string[];
-  /** 翻译模式目标语言（单选，原生名）；空串 = 不启用 Shift 翻译。详见 issue #4。 */
+  /** Translation mode target language (single choice, native name); empty string = not enabled. See issue #4. */
   translationTargetLanguage: string;
-  /** 中文输出字形偏好：由界面语言（简/繁）自动同步，不单独暴露设置项。 */
+  /** Chinese character form preference: automatically synced from UI language (simplified/traditional), not a separate exposed setting. */
   chineseScriptPreference: "auto" | "simplified" | "traditional";
-  /** 最终输出语言偏好：由界面语言自动同步，不单独暴露设置项。 */
+  /** Final output language preference: automatically synced from UI language, not a separate exposed setting. */
   outputLanguagePreference: "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
-  /** 输出语言是否跟随应用界面语言。true 时根据界面语言自动解析 outputLanguagePreference。 */
+  /** Whether output language follows app UI language. When true, automatically resolves outputLanguagePreference based on UI language. */
   outputLanguageFollowSystem: boolean;
-  /** 划词语音问答快捷键。null = 未启用。详见 issue #118。 */
+  /** Selection voice Q&A hotkey. null = not enabled. See issue #118. */
   qaHotkey: QaHotkeyBinding | null;
-  /** 是否把 Q&A 历史写到本地存档。详见 issue #118。 */
+  /** Whether to write Q&A history to local archive. See issue #118. */
   qaSaveHistory: boolean;
-  /** 自定义录音组合键。当 hotkey.trigger == 'custom' 时使用。null = 未设置。 */
+  /** Custom dictation combo hotkey. Used when hotkey.trigger == 'custom'. null = not set. */
   customComboHotkey: ComboBinding | null;
-  /** 录音中触发翻译的全局快捷键。默认 Shift。 */
+  /** Global hotkey to trigger translation during recording. Default Shift. */
   translationHotkey: ShortcutBinding;
-  /** 切换到上一个润色风格的全局快捷键。null = 用户已停用（issue #576）。 */
+  /** Global hotkey to switch to previous polish style. null = user disabled (issue #576). */
   switchStyleHotkey: ShortcutBinding | null;
-  /** 打开主窗口的全局快捷键。null = 用户已停用（issue #576）。 */
+  /** Global hotkey to open main window. null = user has disabled it (issue #576). */
   openAppHotkey: ShortcutBinding | null;
-  /** Less Computer：是否启用。默认关闭。 */
+  /** Less Computer: whether to enable. Default off. */
   codingAgentEnabled: boolean;
-  /** Agent 后端：claude-code-cli（默认）/ opencode-cli。 */
+  /** Agent backend: claude-code-cli (default) / opencode-cli. */
   codingAgentProvider: CodingAgentProviderId;
-  /** Agent 模型，null = 运行时取便宜默认（sonnet）。 */
+  /** Agent model, null = runtime picks cheap default (sonnet). */
   codingAgentModel: string | null;
-  /** 权限模式：plan/default/acceptEdits/bypassPermissions。 */
+  /** Permission mode: plan/default/acceptEdits/bypassPermissions. */
   codingAgentPermissionMode: CodingAgentPermissionMode;
-  /** Agent 工作目录，null = 临时目录。 */
+  /** Agent working directory, null = temp directory. */
   codingAgentWorkdir: string | null;
-  /** Less Computer 按住说话快捷键。null = 停用；目前仅 macOS 显示/生效。 */
+  /** Less Computer hold-to-speak hotkey. null = disabled; currently only effective on macOS. */
   codingAgentVoiceHotkey: ShortcutBinding | null;
-  /** 热键 1：语音 Agent 面板键。null = 停用。 */
+  /** Hotkey 1: voice Agent panel key. null = disabled. */
   codingAgentPanelHotkey: ShortcutBinding | null;
-  /** 热键 2：快取用键（选中→Claude→回插）。null = 未配置。 */
+  /** Hotkey 2: quick-use key (select → Claude → insert back). null = not configured. */
   codingAgentQuickHotkey: ShortcutBinding | null;
-  /** 本地 ASR 当前激活的模型 id。 */
+  /** Local ASR currently active model id. */
   localAsrActiveModel: string;
-  /** 本地模型下载源镜像（'huggingface' / 'hf-mirror'）。 */
+  /** Local model download source mirror ('huggingface' / 'hf-mirror'). */
   localAsrMirror: string;
-  /** 本地 ASR 引擎在内存中的保留时长（秒）。0 = 说完话即释放；
-   *  300 = 默认 5 分钟；86400 ≈ 不释放（保持加载）。 */
+  /** How long local ASR engine keeps loaded in memory (seconds). 0 = release immediately after speaking;
+   *  300 = default 5 minutes; 86400 ≈ never release (keep loaded). */
   localAsrKeepLoadedSecs: number;
-  /** Windows Foundry Local Whisper 当前激活的模型 alias。 */
+  /** Windows Foundry Local Whisper currently active model alias. */
   foundryLocalAsrModel: string;
-  /** Windows Foundry Local native runtime 下载源。 */
+  /** Windows Foundry Local native runtime download source. */
   foundryLocalRuntimeSource: string;
-  /** Windows Foundry Local Whisper 语言 hint。空字符串表示自动检测。 */
+  /** Windows Foundry Local Whisper language hint. Empty string means auto-detect. */
   foundryLocalAsrLanguageHint: string;
-  /** Windows Foundry Local Whisper 模型在 runtime 中保持加载的秒数。 */
+  /** Windows Foundry Local Whisper model keep-loaded seconds in runtime. */
   foundryLocalAsrKeepLoadedSecs: number;
-  /** Windows sherpa-onnx 本地 ASR 当前激活的模型 alias。 */
+  /** Windows sherpa-onnx local ASR currently active model alias. */
   sherpaOnnxModel: string;
-  /** Windows sherpa-onnx 语言 hint。空字符串表示自动检测。 */
+  /** Windows sherpa-onnx language hint. Empty string means auto-detect. */
   sherpaOnnxLanguageHint: string;
-  /** Windows sherpa-onnx 模型在 runtime 中保持加载的秒数。 */
+  /** Windows sherpa-onnx model keep-loaded seconds in runtime. */
   sherpaOnnxKeepLoadedSecs: number;
-  /** 历史记录保留天数。0 = 不按时间清理（仍受 200 条上限）。默认 7。 */
+  /** History retention days. 0 = no time-based cleanup (still subject to 200 entry cap). Default 7. */
   historyRetentionDays: number;
-  /** 对话感知 polish 上下文窗口（分钟）。0 = 关闭。默认 5。详见 PR-A。 */
+  /** Context window for conversational polish (minutes). 0 = off. Default 5. See PR-A. */
   polishContextWindowMinutes: number;
-  /** 启动时静默运行（不弹主窗口）。Windows 开机自启场景常用——只想要后台 + 托盘，
-   *  不想被主窗口打扰。开后所有启动路径都不弹窗，从菜单栏 / 托盘进入主窗口。默认 false。 */
+  /** Run silently at startup (don't show main window). Windows startup-from-tray scenario — only need
+   *  background + tray, don't want main window disturbance. When enabled, no startup path shows a window;
+   *  enter main window from menu bar / tray. Default false. */
   startMinimized: boolean;
-  /** 流式输入：润色 SSE 一边到达一边逐字模拟键盘事件输出到当前焦点。开启后用户感知到
-   *  的处理时延显著降低。v1 限定 macOS + OpenAI-compatible provider，其他配置自动回落
-   *  到原一次性插入。默认 true。 */
+  /** Streaming input: polish SSE outputs character-by-character while simulating keyboard events to current focus.
+   *  When enabled, perceived processing latency is significantly reduced. v1 limited to macOS + OpenAI-compatible provider;
+   *  other configs automatically fall back to original one-shot insertion. Default true. */
   streamingInsert: boolean;
-  /** issue #440 一次性迁移标记：旧配置缺少该字段时后端会把老默认 false 迁到 true；
-   *  迁移后用户再手动关掉 streamingInsert 时保留 false。 */
+  /** issue #440 one-time migration flag: when old config lacks this field, backend migrates old default false to true;
+   *  after migration, if user manually turns off streamingInsert, it stays false. */
   streamingInsertDefaultMigrated: boolean;
-  /** 流式输入成功后是否把最终润色文本写回剪贴板。开启后 Cmd+V 还能重复粘贴该次输出，
-   *  与一次性路径行为对齐。默认 true。 */
+  /** Whether to write final polished text back to clipboard after successful streaming insert. When enabled, Cmd+V can still
+   *  re-paste this output, aligning with one-shot path behavior. Default true. */
   streamingInsertSaveClipboard: boolean;
-  /** 历史记录上限（条数）。null = 走默认 200；5..=200 之间为用户自定义。 */
+  /** History entry limit (count). null = use default 200; 5..=200 is user-defined range. */
   historyMaxEntries: number | null;
-  /** 是否为每次会话保留原始麦克风音频文件（wav），用于排查 ASR 误识别 / 麦克风灵敏度。
-   *  默认 false。开启后会占磁盘空间，受 historyRetentionDays 同样的清理策略约束。 */
+  /** Whether to retain original microphone audio files (wav) for each session, used for troubleshooting ASR misrecognition /
+   *  microphone sensitivity. Default false. When enabled, consumes disk space and is subject to the same cleanup policy
+   *  as historyRetentionDays. */
   recordAudioForDebug: boolean;
-  /** recordings/ 里保留的最近 wav 文件数。null = 跟随 200 硬上限；1..=200 之间为用户自定义。
-   *  跟 historyMaxEntries 解耦——「文本档案多但 wav 只留最近 5 条」是合法组合。 */
+  /** Max number of recent wav files to retain in recordings/. null = follows 200 hard cap; 1..=200 is user-defined range.
+   *  Decoupled from historyMaxEntries — "many text records but only keep last 5 wavs" is a valid combination. */
   audioRecordingMaxEntries: number | null;
 }
 
@@ -322,9 +325,9 @@ export interface MicrophoneDevice {
   isDefault: boolean;
 }
 
-/** Rust 通过 `qa:state` 事件下发的 payload。
- *  v2 (issue #118 v2)：支持多轮对话，messages 数组每次由后端整段下发（单一可信源）。
- *  v2.1：开 `stream:true`，LLM 答案逐 chunk 通过 `answer_delta` 事件推前端边渲染。 */
+/** Rust payload via `qa:state` event.
+ *  v2 (issue #118 v2): supports multi-turn conversation, messages array delivered in full by backend each time (single source of truth).
+ *  v2.1: with `stream:true`, LLM answer chunks pushed via `answer_delta` event to frontend for incremental rendering. */
 export type QaStateKind = "idle" | "recording" | "loading" | "thinking" | "answer_delta" | "answer" | "error";
 
 export interface QaChatMessage {
@@ -334,40 +337,40 @@ export interface QaChatMessage {
 
 export interface QaStatePayload {
   kind: QaStateKind;
-  /** 后端权威：当前已有的多轮对话历史（user → assistant 交替）。answer 事件带完整版。 */
+  /** Backend-authoritative: current multi-turn conversation history (user → assistant alternating). answer event carries full version. */
   messages?: QaChatMessage[];
-  /** recording 状态时附带的选区预览（前 60 字）。 */
+  /** Selection preview (first 60 chars) attached during recording state. */
   selection_preview?: string | null;
-  /** error 状态时附带的提示。 */
+  /** Hint attached during error state. */
   error?: string;
-  /** answer_delta 事件时附带的本帧增量字符串。 */
+  /** This frame's incremental string for answer_delta events. */
   chunk?: string;
 }
 
 /**
- * Less Computer 语音 Agent 浮窗事件（窗口 label = "less-computer"，事件名
- * `less-computer:event`）。后端按 `kind` 标记，前端据此把交互渲染成聊天结构。
+ * Less Computer voice Agent floating window event (window label = "less-computer", event name
+ * `less-computer:event`). Backend marks by `kind`, frontend renders interaction as chat structure accordingly.
  */
 export type LessComputerEvent =
-  /** 一轮用户气泡（语音指令转写）。fresh=true 表示新会话（清空历史）；否则追加为后续轮次。 */
+  /** User bubble turn (voice command transcription). fresh=true means new session (clear history); otherwise append as subsequent turn. */
   | { kind: "user"; text: string; fresh?: boolean }
-  /** Agent 启动，进入运行态。 */
+  /** Agent started, entering running state. */
   | { kind: "started" }
-  /** 流式回复增量（来自 CodingAgentEvent::Delta）。 */
+  /** Streaming reply delta (from CodingAgentEvent::Delta). */
   | { kind: "delta"; text: string }
-  /** 工具调用提示（来自 CodingAgentEvent::ToolUse，如 "Bash"）。 */
+  /** Tool call hint (from CodingAgentEvent::ToolUse, e.g. "Bash"). */
   | { kind: "tool"; name: string }
-  /** 内联审批卡：高风险动作被护栏拦下，等用户 Approve / Deny。 */
+  /** Inline approval card: high-risk action blocked by guardrail, waiting for user Approve / Deny. */
   | { kind: "approval"; token: string; command: string; reason: string }
-  /** 运行完成：最终结果 + 成本（美元）。 */
+  /** Run completed: final result + cost (USD). */
   | { kind: "completed"; text: string; costUsd?: number | null }
-  /** 用户从胶囊取消正在运行的 Agent。 */
+  /** User cancelled running Agent from capsule. */
   | { kind: "cancelled" }
-  /** 运行出错。 */
+  /** Run error. */
   | { kind: "error"; message: string };
 
-/** 内置语言列表 — 前端 Settings UI 用，后端只接收原生名字符串拼 prompt。
- *  添加新语言时直接在这里加一项（原生名），无需修改后端。 */
+/** Built-in language list — used by frontend Settings UI, backend only receives native name strings concatenated into prompt.
+ *  When adding a new language, just add an entry here (native name), no backend changes needed. */
 export const SUPPORTED_LANGUAGES: readonly string[] = [
   "简体中文",
   "繁体中文",
@@ -394,9 +397,9 @@ export interface CapsulePayload {
   elapsedMs: number;
   message: string | null;
   insertedChars: number | null;
-  /** 当前 session 是否处于翻译模式（用户已按过 Shift）。详见 issue #4。 */
+  /** Whether current session is in translation mode (user pressed Shift). See issue #4. */
   translation: boolean;
-  /** 当前是否是 Less Computer 会话：处理态文案显示 "using" 而非 "thinking"。 */
+  /** Whether current is Less Computer session: processing state text shows "using" instead of "thinking". */
   operating?: boolean;
 }
 
@@ -405,7 +408,7 @@ export interface CredentialsStatus {
   activeLlmProvider: string;
   asrConfigured: boolean;
   llmConfigured: boolean;
-  /** 兼容旧字段（过渡期保留）。 */
+  /** Compatible with legacy field (kept during transition period). */
   volcengineConfigured: boolean;
   arkConfigured: boolean;
 }

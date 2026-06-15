@@ -72,8 +72,8 @@ mod qa_session;
 mod resources;
 mod voice_agent_hotkeys;
 
-// glob 重导出：让 dictation.rs/qa.rs/resources.rs/impl 里所有 `super::裸名`
-// 引用继续通过父模块解析（拆分前的 `use super::*` 契约）。
+// glob re-exports: enables `super::bare_name` references in dictation.rs/qa.rs/resources.rs/impl
+// to continue resolving through the parent module (contract from before the split).
 pub(crate) use asr_setup::*;
 pub(crate) use capsule::*;
 pub(crate) use dictation_end::*;
@@ -109,7 +109,7 @@ pub(crate) enum ActiveAsr {
     Bailian(Arc<BailianRealtimeASR>),
     #[cfg(target_os = "windows")]
     FoundryLocalWhisper(Arc<FoundryLocalWhisperAsr>),
-    /// sherpa-onnx 本地 ASR（offline batch + 实验 online streaming）。
+    /// sherpa-onnx local ASR (offline batch + experimental online streaming).
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     SherpaOnnxLocal(Arc<SherpaOnnxAsr>),
 }
@@ -118,8 +118,8 @@ fn asr_transcribe_uses_global_timeout(asr: &ActiveAsr) -> bool {
     match asr {
         #[cfg(target_os = "windows")]
         ActiveAsr::FoundryLocalWhisper(_) => false,
-        // sherpa-onnx 首次加载 / 下载 / 推理的耗时类似 Foundry，不走
-        // COORDINATOR_GLOBAL_TIMEOUT；各 provider 自己里面控制細粒度超时。
+        // sherpa-onnx first load / download / inference time similar to Foundry, not subject to
+        // COORDINATOR_GLOBAL_TIMEOUT; each provider controls its own granular timeout internally.
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         ActiveAsr::SherpaOnnxLocal(_) => false,
         _ => true,
@@ -148,8 +148,8 @@ fn active_asr_provider_kind(id: &str) -> ActiveAsrProviderKind {
 
 fn batch_asr_chunk_limit_ms(provider_id: &str) -> Option<u64> {
     match provider_id {
-        // OpenRouter 把音频 base64 进 JSON body，体积比二进制大 ~33%，长录音易撞
-        // body/时长上限，保守按 30s 切分（与 zhipu 同）。
+        // OpenRouter puts audio base64 into JSON body, ~33% larger than binary; long recordings
+        // easily hit body/duration limits, conservatively chunk at 30s (same as zhipu).
         "zhipu" | "openrouter" => Some(30_000),
         _ => None,
     }
@@ -175,70 +175,74 @@ pub(crate) struct Inner {
     asr: Mutex<Option<SessionResource<ActiveAsr>>>,
     #[cfg(target_os = "windows")]
     foundry_local_runtime: Arc<FoundryLocalRuntime>,
-    /// sherpa-onnx 本地 ASR runtime。与 Foundry 同处一个位置、同一 lifecycle 语义；
-    /// 上层通过 `ActiveAsr::SherpaOnnxLocal` 后只调 runtime，不会跨模块调。
+    /// sherpa-onnx local ASR runtime. Same position and lifecycle semantics as Foundry;
+    /// upper layer only calls runtime via `ActiveAsr::SherpaOnnxLocal`, no cross-module calls.
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     sherpa_onnx_runtime: Arc<SherpaOnnxRuntime>,
     recorder: Mutex<Option<SessionResource<Recorder>>>,
-    /// 当前 dictation / QA session 的 wav 归档是否真的被写到磁盘上。
-    /// 由 Recorder::start 返回值 (archive_active) 写入；history.append 路径读取，
-    /// 决定 DictationSession.has_audio_recording 字段。比单纯读 prefs.record_audio_for_debug
-    /// 更准确：用户开了开关但路径无法创建（权限 / 磁盘满）也算 false。
+    /// Whether the current dictation / QA session wav archive was actually written to disk.
+    /// Written by Recorder::start return value (archive_active); read by history.append path,
+    /// determines DictationSession.has_audio_recording field. More accurate than simply reading
+    /// prefs.record_audio_for_debug: user enabled the switch but path couldn't be created
+    /// (permission / disk full) also counts as false.
     audio_archive_active: AtomicBool,
     recording_mute: Mutex<SharedRecordingMuteState>,
     hotkey: Mutex<Option<HotkeyMonitor>>,
     hotkey_status: Mutex<HotkeyStatus>,
     hotkey_trigger_held: AtomicBool,
-    /// 防抖时间戳：handle_pressed_edge 入口检查与本字段的距离，< 250ms 的边沿直接
-    /// 丢弃（误触双击 / 微动开关回弹 / 用户连点过快造成的空转写报错）。
-    /// 与 `hotkey_trigger_held` 互补 —— held 防 press-without-release，本字段防
-    /// press-release-press 三连过快。
+    /// Debounce timestamp: handle_pressed_edge entry checks distance against this field;
+    /// edges < 250ms apart are dropped (accidental double-click / micro switch bounce / user
+    /// clicking too fast causing spurious write errors).
+    /// Complements `hotkey_trigger_held` -- held prevents press-without-release, this field
+    /// prevents press-release-press triple too fast.
     last_hotkey_dispatch_at: Mutex<Option<std::time::Instant>>,
-    /// end_session 成功收尾后将 phase 设为 Idle 时记录的时间戳 + POST_SESSION_COOLDOWN_MS。
-    /// handle_pressed 在 (Toggle, Idle) 分支检查此字段：未过期则忽略该次按键，
-    /// 防止胶囊离场动画期间误激活新听写（issue #545）。
+    /// Timestamp recorded when end_session successfully finishes setting phase to Idle + POST_SESSION_COOLDOWN_MS.
+    /// handle_pressed checks this field in (Toggle, Idle) branch: if not expired, ignores that keypress,
+    /// preventing accidental activation of new dictation during capsule exit animation (issue #545).
     session_cooldown_until: Mutex<Option<std::time::Instant>>,
     shortcut_recording_active: AtomicBool,
-    /// 自定义组合键监听器（global-hotkey crate）。当 `prefs.hotkey.trigger == Custom` 时
-    /// 代替 modifier-only 的 hotkey monitor。`None` 表示不使用自定义组合键或还没成功安装。
+    /// Custom combo hotkey listener (global-hotkey crate). Used when `prefs.hotkey.trigger == Custom`
+    /// instead of modifier-only hotkey monitor. `None` means custom combo hotkey is not used or not yet installed.
     combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     translation_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     switch_style_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     open_app_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    /// 翻译模式触发标志。每次 begin_session 重置为 false；hotkey 监听器在
-    /// Listening / Starting 阶段看到 Shift down 边沿时 set true。
-    /// end_session 在调 polish/translate 前读这个 flag + translation_target_language
-    /// 决定走哪条管线。详见 issue #4。
+    /// Translation mode trigger flag. Reset to false at every begin_session; hotkey listener
+    /// sets it true when seeing Shift down edge during Listening / Starting phases.
+    /// end_session reads this flag + translation_target_language before calling polish/translate
+    /// to decide which pipeline to use. See issue #4.
     translation_modifier_seen: AtomicBool,
-    /// 划词语音问答（issue #118）：与 dictation hotkey 平行的全局快捷键
-    /// 监听器（global-hotkey crate）。`None` 表示功能关闭或还没成功安装。
+    /// Voice QA on selected text (issue #118): global hotkey listener parallel to dictation hotkey
+    /// (global-hotkey crate). `None` means feature is disabled or not yet installed.
     qa_hotkey: Mutex<Option<QaHotkeyMonitor>>,
     coding_agent_modifier_hotkey: Mutex<Option<HotkeyMonitor>>,
     coding_agent_combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    /// 最近一次 emit_capsule 下发的 state，纯内省/测试用途（在 app 句柄校验之前写入，
-    /// 因此无 GUI 的测试环境也能断言「按下热键 → 弹了哪种胶囊」）。写入是单次廉价
-    /// 加锁，对 ~30Hz 录音回调可忽略。
+    /// Last emit_capsule dispatched state, purely for introspection / testing (written before app handle
+    /// validation, so GUI-less test environments can also assert "hotkey pressed -> which capsule type
+    /// appeared"). Write is a single cheap lock acquisition, ignorable for ~30Hz recording callbacks.
     last_capsule_state: Mutex<Option<CapsuleState>>,
-    /// QA 单独的 session 状态，与 dictation 的 SessionPhase 不冲突。
+    /// QA separate session state, does not conflict with dictation's SessionPhase.
     qa_state: Mutex<QaSessionState>,
-    /// 最近一次应用到 capsule 窗口的几何状态。避免录音 level tick 反复触发
-    /// resize / reposition。
+    /// Last layout state applied to capsule window. Avoids recording level tick from repeatedly
+    /// triggering resize / reposition.
     capsule_layout: Mutex<Option<CapsuleLayoutState>>,
-    /// QA 用的 ASR 句柄。必须跟 active_asr_provider 保持一致，避免浮窗走不同入口。
+    /// QA ASR handle. Must stay consistent with active_asr_provider to avoid floating window
+    /// going through a different entry point.
     qa_asr: Mutex<Option<ActiveAsr>>,
-    /// QA 用的 Recorder 句柄。
+    /// QA Recorder handle.
     qa_recorder: Mutex<Option<Recorder>>,
-    /// QA SSE 流取消标志。begin_qa_session 重置为 false；cancel_qa_session 设 true；
-    /// polish::chat_completion_history_streaming 的 loop 每帧检查，true 时 break loop
-    /// 避免取消后 LLM 仍 drain HTTP body 烧 token。详见 issue #161。
+    /// QA SSE stream cancellation flag. Reset to false by begin_qa_session; set to true by cancel_qa_session;
+    /// checked every frame in polish::chat_completion_history_streaming loop; when true breaks loop
+    /// to prevent LLM from continuing to drain HTTP body and burn tokens after cancellation. See issue #161.
     qa_stream_cancelled: Arc<AtomicBool>,
-    /// Coordinator 退出信号。各 hotkey supervisor loop 在每轮重试 sleep 之前会检查
-    /// 此 flag；为 true 时 loop 立刻 return。生产场景里 process exit 一并 reap 所有
-    /// supervisor 线程，但 integration test 和未来 RunEvent::Exit 钩子需要这条
-    /// 显式退出路径。审计 3.1.2。
+    /// Coordinator exit signal. Each hotkey supervisor loop checks this flag before every retry sleep;
+    /// when true the loop immediately returns. In production, process exit also reaps all supervisor
+    /// threads, but integration tests and future RunEvent::Exit hooks need this explicit exit path.
+    /// Audit 3.1.2.
     shutdown: AtomicBool,
-    /// Less Computer 连续对话：true=浮窗里已有进行中的会话，下一轮 `claude --continue` 续上下文；
-    /// 关闭浮窗（dismiss）复位为 false，下次说话开新会话。
+    /// Less Computer continuous conversation: true = floating window already has an in-progress session,
+    /// next turn uses `claude --continue` to continue context; dismissing the floating window (dismiss)
+    /// resets to false, next speech starts a new session.
     less_computer_conversation: AtomicBool,
 }
 
@@ -322,9 +326,9 @@ impl Coordinator {
         }
     }
 
-    /// 保留旧构造函数：现有调用点（含单元测试）只传 Foundry runtime。
-    /// sherpa-onnx runtime 这里创建默认 offline batch 实例；入产后（lib.rs）请走
-    /// `new_with_local_runtimes`，确保 Tauri State 共享同一个 Arc。
+    /// Preserves old constructor: existing call sites (including unit tests) only pass Foundry runtime.
+    /// sherpa-onnx runtime creates default offline batch instance here; after shipping (lib.rs) use
+    /// `new_with_local_runtimes` to ensure Tauri State shares the same Arc.
     #[cfg(target_os = "windows")]
     pub fn new_with_foundry_runtime(foundry_local_runtime: Arc<FoundryLocalRuntime>) -> Self {
         Self::new_with_local_runtimes(foundry_local_runtime, Arc::new(SherpaOnnxRuntime::new()))
@@ -388,7 +392,7 @@ impl Coordinator {
         }
     }
 
-    /// macOS sherpa-onnx 本地 ASR 构造函数（无 Foundry）。
+    /// macOS sherpa-onnx local ASR constructor (no Foundry).
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     pub fn new_with_sherpa_runtime(sherpa_onnx_runtime: Arc<SherpaOnnxRuntime>) -> Self {
         let history = HistoryStore::new().unwrap_or_else(|e| {
@@ -445,18 +449,19 @@ impl Coordinator {
         *self.inner.app.lock() = Some(handle);
     }
 
-    /// 让所有 hotkey supervisor loop（dictation / qa / combo / translation /
-    /// switch_style / open_app）在下一轮 sleep / poll 后退出。生产场景下进程退出
-    /// 一并 reap 所有线程，但 integration test 和未来 RunEvent::Exit 钩子需要
-    /// 显式退出路径。审计 3.1.2。
+    /// Signal all hotkey supervisor loops (dictation / qa / combo / translation /
+    /// switch_style / open_app) to exit on next sleep / poll iteration. In production, process
+    /// exit also reaps all threads, but integration tests and future RunEvent::Exit hooks need
+    /// explicit exit path. Audit 3.1.2.
     #[allow(dead_code)]
     pub fn request_shutdown(&self) {
         self.inner.shutdown.store(true, Ordering::SeqCst);
     }
 
     pub fn start_hotkey_listener(&self) {
-        // 起一个守护线程，反复尝试安装 hotkey hook。Accessibility 一被授予就立即生效，
-        // 用户不需要手动重启 PressInsert。
+        // Start a daemon thread that repeatedly attempts to install the hotkey hook.
+        // Once Accessibility is granted it takes effect immediately; user does not need
+        // to manually restart PressInsert.
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
             .name("press-insert-hotkey-supervisor".into())
@@ -468,8 +473,9 @@ impl Coordinator {
         self.inner.hotkey.lock().take();
     }
 
-    /// 启动 QA hotkey supervisor（issue #118）。和 `start_hotkey_listener` 平行：
-    /// 守护线程反复尝试注册（用户可能改了组合键），失败则 3s 后重试。
+    /// Start QA hotkey supervisor (issue #118). Parallel to `start_hotkey_listener`:
+    /// daemon thread repeatedly attempts registration (user may have changed combo key),
+    /// retries after 3s on failure.
     pub fn start_qa_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
@@ -478,8 +484,8 @@ impl Coordinator {
             .ok();
     }
 
-    /// 启动「快速 Agent」双热键 supervisor。与 QA hotkey 平行；功能默认关闭，
-    /// 仅在 `coding_agent_enabled` 时注册。
+    /// Start "Quick Agent" dual hotkey supervisor. Parallel to QA hotkey; feature is disabled
+    /// by default, registered only when `coding_agent_enabled`.
     pub fn start_coding_agent_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
@@ -497,11 +503,11 @@ impl Coordinator {
     }
 
     pub fn stop_qa_hotkey_listener(&self) {
-        // QaHotkeyMonitor::drop 在 macOS 底层是 Carbon RemoveEventHotKey，要求主线程。
-        // RunEvent::Exit 回调不保证在 AppKit 主线程跑，drop 漏到 tokio worker 上会
-        // 触发 macOS dispatch_assert_queue_fail SIGTRAP。包到 run_on_main_thread 让
-        // drop 在主线程发生；AppHandle 已 None 时直接 drop（最坏 crash 也是退出时刻）。
-        // 详见 issue #169。
+        // QaHotkeyMonitor::drop on macOS is Carbon RemoveEventHotKey, requires main thread.
+        // RunEvent::Exit callbacks are not guaranteed to run on AppKit main thread; dropping on
+        // tokio worker triggers macOS dispatch_assert_queue_fail SIGTRAP. Wrap in run_on_main_thread
+        // so drop happens on main thread; if AppHandle is already None, drop directly (worst case
+        // crash is also at exit). See issue #169.
         let app = self.inner.app.lock().clone();
         if let Some(app) = app {
             let inner = Arc::clone(&self.inner);
@@ -513,8 +519,8 @@ impl Coordinator {
         }
     }
 
-    /// 启动自定义组合键监听器。当 `prefs.hotkey.trigger == Custom` 时，
-    /// 代替 modifier-only 的 hotkey monitor。
+    /// Start custom combo hotkey listener. Used when `prefs.hotkey.trigger == Custom`,
+    /// replacing modifier-only hotkey monitor.
     pub fn start_combo_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
@@ -563,25 +569,26 @@ impl Coordinator {
         take_action_hotkey_on_main_thread(&self.inner, ActionHotkeyKind::OpenApp);
     }
 
-    /// 用户在设置里改了自定义组合键时调用。
+    /// Called when user changes custom combo hotkey in settings.
     pub fn update_combo_hotkey_binding(&self) {
         let prefs = self.inner.prefs.get();
         if crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey).is_some() {
-            // 修饰键单键由 HotkeyMonitor 处理，组合键 monitor 要释放。
+            // Modifier-only keys are handled by HotkeyMonitor; combo key monitor needs to be released.
             take_combo_hotkey_on_main_thread(&self.inner);
-            log::info!("[coord] combo hotkey 已关闭（modifier-only）");
+            log::info!("[coord] combo hotkey disabled (modifier-only)");
             return;
         }
         let binding = prefs.dictation_hotkey.clone();
         if is_unconfigured_shortcut(&binding) {
-            // Custom 但没录到有效主键：清掉旧 monitor，避免旧快捷键继续生效。
+            // Custom but no valid primary key recorded: clear old monitor to prevent old hotkey
+            // from remaining active.
             take_combo_hotkey_on_main_thread(&self.inner);
-            log::info!("[coord] combo hotkey 已关闭（无绑定）");
+            log::info!("[coord] combo hotkey disabled (no binding)");
             return;
         };
         let app = self.inner.app.lock().clone();
         let Some(app) = app else {
-            log::warn!("[coord] update combo hotkey binding: AppHandle 未 bind，跳过");
+            log::warn!("[coord] update combo hotkey binding: AppHandle not bound, skipping");
             return;
         };
         let inner_clone = Arc::clone(&self.inner);
@@ -589,7 +596,7 @@ impl Coordinator {
         let _ = app.run_on_main_thread(move || {
             if let Some(monitor) = inner_clone.combo_hotkey.lock().as_ref() {
                 if let Err(e) = monitor.update_binding(binding_for_main.clone()) {
-                    log::warn!("[coord] update combo hotkey binding 失败: {e}");
+                    log::warn!("[coord] update combo hotkey binding failed: {e}");
                 }
                 return;
             }
@@ -607,20 +614,20 @@ impl Coordinator {
                         .ok();
                 }
                 Err(e) => {
-                    log::warn!("[coord] update combo hotkey binding 失败: {e}");
+                    log::warn!("[coord] update combo hotkey binding failed: {e}");
                 }
             }
         });
     }
 
-    /// 用户在设置里改了 QA 组合键时调用。先持久化（由 prefs.set 完成），
-    /// 然后通知活着的 monitor 重新注册；monitor 不存在时 supervisor 会自然
-    /// 在下一次循环里读到新的 prefs。
+    /// Called when user changes QA combo hotkey in settings. First persists (done by prefs.set),
+    /// then notifies living monitor to re-register; if monitor doesn't exist, supervisor will
+    /// naturally read new prefs on next loop iteration.
     pub fn update_qa_hotkey_binding(&self) {
         let prefs = self.inner.prefs.get();
         let Some(binding) = prefs.qa_hotkey.clone() else {
-            // 用户把功能关了 → 直接 drop monitor。drop 也得在主线程，否则 Carbon
-            // unregister 会失败/UB。
+            // User turned off the feature -> drop monitor directly. Drop must be on main thread,
+            // otherwise Carbon unregister fails/UB.
             let app = self.inner.app.lock().clone();
             if let Some(app) = app {
                 let inner_clone = Arc::clone(&self.inner);
@@ -630,7 +637,7 @@ impl Coordinator {
             } else {
                 self.inner.qa_hotkey.lock().take();
             }
-            log::info!("[coord] QA hotkey 已关闭");
+            log::info!("[coord] QA hotkey disabled");
             self.update_modifier_shortcut_bindings();
             return;
         };
@@ -649,25 +656,26 @@ impl Coordinator {
             return;
         }
         self.update_modifier_shortcut_bindings();
-        // global-hotkey crate 的 manager.register/unregister 必须主线程跑。
-        // 没在主线程会让 Carbon 句柄注册看似成功但事件不派发。
+        // global-hotkey crate's manager.register/unregister must run on main thread.
+        // Running off main thread causes Carbon handle registration to appear successful but events
+        // don't dispatch.
         let app = self.inner.app.lock().clone();
         let Some(app) = app else {
-            log::warn!("[coord] update QA hotkey binding: AppHandle 未 bind，跳过");
+            log::warn!("[coord] update QA hotkey binding: AppHandle not bound, skipping");
             return;
         };
         let inner_clone = Arc::clone(&self.inner);
         let binding_for_main = binding.clone();
         let _ = app.run_on_main_thread(move || {
-            // 路径 1：当前已有 monitor → 在主线程换绑定。
+            // Path 1: monitor already exists -> change binding on main thread.
             if let Some(monitor) = inner_clone.qa_hotkey.lock().as_ref() {
                 if let Err(e) = monitor.update_binding(binding_for_main.clone()) {
-                    log::warn!("[coord] update QA hotkey binding 失败: {e}");
+                    log::warn!("[coord] update QA hotkey binding failed: {e}");
                 }
                 return;
             }
-            // 路径 2：之前还没装上 → 主线程上重装一次（supervisor 也会重试，
-            // 但用户体感更快：set_qa_hotkey 命令一返回，hotkey 立即生效）。
+            // Path 2: not yet installed -> reinstall on main thread (supervisor will also retry,
+            // but user feels faster: set_qa_hotkey command returns, hotkey takes effect immediately).
             let (tx, rx) = mpsc::channel::<QaHotkeyEvent>();
             match QaHotkeyMonitor::start(binding_for_main, tx) {
                 Ok(monitor) => {
@@ -680,7 +688,7 @@ impl Coordinator {
                         .ok();
                 }
                 Err(e) => {
-                    log::warn!("[coord] update QA hotkey binding 失败: {e}");
+                    log::warn!("[coord] update QA hotkey binding failed: {e}");
                 }
             }
         });
@@ -688,7 +696,7 @@ impl Coordinator {
 
     pub fn update_translation_hotkey_binding(&self) {
         if let Err(e) = self.try_update_translation_hotkey_binding() {
-            log::warn!("[coord] update translation hotkey binding 失败: {e}");
+            log::warn!("[coord] update translation hotkey binding failed: {e}");
         }
     }
 
@@ -705,7 +713,7 @@ impl Coordinator {
         self.update_modifier_shortcut_bindings();
         let app = self.inner.app.lock().clone();
         let Some(app) = app else {
-            return Err("AppHandle 未 bind，无法注册翻译快捷键".into());
+            return Err("AppHandle not bound, cannot register translation hotkey".into());
         };
         let inner_clone = Arc::clone(&self.inner);
         let binding_for_main = prefs.translation_hotkey.clone();
@@ -716,7 +724,7 @@ impl Coordinator {
         });
         match result_rx.recv_timeout(std::time::Duration::from_secs(5)) {
             Ok(result) => result,
-            Err(_) => Err("注册翻译快捷键超时".into()),
+            Err(_) => Err("Translation hotkey registration timed out".into()),
         }
     }
 
@@ -729,28 +737,28 @@ impl Coordinator {
     }
 
     fn update_action_hotkey_binding(&self, kind: ActionHotkeyKind) {
-        // None = 用户主动停用：反注册全局键，立即生效。
+        // None = user actively disabled: unregister global key, takes effect immediately.
         let Some(binding) = action_hotkey_binding(&self.inner, kind) else {
             take_action_hotkey_on_main_thread(&self.inner, kind);
-            log::info!("[coord] action hotkey {kind:?} 已停用（用户清空）");
+            log::info!("[coord] action hotkey {kind:?} disabled (user cleared)");
             return;
         };
         if is_modifier_only_shortcut(&binding) {
             take_action_hotkey_on_main_thread(&self.inner, kind);
-            log::warn!("[coord] action hotkey {kind:?} 使用了不支持的 modifier-only 绑定，已关闭");
+            log::warn!("[coord] action hotkey {kind:?} uses unsupported modifier-only binding, disabled");
             return;
         }
 
         let app = self.inner.app.lock().clone();
         let Some(app) = app else {
-            log::warn!("[coord] update action hotkey binding: AppHandle 未 bind，跳过");
+            log::warn!("[coord] update action hotkey binding: AppHandle not bound, skipping");
             return;
         };
         let inner_clone = Arc::clone(&self.inner);
         let _ = app.run_on_main_thread(move || {
             if let Some(monitor) = action_hotkey_slot(&inner_clone, kind).lock().as_ref() {
                 if let Err(e) = monitor.update_binding(binding.clone()) {
-                    log::warn!("[coord] update action hotkey {kind:?} binding 失败: {e}");
+                    log::warn!("[coord] update action hotkey {kind:?} binding failed: {e}");
                 }
                 return;
             }
@@ -764,13 +772,13 @@ impl Coordinator {
                         .spawn(move || action_hotkey_bridge_loop(bridge_inner, rx, kind))
                         .ok();
                 }
-                Err(e) => log::warn!("[coord] update action hotkey {kind:?} binding 失败: {e}"),
+                Err(e) => log::warn!("[coord] update action hotkey {kind:?} binding failed: {e}"),
             }
         });
     }
 
-    /// 给前端 Settings 渲染当前 QA 快捷键 label（如 "Cmd+Shift+;"）。
-    /// `qa_hotkey == None` 时返回空串，UI 据此显示「未启用」。
+    /// Returns current QA hotkey label for frontend Settings rendering (e.g. "Cmd+Shift+;").
+    /// Returns empty string when `qa_hotkey == None`, UI displays "not enabled" accordingly.
     pub fn qa_hotkey_label(&self) -> String {
         self.inner
             .prefs
@@ -781,20 +789,21 @@ impl Coordinator {
             .unwrap_or_default()
     }
 
-    /// 用户点 ✕ / 按 Esc 关 QA 浮窗时调。等价于：取消任何进行中的录音 +
-    /// 清空多轮对话历史 + 隐藏窗口。详见 issue #118 v2。
+    /// Called when user clicks ✕ or presses Esc to close QA floating window. Equivalent to:
+    /// cancel any in-progress recording + clear multi-turn conversation history + hide window.
+    /// See issue #118 v2.
     pub fn qa_window_dismiss(&self) {
         close_qa_panel(&self.inner);
     }
 
-    /// 用户点 📌 切换 pinned 状态。pinned=true 时浮窗不自动隐藏。
+    /// User clicks 📌 to toggle pinned state. When pinned=true, floating window does not auto-hide.
     pub fn qa_window_pin(&self, pinned: bool) {
         self.inner.qa_state.lock().pinned = pinned;
         log::info!("[coord] QA window pinned={pinned}");
     }
 
-    /// 用户点 ✕ / 按 Esc 关 Less Computer 浮窗：隐藏窗口 + 结束连续对话
-    /// （下次说话开新会话，不再 --continue 续旧上下文）。
+    /// User clicks ✕ or presses Esc to close Less Computer floating window: hide window + end continuous
+    /// conversation (next speech starts new session, no longer --continue old context).
     pub fn less_computer_window_dismiss(&self) {
         self.inner
             .less_computer_conversation
@@ -805,14 +814,15 @@ impl Coordinator {
         }
     }
 
-    /// 前端按内容测高后回传，后端 clamp + bottom-anchored 重新摆放 Less Computer 浮窗。
+    /// Frontend reports measured height after content measurement; backend clamps and bottom-anchors
+    /// to reposition Less Computer floating window.
     pub fn less_computer_window_resize(&self, height: f64) {
         if let Some(app) = self.inner.app.lock().clone() {
             crate::resize_less_computer_window(&app, height);
         }
     }
 
-    /// 内联审批卡的 Approve / Deny 回执：解析等待中的 token。
+    /// Inline approval card Approve / Deny receipt: resolves pending token.
     pub fn less_computer_approve(&self, token: &str, approved: bool) {
         dictation_voice_agent::resolve_less_computer_approval(token, approved);
     }
@@ -874,7 +884,7 @@ impl Coordinator {
                 *self.inner.hotkey_status.lock() = HotkeyStatus {
                     adapter,
                     state: HotkeyStatusState::Installed,
-                    message: Some(format!("{} 已安装", adapter.display_name())),
+                    message: Some(format!("{} installed", adapter.display_name())),
                     last_error: None,
                 };
                 let inner_clone = Arc::clone(&self.inner);
@@ -925,16 +935,16 @@ impl Coordinator {
         cancel_session(&self.inner);
     }
 
-    /// 返回当前听写阶段（read-only 快照），供 CLI 入口在 dispatch toggle 时决策。
-    /// 与原热键边沿走的 `handle_pressed` 分支完全相同的判定逻辑：Idle → start，
-    /// Listening → stop。可用于桌面快捷键 → CLI 转发的备用触发路径。
+    /// Returns current dictation phase (read-only snapshot), used by CLI entry to decide on dispatch toggle.
+    /// Uses exactly the same decision logic as the original hotkey edge's `handle_pressed` branch:
+    /// Idle → start, Listening → stop. Can serve as a backup trigger path for desktop hotkey → CLI forwarding.
     pub fn dictation_phase_for_cli(&self) -> SessionPhase {
         self.inner.state.lock().phase
     }
 
-    /// CLI 入口的 QA toggle：直接复用 modifier-only QA 热键边沿的处理函数。
-    /// 与 `handle_qa_hotkey_pressed` 同语义 — Idle → 开浮窗 / Recording → 收尾 /
-    /// Processing → 忽略。桌面快捷键 → CLI 转发的备用进入点。
+    /// CLI entry QA toggle: directly reuses modifier-only QA hotkey edge handler.
+    /// Same semantics as `handle_qa_hotkey_pressed` -- Idle → open floating window / Recording → finish /
+    /// Processing → ignore. Backup entry point for desktop hotkey → CLI forwarding.
     pub async fn cli_toggle_qa_panel(&self) {
         handle_qa_hotkey_pressed(&self.inner).await;
     }
@@ -1000,11 +1010,12 @@ impl Coordinator {
             );
             return Ok(raw_text);
         }
-        // repolish 是历史记录里手动重新润色，不再绑定原 session 的前台 app；
-        // 当下用户调起的 app 才是相关上下文（如果可拿）。
+        // repolish is manual re-polishing of history item; no longer bound to original session's foreground app;
+        // the app the user currently invoked is the relevant context (if available).
         let front_app = capture_frontmost_app();
-        // repolish 是用户主动对单条历史"重新润色"，不应该被对话感知上下文影响——
-        // 用户改的就是这一条本身，不要把别的会话拿进来。所以始终走单轮路径。
+        // repolish is user's active "re-polish" of a single history item; should not be influenced by
+        // conversation-aware context -- user is editing this item specifically, don't bring in other sessions.
+        // Therefore always use single-turn path.
         polish_text(
             &raw_text,
             effective_mode,
@@ -1097,9 +1108,9 @@ fn debug_transcript_override_text() -> Option<String> {
 #[cfg(test)]
 mod tests;
 
-/// 检查 begin_session 的 await 间隙是否被 cancel_session 打断。
-/// 必须在持有 state lock 的瞬间读，结果一拿就过期，所以用 helper 名字提醒只在
-/// 「准备做下一步副作用前」用。
+/// Checks whether begin_session's await gap was interrupted by cancel_session.
+/// Must be read at the instant state lock is held; result expires immediately after,
+/// so helper name serves as reminder to only use it "right before preparing next side effect".
 fn startup_race_status_for_starting(
     inner: &Arc<Inner>,
     captured_session_id: SessionId,

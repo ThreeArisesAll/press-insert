@@ -1,14 +1,14 @@
-// QaPanel.tsx — 划词追问浮窗 v2（issue #118 v2）。
+// QaPanel.tsx — Selection ask floating window v2 (issue #118 v2).
 //
-// 触发链路（v2 双 hotkey）：
-//   1) 用户按 Cmd+Shift+;（默认）→ 后端 toggle 浮窗可见性。
-//      显示时发 `qa:state { kind: "idle", messages: [] }`。
-//   2) 浮窗可见时，用户按 rightOption（主听写键的复用）→ 录音；
-//      再按一次 → ASR + LLM；后端推 `qa:state { kind: "answer", messages: [...] }`。
-//   3) 答案后用户可继续按 Option 多轮提问，messages 累积。
+// Trigger chain (v2 dual hotkey):
+//   1) User presses Cmd+Shift+; (default) → backend toggles floating window visibility.
+//      When shown, emits `qa:state { kind: "idle", messages: [] }`.
+//   2) When window is visible, user presses rightOption (main dictation key reuse) → starts recording;
+//      press again → ASR + LLM; backend pushes `qa:state { kind: "answer", messages: [...] }`.
+//   3) After answer, user can continue pressing Option for multi-turn questions, messages accumulate.
 //
-// 关闭：Esc / Close 按钮 / 再按 Cmd+Shift+; → qa_window_dismiss → 后端清历史 + 隐藏窗口。
-// **不再自动关**（v1 的 blur / 30s 超时去掉）：用户多轮思考时浮窗保持。
+// Closing: Esc / Close button / press Cmd+Shift+; again → qa_window_dismiss → backend clears history + hides window.
+// **No longer auto-close** (v1's blur / 30s timeout removed): window stays while user thinks through multiple turns.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,18 +28,18 @@ export function QaPanel() {
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [selectionPreview, setSelectionPreview] = useState<string>("");
   const [pinned, setPinned] = useState(false);
-  /** 流式 LLM 答案：answer_delta 累积、answer 事件来时清空（最终内容已落到 messages）。 */
+  /** Streaming LLM answer: answer_delta accumulates, cleared when answer event arrives (final content already in messages). */
   const [streamingAnswer, setStreamingAnswer] = useState<string>("");
-  /** 录音电平：0..1。后端每帧 33ms 通过 qa:level emit。详见 issue #162。 */
+  /** Recording level: 0..1. Backend emits qa:level every ~33ms per frame. See issue #162. */
   const [level, setLevel] = useState<number>(0);
-  /** 用户当前的录音热键 label（如 "右 Option" / "Right Alt"）。issue #205：
-   *  原版硬编码 "Option"，Windows 用户没这个键，文案失真。读 prefs 后由 i18n
-   *  插值动态显示，平台与用户配置都能跟上。 */
+  /** User's current recording hotkey label (e.g. "Right Option" / "Right Alt"). issue #205:
+   *  Original hardcoded "Option", Windows users don't have this key, text was misleading.
+   *  Read prefs and dynamically display via i18n interpolation, so both platform and user config are reflected. */
   const [recordHotkeyLabel, setRecordHotkeyLabel] = useState<string>(() => i18n.t("hotkey.fallback"));
   const tRef = useRef(t);
   tRef.current = t;
 
-  // ── 后端事件订阅（mount 时订阅一次，永不重订阅）──────────────────
+  // ── Backend event subscription (subscribed once on mount, never resubscribed) ───────────────────
   useEffect(() => {
     if (!isTauri) return;
     let unlistenState: (() => void) | undefined;
@@ -70,8 +70,9 @@ export function QaPanel() {
               setStreamingAnswer("");
               break;
             case "loading":
-              // ASR 在 finalize、user message 还没 push 的过渡帧。提前切到 thinking
-              // 视图避免 UI 卡 recording 几百 ms 反馈缺失。详见 issue #161。
+              // ASR is finalizing, user message not yet pushed — transition frame.
+              // Switch to thinking view early to avoid hundreds of ms of missing feedback while UI is stuck on recording.
+              // See issue #161.
               setStatus("thinking");
               setSelectionPreview("");
               setErrorMsg("");
@@ -86,7 +87,7 @@ export function QaPanel() {
               setLevel(0);
               break;
             case "answer_delta":
-              // 流式增量。仍保持 thinking 状态——直到 answer 事件落定后才回 idle。
+              // Streaming delta. Remains in thinking state until the answer event is finalized, then returns to idle.
               if (payload.chunk) {
                 setStreamingAnswer((prev) => prev + payload.chunk);
               }
@@ -95,7 +96,7 @@ export function QaPanel() {
               setStatus("idle");
               setSelectionPreview("");
               setErrorMsg("");
-              // messages 已被上面的 setMessages 落定，清掉流式 buffer 避免和最终气泡重影。
+              // messages already finalized via setMessages above, clear streaming buffer to avoid ghosting with final bubble.
               setStreamingAnswer("");
               setLevel(0);
               break;
@@ -111,13 +112,13 @@ export function QaPanel() {
           setPinned(false);
           void qaWindowDismiss();
         });
-        // qa:level — 录音电平，节流 ~33ms/帧。详见 issue #162。
+        // qa:level — recording level, throttled ~33ms per frame. See issue #162.
         const levelHandle = await listen<{ level: number }>("qa:level", (event) => {
           setLevel(event.payload.level ?? 0);
         });
-        // prefs:changed — 后端在 set_settings 后广播。issue #205：QA 浮窗在独立
-        // webview，没有 HotkeySettingsContext；如果用户在主窗口改了录音键，
-        // 浮窗里的 "{recordHotkey}" 文案必须立刻跟上，否则会一直停在旧值。
+        // prefs:changed — broadcast by backend after set_settings. issue #205: QA floating window runs in
+        // a separate webview without HotkeySettingsContext; if user changes recording key in main window,
+        // the "{recordHotkey}" text in the floating window must update immediately, otherwise it stays stale.
         const prefsHandle = await listen<UserPreferences>("prefs:changed", (event) => {
           setRecordHotkeyLabel(getHotkeyBindingLabel(event.payload?.hotkey));
         });
@@ -145,7 +146,7 @@ export function QaPanel() {
     };
   }, []);
 
-  // ── Esc 关闭 ────────────────────────────────────────────────────────
+  // ── Esc to close ────────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -157,10 +158,10 @@ export function QaPanel() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  // ── 读取用户当前的录音热键 label，给 i18n 插值用（issue #205）。
-  // QaPanel 跑在独立 webview（label="qa"），没有 HotkeySettingsContext
-  // 注入，所以直接走 IPC 拿一次 prefs。语言切换时 i18n.t('hotkey.fallback')
-  // 也要跟着重算，所以 i18n.language 入依赖。
+  // ── Read user's current recording hotkey label for i18n interpolation (issue #205).
+  // QaPanel runs in a standalone webview (label="qa") without HotkeySettingsContext,
+  // so fetch prefs directly via IPC. When language changes, i18n.t('hotkey.fallback')
+  // needs to recalculate, so i18n.language is in the dependency array.
   useEffect(() => {
     if (!isTauri) {
       setRecordHotkeyLabel(i18n.t("hotkey.fallback"));
@@ -190,7 +191,7 @@ export function QaPanel() {
     void qaWindowDismiss();
   };
 
-  // ── 自动滚动到底（新消息进来时）────────────────────────────────────
+  // ── Auto scroll to bottom (when new messages arrive) ─────────────────────────────────────
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scrollRef.current;
@@ -225,7 +226,7 @@ export function QaPanel() {
   );
 }
 
-// ── 子组件 ────────────────────────────────────────────────────────────
+// ── Subcomponents ────────────────────────────────────────────────────────────
 
 interface ToolbarProps {
   pinned: boolean;
@@ -235,13 +236,13 @@ interface ToolbarProps {
 
 function Toolbar({ pinned, onTogglePin, onClose }: ToolbarProps) {
   const { t } = useTranslation();
-  // 拖动 (issue #205)：
-  // - macOS: lib.rs::make_qa_window_draggable_macos 在 NSWindow 层把整窗口设
-  //   movableByWindowBackground=YES，所以 macOS 上整片背景都可拖。
-  // - Windows: NSWindow 走不了；用 Tauri 标准 data-tauri-drag-region —— mousedown
-  //   走 startDragging() → WM_NCLBUTTONDOWN(HTCAPTION)，在 focus:false 浮窗上也能用。
-  // 两条路径并存不冲突；data-tauri-drag-region 放在 toolbar 的空白 spacer 上，IconBtn
-  // 作为 button 子元素仍然正常 click。
+  // Dragging (issue #205):
+  // - macOS: lib.rs::make_qa_window_draggable_macos sets the entire window movableByWindowBackground=YES at the NSWindow level,
+  //   so on macOS the entire background area is draggable.
+  // - Windows: NSWindow path doesn't work; use Tauri standard data-tauri-drag-region — mousedown
+  //   goes through startDragging() → WM_NCLBUTTONDOWN(HTCAPTION), which also works on focus:false floating windows.
+  // Both paths coexist without conflict; data-tauri-drag-region is placed on toolbar's blank spacer,
+  // so IconBtn as button child elements still receive normal clicks.
   return (
     <div className="flex h-8 shrink-0 cursor-grab items-center gap-1 border-b border-foreground/[0.06] px-2">
       <div data-tauri-drag-region className="h-full flex-1" />
@@ -325,7 +326,7 @@ function RecordingHeader({
   );
 }
 
-/** QA 录音电平条。后端 qa:level 每帧 ~33ms 推一次 0..1。详见 issue #162。 */
+/** QA recording level bar. Backend qa:level pushes 0..1 every ~33ms per frame. See issue #162. */
 function LevelBar({ level }: { level: number }) {
   const pct = Math.min(100, Math.max(0, level * 100));
   return (
@@ -346,7 +347,8 @@ function MessageList({ messages }: { messages: QaChatMessage[] }) {
 }
 
 function MessageRow({ message }: { message: QaChatMessage }) {
-  // 钩子顺序与 message.role 无关：先无条件 useMemo（user 消息时 html 不渲染但计算无害）。
+  // Hook order is independent of message.role: useMemo runs unconditionally first
+  // (html is not rendered for user messages, but the computation is harmless).
   const html = useMemo(() => {
     if (message.role !== "assistant") return "";
     try {
@@ -358,8 +360,8 @@ function MessageRow({ message }: { message: QaChatMessage }) {
   }, [message.content, message.role]);
 
   if (message.role === "user") {
-    // 第一轮可能含 "# 选区原文 ... # 我的问题 ..." → 抽出问题部分单独显示，
-    // 选区作为引用块淡显在上面。
+    // First turn may contain "# Selected text ... # My question ..." → extract question part to display separately,
+    // with selection shown as a faded quote block above.
     const { selection, question } = splitFirstTurnUser(message.content);
     return (
       <div className="flex flex-col items-end gap-1">
@@ -385,9 +387,9 @@ function MessageRow({ message }: { message: QaChatMessage }) {
   );
 }
 
-/** 流式 LLM 答案的 in-progress 气泡。跟 assistant 最终气泡同款样式，结尾加一颗
- *  闪烁的 caret 让用户看出还在生成。markdown 边到边渲染，未闭合的代码块不会炸 —
- *  marked 在不完整输入上是宽容的（开 token 没找到闭 token 就当 inline）。 */
+/** In-progress bubble for streaming LLM answer. Same style as assistant final bubble, with a
+ *  blinking caret at the end to indicate generation is ongoing. Markdown renders edge-to-edge; unclosed code blocks won't break —
+ *  marked is forgiving on incomplete input (opening token without closing token is treated as inline). */
 function StreamingAssistantBubble({ markdown }: { markdown: string }) {
   const html = useMemo(() => {
     try {
@@ -410,7 +412,7 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
 }
 
 function splitFirstTurnUser(content: string): { selection: string; question: string } {
-  // 后端拼法：`# 选区原文\n{sel}\n\n# 我的问题\n{q}`。简单 split，对齐 coordinator.rs 的写法。
+  // Backend format: `# Selected text\n{sel}\n\n# My question\n{q}`. Simple split, aligned with coordinator.rs.
   const m = content.match(/^# 选区原文\n([\s\S]*?)\n\n# 我的问题\n([\s\S]+)$/);
   if (!m) return { selection: "", question: content };
   return { selection: m[1].trim(), question: m[2].trim() };
@@ -530,7 +532,7 @@ function truncate(text: string, max: number): string {
   return `${text.slice(0, max)}…`;
 }
 
-// ── 样式 ──────────────────────────────────────────────────────────────
+// ── Styles ──────────────────────────────────────────────────────────────
 
 const globalCss = `
 @keyframes qa-skeleton {

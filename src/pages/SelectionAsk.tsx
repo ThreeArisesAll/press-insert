@@ -1,9 +1,9 @@
-// SelectionAsk.tsx — 独立的"划词追问"页（issue #118 / PR #119 配置 UI 拆分版）。
-// 功能：用户在任意 app 选中一段文字 → 按 hotkey → 浮窗弹出 + 进入语音录音 →
-// 用户口述提问 → ASR + 选区 + 提问 一起送 LLM → 答案以 markdown 显示在浮窗。
+// SelectionAsk.tsx — Standalone "selection ask" page (issue #118 / PR #119 config UI split version).
+// Functionality: User selects text in any app → presses hotkey → floating window appears + enters voice recording →
+// user speaks their question → ASR + selection + question sent together to LLM → answer displayed as markdown in the floating window.
 //
-// 这一页把原本散在 Settings → 录音 里的两条配置（hotkey 预设 / 保存 Q&A 历史）
-// 集中起来 + 加完整使用指南，跟"翻译"页平级。
+// This page consolidates two settings previously scattered in Settings → Recording (hotkey preset / save Q&A history)
+// and adds a complete usage guide, at the same level as the "Translate" page.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,7 +15,7 @@ import type { UserPreferences } from "../lib/types";
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
 
-export function SelectionAsk() {
+export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, refresh, updatePrefs: savePrefs } = useHotkeySettings();
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -65,7 +65,7 @@ export function SelectionAsk() {
   if (!prefs) {
     return (
       <>
-        <PageHeader title={t("selectionAsk.title")} />
+        {!hideHeader && <PageHeader title={t("selectionAsk.title")} />}
         <Card>
           <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
         </Card>
@@ -84,12 +84,11 @@ export function SelectionAsk() {
 
   return (
     <>
-      <PageHeader title={t("selectionAsk.title")} />
+      {!hideHeader && <PageHeader title={t("selectionAsk.title")} />}
 
       <SavedToast saveState={saveState} message={saveMessage} />
 
       <div className="flex flex-col gap-3">
-        {/* 1. 历史保存 — 小型自适宽度模块，避免在宽页面里拉成一条长横条 */}
         <div className="inline-flex self-start items-center gap-3 rounded-[10px] border border-border bg-foreground/[0.04] px-3.5 py-2">
           <span className="text-[12.5px] font-medium text-foreground">{t("selectionAsk.history.title")}</span>
           <button
@@ -104,7 +103,6 @@ export function SelectionAsk() {
           </button>
         </div>
 
-        {/* 2. 使用方法 */}
         <Card>
           <div className="mb-2.5 text-[13px] font-semibold">{t("selectionAsk.howto.title")}</div>
           <ol className="m-0 pl-[18px] text-[12.5px] leading-[1.7] text-foreground">

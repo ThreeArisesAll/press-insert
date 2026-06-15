@@ -1,8 +1,8 @@
-//! 跨平台光标位置文本插入。
+//! Cross-platform cursor-position text insertion.
 //!
-//! 通用步骤：先写剪贴板（模拟失败时用户能手动粘贴）→ 模拟粘贴快捷键。
-//! - macOS：用 CoreGraphics CGEvent 直接 post Cmd+V。
-//! - Windows：用 enigo 按 `PasteShortcut` 模拟。
+//! Common steps: first write to clipboard (if simulation fails, user can manually paste) → simulate paste shortcut.
+//! - macOS: use CoreGraphics CGEvent to directly post Cmd+V.
+//! - Windows: use enigo to simulate `PasteShortcut`.
 
 #[cfg(not(target_os = "macos"))]
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -26,9 +26,9 @@ impl TextInserter {
         Self
     }
 
-    /// Windows 路径：写剪贴板 + 模拟 `paste_shortcut`。
-    /// - `restore_clipboard_after_paste`：粘贴后是否恢复用户原剪贴板。
-    /// - `paste_shortcut`：模拟按下的粘贴快捷键（如终端可能要 Ctrl+Shift+V）。
+    /// Windows path: write clipboard + simulate `paste_shortcut`.
+    /// - `restore_clipboard_after_paste`: whether to restore user's original clipboard after paste.
+    /// - `paste_shortcut`: paste shortcut to simulate (e.g. terminal may need Ctrl+Shift+V).
     #[cfg(target_os = "windows")]
     pub fn insert(
         &self,
@@ -69,7 +69,7 @@ impl TextInserter {
         }
     }
 
-    /// macOS 路径：写剪贴板 + post Cmd+V。两个 `_` 参数仅为对齐跨平台签名。
+    /// macOS path: write clipboard + post Cmd+V. Two `_` parameters only for cross-platform signature alignment.
     #[cfg(target_os = "macos")]
     pub fn insert(
         &self,
@@ -86,7 +86,7 @@ impl TextInserter {
         macos_insert_status_after_paste(simulate_paste())
     }
 
-    /// 只写剪贴板、不模拟粘贴。用于目标控件活跃状态无法验证时的兜底路径。
+    /// Write clipboard only, no simulated paste. Fallback path for when target control active state cannot be verified.
     pub fn copy_fallback(&self, text: &str) -> InsertStatus {
         if text.is_empty() {
             return InsertStatus::CopiedFallback;
@@ -309,7 +309,7 @@ fn simulate_paste() -> Result<(), String> {
     macos::post_cmd_v()
 }
 
-/// 把 `PasteShortcut` 拆成 `(modifiers, primary)`，顺序决定按下/释放顺序。
+/// Splits `PasteShortcut` into `(modifiers, primary)`, order determines press/release order.
 #[cfg(not(target_os = "macos"))]
 fn paste_keys(shortcut: PasteShortcut) -> (Vec<enigo::Key>, enigo::Key) {
     use enigo::Key;
@@ -325,8 +325,8 @@ fn simulate_paste(shortcut: PasteShortcut) -> Result<(), String> {
     let (modifiers, primary) = paste_keys(shortcut);
     let mut enigo = Enigo::new(&Settings::default()).map_err(|e| e.to_string())?;
 
-    // 顺序：按 modifier → 点击主键 → 反向释放 modifier。
-    // 任一步失败也把已按下的 modifier 反向释放回来，避免卡键。
+    // Order: press modifier → click primary key → reverse release modifier.
+    // If any step fails, also reverse-release already-pressed modifiers to avoid stuck keys.
     let mut pressed = 0usize;
     let mut first_err: Option<String> = None;
 
@@ -426,7 +426,7 @@ mod windows_unicode {
 }
 
 // ── macOS CGEvent paste ──
-// 直接调 CoreGraphics FFI 发送 Cmd+V，避开 enigo 在主线程外触发的 TSM 断言。
+// Directly call CoreGraphics FFI to send Cmd+V, avoiding enigo's TSM assertion when triggered outside main thread.
 
 #[cfg(target_os = "macos")]
 mod macos {
@@ -448,7 +448,7 @@ mod macos {
     const KCG_HID_EVENT_TAP: CGEventTapLocation = 0;
     const KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE: CGEventSourceStateID = 1;
     const KCG_EVENT_FLAG_MASK_COMMAND: CGEventFlags = 0x00100000;
-    /// US/ANSI 键盘上 "V" 的虚拟键码（kVK_ANSI_V）。
+    /// Virtual keycode for "V" on US/ANSI keyboard (kVK_ANSI_V).
     const KEY_V: CGKeyCode = 9;
 
     #[link(name = "CoreGraphics", kind = "framework")]
@@ -468,11 +468,11 @@ mod macos {
         fn CFRelease(cf: *const c_void);
     }
 
-    /// 模拟 Cmd+V：构造 V 的 down/up 事件，加 Cmd flag 后依次 post 到 HID 事件流。
+    /// Simulate Cmd+V: construct V down/up events, add Cmd flag, then post to HID event stream in order.
     pub fn post_cmd_v() -> Result<(), String> {
         unsafe {
             let source = CGEventSourceCreate(KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE);
-            // source 为 NULL 时 post 仍合法（Apple 文档允许），不视为致命错误。
+            // source being NULL is still legal for post (Apple docs allow), not treated as fatal error.
             let down = CGEventCreateKeyboardEvent(source, KEY_V, true);
             let up = CGEventCreateKeyboardEvent(source, KEY_V, false);
             if down.is_null() || up.is_null() {
@@ -526,7 +526,7 @@ mod tests {
         assert!(!should_restore_clipboard(None, "dictated text"));
     }
 
-    /// 配置的快捷键必须真实映射到对应按键。只比较 modifier 数 + 主键，规避 enigo 内部 PartialEq。
+    /// Configured shortcut must genuinely map to corresponding keys. Only compare modifier count + primary key, avoiding enigo internal PartialEq.
     #[test]
     #[cfg(not(target_os = "macos"))]
     fn paste_keys_match_configured_shortcut() {

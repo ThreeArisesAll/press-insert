@@ -1,36 +1,36 @@
-//! 跨平台 Unicode keystroke 合成（流式输入用）。
+//! Cross-platform Unicode keystroke synthesis (for streaming input).
 //!
-//! 公开 API 三件套：
-//! - `type_unicode_chunk(text)` —— 阻塞地把一段文字逐 codepoint 当作键盘事件发出去，
-//!   不动剪贴板。各平台用各自的原语；返回确认成功发送的字符数。
-//! - `switch_to_ascii(app)` —— 仅 macOS 有效；切到 ABC 输入源以绕过 CJK / 日文 IME
-//!   对 Unicode 字符串事件的拦截。Windows 上是 no-op。
-//! - `restore_input_source(app, prev)` —— 配对调用，恢复 macOS 上的原输入源。
+//! Public API trio:
+//! - `type_unicode_chunk(text)` —— blocking sends each codepoint as a keyboard event,
+//!   does not touch clipboard. Each platform uses its own primitives; returns confirmed sent char count.
+//! - `switch_to_ascii(app)` —— macOS only; switches to ABC input source to bypass CJK / Japanese
+//!   IME interception of Unicode string events. No-op on Windows.
+//! - `restore_input_source(app, prev)` —— paired call, restores original input source on macOS.
 //!
-//! ## 平台差异
+//! ## Platform differences
 //!
-//! - **macOS**：手写 CGEvent FFI（与 `insertion.rs::macos` 的 Cmd+V 同源）。
-//!   `CGEventKeyboardSetUnicodeString` 在 CJK / 日文 IME 激活时被拦截 ——
-//!   必须 `switch_to_ascii` 切到 ABC，session 结束再 `restore_input_source` 切回。
-//! - **Windows**：`SendInput(KEYEVENTF_UNICODE)` 直接发 UTF-16 scancode。TSF 不拦
-//!   Unicode 事件（与 keyboard layout / IME 解耦），所以不需要切输入法。
+//! - **macOS**: Handwritten CGEvent FFI (same origin as `insertion.rs::macos` Cmd+V).
+//!   `CGEventKeyboardSetUnicodeString` is blocked when CJK / Japanese IME is active —
+//!   must `switch_to_ascii` to ABC, restore via `restore_input_source` after session end.
+//! - **Windows**: `SendInput(KEYEVENTF_UNICODE)` directly sends UTF-16 scancode. TSF does not block
+//!   Unicode events (decoupled from keyboard layout / IME), so no input method switching needed.
 //!
-//! ## 已知坑（macOS）
+//! ## Known issues (macOS)
 //!
-//! - Secure Event Input（密码框、1Password 等）下 CGEventPost 静默失败；
-//!   `type_unicode_chunk` 开头先用 `IsSecureEventInputEnabled` 探测，命中即返
-//!   `TypeError::SecureInputActive`。
-//! - Modifier 状态继承 —— 用户按着 Shift 不清零会被映射成大写，每个事件显式
-//!   `CGEventSetFlags(_, 0)`。
-//! - Chromium / Electron / Tauri 自身在 keyDown/keyUp 之间无延迟时会丢字，每 codepoint
-//!   sleep 1ms。
+//! - Secure Event Input (password fields, 1Password, etc.) causes CGEventPost to silently fail;
+//!   `type_unicode_chunk` checks `IsSecureEventInputEnabled` at start, returns
+//!   `TypeError::SecureInputActive` if detected.
+//! - Modifier state inheritance —— if user holds Shift, it doesn't clear to zero and maps to
+//!   uppercase; each event explicitly `CGEventSetFlags(_, 0)`.
+//! - Chromium / Electron / Tauri drop characters when no delay between keyDown/keyUp; sleep 1ms
+//!   per codepoint.
 //!
-//! ## 线程安全（macOS）
+//! ## Thread safety (macOS)
 //!
-//! - `type_unicode_chunk`（CGEventPost）任意线程可调，对齐 `insertion.rs::macos::
-//!   simulate_paste` 现状。
-//! - TIS（`switch_to_ascii` / `restore_input_source`）调度到主线程，规避 macOS 14+
-//!   对 TSM/TIS 主线程的 `dispatch_assert_queue_fail` SIGTRAP。
+//! - `type_unicode_chunk` (CGEventPost) can be called from any thread, aligned with
+//!   `insertion.rs::macos::simulate_paste` current behavior.
+//! - TIS (`switch_to_ascii` / `restore_input_source`) dispatch to main thread to avoid macOS 14+
+//!   `dispatch_assert_queue_fail` SIGTRAP on TSM/TIS main thread.
 
 #[allow(unused_imports)]
 use tauri::{AppHandle, Runtime};
@@ -78,7 +78,7 @@ pub enum TisError {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// macOS 实现
+// ─────────────────────────── macOS implementation ───────────────────────────
 // ═══════════════════════════════════════════════════════════════════════════
 #[cfg(target_os = "macos")]
 mod macos_impl {
@@ -89,8 +89,8 @@ mod macos_impl {
 
     const INTER_KEYSTROKE_DELAY: Duration = Duration::from_millis(1);
 
-    /// 之前激活的 input source 引用 token。携带 raw ptr 的 usize 表示，所有解引用都
-    /// 通过 `restore_input_source` 调度到主线程执行；手动 `Send + Sync`。
+    /// Reference token for the previously active input source. Represented as usize carrying raw ptr;
+    /// all dereferencing is dispatched to main thread via `restore_input_source`; manually `Send + Sync`.
     pub struct PreviousInputSource {
         raw: usize,
     }
@@ -300,7 +300,7 @@ mod macos_impl {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Windows 实现
+// ─────────────────────────── Windows implementation ───────────────────────────
 // ═══════════════════════════════════════════════════════════════════════════
 #[cfg(target_os = "windows")]
 mod windows_impl {
@@ -315,7 +315,7 @@ mod windows_impl {
     const SENDINPUT_CHUNK_CHARS: usize = 16;
     const SENDINPUT_CHUNK_DELAY: Duration = Duration::from_millis(12);
 
-    /// Windows 上没有 input source 概念，token 留空。Send/Sync 自动派生。
+    /// No input source concept on Windows; token is empty. Send/Sync auto-derived.
     pub struct PreviousInputSource;
 
     pub fn type_unicode_chunk(text: &str) -> Result<usize, TypeError> {
@@ -384,8 +384,8 @@ mod windows_impl {
         }
     }
 
-    /// Windows SendInput Unicode 绕过 TSF 与 IME，无需切换输入法。返回 `Ok(None)`，
-    /// `restore_input_source` 也是 no-op。
+    /// Windows SendInput Unicode bypasses TSF and IME, no input method switching needed. Returns `Ok(None)`;
+    /// `restore_input_source` is also a no-op.
     pub async fn switch_to_ascii<R: Runtime>(
         _app: &AppHandle<R>,
     ) -> Result<Option<PreviousInputSource>, TisError> {
@@ -431,7 +431,7 @@ mod tests {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 公共导出（按 cfg 分发到对应实现）
+// Public exports (dispatched to corresponding implementation by cfg)
 // ═══════════════════════════════════════════════════════════════════════════
 #[cfg(target_os = "macos")]
 #[allow(unused_imports)]

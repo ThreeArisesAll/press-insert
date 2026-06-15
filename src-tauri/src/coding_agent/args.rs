@@ -1,26 +1,27 @@
-//! 无头 Claude Code（`claude -p`）调用参数构造。
+//! Constructs arguments for headless Claude Code (`claude -p`) invocation.
 //!
-//! 纯逻辑：把一个 [`CodingAgentRequest`] 翻译成 `claude` 的命令行参数列表。
-//! prompt 本身**不**进 argv（避免出现在进程列表里泄露），由运行器写进 stdin。
+//! Pure logic: translates a [`CodingAgentRequest`] into a `claude` command-line argument list.
+//! The prompt itself **does not** go into argv (to avoid leaking into process list);
+//! the runner writes it to stdin.
 
 use std::path::PathBuf;
 
-/// Claude Code 权限模式，对应 CLI `--permission-mode` 的取值（已对本机 v2.1.161 核实）。
+/// Claude Code permission mode, corresponding to CLI `--permission-mode` values (verified for local v2.1.161).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CodingAgentPermissionMode {
-    /// 只读/计划模式：不改文件。
+    /// Read-only/plan mode: does not modify files.
     Plan,
-    /// 默认：每个动作都要确认（无头下等于大多被拒，少用）。
+    /// Default: requires confirmation for each action (in headless mode most are denied, rarely used).
     Default,
-    /// 放行可恢复的编辑/动作（本项目「放行 + 护栏」的默认）。
+    /// Allows resumable edits/actions (default for this project's "allow + guardrail" approach).
     AcceptEdits,
-    /// 跳过所有权限检查——仅高级区，绝不做默认。
+    /// Skips all permission checks — advanced zone only, never use as default.
     BypassPermissions,
 }
 
 impl CodingAgentPermissionMode {
-    /// 传给 `--permission-mode` 的字符串。
+    /// String to pass to `--permission-mode`.
     pub fn as_cli_arg(self) -> &'static str {
         match self {
             Self::Plan => "plan",
@@ -37,36 +38,37 @@ impl Default for CodingAgentPermissionMode {
     }
 }
 
-/// 一次无头 agent 运行的完整请求。
+/// Complete request for one headless agent run.
 #[derive(Debug, Clone)]
 pub struct CodingAgentRequest {
-    /// 会话标识，用于丢弃迟到事件。
+    /// Session identifier, used to discard late-arriving events.
     pub session_id: String,
-    /// 最终发给 Claude 的指令（写入 stdin，不进 argv）。
+    /// Final instruction to send to Claude (written to stdin, not in argv).
     pub prompt: String,
-    /// 工作目录；同时作为 `--add-dir` 限定文件作用域。
+    /// Working directory; also used as `--add-dir` to limit file scope.
     pub cwd: Option<PathBuf>,
     pub model: Option<String>,
     pub fallback_model: Option<String>,
     pub permission_mode: CodingAgentPermissionMode,
     pub allowed_tools: Vec<String>,
     pub disallowed_tools: Vec<String>,
-    /// 单次运行成本硬上限（`--max-budget-usd`）。
+    /// Hard cost cap per run (`--max-budget-usd`).
     pub max_budget_usd: Option<f64>,
-    /// 运行超时（秒）。
+    /// Run timeout in seconds.
     pub timeout_secs: u64,
-    /// 额外系统提示词（`--append-system-prompt`）。
+    /// Extra system prompt (`--append-system-prompt`).
     pub extra_system_prompt: Option<String>,
-    /// 护栏 settings JSON 文件路径（`--settings`）。
+    /// Guard settings JSON file path (`--settings`).
     pub settings_json_path: Option<PathBuf>,
-    /// 是否保留会话（false 时加 `--no-session-persistence`，快取用走 false 更快）。
+    /// Whether to preserve session (false adds `--no-session-persistence`, faster for quick tasks).
     pub session_persistence: bool,
-    /// 续接最近一次会话（`--continue`）。Less Computer 连续对话用：第二轮起带上下文。
+    /// Continue from the most recent session (`--continue`). Used for Less Computer
+    /// continuous dialogue: from round 2 onwards it carries context.
     pub continue_session: bool,
 }
 
 impl CodingAgentRequest {
-    /// 最小化构造：只给会话 id 和 prompt，其余取保守默认。
+    /// Minimal constructor: only session id and prompt; rest use conservative defaults.
     pub fn new(session_id: impl Into<String>, prompt: impl Into<String>) -> Self {
         Self {
             session_id: session_id.into(),
@@ -87,10 +89,10 @@ impl CodingAgentRequest {
     }
 }
 
-/// 构造 `claude` 的命令行参数（不含可执行文件本身，也不含 prompt）。
+/// Builds command-line arguments for `claude` (excluding the executable itself and the prompt).
 ///
-/// 固定使用无头流式：`-p --output-format stream-json --verbose --include-partial-messages`，
-/// 这样前端能拿到逐字 delta。
+/// Always uses headless streaming: `-p --output-format stream-json --verbose --include-partial-messages`,
+/// so the frontend receives word-by-word deltas.
 pub fn build_claude_args(req: &CodingAgentRequest) -> Vec<String> {
     let mut args: Vec<String> = vec![
         "-p".into(),
@@ -163,7 +165,7 @@ mod tests {
         assert_eq!(arg_value(&args, "--output-format"), Some("stream-json"));
         assert!(args.contains(&"--verbose".to_string()));
         assert!(args.contains(&"--include-partial-messages".to_string()));
-        // prompt 不能出现在 argv 里
+        // Prompt must not appear in argv.
         assert!(!args.iter().any(|a| a.contains("hello")));
     }
 

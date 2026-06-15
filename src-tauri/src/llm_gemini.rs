@@ -1,17 +1,17 @@
-//! 谷歌 Gemini 原生 generateContent / streamGenerateContent 客户端。
+//! Google Gemini native generateContent / streamGenerateContent client.
 //!
-//! 为什么不复用 `polish.rs::OpenAICompatibleLLMProvider`：
-//! 1. **思考模式控制**——Gemini 原生 `thinkingConfig` 比 OpenAI 兼容 shim
-//!    的 provider 私有字段更直接；PressInsert 只做渠道级开关，不维护单模型适配表。
-//! 2. **认证机制**——原生用 `x-goog-api-key` header（Bearer 不被识别），
-//!    OpenAICompatibleLLMProvider 写死了 Bearer Authorization。
-//! 3. **请求/响应 shape**——原生 `contents` 走 `role: user|model`，没有
-//!    chat completions 的 system role；要走 `systemInstruction` 字段。
+//! Why not reuse `polish.rs::OpenAICompatibleLLMProvider`:
+//! 1. **Thinking mode control** — Gemini native `thinkingConfig` is more direct than OpenAI-compatible shim
+//!    provider private fields; PressInsert only maintains channel-level switch, not per-model adaptation table.
+//! 2. **Authentication** — Native uses `x-goog-api-key` header (Bearer not recognized),
+//!    OpenAICompatibleLLMProvider hardcodes Bearer Authorization.
+//! 3. **Request/response shape** — Native `contents` uses `role: user|model`, no
+//!    system role in chat completions; must use `systemInstruction` field.
 //!
-//! prompt 装配 (system_prompt / user_prompt / qa system_prompt) 复用
-//! `polish.rs::compose_*` pub(crate) 装配函数，避免两路 LLM 客户端漂移。
-//! `clean_polish_output` 也复用——polish 提示词禁的"以下是整理后的内容"
-//! 前缀只有走它才能在原生路径上同样剥离。
+//! Prompt assembly (system_prompt / user_prompt / qa system_prompt) reuses
+//! `polish.rs::compose_*` pub(crate) assembly functions, avoiding drift between two LLM client paths.
+//! `clean_polish_output` also reused — the "Below is the organized content" prefix banned by polish prompts
+//! can only be stripped on the native path via this function.
 
 use std::time::Duration;
 
@@ -31,13 +31,13 @@ const BODY_PREVIEW_LIMIT: usize = 200;
 pub struct GeminiConfig {
     pub api_key: String,
     pub model: String,
-    /// e.g. `https://generativelanguage.googleapis.com/v1beta`。允许末尾带 `/`。
-    /// 后端拼成 `{base_url}/models/{model}:generateContent`。
+    /// e.g. `https://generativelanguage.googleapis.com/v1beta`. Trailing `/` allowed.
+    /// Backend composes `{base_url}/models/{model}:generateContent`.
     pub base_url: String,
     pub temperature: f32,
     pub request_timeout_secs: u64,
-    /// true = 不下发关闭思考的 thinkingConfig，让模型按自身默认思考；
-    /// false = 下发 Gemini 原生渠道级最低思考配置。
+    /// true = do not send thinkingConfig to disable thinking, let model use its own default thinking;
+    /// false = send Gemini native channel-level minimum thinking config.
     pub thinking_enabled: bool,
 }
 
@@ -121,10 +121,10 @@ impl GeminiProvider {
         Ok(clean_polish_output(&raw))
     }
 
-    /// Gemini 原生 SSE 流式润色——与 `polish()` 共享 prompt 装配，换用
-    /// `:streamGenerateContent?alt=sse` 端点 + `send_streaming` 管道。
-    /// `send_streaming` 返回全文后再过 `clean_polish_output` 洗掉模型可能的
-    /// 开场白前缀。
+    /// Gemini native SSE streaming polish — shares prompt assembly with `polish()`,
+    /// uses `:streamGenerateContent?alt=sse` endpoint + `send_streaming` pipeline.
+    /// `send_streaming` returns full text then runs through `clean_polish_output` to strip model's
+    /// possible opening remarks prefix.
     pub async fn polish_streaming<F, C>(
         &self,
         raw_text: &str,
@@ -165,7 +165,9 @@ impl GeminiProvider {
             prior_turns.len()
         );
 
-        let raw = self.send_streaming(&url, &body, on_delta, should_cancel).await?;
+        let raw = self
+            .send_streaming(&url, &body, on_delta, should_cancel)
+            .await?;
         Ok(clean_polish_output(&raw))
     }
 
@@ -201,9 +203,9 @@ impl GeminiProvider {
         Ok(clean_polish_output(&raw))
     }
 
-    /// 划词语音问答的流式回答。Gemini 原生 SSE: `:streamGenerateContent?alt=sse`，
-    /// 每个 `data: {...}` 帧里 `candidates[0].content.parts[0].text` 是 delta；
-    /// 流结束没有 `[DONE]` sentinel，stream 自然终止。
+    /// Streaming answer for text selection QA. Gemini native SSE: `:streamGenerateContent?alt=sse`,
+    /// each `data: {...}` frame has `candidates[0].content.parts[0].text` as delta;
+    /// stream ends without [DONE] sentinel, stream terminates naturally.
     pub async fn answer_chat_streaming<F, C>(
         &self,
         messages: &[QaChatMessage],
@@ -240,7 +242,7 @@ impl GeminiProvider {
             .await
     }
 
-    /// `generationConfig` 注入：温度 + 渠道级 thinkingConfig。
+    /// `generationConfig` injection: temperature + channel-level thinkingConfig.
     fn build_generate_body(&self, system_prompt: &str, contents: Vec<Value>) -> Value {
         let mut generation_config = json!({ "temperature": self.config.temperature });
         if !self.config.thinking_enabled {
@@ -340,16 +342,16 @@ impl GeminiProvider {
         }
 
         let mut response = response;
-        // 字节级缓冲——`reqwest::chunk()` 可能在多字节 UTF-8 字符（CJK / emoji）
-        // 中间切开，对每个 chunk 独立 from_utf8 会把合法的 SSE 流当成
-        // "non-utf8 SSE chunk" 直接 fail（PR #398 pr_agent 实测漏洞）。
-        // SSE 帧分隔符 `\n\n` 两字节都是 ASCII (0x0A)，永远不会落在多字节字符中部，
-        // 所以按字节定位完整 event、再对完整 event 做 from_utf8 永远安全。
+        // Byte-level buffering — `reqwest::chunk()` may split mid multi-byte UTF-8 character (CJK / emoji),
+        // and calling from_utf8 on each chunk independently would treat valid SSE stream as
+        // "non-utf8 SSE chunk" and fail outright (PR #398 pr_agent reported vulnerability).
+        // SSE frame delimiter `\n\n` is two ASCII bytes (0x0A), never in the middle of a multi-byte character,
+        // so locating complete events by byte position, then from_utf8 on complete event is always safe.
         let mut byte_buffer: Vec<u8> = Vec::new();
         let mut full_text = String::new();
         loop {
-            // 与 polish.rs streaming 同款取消旗标——用户取消 / 关浮窗时立即 break，
-            // 不再 drain HTTP body 烧 quota。
+            // Same cancellation flag as polish.rs streaming — user cancels / closes floating window:
+            // break immediately, stop draining HTTP body to save quota.
             if should_cancel() {
                 log::info!("[llm] gemini stream cancelled by caller; breaking SSE loop");
                 break;
@@ -413,7 +415,7 @@ impl GeminiProvider {
     }
 }
 
-// ─────────────────────── 内部辅助 ───────────────────────
+// ─────────────────────── Internal helpers ───────────────────────
 
 fn user_content(text: &str) -> Value {
     json!({ "role": "user", "parts": [{ "text": text }] })
@@ -427,22 +429,24 @@ fn system_instruction(system_prompt: &str) -> Value {
     json!({ "parts": [{ "text": system_prompt }] })
 }
 
-/// 从字节缓冲里取出所有以 SSE 帧分隔符（`\n\n` 或 `\r\n\r\n`）分隔的完整
-/// event；剩余不完整字节留在 buffer 里等下一次 chunk 拼接。
+/// Extracts all complete SSE events from byte buffer, separated by SSE frame delimiters (`\n\n` or `\r\n\r\n`);
+/// remaining incomplete bytes stay in buffer for next chunk.
 ///
-/// 不变量：两种分隔符的所有字节都是 ASCII（0x0A / 0x0D），永远不会出现在
-/// UTF-8 多字节字符的中部位置，所以
-/// 1. 按字节查找分隔符 100% 安全；
-/// 2. 对完整 event 字节区间 (event_start..delim_start) 做 from_utf8 永远不会因
-///    chunk 边界把多字节字符切开而失败；
-/// 3. CRLF 与 LF 不会在同一位置都匹配（\r\n\r\n 内部不含 \n\n），按"最早出现"
-///    选取分隔符不会歧义。
+/// Invariants: all bytes of both delimiters are ASCII (0x0A / 0x0D), never in the middle of
+/// UTF-8 multi-byte character, so:
+/// 1. Byte-level delimiter search is 100% safe;
+/// 2. from_utf8 on complete event byte range (event_start..delim_start) never fails due to
+///    chunk boundary cutting a multi-byte character;
+/// 3. CRLF and LF won't both match at same position (\r\n\r\n internal \n\n), choosing "earliest"
+///    delimiter is unambiguous.
 ///
-/// 这是 PR #398 pr_agent 指出的两个 SSE 漏洞的合修：
-/// (a) 原代码对每个网络 chunk 独立 from_utf8，遇到 CJK / emoji 跨 chunk 切分时
-///     直接报错让流挂掉；
-/// (b) 原代码只识别 `\n\n`，碰到走 CRLF 风格的服务器流（个别 HTTP/2 中间层、
-///     CDN 会做行尾标准化）会以为流是空的——文档没强制 LF only，必须兼容。
+/// This is the combined fix for two SSE vulnerabilities identified in PR #398 pr_agent:
+/// (a) Original code called from_utf8 on each network chunk independently; when CJK / emoji
+///     straddled chunk boundary, it errored and killed the stream;
+/// (b) Original code only recognized `\n\n`, servers/CDNs doing CRLF line endings (some HTTP/2
+///     middleboxes, CDNs normalizing line endings) would cause the stream to appear empty.
+///
+/// Both are fixed by buffering at byte level and only emitting complete events.
 fn drain_complete_sse_events(buffer: &mut Vec<u8>) -> Vec<String> {
     let mut events = Vec::new();
     loop {
@@ -463,7 +467,7 @@ fn drain_complete_sse_events(buffer: &mut Vec<u8>) -> Vec<String> {
         let event_str = match std::str::from_utf8(&buffer[..end]) {
             Ok(s) => s.to_string(),
             Err(e) => {
-                // 完整 event 自身 UTF-8 不合法（极少见，可能是上游异常）：丢弃此 event 不让流挂掉。
+                // Complete event itself has invalid UTF-8 (rare, possibly upstream anomaly): drop this event to keep stream alive.
                 log::warn!("[llm] gemini SSE event has invalid UTF-8 (skipping): {e}");
                 buffer.drain(..end + delim_len);
                 continue;
@@ -475,9 +479,9 @@ fn drain_complete_sse_events(buffer: &mut Vec<u8>) -> Vec<String> {
     events
 }
 
-/// 多轮 polish 的 contents 序列。
-/// 输入约定：`prior_turns` 与 polish.rs 一致（最新在前 newest-first），
-/// chat 时间序为 oldest-first，所以这里 `iter().rev()` 反转。
+/// Contents sequence for multi-turn polish.
+/// Input convention: `prior_turns` same as polish.rs (newest-first),
+/// chat chronological order is oldest-first, so `iter().rev()` reverses here.
 fn build_polish_history_contents(
     prior_turns: &[(String, String)],
     user_prompt: &str,
@@ -491,9 +495,9 @@ fn build_polish_history_contents(
     contents
 }
 
-/// QA chat messages → Gemini contents：assistant role 重命名为 model。
-/// QaChatMessage.role 在 polish.rs OpenAI 路径里是 `"user" | "assistant"`；
-/// 这里把 `assistant` 翻成 Gemini 的 `model`，其它原样保留。
+/// QA chat messages → Gemini contents: assistant role renamed to model.
+/// QaChatMessage.role in polish.rs OpenAI path is `"user" | "assistant"`;
+/// here `assistant` is translated to Gemini's `model`, others left as-is.
 fn qa_messages_to_contents(messages: &[QaChatMessage]) -> Vec<Value> {
     messages
         .iter()
@@ -508,11 +512,12 @@ fn qa_messages_to_contents(messages: &[QaChatMessage]) -> Vec<Value> {
         .collect()
 }
 
-/// Gemini 原生通道的关闭/最低思考请求。
+/// Gemini native channel disable/minimum thinking request.
 ///
-/// PressInsert 不维护 Gemini 单模型适配表；开启时不下发 thinkingConfig，关闭时
-/// 使用官方 thinkingConfig 中可表达“关闭思考”的 `thinkingBudget = 0`。若某个
-/// 具体模型不支持该字段或不能完全关闭思考，交由 Gemini API 自身处理。
+/// PressInsert does not maintain Gemini per-model adaptation table; when enabled, does not send thinkingConfig;
+/// when disabled, uses official thinkingConfig's expressible "disable thinking" via `thinkingBudget = 0`.
+/// If a specific model does not support this field or cannot fully disable thinking,
+/// Gemini API itself handles it.
 fn disabled_thinking_config() -> Value {
     json!({ "thinkingBudget": 0 })
 }
@@ -542,8 +547,8 @@ fn extract_assistant_content(body: &str) -> Result<String, LLMError> {
         .and_then(|c| c.get("parts"))
         .and_then(|p| p.as_array())
         .ok_or_else(|| LLMError::ParseError("missing content.parts".into()))?;
-    // 把所有 part.text 拼起来。开启思考时模型可能产出多段；逐段拼接避免
-    // future-proof 单 part vs 多 part 的差异坑到。
+    // Concatenate all part.text. When thinking is enabled, model may produce multiple segments;
+    // concatenating segment by segment avoids future-proofing single vs multi part differences.
     let mut buf = String::new();
     for part in parts {
         if let Some(t) = part.get("text").and_then(|v| v.as_str()) {
@@ -552,7 +557,7 @@ fn extract_assistant_content(body: &str) -> Result<String, LLMError> {
     }
     if buf.is_empty() {
         return Err(LLMError::ParseError(
-            "candidates[0].content.parts[*].text 为空".into(),
+            "candidates[0].content.parts[*].text is empty".into(),
         ));
     }
     Ok(buf)
@@ -604,16 +609,16 @@ mod tests {
 
     #[test]
     fn build_polish_history_contents_orders_oldest_to_newest_and_uses_model_role() {
-        // prior_turns 入参约定 newest-first（与 polish.rs::build_polish_history_messages
-        // 同源约定）；这里反转为 chat 时间序 oldest-first 喂给 Gemini。
-        // assistant role 的 polished 历史必须挂在 Gemini 的 `model` role 上。
+        // prior_turns input convention is newest-first (same as polish.rs::build_polish_history_messages
+        // source convention); here reversed to chat chronological order oldest-first for Gemini.
+        // assistant role polished history must be attached to Gemini `model` role.
         let prior = vec![
             ("raw-newest".into(), "polished-newest".into()),
             ("raw-mid".into(), "polished-mid".into()),
             ("raw-oldest".into(), "polished-oldest".into()),
         ];
         let contents = build_polish_history_contents(&prior, "USER_NOW");
-        // 3×(user/model) + 1 当前 user = 7
+        // 3×(user/model) + 1 current user = 7
         assert_eq!(contents.len(), 7);
         assert_eq!(contents[0]["role"], "user");
         assert!(contents[0]["parts"][0]["text"]
@@ -671,7 +676,7 @@ mod tests {
         let body = provider.build_generate_body("SYS", vec![user_content("hi")]);
         assert!(
             body["generationConfig"].get("thinkingConfig").is_none(),
-            "开启思考模式时不下发关闭思考的 thinkingConfig"
+            // When thinking mode enabled, do not send thinkingConfig to disable thinking
         );
     }
 
@@ -680,19 +685,19 @@ mod tests {
         let mut buf = b"data: {\"a\":1}\n\ndata: {\"b\":2}\n\ndata: incompl".to_vec();
         let events = drain_complete_sse_events(&mut buf);
         assert_eq!(events, vec!["data: {\"a\":1}", "data: {\"b\":2}"]);
-        // 不完整的最后一段保留在 buffer 里等下次 chunk 拼接
+        // Incomplete last segment remains in buffer for next chunk concatenation
         assert_eq!(buf, b"data: incompl");
     }
 
     #[test]
     fn drain_complete_sse_events_handles_multibyte_split_across_chunks() {
-        // 回归 PR #398 pr_agent UTF-8 SSE 漏洞：
-        // "你好" 的 UTF-8 字节是 e4 bd a0 e5 a5 bd（共 6 字节）。
-        // 模拟 reqwest::chunk() 把这段切在 e4 bd 后（即第一个汉字的 1/3 处），
-        // 旧代码立刻 from_utf8(&chunk) 报错让整条流挂掉；新代码累积字节直到拿到
-        // 完整 event (\n\n) 才解码，应当无损。
+        // Regression test for PR #398 pr_agent UTF-8 SSE vulnerability:
+        // "你好" UTF-8 bytes are e4 bd a0 e5 a5 bd (6 bytes total).
+        // Simulate reqwest::chunk() cutting at byte e4 bd (first 1/3 of first character),
+        // old code immediately called from_utf8(&chunk) and errored, killing the stream;
+        // new code buffers bytes until complete event (\n\n) received, should decode losslessly.
         let event_bytes = b"data: {\"text\":\"\xe4\xbd\xa0\xe5\xa5\xbd\"}\n\n";
-        let cut = 17; // 切在 e4 bd 之后、a0 之前——多字节字符内部
+        let cut = 17; // Cut after e4 bd, before a0 — middle of multi-byte character
         assert!(cut < event_bytes.len() && event_bytes[cut] == 0xa0);
 
         let mut buf = Vec::new();
@@ -700,24 +705,29 @@ mod tests {
         let events_round_1 = drain_complete_sse_events(&mut buf);
         assert!(
             events_round_1.is_empty(),
-            "尚未收到 \\n\\n，不能产生 event；同时 buffer 不应因半截多字节字符报错"
+            "Cannot emit event without \\n\\n; buffer should not error due to half multi-byte character"
         );
 
         buf.extend_from_slice(&event_bytes[cut..]);
         let events_round_2 = drain_complete_sse_events(&mut buf);
-        assert_eq!(events_round_2.len(), 1, "拼齐后应产生 1 个完整 event");
+        assert_eq!(
+            events_round_2.len(),
+            1,
+            "Should produce 1 complete event after reassembly"
+        );
         assert!(
             events_round_2[0].contains("你好"),
-            "中文必须在拼齐后完好解出；旧实现这里会丢字"
+            "Chinese characters must decode correctly after reassembly; old implementation lost characters here"
         );
-        assert!(buf.is_empty(), "处理完后 buffer 应清空");
+        assert!(buf.is_empty(), "Buffer should be empty after processing");
     }
 
     #[test]
     fn drain_complete_sse_events_handles_crlf_delimiter() {
-        // 回归 PR #398 pr_agent advisory：部分服务器/CDN 用 \r\n\r\n 分隔 SSE 帧，
-        // 旧实现只认 \n\n 会把整条流当空流。新实现按字节同时查 \r\n\r\n 与 \n\n，
-        // 取最早位置。Rust str::lines() 在 event 内自动剥 \r，所以 line 处理无需改。
+        // Regression PR #398 pr_agent advisory: some servers/CDNs use \r\n\r\n to delimit SSE frames.
+        // Old implementation only recognized \n\n, treating entire stream as empty. New implementation
+        // searches for both \r\n\r\n and \n\n byte-by-byte, taking the earliest position. Rust str::lines()
+        // automatically strips \r within events, so line processing doesn't need changes.
         let mut buf = b"data: {\"a\":1}\r\n\r\ndata: {\"b\":2}\r\n\r\n".to_vec();
         let events = drain_complete_sse_events(&mut buf);
         assert_eq!(events, vec!["data: {\"a\":1}", "data: {\"b\":2}"]);
@@ -726,7 +736,7 @@ mod tests {
 
     #[test]
     fn drain_complete_sse_events_picks_earliest_delimiter_when_mixed() {
-        // 同一 buffer 里既有 LF 风格也有 CRLF 风格——按出现顺序处理，不漏 event。
+        // Same buffer has both LF style and CRLF style — processed in order, no event dropped.
         let mut buf = b"data: lf-event\n\ndata: crlf-event\r\n\r\nrest".to_vec();
         let events = drain_complete_sse_events(&mut buf);
         assert_eq!(events, vec!["data: lf-event", "data: crlf-event"]);
@@ -735,10 +745,10 @@ mod tests {
 
     #[test]
     fn drain_complete_sse_events_skips_invalid_utf8_event_without_failing_stream() {
-        // 极端情况：完整 event 自身字节序列就 UTF-8 不合法（上游脏数据）。
-        // 旧实现会 ? 直接 fail 让流挂掉；新实现降级为 warn + skip。
+        // Edge case: complete event itself has invalid UTF-8 byte sequence (upstream dirty data).
+        // Old implementation would ? directly fail and kill stream; new implementation degrades to warn + skip.
         let mut buf: Vec<u8> = b"data: ok\n\n".to_vec();
-        buf.extend_from_slice(&[0xff, 0xfe, b'\n', b'\n']); // 不合法 event
+        buf.extend_from_slice(&[0xff, 0xfe, b'\n', b'\n']); // Invalid event
         buf.extend_from_slice(b"data: ok2\n\n");
         let events = drain_complete_sse_events(&mut buf);
         assert_eq!(events, vec!["data: ok", "data: ok2"]);

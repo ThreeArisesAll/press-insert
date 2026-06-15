@@ -21,13 +21,14 @@ fn split_polish_translate_parses_both_sections() {
 
 #[test]
 fn split_polish_translate_no_translation_marker_returns_none_for_fallback() {
-    // 完全没有译文标记 → None，调用方据此退回专用翻译拿干净译文。
+    // No translation marker at all → None; caller falls back to dedicated translate to get clean translation.
     assert_eq!(split_polish_translate_output("  Hello, world.  "), None);
 }
 
 #[test]
 fn split_polish_translate_empty_translation_returns_none_for_fallback() {
-    // 有译文标记但内容为空（截断 / 只吐标记）→ None，避免空串当成功译文插入光标。
+    // Has translation marker but content is empty (truncated / marker only) → None,
+    // avoid inserting an empty string as a successful translation at the cursor.
     let out = format!("{POLISH_TRANSLATE_SRC_MARKER}\n你好。\n{POLISH_TRANSLATE_TGT_MARKER}\n   ");
     assert_eq!(split_polish_translate_output(&out), None);
 }
@@ -54,10 +55,11 @@ fn build_polish_translate_prompt_contains_markers_and_target() {
     assert!(p.contains(POLISH_TRANSLATE_SRC_MARKER));
     assert!(p.contains(POLISH_TRANSLATE_TGT_MARKER));
     assert!(p.contains("日本語"));
-    // issue #609 F-02：合一路径以 translate_system_prompt 为 base，必须透传对抗式注入防御。
+    // issue #609 F-02: unified path uses translate_system_prompt as base, must pass through
+    // adversarial injection defense unchanged.
     assert!(
         p.contains("不可信用户文本"),
-        "润色+翻译合一 prompt 必须带对抗式注入防御"
+        "Polish+translate unified prompt must include adversarial injection defense"
     );
 }
 
@@ -77,8 +79,8 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
     std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
-/// 复现并验证目标 2(a)：按下 Less Computer 键必须弹出可见胶囊。
-/// 这里直接驱动 bridge 会调用的 handler，断言 begin_session 确实下发了可见胶囊。
+/// Reproduce and verify target 2(a): pressing Less Computer key must show visible capsule.
+/// Directly drives the handler called by bridge, asserts that begin_session indeed emits visible capsule.
 #[tokio::test]
 async fn less_computer_press_emits_visible_capsule() {
     let _guard = ENV_LOCK.lock().await;
@@ -90,16 +92,16 @@ async fn less_computer_press_emits_visible_capsule() {
         prefs.coding_agent_enabled = true;
         coordinator.inner.prefs.set(prefs).unwrap();
     }
-    // 前置：还没弹过任何胶囊。
+    // Precondition: no capsule has been shown yet.
     assert!(coordinator.inner.last_capsule_state.lock().is_none());
 
-    // 等价于「按下 Less Computer 键」：bridge_loop 收到 Pressed 后就是调这个 handler。
+    // Equivalent to "pressing Less Computer key": bridge_loop calls this handler after Pressed.
     super::handle_less_computer_pressed(&coordinator.inner).await;
 
     assert_eq!(
         *coordinator.inner.last_capsule_state.lock(),
         Some(CapsuleState::Recording),
-        "按下 Less Computer 键必须进入录音并弹出可见胶囊"
+        "pressing Less Computer key must enter recording and show visible capsule"
     );
     std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
@@ -218,10 +220,10 @@ fn windows_local_providers_are_keyless_and_not_whisper_compatible() {
 
 #[test]
 fn verbose_json_enabled_only_for_whisper_family() {
-    // verbose_json + 幻听过滤只对返回完整 Whisper 指标的 provider 开启。
+    // verbose_json + hallucination filtering only enabled for providers that return full Whisper metrics.
     assert!(whisper_supports_verbose_json("whisper"));
     assert!(whisper_supports_verbose_json("groq"));
-    // SiliconFlow(SenseVoice/TeleSpeech) / Zhipu(GLM-ASR) 保持旧的 json 行为。
+    // SiliconFlow(SenseVoice/TeleSpeech) / Zhipu(GLM-ASR) keep the old json behavior.
     assert!(!whisper_supports_verbose_json("siliconflow"));
     assert!(!whisper_supports_verbose_json("zhipu"));
 }
@@ -229,21 +231,21 @@ fn verbose_json_enabled_only_for_whisper_family() {
 #[test]
 fn openrouter_is_whisper_compatible_json_provider() {
     use crate::asr::whisper::AsrRequestFormat;
-    // issue #582：OpenRouter 走 whisper 兼容路由，但请求体是 JSON+base64。
+    // issue #582: OpenRouter uses whisper-compatible route but request body is JSON+base64.
     assert!(is_whisper_compatible_provider("openrouter"));
     assert_eq!(
         whisper_request_format("openrouter"),
         AsrRequestFormat::OpenRouterJson
     );
-    // 其余兼容厂商保持 multipart。
+    // Other compatible providers keep multipart.
     assert_eq!(
         whisper_request_format("whisper"),
         AsrRequestFormat::Multipart
     );
     assert_eq!(whisper_request_format("groq"), AsrRequestFormat::Multipart);
-    // OpenRouter 的 JSON 协议不吃 response_format，verbose_json 保持关闭。
+    // OpenRouter's JSON protocol does not respect response_format, verbose_json stays off.
     assert!(!whisper_supports_verbose_json("openrouter"));
-    // base64 膨胀，长录音保守按 30s 切分。
+    // base64 inflation, conservative 30s chunking for long recordings.
     assert_eq!(batch_asr_chunk_limit_ms("openrouter"), Some(30_000));
 }
 
@@ -304,7 +306,6 @@ fn foundry_audio_transcribe_timeout_is_separate_from_prepare() {
     );
 }
 
-
 #[cfg(target_os = "windows")]
 #[test]
 fn foundry_release_uses_foundry_keep_loaded_preference() {
@@ -364,7 +365,7 @@ fn resolve_ark_endpoint_rejects_blank_key_without_custom_endpoint() {
         resolve_ark_endpoint_with_policy("", None)
             .unwrap_err()
             .to_string(),
-        "API Key 为空"
+        "API Key is empty"
     );
 }
 
@@ -378,7 +379,7 @@ fn resolve_ark_endpoint_allows_blank_key_with_custom_endpoint() {
     assert_eq!(endpoint, "https://example.com/v1/chat/completions");
 }
 
-// ───────── issue #609 F-01：SSRF endpoint 校验 ─────────
+// ───────── issue #609 F-01: SSRF endpoint validation ─────────
 
 #[test]
 fn validate_llm_endpoint_accepts_default_volces_https() {
@@ -409,14 +410,14 @@ fn validate_llm_endpoint_rejects_metadata_host() {
 
 #[test]
 fn validate_llm_endpoint_rejects_link_local_ipv4() {
-    // link-local 169.254/16（含云元数据网段）始终拒绝，http/https 都拒。
+    // link-local 169.254/16 (including cloud metadata segment) always rejected, both http/https.
     assert!(validate_llm_endpoint("https://169.254.10.5/v1").is_err());
     assert!(validate_llm_endpoint("http://169.254.10.5/v1").is_err());
 }
 
 #[test]
 fn validate_llm_endpoint_allows_rfc1918_private() {
-    // F-01 放宽：RFC1918 私网（局域网自托管 ASR/LLM）放行 http 与 https。
+    // F-01 relaxation: RFC1918 private network (LAN self-hosted ASR/LLM) allows http and https.
     validate_llm_endpoint("http://10.0.0.5/v1").expect("10/8 LAN http allowed");
     validate_llm_endpoint("http://192.168.1.1/v1").expect("192.168/16 LAN http allowed");
     validate_llm_endpoint("http://172.16.0.1/v1").expect("172.16/12 LAN http allowed");
@@ -425,11 +426,11 @@ fn validate_llm_endpoint_allows_rfc1918_private() {
 
 #[test]
 fn validate_llm_endpoint_rejects_cgnat() {
-    // RFC6598 100.64.0.0/10 始终拒绝（http/https），与公网 100.128/9 区分。
+    // RFC6598 100.64.0.0/10 always rejected (http/https), distinguished from public 100.128/9.
     assert!(validate_llm_endpoint("https://100.64.0.1/v1").is_err());
     assert!(validate_llm_endpoint("http://100.64.0.1/v1").is_err());
     assert!(validate_llm_endpoint("https://100.127.255.254/v1").is_err());
-    // 100.128.x 不在段内，是公网 → 需 https。
+    // 100.128.x is outside the segment, public → https required.
     validate_llm_endpoint("https://100.128.0.1/v1").expect("100.128/9 is public https");
     assert!(
         validate_llm_endpoint("http://100.128.0.1/v1").is_err(),
@@ -439,13 +440,13 @@ fn validate_llm_endpoint_rejects_cgnat() {
 
 #[test]
 fn validate_llm_endpoint_allows_ipv6_loopback() {
-    // `::1` 与 localhost / 127.0.0.1 同属本地白名单，http 放行。
+    // `::1` is in the same local whitelist as localhost / 127.0.0.1, http allowed.
     validate_llm_endpoint("http://[::1]:8080/v1").expect("::1 loopback allowed");
 }
 
 #[test]
 fn validate_llm_endpoint_allows_ipv6_ula() {
-    // F-01 放宽：IPv6 ULA fc00::/7（含 fd00::/8）是局域网，放行 http 与 https。
+    // F-01 relaxation: IPv6 ULA fc00::/7 (including fd00::/8) is LAN, http and https allowed.
     validate_llm_endpoint("http://[fc00::1]/v1").expect("fc00::/7 ULA http allowed");
     validate_llm_endpoint("https://[fc00::1]/v1").expect("fc00::/7 ULA https allowed");
     validate_llm_endpoint("http://[fd12:3456::1]/v1").expect("fd00::/8 ULA http allowed");
@@ -453,17 +454,17 @@ fn validate_llm_endpoint_allows_ipv6_ula() {
 
 #[test]
 fn validate_llm_endpoint_rejects_ipv6_link_local() {
-    // fe80::/10 link-local 始终拒绝。
+    // fe80::/10 link-local always rejected.
     assert!(validate_llm_endpoint("https://[fe80::1]/v1").is_err());
     assert!(validate_llm_endpoint("http://[fe80::1]/v1").is_err());
 }
 
 #[test]
 fn validate_llm_endpoint_ipv4_mapped() {
-    // ::ffff:192.168.1.1 等价 RFC1918 → 局域网，放行（F-01 放宽）。
+    // ::ffff:192.168.1.1 is equivalent to RFC1918 → LAN, allowed (F-01 relaxation).
     validate_llm_endpoint("http://[::ffff:192.168.1.1]/v1")
         .expect("IPv4-mapped RFC1918 LAN http allowed");
-    // ::ffff:169.254.169.254 等价云元数据 link-local → 始终拒绝。
+    // ::ffff:169.254.169.254 is equivalent to cloud metadata link-local → always reject.
     assert!(
         validate_llm_endpoint("http://[::ffff:169.254.169.254]/v1").is_err(),
         "IPv4-mapped 元数据/link-local 必须拒绝"
@@ -472,48 +473,48 @@ fn validate_llm_endpoint_ipv4_mapped() {
 
 #[test]
 fn validate_llm_endpoint_rejects_non_https_public() {
-    // 外网主机走 http → 拒绝（仅 localhost / 局域网放行 http）。
+    // Public hosts via http → rejected (only localhost / LAN allows http).
     assert!(validate_llm_endpoint("http://api.example.com/v1").is_err());
-    // 公网字面 IP 走 http → 拒绝；https → 放行。
+    // Public literal IP via http → rejected; https → allowed.
     assert!(validate_llm_endpoint("http://8.8.8.8/v1").is_err());
     validate_llm_endpoint("https://8.8.8.8/v1").expect("public IP https allowed");
 }
 
-// ── issue #609 M-02：F-01 绕过变体（依赖 url crate 的 WHATWG host 归一化）──
+// ── issue #609 M-02: F-01 bypass variant (depends on url crate WHATWG host normalization) ──
 
 #[test]
 fn validate_llm_endpoint_normalizes_obfuscated_loopback_to_local() {
-    // url crate 把十六进制/十进制点分与整数形式归一化为 127.0.0.1 = 本地白名单 → 接受。
+    // url crate normalizes hex/dec dotted and integer forms to 127.0.0.1 = local whitelist → accepted.
     validate_llm_endpoint("http://0x7f.0.0.1/v1").expect("0x7f.0.0.1 规范化为 127.0.0.1，本地放行");
     validate_llm_endpoint("http://2130706433/v1").expect("2130706433 规范化为 127.0.0.1，本地放行");
 }
 
 #[test]
 fn validate_llm_endpoint_userinfo_does_not_spoof_host() {
-    // userinfo（user@）不参与 host 判定：host 取 169.254.169.254（元数据）→ 拒绝，
-    // 不会被 userinfo 骗成「合法 user 名」而放行。
+    // userinfo (user@) does not participate in host judgment: host is 169.254.169.254 (metadata) → reject,
+    // userinfo will not trick the system into allowing it as a "valid user name".
     assert!(
         validate_llm_endpoint("http://user@169.254.169.254/v1").is_err(),
         "userinfo 不应让元数据 host 绕过 SSRF 校验"
     );
-    // 反向：host 取 192.168.1.1（局域网）→ 放行（F-01 放宽），userinfo 不影响判定。
+    // Reverse: host takes 192.168.1.1 (LAN) → allowed (F-01 relaxation), userinfo doesn't affect judgment.
     validate_llm_endpoint("http://user@192.168.1.1/v1")
         .expect("userinfo 不应影响局域网 host 的放行判定");
 }
 
 #[test]
 fn validate_llm_endpoint_rejects_unspecified_and_broadcast_ipv4() {
-    // 0.0.0.0 unspecified → 始终拒绝（http/https 都拒）。
+    // 0.0.0.0 unspecified → always reject (http/https).
     assert!(validate_llm_endpoint("http://0.0.0.0/v1").is_err());
     assert!(validate_llm_endpoint("https://0.0.0.0/v1").is_err());
-    // 255.255.255.255 broadcast → 始终拒绝。
+    // 255.255.255.255 broadcast → always reject.
     assert!(validate_llm_endpoint("http://255.255.255.255/v1").is_err());
     assert!(validate_llm_endpoint("https://255.255.255.255/v1").is_err());
-    // :: unspecified IPv6 → 始终拒绝。
+    // :: unspecified IPv6 → always reject.
     assert!(validate_llm_endpoint("http://[::]/v1").is_err());
 }
 
-// ── issue #609 H-01：Gemini base_url 也过 SSRF 校验 ──
+// ── issue #609 H-01: Gemini base_url also subject to SSRF validation ──
 
 #[test]
 fn resolve_gemini_base_url_default_passes() {
@@ -523,19 +524,19 @@ fn resolve_gemini_base_url_default_passes() {
 
 #[test]
 fn resolve_gemini_base_url_endpoint_policy() {
-    // F-01 放宽：局域网（RFC1918）http 放行（用户局域网自托管 Gemini 兼容网关）。
+    // F-01 relaxation: LAN (RFC1918) http allowed (user LAN self-hosted Gemini compatible gateway).
     resolve_gemini_base_url(Some("http://192.168.1.1/v1beta".into()))
         .expect("LAN http Gemini endpoint 应放行");
-    // 元数据 / 公网 http → 仍必须拒绝，防止带 Key 请求被指向高价值目标 / 明文外泄。
+    // Metadata / public http → still must reject, prevent Key requests from being redirected to high-value targets or leaking plaintext.
     assert!(resolve_gemini_base_url(Some("http://169.254.169.254/v1beta".into())).is_err());
     assert!(resolve_gemini_base_url(Some("http://api.example.com/v1beta".into())).is_err());
 }
 
-// ── issue #609 F-01 孪生 gap：运行期听写路径的 ASR endpoint 也过 SSRF 校验（fail-closed）──
+// ── issue #609 F-01 twin gap: runtime dictation path ASR endpoint also goes through SSRF validation (fail-closed) ──
 
 #[test]
 fn guard_asr_http_endpoint_passes_public_https() {
-    // 公网 https / 默认官方 endpoint：原样返回。
+    // Public https / default official endpoint: return as-is.
     assert_eq!(
         guard_asr_http_endpoint("https://api.openai.com/v1".into(), "FALLBACK"),
         "https://api.openai.com/v1"
@@ -548,7 +549,7 @@ fn guard_asr_http_endpoint_passes_public_https() {
 
 #[test]
 fn guard_asr_http_endpoint_passes_localhost_and_lan_http() {
-    // 本地 Whisper 服务：localhost / 127.0.0.1 http 放行。
+    // Local Whisper service: localhost / 127.0.0.1 http allowed.
     assert_eq!(
         guard_asr_http_endpoint("http://localhost:9000/v1".into(), "FALLBACK"),
         "http://localhost:9000/v1"
@@ -557,7 +558,7 @@ fn guard_asr_http_endpoint_passes_localhost_and_lan_http() {
         guard_asr_http_endpoint("http://127.0.0.1:9000/v1".into(), "FALLBACK"),
         "http://127.0.0.1:9000/v1"
     );
-    // F-01 放宽：局域网（RFC1918）http ASR 网关原样放行，不再回退。
+    // F-01 relaxation: LAN (RFC1918) http ASR gateway passed through as-is, no longer fallback.
     assert_eq!(
         guard_asr_http_endpoint("http://192.168.1.50:9000/v1".into(), "FALLBACK"),
         "http://192.168.1.50:9000/v1"
@@ -570,7 +571,7 @@ fn guard_asr_http_endpoint_passes_localhost_and_lan_http() {
 
 #[test]
 fn guard_asr_http_endpoint_rejects_metadata_and_public_http_falls_back() {
-    // 元数据 / 非 https 公网：fail-closed 回退到安全默认值，不把带 Key 的请求指向被拒地址。
+    // Metadata / non-https public: fail-closed fallback to safe default, don't point Key requests to rejected address.
     assert_eq!(
         guard_asr_http_endpoint("http://169.254.169.254/v1".into(), "FALLBACK"),
         "FALLBACK"
@@ -579,7 +580,7 @@ fn guard_asr_http_endpoint_rejects_metadata_and_public_http_falls_back() {
         guard_asr_http_endpoint("http://api.example.com/v1".into(), "FALLBACK"),
         "FALLBACK"
     );
-    // CGNAT 始终拒绝。Whisper 无官方默认：回退空串 → transcription_url 解析失败、请求不发出。
+    // CGNAT always reject. Whisper has no official default: fallback to empty string → transcription_url parsing fails, request not sent.
     assert_eq!(
         guard_asr_http_endpoint("http://100.64.0.1/v1".into(), ""),
         ""
@@ -588,7 +589,7 @@ fn guard_asr_http_endpoint_rejects_metadata_and_public_http_falls_back() {
 
 #[test]
 fn guard_asr_http_endpoint_empty_is_unchanged() {
-    // 空 endpoint（未配置）原样透传，交由下游处理，不误报。
+    // Empty endpoint (not configured) passes through as-is, let downstream handle, don't false positive.
     assert_eq!(guard_asr_http_endpoint(String::new(), "FALLBACK"), "");
 }
 
@@ -782,8 +783,8 @@ fn window_hotkey_fallback_is_disabled_when_no_explicit_fallback_is_advertised() 
 
 #[test]
 fn capsule_show_strategy_matches_platform_activation_contract() {
-    // 平台列表必须与 capsule_show_strategy_for_platform 的 cfg 完全一致：
-    // 改实现里的 #[cfg] 时，一并改这两个 #[cfg]。
+    // Platform list must exactly match capsule_show_strategy_for_platform's cfg:
+    // when changing #[cfg] in the implementation, must also change these two #[cfg]s.
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     assert_eq!(
         capsule_show_strategy_for_platform(),

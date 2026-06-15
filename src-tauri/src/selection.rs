@@ -1,16 +1,17 @@
-//! 跨平台「划词捕获」工具：在用户触发 QA 快捷键时尝试拿到当前前台 app 的选区文本。
+//! Cross-platform "selection capture" utility: attempts to get the selected text from the
+//! foreground app when user triggers QA hotkey.
 //!
-//! 两级 fallback：
-//! 1. **macOS** AX：`AXUIElementCopyAttributeValue(focused, kAXSelectedTextAttribute)`
-//!    走辅助功能 API 直读焦点元素的选区，**不**触碰剪贴板。
-//! 2. **macOS / Windows** Cmd+C / Ctrl+C：snapshot 用户原剪贴板 → 模拟复制 → 80ms
-//!    后读出新内容 → 还原原剪贴板。
+//! Two-level fallback:
+//! 1. **macOS** AX: `AXUIElementCopyAttributeValue(focused, kAXSelectedTextAttribute)`
+//!    reads selection directly from focused element via accessibility API, **does not** touch clipboard.
+//! 2. **macOS / Windows** Cmd+C / Ctrl+C: snapshots user's original clipboard → simulates copy → 80ms
+//!    delay → reads new content → restores original clipboard.
 //!
-//! 截断策略：超过 4000 字符的选区只保留首 2000 + 尾 2000 + `[…truncated…]` 标记，
-//! 避免给 LLM 灌过长 context。
+//! Truncation strategy: selections exceeding 4000 chars retain first 2000 + last 2000 + `[…truncated…]`
+//! marker, to avoid flooding LLM with overly long context.
 //!
-//! 模块依赖：仅 `arboard`（跨平台剪贴板）+ libc + 平台 native 框架；不依赖其它
-//! Rust 模块（与 CLAUDE.md 对齐）。
+//! Module dependencies: only `arboard` (cross-platform clipboard) + libc + platform native frameworks;
+//! no other Rust modules (aligned with CLAUDE.md).
 
 use std::time::Duration;
 
@@ -19,22 +20,22 @@ const SELECTION_TRUNCATE_HEAD: usize = 2000;
 const SELECTION_TRUNCATE_TAIL: usize = 2000;
 const SELECTION_TRUNCATED_MARKER: &str = "\n[…truncated…]\n";
 
-/// 从前台 app 读到的选区上下文。
-/// `text` 已经过截断处理；`source_app` 是前台 app 的人类可读标签（可空）。
+/// Selection context read from foreground app.
+/// `text` is already truncated; `source_app` is human-readable label of foreground app (may be null).
 #[derive(Debug, Clone)]
 pub struct SelectionContext {
     pub text: String,
     pub source_app: Option<String>,
 }
 
-/// 尝试捕获当前选区文本。所有 IO 都在调用线程完成（短小、阻塞但 < 200ms）。
+/// Attempts to capture current selection text. All IO completes on calling thread (short, blocking but < 200ms).
 ///
-/// 返回 `None` 表示真的没拿到东西（用户没选 / 平台不支持 / 权限缺失）。
-/// 返回 `Some(ctx)` 时 `ctx.text` **保证非空**。
+/// Returns `None` if nothing was captured (no selection / platform unsupported / permission missing).
+/// When returning `Some(ctx)`, `ctx.text` **guaranteed non-empty**.
 pub fn capture_selection() -> Option<SelectionContext> {
     let source_app = current_front_app();
 
-    // 1. macOS AX 直读
+    // 1. macOS AX direct read
     #[cfg(target_os = "macos")]
     if let Some(text) = macos_ax::read_selected_text() {
         let trimmed = text.trim();
@@ -54,7 +55,7 @@ pub fn capture_selection() -> Option<SelectionContext> {
         }
     }
 
-    // 2. 模拟复制 fallback（macOS / Windows）
+    // 2. Simulate copy fallback (macOS / Windows)
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     if let Some(text) = simulate_copy_and_read() {
         let trimmed = text.trim();
@@ -77,7 +78,7 @@ pub fn capture_selection() -> Option<SelectionContext> {
     None
 }
 
-/// 长度截断到首 + 尾 + 标记。
+/// Truncates length to head + tail + marker.
 fn truncate_selection(text: &str) -> String {
     let total: usize = text.chars().count();
     if total <= SELECTION_MAX_CHARS {
@@ -89,11 +90,11 @@ fn truncate_selection(text: &str) -> String {
     format!("{head}{SELECTION_TRUNCATED_MARKER}{tail}")
 }
 
-// ─────────────────────────── 模拟复制 fallback (mac/win) ───────────────────────────
+// ─────────────────────────── Simulate copy fallback (mac/win) ───────────────────────────
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn simulate_copy_and_read() -> Option<String> {
-    // a) snapshot 当前剪贴板（用作还原原状态的备份）
+    // a) Snapshot current clipboard (backup to restore original state)
     let mut clipboard = match arboard::Clipboard::new() {
         Ok(c) => c,
         Err(e) => {
@@ -109,34 +110,34 @@ fn simulate_copy_and_read() -> Option<String> {
         }
     };
 
-    // b) 写一个 sentinel 进剪贴板 — 之后用来检查模拟复制是否真的有覆盖（如果还是
-    //    sentinel 说明 Cmd+C 没生效或目标 app 没选区）。
+    // b) Write sentinel to clipboard — later used to check if simulate-copy actually overwrote it
+    //    (if still sentinel, Cmd+C didn't work or target app has no selection).
     let sentinel = format!("__pressinsert_qa_sentinel_{}__", uuid_like_token());
     if let Err(e) = clipboard.set_text(sentinel.clone()) {
         log::warn!("[selection] clipboard set_text(sentinel) failed: {e}");
-        // 即使设置 sentinel 失败，也尝试发 Cmd+C 看能不能直接拿到东西
+        // Even if sentinel setup fails, still try Cmd+C to see if we can get something directly
     }
 
-    // c) 模拟 Cmd+C / Ctrl+C
+    // c) Simulate Cmd+C / Ctrl+C
     let post_ok = post_copy_shortcut();
     if !post_ok {
         log::warn!("[selection] post_copy_shortcut failed");
-        // 不立刻 return：剪贴板可能已经被某些路径污染，按下方还原流程恢复。
+        // Don't return immediately: clipboard may have been contaminated by some path, restore below.
     }
 
-    // d) 等剪贴板更新（macOS / Windows 都需要少量时间让目标 app 把数据 put 进去）
+    // d) Wait for clipboard update (macOS / Windows both need small delay for target app to put data in)
     std::thread::sleep(Duration::from_millis(80));
 
-    // e) 读新值
+    // e) Read new value
     let captured = clipboard.get_text().ok();
 
-    // f) 还原原剪贴板
+    // f) Restore original clipboard
     if let Some(prev) = original {
         if let Err(e) = clipboard.set_text(prev) {
             log::warn!("[selection] clipboard restore failed: {e}");
         }
     } else {
-        // 用户原剪贴板就是空 → 把 sentinel / 选区清掉，避免污染。
+        // User's original clipboard was empty → clear sentinel / selection to avoid contamination.
         if let Err(e) = clipboard.set_text("") {
             log::warn!("[selection] clipboard clear failed: {e}");
         }
@@ -217,16 +218,16 @@ mod macos_ax {
 
     const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
 
-    /// 调 system-wide AX 树拿 focused element，再读它的 selected text。
-    /// 失败（权限缺失 / 没焦点 / 该控件不支持选区属性）时返回 None。
+    /// Gets focused element via system-wide AX tree, then reads its selected text.
+    /// Returns None on failure (permission missing / no focus / control doesn't support selection attr).
     pub fn read_selected_text() -> Option<String> {
         unsafe {
             let system = AXUIElementCreateSystemWide();
             if system.is_null() {
                 return None;
             }
-            // 注意：这里不能直接用 CFSTR 宏（Rust 没有），改用 CFStringCreateWithCString
-            // 临时构造 attribute key。
+            // Note: cannot use CFSTR macro directly here (Rust doesn't have it), use CFStringCreateWithCString
+            // to construct attribute key temporarily.
             let focused_attr =
                 cfstring_from_static(b"AXFocusedUIElement\0").unwrap_or(std::ptr::null());
             let selected_attr =
@@ -522,7 +523,7 @@ mod tests {
         assert!(out.contains("[…truncated…]"));
         assert!(out.starts_with(&"a".repeat(50)));
         assert!(out.ends_with(&"c".repeat(50)));
-        // 中段 b 应被裁掉
+        // Middle section b should be cut out
         assert!(!out.contains(&"b".repeat(20)));
     }
 }

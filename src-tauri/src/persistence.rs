@@ -33,22 +33,24 @@ const HISTORY_FILE: &str = "history.json";
 const PREFERENCES_FILE: &str = "preferences.json";
 const STYLE_PACKS_FILE: &str = "style-packs.json";
 const STYLE_PACK_ASSETS_DIR: &str = "style-pack-assets";
-/// 与 Swift `Sources/PressInsertPersistence/DictionaryStore.swift` 同名，
-/// 让旧版词汇表在升级后无缝继承。**不要**改成 `vocab.json`，会丢用户数据。
+/// Mirrors Swift `Sources/PressInsertPersistence/DictionaryStore.swift` by name.
+/// Lets legacy vocabulary seamlessly inherit after upgrades. **Do NOT** rename to `vocab.json`,
+/// or user data will be lost.
 const VOCAB_FILE: &str = "dictionary.json";
 const CORRECTION_RULES_FILE: &str = "correction-rules.json";
 const CORRECTION_NUM_TOKEN: &str = "{num}";
 const VOCAB_PRESETS_FILE: &str = "vocab-presets.json";
 
-/// 旧版 plaintext JSON 凭据路径。仅作为迁移来源；成功写入系统凭据库后会删除。
+/// Legacy plaintext JSON credentials path. Used only as migration source;
+/// deleted after successful write to the system credential vault.
 const LEGACY_CREDS_DIR: &str = ".pressinsert";
 const LEGACY_CREDS_FILE: &str = "credentials.json";
 
 const KEYRING_CREDENTIALS_ACCOUNT: &str = "credentials.v1";
 const KEYRING_CREDENTIALS_CHUNK_PREFIX: &str = "credentials.v1.chunk.";
-/// HMAC 密钥长度（字节）。
+/// HMAC key length (bytes).
 const HISTORY_HMAC_KEY_LEN: usize = 32;
-/// history HMAC sidecar 文件后缀：`history.json.hmac`。
+/// history HMAC sidecar file suffix: `history.json.hmac`.
 const HISTORY_HMAC_SUFFIX: &str = ".hmac";
 // Windows Credential Manager caps one credential blob at 2560 bytes. keyring stores
 // passwords as UTF-16 on Windows, so keep each JSON chunk comfortably below that.
@@ -128,17 +130,17 @@ fn ensure_dir(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-/// 默认模型根目录：`<data_dir>/models/`。
+/// Default models root: `<data_dir>/models/`.
 pub fn default_models_root() -> Result<PathBuf> {
     let dir = data_dir()?.join("models");
     ensure_dir(&dir)?;
     Ok(dir)
 }
 
-/// 把用户选择的父目录转成实际模型根目录。
+/// Converts user-selected parent directory to the actual models root.
 ///
-/// UI 让用户选一个普通目录；PressInsert 固定在其下创建 `PressInsert/models/`，
-/// 避免把多个引擎的模型文件直接散落在用户选择目录根部。
+/// UI lets user pick an ordinary directory; PressInsert always creates `PressInsert/models/`
+/// under it, avoiding scattering multiple engine model files at the root of user's chosen dir.
 pub fn models_root_for_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
     let trimmed = base_dir.map(str::trim).filter(|value| !value.is_empty());
     let dir = match trimmed {
@@ -168,12 +170,12 @@ fn configured_models_base_dir() -> Result<Option<String>> {
         .map(str::to_string))
 }
 
-/// 当前配置下的实际模型根目录。
+/// Actual models root under current configuration.
 pub fn models_root() -> Result<PathBuf> {
     models_root_for_base_dir(configured_models_base_dir()?.as_deref())
 }
 
-/// 校验用户选择的父目录，并返回实际模型根目录。
+/// Validates user-selected parent directory and returns the actual models root.
 pub fn validate_models_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
     let root = models_root_for_base_dir(base_dir)?;
     let probe = root.join(format!(
@@ -185,7 +187,7 @@ pub fn validate_models_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
     Ok(root)
 }
 
-/// 把旧模型根目录合并迁移到新模型根目录。目标已有内容优先，不覆盖。
+/// Migrate old models root to new models root. Target existing content takes priority, no overwrite.
 pub fn migrate_models_root(old_root: &Path, new_root: &Path) -> Result<()> {
     ensure_dir(new_root)?;
     if same_existing_path(old_root, new_root) || !old_root.exists() {
@@ -275,27 +277,27 @@ fn remove_dir_if_empty(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// 本地 ASR 模型根目录：`<models_root>/local-asr/`。
+/// Local ASR models root: `<models_root>/local-asr/`.
 pub fn local_models_root() -> Result<PathBuf> {
     let dir = models_root()?.join("local-asr");
     ensure_dir(&dir)?;
     Ok(dir)
 }
 
-/// 录音归档目录：`<data_dir>/recordings/`。
-/// 仅当用户开 `prefs.record_audio_for_debug` 时才会有内容（每次会话一个 `<session_id>.wav`）。
-/// 同样受 `history_retention_days` 清理（写入新文件时顺手裁旧的）。
+/// Recordings archive directory: `<data_dir>/recordings/`.
+/// Only has content when user enables `prefs.record_audio_for_debug` (one `<session_id>.wav` per session).
+/// Also subject to `history_retention_days` cleanup (old recordings pruned when new ones are written).
 pub fn recordings_root() -> Result<PathBuf> {
     let dir = data_dir()?.join("recordings");
     ensure_dir(&dir)?;
     Ok(dir)
 }
 
-/// 双重 cap 清理 `recordings/*.wav`：
-/// - `retention_days > 0` → 把超过 N 天的删掉（沿用 history 的 retention 逻辑）。
-/// - `max_entries == Some(n)` → 按 mtime 倒序保留最新的 n 条（clamp 到 1..=HISTORY_CAP）；
-///   `None` 时退回 HISTORY_CAP (200) 硬上限，避免无限增长。
-/// 调用方：每次新建一条录音前。失败仅打 warn，避免影响主路径。
+/// Dual-cap cleanup of `recordings/*.wav`:
+/// - `retention_days > 0` → deletes entries older than N days (reuses history retention logic).
+/// - `max_entries == Some(n)` → keeps newest n entries by mtime in reverse order (clamped to 1..=HISTORY_CAP);
+///   `None` falls back to HISTORY_CAP (200) hard cap to prevent unbounded growth.
+/// Caller: before creating each new recording. Failures only log a warn, never affect main path.
 pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result<()> {
     let dir = match data_dir() {
         Ok(d) => d.join("recordings"),
@@ -305,8 +307,9 @@ pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result
         return Ok(());
     }
 
-    // 第一步：按天清理。仅扫 .wav，跟第二步保持一致；metadata 读不到的文件按"过期"处理
-    // —— fs 损坏 / 未来格式不一致的孤儿文件应当被回收而不是无限累积。
+    // Step 1: Cleanup by day. Only scan .wav files, keeping consistent with step 2;
+    // files with unreadable metadata are treated as "expired" — orphaned files from
+    // fs corruption or future format inconsistencies should be recycled rather than accumulated indefinitely.
     if retention_days > 0 {
         let cutoff = std::time::SystemTime::now()
             - std::time::Duration::from_secs(u64::from(retention_days) * 24 * 3600);
@@ -328,7 +331,7 @@ pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result
         }
     }
 
-    // 第二步：按条数清理。剩下的 wav 按 mtime 倒序，超出 cap 的删掉。
+    // Step 2: Cleanup by count. Remaining wavs sorted by mtime descending; delete those exceeding cap.
     let cap = max_entries
         .map(|n| (n as usize).clamp(1, HISTORY_CAP))
         .unwrap_or(HISTORY_CAP);
@@ -337,7 +340,7 @@ pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result
         .flatten()
         .filter_map(|e| {
             let path = e.path();
-            // 只看 .wav，避免误删未来其他类型的归档文件。
+            // Only look at .wav to avoid accidentally deleting future archive file types.
             if path.extension().and_then(|ext| ext.to_str()) != Some("wav") {
                 return None;
             }
@@ -360,14 +363,16 @@ pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result
     Ok(())
 }
 
-/// 单个 session 的录音文件路径。不保证文件已存在（DictationSession.has_audio_recording
-/// 决定文件是否被写过）。前端用 `read_audio_recording` IPC 读字节流喂 HTMLAudio。
+/// Recording file path for a single session. Does not guarantee the file exists
+/// (`DictationSession.has_audio_recording` determines if the file was written).
+/// Frontend uses `read_audio_recording` IPC to read the byte stream for HTMLAudio.
 pub fn recording_path_for_session(session_id: &str) -> Result<PathBuf> {
     Ok(recordings_root()?.join(format!("{session_id}.wav")))
 }
 
-/// Foundry Local 下载与缓存根目录。DLL 和模型都不打进安装包，和本地 ASR
-/// 一样放在 PressInsert 的 models 目录下，卸载清理用户数据时可以一起删除。
+/// Foundry Local download and cache root. DLL and models are not bundled into the installer
+/// package; like local ASR, they reside in PressInsert's models directory, allowing cleanup of
+/// user data during uninstallation to remove them together.
 #[cfg(target_os = "windows")]
 pub fn foundry_local_root() -> Result<PathBuf> {
     let dir = models_root()?.join("foundry-local");
@@ -431,12 +436,13 @@ fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// 与 `atomic_write` 相同，但（unix）在 rename **之前**把 tmp 文件设 0o600。
+/// Same as `atomic_write`, but sets tmp file to 0o600 before rename (unix).
 ///
-/// issue #609 M-01：原先「rename 后再 chmod」之间存在一段世界可读窗口（tmp 按
-/// umask 创建，目标文件 rename 后到收紧权限前可被同机其他用户读到）。在 rename
-/// 前对 tmp chmod，保证目标文件一出现就已是 0o600，无暴露窗口。仅用于 history.json
-/// 与其 sidecar（含明文/完整性数据），其余配置走普通 `atomic_write`。
+/// issue #609 M-01: Previously there was a world-readable window between rename and chmod
+/// (tmp created by umask, target file readable by other users on the same machine before
+/// permissions were tightened after rename). Setting chmod on tmp before rename ensures the
+/// target file is 0o600 the moment it appears, with no exposure window. Only used for history.json
+/// and its sidecar (contains plaintext/integrity data); other configs use regular `atomic_write`.
 fn atomic_write_private(path: &Path, contents: &[u8]) -> Result<()> {
     if let Some(parent) = path.parent() {
         ensure_dir(parent)?;
@@ -479,9 +485,10 @@ fn read_preferences(path: &Path) -> Result<UserPreferences> {
     let prefs = serde_json::from_slice::<UserPreferences>(&bytes)
         .with_context(|| format!("decode failed: {}", path.display()))?;
 
-    // issue #440：老版本可能已把旧默认 `streamingInsert:false` 写进 preferences.json。
-    // 反序列化会在内存里迁到 true，但还必须把迁移标记落盘，否则每次启动都停留在
-    // “旧文件”状态，无法表达用户后续手动关闭后的 durable opt-out。
+    // issue #440: Old version may have written legacy default `streamingInsert:false` to preferences.json.
+    // Deserialization migrates it to true in memory, but the migration marker must also be persisted,
+    // otherwise every startup sees "old file" state and cannot represent user's subsequent manual
+    // durable opt-out.
     let streaming_default_migrated = serde_json::from_slice::<serde_json::Value>(&bytes)
         .ok()
         .and_then(|value| {
@@ -509,11 +516,12 @@ fn read_preferences(path: &Path) -> Result<UserPreferences> {
 
 // ───────────────────────── credentials vault ─────────────────────────
 //
-// 正常读写走系统凭据库；旧 plaintext JSON 只作为迁移来源。为保持多 provider
-// schema 与 active provider 状态，凭据库里保存一个 v1 JSON payload；payload 会按平台
-// 凭据库限制拆成多个条目，避免 Windows 单条凭据 2560 bytes 限制。
+// Normal read/write goes through the system credential vault; legacy plaintext JSON
+// is only used as a migration source. To maintain multi-provider schema and active
+// provider state, credentials are stored as a v1 JSON payload; payload is split into
+// multiple entries to respect Windows single-credential 2560-byte limit.
 //
-// v1 schema：
+// v1 schema:
 //   {
 //     "version": 1,
 //     "active": { "asr": "<id>", "llm": "<id>" },
@@ -523,7 +531,7 @@ fn read_preferences(path: &Path) -> Result<UserPreferences> {
 //     }
 //   }
 //
-// "ark.api_key"/"volcengine.app_key" 等账户名按 Swift 语义路由到 active provider。
+// Account names like "ark.api_key"/"volcengine.app_key" route to active provider per Swift semantics.
 
 use std::collections::HashMap;
 
@@ -645,8 +653,8 @@ impl CredsLlmEntry {
 }
 
 fn credentials_path() -> Result<PathBuf> {
-    // macOS: ~/.pressinsert/credentials.json (与 Swift 同源)
-    // Windows: %APPDATA%\PressInsert\credentials.json (Windows 没有标准 HOME 环境变量)
+    // macOS: ~/.pressinsert/credentials.json (same origin as Swift)
+    // Windows: %APPDATA%\PressInsert\credentials.json (Windows has no standard HOME env var)
     #[cfg(target_os = "windows")]
     {
         let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
@@ -720,16 +728,16 @@ fn remove_legacy_credentials_file_best_effort() {
 struct CredsChunkManifest {
     pressinsert_credentials_storage: String,
     version: u32,
-    /// 旧版本（v1 早期）每次 save 都生成新 UUID 作为 chunk account 命名前缀，
-    /// 这让 macOS Keychain 的「始终允许」每次保存后失效 → 反复弹 ACL 弹窗。
-    /// 现在 save 总用稳定 chunk.{index} 名，此字段仅向后兼容旧 manifest 读取。
+    /// Old version (v1 early): each save generated a new UUID as the chunk account name prefix,
+    /// which caused macOS Keychain "Always Allow" to expire after each save → repeated ACL popups.
+    /// Now save always uses stable chunk.{index} names; this field is only for backward compatibility with old manifest reads.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     generation: Option<String>,
     chunks: usize,
 }
 
-/// 旧版（generation=Some）：`credentials.v1.chunk.<UUID>.{index}`
-/// 新版（generation=None）：`credentials.v1.chunk.{index}` —— 稳定名，ACL 长期有效
+/// Old format (generation=Some): `credentials.v1.chunk.<UUID>.{index}`
+/// New format (generation=None): `credentials.v1.chunk.{index}` —— stable name, ACL valid long-term
 fn chunk_account(generation: Option<&str>, index: usize) -> String {
     match generation {
         Some(gen) => format!("{KEYRING_CREDENTIALS_CHUNK_PREFIX}{gen}.{index}"),
@@ -785,41 +793,43 @@ fn delete_keyring_password(account: &str) {
     }
 }
 
-// ───────────── issue #609 F-03：history.json HMAC 完整性 ─────────────
+// ───────────── issue #609 F-03: history.json HMAC integrity ─────────────
 
-/// 进程内缓存的 history HMAC 密钥，避免每次读写都打 keyring。
+/// In-process cache for history HMAC key, avoids hitting keyring on every read/write.
 static HISTORY_HMAC_KEY: OnceLock<Option<Vec<u8>>> = OnceLock::new();
 
-/// 取（必要时生成）history HMAC 密钥。
+/// Gets (or generates if needed) history HMAC key.
 ///
-/// 首次用时从 keyring 读 32 字节 hex；不存在则用 OS CSPRNG 生成并写回 keyring。
-/// keyring 不可用 → 返回 None，调用方据此**退化为不
-/// 校验**（保持可用，但不提供完整性保证）；用 `OnceLock` 把这个状态固化到进程。
+/// First use: reads 32-byte hex from keyring; if not found, generates with OS CSPRNG and writes back to keyring.
+/// If keyring unavailable → returns None; caller degrades to **no verification** (remains available
+/// but provides no integrity guarantee); `OnceLock` solidifies this state into the process.
 ///
-/// issue #609 M-03：keyring 不可用时只能放弃完整性校验，这里 `log::warn!` 一次。
-/// **后续可做**：keyring 缺失时把 HMAC 密钥落到一个 0o600 文件里兜底（当前留作
-/// future work，因为文件密钥与明文 history 同目录，威胁模型收益有限）。
+/// issue #609 M-03: When keyring is unavailable, can only give up integrity check; log `warn!` once here.
+/// **Future work**: fall back to writing HMAC key to a 0o600 file when keyring is missing (currently
+/// left as future work since file-key and plaintext history live in the same dir, threat model benefit is limited).
 fn history_hmac_key() -> Option<Vec<u8>> {
     HISTORY_HMAC_KEY
         .get_or_init(|| match load_or_create_history_hmac_key() {
             Ok(key) => Some(key),
             Err(e) => {
                 log::warn!(
-                    "[history] 完整性校验未激活（keyring 不可用），本次运行跳过 HMAC 校验（仍按内容读写）：{e}"
-                );
+                "[history] Integrity verification not active (keyring unavailable), skipping HMAC verification this run (still reads/writes content): {e}"
+            );
                 None
             }
         })
         .clone()
 }
 
-/// history HMAC 密钥 / enrolled 标志的 0o600 文件路径。
+/// 0o600 file path for history HMAC key / enrolled flag.
 ///
-/// **为什么从 keyring 迁到文件**（原 #609 F-03 放 keychain）：macOS 上每个钥匙串条目各自 ACL，
-/// 且 ad-hoc 签名下「始终允许」不持久、条目删建即清空 ACL —— 导致用户**每次听写后反复弹钥匙串
-/// 授权**（凭据 3 次之外又多出 HMAC 密钥 + enrolled 共 2 次）。HMAC 密钥与明文 history 同目录、
-/// at-rest 防护同为 OS 文件权限（M-01），放文件与放 keychain 安全**收益对等**，却彻底消除钥匙串
-/// 弹窗。真正的 API 密钥仍留在 keychain（CredentialsVault）。
+/// **Why migrate from keyring** (original #609 F-03 was in keychain): On macOS each keychain
+/// entry has its own ACL, and "Always Allow" does not persist for ad-hoc-signed binaries —
+/// deleting and recreating an entry clears ACL → users got **repeated keychain authorization
+/// popups after every dictation** (3 extra prompts beyond credentials). HMAC key and plaintext
+/// history live in the same dir; at-rest protection is OS file permissions (M-01), same security
+/// gain from file vs keychain, but eliminates keychain popups entirely. Real API keys remain
+/// in keychain (CredentialsVault).
 fn history_hmac_key_path() -> Result<PathBuf> {
     Ok(data_dir()?.join("history_hmac.key"))
 }
@@ -839,17 +849,18 @@ fn load_or_create_history_hmac_key() -> Result<Vec<u8>> {
             if key.len() == HISTORY_HMAC_KEY_LEN {
                 return Ok(key);
             }
-            log::warn!("[history] HMAC 密钥文件长度异常，重新生成");
+            log::warn!("[history] HMAC key file length abnormal, regenerating");
         }
     }
-    // 密钥文件不存在 = 首次启用文件存储（含从旧 keychain 版升级）。生成新 key；旧 history 可能
-    // 是用「旧 keychain key」签的 —— 新 key 会让其 HMAC 不匹配而被误判篡改清空。迁移：删掉旧
-    // sidecar 与 enrolled 文件，让旧 history 走 legacy 路径被重新接受 + 用新 key 补签。全程不读
-    // 旧 keychain，零钥匙串弹窗、不丢历史。
+    // Key file doesn't exist = first time using file storage (including upgrade from old keychain version).
+    // Generate new key; old history may have been signed with "old keychain key" — new key will cause
+    // HMAC mismatch and be falsely detected as tampering. Migration: delete old sidecar and enrolled
+    // files, let old history go through legacy path to be re-accepted and re-signed with new key.
+    // No reading of old keychain, zero keychain popups, no data loss.
     let mut key = vec![0u8; HISTORY_HMAC_KEY_LEN];
-    getrandom::fill(&mut key).map_err(|e| anyhow!("OS CSPRNG 生成 HMAC 密钥失败：{e}"))?;
+    getrandom::fill(&mut key).map_err(|e| anyhow!("OS CSPRNG failed to generate HMAC key: {e}"))?;
     atomic_write_private(&key_path, encode_hex(&key).as_bytes())
-        .context("写入 history HMAC 密钥文件失败")?;
+        .context("failed to write history HMAC key file")?;
     if let Ok(dir) = data_dir() {
         let _ = fs::remove_file(history_hmac_sidecar_path(&dir.join(HISTORY_FILE)));
     }
@@ -859,21 +870,22 @@ fn load_or_create_history_hmac_key() -> Result<Vec<u8>> {
     Ok(key)
 }
 
-/// issue #609 C-01：「是否已启用 HMAC」标志的抽象，便于单测注入内存实现。
+/// issue #609 C-01: Abstract for "HMAC enabled" flag, for unit test in-memory implementation injection.
 ///
-/// 标志存 keyring（不是文件），因为它本身要抗删除：sidecar 是文件、易删，
-/// 一旦攻击者删掉 sidecar，靠这个 keyring 标志判定「本应有 sidecar 却没了」=
-/// 篡改，而不是误当 legacy 接受。
+/// Flag stored in keyring (not file), because it must be tamper-resistant: sidecar is a file and
+/// can be deleted — if an attacker deletes the sidecar, the keyring flag determines "there should
+/// have been a sidecar but it's gone" = tampering, not legacy acceptance.
 trait HmacEnrollment {
-    /// 标志已置位（曾经写过 sidecar）。keyring 不可读时返回 false（退化）。
+    /// Flag is set (has ever written sidecar). Returns false when keyring is unreadable (degrades).
     fn is_enrolled(&self) -> bool;
-    /// 置位标志（幂等）。keyring 不可写时静默忽略（best-effort）。
+    /// Sets the enrolled flag (idempotent). Silently ignores when keyring is unwritable (best-effort).
     fn set_enrolled(&self);
 }
 
-/// 生产实现：enrolled 标志落 0o600 文件（不再用 keychain，原因见 history_hmac_key_path 注释：
-/// 避免 ad-hoc 签名下每次听写反复弹钥匙串）。标志文件存在 = 已启用（曾写过 sidecar）。
-/// 读不到 / 写不了都按「未启用」处理（退化与 M-03 一致）。
+/// Production implementation: enrolled flag persisted to 0o600 file (no longer uses keychain;
+/// see history_hmac_key_path comment for rationale: avoids repeated keychain popups with ad-hoc
+/// signing). Flag file exists = enrolled (was written at least once).
+/// Read/write failures treated as "not enrolled" (degrades same as M-03).
 struct FileEnrollment;
 
 impl HmacEnrollment for FileEnrollment {
@@ -887,12 +899,12 @@ impl HmacEnrollment for FileEnrollment {
         let Ok(path) = history_hmac_enrolled_path() else {
             return;
         };
-        // 已置位则不重复写（幂等）。
+        // Already set, skip re-write (idempotent).
         if path.exists() {
             return;
         }
         if let Err(e) = atomic_write_private(&path, b"1") {
-            log::warn!("[history] 置位 HMAC enrolled 标志文件失败：{e}");
+            log::warn!("[history] failed to set HMAC enrolled flag file: {e}");
         }
     }
 }
@@ -901,7 +913,7 @@ fn encode_hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
     let mut s = String::with_capacity(bytes.len() * 2);
     for b in bytes {
-        // write! 到 String 不会失败；直接吞掉 Result 即可。
+        // write! to String never fails; directly discard the Result.
         let _ = write!(s, "{b:02x}");
     }
     s
@@ -910,19 +922,20 @@ fn encode_hex(bytes: &[u8]) -> String {
 fn decode_hex(s: &str) -> Result<Vec<u8>> {
     let s = s.trim();
     if s.len() % 2 != 0 {
-        return Err(anyhow!("hex 长度为奇数"));
+        return Err(anyhow!("hex length is odd"));
     }
     (0..s.len())
         .step_by(2)
-        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| anyhow!("hex 解析失败：{e}")))
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| anyhow!("hex parse failed: {e}")))
         .collect()
 }
 
-/// 计算 `HMAC-SHA256(key, bytes)`，返回 hex。
+/// Computes `HMAC-SHA256(key, bytes)`, returns hex.
 fn compute_history_hmac(key: &[u8], bytes: &[u8]) -> String {
     use hmac::{Hmac, Mac};
-    // 标准 HMAC：new_from_slice 接受任意长度 key（内部按 RFC2104 处理 key padding）。
-    let mut mac = <Hmac<sha2::Sha256> as Mac>::new_from_slice(key).expect("HMAC 接受任意长度 key");
+    // Standard HMAC: new_from_slice accepts any-length key (internally handles key padding per RFC2104).
+    let mut mac =
+        <Hmac<sha2::Sha256> as Mac>::new_from_slice(key).expect("HMAC accepts any-length key");
     mac.update(bytes);
     encode_hex(&mac.finalize().into_bytes())
 }
@@ -936,9 +949,10 @@ fn history_hmac_sidecar_path(history_path: &Path) -> PathBuf {
     history_path.with_file_name(name)
 }
 
-/// 常量时间比较两段 hex HMAC，避免计时侧信道。两者都是定长 hex，长度不等直接 false。
-/// issue #609 H-02：用 `subtle::ConstantTimeEq` 而非手写 XOR 循环，避免编译器把
-/// 短路优化引回去（手写循环不保证不被向量化/提前退出）。
+/// Constant-time comparison of two hex HMACs, avoiding timing side channel.
+/// Both are fixed-length hex; if lengths differ, returns false directly.
+/// issue #609 H-02: uses `subtle::ConstantTimeEq` instead of hand-written XOR loop,
+/// avoiding compiler optimizations that could reintroduce short-circuiting.
 fn hmac_hex_eq(a: &str, b: &str) -> bool {
     use subtle::ConstantTimeEq;
     let (a, b) = (a.trim().as_bytes(), b.trim().as_bytes());
@@ -1053,30 +1067,31 @@ fn load_credentials() -> CredsRoot {
     }
     match load_keyring_credentials() {
         Ok(Some(root)) => {
-            // 不在这里调 remove_legacy_keyring_credentials() —— 它内部对每个
-            // 旧 account 各做一次 keyring delete，每次 delete 在 macOS Keychain
-            // 上仍要触发 ACL 检查。第一次成功 load 时 legacy entries 通常已经
-            // 被 migrate_legacy_sources_for_update 清理过了；这里若再无脑跑，
-            // 只会反复弹「PressInsert 想删除 X」十几次。文件 legacy（plaintext
-            // JSON）不需要 ACL，可继续 best-effort 删除。
+            // Do not call remove_legacy_keyring_credentials() here — internally it performs
+            // a keyring delete for each old account, and each delete still triggers ACL check
+            // on macOS Keychain. On first successful load, legacy entries have usually already
+            // been cleaned up by migrate_legacy_sources_for_update; running it again here
+            // would only repeatedly trigger "PressInsert wants to delete X" popups dozens of times.
+            // File-based legacy (plaintext JSON) doesn't need ACL — continue best-effort deletion.
             remove_legacy_credentials_file_best_effort();
             store_credentials_cache(&root);
             root
         }
         Ok(None) => {
-            // 没有现成 chunked manifest —— 走 migrate（如果有 legacy 则写入并返回写后的 root）。
-            // migrate_legacy_sources 内部 save_credentials 已经会刷 cache，这里再补一次
-            // 是为了「无 legacy 也无 manifest」走默认 root 的路径也能进 cache。
+            // No existing chunked manifest → go through migrate (if there is legacy, writes and returns
+            // the migrated root). migrate_legacy_sources internal save_credentials already refreshes
+            // the cache; here we add an explicit cache for the "no legacy, no manifest" path
+            // with default root, so it also enters the cache.
             let root = migrate_legacy_sources();
             store_credentials_cache(&root);
             root
         }
         Err(e) => {
-            // **不缓存 keyring 错误路径下的 fallback**。Keychain 可能只是临时不可读
-            // （用户尚未在第一次弹窗里点同意 / DataProtection 错误 / login keychain
-            // 还没 unlock）；如果在这里把 legacy fallback 写进 cache，等用户授权后
-            // 我们就再也不会重读 keyring，整个进程生命周期里都拿 stale 数据。下次
-            // 调用让它再尝试一次 keyring。pr_agent feedback on PR #394。
+            // **Do NOT cache fallback on keyring error path**. Keychain may be temporarily unreadable
+            // (user hasn't clicked Allow on first popup / DataProtection error / login keychain not
+            // yet unlocked); if we write legacy fallback to cache here, we will never re-read keyring
+            // for the entire process lifetime and will serve stale data. Let next call retry keyring.
+            // pr_agent feedback on PR #394.
             log::warn!("[vault] system credential read failed: {e}");
             load_legacy_sources_without_migration()
         }
@@ -1089,21 +1104,21 @@ fn load_credentials_for_update() -> Result<CredsRoot> {
     }
     match load_keyring_credentials() {
         Ok(Some(root)) => {
-            // 同 load_credentials：不再每次 update 都尝试 delete legacy keyring
-            // entries，避免反复触发 macOS Keychain ACL 弹窗。
+            // Same as load_credentials: no longer trying to delete legacy keyring entries
+            // on every update, to avoid repeatedly triggering macOS Keychain ACL popups.
             remove_legacy_credentials_file_best_effort();
             store_credentials_cache(&root);
             Ok(root)
         }
         Ok(None) => {
-            // migrate_legacy_sources_for_update 内部如果实际 migrate 会调
-            // save_credentials，cache 会被刷新；如果只返回 default root（没 legacy），
-            // 我们这里再显式 cache 一次防御性补一下。
+            // migrate_legacy_sources_for_update internally calls save_credentials on actual migrate,
+            // which refreshes cache; if it only returns default root (no legacy), we add explicit
+            // cache here as defensive supplement.
             let root = migrate_legacy_sources_for_update()?;
             store_credentials_cache(&root);
             Ok(root)
         }
-        // 错误路径不缓存 —— 同 load_credentials 注释；让下次读重试 keyring。
+        // Error path not cached — same as load_credentials comment; let next read retry keyring.
         Err(e) => Err(e),
     }
 }
@@ -1117,10 +1132,10 @@ fn save_credentials(root: &CredsRoot) -> Result<()> {
         .and_then(|value| read_chunk_manifest(&value));
     let chunks = chunk_json_payload(&json);
 
-    // 先写所有 chunks（稳定名），再写 manifest —— 保证 partial-write 不会让
-    // manifest 指向不完整 chunks。stable name 让 macOS Keychain ACL 一次允许后
-    // 长期有效，不再因 UUID 轮换反复弹窗（这是 PR #277 早期 UUID-rotation
-    // 设计的回退）。
+    // Write all chunks first (stable names), then manifest — ensures partial-write cannot
+    // leave manifest pointing to incomplete chunks. Stable names let macOS Keychain ACL
+    // stay valid long-term after first Allow, no more UUID rotation repeated popups
+    // (this is a rollback from PR #277 early UUID-rotation design).
     for (index, chunk) in chunks.iter().enumerate() {
         let account = chunk_account(None, index);
         keyring_entry_for(&account)?
@@ -1140,9 +1155,9 @@ fn save_credentials(root: &CredsRoot) -> Result<()> {
         .set_password(&manifest_json)
         .context("write system credential vault manifest")?;
 
-    // 清理旧 chunks：
-    // 1) 旧 manifest 用 UUID generation → 那一代 chunks 全删（迁移到 stable name）
-    // 2) 旧 manifest 也是 stable name，但 chunks 数量比这次多 → 删多余的 idx
+    // Clean up old chunks:
+    // 1) Old manifest used UUID generation → delete all chunks from that generation (migrate to stable name)
+    // 2) Old manifest also stable name but had more chunks than this write → delete excess idx
     if let Some(previous) = previous_manifest {
         match previous.generation.as_deref() {
             Some(prev_gen) => {
@@ -1159,8 +1174,8 @@ fn save_credentials(root: &CredsRoot) -> Result<()> {
     }
 
     remove_legacy_credentials_file_best_effort();
-    // 写完成功后立刻刷新 process cache —— 同进程后续读不再回 Keychain。
-    // 见 CREDENTIALS_CACHE 的 doc。
+    // Immediately refresh process cache after successful write — subsequent reads in same process
+    // no longer go to Keychain. See CREDENTIALS_CACHE doc.
     store_credentials_cache(&cleaned);
     Ok(())
 }
@@ -1235,20 +1250,22 @@ fn write_account(root: &mut CredsRoot, account: CredentialAccount, value: Option
 
 // ───────────────────────── HistoryStore ─────────────────────────
 
-/// 听写历史（`history.json`）。
+/// Dictation history (`history.json`).
 ///
-/// **At-rest 行为（issue #609 F-03 / F-04）**：
-/// - 内容以**明文 JSON** 落盘（`DictationSession[]`），便于用户导出/审阅。
-/// - 机密性靠 **OS 文件系统权限**：unix 下写入后收紧到 `0o600`（仅属主可读写）；
-///   Windows 走 `%APPDATA%` 的 per-user ACL。
-/// - 完整性靠 **HMAC-SHA256**（F-03）：密钥 32 字节随机、存**同目录 0o600 文件**
-///   （`history_hmac.key`，原 keyring 版因 ad-hoc 签名反复弹钥匙串而迁出，密钥与明文
-///   history 同目录、安全收益对等）；每次写入算 HMAC 写 sidecar `history.json.hmac`；
-///   读取时校验，不匹配则 fail-safe 返回空历史，绝不把被篡改的历史喂给下游 LLM。
+/// **At-rest behavior (issue #609 F-03 / F-04)**:
+/// - Content stored as **plaintext JSON** (`DictationSession[]`), easy for user export/review.
+/// - Confidentiality via **OS filesystem permissions**: unix writes then tightens to `0o600` (owner-only);
+///   Windows uses per-user ACL in `%APPDATA%`.
+/// - Integrity via **HMAC-SHA256** (F-03): 32-byte random key stored in **same-dir 0o600 file**
+///   (`history_hmac.key`, migrated from keychain due to ad-hoc signing causing repeated keychain
+///   popups; key and plaintext history in same dir, same security gain); each write computes
+///   HMAC and writes sidecar `history.json.hmac`; on read verifies HMAC, mismatch → fail-safe
+///   returns empty history, never feeds tampered history to downstream LLM.
 ///
-/// **已知残留**：尚未做**完整静态加密（at-rest encryption）**——本地能读文件的
-/// 攻击者仍可读到明文历史（但无法在不被发现的情况下篡改）。完整加密（用 keyring
-/// 派生密钥加密整个文件）留待后续，见 issue #609 F-04（明确允许"clearly document"）。
+/// **Known residual**: Full static encryption (at-rest encryption) not yet implemented — local
+/// attacker with file read access can still read plaintext history (but cannot tamper without
+/// detection). Full encryption (key derived from keyring to encrypt entire file) deferred,
+/// see issue #609 F-04 (explicitly allows "clearly document").
 pub struct HistoryStore {
     path: PathBuf,
     lock: Mutex<()>,
@@ -1273,11 +1290,11 @@ impl HistoryStore {
         self.append_with_retention(session, 0, None)
     }
 
-    /// `retention_days == 0` 跟旧 append 行为一致（不按时间清理）。
-    /// `> 0` 时在写入新条目后顺手把超过 N 天的会话裁掉，写入时就完成清理，
-    /// 不需要后台轮询。最后再受条数上限约束：
+    /// `retention_days == 0` matches old append behavior (no time-based cleanup).
+    /// `> 0` prunes sessions older than N days after appending new entry; cleanup happens inline
+    /// at write time, no background polling needed. Then subject to entry count cap:
     /// - `max_entries == None` → HISTORY_CAP (200)
-    /// - `max_entries == Some(n)` → clamp 到 5..=HISTORY_CAP，避免用户填 0 / 极大值。
+    /// - `max_entries == Some(n)` → clamp to 5..=HISTORY_CAP, avoids user filling 0 / extremely large values.
     pub fn append_with_retention(
         &self,
         session: DictationSession,
@@ -1293,7 +1310,7 @@ impl HistoryStore {
             sessions.retain(|s| {
                 chrono::DateTime::parse_from_rfc3339(&s.created_at)
                     .map(|t| t.with_timezone(&chrono::Utc) >= cutoff)
-                    // 解析失败时保守保留——避免错误的时间戳让用户丢历史。
+                    // Parsing failure → conservatively retain, avoid losing history due to bad timestamps.
                     .unwrap_or(true)
             });
         }
@@ -1306,8 +1323,8 @@ impl HistoryStore {
         self.write_locked(&sessions)
     }
 
-    /// 返回最近 N 分钟内的会话（newest-first）。`minutes == 0` → 空 Vec，
-    /// 调用方据此跳过对话感知 polish 路径。
+    /// Returns sessions within last N minutes (newest-first). `minutes == 0` → empty Vec,
+    /// caller uses this to skip conversational polish path.
     pub fn recent_within_minutes(&self, minutes: u32) -> Result<Vec<DictationSession>> {
         if minutes == 0 {
             return Ok(Vec::new());
@@ -1315,7 +1332,7 @@ impl HistoryStore {
         let _guard = self.lock.lock();
         let sessions = self.read_locked()?;
         let cutoff = chrono::Utc::now() - chrono::Duration::minutes(i64::from(minutes));
-        // sessions 是 newest-first，超出窗口的会话之后的都更老，take_while 即可。
+        // sessions is newest-first; sessions beyond the window are all older, take_while suffices.
         let filtered: Vec<DictationSession> = sessions
             .into_iter()
             .take_while(|s| {
@@ -1343,21 +1360,21 @@ impl HistoryStore {
         self.write_locked(&Vec::<DictationSession>::new())
     }
 
-    /// issue #609 F-03：读 history 前先做 HMAC 完整性校验。
+    /// issue #609 F-03: HMAC integrity verification before reading history.
     ///
-    /// - HMAC 密钥不可用（keyring 缺失等）→ 退化为不校验，按内容直接读（保持可用）。
-    /// - 文件不存在 / 为空 → 空历史（正常首次启动）。
-    /// - sidecar 存在且 HMAC 不匹配 → **判定被投毒/损坏，fail-safe 返回空历史**并
-    ///   log::warn，绝不把被篡改的历史喂给下游 LLM（对话感知 polish）。
-    /// - sidecar 缺失但**标志未置位** → 真正的 legacy 文件：接受当前内容、补写 sidecar、
-    ///   置位 enrolled 标志完成迁移（issue #609 C-01）。
-    /// - sidecar 缺失但**标志已置位** → 攻击者删了 sidecar 想伪装 legacy：fail-safe 返回空。
+    /// - HMAC key unavailable (keyring missing etc.) → degrades to no verification, reads content directly (stays available).
+    /// - File doesn't exist / empty → empty history (normal first launch).
+    /// - Sidecar exists but HMAC mismatch → **poisoning/corruption detected, fail-safe returns empty history** and
+    ///   log::warn, never feeds tampered history to downstream LLM (conversational polish).
+    /// - Sidecar missing but **flag not set** → true legacy file: accepts current content, writes sidecar,
+    ///   sets enrolled flag to complete migration (issue #609 C-01).
+    /// - Sidecar missing but **flag already set** → attacker deleted sidecar trying to impersonate legacy: fail-safe returns empty.
     fn read_locked(&self) -> Result<Vec<DictationSession>> {
         read_history_with_key(&self.path, history_hmac_key().as_deref(), &FileEnrollment)
     }
 
-    /// issue #609 F-03/F-04/C-01：写 history 后算 HMAC 写 sidecar；unix 下把两文件都设
-    /// 0o600；首次写顺带置位 enrolled 标志。
+    /// issue #609 F-03/F-04/C-01: After writing history, compute HMAC and write sidecar; on unix
+    /// set both files to 0o600; on first write also sets enrolled flag.
     fn write_locked(&self, sessions: &[DictationSession]) -> Result<()> {
         let json = serde_json::to_vec_pretty(sessions).context("encode history failed")?;
         write_history_with_key(
@@ -1369,10 +1386,10 @@ impl HistoryStore {
     }
 }
 
-/// 读 history 并按 `key` 做 HMAC 完整性校验（纯函数，便于单测）。
+/// Reads history and performs HMAC integrity verification with `key` (pure function for testability).
 ///
-/// `key == None`：无密钥，退化为不校验，按内容直接读（与历史行为一致）。
-/// 详细语义见 `HistoryStore::read_locked` 的文档。
+/// `key == None`: no key, degrades to no verification, reads content directly (matches historical behavior).
+/// Detailed semantics documented in `HistoryStore::read_locked`.
 fn read_history_with_key(
     path: &Path,
     key: Option<&[u8]>,
@@ -1381,7 +1398,6 @@ fn read_history_with_key(
     let Some(key) = key else {
         return read_or_default::<Vec<DictationSession>>(path);
     };
-    // TOCTOU 收口（rust）：不先 exists() 再 read()，直接 read()，NotFound 当空历史。
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -1395,9 +1411,9 @@ fn read_history_with_key(
     match fs::read_to_string(&sidecar) {
         Ok(stored) => {
             if !hmac_hex_eq(stored.trim(), &expected) {
-                // 投毒/损坏：fail-safe，不解析、不喂下游。
+                // Poisoning/corruption: fail-safe, don't parse, don't feed downstream.
                 log::warn!(
-                    "[history] HMAC 校验失败（疑似被篡改或损坏），fail-safe 返回空历史：{}",
+                    "[history] HMAC verification failed (suspected tampering or corruption), fail-safe returning empty history: {}",
                     path.display()
                 );
                 return Ok(Vec::new());
@@ -1406,23 +1422,24 @@ fn read_history_with_key(
                 .with_context(|| format!("decode failed: {}", path.display()))
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            // issue #609 C-01：sidecar 缺失要分两种情况。
+            // issue #609 C-01: Missing sidecar has two cases.
             if enrollment.is_enrolled() {
-                // 标志已置位：本应有 sidecar 却没了 → 攻击者删 sidecar 想伪装 legacy
-                // 绕过 HMAC。fail-safe：返回空历史，绝不接受、绝不补签。
+                // Flag set: should have had sidecar but it's gone → attacker deleted sidecar trying to
+                // impersonate legacy and bypass HMAC. fail-safe: returns empty history, does NOT accept, does NOT re-sign.
                 log::warn!(
-                    "[history] HMAC 已启用但 sidecar 缺失（疑似被删除以绕过完整性校验），fail-safe 返回空历史：{}",
+                    "[history] HMAC enabled but sidecar missing (suspected deletion to bypass integrity check), fail-safe returning empty history: {}",
                     path.display()
                 );
                 return Ok(Vec::new());
             }
-            // 真正的 legacy：老用户的 history.json 从没带过 .hmac → 接受、补写 sidecar、
-            // 置位 enrolled 标志完成迁移。此后再缺 sidecar 就会落到上面的 fail-safe。
+            // True legacy: old user's history.json never had .hmac → accept, write sidecar,
+            // set enrolled flag to complete migration. After this, any missing sidecar
+            // will fall into the fail-safe above.
             log::info!(
-                "[history] 未发现 HMAC sidecar 且未启用，视为 legacy 文件，接受并补写完整性标记"
+                "[history] No HMAC sidecar found and not enrolled, treating as legacy file, accepting and writing integrity marker"
             );
             if let Err(err) = write_hmac_sidecar(&sidecar, &expected) {
-                log::warn!("[history] 迁移补写 HMAC sidecar 失败：{err}");
+                log::warn!("[history] migration sidecar write failed: {err}");
             } else {
                 enrollment.set_enrolled();
             }
@@ -1435,45 +1452,49 @@ fn read_history_with_key(
     }
 }
 
-/// 写 history JSON、收紧权限、按 `key` 写 HMAC sidecar（纯函数，便于单测）。
+/// Writes history JSON, tightens permissions, writes HMAC sidecar with `key` (pure function for testability).
 ///
-/// issue #609 C-01：成功写出 sidecar 后**幂等置位 enrolled 标志**——这样此后任何
-/// sidecar 缺失都会被读路径判定为篡改，而不是误当 legacy 接受。
+/// issue #609 C-01: After successfully writing sidecar, **idempotently sets enrolled flag** — so after this,
+/// any missing sidecar will be judged as tampering by the read path, not misidentified as legacy acceptance.
 fn write_history_with_key(
     path: &Path,
     json: &[u8],
     key: Option<&[u8]>,
     enrollment: &dyn HmacEnrollment,
 ) -> Result<()> {
-    // M-01：history.json 明文存储，at-rest 防护靠 OS 文件系统权限——unix 在 rename
-    // **之前**就把 tmp 文件设 0o600，消除「rename 后再 chmod」之间的世界可读窗口。
+    // M-01: history.json plaintext storage, at-rest protection via OS filesystem permissions —
+    // unix sets tmp to 0o600 **before** rename, eliminating world-readable window between rename and chmod.
     atomic_write_private(path, json)?;
     if let Some(key) = key {
         let sidecar = history_hmac_sidecar_path(path);
         let mac = compute_history_hmac(key, json);
         match write_hmac_sidecar(&sidecar, &mac) {
             Ok(()) => enrollment.set_enrolled(),
-            // sidecar 写失败不阻断主写入（数据已落盘），但记一笔——也不置位标志，
-            // 让下次读仍能走 legacy 迁移补写，而不是误判篡改。
-            Err(e) => log::warn!("[history] 写 HMAC sidecar 失败：{e}"),
+            // Sidecar write failure does NOT block main write (data is persisted), but logs —
+            // also does NOT set flag, so next read can still do legacy migration instead of
+            // misidentifying as tampering.
+            Err(e) => log::warn!("[history] HMAC sidecar write failed: {e}"),
         }
     }
     Ok(())
 }
 
-/// 写 HMAC sidecar 文件并（unix）在 rename 前设 0o600（M-01：无 umask 暴露窗口）。
+/// Writes HMAC sidecar file and (unix) sets 0o600 before rename (M-01: no umask exposure window).
 fn write_hmac_sidecar(sidecar: &Path, hmac_hex: &str) -> Result<()> {
     atomic_write_private(sidecar, hmac_hex.as_bytes())
 }
 
-/// issue #609 F-04：unix 下把文件权限收紧到 0o600（仅属主可读写）。
-/// Windows / 其他平台 no-op（依赖用户目录 ACL）。best-effort：失败只 warn。
+/// issue #609 F-04: unix tightens file permissions to 0o600 (owner-only read/write).
+/// Windows / other platforms no-op (relies on user dir ACL). Best-effort: failures only warn.
 fn restrict_file_permissions_best_effort(path: &Path) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         if let Err(e) = fs::set_permissions(path, fs::Permissions::from_mode(0o600)) {
-            log::warn!("[history] 设置 {} 权限 0o600 失败：{e}", path.display());
+            log::warn!(
+                "[history] failed to set {} permissions to 0o600: {e}",
+                path.display()
+            );
         }
     }
     #[cfg(not(unix))]
@@ -1642,9 +1663,10 @@ impl StylePackStore {
             .ok_or_else(|| anyhow!("no enabled style pack available"))
     }
 
-    /// 从模板新建一个 imported 风格包（"+"按钮路径）。
-    /// 跟 ZIP 导入不同：没有 manifest.json、没有 assets，纯空白模板。
-    /// 调用方负责 set `prefs.active_style_pack_id` 等高层 wiring（这里只管落盘）。
+    /// Creates a new imported style pack from template ("+" button path).
+    /// Unlike ZIP import: no manifest.json, no assets, pure blank template.
+    /// Caller is responsible for high-level wiring like setting `prefs.active_style_pack_id`
+    /// (this function only handles persistence).
     pub fn create_from_template(&self, template: StylePack) -> Result<StylePack> {
         let mut packs = self.state.lock();
         let base_id = if template.id.trim().is_empty() {
@@ -2383,10 +2405,10 @@ impl DictionaryStore {
         self.write_locked(&entries)
     }
 
-    /// 扫描一段最终文本，对每个 enabled 词条按出现次数累加 `hits`。
+    /// Scans final text and accumulates `hits` for each enabled entry by occurrence count.
     ///
-    /// 匹配是大小写不敏感的子串扫描：「Hello hello HELLO」算 3 次。
-    /// 返回本次累加的总命中数，方便调用方记录到 history.dictionary_entry_count。
+    /// Matching is case-insensitive substring scan: "Hello hello HELLO" counts as 3 hits.
+    /// Returns total hit count accumulated this run, for caller to record in history.dictionary_entry_count.
     pub fn record_hits(&self, text: &str) -> Result<u64> {
         if text.is_empty() {
             return Ok(0);
@@ -2430,7 +2452,7 @@ impl DictionaryStore {
     }
 }
 
-/// 统计 `needle` 在 `haystack` 中的非重叠出现次数。两侧调用前都应已转小写。
+/// Counts non-overlapping occurrences of `needle` in `haystack`. Both inputs should already be lowercased by caller.
 fn count_occurrences(haystack: &str, needle: &str) -> u64 {
     if needle.is_empty() || haystack.len() < needle.len() {
         return 0;
@@ -2630,11 +2652,11 @@ pub struct CredentialsSnapshot {
     pub ark_endpoint: Option<String>,
 }
 
-/// 凭据存储——系统凭据库；旧 JSON 文件只作为迁移来源。
+/// Credential storage — system credential vault; old JSON files only used as migration source.
 pub struct CredentialsVault;
 
 impl CredentialsVault {
-    /// 系统凭据库 service name；macOS 下对应 Keychain service。
+    /// System credential vault service name; on macOS corresponds to Keychain service.
     pub const SERVICE_NAME: &'static str = "com.pressinsert.app";
 
     pub fn get(account: CredentialAccount) -> Result<Option<String>> {
@@ -2716,7 +2738,7 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    /// 内存版 enrolled 标志，单测注入，不打真 keyring。
+    /// In-memory enrolled flag for unit tests, no real keyring hits.
     #[derive(Default)]
     struct MemEnrollment {
         enrolled: Cell<bool>,
@@ -2751,8 +2773,8 @@ mod tests {
         dir
     }
 
-    // 一条最小但合法的 DictationSession JSON 数组，足够 serde 往返。
-    // DictationSession 是 camelCase 序列化。
+    // A minimal but valid DictationSession JSON array, sufficient for serde round-trip.
+    // DictationSession is serialized as camelCase.
     const SAMPLE_HISTORY_JSON: &str = r#"[{
         "id": "s1",
         "createdAt": "2026-06-07T00:00:00Z",
@@ -2793,9 +2815,12 @@ mod tests {
         let key = [7u8; 32];
         let enr = MemEnrollment::new();
         write_history_with_key(&path, SAMPLE_HISTORY_JSON.as_bytes(), Some(&key), &enr).unwrap();
-        // sidecar 应存在，且写入后置位 enrolled 标志。
+        // sidecar should exist, and enrolled flag should be set after write.
         assert!(history_hmac_sidecar_path(&path).exists());
-        assert!(enr.is_enrolled(), "首次写 sidecar 后必须置位 enrolled 标志");
+        assert!(
+            enr.is_enrolled(),
+            "enrolled flag must be set after first sidecar write"
+        );
         let sessions = read_history_with_key(&path, Some(&key), &enr).unwrap();
         assert_eq!(sessions.len(), 1);
         assert_eq!(sessions[0].id, "s1");
@@ -2808,13 +2833,13 @@ mod tests {
         let key = [9u8; 32];
         let enr = MemEnrollment::new();
         write_history_with_key(&path, SAMPLE_HISTORY_JSON.as_bytes(), Some(&key), &enr).unwrap();
-        // 攻击者篡改 history.json，但 sidecar 仍是旧 HMAC → 校验失败。
+        // Attacker tampered with history.json, but sidecar still has old HMAC → verification fails.
         let tampered = SAMPLE_HISTORY_JSON.replace("你好。", "被注入的内容");
         fs::write(&path, tampered.as_bytes()).unwrap();
         let sessions = read_history_with_key(&path, Some(&key), &enr).unwrap();
         assert!(
             sessions.is_empty(),
-            "篡改后必须 fail-safe 返回空历史，不喂下游"
+            "After tampering must fail-safe return empty history, not feed downstream"
         );
     }
 
@@ -2823,65 +2848,68 @@ mod tests {
         let dir = history_test_dir();
         let path = dir.join("history.json");
         let key = [3u8; 32];
-        // 老用户：只有 history.json，没有 .hmac，且 enrolled 标志未置位。
+        // Old user: only history.json, no .hmac, and enrolled flag not set.
         fs::write(&path, SAMPLE_HISTORY_JSON.as_bytes()).unwrap();
         let sidecar = history_hmac_sidecar_path(&path);
         assert!(!sidecar.exists());
         let enr = MemEnrollment::new();
-        // 首次读：接受并补写 sidecar，置位标志。
+        // First read: accept, write sidecar, set flag.
         let sessions = read_history_with_key(&path, Some(&key), &enr).unwrap();
         assert_eq!(sessions.len(), 1);
         assert!(
             sidecar.exists(),
-            "legacy 读取后必须补写 HMAC sidecar 完成迁移"
+            "legacy read must write HMAC sidecar to complete migration"
         );
         assert!(
             enr.is_enrolled(),
-            "legacy 迁移后必须置位 enrolled 标志（C-01）"
+            "legacy migration must set enrolled flag (C-01)"
         );
-        // 迁移后再读，HMAC 已匹配，仍正常返回。
+        // After migration re-read, HMAC now matches, still returns normally.
         let again = read_history_with_key(&path, Some(&key), &enr).unwrap();
         assert_eq!(again.len(), 1);
     }
 
-    /// issue #609 C-01 核心回归：enrolled 已置位后攻击者删 sidecar 想伪装 legacy，
-    /// 必须 fail-safe 返回空（不再误当 legacy 接受+补签）。
+    /// issue #609 C-01 core regression: after enrolled is set, attacker deletes sidecar trying to impersonate legacy,
+    /// must fail-safe return empty (not misidentify as legacy and re-sign).
     #[test]
     fn history_enrolled_then_sidecar_deleted_fails_safe_not_legacy() {
         let dir = history_test_dir();
         let path = dir.join("history.json");
         let key = [5u8; 32];
         let enr = MemEnrollment::new();
-        // 正常写入：sidecar 生成，标志置位。
+        // Normal write: sidecar generated, flag set.
         write_history_with_key(&path, SAMPLE_HISTORY_JSON.as_bytes(), Some(&key), &enr).unwrap();
         let sidecar = history_hmac_sidecar_path(&path);
         assert!(sidecar.exists());
         assert!(enr.is_enrolled());
-        // 攻击者篡改 history.json 并删除 sidecar，企图把篡改内容伪装成 legacy。
+        // Attacker tampers with history.json and deletes sidecar, trying to disguise tampered content as legacy.
         let tampered = SAMPLE_HISTORY_JSON.replace("你好。", "被注入的内容");
         fs::write(&path, tampered.as_bytes()).unwrap();
         fs::remove_file(&sidecar).unwrap();
         let sessions = read_history_with_key(&path, Some(&key), &enr).unwrap();
         assert!(
             sessions.is_empty(),
-            "enrolled 后 sidecar 缺失必须判定篡改、fail-safe 返回空，不接受、不补签"
+            "enrolled + sidecar missing must detect tampering, fail-safe return empty, not accept, not re-sign"
         );
-        // 关键：不得偷偷补回 sidecar（不补签）。
-        assert!(!sidecar.exists(), "fail-safe 路径不得为攻击者补写 sidecar");
+        // Critical: must NOT quietly re-write sidecar for attacker.
+        assert!(
+            !sidecar.exists(),
+            "fail-safe path must not write sidecar for attacker"
+        );
     }
 
-    /// enrolled 已置位、sidecar 缺失但 history 也未篡改 —— 仍按篡改处理（fail-safe）。
-    /// 因为读路径无法区分「无害删除」与「篡改后删除」，一律保守。
+    /// Enrolled is set, sidecar missing but history not tampered — still treated as tampering (fail-safe).
+    /// Because read path cannot distinguish "benign deletion" from "tampering then deletion", always conservative.
     #[test]
     fn history_enrolled_sidecar_missing_is_failsafe_even_if_content_intact() {
         let dir = history_test_dir();
         let path = dir.join("history.json");
         let key = [6u8; 32];
         let enr = MemEnrollment::enrolled();
-        // history 内容合法，但 sidecar 从未写入（已 enrolled）。
+        // History content is valid, but sidecar was never written (already enrolled).
         fs::write(&path, SAMPLE_HISTORY_JSON.as_bytes()).unwrap();
         let sessions = read_history_with_key(&path, Some(&key), &enr).unwrap();
-        assert!(sessions.is_empty(), "enrolled + 无 sidecar → fail-safe");
+        assert!(sessions.is_empty(), "enrolled + no sidecar → fail-safe");
     }
 
     #[test]
@@ -2889,7 +2917,7 @@ mod tests {
         let dir = history_test_dir();
         let path = dir.join("history.json");
         fs::write(&path, SAMPLE_HISTORY_JSON.as_bytes()).unwrap();
-        // key=None：退化为不校验，按内容读。
+        // key=None: degrades to no verification, reads content directly.
         let sessions = read_history_with_key(&path, None, &MemEnrollment::new()).unwrap();
         assert_eq!(sessions.len(), 1);
     }
@@ -2909,13 +2937,13 @@ mod tests {
         )
         .unwrap();
         let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode, 0o600, "history.json 应为 0o600");
+        assert_eq!(mode, 0o600, "history.json should be 0o600");
         let sidecar_mode = fs::metadata(history_hmac_sidecar_path(&path))
             .unwrap()
             .permissions()
             .mode()
             & 0o777;
-        assert_eq!(sidecar_mode, 0o600, "sidecar 应为 0o600");
+        assert_eq!(sidecar_mode, 0o600, "sidecar should be 0o600");
     }
 
     #[test]

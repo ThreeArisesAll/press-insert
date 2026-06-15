@@ -1,5 +1,6 @@
-//! Less Computer 语音 Agent 热键（coding_agent / less_computer）的 supervisor /
-//! bridge / 事件处理。从 `coordinator.rs` 机械拆出（行为保持，仅可见性提升）。
+//! Less Computer voice Agent hotkey (coding_agent / less_computer) supervisor /
+//! bridge / event handling. Mechanically extracted from `coordinator.rs` (behavior
+//! preserved, only visibility promoted).
 
 use super::*;
 
@@ -110,19 +111,19 @@ pub(crate) fn less_computer_modifier_binding(
     })
 }
 
-/// Less Computer bridge 循环把不同来源的事件枚举（修饰键 `HotkeyEvent` /
-/// combo `ComboHotkeyEvent`）归一成的语义边沿。
+/// Less Computer bridge loop normalizes event enumerations from different sources (modifier key
+/// `HotkeyEvent` / combo `ComboHotkeyEvent`) into semantic edges.
 enum LessComputerEdge {
     Pressed,
     Released,
     Cancelled,
-    /// 与 Less Computer 无关的事件（如 translation/qa），忽略。
+    /// Irrelevant to Less Computer (e.g. translation/qa), ignore.
     Ignore,
 }
 
-/// 修饰键与 combo 两个 bridge 循环体逐字相同，只是事件枚举类型不同。抽出泛型
-/// 循环，调用方传入把各自事件映射到 `LessComputerEdge` 的闭包。`block_on(handle_*)`
-/// 调用语义保持不变。
+/// Modifier and combo bridge loops are word-for-word identical, differing only in event enumeration
+/// type. Extract generic loop; caller passes in closure that maps each event to `LessComputerEdge`.
+/// `block_on(handle_*)` call semantics remain unchanged.
 fn less_computer_bridge_loop<E>(
     inner: Arc<Inner>,
     rx: mpsc::Receiver<E>,
@@ -207,7 +208,9 @@ pub(crate) async fn handle_less_computer_pressed(inner: &Arc<Inner>) {
             false
         }
     };
-    // 一按下键（开始录音）就点亮整屏彩虹描边，贯穿 录音 → 处理 → 出结果，完成/关闭才熄灭。
+    // As soon as the key is pressed (recording starts), light up the full-screen
+    // rainbow border, persisting through recording → processing → result;
+    // completed/closed only turns it off.
     if started {
         if let Some(app) = inner.app.lock().clone() {
             crate::show_less_computer_glow(&app);
@@ -226,17 +229,22 @@ pub(crate) async fn handle_less_computer_released(inner: &Arc<Inner>) {
     match phase {
         SessionPhase::Listening => {
             let _ = end_session(inner).await;
-            // 收尾后熄灭整屏描边。正常路径 run_voice_agent_transcript 已熄过、这里兜底；
-            // 空转写/出错路径不进 run_voice_agent_transcript，全靠这里熄，否则描边卡住不灭。
+            // Clean up: turn off the full-screen border. Normal path already
+            // turned it off in run_voice_agent_transcript; fallback for empty
+            // transcript / error path that doesn't enter run_voice_agent_transcript
+            // relies on this, otherwise the border would get stuck on.
             if let Some(app) = inner.app.lock().clone() {
                 crate::hide_less_computer_glow(&app);
             }
         }
         SessionPhase::Starting => {
-            // 握手中松手：排队；正常路径真正收尾在 begin 续流的 end_session → run_voice_agent_transcript 熄灭。
+            // Released during handshake: queue it; normal path cleanup happens
+            // via begin continuing flow end_session → run_voice_agent_transcript turns it off.
             request_stop_during_starting(inner, "less-computer release edge");
-            // 但若初始化失败永远到不了 Listening（不会进 run_voice_agent_transcript），
-            // 描边会永久卡屏 → 这里兜底熄灭。Listening 分支已有熄灭逻辑，故只在 Starting 加。
+            // But if initialization fails it will never reach Listening (won't enter
+            // run_voice_agent_transcript), border will be stuck on screen → fallback
+            // turn it off here. Listening branch already has the off logic, so only
+            // add it to Starting.
             if let Some(app) = inner.app.lock().clone() {
                 crate::hide_less_computer_glow(&app);
             }
@@ -254,7 +262,7 @@ pub(crate) fn take_coding_agent_combo_hotkey_on_main_thread(inner: &Arc<Inner>) 
     take_combo_monitor_on_main_thread(inner, |inner| &inner.coding_agent_combo_hotkey);
 }
 
-/// 快取用：抓当前选中文本 → Claude 润色 → 回插（替换选区）。全程胶囊反馈。
+/// Quick capture: get current selection → Claude polish → reinsert (replace selection). Full capsule feedback.
 #[allow(dead_code)]
 pub(crate) async fn handle_coding_agent_quick(inner: &Arc<Inner>) {
     let prefs = inner.prefs.get();
@@ -274,7 +282,7 @@ pub(crate) async fn handle_coding_agent_quick(inner: &Arc<Inner>) {
                 CapsuleState::Error,
                 0.0,
                 0,
-                Some("请先选中文本，再按快捷键".to_string()),
+                Some("Please select text first, then press the hotkey".to_string()),
                 None,
             );
             return;
@@ -299,7 +307,7 @@ pub(crate) async fn handle_coding_agent_quick(inner: &Arc<Inner>) {
          直接输出润色后的文本，不要加任何解释、前缀或引号：\n\n{source_text}"
     );
 
-    // 纯文本润色：不需要任何工具 → plan 只读、无 guard、便宜快、最可靠。
+    // Plain text polish: no tools needed → plan read-only, no guard, cheap and fast, most reliable.
     let mut req = crate::coding_agent::CodingAgentRequest::new("quick-polish", prompt);
     req.model = prefs
         .coding_agent_model
@@ -338,7 +346,10 @@ pub(crate) async fn handle_coding_agent_quick(inner: &Arc<Inner>) {
                 Ok(Err(e)) => Some(e.to_string()),
                 _ => None,
             })
-            .unwrap_or_else(|| "Claude 无结果（确认已登录 claude 且额度充足）".to_string());
+            .unwrap_or_else(|| {
+                "Claude returned no result (confirm logged into claude with sufficient quota)"
+                    .to_string()
+            });
         log::warn!("[coding-agent] 快取用失败: {msg}");
         emit_capsule(inner, CapsuleState::Error, 0.0, 0, Some(msg), None);
         return;

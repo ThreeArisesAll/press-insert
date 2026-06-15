@@ -1,34 +1,35 @@
-//! 解析 `claude -p --output-format stream-json` 的逐行 JSON 输出。
+//! Parses line-by-line JSON output of `claude -p --output-format stream-json`.
 //!
-//! 关注的几类行（其余忽略）：
-//! - `stream_event` → `content_block_delta` → `text_delta`：逐字增量。
-//! - `assistant` 消息里的 `tool_use` 块：工具调用提示。
-//! - `result`：终局，带 `result` 文本、`total_cost_usd`、`duration_ms`、`is_error`。
+//! Event types of interest (others ignored):
+//! - `stream_event` → `content_block_delta` → `text_delta`: character-by-character deltas.
+//! - `tool_use` blocks in `assistant` messages: tool invocation hints.
+//! - `result`: terminal, includes `result` text, `total_cost_usd`, `duration_ms`, `is_error`.
 
-/// 转发给前端的 agent 事件。`kind` 作为 tag，前端按 `kind` 分发。
+/// Agent event forwarded to the frontend. `kind` acts as the tag; frontend dispatches by `kind`.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CodingAgentEvent {
-    /// 进程已启动。
+    /// Process started.
     Started { session_id: String },
-    /// 逐字增量文本。
+    /// Character-by-character text delta.
     Delta { session_id: String, text: String },
-    /// agent 触发了某个工具（如 Bash / Edit）。
+    /// Agent invoked a tool (e.g., Bash / Edit).
     ToolUse { session_id: String, name: String },
-    /// 运行完成的最终结果。
+    /// Final result of the run.
     Completed {
         session_id: String,
         text: String,
         cost_usd: Option<f64>,
         duration_ms: Option<u64>,
     },
-    /// 用户取消。
+    /// User cancelled.
     Cancelled { session_id: String },
-    /// 运行出错（超时、进程异常、解析失败等）。
+    /// Run error (timeout, process abnormal, parse failure, etc.).
     Error { session_id: String, message: String },
 }
 
-/// 解析一行 stream-json。无关行返回 `None`（防御式：解析失败也返回 `None`，不 panic）。
+/// Parse a single line of stream-json. Unrelated lines return `None` (defensive: returns `None`
+/// on parse failure instead of panicking).
 pub fn parse_stream_json_line(session_id: &str, line: &str) -> Option<CodingAgentEvent> {
     let line = line.trim();
     if line.is_empty() {
@@ -76,7 +77,7 @@ pub fn parse_stream_json_line(session_id: &str, line: &str) -> Option<CodingAgen
                 Some(CodingAgentEvent::Error {
                     session_id: session_id.to_string(),
                     message: if text.is_empty() {
-                        "agent 返回错误".to_string()
+                        "Agent returned error".to_string()
                     } else {
                         text
                     },

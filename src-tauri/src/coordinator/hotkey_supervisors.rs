@@ -1,7 +1,9 @@
-//! 听写 / QA / combo / 翻译 / action / window 热键的 supervisor / bridge / 事件处理循环。
+//! Dictation / QA / combo / translation / action / window hotkey supervisor / bridge / event
+//! handling loop.
 //!
-//! 从 `coordinator.rs` 机械拆出（行为保持，仅可见性提升）。所有自由函数/类型
-//! 仍通过 `use super::*` 看到父模块的 `Inner` / `ActiveAsr` / 兄弟 helper。
+//! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted).
+//! All free functions/types still access the parent module's `Inner` / `ActiveAsr` / sibling
+//! helpers through `use super::*`.
 
 use super::*;
 
@@ -20,7 +22,10 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
         *inner.hotkey_status.lock() = HotkeyStatus {
             adapter: capability.adapter,
             state: HotkeyStatusState::Starting,
-            message: Some(format!("正在安装全局快捷键监听（第 {} 次）", attempts + 1)),
+            message: Some(format!(
+                "Installing global hotkey listener (attempt {})",
+                attempts + 1
+            )),
             last_error: None,
         };
         let trigger = crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey)
@@ -42,7 +47,7 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
                 *inner.hotkey_status.lock() = HotkeyStatus {
                     adapter,
                     state: HotkeyStatusState::Installed,
-                    message: Some(format!("{} 已安装", adapter.display_name())),
+                    message: Some(format!("{} installed", adapter.display_name())),
                     last_error: None,
                 };
                 log::info!(
@@ -85,7 +90,8 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
         if inner.shutdown.load(Ordering::SeqCst) {
             return;
         }
-        // 用户已经把 QA 关掉就睡着等 prefs 改动；改动通过 update_qa_hotkey_binding 唤醒。
+        // User has turned QA off — sleep waiting for prefs change; changes wake this via
+        // update_qa_hotkey_binding.
         let binding = match inner.prefs.get().qa_hotkey.clone() {
             Some(b) => b,
             None => {
@@ -105,20 +111,23 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
         }
 
         if inner.qa_hotkey.lock().is_some() {
-            // 已注册成功 → 不重复装；睡 5s 复查（ binding 变化由 update 路径手动触发 ）。
+            // Already registered successfully — skip re-install; sleep 5s to re-check
+            // (binding changes are triggered manually through the update path).
             std::thread::sleep(std::time::Duration::from_secs(5));
             continue;
         }
 
-        // global-hotkey crate 在 macOS 走 Carbon RegisterEventHotKey，要求 manager
-        // 在主线程构造，否则 register() 看起来 Ok 但事件根本不会派发——这是 issue #118
-        // PR #119 第一版漏掉的关键步骤，导致用户按了 hotkey 完全无反应。这里通过
-        // run_on_main_thread 把 QaHotkeyMonitor::start 跳到主线程跑，结果再回 channel。
+        // global-hotkey crate uses Carbon RegisterEventHotKey on macOS, which requires
+        // the manager to be constructed on the main thread. Otherwise register() appears to succeed
+        // but events are never dispatched — this was issue #118. PR #119's first version missed
+        // this critical step, causing hotkey presses to produce no response. Here we use
+        // run_on_main_thread to jump QaHotkeyMonitor::start to the main thread, then return
+        // the result via a channel.
         let app = inner.app.lock().clone();
         let app = match app {
             Some(a) => a,
             None => {
-                // 启动期 AppHandle 还没 bind，再等。
+                // AppHandle not yet bound during startup — wait.
                 std::thread::sleep(std::time::Duration::from_secs(1));
                 continue;
             }
@@ -132,15 +141,15 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
             let _ = init_tx.send(result);
         });
 
-        // run_on_main_thread 是 fire-and-forget；等主线程跑完结果回来。给 5s 上限避免
-        // 主线程繁忙时 supervisor 永久阻塞。
+        // run_on_main_thread is fire-and-forget; wait for main thread to finish and return.
+        // Give 5s upper bound to avoid supervisor permanently blocking when main thread is busy.
         let init_result = match init_rx.recv_timeout(std::time::Duration::from_secs(5)) {
             Ok(r) => r,
             Err(_) => {
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
                     log::warn!(
-                        "[coord] QA hotkey 第 {attempts} 次注册超时（主线程未回执）；3s 后重试"
+                        "[coord] QA hotkey registration attempt #{attempts} timed out (main thread no response); retrying in 3s"
                     );
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -165,7 +174,7 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
             Err(e) => {
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
-                    log::warn!("[coord] QA hotkey 第 {attempts} 次注册失败: {e}; 3s 后重试");
+                    log::warn!("[coord] QA hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
             }
@@ -194,10 +203,10 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
         if inner.shutdown.load(Ordering::SeqCst) {
             return;
         }
-        // 读当前 prefs
+        // Read current prefs
         let prefs = inner.prefs.get();
         if crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey).is_some() {
-            // 不是 Custom → 睡着等 prefs 改动
+            // Not Custom → sleep and wait for prefs change
             take_combo_hotkey_on_main_thread(&inner);
             std::thread::sleep(std::time::Duration::from_secs(5));
             continue;
@@ -239,7 +248,7 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
                     log::warn!(
-                        "[coord] combo hotkey 第 {attempts} 次注册超时（主线程未回执）；3s 后重试"
+                        "[coord] combo hotkey registration attempt #{attempts} timed out (main thread no response); retrying in 3s"
                     );
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -264,7 +273,7 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
             Err(e) => {
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
-                    log::warn!("[coord] combo hotkey 第 {attempts} 次注册失败: {e}; 3s 后重试");
+                    log::warn!("[coord] combo hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
             }
@@ -279,8 +288,8 @@ pub(crate) fn combo_hotkey_bridge_loop(inner: Arc<Inner>, rx: mpsc::Receiver<Com
         }
         let inner_cloned = Arc::clone(&inner);
         match evt {
-            // P0 #468/#475: 同 hotkey_bridge_loop —— Pressed/Released 必须串行 await，
-            // 否则 latch 竞态导致 combo 快捷键二次按键失效。
+            // P0 #468/#475: Same as hotkey_bridge_loop — Pressed/Released must be awaited serially,
+            // otherwise latch race causes combo hotkey double-press to fail.
             ComboHotkeyEvent::Pressed => {
                 async_runtime::block_on(async {
                     handle_pressed_edge(&inner_cloned).await;
@@ -359,7 +368,7 @@ pub(crate) fn translation_hotkey_supervisor_loop(inner: Arc<Inner>) {
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
                     log::warn!(
-                        "[coord] translation hotkey 第 {attempts} 次注册失败: {e}; 3s 后重试"
+                        "[coord] QA hotkey registration attempt #{attempts} failed: {e}; retrying in 3s"
                     );
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -406,7 +415,8 @@ pub(crate) fn action_hotkey_supervisor_loop(inner: Arc<Inner>, kind: ActionHotke
         if inner.shutdown.load(Ordering::SeqCst) {
             return;
         }
-        // None = 用户主动停用：反注册并睡着等 prefs 改动（由 update 路径唤醒）。
+        // None = user actively disabled: unregister and sleep waiting for prefs change
+        // (woken by the update path).
         let Some(binding) = action_hotkey_binding(&inner, kind) else {
             take_action_hotkey_on_main_thread(&inner, kind);
             std::thread::sleep(std::time::Duration::from_secs(5));
@@ -446,7 +456,7 @@ pub(crate) fn action_hotkey_supervisor_loop(inner: Arc<Inner>, kind: ActionHotke
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
                     log::warn!(
-                        "[coord] action hotkey {kind:?} 第 {attempts} 次注册超时；3s 后重试"
+                        "[coord] action hotkey {kind:?} registration attempt #{attempts} timed out; retrying in 3s"
                     );
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -472,7 +482,7 @@ pub(crate) fn action_hotkey_supervisor_loop(inner: Arc<Inner>, kind: ActionHotke
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
                     log::warn!(
-                        "[coord] action hotkey {kind:?} 第 {attempts} 次注册失败: {e}; 3s 后重试"
+                        "[coord] action hotkey {kind:?} registration attempt #{attempts} failed: {e}; retrying in 3s"
                     );
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -537,7 +547,7 @@ pub(crate) fn switch_to_previous_style(inner: &Arc<Inner>) {
     prefs.active_style_pack_id = enabled[next_index].id.clone();
     sync_style_pack_preferences(&mut prefs, &enabled);
     if let Err(e) = inner.prefs.set(prefs.clone()) {
-        log::warn!("[coord] switch style hotkey 保存失败: {e}");
+        log::warn!("[coord] switch style hotkey save failed: {e}");
     } else {
         log::info!(
             "[coord] switch style hotkey changed active style pack to {}",
@@ -556,12 +566,14 @@ pub(crate) fn switch_to_previous_style(inner: &Arc<Inner>) {
     }
 }
 
-/// 在主线程上 `.take()` 一个 combo 监听槽。
+/// Takes a combo monitor slot on the main thread via `.take()`.
 ///
-/// 这三类 combo 热键（combo / translation / coding-agent）的「拿 app → 有则
-/// `run_on_main_thread` 里 take，无则直接 take」marshaling 语义逐字相同，只是 take
-/// 的字段不同（issue #118：监听器必须在主线程释放）。`slot` 闭包按 `&Arc<Inner>`
-/// 取回对应字段，消除三处复制。`action_hotkey` 类已用 `action_hotkey_slot` 单独泛化。
+/// For the three types of combo hotkeys (combo / translation / coding-agent), the "take app →
+/// run_on_main_thread if present, otherwise take directly" marshaling semantics are identical;
+/// only the field being taken differs (issue #118: listeners must be released on the main thread).
+/// The `slot` closure retrieves the corresponding field by `&Arc<Inner>`, eliminating duplication
+/// across three call sites. The `action_hotkey` type has been separately generalized via
+/// `action_hotkey_slot`.
 pub(crate) fn take_combo_monitor_on_main_thread(
     inner: &Arc<Inner>,
     slot: impl Fn(&Arc<Inner>) -> &Mutex<Option<ComboHotkeyMonitor>> + Send + 'static,
@@ -675,16 +687,18 @@ pub(crate) fn hotkey_bridge_loop(inner: Arc<Inner>, rx: mpsc::Receiver<HotkeyEve
         }
         let inner_cloned = Arc::clone(&inner);
         match evt {
-            // P0 #468/#475: Pressed/Released 必须串行处理，否则在 Windows 上 WH_KEYBOARD_LL
-            // 边沿间隔微秒级 → 两个独立 spawn 的 task 被 work-stealing 调度器并行执行 →
-            // `hotkey_trigger_held` latch 翻转顺序错乱 → 下次按键被静默吞掉
-            // (UI 关不掉 / 录音停不下来)。改为 bridge 线程内 block_on 顺序 await，
-            // recv 的 FIFO 顺序就是 handler 执行顺序。
-            // 注意：handle_pressed_edge / handle_released_edge 内部走 .await（含网络
-            // 握手），会暂时阻塞本 bridge 线程；Hold 模式短按时 Released 会排队在 channel
-            // 里直到 begin_session 完成，但 SessionPhase::Starting 已经有
-            // request_stop_during_starting 兜底，begin_session 完成进 Listening 后
-            // bridge 立刻 recv Released → end_session，行为正确，仅有短暂 stop 延迟。
+            // P0 #468/#475: Pressed/Released must be processed serially; otherwise on Windows
+            // WH_KEYBOARD_LL edge intervals are microseconds → two independent spawned tasks are
+            // executed in parallel by the work-stealing scheduler → `hotkey_trigger_held` latch
+            // flip order is scrambled → next key press is silently swallowed (UI won't close /
+            // recording won't stop). Changed to block_on sequential await inside the bridge thread;
+            // recv FIFO order is the handler execution order.
+            // Note: handle_pressed_edge / handle_released_edge internally go through .await
+            // (including network handshake), temporarily blocking this bridge thread; for Hold mode
+            // short-press, Released queues in the channel until begin_session completes, but
+            // SessionPhase::Starting already has request_stop_during_starting as fallback.
+            // When begin_session completes and enters Listening, bridge immediately recv Released
+            // → end_session; behavior is correct with only a brief stop delay.
             HotkeyEvent::Pressed => {
                 async_runtime::block_on(async {
                     handle_pressed_edge(&inner_cloned).await;
@@ -769,9 +783,9 @@ pub(crate) async fn handle_window_hotkey_event(
         return Ok(());
     }
     if event_type == "keydown" && key == "Escape" {
-        // Esc 路由（issue #161）：QA 浮窗可见时优先取消 QA（不动 dictation）；
-        // 否则走 dictation 取消通路。之前无条件 cancel_session 导致 QA 浮窗
-        // 按 Esc 杀的是 dictation 而 QA 流还在烧 token。
+        // Esc routing (issue #161): when QA floating window is visible, prefer cancelling QA (don't touch dictation);
+        // otherwise go through dictation cancellation path. Previously, unconditionally calling cancel_session
+        // caused pressing Esc in QA window to kill dictation while the QA stream continued burning tokens.
         let qa_active = {
             let st = inner.qa_state.lock();
             st.panel_visible || st.phase != QaPhase::Idle
@@ -853,9 +867,9 @@ pub(crate) fn window_key_matches_trigger(
         HotkeyTrigger::RightCommand => key == "Meta" && code == "MetaRight",
         HotkeyTrigger::LeftCommand => key == "Meta" && code == "MetaLeft",
         HotkeyTrigger::Fn => key == "Control" && code == "ControlRight",
-        // MediaPlayPause 走 WH_KEYBOARD_LL，不走 window hotkey fallback
+        // MediaPlayPause goes through WH_KEYBOARD_LL, not window hotkey fallback
         HotkeyTrigger::MediaPlayPause => false,
-        // Custom 走 global-hotkey crate，不走 window hotkey fallback
+        // Custom goes through global-hotkey crate, not window hotkey fallback
         HotkeyTrigger::Custom => false,
     }
 }

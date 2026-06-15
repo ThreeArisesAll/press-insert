@@ -14,8 +14,9 @@ use crate::asr::RawTranscript;
 
 const PCM_SAMPLE_RATE_HZ: u64 = 16_000;
 const PCM_BYTES_PER_SAMPLE: usize = 2;
-// 官方限制：Base64 后的音频数据不能超过 10MB。180s 的 16k/16-bit/mono WAV
-// Base64 后约 7.7MB，给 JSON/data-url 前缀和厂商侧 MB 口径差异留余量。
+// Official limit: base64-encoded audio data must not exceed 10MB.
+// 180s of 16k/16-bit/mono WAV base64 is ~7.7MB, leaving margin for
+// JSON/data-url prefix and vendor MB calculation differences.
 const MIMO_MAX_CHUNK_DURATION_MS: u64 = 180_000;
 pub const PROVIDER_ID: &str = "xiaomi-mimo-asr";
 pub const DEFAULT_ENDPOINT: &str = "https://api.xiaomimimo.com/v1";

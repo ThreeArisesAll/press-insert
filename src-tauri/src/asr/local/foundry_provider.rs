@@ -1,4 +1,4 @@
-#![allow(dead_code, unused_variables)] // Task 6 接入 coordinator 后这些路径会变成运行时路径。
+#![allow(dead_code, unused_variables)] // After Task 6 connects to coordinator, these paths will become runtime paths.
 
 #[cfg(target_os = "windows")]
 use std::fs::{self, OpenOptions};
@@ -204,7 +204,7 @@ impl Drop for TempWavFile {
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
             Err(err) => {
                 log::warn!(
-                    "[foundry-asr] 清理临时 WAV 失败 {}: {err}",
+                    "[foundry-asr] failed to cleanup temp WAV {}: {err}",
                     self.path.display()
                 );
             }
@@ -219,7 +219,7 @@ fn remove_partial_temp_wav(path: &Path) {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
         Err(err) => {
             log::warn!(
-                "[foundry-asr] 清理未完成的临时 WAV 失败 {}: {err}",
+                "[foundry-asr] failed to cleanup incomplete temp WAV {}: {err}",
                 path.display()
             );
         }

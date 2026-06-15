@@ -1,11 +1,12 @@
-// savedEvent.ts — 跨组件的"已保存 / 失败"统一事件通道。
+// savedEvent.ts — unified "saved / failed" event channel across components.
 //
-// 触发：任意组件保存成功 / 失败时调用 emitSaved(...)。
-// 监听：根容器（Settings / Translation / SelectionAsk）通过 useSavedToastListener 订阅，
-//   状态喂给 <SavedToast>，pill 浮在右上角。
+// Emit: call emitSaved(...) whenever any component saves successfully or fails.
+// Listen: root container (Settings / Translation / SelectionAsk) subscribes via useSavedToastListener,
+//   feeds state to <SavedToast>, pill floats in the top-right corner.
 //
-// 用 DOM CustomEvent（而不是 React Context）是为了让 CredentialField / ProviderTools
-// 这类深层叶子组件不必沿 props 链传 dispatcher，跟 NAVIGATE_LOCAL_ASR_EVENT 同惯例。
+// Uses DOM CustomEvent (rather than React Context) so that deep leaf components like
+// CredentialField / ProviderTools don't need to thread the dispatcher through props.
+// Follows the same convention as NAVIGATE_LOCAL_ASR_EVENT.
 
 import { useEffect, useState } from "react";
 
@@ -30,8 +31,9 @@ interface ToastSnapshot {
 const IDLE_SNAPSHOT: ToastSnapshot = { state: "idle", message: "" };
 
 /**
- * 订阅 saved-toast 事件，自动管理"非 saving 状态 1.6s 后回 idle"逻辑。
- * saving 状态保持显示直到下一条事件覆盖（避免长任务里 saving 中途消失）。
+ * Subscribe to saved-toast events, auto-manage the "return to idle 1.6s after non-saving state" logic.
+ * Saving state stays visible until the next event overwrites it (prevents saving indicator
+ * from disappearing mid long-running tasks).
  */
 export function useSavedToastListener(): ToastSnapshot {
   const [snapshot, setSnapshot] = useState<ToastSnapshot>(IDLE_SNAPSHOT);

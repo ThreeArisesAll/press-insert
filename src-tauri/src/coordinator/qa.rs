@@ -23,19 +23,20 @@ pub(super) struct QaSessionState {
     pub(super) cancelled: bool,
     pub(super) selection: Option<SelectionContext>,
     pub(super) front_app: Option<String>,
-    /// open_qa_panel 时用户原 app 的 HWND（Windows 专用，存 usize 跨线程安全）。
-    /// begin_qa_session 抓选区前临时把焦点还给它，避开 #466 修复后 QA 自己抢前台导致
-    /// simulate_copy 在 QA webview 上跑空。非 Windows / macOS 平台为 None 不参与。
+    /// The HWND of user's original app when open_qa_panel was called (Windows-only, stored as usize for cross-thread safety).
+    /// In begin_qa_session, temporarily restore focus to this before capturing selection, to avoid #466
+    /// where QA grabbing foreground causes simulate_copy to run on QA's own webview and capture nothing.
+    /// None on non-Windows / non-macOS platforms.
     pub(super) qa_focus_target: Option<usize>,
-    /// 用于忽略迟到的 RMS / runtime error。
+    /// Used to ignore stale RMS / runtime errors.
     pub(super) session_id: SessionId,
-    /// QA 浮窗是否被用户钉住（pinned）。pinned=true 时不自动隐藏。
+    /// Whether the QA panel is pinned by the user. When pinned=true, does not auto-hide.
     pub(super) pinned: bool,
-    /// 浮窗是否对用户可见。Cmd+Shift+; 边沿 toggle 此 flag；
-    /// 主听写 hotkey（rightOption）边沿来时，看这个 flag 决定是走 QA 还是走 dictation。
-    /// 详见 issue #118 v2。
+    /// Whether the panel is visible to the user. Cmd+Shift+; edge toggles this flag;
+    /// When the main dictation hotkey (rightOption) edge arrives, this flag determines whether to go QA or dictation.
+    /// See issue #118 v2.
     pub(super) panel_visible: bool,
-    /// 多轮对话累积。每轮 user→assistant 加两条；关浮窗清空。
+    /// Multi-turn conversation history. Each turn user→assistant adds two messages; cleared when panel closes.
     pub(super) messages: Vec<crate::types::QaChatMessage>,
 }
 
@@ -56,8 +57,8 @@ impl Default for QaSessionState {
 }
 
 pub(super) async fn handle_qa_hotkey_pressed(inner: &Arc<Inner>) {
-    // QA hotkey（默认 Cmd+Shift+;）现在只 toggle 浮窗可见性。
-    // 浮窗内的录音 / 提问由 Option 边沿驱动（handle_pressed_edge → handle_qa_option_edge）。
+    // QA hotkey (default Cmd+Shift+;) now only toggles panel visibility.
+    // Recording / question inside the panel is driven by Option edge (handle_pressed_edge → handle_qa_option_edge).
     let visible = inner.qa_state.lock().panel_visible;
     log::info!("[coord] QA hotkey edge (panel_visible={visible})");
     if visible {
@@ -77,7 +78,7 @@ pub(super) async fn handle_qa_option_edge(inner: &Arc<Inner>) {
         QaPhase::Recording => {
             let _ = end_qa_session(inner).await;
         }
-        // Processing 阶段再次按键忽略（避免与正在跑的 LLM 冲突）。
+        // Processing phase: ignore additional key press (avoid conflict with ongoing LLM).
         QaPhase::Processing => {}
     }
 }
@@ -91,16 +92,17 @@ pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
         state.messages.clear();
         state.selection = None;
         state.front_app = capture_frontmost_app();
-        // 在 show_qa_window 抢前台之前抓一下：每次 begin_qa_session 抓选区时拿这个 HWND
-        // 临时把焦点还回去，让 simulate_copy 跑在用户原 app 上。issue #466 focus-dance。
+        // Capture selection before show_qa_window grabs foreground: each begin_qa_session captures selection fresh;
+        // in multi-turn, user may switch to a different app and select new text.
+        // Capture this HWND temporarily to restore focus before simulate_copy, so it runs on user's original app. issue #466 focus-dance.
         state.qa_focus_target = capture_focus_target();
     }
-    // 主听写 phase 是 Idle 才需要 sweep capsule —— 这里的语义是清掉「上一次 dictation
-    // Done 状态残留」的 message / insertedChars，让 QA 自己的 capsule 状态从干净起跑
-    // （否则 capsule UI 会出现 "已粘贴这个 0" 之类把上一次 inserted_chars 错误复用的
-    // 显示）。但如果 dictation 当前正处于 Recording / Polishing / Inserting / Done toast
-    // 显示中，强行 emit Idle 会把用户没看完的反馈抹掉、或者把 Polishing 中的进度条
-    // 卡死。审计 3.3.4。
+    // Only sweep capsule when dictation phase is Idle — clear the "last dictation Done state residual"
+    // message / insertedChars so QA's own capsule state starts clean
+    // (otherwise capsule UI would erroneously show "pasted 0 chars" reusing last inserted_chars).
+    // But if dictation is currently in Recording / Polishing / Inserting / Done toast,
+    // forcing emit Idle would wipe user's in-progress feedback or freeze Polishing progress bar.
+    // Audit 3.3.4.
     let dictation_idle = matches!(inner.state.lock().phase, SessionPhase::Idle);
     if dictation_idle {
         emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
@@ -135,16 +137,16 @@ pub(super) fn close_qa_panel(inner: &Arc<Inner>) {
     if let Some(app) = inner.app.lock().clone() {
         crate::hide_qa_window(&app);
     }
-    // 胶囊一同收掉，避免浮窗关了胶囊还在显示。
+    // Also dismiss the capsule, in case panel closes but capsule is still showing.
     emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
     log::info!("[coord] QA panel closed, history cleared");
 }
 
 #[cfg(test)]
 mod tests {
-    // issue #609 F-05：给零覆盖的纯逻辑补单测。QaSessionState::default() 的初始不变量
-    // 是 open/close panel、begin/end session 一系列状态机的起点，任何字段默认值漂移
-    // （如 panel_visible 默认 true、messages 非空）都会让 QA 流程行为错乱。
+    // issue #609 F-05: add unit tests for zero-coverage pure logic. QaSessionState::default() initial invariants
+    // are the starting point for open/close panel, begin/end session state machine; any field default drift
+    // (e.g. panel_visible defaulting to true, messages non-empty) would cause QA flow behavior to break.
     use super::{QaPhase, QaSessionState};
 
     #[test]

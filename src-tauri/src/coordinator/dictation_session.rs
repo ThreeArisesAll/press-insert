@@ -36,7 +36,7 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         let mut slots = inner.prepared_windows_ime_session.lock();
         store_prepared_windows_ime_session(&mut slots, current_session_id, prepared);
     }
-    // 翻译模式标志重置；hotkey 监听器在 Shift down 时再 set true。
+    // Translation mode flag reset; hotkey listener sets it to true again when Shift is pressed.
     inner
         .translation_modifier_seen
         .store(false, Ordering::SeqCst);
@@ -82,10 +82,11 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err(message);
     }
 
-    // 不在这里 emit Recording capsule —— 让 start_recorder_for_starting 在
-    // Recorder::start 成功后再发，确保「用户看到录音条」时 mic 已经在 capture。
-    // 之前在这一行就 emit 会让用户看到录音条后立刻开口，但 mic 还在 cpal init
-    // 窗口（50-200ms）内 → 开头几个字物理上录不到。详见 issue 备注。
+    // Don't emit Recording capsule here — let start_recorder_for_starting emit it after
+    // Recorder::start succeeds, ensuring "when user sees recording bar, mic is already capturing".
+    // Previously emitting here caused user to start speaking immediately after seeing the recording bar,
+    // but mic was still in cpal init window (50-200ms) → first few words were physically not recorded.
+    // See issue notes for details.
     #[cfg(target_os = "windows")]
     if foundry::is_foundry_local_whisper(&active_asr) {
         let prefs = inner.prefs.get();
@@ -117,10 +118,10 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
-    // sherpa-onnx-local：与 Foundry 同形分支，复用 Recorder / ActiveAsr /
-    // start_recorder_and_enter_listening。offline 模型走 batch；online 模型
-    // 在 provider 内部 worker 中边录边解码，并通过 local-asr-token 推 partial
-    // 给前端胶囊。
+    // sherpa-onnx-local: same shape as Foundry branch, reuses Recorder / ActiveAsr /
+    // start_recorder_and_enter_listening. Offline model uses batch; online model decodes
+    // while recording in provider internal worker, pushing partial via local-asr-token
+    // to frontend capsule.
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     if sherpa::is_sherpa_onnx_local(&active_asr) {
         let prefs = inner.prefs.get();
@@ -158,7 +159,7 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
                     CapsuleState::Error,
                     0.0,
                     0,
-                    Some(format!("本地模型初始化失败: {e}")),
+                    Some(format!("Local model initialization failed: {e}")),
                     None,
                 );
                 restore_prepared_windows_ime_session(inner, current_session_id);
@@ -218,7 +219,7 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
                 CapsuleState::Error,
                 0.0,
                 0,
-                Some(format!("ASR 连接失败: {e}")),
+                Some(format!("ASR connection failed: {e}")),
                 None,
             );
             restore_prepared_windows_ime_session(inner, current_session_id);
@@ -263,13 +264,12 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
             .await?;
     } else if is_whisper_compatible_provider(&active_asr) {
         let (api_key, base_url, model) = read_whisper_credentials();
-        // 用户辞書の有効フレーズを Whisper の `prompt` に流し込む。固有名詞や
-        // 専門用語の同音・近形誤認識を ASR 段階で抑える。Polish LLM 側には
-        // 既に system prompt として注入済みだが、Whisper 出力が大きく崩れる
-        // と Polish でも救えない（特に CJK で顕著）。Volcengine ASR は元々
-        // hotword を受け取っており、UI 説明文も「ASR ホットワードと後処理
-        // モデルのコンテキスト両方に渡される」と明示しているので、Whisper
-        // 互換プロバイダにも揃えるのが筋。
+        // Inject user dictionary active phrases into Whisper `prompt`. Suppress homophonic/near-shape
+        // misrecognition of proper nouns and technical terms at the ASR stage. Already injected as
+        // system prompt on Polish LLM side, but if Whisper output deviates significantly, even Polish
+        // can't salvage it (especially for CJK). Volcengine ASR already accepts hotwords, and UI
+        // description explicitly states "passed to both ASR hotwords and post-processing model context",
+        // so aligning Whisper-compatible providers is the right approach.
         let whisper_prompt =
             crate::asr::whisper::build_prompt_from_phrases(&enabled_phrases(inner));
         let whisper = Arc::new(
@@ -331,7 +331,7 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
                 CapsuleState::Error,
                 0.0,
                 0,
-                Some(format!("ASR 连接失败: {e}")),
+                Some(format!("ASR connection failed: {e}")),
                 None,
             );
             restore_prepared_windows_ime_session(inner, current_session_id);
@@ -339,9 +339,9 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
             schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
             return Err(e.to_string());
         }
-        // open_session.await 期间用户可能按了 Esc / 改变心意。如果 cancel_session
-        // 已触发（cancelled=true 或 phase 被改回 Idle），别再装 ASR，直接善后。
-        // audit HIGH #1。
+        // During open_session.await, user may have pressed Esc / changed mind. If cancel_session
+        // was triggered (cancelled=true or phase changed back to Idle), don't install ASR,
+        // proceed directly with cleanup. Audit HIGH #1.
         match startup_race_status_for_starting(inner, current_session_id) {
             StartupRaceStatus::ActiveStarting => {}
             StartupRaceStatus::CancelRaced => {
@@ -378,9 +378,9 @@ pub(crate) async fn start_recorder_for_starting(
     consumer: Arc<dyn crate::recorder::AudioConsumer>,
 ) -> Result<(), String> {
     let inner_for_level = Arc::clone(inner);
-    // 节流：电平回调本身约 185 Hz（cpal 默认音频块），全部转发到前端会让 CSS
-    // transition 互相覆盖、视觉上"被平均"成静止。限制为 ~30 Hz（33ms 最少间隔），
-    // 配合 CSS 短 transition 让每次 emit 完整可见。
+    // Throttle: level callback itself is ~185 Hz (cpal default audio block), forwarding all to frontend
+    // causes CSS transitions to override each other, visually "averaged" to static. Limit to ~30 Hz
+    // (33ms minimum interval), paired with short CSS transitions so each emit is fully visible.
     let last_emit_at = Arc::new(Mutex::new(None::<Instant>));
     const LEVEL_EMIT_MIN_INTERVAL_MS: u64 = 33;
     let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
@@ -418,9 +418,9 @@ pub(crate) async fn start_recorder_for_starting(
     stop_microphone_preview_monitor(inner, "dictation recorder");
     acquire_recording_mute(inner, "dictation").await;
     let audio_archive_path = if inner.prefs.get().record_audio_for_debug {
-        // 用 coordinator 的 SessionId 作为文件名，跟 history 那条记录 id 对齐（见
-        // 下游 polish 收尾时 `history_session_id = current_session_id.to_string()`）。
-        // 顺手把超龄 / 超量录音清理一下，避免 debug 开关常开时磁盘膨胀。
+        // Use coordinator's SessionId as filename, aligned with history record id (see
+        // downstream polish wrap-up when `history_session_id = current_session_id.to_string()`).
+        // Also clean up expired/excess recordings to avoid disk bloat when debug flag is left on.
         let prefs = inner.prefs.get();
         let _ = crate::persistence::prune_recordings(
             prefs.history_retention_days,
@@ -437,32 +437,33 @@ pub(crate) async fn start_recorder_for_starting(
         audio_archive_path,
     ) {
         Ok((rec, runtime_errors, archive_active)) => {
-            // 把 archive 实际创建状态存到 Inner，让 history 写入路径（含 empty-transcript
-            // 失败分支）读真实情况，而不是 prefs 开关。修 pr_agent "Wrong Flag" 反馈。
+            // Store actual archive creation status in Inner, letting history write path (including
+            // empty-transcript failure branch) read the real situation, not the prefs flag.
+            // Fix pr_agent "Wrong Flag" feedback.
             inner
                 .audio_archive_active
                 .store(archive_active, std::sync::atomic::Ordering::Relaxed);
             store_recorder_for_session(inner, session_id, rec);
             spawn_recorder_error_monitor(inner, runtime_errors);
-            // 不在这里 emit Recording capsule。
-            // Recorder::start Ok 仅代表 cpal Stream::play 完成，不代表 audio
-            // 线程已经在向 consumer 推 PCM —— macOS CoreAudio AudioUnit 启动到
-            // 第一帧 process_callback 中间有 50–200 ms 间隙（Windows 类似）。
-            // 之前在这里立即 emit Recording 会让用户「看到录音条」就开口，但前几个
-            // 字落在 cpal init 窗口里被吞，反映为短录音漏首字（用户报告）。
+            // Don't emit Recording capsule here.
+            // Recorder::start Ok only means cpal Stream::play completed, not that audio
+            // thread is already pushing PCM to consumer — macOS CoreAudio AudioUnit has a
+            // 50–200 ms gap between startup and first process_callback (similar on Windows).
+            // Previously emitting here immediately caused user to start speaking after seeing
+            // recording bar, but first few words fell into cpal init window and were swallowed,
+            // manifesting as short recordings missing the first words (user reported).
             //
-            // 现改为：level_handler 第一次被触发时才 emit Recording capsule。
-            // recorder.rs::process_callback 的顺序是 consume_pcm_chunk → level_handler，
-            // 所以 level_handler 第一次执行 == PCM 已经真实流到 consumer。从这一刻
-            // 起用户说什么都被录到。capsule 自然就晚 50–200 ms 出现，但出现 ==
-            // mic 真的在录，匹配「麦先录、UI 再弹」的预期。
+            // Changed to: level_handler emits Recording capsule when first triggered.
+            // recorder.rs::process_callback order is consume_pcm_chunk → level_handler,
+            // so level_handler first execution == PCM is actually flowing to consumer. From this moment
+            // on, whatever user says is recorded. Capsule naturally appears 50–200 ms later, but
+            // when it appears == mic is truly recording, matching the expected "mic records first, UI pops".
             //
-            // 原本的竞态保护交还给两条已有路径：
-            //   - stop_recorder_if_pending_start_stop：短按时把 capsule 切到
-            //     Transcribing；recorder 已 stop，level_handler 不会再发火。
-            //   - level_handler 内部 phase 检查：cancel / 错误使 phase 不在
-            //     {Starting, Listening} 时直接 return，不会在错误状态上盖
-            //     Recording。
+            // Original race protection delegated to two existing paths:
+            //   - stop_recorder_if_pending_start_stop: for short-press, switches capsule to
+            //     Transcribing; recorder already stopped, level_handler won't fire again.
+            //   - level_handler internal phase check: if cancel/error makes phase not in
+            //     {Starting, Listening}, returns directly, won't stamp Recording on wrong state.
             stop_recorder_if_pending_start_stop(inner);
             log::info!("[coord] recorder started (asr={active_asr}, phase=Starting)");
         }
@@ -474,7 +475,7 @@ pub(crate) async fn start_recorder_for_starting(
                 CapsuleState::Error,
                 0.0,
                 0,
-                Some(format!("录音启动失败: {e}")),
+                Some(format!("Recording start failed: {e}")),
                 None,
             );
             restore_prepared_windows_ime_session(inner, session_id);
@@ -489,8 +490,8 @@ pub(crate) async fn start_recorder_for_starting(
 }
 
 pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receiver<RecorderError>) {
-    // 捕获当前 session_id：err 来时若 id 已经不一致说明是上一 session 的迟到事件，
-    // 不能去 abort 当前 active 的新 session（它录得好好的）。
+    // Capture current session_id: when err arrives, if id doesn't match, it was a late event from
+    // previous session, must not abort the current active new session (it's recording fine).
     let captured_session_id = inner.state.lock().session_id;
     let inner = Arc::clone(inner);
     std::thread::Builder::new()
@@ -508,7 +509,7 @@ pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receive
                     return;
                 }
                 log::error!("[coord] recorder runtime error: {err}");
-                abort_recording_with_error(&inner, format!("录音中断: {err}"));
+                abort_recording_with_error(&inner, format!("Recording interrupted: {err}"));
             }
         })
         .ok();
@@ -552,9 +553,9 @@ pub(crate) async fn start_recorder_and_enter_listening(
 }
 
 pub(crate) async fn finish_starting_session(inner: &Arc<Inner>, session_id: SessionId) {
-    // audit HIGH #1：转 Listening 之前在同一 lock 内检查 cancel race。
-    // 之前是无条件 phase=Listening，会把 cancel_session 在 await 期间设的 Idle
-    // 反向覆盖回 Listening → 用户的 cancel 边沿被吞掉。
+    // audit HIGH #1: check cancel race within the same lock before transitioning to Listening.
+    // Previously unconditionally set phase=Listening, which would overwrite Idle set by cancel_session
+    // during await back to Listening → user's cancel edge was swallowed.
     let outcome = {
         let mut state = inner.state.lock();
         finish_starting_session_state(&mut state, session_id)
@@ -620,12 +621,12 @@ pub(crate) fn cancel_session(inner: &Arc<Inner>) {
     stop_recorder_for_session(inner, decision.session_id);
     cancel_asr_for_session(inner, decision.session_id);
     restore_prepared_windows_ime_session(inner, decision.session_id);
-    // Processing 阶段保持 phase=Processing 让 end_session 自己走完检查 + 收尾；
-    // 其他阶段直接转 Idle。
+    // Processing phase keeps phase=Processing so end_session completes its own checks + cleanup;
+    // other phases directly transition to Idle.
     if decision.phase != SessionPhase::Processing {
         let mut state = inner.state.lock();
         finish_cancel_session_state(&mut state, decision);
-        // 只有真正把 phase 设为 Idle 时才设冷却（避免离场动画期间误激活）。
+        // Only set cooldown when actually transitioning phase to Idle (avoid mis-activation during exit animation).
         let now = std::time::Instant::now();
         *inner.session_cooldown_until.lock() =
             Some(now + std::time::Duration::from_millis(POST_SESSION_COOLDOWN_MS));
@@ -633,7 +634,8 @@ pub(crate) fn cancel_session(inner: &Arc<Inner>) {
     emit_capsule(inner, CapsuleState::Cancelled, 0.0, 0, None, None);
     log::info!("[coord] session cancelled (was {:?})", decision.phase);
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-    // 取消时也熄灭整屏彩虹描边（dictation session 没开描边，hide 是无害 no-op）。
+    // Also turn off full-screen rainbow border on cancel (dictation session didn't enable glow,
+    // hide is a harmless no-op).
     if let Some(app) = inner.app.lock().clone() {
         crate::hide_less_computer_glow(&app);
     }
@@ -646,18 +648,23 @@ pub(crate) fn eligible_polish_context_turns(
 ) -> Vec<(String, String)> {
     sessions
         .into_iter()
-        // 只取实际成功润色过的会话作为上下文：失败的会话 final_text 是 raw 兜底，
-        // 喂回 LLM 会让模型以为"上一轮我什么都没做"——没意义且占 token。
-        // 这条同时保证下面 filter_map 里翻译历史的 final_text 一定是真译文（而非 passthrough
-        // 原文）——失败 / 兜底的翻译会话 error_code 非空，已在此被滤掉。
+        // Only include sessions that actually successfully polished — failed sessions have raw text as
+        // fallback, feeding back to LLM would make the model think "I did nothing last round" — wasteful
+        // and occupies token budget.
+        // This also ensures that in the filter_map below, translation history's final_text is always the
+        // real translation (not passthrough raw text) — failed/fallback translation sessions have non-empty
+        // error_code, already filtered here.
         .filter(|s| s.error_code.is_none() && !s.final_text.trim().is_empty())
-        // 风格包切换 = 上下文边界。旧历史没有 style_pack_id，无法证明同源，保守排除。
+        // Style pack switch = context boundary. Old history has no style_pack_id, can't prove same
+        // origin, conservatively exclude.
         .filter(|s| s.style_pack_id.as_deref() == Some(active_style_pack_id))
-        // 翻译历史按"下一轮是否也翻译"决定喂哪一段，既保留对话连续性又不让译文串味：
-        //   - 当前是翻译轮 → 喂译文(final_text)，保持目标语言一致；
-        //   - 当前是普通轮 → 喂润色后的源文(polish_source)，把译文剔除掉；源文缺失（解析
-        //     失败 / 旧历史）则整条跳过——宁可少一条上下文，也不让外语译文混进普通润色。
-        //   - 普通历史无论当前轮是什么，都喂 final_text（本就是源语言润色结果）。
+        // For translation history, decide which segment to feed based on "is next round also translation":
+        // preserves conversational continuity without mixing in translation artifacts.
+        //   - Current is translation round → feed translation (final_text), keep target language consistent;
+        //   - Current is normal round → feed polished source text (polish_source), exclude translation;
+        //     if source is missing (parse failed / old history), skip entirely — better to have less
+        //     context than pollute normal polish with foreign translation.
+        //   - Normal history always feeds final_text regardless of current round (it's already source language polish result).
         .filter_map(|s| {
             if s.translation_active && !current_translation_active {
                 s.polish_source

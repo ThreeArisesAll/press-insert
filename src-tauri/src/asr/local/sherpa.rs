@@ -1,8 +1,8 @@
 #![allow(dead_code, unused_imports, unused_variables)]
-//! Windows sherpa-onnx 本地 ASR 的常量、catalog 与事件载荷。
+//! Windows sherpa-onnx local ASR constants, catalog, and event payloads.
 //!
-//! 当前 catalog 覆盖 Windows offline batch 模型和实验 online streaming 模型；
-//! `sherpa_runtime.rs` 分别持有 `OfflineRecognizer` / `OnlineRecognizer`。
+//! Current catalog covers Windows offline batch models and experimental online streaming models;
+//! `sherpa_runtime.rs` holds `OfflineRecognizer` / `OnlineRecognizer` respectively.
 
 use std::path::{Path, PathBuf};
 
@@ -28,9 +28,9 @@ pub enum SherpaFamily {
 #[serde(rename_all = "camelCase")]
 #[allow(dead_code)]
 pub enum SherpaMode {
-    /// 录音停止后整段 PCM 一次性识别。
+    /// Full PCM recognition in one shot after recording stops.
     Offline,
-    /// 边录边识别 partial / final segment。
+    /// Recognizes partial / final segments while recording.
     Online,
 }
 
@@ -42,13 +42,13 @@ pub struct SherpaModel {
     pub display_name: &'static str,
     pub family: SherpaFamily,
     pub mode: SherpaMode,
-    /// 表征长度，使用 ISO 639-1 / BCP-47 风格小写串。
+    /// Language tag length, using ISO 639-1 / BCP-47 style lowercase string.
     pub languages: &'static [&'static str],
     pub quality_tier: &'static str,
 }
 
-/// Catalog：默认 SenseVoice，中文专用 Paraformer，多语 Whisper 兜底，
-/// Qwen3-ASR 实验档，以及 Zipformer online streaming 实验档。
+/// Catalog: default SenseVoice, Chinese-only Paraformer, multilingual Whisper fallback,
+/// Qwen3-ASR experimental tier, and Zipformer online streaming experimental tier.
 #[allow(dead_code)]
 pub const MODELS: &[SherpaModel] = &[
     SherpaModel {
@@ -333,21 +333,22 @@ impl SherpaPrepareProgressPayload {
 #[allow(dead_code)]
 pub struct SherpaRuntimeStatus {
     pub provider_id: String,
-    /// 当前平台是否具备 sherpa-onnx 推理能力。Windows 为 true；其他平台保留
-    /// provider 元数据但不提供本地 sherpa 推理。
+    /// Whether the current platform has sherpa-onnx inference capability.
+    /// True on Windows; other platforms retain provider metadata but don't
+    /// provide local sherpa inference.
     pub available: bool,
-    /// 当前模型是否已加载到内存。
+    /// Whether the current model is loaded into memory.
     pub runtime_ready: bool,
     pub active_model: String,
     pub loaded_model_id: Option<String>,
     pub error: Option<String>,
-    /// 最近一次 prepare/load 耗时。缓存命中也会记录一次很小的耗时。
+    /// Duration of most recent prepare/load. Cache hit also records a very small duration.
     pub last_prepare_ms: Option<u64>,
-    /// 最近一次 batch decode 耗时，不含录音时间。
+    /// Duration of most recent batch decode, excluding recording time.
     pub last_transcribe_ms: Option<u64>,
-    /// 最近一次送入 recognizer 的音频时长。
+    /// Duration of most recent audio fed to recognizer.
     pub last_audio_ms: Option<u64>,
-    /// 最近一次 prepare/transcribe 错误，方便 UI 和日志定位可恢复失败。
+    /// Most recent prepare/transcribe error, for UI and logs to locate recoverable failures.
     pub last_error: Option<String>,
 }
 

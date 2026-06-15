@@ -111,7 +111,7 @@ pub mod trackpad_gesture;
 pub mod tray;
 pub mod window;
 
-// ── PressInsert 模块 ──
+// ── PressInsert Modules ──
 pub mod asr;
 pub mod audio_mute;
 pub mod cli;
@@ -141,7 +141,7 @@ pub mod windows_ime_protocol;
 pub mod windows_ime_session;
 
 // ─────────────────────────────────────────────────────────────
-// PressInsert 窗口管理函数（coordinator / commands 依赖）
+// PressInsert window management functions (coordinator / commands)
 // ─────────────────────────────────────────────────────────────
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -150,11 +150,11 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Runtime};
 
 const LOG_ROTATE_LIMIT_BYTES: u64 = 10 * 1024 * 1024;
 
-/// 第一次 show 时把 QA 浮窗摆到屏幕底部居中
+/// Position QA floating window at bottom-center of screen on first show
 static QA_WINDOW_POSITIONED: AtomicBool = AtomicBool::new(false);
 pub static TRAY_MICROPHONE_WATCHER_STOPPING: AtomicBool = AtomicBool::new(false);
 
-// ── 胶囊窗口定位 ──
+// ── Capsule Window Positioning ──
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LogicalMonitorFrame {
@@ -272,7 +272,7 @@ pub fn position_capsule_bottom_center<R: tauri::Runtime>(
     Ok(())
 }
 
-// ── QA 窗口 ──
+// ── QA Window ──
 
 const QA_WINDOW_WIDTH: f64 = 380.0;
 const QA_WINDOW_HEIGHT: f64 = 440.0;
@@ -304,7 +304,7 @@ pub fn position_qa_window<R: tauri::Runtime>(
 
 pub(crate) fn show_qa_window<R: tauri::Runtime>(app: &AppHandle<R>, content_kind: &str) {
     let Some(window) = app.get_webview_window("qa") else {
-        log::info!("[qa] show 跳过：qa 窗口不存在 (content_kind={content_kind})");
+        log::info!("[qa] show skipped: qa window does not exist (content_kind={content_kind})");
         return;
     };
     if !QA_WINDOW_POSITIONED.load(Ordering::Relaxed) {
@@ -373,7 +373,7 @@ pub(crate) fn refocus_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn refocus_qa_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
-// ── Less Computer 窗口 (macOS only) ──
+// ── Less Computer Window (macOS only) ──
 
 #[cfg(target_os = "macos")]
 const LESS_COMPUTER_WINDOW_WIDTH: f64 = 400.0;
@@ -441,9 +441,10 @@ pub(crate) fn show_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
         }
     });
 }
-// Less Computer 是 Coding Agent 审批浮窗，依赖 NSWindow 层级管理
-// (orderFrontRegardless / setLevel / setIgnoresMouseEvents)，仅 macOS 提供。
-// 非 macOS 平台无等效窗口层级 API，此处为空实现。
+// Less Computer is the Coding Agent approval floating window, relying on NSWindow
+// level management (orderFrontRegardless / setLevel / setIgnoresMouseEvents).
+// Only available on macOS. Non-macOS platforms have no equivalent window level API,
+// so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn show_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -453,7 +454,7 @@ pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>) {
         let _ = window.hide();
     }
 }
-// 见 show_less_computer_window 注释。
+// See show_less_computer_window comment.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn hide_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -511,9 +512,9 @@ pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
         }
     });
 }
-// Less Computer Glow 是全屏磨砂遮罩层，依赖 NSWindow + vibrancy 特效
-// (setLevel / setIgnoresMouseEvents / setCollectionBehavior)。
-// 非 macOS 平台无等效 API，此处为空实现。
+// Less Computer Glow is a full-screen frosted glass overlay, relying on NSWindow
+// + vibrancy effects (setLevel / setIgnoresMouseEvents / setCollectionBehavior).
+// Non-macOS platforms have no equivalent API, so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn show_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -523,7 +524,7 @@ pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(app: &AppHandle<R>) {
         let _ = window.hide();
     }
 }
-// 见 show_less_computer_glow 注释。
+// See show_less_computer_glow comment.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn hide_less_computer_glow<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
@@ -564,12 +565,12 @@ pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(app: &AppHandle<R>,
         }
     }
 }
-// Less Computer 窗口缩放依赖 NSWindow 坐标系与 monitor frame 计算，
-// 仅在 macOS 上实现。其他平台无等效 API。
+// Less Computer window resizing relies on NSWindow coordinate system and monitor
+// frame calculations, only implemented on macOS. Other platforms have no equivalent API.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn resize_less_computer_window<R: tauri::Runtime>(_app: &AppHandle<R>, _height: f64) {}
 
-// ── 主窗口 ──
+// ── Main Window ──
 
 pub(crate) fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("main") {
@@ -615,7 +616,7 @@ pub(crate) fn restore_main_window_key_if_active<R: Runtime>(app: &AppHandle<R>) 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn restore_main_window_key_if_active<R: Runtime>(_app: &AppHandle<R>) {}
 
-// ── 麦克风权限 ──
+// ── Microphone Permission ──
 
 pub(crate) fn request_microphone_from_foreground<R: Runtime>(
     app: &AppHandle<R>,
@@ -623,8 +624,7 @@ pub(crate) fn request_microphone_from_foreground<R: Runtime>(
     show_main_window(app);
     permissions::request_microphone()
 }
-
-// ── 日志 ──
+// ── Logging ──
 
 pub fn log_dir_path() -> std::path::PathBuf {
     #[cfg(target_os = "macos")]
@@ -657,7 +657,7 @@ pub fn log_dir_path() -> std::path::PathBuf {
     std::env::temp_dir().join("PressInsert")
 }
 
-// ── 日志初始化 ──
+// ── Log Initialization ──
 
 fn rotate_log_if_too_large(path: &std::path::Path) -> std::io::Result<()> {
     let Ok(metadata) = std::fs::metadata(path) else {
@@ -684,7 +684,7 @@ pub fn init_file_logger() {
     let _ = std::fs::create_dir_all(&log_dir);
     let log_file = log_dir.join("press-insert.log");
     if let Err(e) = rotate_log_if_too_large(&log_file) {
-        eprintln!("[logger] WARN 日志轮转失败: {e}");
+        eprintln!("[logger] WARN log rotation failed: {e}");
     }
     let config = ConfigBuilder::new().set_time_format_rfc3339().build();
     let mut loggers: Vec<Box<dyn simplelog::SharedLogger>> = vec![TermLogger::new(
@@ -703,7 +703,7 @@ pub fn init_file_logger() {
     let _ = CombinedLogger::init(loggers);
 }
 
-// ── 主窗口隐藏 ──
+// ── Main Window Hide ──
 
 #[cfg(target_os = "macos")]
 fn activate_window_mode<R: Runtime>(app: &AppHandle<R>) {
@@ -711,8 +711,8 @@ fn activate_window_mode<R: Runtime>(app: &AppHandle<R>) {
     let _ = app.set_dock_visibility(true);
     let _ = app.show();
 }
-// `set_activation_policy` / `set_dock_visibility` 仅 macOS 提供；
-// Windows 无等价 API，此处为空实现。
+// `set_activation_policy` / `set_dock_visibility` are only available on macOS;
+// Windows has no equivalent API, so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
 fn activate_window_mode<R: Runtime>(_app: &AppHandle<R>) {}
 
@@ -721,7 +721,7 @@ fn activate_menu_bar_mode<R: Runtime>(app: &AppHandle<R>) {
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     let _ = app.set_dock_visibility(false);
 }
-// 见 activate_window_mode 注释。
+// See activate_window_mode comment.
 #[cfg(not(target_os = "macos"))]
 fn activate_menu_bar_mode<R: Runtime>(_app: &AppHandle<R>) {}
 
@@ -741,8 +741,8 @@ fn activate_app<R: Runtime>(app: &AppHandle<R>) {
         }
     });
 }
-// NSApplication.activateIgnoringOtherApps 是 macOS 专属 API。
-// 其他平台无可移植等价物，此处为空实现。
+// NSApplication.activateIgnoringOtherApps is a macOS-only API.
+// Other platforms have no portable equivalent, so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
 fn activate_app<R: Runtime>(_app: &AppHandle<R>) {}
 
@@ -763,7 +763,7 @@ pub fn show_main_window_full<R: Runtime>(app: &AppHandle<R>) {
     activate_app(app);
 }
 
-// ── macOS 权限等待 ──
+// ── macOS Permission Wait ──
 
 #[cfg(target_os = "macos")]
 pub fn wait_for_app_activation<R: Runtime>(app: &AppHandle<R>) {
@@ -786,12 +786,12 @@ pub fn wait_for_app_activation<R: Runtime>(app: &AppHandle<R>) {
     let _ = rx.recv_timeout(Duration::from_millis(800));
     std::thread::sleep(Duration::from_millis(150));
 }
-// NSApplication.activateIgnoringOtherApps 是 macOS 专属 API；
-// 其他平台无可移植等价物，此处为空实现。
+// NSApplication.activateIgnoringOtherApps is a macOS-only API;
+// other platforms have no portable equivalent, so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
 pub fn wait_for_app_activation<R: Runtime>(_app: &AppHandle<R>) {}
 
-// ── QA 窗口拖动 (macOS) ──
+// ── QA Window Drag (macOS) ──
 
 #[cfg(target_os = "macos")]
 pub fn make_qa_window_draggable_macos<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
@@ -813,7 +813,7 @@ pub fn make_qa_window_draggable_macos<R: tauri::Runtime>(window: &tauri::Webview
     log::info!("[qa] NSWindow movableByWindowBackground=YES");
 }
 
-// ── Windows 标题栏颜色 ──
+// ── Windows Title Bar Color ──
 
 #[cfg(target_os = "windows")]
 pub fn apply_windows_caption_color<R: Runtime>(window: &tauri::WebviewWindow<R>) {
@@ -846,7 +846,7 @@ pub fn apply_windows_caption_color<R: Runtime>(window: &tauri::WebviewWindow<R>)
     }
 }
 
-// ── 托盘菜单 ──
+// ── Tray Menu ──
 
 use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 
@@ -1100,7 +1100,7 @@ pub fn handle_style_tray_menu_event(app: &AppHandle, id: &str) -> bool {
     true
 }
 
-// ── CLI Intent 分发 ──
+// ── CLI Intent Dispatch ──
 
 pub fn dispatch_cli_intent<R: Runtime>(app: &AppHandle<R>, intent: cli::CliIntent) {
     let coordinator = app

@@ -6,29 +6,34 @@ use super::*;
 
 const STREAMING_INSERT_FLUSH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(12);
 
-/// 跑流式润色路径（opt-in，跨平台）。
+/// Runs the streaming polish path (opt-in, cross-platform).
 ///
-/// 平台差异：
-/// - **macOS**：`switch_to_ascii` 切到 ABC 输入源（规避 CJK / 日文 IME 拦截 Unicode 事件），
-///   session 结束 `restore_input_source` 切回。`type_unicode_chunk` 走 CGEvent FFI。
-/// - **Windows**：`switch_to_ascii` 是 no-op（SendInput Unicode 绕过 TSF）；
-///   `type_unicode_chunk` 走 `SendInput(KEYEVENTF_UNICODE)`。
+/// Platform differences:
+/// - **macOS**: `switch_to_ascii` switches to ABC input source (avoids CJK/Japanese IME intercepting
+///   Unicode events), `restore_input_source` switches back at session end. `type_unicode_chunk` uses
+///   CGEvent FFI.
+/// - **Windows**: `switch_to_ascii` is a no-op (SendInput Unicode bypasses TSF);
+///   `type_unicode_chunk` uses `SendInput(KEYEVENTF_UNICODE)`.
 ///
-/// 通用流程：
-/// 1. `switch_to_ascii`（macOS）/ no-op（其他）；失败则降级回一次性 `polish_or_passthrough`。
-/// 2. 起一个 `spawn_blocking` 后台任务，从 mpsc 收 SSE delta，按 12ms flush window
-///    合并后调 `type_unicode_chunk` 模拟键盘事件落到光标处。串行有序，无竞态。
-/// 3. 调 `polish_or_passthrough_streaming`，`on_delta` 把 chunk 塞进 mpsc。
-/// 4. 流结束 / 失败 / 取消 → drop mpsc 发送端 → typer 任务 drain 完剩余 delta 退出 →
-///    `restore_input_source` 恢复用户原输入源（macOS 才有意义，其他平台 no-op）。
-/// 5. 返回 `(polished, polish_error, already_streamed)`：
-///    - 成功：`(text, None, true)` — 字符已经在屏幕上，调用方应当跳过 `inserter.insert`
-///    - 失败：`(raw_text, Some(reason), false)` — 流式过程出错，调用方走 raw 一次性兜底
-///    - 不支持：`run_streaming_polish` 内部直接调 `polish_or_passthrough` 透明降级
+/// General flow:
+/// 1. `switch_to_ascii` (macOS) / no-op (others); if it fails, fall back to one-shot `polish_or_passthrough`.
+/// 2. Spawn a `spawn_blocking` background task to receive SSE deltas from mpsc, merge by 12ms flush
+///    window, then call `type_unicode_chunk` to simulate keyboard events to the cursor. Serial and
+///    ordered, no race conditions.
+/// 3. Call `polish_or_passthrough_streaming`, `on_delta` pushes chunks into mpsc.
+/// 4. Stream end / failure / cancel → drop mpsc sender → typer task drains remaining deltas and exits
+///    → `restore_input_source` restores user's original input source (only meaningful on macOS,
+///    no-op on other platforms).
+/// 5. Return `(polished, polish_error, already_streamed)`:
+///    - Success: `(text, None, true)` — characters are already on screen, caller should skip
+///      `inserter.insert`
+///    - Failure: `(raw_text, Some(reason), false)` — streaming process error, caller falls back
+///      to raw one-shot
+///    - Unsupported: `run_streaming_polish` internally calls `polish_or_passthrough` transparently
 ///
-/// **不在流式路径里做**：`apply_chinese_script_preference` / `apply_correction_rules`
-/// 这两步在 v1 跳过 —— 字符已经一边流一边落出去了，不好回退。需要的话只能关 toggle 走
-/// 一次性路径。
+/// **Not done in streaming path**: `apply_chinese_script_preference` / `apply_correction_rules`
+/// were skipped in v1 — characters are already flowing and landing, hard to roll back. If needed,
+/// only disabling the toggle to use the one-shot path can help.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn run_streaming_polish(
     inner: &Arc<Inner>,
@@ -67,7 +72,8 @@ pub(crate) async fn run_streaming_polish(
         return (p, e, false);
     };
 
-    // 1. 切到 ABC 输入源。失败则降级 —— 流式路径上 CJK IME 拦截不是可恢复错误。
+    // 1. Switch to ABC input source. On failure, degrade — on the streaming path CJK IME
+    // interception is not a recoverable error.
     log::info!("[coord] streaming_insert: switching input source to ABC");
     let prev_ime = match crate::unicode_keystroke::switch_to_ascii(&app).await {
         Ok(prev) => {
@@ -98,16 +104,16 @@ pub(crate) async fn run_streaming_polish(
         }
     };
 
-    // 2. 起 typer 后台任务：从 mpsc 收 delta，串行调 type_unicode_chunk。
-    // 同时累积 typed_text：屏幕上真正落字的内容，用于（a）SSE 中途失败时让 history
-    // 与用户实际看到的内容一致；（b）pr-agent #412 反馈 \"saved output diverges
-    // from what the user actually sees\"。
+    // 2. Spawn typer background task: receive deltas from mpsc, call type_unicode_chunk serially.
+    // Simultaneously accumulate typed_text: content actually on screen, used for (a) consistency
+    // between history and what user actually sees when SSE fails mid-stream; (b) pr-agent #412
+    // feedback "saved output diverges from what the user actually sees".
     let (tx, rx) = std::sync::mpsc::channel::<String>();
     let typer_handle = tokio::task::spawn_blocking(move || {
         drain_streaming_insert_deltas(rx, STREAMING_INSERT_FLUSH_INTERVAL)
     });
 
-    // 3. 调流式润色，on_delta 塞 mpsc；should_cancel 检查 dictation 取消旗。
+    // 3. Call streaming polish, on_delta pushes to mpsc; should_cancel checks dictation cancel flag.
     let inner_for_cancel = Arc::clone(inner);
     let should_cancel = move || inner_for_cancel.state.lock().cancelled;
     let outcome = super::polish_or_passthrough_streaming(
@@ -127,10 +133,10 @@ pub(crate) async fn run_streaming_polish(
         should_cancel,
     )
     .await;
-    // tx 已经被 move 进 on_delta 闭包；闭包随 polish_or_passthrough_streaming 返回
-    // 而 drop，typer 那侧 blocking_recv 拿到 None 自然退出。
+    // tx has been moved into the on_delta closure; when the closure drops as
+    // polish_or_passthrough_streaming returns, the typer's blocking_recv gets None and exits naturally.
 
-    // 4. 等 typer 把缓冲 drain 完，拿到实际落字的全文 + 第一条失败原因。
+    // 4. Wait for typer to drain its buffer, get the full text actually typed + first failure reason.
     let (typed_text, typer_failure) = typer_handle.await.unwrap_or_else(|e| {
         log::error!("[coord] streaming_insert: typer task join failed: {e}");
         (String::new(), Some(format!("typer join: {e}")))
@@ -138,7 +144,7 @@ pub(crate) async fn run_streaming_polish(
     let typed_chars = typed_text.chars().count();
     log::info!("[coord] streaming_insert: typer drained, typed {typed_chars} chars");
 
-    // 5. 无论流是否成功，都恢复用户原输入源。
+    // 5. Regardless of stream success, restore user's original input source.
     log::info!("[coord] streaming_insert: restoring input source");
     if let Err(e) = crate::unicode_keystroke::restore_input_source(&app, prev_ime).await {
         log::warn!("[coord] streaming_insert: restore_input_source failed: {e}");
@@ -146,7 +152,7 @@ pub(crate) async fn run_streaming_polish(
         log::info!("[coord] streaming_insert: input source restored");
     }
 
-    // 6. 把 outcome 翻译成 (polished, polish_error, already_streamed)。
+    // 6. Translate outcome to (polished, polish_error, already_streamed).
     match outcome {
         super::StreamingPolishOutcome::Streamed(text) => {
             log::info!(
@@ -155,11 +161,12 @@ pub(crate) async fn run_streaming_polish(
                 typed_chars,
                 typer_failure
             );
-            // 边界 case：polish 成功但 typer 在第一字就失败（最常见：session 开始时
-            // 已处于 Secure Input；或 SendInput / enigo 拒绝）。屏幕上一字未见，
-            // already_streamed=true 会让上层跳过 inserter，最终用户看不到任何内容。
-            // 这里显式回退到一次性兜底，让正常 inserter 路径写出 polish 结果。
-            // pr-agent #412 反馈 \"Missing fallback\"。
+            // Boundary case: polish succeeded but typer failed on the very first char
+            // (most common: Secure Input is enabled at session start; or SendInput / enigo rejected).
+            // Nothing appeared on screen, already_streamed=true would cause the upper layer to skip
+            // inserter, and the user would see no content at all.
+            // Explicitly fall back to one-shot inserter so the normal inserter path writes the polish result.
+            // pr-agent #412 feedback "Missing fallback".
             if typed_chars == 0 {
                 if let Some(reason) = typer_failure {
                     log::warn!(
@@ -168,16 +175,17 @@ pub(crate) async fn run_streaming_polish(
                     return (text, Some(reason), false);
                 }
             }
-            // 先确定 final_text —— typer 中途失败时屏幕只有 typed_text 这一段，
-            // history 记完整 polish 反而会让用户复盘困惑。让 history / clipboard /
-            // 后续逻辑统统用 final_text，三处保持一致。
-            // pr-agent #412 反馈 \"Clipboard Mismatch\"：之前先写 text 到剪贴板再
-            // 决定 typer 是否中途失败，导致 Cmd+V 粘出用户屏幕上没见过的内容。
+            // First determine final_text — when typer fails mid-stream, screen only has typed_text;
+            // recording full polish in history would confuse users reviewing. Use final_text for
+            // history / clipboard / subsequent logic, keeping all three consistent.
+            // pr-agent #412 feedback "Clipboard Mismatch": previously wrote text to clipboard first,
+            // then decided whether typer failed mid-stream, causing Cmd+V to paste content user
+            // never saw on screen.
             let (final_text, polish_err) = match typer_failure {
                 Some(e) => (typed_text, Some(format!("typing partially failed: {e}"))),
                 None => (text, None),
             };
-            // 把 final_text 写回剪贴板（默认 on，macOS/Windows 适用）。
+            // Write final_text back to clipboard (enabled by default, works on macOS/Windows).
             if inner.prefs.get().streaming_insert_save_clipboard {
                 match arboard::Clipboard::new() {
                     Ok(mut cb) => match cb.set_text(final_text.clone()) {
@@ -221,10 +229,11 @@ pub(crate) async fn run_streaming_polish(
             log::warn!(
                 "[coord] streaming_insert FAILED: {reason}; typed {typed_chars} chars before failure"
             );
-            // 流式失败但已经流了一部分 chars：用户屏幕上有半截 polish。history 应当
-            // 跟屏幕一致 —— 记 typed_text 而不是 raw.text，否则保存内容跟用户看见的
-            // 内容会分叉（pr-agent #412 \"Wrong final text\" 反馈）。
-            // 一字都没流时 typed_text 是空串，回到 raw 一次性兜底。
+            // Streaming failed but some chars were already typed: the user's screen has partial
+            // polish. History should match the screen — record typed_text instead of raw.text,
+            // otherwise saved content diverges from what the user actually saw (pr-agent #412
+            // "Wrong final text" feedback).
+            // When nothing was streamed, typed_text is an empty string, fall back to raw one-shot.
             if typed_chars > 0 {
                 (
                     typed_text,
@@ -277,8 +286,8 @@ where
         }
         first_failure = flush_pending(&mut pending, &mut typed_text);
         if first_failure.is_some() {
-            // 一旦类型链路出错（如 Secure Input 启用），后续 delta 全部丢弃，但仍
-            // 把 mpsc drain 完，避免发送端阻塞。
+            // Once the typing pipeline errors (e.g., Secure Input enabled), discard all subsequent
+            // deltas, but still drain the mpsc to avoid blocking the sender.
             while rx.recv().is_ok() {}
             break;
         }
@@ -388,18 +397,18 @@ pub(crate) fn streaming_insert_eligible(
 
 pub(crate) fn default_done_message(status: InsertStatus, polish_failed: bool) -> Option<String> {
     if polish_failed {
-        // polish 失败优先告知用户，即使 insert 成功也要让用户知道这版是原文
-        Some("润色失败，已插入原文".to_string())
+        // Polish failure takes priority — even if insert succeeds, user should know this is the raw text
+        Some("Polishing failed, raw text inserted".to_string())
     } else {
         match status {
             InsertStatus::Inserted => None,
-            InsertStatus::PasteSent => Some("已尝试粘贴".to_string()),
+            InsertStatus::PasteSent => Some("Paste attempted".to_string()),
             InsertStatus::CopiedFallback => Some(if cfg!(target_os = "windows") {
-                "已复制，请 Ctrl+V".to_string()
+                "Copied, please Ctrl+V".to_string()
             } else {
-                "已复制，请粘贴".to_string()
+                "Copied, please paste".to_string()
             }),
-            InsertStatus::Failed => Some("插入失败".to_string()),
+            InsertStatus::Failed => Some("Insert failed".to_string()),
         }
     }
 }

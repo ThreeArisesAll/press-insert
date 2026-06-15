@@ -1,11 +1,11 @@
-//! 全局热键监听：发送按下 / 抬起 / 取消三类边沿事件。
+//! Global hotkey listener: sends press / release / cancel three types of edge events.
 //!
-//! - macOS：原生 CGEventTap（core-foundation + core-graphics FFI），与 Swift
-//!   `PressInsertHotkey/HotkeyMonitor.swift` 同源。
-//! - Windows：原生 `WH_KEYBOARD_LL` low-level keyboard hook，保留 modifier-only
-//!   trigger（如右 Control / 右 Alt）的真实语义。
+//! - macOS: native CGEventTap (core-foundation + core-graphics FFI), same origin as Swift
+//!   `PressInsertHotkey/HotkeyMonitor.swift`.
+//! - Windows: native `WH_KEYBOARD_LL` low-level keyboard hook, preserving modifier-only
+//!   trigger (e.g. right Control / right Alt) true semantics.
 //!
-//! 仅产出"边沿"事件，toggle vs hold 由 Coordinator 解释。
+//! Only emits "edge" events, toggle vs hold is interpreted by Coordinator.
 
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, Sender};
@@ -22,8 +22,8 @@ pub enum HotkeyEvent {
     Pressed,
     Released,
     Cancelled,
-    /// Shift（或未来配置项指定的修饰键）按下边沿。可在录音过程中任何时刻产生；
-    /// 上层据此切换到翻译输出管线。详见 issue #4。
+    /// Shift (or future configured modifier key) press edge. Can occur at any time during recording;
+    /// upper layer uses this to switch to translation output pipeline. See issue #4.
     TranslationModifierPressed,
     QaShortcutPressed,
 }
@@ -110,14 +110,14 @@ pub trait HotkeyAdapter: Send + Sync {
 
 struct Shared {
     binding: RwLock<HotkeyBinding>,
-    /// 触发键当前是否处于"按住"状态。OS 自动重复事件用此去重。
+    /// Whether the trigger key is currently in "held" state. OS auto-repeat events are deduplicated using this.
     trigger_held: AtomicBool,
     qa_trigger: RwLock<Option<HotkeyTrigger>>,
     qa_trigger_held: AtomicBool,
     translation_trigger: RwLock<Option<HotkeyTrigger>>,
     translation_trigger_held: AtomicBool,
-    /// Shift（翻译修饰键）当前是否按住。用于在 FLAGS_CHANGED 上识别 down 边沿
-    /// （只在 false → true 时往上层发 TranslationModifierPressed）。详见 issue #4。
+    /// Shift (translation modifier key) currently held. Used to identify down edge on FLAGS_CHANGED
+    /// (only sends TranslationModifierPressed when false → true). See issue #4.
     translation_modifier_held: AtomicBool,
 }
 
@@ -179,7 +179,7 @@ fn install_error(code: &str, message: impl Into<String>) -> HotkeyInstallError {
 
 fn send_or_log(tx: &Sender<HotkeyEvent>, evt: HotkeyEvent) {
     if let Err(e) = tx.send(evt) {
-        log::warn!("[hotkey] 事件发送失败: {e}");
+        log::warn!("[hotkey] event send failed: {e}");
     }
 }
 
@@ -216,7 +216,7 @@ where
     std::thread::Builder::new()
         .name(thread_name.into())
         .spawn(move || run_listen_loop(thread_shared, tx, status_tx))
-        .map_err(|e| install_error("spawn_failed", format!("hotkey 线程启动失败: {e}")))?;
+        .map_err(|e| install_error("spawn_failed", format!("hotkey thread start failed: {e}")))?;
 
     match status_rx.recv_timeout(Duration::from_secs(3)) {
         Ok(Ok(startup)) => Ok(ListenerThread { shared, startup }),
@@ -229,10 +229,11 @@ fn update_shared_binding(shared: &Shared, binding: HotkeyBinding) {
     {
         let mut current = shared.binding.write();
         if *current == binding {
-            // 绑定未变化（如 supervisor 每 5s 周期性重新应用同一绑定）：不要碰 held latch。
-            // 否则会在长按期间把「已按住」清成 false，松手时 `!is_active && was_held` 不成立、
-            // 不再发 Released —— hold 模式（Less Computer 按住说话）录音停不下来、要再按一次。
-            // 复现：长按 >5s 跨过一次 supervisor 轮询即触发。
+            // Binding unchanged (e.g. supervisor reapplies same binding every 5s periodically): don't touch held latch.
+            // Otherwise during long press it would clear "already held" to false, so on release `!is_active && was_held`
+            // doesn't hold, no Released sent — hold mode (Less Computer hold-to-speak) recording won't stop,
+            // need to press again.
+            // Reproduction: long press >5s crossing one supervisor poll triggers it.
             return;
         }
         *current = binding;
@@ -296,7 +297,7 @@ mod platform {
             binding,
             tx,
             "pressinsert-hotkey-mac-event-tap",
-            "hotkey hook 启动超时",
+            "hotkey hook start timeout",
             run_listen_loop,
         )?;
         Ok(Box::new(MacHotkeyAdapter {
@@ -349,8 +350,8 @@ mod platform {
         }
 
         fn shutdown(&self) {
-            // 顺序：先 disable tap 让 OS 不再向我们派发事件，然后 stop runloop
-            // 让 listener 线程从 CFRunLoopRun() 返回退出。take() 保证幂等。
+            // Order: first disable tap so OS no longer dispatches events to us, then stop runloop
+            // so listener thread exits from CFRunLoopRun(). take() ensures idempotent.
             let tap = self.handles.tap.lock().ok().and_then(|mut g| g.take());
             if let Some(tap) = tap {
                 unsafe { CGEventTapEnable(tap, false) };
@@ -451,8 +452,8 @@ mod platform {
     struct CallbackContext {
         shared: Arc<Shared>,
         tx: Sender<HotkeyEvent>,
-        /// 与 MacHotkeyAdapter 共享的 (tap, runloop) refs。tap re-enable on
-        /// TAP_DISABLED_BY_TIMEOUT 走 handles.tap；adapter shutdown 也走这两个 lock。
+        /// (tap, runloop) refs shared with MacHotkeyAdapter. Tap re-enable on
+        /// TAP_DISABLED_BY_TIMEOUT goes through handles.tap; adapter shutdown also uses these two locks.
         handles: Arc<MacShutdownHandles>,
     }
 
@@ -486,12 +487,12 @@ mod platform {
             );
             if tap.is_null() {
                 log::warn!(
-                    "[hotkey] CGEventTapCreate 失败 — Accessibility 权限未授予。Coordinator 会重试。"
+                    "[hotkey] CGEventTapCreate failed — Accessibility permission not granted. Coordinator will retry."
                 );
                 let _ = Box::from_raw(context);
                 let _ = status_tx.send(Err(install_error(
                     "accessibility_denied",
-                    "hotkey hook 安装失败（辅助功能权限未授予）",
+                    "hotkey hook installation failed (accessibility permission not granted)",
                 )));
                 return;
             }
@@ -503,10 +504,10 @@ mod platform {
             CFRunLoopAddSource(runloop, source, kCFRunLoopCommonModes);
             CGEventTapEnable(tap, true);
 
-            log::info!("[hotkey] CGEventTap 已启动");
+            log::info!("[hotkey] CGEventTap started");
             let _ = status_tx.send(Ok(handles));
-            // CFRunLoopRun 阻塞直到 CFRunLoopStop 被调用（由 MacHotkeyAdapter::shutdown
-            // 触发）。返回后 listener 线程清理 context 并自然退出。
+            // CFRunLoopRun blocks until CFRunLoopStop is called (triggered by MacHotkeyAdapter::shutdown).
+            // After return, listener thread cleans up context and exits naturally.
             CFRunLoopRun();
             let _ = Box::from_raw(context);
         }
@@ -540,7 +541,7 @@ mod platform {
     fn handle_flags_changed(ctx: &CallbackContext, event: CgEventRef) {
         let flags = unsafe { CGEventGetFlags(event) };
 
-        // Shift 是翻译模式修饰键 — 与触发键的 keycode 检查独立，任何时刻按 Shift 都生效。
+        // Shift is translation mode modifier key — independent from trigger key's keycode check, any moment Shift is pressed it takes effect.
         let shift_active = (flags & FLAG_MASK_SHIFT) != 0;
         let shift_was_held = ctx.shared.translation_modifier_held.load(Ordering::SeqCst);
         if shift_active && !shift_was_held {
@@ -795,7 +796,7 @@ mod platform {
             binding,
             tx,
             "pressinsert-hotkey-win-ll-hook",
-            "Windows hotkey hook 启动超时",
+            "Windows hotkey hook startup timeout",
             run_listen_loop,
         )?;
         Ok(Box::new(WindowsHotkeyAdapter {
@@ -834,7 +835,7 @@ mod platform {
             unsafe {
                 if let Err(err) = PostThreadMessageW(self.thread_id, WM_QUIT, WPARAM(0), LPARAM(0))
                 {
-                    log::warn!("[hotkey] Windows hook 退出消息发送失败: {err}");
+                    log::warn!("[hotkey] Windows hook exit message send failed: {err}");
                 }
             }
         }
@@ -863,7 +864,7 @@ mod platform {
             match hook {
                 Ok(hook) => {
                     *(*context).hook.lock().unwrap() = Some(hook);
-                    log::info!("[hotkey] Windows low-level keyboard hook 已启动");
+                    log::info!("[hotkey] Windows low-level keyboard hook started");
                     let _ = status_tx.send(Ok(thread_id));
                 }
                 Err(err) => {
@@ -871,7 +872,7 @@ mod platform {
                     let _ = Box::from_raw(context);
                     let _ = status_tx.send(Err(install_error(
                         "hook_install_failed",
-                        format!("Windows low-level keyboard hook 安装失败: {err}"),
+                        format!("Windows low-level keyboard hook installation failed: {err}"),
                     )));
                     return;
                 }
@@ -881,11 +882,11 @@ mod platform {
             loop {
                 let result = GetMessageW(&mut message, None, 0, 0).0;
                 if result == -1 {
-                    log::error!("[hotkey] Windows GetMessageW 返回错误，hook 线程退出");
+                    log::error!("[hotkey] Windows GetMessageW returned error, hook thread exiting");
                     break;
                 }
                 if result == 0 {
-                    log::warn!("[hotkey] Windows hook 消息循环收到退出消息");
+                    log::warn!("[hotkey] Windows hook message loop received quit message");
                     break;
                 }
                 let _ = TranslateMessage(&message);
@@ -934,7 +935,7 @@ mod platform {
             return false;
         }
 
-        // Shift（任一侧）= 翻译模式修饰键。在录音过程中任意时刻按下都生效。详见 issue #4。
+        // Shift (either side) = translation mode modifier key. Effective whenever pressed during recording. See issue #4.
         if matches!(vk_code, VK_SHIFT | VK_LSHIFT | VK_RSHIFT) {
             match message {
                 WM_KEYDOWN | WM_SYSKEYDOWN => {
@@ -1030,9 +1031,9 @@ mod platform {
     }
 
     fn trigger_to_vk_code(trigger: HotkeyTrigger) -> u32 {
-        // Windows 低层 hook 能区分左右 Alt，LeftOption / RightOption 必须保留物理侧。
-        // 其他少量跨平台别名仍按 Windows 可用物理键折叠：
-        // - Fn 复用 RightControl / VK_RCONTROL
+        // Windows low-level hook can distinguish left/right Alt, LeftOption / RightOption must preserve physical side.
+        // Other minor cross-platform aliases still collapse to available physical keys on Windows:
+        // - Fn reuses RightControl / VK_RCONTROL
         match trigger {
             HotkeyTrigger::RightControl => VK_RCONTROL,
             HotkeyTrigger::LeftControl => VK_LCONTROL,
@@ -1195,5 +1196,3 @@ mod platform {
         }
     }
 }
-
-

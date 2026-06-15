@@ -28,10 +28,8 @@ pub(crate) fn asr_configured_for_provider(provider: &str, snap: &CredentialsSnap
     if provider == "volcengine" {
         return volcengine_configured(snap);
     }
-    if active_foundry_asr_is_supported(provider)
-        || active_sherpa_asr_is_supported(provider)
-    {
-        // 本地 ASR 不依赖云端凭据。
+    if active_foundry_asr_is_supported(provider) || active_sherpa_asr_is_supported(provider) {
+        // Local ASR does not depend on cloud credentials.
         return true;
     }
     if provider == crate::asr::bailian::PROVIDER_ID {
@@ -67,8 +65,8 @@ fn llm_provider_default_endpoint(provider: &str) -> Option<&'static str> {
         "deepseek" => Some("https://api.deepseek.com/v1"),
         "siliconflow" => Some("https://api.siliconflow.cn/v1"),
         "openai" => Some("https://api.openai.com/v1"),
-        // 谷歌 Gemini 原生 API（v1beta）。后端 llm_gemini.rs 会拼成
-        // `{baseUrl}/models/{model}:generateContent`，认证用 x-goog-api-key 头。
+        // Google Gemini native API (v1beta). Backend llm_gemini.rs constructs
+        // `{baseUrl}/models/{model}:generateContent`, authenticating via x-goog-api-key header.
         "gemini" => Some("https://generativelanguage.googleapis.com/v1beta"),
         "mimo" => Some("https://api.xiaomimimo.com/v1"),
         "cometapi" => Some("https://api.cometapi.com/v1"),
@@ -143,9 +141,10 @@ pub fn set_credential(window: Window, account: String, value: String) -> Result<
     } else {
         CredentialsVault::set(acc, &value).map_err(|e| e.to_string())?;
     }
-    // 通知前端凭据已变更（如 Overview 页需要刷新 asrConfigured 状态）。
-    // issue #532 / #573：在 Settings 填写凭据但不切换提供商时，Overview 不会重拉状态，
-    // 仍显示「未配置」。该修复曾随 #538 合入 main，但被 beta→main 合并覆盖，beta 上缺失。
+    // Notify frontend that credentials have changed (e.g., Overview page needs to refresh asrConfigured status).
+    // issue #532 / #573: when user fills in credentials in Settings without switching providers,
+    // Overview does not refetch status, still showing "not configured". This fix was merged into
+    // main via #538 but was overwritten by beta→main merge, missing on beta.
     let _ = window.emit("credentials:changed", ());
     Ok(())
 }
@@ -180,8 +179,9 @@ pub fn set_active_llm_provider(provider: String) -> Result<(), String> {
     CredentialsVault::set_active_llm_provider(&provider).map_err(|e| e.to_string())
 }
 
-/// 读出某个账号的实际值（用于设置页预填表单）。
-/// 凭据来自系统凭据库；只允许主设置窗口读取 raw secret，避免胶囊 / QA 等辅助窗口默认暴露。
+/// Read the actual value for an account (used for pre-filling forms in Settings page).
+/// Credentials come from the system credential store; only the main Settings window is allowed
+/// to read raw secrets, to avoid capsule / QA and other auxiliary windows exposing them by default.
 #[tauri::command]
 pub fn read_credential(window: Window, account: String) -> Result<Option<String>, String> {
     ensure_main_window(&window)?;

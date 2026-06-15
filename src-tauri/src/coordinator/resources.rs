@@ -143,11 +143,11 @@ pub(super) async fn acquire_recording_mute(inner: &Arc<Inner>, owner: &'static s
         log::info!("[audio-mute] acquired by {owner}; holders={}", mute.holders);
     })
     .await;
-    // 显式记录 spawn_blocking 任务的 panic（之前是 `let _ = .await` 静默吞掉）。
-    // holders/guard 状态本身在 panic 路径下仍然一致 —— 因为 panic 只能发生在
-    // activate() 抛 / lock 抛，前者会让 holders 不增 + guard 仍 None，后者根本
-    // 进不到 mutate 阶段；但用户碰到 system audio 在录音时漏出系统声却找不到
-    // 任何 [audio-mute] 日志，没法 debug。pr_agent feedback on PR #391。
+    // Explicitly record spawn_blocking task panic (previously `let _ = .await` silently swallowed).
+    // holders/guard state remains consistent in panic path — panic can only occur from
+    // activate() throwing / lock throwing; the former leaves holders unchanged + guard still None,
+    // the latter never reaches the mutate stage; but if user encounters system audio leaking
+    // during recording with no [audio-mute] logs to debug, that's unhelpful. pr_agent feedback on PR #391.
     if let Err(join_err) = join_result {
         log::error!(
             "[audio-mute] acquire task panicked for {owner}: {join_err}; mute did not activate"
@@ -238,8 +238,9 @@ pub(super) fn stop_recorder_if_pending_start_stop(inner: &Arc<Inner>) {
 
 #[cfg(test)]
 mod tests {
-    // issue #609 F-05：给零覆盖的纯函数补单测。take_session_resource 是 session_id
-    // 守卫的核心——只在 id 匹配时取走资源，避免 stale session 的资源被错误复用。
+    // issue #609 F-05: add unit tests for zero-coverage pure functions. take_session_resource is the
+    // session_id guard core — only takes resource when id matches, avoiding stale session's resources
+    // being incorrectly reused.
     use super::{take_session_resource, SessionResource};
     use uuid::Uuid;
 
@@ -253,7 +254,7 @@ mod tests {
         let mut slot = Some(SessionResource::new(id, "payload"));
         let taken = take_session_resource(&mut slot, id);
         assert_eq!(taken, Some("payload"));
-        // 取走后槽位应为空。
+        // Slot should be empty after take.
         assert!(slot.is_none());
     }
 
@@ -262,7 +263,7 @@ mod tests {
         let mut slot = Some(SessionResource::new(sid(1), "payload"));
         let taken = take_session_resource(&mut slot, sid(2));
         assert_eq!(taken, None, "id 不匹配不应取走（stale session 守卫）");
-        // 资源仍在槽里，留给真正的 owner。
+        // Resource still in slot, left for the real owner.
         assert!(slot.is_some());
     }
 

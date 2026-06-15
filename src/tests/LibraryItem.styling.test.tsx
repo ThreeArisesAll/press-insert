@@ -1,11 +1,10 @@
-import React from "react";
 import { fireEvent, render, screen } from "./testUtils";
 import { describe, expect, it, vi } from "vitest";
 import { LibraryItem } from "../components/LibraryItem";
 
 describe("LibraryItem styling", () => {
   // ============================================================
-  // 所有元素无过渡动画（选择状态变化时无动画）
+  // All elements have NO transitions (no animation on selection state changes)
   // ============================================================
 
   describe("all elements have NO transitions (selection changes instant)", () => {
@@ -113,7 +112,7 @@ describe("LibraryItem styling", () => {
   });
 
   // ============================================================
-  // 操作按钮过渡动画保留验证（仅 hover 效果，不应受影响）
+  // Action button transition preservation verification (hover effects only, should not be affected)
   // ============================================================
 
   describe("action button transitions preserved", () => {
@@ -126,7 +125,7 @@ describe("LibraryItem styling", () => {
   });
 
   // ============================================================
-  // 基础样式类验证（确保移除 transition 没有影响其他类）
+  // Base style class verification (ensuring removing transition didn't affect other classes)
   // ============================================================
 
   describe("base classes preserved", () => {
@@ -179,7 +178,7 @@ describe("LibraryItem styling", () => {
   });
 
   // ============================================================
-  // 功能行为验证（确保样式修改不影响交互）
+  // Functional behavior verification (ensuring style changes don't affect interaction)
   // ============================================================
 
   describe("functional behavior unaffected", () => {
@@ -249,7 +248,7 @@ describe("LibraryItem styling", () => {
   });
 
   // ============================================================
-  // 边界条件
+  // Edge cases
   // ============================================================
 
   describe("edge cases", () => {

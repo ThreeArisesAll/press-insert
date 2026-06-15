@@ -156,14 +156,14 @@ mod imp {
             let start_percent = native_start + (index as f64 / PACKAGES.len() as f64) * native_span;
             let end_percent =
                 native_start + ((index + 1) as f64 / PACKAGES.len() as f64) * native_span;
-            let label = format!("下载 Foundry 运行组件：{}", package.name);
+            let label = format!("Downloading Foundry runtime component: {}", package.name);
             progress(&label, start_percent);
 
             download_package_with_fallbacks(&client, package, source, &staging_dir).await?;
 
             if !staging_dir.join(package.expected_file).exists() {
                 anyhow::bail!(
-                    "Foundry 运行组件缺少 {} from {} {}",
+                    "Foundry runtime component missing {} from {} {}",
                     package.expected_file,
                     package.name,
                     package.version
@@ -183,7 +183,7 @@ mod imp {
         fs::rename(&staging_dir, &target_dir).with_context(|| {
             format!("move {} to {}", staging_dir.display(), target_dir.display())
         })?;
-        progress("Foundry Local 运行组件已下载", 100.0);
+        progress("Foundry Local runtime components downloaded", 100.0);
         Ok(target_dir)
     }
 
@@ -333,7 +333,7 @@ mod imp {
                     WINDOWS_APP_RUNTIME_MANUAL_STEPS
                 );
                 progress(
-                    "Windows App Runtime 1.8 安装器已完成（验证结果见日志）",
+                    "Windows App Runtime 1.8 installer completed (see log for verification)",
                     end_percent,
                 );
                 return Ok(());

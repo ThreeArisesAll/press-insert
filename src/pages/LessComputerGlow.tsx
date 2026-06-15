@@ -1,6 +1,7 @@
-// Less Computer 全屏彩虹边缘亮条（独立窗口 window=less-computer-glow）。
-// 只画贴边光带，不铺暗场；彩色弧段沿边缘流动，模拟 Apple Intelligence 的粗细变化。
-// 纯视觉：pointer-events:none，后端再 set_ignore_cursor_events(true)。仅 macOS 显示。
+// Less Computer fullscreen rainbow edge glow (standalone window with window=less-computer-glow).
+// Only draws edge light bands, does not cover the dark field; colorful arc segments flow along the edges,
+// simulating Apple Intelligence's varying thickness. Pure visual: pointer-events:none, backend calls
+// set_ignore_cursor_events(true). macOS only.
 
 const glowCss = `
 @property --lcg-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
@@ -10,7 +11,6 @@ const glowCss = `
 
 html, body, #root { background: transparent !important; margin: 0; height: 100%; overflow: hidden; }
 
-/* 全屏裁剪容器：圆角贴合屏幕物理圆角；overflow:hidden 把外溢模糊裁在屏幕边缘。 */
 .lcg-root {
   --lcg-spectrum: conic-gradient(from calc(var(--lcg-angle) - 74deg),
     #4e9dff 0deg,
@@ -42,7 +42,6 @@ html, body, #root { background: transparent !important; margin: 0; height: 100%;
   will-change: transform, filter, opacity, --lcg-angle;
 }
 
-/* 贴边主光带：只保留边缘亮条，避免在屏幕中央铺暗场或彩雾。 */
 .lcg-edge {
   inset: -4px;
   border-radius: calc(var(--lcg-radius, 42px) + 4px);
@@ -55,7 +54,6 @@ html, body, #root { background: transparent !important; margin: 0; height: 100%;
   animation: lcg-spin 7.5s linear infinite, lcg-breathe 4.8s ease-in-out infinite;
 }
 
-/* 彩色粗细流动层：仍然是边缘 ring，不向中间铺开。 */
 .lcg-flow {
   inset: -7px;
   border-radius: calc(var(--lcg-radius, 42px) + 7px);
