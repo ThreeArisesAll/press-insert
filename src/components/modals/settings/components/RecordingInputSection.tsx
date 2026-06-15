@@ -1,6 +1,6 @@
-// 通用 → 录音与输入：录音快捷键 / 方式 / 麦克风 / 胶囊 / 静音，
-// 外加「插入与剪贴板」「启动」两个折叠组。流式输入也并到这里（属于插入行为）。
-// 自 Settings.tsx 的 RecordingSection 拆出，录音相关逻辑零改动。
+// General → Recording & Input: recording hotkey / mode / microphone / capsule / mute,
+// plus "Insert & Clipboard" and "Startup" two collapsible groups. Streaming input also here (part of insert behavior).
+// Extracted from Settings.tsx RecordingSection, recording-related logic unchanged.
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -230,7 +230,6 @@ export function RecordingInputSection() {
         </div>
       </div>
 
-      {/* ─── 插入与剪贴板（折叠，仅 macOS / Windows） ──────────────── */}
       <SettingsCollapsible title={t("settings.recording.insertGroupTitle")}>
         <SettingsSwitchRow
           title={t("settings.recording.restoreClipboardLabel")}
@@ -289,7 +288,6 @@ export function RecordingInputSection() {
         />
       </SettingsCollapsible>
 
-      {/* ─── 启动（折叠） ──────────────────────────────────────────── */}
       <SettingsCollapsible title={t("settings.recording.startupGroupTitle")}>
         <AutostartRow />
         <SettingsSwitchRow
@@ -306,13 +304,13 @@ export function RecordingInputSection() {
   );
 }
 
-// 不存进 prefs：autostart 状态由 OS 持有（mac LaunchAgent plist /
-// windows HKCU\Run），prefs 缓存反而会与 OS 真相不一致。issue #194。
+// Not persisted in prefs: autostart state is owned by the OS (mac LaunchAgent plist /
+// windows HKCU\Run), prefs cache would become inconsistent with OS truth. issue #194.
 function AutostartRow() {
   const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  // 切 plist / 注册表失败时给用户看的错误。null = 没有失败/上次操作已成功。
+  // Error shown to user when plist/registry toggle fails. null = no failure / last operation succeeded.
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

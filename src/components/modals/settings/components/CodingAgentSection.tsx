@@ -1,6 +1,6 @@
-// 高级 → Less Computer 配置：启用开关、后端（Claude / OpenCode）、模型 / 权限模式 / 工作目录。
-// 「按住说话键」在 通用 → 快捷键 里配置（见 ShortcutsSection），这里不再重复。
-// 配置经 UserPreferences 持久化；启用后 coordinator 才注册热键。
+// Advanced → Less Computer config: enable toggle, backend (Claude / OpenCode), model / permission mode / workdir.
+// "Hold-to-talk hotkey" is configured in General → Shortcuts (see ShortcutsSection), not repeated here.
+// Config persisted via UserPreferences; coordinator only registers hotkey when enabled.
 
 import { useTranslation } from "react-i18next";
 import { detectOS } from "../../../../components/WindowChrome";
@@ -40,7 +40,8 @@ export function CodingAgentSection() {
 
       {enabled && (
         <>
-          {/* 「按住说话键」配置已挪到 通用 → 快捷键，避免和这里重复。本区只留后端/模型等高级项。 */}
+          {/* "Hold-to-talk hotkey" config moved to General → Shortcuts to avoid duplication here.
+              This section only shows backend/model etc. advanced items. */}
           <SettingRow label={t("settings.codingAgent.provider")}>
             <Select
               value={prefs.codingAgentProvider}

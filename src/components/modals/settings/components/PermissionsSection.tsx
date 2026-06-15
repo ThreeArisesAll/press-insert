@@ -1,5 +1,5 @@
-// 权限/连通性面板：麦克风 / 辅助功能 / 全局热键 / Windows IME / 网络。
-// 内含三个状态 Pill + 适配器名称翻译辅助函数。
+// Permissions / Connectivity panel: microphone / accessibility / global hotkey / Windows IME / network.
+// Contains three status Pills + adapter name translation helper function.
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -57,7 +57,8 @@ export function PermissionsSection() {
     refreshWindowsIme();
     refreshNetwork();
     const hotkeyId = window.setInterval(refreshHotkey, 1000);
-    // 麦克风检查会短暂打开输入流，避免每秒探测导致隐私指示器频繁闪烁。
+    // Microphone check briefly opens the input stream; avoid polling every second to prevent
+    // privacy indicator from flickering frequently.
     const permissionId = window.setInterval(refreshPermissions, 10000);
     const networkId = window.setInterval(refreshNetwork, 30000);
     const onFocus = () => {

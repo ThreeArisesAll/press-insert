@@ -1,12 +1,13 @@
-// 隐私 → 数据存储：本地保留的历史会话与对话上下文窗口。
-// 自 Settings.tsx 的 RecordingSection「历史与上下文」折叠组拆出，逻辑零改动。
+// Privacy → Data Storage: locally retained history sessions and conversation context window.
+// Extracted from Settings.tsx RecordingSection "History & Context" collapsible group, logic unchanged.
 
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../";
 import { SettingRow, SectionTitle } from "./shared";
 
-// 范围限制：retention 0-365 天，context window 0-60 分钟（再大对实际对话场景没意义且白烧 token）。
+// Range limits: retention 0-365 days, context window 0-60 minutes (larger values have no meaning for
+// actual conversation scenarios and would waste tokens).
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 export function DataStorageSection() {
@@ -21,7 +22,7 @@ export function DataStorageSection() {
     );
   }
 
-  // 空字符串时回滚到默认值。
+  // Rollback to default when empty string.
   const onHistoryRetentionChange = (raw: string) => {
     const parsed = raw === "" ? 0 : Number.parseInt(raw, 10);
     if (Number.isNaN(parsed)) return;
@@ -32,8 +33,9 @@ export function DataStorageSection() {
     if (Number.isNaN(parsed)) return;
     void savePrefs({ ...prefs, polishContextWindowMinutes: clamp(parsed, 0, 60) });
   };
-  // 历史条数 200 是当前 HISTORY_CAP（persistence.rs:32），下限 5 是避免用户填 0 导致
-  // 写一条就立刻被清光；空字符串视为不限制，落回 null → 后端走 200 默认。
+  // History count 200 is the current HISTORY_CAP (persistence.rs:32), floor of 5 prevents user from
+  // entering 0 and immediately clearing every new entry; empty string means unlimited, falls back to null →
+  // backend uses 200 default.
   const onHistoryMaxEntriesChange = (raw: string) => {
     const trimmed = raw.trim();
     if (trimmed === "") {

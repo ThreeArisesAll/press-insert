@@ -1,4 +1,4 @@
-// 关于 → 版本信息 / 文档链接。
+// About section → Version info / Documentation links.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +29,6 @@ export function AboutSection() {
 
   return (
     <>
-      {/* ─── 版本信息 ─────────────────────────────────────────────── */}
       <div className={STYLES.aiCard}>
         <div className="flex items-center gap-3.5">
           <img
@@ -46,7 +45,6 @@ export function AboutSection() {
         </div>
       </div>
 
-      {/* ─── 文档链接 ─────────────────────────────────────────────── */}
       <div className={STYLES.aiCard}>
         <SectionTitle>{t("settings.about.linksTitle")}</SectionTitle>
         <div

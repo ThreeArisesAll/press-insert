@@ -1,5 +1,4 @@
-// 服务 → AI 提供商：LLM 润色模型 + ASR 语音转写两张卡片。
-// 自 Settings.tsx 整体迁出，逻辑零改动；i18n key 全部保持 `settings.providers.*`。
+// Services → AI Providers: LLM polishing models + ASR speech-to-text two cards.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,12 +53,12 @@ const LLM_PRESETS = [
   },
   { id: "openai", nameKey: "openai", baseUrl: "https://api.openai.com/v1", modelPlaceholder: "gpt-4o" },
   {
-    // 谷歌官方 Gemini API（原生 generateContent，不走 OpenAI 兼容 shim）。
-    // baseUrl 末尾 /v1beta 是当前 Generally Available 的 path（ai.google.dev/api）。
-    // 后端 llm_gemini.rs 会拼成 `{baseUrl}/models/{model}:generateContent`，
-    // 并按 Gemini 原生通道级 thinkingConfig 关闭或压低思考，不在前端维护模型适配表。
-    // 模型列表用 ProviderTools「拉取模型」按钮取，
-    // 由 commands.rs::fetch_provider_models 识别 generativelanguage 域名后按 Gemini shape 解析。
+    // Google's official Gemini API (native generateContent, not OpenAI-compatible shim).
+    // baseUrl trailing /v1beta is the currently Generally Available path (ai.google.dev/api).
+    // Backend llm_gemini.rs constructs `{baseUrl}/models/{model}:generateContent`,
+    // and applies Gemini native-channel-level thinkingConfig to disable or reduce thinking — no model adaptation table maintained on frontend.
+    // Model list fetched via ProviderTools "Fetch Models" button,
+    // commands.rs::fetch_provider_models recognizes generativelanguage domain and parses as Gemini shape.
     id: "gemini",
     nameKey: "gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
@@ -87,12 +86,12 @@ const LLM_PRESETS = [
     modelPlaceholder: "gpt-5-mini",
   },
   {
-    // MiniMax 国内开放平台（minimaxi.com），OpenAI 兼容 /v1/chat/completions。
-    // M3 默认开启 thinking，可通过 `thinking.type = disabled` 关闭。
-    // provider_id 在后端 polish.rs::openai_compatible_thinking_control 命中
-    // "minimax" → MiniMaxThinking 分支，关闭时下发 disabled、开启时发 adaptive。
-    // 走"自定义"preset 接入时由 base_url 含 "minimax" 兜底识别,见 polish.rs。
-    // 文档: https://platform.minimaxi.com/docs/api-reference/text-chat-openai#thinking-控制
+    // MiniMax domestic open platform (minimaxi.com), OpenAI-compatible /v1/chat/completions.
+    // M3 has thinking enabled by default, can be disabled via `thinking.type = disabled`.
+    // provider_id hits MiniMaxThinking branch in backend polish.rs::openai_compatible_thinking_control
+    // when "minimax" is matched — sends disabled when off, adaptive when on.
+    // When connected via "custom" preset, recognized by base_url containing "minimax" as fallback, see polish.rs.
+    // Docs: https://platform.minimaxi.com/docs/api-reference/text-chat-openai#thinking-control
     id: "minimax",
     nameKey: "minimax",
     baseUrl: "https://api.minimaxi.com/v1",
@@ -105,14 +104,14 @@ type LlmPresetId = (typeof LLM_PRESETS)[number]["id"];
 
 const ASR_DEFAULT_RESOURCE_ID = "volc.seedasr.sauc.duration";
 
-// `volcengine` / `bailian` 走自建流式客户端；其余走 OpenAI 兼容
-// `/audio/transcriptions`（`coordinator.rs::is_whisper_compatible_provider`）。
-// 新增兼容厂商：
-//   1. 在这里加一项 `{ id, nameKey, baseUrl, model }`；
-//   2. 若走 Whisper 协议，`coordinator.rs::is_whisper_compatible_provider` 加同名 id；
-//      若是专有协议，新增独立 ASR client 与 provider kind；
-//   3. 在 i18n 的 `settings.providers.presets.<nameKey>` 加文案。
-// `AsrPresetId` 定义在 settings/shared.tsx，LocalModelSection / ProvidersSection 共用同一份。
+// `volcengine` / `bailian` use self-built streaming clients; others use OpenAI-compatible
+// `/audio/transcriptions` (`coordinator.rs::is_whisper_compatible_provider`).
+// To add a new compatible provider:
+//   1. Add entry `{ id, nameKey, baseUrl, model }` here;
+//   2. If using Whisper protocol, add same id to `coordinator.rs::is_whisper_compatible_provider`;
+//      if proprietary protocol, add independent ASR client and provider kind;
+//   3. Add text in i18n at `settings.providers.presets.<nameKey>`.
+// `AsrPresetId` is defined in settings/shared.tsx, shared by LocalModelSection / ProvidersSection.
 const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: string; model: string }> = [
   { id: "volcengine", nameKey: "asrVolcengine", baseUrl: "", model: "" },
   {
@@ -130,33 +129,33 @@ const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: st
   { id: "zhipu", nameKey: "asrZhipu", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-asr-2512" },
   { id: "groq", nameKey: "asrGroq", baseUrl: "https://api.groq.com/openai/v1", model: "whisper-large-v3-turbo" },
   { id: "whisper", nameKey: "asrWhisper", baseUrl: "https://api.openai.com/v1", model: "whisper-1" },
-  // OpenRouter 的 /audio/transcriptions 走 application/json + base64（issue #582），
-  // 后端 coordinator.rs::whisper_request_format 对该 id 切换到 OpenRouterJson 编码。
+  // OpenRouter's /audio/transcriptions uses application/json + base64 (issue #582).
+  // Backend coordinator.rs::whisper_request_format switches to OpenRouterJson encoding for this id.
   {
     id: "openrouter",
     nameKey: "asrOpenrouter",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "openai/whisper-large-v3-turbo",
   },
-  // 小米 MiMo ASR 按官方文档走 /chat/completions + input_audio，不是
-  // Whisper /audio/transcriptions；后端由 asr/mimo.rs 专用 client 处理。
+  // Xiaomi MiMo ASR uses /chat/completions + input_audio per official docs, not
+  // Whisper /audio/transcriptions; handled by the dedicated asr/mimo.rs client.
   { id: "xiaomi-mimo-asr", nameKey: "asrXiaomiMimo", baseUrl: "https://api.xiaomimimo.com/v1", model: "mimo-v2.5-asr" },
   { id: "foundry-local-whisper", nameKey: "asrFoundryLocalWhisper", baseUrl: "", model: "" },
-  // 本地引擎（Foundry / sherpa-onnx）：无 baseUrl/model 配置，
-  // 模型在「高级 → 本地模型」里下载与切换。
+  // Local engines (Foundry / sherpa-onnx): no baseUrl/model config needed.
+  // Model download and switching is in "Advanced → Local Models".
   { id: "sherpa-onnx-local", nameKey: "asrSherpaOnnxLocal", baseUrl: "", model: "" },
 ];
 
 export function ProvidersSection() {
   const { t } = useTranslation();
   const { prefs, updatePrefs } = useHotkeySettings();
-  // `*Provider` 立即跟随 <select> 改动（受控组件必须实时反映用户输入）；
-  // `committed*Provider` 才决定 CredentialField 的 key，仅在后端 active
-  // 切换 + 默认值写完后再 commit。两者拆开是为了同时满足：
-  //   - <select> 立刻显示用户的选择（issue #220 P2：codex 指出受控选不应等 await）
-  //   - CredentialField 不要在后端 active 切完前 remount（issue #219：避免读到旧 entry）
-  // `*SwitchSeq` 是 stale-write 守卫：用户 100ms 内连点两次时，先发的请求晚到不
-  // 会覆盖后发的 commit。
+  // `*Provider` immediately follows <select> changes (controlled component must reflect user input in real time);
+  // `committed*Provider` determines CredentialField's key, committing only after the backend active
+  // switch + default value write completes. Splitting them satisfies both:
+  //   - <select> immediately shows user's choice (issue #220 P2: codex pointed out controlled select shouldn't wait for await)
+  //   - CredentialField doesn't remount before backend active switch finishes (issue #219: avoid reading stale entry)
+  // `*SwitchSeq` is the stale-write guard: when user double-clicks within 100ms, the earlier request arriving late
+  // won't overwrite the later commit.
   const [llmProvider, setLlmProvider] = useState<LlmPresetId>("ark");
   const [asrProvider, setAsrProvider] = useState<AsrPresetId>("volcengine");
   const [committedLlmProvider, setCommittedLlmProvider] = useState<LlmPresetId>("ark");
@@ -166,8 +165,8 @@ export function ProvidersSection() {
   const [llmModelRevision, setLlmModelRevision] = useState(0);
   const [asrModelRevision, setAsrModelRevision] = useState(0);
   const os = detectOS();
-  // 主 ASR 下拉只列云端选项；本地推理（foundry-local-whisper /
-  // sherpa-onnx-local）移到「高级 → 本地模型」，防止新手误开 CPU 推理。
+  // Main ASR dropdown lists cloud options only; local inference (foundry-local-whisper /
+  // sherpa-onnx-local) moved to "Advanced → Local Models" to prevent new users from accidentally enabling CPU inference.
   const visibleAsrPresets = ASR_PRESETS.filter((p) => p.id !== "foundry-local-whisper" && p.id !== "sherpa-onnx-local");
 
   useEffect(() => {
@@ -176,26 +175,26 @@ export function ProvidersSection() {
     const llmId = knownLlm ? knownLlm.id : "custom";
     setLlmProvider(llmId);
     setCommittedLlmProvider(llmId);
-    // ASR 在 ALL ASR_PRESETS 里查（不是 visibleAsrPresets）——本地选项虽然
-    // 从下拉里藏起来了，但若用户曾在「高级」里启用过本地引擎，主 Card
-    // 仍要识别出 active 是本地，并切到「正在使用本地 ASR」的 notice 渲染。
+    // ASR lookup in ALL ASR_PRESETS (not visibleAsrPresets) — even though local options
+    // are hidden from the dropdown, if the user previously enabled a local engine in "Advanced",
+    // the main card still needs to recognize that active is local and render the "Using local ASR" notice.
     const knownAsr = ASR_PRESETS.find((x) => x.id === prefs.activeAsrProvider);
     const asrId = knownAsr ? knownAsr.id : "volcengine";
     setAsrProvider(asrId);
     setCommittedAsrProvider(asrId);
   }, [prefs, os]);
 
-  // issue #219 / #220 P2：
-  //   1. 立刻 setLlmProvider —— 受控 <select> 必须反映用户最新选择。
-  //   2. 用 seq 守卫每个 await：用户连点两次时旧请求晚到也不会盖掉新选择。
-  //   3. 仅 setCommittedLlmProvider 之后 CredentialField 才 remount 读新 entry，
-  //      此时后端 root.active.llm 已经是 id，lookup_account 落到正确 entry。
-  //   4. endpoint/model 默认值仅在该 provider entry 该字段为空时才填，不覆盖用户自定义。
+  // issue #219 / #220 P2:
+  //   1. Immediately setLlmProvider — controlled <select> must reflect user's latest choice.
+  //   2. Sequence guard each await: when user double-clicks, late-arriving old requests won't overwrite new choice.
+  //   3. Only setCommittedLlmProvider after CredentialField remounts to read new entry,
+  //      at which point backend root.active.llm is already the id, lookup_account hits the correct entry.
+  //   4. endpoint/model defaults only fill when that provider's field is empty, not overwriting user custom values.
   const onLlmProviderChange = async (id: LlmPresetId) => {
     setLlmProvider(id);
     const seq = ++llmSwitchSeqRef.current;
     emitSaved("saving", t("common.saving"));
-    // 后端 active.llm 是否已切到 id —— 决定失败时下拉框该回滚到哪。
+    // Whether backend active.llm has switched to id — determines rollback target on failure.
     let backendSwitched = false;
     try {
       await setActiveLlmProvider(id);
@@ -207,11 +206,12 @@ export function ProvidersSection() {
         if (seq !== llmSwitchSeqRef.current) return;
       }
       const preset = LLM_PRESETS.find((p) => p.id === id);
-      // 修 bug：所有 LLM provider 共用 `ark.endpoint` / `ark.model_id` 一对凭据槽
-      // （persistence.rs 没做 per-provider 隔离）。旧逻辑只在槽空时填默认值，
-      // 老用户切换 preset 时槽里早有旧值——dropdown 看着切了，polish 实际还是
-      // 打老 endpoint。改成：切到任何非 custom 预设都强制覆盖 endpoint 与 model
-      // 到该预设的默认值，让"切换"真切到位。custom 预设没有默认值，跳过。
+      // Bug fix: all LLM providers share `ark.endpoint` / `ark.model_id` credential slots
+      // (persistence.rs doesn't do per-provider isolation). Old logic only filled defaults when slot was empty,
+      // so when an old user switched preset, the slot already had old values — dropdown showed the switch,
+      // but polish still called the old endpoint. Changed: switching to any non-custom preset forces override
+      // of endpoint and model to the preset's defaults, making the "switch" actually take effect.
+      // Custom preset has no defaults, skip.
       if (preset && preset.id !== "custom") {
         if (preset.baseUrl) {
           await setCredential("ark.endpoint", preset.baseUrl);
@@ -225,19 +225,19 @@ export function ProvidersSection() {
       setCommittedLlmProvider(id);
       emitSaved("saved", t("common.saved"));
     } catch (err) {
-      // seq 守卫：只有当前 call 还是最新时才翻 failed + 回滚下拉框；旧 call 早被
-      // newer call 的 emitSaved('saving') 覆盖，不要插手。
+      // Sequence guard: only flip to failed + rollback dropdown if this call is still the latest;
+      // an older call's emitSaved('saving') would have been overwritten by a newer call's emitSaved, don't interfere.
       if (seq === llmSwitchSeqRef.current) {
         emitSaved("failed", t("common.operationFailed"));
-        // 仅当后端切换本身没成（active.llm 仍是旧的）才回滚下拉框 —— 回到 committed
-        // 与后端一致。若后端已切到 id、只是后续 prefs / 凭据写入失败，回滚反而让下拉
-        // 显示旧、后端是新；此时保持下拉在 id 与后端一致更不误导。
+        // Only rollback when the backend switch itself failed (active.llm still old) — dropdown should match backend.
+        // If backend switched to id but prefs/credential write failed later, keeping dropdown at id (matching backend)
+        // is less misleading than rolling back to show old in dropdown while backend is new.
         if (!backendSwitched) {
           setLlmProvider(committedLlmProvider);
         }
       }
-      // 不再 rethrow：本 handler 作为 Select onChange 是即发即忘调用，
-      // rethrow 会变成未处理的 promise rejection。错误已 emitSaved + 记日志。
+      // No longer rethrow: this handler is fire-and-forget as Select onChange,
+      // rethrow would become unhandled promise rejection. Error already emitted via emitSaved + logged.
       console.error("[settings] switch LLM provider failed", err);
     }
   };
@@ -264,11 +264,12 @@ export function ProvidersSection() {
         await updatePrefs(next);
         if (seq !== asrSwitchSeqRef.current) return;
       }
-      // asr.endpoint / asr.model 是所有 ASR 厂商共用的一对凭据槽（persistence.rs
-      // 未做 per-provider 隔离）。若只在槽空时填默认值，老用户从 A 厂商切到 B 厂商
-      // 时槽里仍是 A 的 endpoint/model —— dropdown 切了、实际还打 A 的地址。改成切到
-      // 有默认值的预设就强制覆盖，让切换真切到位。volcengine 走另一套凭据、本地引擎
-      // 无 baseUrl，都被 if 守卫天然跳过。与 onLlmProviderChange 同款修法。
+      // asr.endpoint / asr.model are shared credential slots across all ASR vendors (persistence.rs
+      // has no per-provider isolation). Only filling defaults when slot is empty meant old users switching
+      // from vendor A to B would still have A's endpoint/model in the slot — dropdown switched, but
+      // requests still went to A. Changed: switching to any preset with defaults forces override,
+      // making the switch take real effect. volcengine uses separate credentials, local engines
+      // have no baseUrl, both are naturally skipped by the if guard. Same fix pattern as onLlmProviderChange.
       const preset = ASR_PRESETS.find((p) => p.id === id);
       if (preset && preset.baseUrl) {
         await setCredential("asr.endpoint", preset.baseUrl);
@@ -281,10 +282,10 @@ export function ProvidersSection() {
       setCommittedAsrProvider(id);
       emitSaved("saved", t("common.saved"));
     } catch (err) {
-      // seq 守卫 + 回滚 + 不 rethrow，同 onLlmProviderChange。
+      // seq guard + rollback + no rethrow, same as onLlmProviderChange.
       if (seq === asrSwitchSeqRef.current) {
         emitSaved("failed", t("common.operationFailed"));
-        // 同 onLlmProviderChange：仅后端没切成时才回滚下拉框，与后端保持一致。
+        // Same as onLlmProviderChange: only rollback when backend switch itself failed.
         if (!backendSwitched) {
           setAsrProvider(committedAsrProvider);
         }
@@ -293,9 +294,9 @@ export function ProvidersSection() {
     }
   };
 
-  // preset 决定 placeholder 与 default —— 必须跟着 committed*Provider 走，
-  // 否则受控 <select> 立刻切到新厂商，但凭据字段还在显示旧 entry，placeholder
-  // 会先于实际数据切换、视觉上对不上。
+  // preset determines placeholder and default — must follow committed*Provider,
+  // otherwise the controlled <select> immediately switches to new vendor, but credential fields
+  // still display old entry, and placeholder would flash before actual data arrives, visually misaligned.
   const preset = LLM_PRESETS.find((p) => p.id === committedLlmProvider) ?? LLM_PRESETS[LLM_PRESETS.length - 1];
   const codexOAuthSelected = committedLlmProvider === "codex_oauth";
   const asrPreset = visibleAsrPresets.find((p) => p.id === committedAsrProvider);
@@ -308,8 +309,9 @@ export function ProvidersSection() {
         <div className="mb-2.5">
           <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         </div>
-        {/* desc 已去掉——'选择后将自动填入 Base URL 默认值' 在 180px label 列必换行成两行，
-            视觉上 label 区出现"字体单独占一行"。下拉自身已经表达了"切换"含义，desc 冗余。 */}
+        {/* desc removed — "选择后将自动填入 Base URL 默认值" would wrap to two lines
+            in the 180px label column, causing "font alone on its own line" visually.
+            The dropdown itself already expresses "switching" meaning, desc was redundant. */}
         <SettingRow label={t("settings.providers.providerLabel")}>
           <Select
             value={llmProvider}
@@ -359,15 +361,16 @@ export function ProvidersSection() {
         <div className="mb-2.5">
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         </div>
-        {/* 下拉只放云端选项；本地引擎激活时锁住 + 在下方放一行"ASR 提供商已被接管"提示，
-            未激活时不显示提示。 */}
+        {/* Dropdown shows cloud options only; when local engine is active, it's locked and a
+            "ASR provider taken over" notice is shown below. Notice hidden when not active. */}
         <SettingRow label={t("settings.providers.providerLabel")}>
           {(() => {
             const isLocked =
               committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local";
             const selectedValue: AsrPresetId = isLocked ? committedAsrProvider : asrProvider;
-            // 跨机器同步异常兜底：committed 是本地但不在 visibleAsrPresets 里时，受控
-            // select 会回退到首项造成假象 —— 补一个 disabled option 让 select 找到当前值。
+            // Cross-machine sync anomaly fallback: when committed is local but not in visibleAsrPresets,
+            // the controlled select would fall back to first item creating a false positive —
+            // add a disabled option so select can find the current value.
             const anomalousLocal: AsrPresetId | null =
               isLocked && !visibleAsrPresets.some((p) => p.id === committedAsrProvider) ? committedAsrProvider : null;
             const anomalousNameKey =
@@ -436,9 +439,9 @@ export function ProvidersSection() {
             </div>
           </>
         : committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local" ?
-          // 用户已经在用本地 ASR——dropdown 行的 asrProviderTakenOver 已经把
-          // "在高级中切换或禁用"讲清楚了，body 不再重复。
-          // 模型管理 UI 唯一入口在「高级 → 本地模型」里的 <LocalAsr embedded />。
+          // User is already using local ASR — the "ASR provider taken over" line in the dropdown row
+          // already explains "switch or disable in Advanced", no need to repeat in body.
+          // Model management UI's only entry point is <LocalAsr embedded /> in "Advanced → Local Models".
           null
         : <>
             <CredentialField
@@ -676,9 +679,9 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
     };
   }, []);
 
-  // 改造：除 readError（持续错误，留在输入旁标识字段不可用）外，所有 saving / saved /
-  //   saveError / copied / copyError 一律发到右上角 SavedToast。原内联文案太挤、跟其它
-  //   页面 toast 风格不统一。
+  // Refactor: except for readError (persistent error, field unavailable indicator stays next to input), all
+  // saving / saved / saveError / copied / copyError go to the top-right SavedToast via emitSaved.
+  // Original inline text was too cramped and inconsistent with other pages' toast style.
   const showTemporaryStatus = (next: CredentialFieldStatus) => {
     if (next === "saving") {
       emitSaved("saving", t("common.saving"));
@@ -795,9 +798,10 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
           >
             <Icon name="copy" size={14} />
           </button>
-          {/* readError 是字段无法读取的持续错误，留在原位提示用户该字段不可用；
-              其它瞬态状态（saving / saved / saveError / copied / copyError）都通过
-              emitSaved 发到右上角统一 toast，不再内联占位。 */}
+          {/* readError is a persistent error where the field cannot be read — leave the indicator in place to
+              inform the user the field is unavailable;
+              other transient states (saving / saved / saveError / copied / copyError) all go via
+              emitSaved to the unified top-right toast, no longer taking up inline space. */}
           {status === "readError" && (
             <span className="text-[11px] text-destructive whitespace-nowrap">{t("settings.providers.readFailed")}</span>
           )}

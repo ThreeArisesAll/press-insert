@@ -25,15 +25,15 @@ export interface CapsuleMessageLayout {
 
 export function getCapsulePillMetrics(os: OS): CapsulePillMetrics {
   if (os === "win") {
-    // Windows metrics 必须与 src-tauri/src/lib.rs 的原生命中框合同保持一致。
+    // Windows metrics must stay consistent with the window life-size defined in src-tauri/src/lib.rs.
     return { width: 196, height: 52, textWidth: 104, boxSizing: "border-box" };
   }
 
   return { width: 176, height: 42, textWidth: 84, boxSizing: "border-box" };
 }
 
-// macOS 走 1.2.11 calc 布局，不依赖 host metrics；Windows 端要更大的 host
-// 装下阴影 inset，仍用这一份。
+// macOS uses 1.2.11 calc layout without relying on host metrics; Windows needs a larger host
+// to accommodate shadow inset, still uses this same file.
 export function getCapsuleHostMetrics(os: OS, translationActive: boolean): CapsuleHostMetrics {
   if (os === "win") {
     const horizontalInset = 12;

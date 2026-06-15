@@ -1,6 +1,6 @@
-// 录音提示音：监听 capsule:state 事件，在"开始录音"边沿播放合成提示音。
-// 独立组件，不依赖胶囊窗口显示——胶囊隐藏也能正常工作。
-// 全平台通用，在 FloatingShellBody 中渲染。
+// Audio cue: listens to capsule:state events and plays a synthesized cue on "start recording" edge.
+// Standalone component, does not depend on capsule window being visible — works even when capsule is hidden.
+// Cross-platform universal, rendered in FloatingShellBody.
 
 import { useEffect, useRef } from "react";
 import { isTauri } from "../lib/ipc";
@@ -19,7 +19,7 @@ export function AudioCueListener() {
   const audioCueEnabledRef = useRef<boolean>(true);
   const prevStateRef = useRef<CapsuleState>("idle" as CapsuleState);
 
-  // 读取设置（默认开启）
+  // Read settings (enabled by default)
   useEffect(() => {
     if (!isTauri) return;
     let cancelled = false;
@@ -29,7 +29,7 @@ export function AudioCueListener() {
         const prefs = await getSettings();
         if (!cancelled) audioCueEnabledRef.current = prefs.audioCueOnRecord !== false;
       } catch {
-        // 读取失败保持默认 true
+        // Reading failed — keep default true
       }
     })();
     return () => {
@@ -37,7 +37,7 @@ export function AudioCueListener() {
     };
   }, []);
 
-  // 监听设置变更
+  // Listen for settings changes
   useEffect(() => {
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;
@@ -59,13 +59,13 @@ export function AudioCueListener() {
     };
   }, []);
 
-  // 预热 AudioContext
+  // Warm up AudioContext.
   useEffect(() => {
     if (!isTauri) return;
     primeAudioCue();
   }, []);
 
-  // 监听 capsule 状态边沿
+  // Listen for capsule state edge
   useEffect(() => {
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;

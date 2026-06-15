@@ -1,15 +1,15 @@
 /**
- * LibraryList 类型定义模块
+ * LibraryList Types Module
  *
  * @module LibraryList/types
  */
 
 // ============================================================
-// 组件 Props 类型
+// Component Props Types
 // ============================================================
 
 /**
- * 简化版 library 接口，用于 LibraryList 组件
+ * Simplified library interface for LibraryList component
  */
 export interface Library {
   id: string;
@@ -36,7 +36,7 @@ export interface LibraryListProps {
 }
 
 // ============================================================
-// AllLibrariesDropdown 类型
+// AllLibrariesDropdown Types
 // ============================================================
 
 export interface AllLibrariesDropdownProps {

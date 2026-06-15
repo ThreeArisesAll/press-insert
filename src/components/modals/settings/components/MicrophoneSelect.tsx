@@ -1,5 +1,6 @@
-// 麦克风选择 —— 复用 SelectLite「官方框」下拉：点开后弹出麦克风列表，
-// 选中项最右侧打勾、勾左侧显示实时音量条。下拉打开时监听选中设备电平。
+// Microphone selection — reuses SelectLite "official style" dropdown: click to open mic list,
+// selected item shows real-time volume bar to the right of the checkmark. When dropdown is open,
+// monitor the selected device's level.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,10 +10,10 @@ import { SelectLite, type SelectOption } from "../../../../components/ui/SelectL
 
 interface MicrophoneSelectProps {
   devices: MicrophoneDevice[];
-  /** 当前生效的设备名；'' = 系统默认。 */
+  /** Currently active device name; '' = system default. */
   selectedName: string;
   onSelect: (name: string) => void;
-  /** 下拉打开时回调 —— 用于刷新设备列表。 */
+  /** Callback when dropdown opens — used to refresh device list. */
   onOpen?: () => void;
 }
 
@@ -20,7 +21,7 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState(0);
-  // 串行化 start/stop —— 避免快速开合下监听器与 Rust 端状态错位。
+  // Serialize start/stop — avoid listener state misalignment with Rust side on rapid open/close.
   const monitorQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const enqueueMonitorTask = useCallback((task: () => Promise<void>) => {
@@ -29,7 +30,7 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
     return next;
   }, []);
 
-  // 下拉打开时监听选中设备电平；关闭即停止并清零。
+  // Monitor selected device level when dropdown is open; stop and reset on close.
   useEffect(() => {
     if (!open) {
       setLevel(0);
@@ -89,7 +90,7 @@ export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: Mi
     };
   }, [enqueueMonitorTask, open, selectedName]);
 
-  // 选中项（默认麦克风或某条设备）右侧挂音量条，由 SelectLite 在其后再补打勾。
+  // Selected item (default mic or specific device) has volume bar on right; SelectLite appends checkmark after it.
   const options = useMemo<SelectOption[]>(() => {
     const meter = <LevelMeter level={level} />;
     return [

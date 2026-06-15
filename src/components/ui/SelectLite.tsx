@@ -1,20 +1,22 @@
-// SelectLite — 三平台统一的自定义下拉，替代 native <select>，避开 Win32 ComboBox
-// 直角丑框（issue #418）以及 WKWebView 上原生 NSPopUpButton 的视觉割裂。
+// SelectLite — cross-platform unified custom dropdown, replacing native <select> to avoid Win32 ComboBox
+// ugly right-angle frame (issue #418) and visual misalignment of WKWebView's native NSPopUpButton.
 //
-// 设计：
-// - 触发器是 button（chevron + 当前值），样式可被 `style` 覆盖
-// - popover 用 portal 渲染到 document.body，避开父容器 overflow:hidden
-// - 键盘：ArrowDown/ArrowUp 切换高亮，Enter 确认，Esc 关闭
-// - 点击外部 / 滚动外部容器都会关闭（popover 内部 scroll 不关闭）
-// - 关闭有 .14s exit 动画
-// - 二次定位走 popoverMounted state + useLayoutEffect 同步完成，整轮在 paint 前
-//   收敛成最终 anchor，避免「兜底位置 paint 一次 + 真实位置再 paint 一次」的闪动
-// - CSS `zoom` 补偿（关键）：fontScale.ts 通过 `html.style.zoom` 整体缩放页面。
-//   WKWebView 在 zoom 下双标：getBoundingClientRect 返回 post-zoom（视觉）坐标，
-//   而 position:fixed 的 left/top/width 被当 pre-zoom（布局）坐标处理。直接
-//   `left=rect.left` 会让 popover 视觉位置 = rect.left × zoom，右偏
-//   rect.left × (zoom-1) 像素。修法是 setAnchor 时把视觉坐标除以 zoom 转回布局
-//   坐标，让浏览器渲染时 ×zoom 后回到正确视觉位置。详见 positionPopover。
+// Design:
+// - Trigger is a button (chevron + current value), styles can be overridden via `style`
+// - Popover renders to document.body via portal, avoiding parent container overflow:hidden
+// - Keyboard: ArrowDown/ArrowUp to switch highlight, Enter to confirm, Esc to close
+// - Click outside / scroll outside container closes (popover internal scroll does not close)
+// - Closing has .14s exit animation
+// - Second positioning via popoverMounted state + useLayoutEffect sync, the full cycle converges
+//   before paint to final anchor position, avoiding the flash of "fallback position paint once +
+//   real position paint again"
+// - CSS `zoom` compensation (key): fontScale.ts scales the page via `html.style.zoom`.
+//   WKWebView has a dual standard under zoom: getBoundingClientRect returns post-zoom (visual) coordinates,
+//   while position:fixed left/top/width are treated as pre-zoom (layout) coordinates. Directly setting
+//   `left=rect.left` would make popover visual position = rect.left × zoom, shifted right by
+//   rect.left × (zoom-1) pixels. The fix is to divide visual coordinates by zoom when setting anchor
+//   to convert back to layout coordinates, letting the browser render ×zoom back to the correct visual position.
+//   See positionPopover for details.
 
 import {
   useCallback,
@@ -33,7 +35,7 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
-  /** 可选：渲染在选项标签右侧、勾选标记左侧（如麦克风音量条）。 */
+  /** Optional: renders to the right of the option label, left of the checkmark (e.g., microphone volume bar). */
   trailing?: ReactNode;
 }
 
@@ -43,10 +45,10 @@ interface SelectLiteProps {
   options: SelectOption[];
   placeholder?: string;
   disabled?: boolean;
-  /** 附加到触发器按钮的 className，用于 Tailwind 样式覆盖。 */
+  /** className appended to the trigger button, used for Tailwind style overrides. */
   triggerClassName?: string;
   ariaLabel?: string;
-  /** 下拉打开 / 关闭时回调 —— 让调用方按开合状态启停副作用（如电平监听）。 */
+  /** Callback when dropdown opens/closes — lets callers start/stop side effects (e.g., level monitoring) based on open state. */
   onOpenChange?: (open: boolean) => void;
 }
 
@@ -66,14 +68,14 @@ export function SelectLite({
   onOpenChange,
 }: SelectLiteProps) {
   const [open, setOpen] = useState(false);
-  // leaving 让 popover 在卸载前播完 exit keyframe（用户报"没有收缩动画"——之前直接 unmount）
+  // leaving lets popover finish exit animation before unmount (user reported "no shrink animation" — previously unmounted directly)
   const [leaving, setLeaving] = useState(false);
   const [highlight, setHighlight] = useState<number>(-1);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [anchor, setAnchor] = useState<{ left: number; top: number; width: number } | null>(null);
-  // popoverMounted 让 useLayoutEffect 在 popover 实际进入 DOM 后再触发一次 positionPopover，
-  // 而且整轮发生在 paint 之前——见下方 useLayoutEffect 注释。
+  // popoverMounted causes useLayoutEffect to trigger positionPopover one more time after popover actually enters the DOM,
+  // and the entire cycle happens before paint — see useLayoutEffect comment below.
   const [popoverMounted, setPopoverMounted] = useState(false);
 
   const selected = useMemo(() => options.find((opt) => opt.value === value), [options, value]);
@@ -83,59 +85,60 @@ export function SelectLite({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    // popover 高度只用真实测量；fallback 280 仅在首帧 popover 还没挂载时用。
+    // popover height uses actual measurement; fallback 280 is only used on first frame when popover hasn't mounted yet.
     const popoverHeight = popoverRef.current?.getBoundingClientRect().height ?? 280;
-    // 纵向：默认在触发器下方；若下方空间放不下 popover，翻转向上避免被视口裁剪。
+    // Vertical: default below trigger; if space below is insufficient for popover, flip upward to avoid viewport clipping.
     const spaceBelow = window.innerHeight - rect.bottom;
     const flipUp = spaceBelow < popoverHeight + 8 && rect.top > popoverHeight + 8;
     const visualTop = flipUp ? rect.top - popoverHeight - 4 : rect.bottom + 4;
-    // popover 强制 width=trigger.width（见下方 style），所以 maxLeft 用 rect.width 算；
-    // popover 没挂载和挂载后两帧 left 一致，避免 first-paint 跳位。
+    // popover forced width=trigger.width (see style below), so maxLeft calculated with rect.width;
+    // popover not mounted and mounted after two frames have the same left, avoiding first-paint jump.
     const minLeft = 8;
     const maxLeft = Math.max(minLeft, window.innerWidth - rect.width - 8);
     const visualLeft = Math.min(Math.max(rect.left, minLeft), maxLeft);
-    // ── CSS zoom 补偿（root cause of 位置偏移） ──
-    // fontScale 通过 `document.documentElement.style.zoom` 整体缩放页面（见 fontScale.ts）。
-    // WKWebView 在 zoom 下双标：getBoundingClientRect 返回 post-zoom（视觉）坐标，
-    // 而 position:fixed 的 left/top/width 被当 pre-zoom（布局）坐标处理，渲染时再 × zoom。
-    // 如果直接 set left=rect.left，popover 视觉会偏到 rect.left × zoom 处（右移 rect.left×(zoom-1)）。
-    // 这里把视觉坐标除以 zoom 转回布局坐标，让 position:fixed 渲染回到正确视觉位置。
+    // ── CSS zoom compensation (root cause of position offset) ──
+    // fontScale scales the page via `document.documentElement.style.zoom` (see fontScale.ts).
+    // WKWebView has a dual standard under zoom: getBoundingClientRect returns post-zoom (visual) coordinates,
+    // while position:fixed left/top/width are treated as pre-zoom (layout) coordinates, rendered × zoom.
+    // If we directly set left=rect.left, popover visual would shift to rect.left × zoom (offset by rect.left×(zoom-1) to the right).
+    // Here we divide visual coordinates by zoom to convert back to layout coordinates, letting position:fixed
+    // render back to the correct visual position.
     const zoomStr = document.documentElement.style.zoom;
     const zoom = zoomStr ? parseFloat(zoomStr) || 1 : 1;
     setAnchor({ left: visualLeft / zoom, top: visualTop / zoom, width: rect.width / zoom });
   }, []);
 
-  // popover ref callback：每次 popover DOM mount/unmount 调一次，只翻 popoverMounted。
-  // 真正的二次定位由下方 useLayoutEffect 拿 popoverMounted 的依赖触发——这样第二次
-  // positionPopover 同步发生在 paint 之前，而不是之前的 requestAnimationFrame（RAF 已
-  // 在 paint 之后），避免「先用 280 高度兜底 paint 一次，再校正成真实位置 paint 一次」
-  // 的双 paint 闪动（flipUp 决策在 280 fallback vs. 真实高度间可能反转）。
+  // popover ref callback: called on each popover DOM mount/unmount, only toggles popoverMounted.
+  // Real second positioning is triggered by useLayoutEffect taking popoverMounted as dependency — this way the second
+  // positionPopover syncs before paint, rather than previous requestAnimationFrame (RAF) which happens
+  // after paint, avoiding the double-paint flicker of "first paint with 280 height fallback, then corrected
+  // to real height" (flipUp decision may reverse between 280 fallback vs. real height).
   const setPopoverRef = useCallback((node: HTMLDivElement | null) => {
     popoverRef.current = node;
     setPopoverMounted(!!node);
   }, []);
 
-  // 两阶段定位都同步在 paint 前完成：
-  // 1) open 由 false→true：popoverRef 还是 null，positionPopover 用 280 高度兜底设
-  //    一次 anchor，让 portal 条件 `open && anchor` 通过、popover 进 DOM（避免 v1.3.1-8
-  //    之前 anchor=null 永不渲染的死锁）。
-  // 2) popoverMounted 由 false→true：popoverRef 已经指向真实 DOM，positionPopover
-  //    用真实高度算出最终 anchor。整轮 commit→layoutEffect→re-commit→layoutEffect
-  //    都在浏览器 paint 之前完成，用户只看到一帧最终位置，没有闪动。
+  // Two-phase positioning both sync before paint:
+  // 1) open flips false→true: popoverRef is still null, positionPopover uses 280 height as fallback to set
+  //    anchor once, letting portal condition `open && anchor` pass and popover enter DOM (avoiding the deadlock
+  //    where anchor=null prevented rendering in versions before v1.3.1-8).
+  // 2) popoverMounted flips false→true: popoverRef now points to real DOM, positionPopover uses real height
+  //    to compute final anchor. The full cycle commit→layoutEffect→re-commit→layoutEffect completes
+  //    before browser paint, user sees only one frame at final position, no flicker.
   useLayoutEffect(() => {
     if (!open) return;
     positionPopover();
   }, [open, popoverMounted, positionPopover]);
 
-  // 键盘 ArrowUp/Down 改 highlight 后把高亮项 scroll into view —— 长 dropdown 超过
-  // maxHeight 280 时键盘用户能看到当前高亮。
+  // After keyboard ArrowUp/Down changes highlight, scroll the highlighted item into view —
+  // so keyboard users can see the current highlight when the dropdown is tall (exceeds maxHeight 280).
   useEffect(() => {
     if (!open || highlight < 0) return;
     const target = popoverRef.current?.querySelector(`[data-option-index="${highlight}"]`) as HTMLElement | null;
     target?.scrollIntoView({ block: "nearest" });
   }, [highlight, open]);
 
-  // 点击外部 / 滚动外部 → 关闭。popover 内部 scroll 保持打开。
+  // Click outside / scroll outside → close. Internal popover scroll keeps it open.
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: MouseEvent) => {
@@ -145,14 +148,14 @@ export function SelectLite({
       if (popoverRef.current?.contains(target)) return;
       closeMenu();
     };
-    // 用户在 popover 外部任何位置滚动（wheel 或 scroll 事件）→ 关闭。
-    // popover 内部滚动（长列表 scroll）popover.contains(target) → 保留打开。
+    // User scrolls anywhere outside popover (wheel or scroll event) → close.
+    // Scrolling inside popover (long list scroll) popover.contains(target) → keep open.
     const handleScrollOutside = (event: Event) => {
       const target = event.target as Node | null;
       if (target && popoverRef.current?.contains(target)) return;
       closeMenu();
     };
-    // window resize 强制关闭：重算位置成本高且大多数 resize 表明 user 不再想看 popover。
+    // window resize forces close: repositioning is expensive and most resizes indicate user no longer wants to see popover.
     const handleResize = () => closeMenu();
 
     document.addEventListener("mousedown", handlePointerDown);
@@ -165,7 +168,7 @@ export function SelectLite({
       window.removeEventListener("wheel", handleScrollOutside, true);
       window.removeEventListener("resize", handleResize);
     };
-    // closeMenu 是稳定引用（无 React state 依赖），不放 deps。
+    // closeMenu is a stable reference (no React state dependencies), not included in deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 

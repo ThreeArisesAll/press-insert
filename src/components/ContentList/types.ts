@@ -1,18 +1,9 @@
-/**
- * ContentList 类型定义模块
- *
- * 本模块包含 ContentList 及其子组件所需的全部类型定义，
- * 包括 Props 接口、配置类型、状态类型等。
- *
- * @module ContentList/types
- */
-
 import type { Content, ContentId, LibraryId, AiEngineConfig } from "../../types";
 import type { TooltipProps } from "../Tooltip";
 import type { SortMode } from "../../utils/contentReorder";
 
 // ============================================================
-// 组件 Props 类型
+// Component Props Types
 // ============================================================
 
 /**

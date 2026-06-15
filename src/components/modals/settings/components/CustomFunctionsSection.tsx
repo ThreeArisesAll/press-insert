@@ -17,24 +17,12 @@ import { STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
 import Select from "../../../ui/Select";
 
-/**
- * 自定义函数配置区组件属性接口
- */
 export interface CustomFunctionsSectionProps {
-  /**
-   * 当前AI引擎配置
-   */
   config: AiEngineConfig;
 
-  /**
-   * 配置更新回调
-   */
   onConfigChange: (config: AiEngineConfig) => void;
 }
 
-/**
- * 标准化更新后的自定义函数配置
- */
 function normalizeUpdatedCustomFunction(customFunction: CustomAiFunctionConfig): CustomAiFunctionConfig {
   return normalizeCustomFunctionAuthoringState({
     ...customFunction,
@@ -45,28 +33,15 @@ function normalizeUpdatedCustomFunction(customFunction: CustomAiFunctionConfig):
   });
 }
 
-/**
- * 自定义函数配置区组件
- * 负责管理自定义AI函数的配置和编辑
- */
 export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
-  /**
-   * 更新配置的辅助函数
-   */
   const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
     onConfigChange(updater(config));
   };
 
-  /**
-   * 是否有配置好的Provider
-   */
   const isAiConfigReady = config.providers.length > 0;
 
-  /**
-   * Provider选项列表（用于下拉选择）
-   */
   const providerOptions = useMemo(() => {
     return [
       { value: "__none__", label: t("settings.notConfigured") },
@@ -74,14 +49,8 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
     ];
   }, [config.providers, t]);
 
-  /**
-   * 自定义函数列表
-   */
   const customFunctions = config.custom_functions ?? [];
 
-  /**
-   * 添加新自定义函数
-   */
   const handleAddCustomFunction = () => {
     const providerInstanceId = config.providers.length === 1 ? config.providers[0].id : null;
     updateConfig((prev) => ({
@@ -90,9 +59,6 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
     }));
   };
 
-  /**
-   * 删除自定义函数
-   */
   const handleDeleteCustomFunction = (functionId: string) => {
     updateConfig((prev) => ({
       ...prev,
@@ -100,9 +66,6 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
     }));
   };
 
-  /**
-   * 更新自定义函数字段
-   */
   const handleCustomFunctionFieldChange = <K extends keyof CustomAiFunctionConfig>(
     functionId: string,
     key: K,
@@ -122,9 +85,6 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
     }));
   };
 
-  /**
-   * 更新自定义函数变量默认值
-   */
   const handleCustomFunctionVariableDefaultChange = (functionId: string, variableName: string, value: string) => {
     updateConfig((prev) => ({
       ...prev,
@@ -161,7 +121,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
           {t("settings.noCustomFunctions")}
         </div>
       : customFunctions.map((customFunction) => {
-          // 提取模板变量
+          // Extract template variables
           const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);
           const userTemplateVariables = extractTemplateVariables(customFunction.user_prompt_template);
           const allTemplateVariables = Array.from(new Set([...systemTemplateVariables, ...userTemplateVariables]));

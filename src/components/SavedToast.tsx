@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 
 export type SaveToastState = "idle" | "saving" | "saved" | "failed";
 
-// 弹框入场 / 退场方向 —— 始终"从哪来，回哪去"（同一方向进出）。
-//   'right'：从屏幕右侧滑入、再滑回右侧 —— 页面级 toast（风格包 / 翻译 / 划词…）。
-//   'top'  ：从屏幕上方滑入、再滑回上方 —— 设置弹窗内的 toast。
+// Toast entry/exit direction — always "from where it came, back to where it came" (same direction for enter and exit).
+//   'right': slides in from right, slides back to right — page-level toast (style pack / translation / selection highlight...).
+//   'top': slides in from top, slides back to top — toast inside settings dialog.
 export type ToastSlideFrom = "right" | "top";
 
 interface SavedToastProps {
@@ -17,13 +17,13 @@ interface SavedToastProps {
 }
 
 export function SavedToast({ saveState, message, offsetStyle, slideFrom = "right" }: SavedToastProps) {
-  // 维护内部状态，使通知可以自己倒计时关闭（即使用户父组件的 timer 长于 0.8s）
+  // Maintains internal state so the notification can auto-dismiss itself (even if parent's timer is longer than 0.8s)
   const [internalVisible, setInternalVisible] = useState(false);
 
   useEffect(() => {
     if (saveState !== "idle") {
       setInternalVisible(true);
-      // 满足用户要求：弹出后约 0.8 秒自动收回
+      // Per user request: auto-retract after ~0.8s after appearing
       const timer = window.setTimeout(() => setInternalVisible(false), 800);
       return () => window.clearTimeout(timer);
     }
@@ -32,9 +32,9 @@ export function SavedToast({ saveState, message, offsetStyle, slideFrom = "right
 
   const failed = saveState === "failed";
 
-  // 统一停靠右上角 —— 跟「风格市场 / 刷新 / 导入 ZIP」这排页头按钮同区。
-  // position:fixed 锚视口：滑入 / 滑出都贴着屏幕边走，不会在页面里撑出滚动条。
-  // 设置弹窗自行传 offsetStyle 覆盖成 absolute（锚到弹窗内容区右上角）。
+  // Unified anchor to top-right — same area as "Style Market / Refresh / Import ZIP" page header buttons.
+  // position:fixed anchors to viewport: both slide in/out hug the screen edge, won't create scrollbar in the page.
+  // Settings dialog passes offsetStyle to override to absolute (anchor to top-right of dialog content area).
   const style: CSSProperties = {
     position: "fixed",
     top: 20,
@@ -58,8 +58,8 @@ export function SavedToast({ saveState, message, offsetStyle, slideFrom = "right
     gap: 6,
   };
 
-  // "从哪来，回哪去"：入场起点 == 退场终点，方向由 slideFrom 决定。
-  // 两个分支都写全 x / y —— motion variant 保持完整，避免另一轴落到隐式默认值。
+  // "Back where it came from": enter start == exit end, direction determined by slideFrom.
+  // Both branches write full x/y — motion variant keeps complete axes, avoiding the other axis falling to implicit defaults.
   const offscreen = slideFrom === "top" ? { opacity: 0, x: 0, y: "-220%" } : { opacity: 0, x: "120%", y: 0 };
 
   return (

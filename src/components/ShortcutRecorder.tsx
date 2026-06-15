@@ -4,8 +4,9 @@ import { currentPlatform, formatComboLabel } from "../lib/hotkey";
 import { setShortcutRecordingActive, validateShortcutBinding } from "../lib/ipc";
 import type { ShortcutBinding } from "../lib/types";
 
-// 模块级录制计数器：供 ModalTemplate 等上层组件查询是否有 ShortcutRecorder 正在录制，
-// 以便在 onEscapeKeyDown 中阻止 ESC 关闭模态框。
+// Module-level recording counter: used by ModalTemplate and other parent components to query
+// whether any ShortcutRecorder is currently recording, so they can prevent ESC from closing
+// the modal in onEscapeKeyDown.
 let activeRecordingCount = 0;
 export function isAnyShortcutRecording(): boolean {
   return activeRecordingCount > 0;
@@ -24,10 +25,10 @@ export function ShortcutRecorder({
   onSave: (binding: ShortcutBinding) => Promise<void>;
   alignRecordButton?: boolean;
   disabled?: boolean;
-  /** 提供则在「录制」按钮左侧并排渲染一个「停用」旋钮。 */
+  /** When provided, renders a "Disable" knob alongside the "Record" button on the left. */
   onDisable?: () => void | Promise<void>;
   disableLabel?: string;
-  /** 仅允许组合键（修饰键+主键 / 功能键）；拒绝单修饰键，因为全局热键无法注册它。 */
+  /** Only allow combo keys (modifier+primary / function keys); reject single modifier keys, because global hotkeys cannot register them. */
   comboOnly?: boolean;
 }) {
   const { t } = useTranslation();
@@ -94,7 +95,7 @@ export function ShortcutRecorder({
       return;
     }
     if (isModifierKey(e.key)) {
-      // comboOnly：快速 Agent 等全局热键不支持单修饰键，提示用户配真正的组合键。
+      // comboOnly: global hotkeys like Quick Agent don't support single modifier keys, prompt user to configure a real combo.
       if (comboOnly) {
         setError(t("settings.recording.comboNeedKey", "请配组合键（如 ⌘⇧J），不支持单独的修饰键"));
         return;
@@ -133,11 +134,11 @@ export function ShortcutRecorder({
   const recordButtonClasses = `text-xs py-1.5 px-3.5 rounded-md font-medium font-inherit transition-colors duration-200 ${
     recording ? "bg-secondary/20 text-secondary" : "bg-secondary text-white"
   } ${disabled ? "opacity-70 cursor-default" : "cursor-pointer"}`;
-  // 「停用」旋钮：与「录制快捷键」同高、紧贴在它左边，组成两个并排的小旋钮。
+  // "Disable" knob: same height as "Record Shortcut", tightly to its left, forming two side-by-side small knobs.
   const disableKnobClasses = `text-xs py-1.5 px-3 bg-transparent text-foreground-variant border border-border/40 rounded-md font-medium font-inherit ${
     recording ? "cursor-default" : "cursor-pointer"
   }`;
-  // 录制按钮（+ 可选停用旋钮）成组靠右，保证「停用」永远贴着「录制」。
+  // Recording button (+ optional disable knob) grouped to the right, ensuring "Disable" always stays next to "Record".
   const controlsGroupClasses = `inline-flex items-center gap-2 ${alignRecordButton ? "ml-auto" : ""}`;
 
   return (

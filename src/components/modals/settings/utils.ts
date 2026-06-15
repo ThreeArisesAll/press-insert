@@ -1,7 +1,7 @@
 import type { AiEngineConfig, AiFunctionType, AiProviderConfig, CustomAiFunctionConfig } from "../../../types";
 
 /**
- * 内置AI函数类型列表
+ * Built-in AI function type list
  */
 const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "translation",
@@ -11,37 +11,22 @@ const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "x_post",
 ];
 
-/**
- * 默认自定义函数名称前缀
- */
 const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Rewrite Assistant";
 
-/**
- * 默认自定义函数描述
- */
 export const DEFAULT_CUSTOM_FUNCTION_DESCRIPTION =
   "Rewrite the current content with clearer wording while preserving meaning.";
 
-/**
- * 默认自定义函数系统提示
- */
 export const DEFAULT_CUSTOM_FUNCTION_SYSTEM_PROMPT =
   "You are a rewriting assistant. Improve clarity, flow, and readability while preserving intent, facts, and important constraints.";
 
-/**
- * 默认自定义函数用户提示模板
- */
 export const DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE =
   "Rewrite the following text while keeping its original meaning:\n\n{{input}}";
 
-/**
- * 自定义模板变量匹配模式
- */
 const CUSTOM_TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
 
 /**
- * 创建新的Provider配置草稿
- * @returns 新创建的Provider配置
+ * Creates a new Provider configuration draft
+ * @returns Newly created Provider configuration
  */
 export function createProviderDraft(): AiProviderConfig {
   const now = Date.now();
@@ -59,9 +44,9 @@ export function createProviderDraft(): AiProviderConfig {
 }
 
 /**
- * 创建新的自定义函数配置草稿
- * @param providerInstanceId 关联的Provider实例ID
- * @returns 新创建的自定义函数配置
+ * Creates a new custom function configuration draft
+ * @param providerInstanceId Associated Provider instance ID
+ * @returns Newly created custom function configuration
  */
 export function createCustomFunctionDraft(providerInstanceId: string | null): CustomAiFunctionConfig {
   const now = Date.now();
@@ -77,11 +62,6 @@ export function createCustomFunctionDraft(providerInstanceId: string | null): Cu
   };
 }
 
-/**
- * 解析语言列表字符串
- * @param raw 原始字符串，语言以逗号分隔
- * @returns 解析后的语言数组
- */
 export function parseLanguageList(raw: string): string[] {
   return raw
     .split(",")
@@ -90,10 +70,10 @@ export function parseLanguageList(raw: string): string[] {
 }
 
 /**
- * 将未绑定的内置函数绑定到指定Provider
- * @param bindings 当前的绑定配置
+ * Binds unbound built-in functions to specified Provider
+ * @param bindings Current binding configuration
  * @param providerId Provider ID
- * @returns 更新后的绑定配置
+ * @returns Updated binding configuration
  */
 export function bindUnboundBuiltinsToProvider(
   bindings: AiEngineConfig["bindings"],
@@ -107,12 +87,6 @@ export function bindUnboundBuiltinsToProvider(
   }, bindings);
 }
 
-/**
- * 从内置函数解绑指定Provider
- * @param bindings 当前的绑定配置
- * @param providerId Provider ID
- * @returns 更新后的绑定配置
- */
 export function unbindProviderFromBuiltins(
   bindings: AiEngineConfig["bindings"],
   providerId: string,
@@ -129,11 +103,6 @@ export function unbindProviderFromBuiltins(
   );
 }
 
-/**
- * 获取验证消息的样式类名
- * @param message 验证消息
- * @returns 样式类名
- */
 export function getValidationMessageClass(message: string): string {
   if (message.toLowerCase().includes("successful")) {
     return "text-emerald-500";
@@ -142,19 +111,14 @@ export function getValidationMessageClass(message: string): string {
 }
 
 /**
- * 判断是否有自定义系统提示
- * @param value 提示值
- * @returns 是否有自定义提示
+ * Checks if has custom system prompt
+ * @param value Prompt value
+ * @returns Whether has custom prompt
  */
 export function hasCustomSystemPrompt(value: string | null): boolean {
   return Boolean(value?.trim());
 }
 
-/**
- * 从模板中提取变量名
- * @param template 模板字符串
- * @returns 变量名数组
- */
 export function extractTemplateVariables(template: string): string[] {
   const seen = new Set<string>();
   const variables: string[] = [];
@@ -174,9 +138,9 @@ export function extractTemplateVariables(template: string): string[] {
 }
 
 /**
- * 标准化变量默认值
- * @param defaults 原始默认值对象
- * @returns 标准化后的默认值对象
+ * Normalizes variable default values
+ * @param defaults Raw default values object
+ * @returns Normalized default values object
  */
 export function normalizeVariableDefaults(
   defaults: CustomAiFunctionConfig["variable_defaults"],
@@ -195,9 +159,9 @@ export function normalizeVariableDefaults(
 }
 
 /**
- * 获取自定义函数的运行时变量（排除input）
- * @param customFunction 自定义函数配置
- * @returns 运行时变量名数组
+ * Gets runtime variables for custom function (excluding input)
+ * @param customFunction Custom function configuration
+ * @returns Array of runtime variable names
  */
 export function getCustomFunctionRuntimeVariables(
   customFunction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">,
@@ -210,11 +174,6 @@ export function getCustomFunctionRuntimeVariables(
   );
 }
 
-/**
- * 判断自定义函数是否包含input占位符
- * @param customFunction 自定义函数配置
- * @returns 是否包含input占位符
- */
 function customFunctionHasInputPlaceholder(
   customFunction: Pick<CustomAiFunctionConfig, "user_prompt_template">,
 ): boolean {
@@ -222,10 +181,10 @@ function customFunctionHasInputPlaceholder(
 }
 
 /**
- * 标准化自定义函数的启用状态
- * 如果不包含input占位符，禁用该函数
- * @param customFunction 自定义函数配置
- * @returns 标准化后的配置
+ * Normalizes custom function authoring state
+ * If input placeholder is not included, disables the function
+ * @param customFunction Custom function configuration
+ * @returns Normalized configuration
  */
 export function normalizeCustomFunctionAuthoringState(customFunction: CustomAiFunctionConfig): CustomAiFunctionConfig {
   if (customFunctionHasInputPlaceholder(customFunction)) {
@@ -234,23 +193,12 @@ export function normalizeCustomFunctionAuthoringState(customFunction: CustomAiFu
   return { ...customFunction, enabled: false };
 }
 
-/**
- * 批量标准化自定义函数的启用状态
- * @param customFunctions 自定义函数配置列表
- * @returns 标准化后的配置列表
- */
 export function normalizeCustomFunctionsAuthoringState(
   customFunctions: CustomAiFunctionConfig[] | undefined,
 ): CustomAiFunctionConfig[] {
   return (customFunctions ?? []).map(normalizeCustomFunctionAuthoringState);
 }
 
-/**
- * 根据模板允许的变量名修剪变量默认值
- * @param defaults 原始默认值
- * @param allowedVariables 允许的变量名列表
- * @returns 修剪后的默认值对象
- */
 export function pruneVariableDefaultsToTemplate(
   defaults: CustomAiFunctionConfig["variable_defaults"],
   allowedVariables: string[],
@@ -262,11 +210,11 @@ export function pruneVariableDefaultsToTemplate(
 }
 
 /**
- * 根据ID更新Provider配置
- * @param providers Provider列表
- * @param providerId 要更新的Provider ID
- * @param updater 更新函数
- * @returns 更新后的Provider列表
+ * Updates Provider configuration by ID
+ * @param providers Provider list
+ * @param providerId Provider ID to update
+ * @param updater Update function
+ * @returns Updated provider list
  */
 export function updateProviderById(
   providers: AiProviderConfig[],
@@ -276,12 +224,6 @@ export function updateProviderById(
   return providers.map((provider) => (provider.id === providerId ? updater(provider) : provider));
 }
 
-/**
- * 清除自定义函数中对指定Provider的引用
- * @param customFunctions 自定义函数列表
- * @param providerId Provider ID
- * @returns 更新后的自定义函数列表
- */
 export function clearCustomFunctionProviderReferences(
   customFunctions: CustomAiFunctionConfig[] | undefined,
   providerId: string,
@@ -294,11 +236,11 @@ export function clearCustomFunctionProviderReferences(
 }
 
 /**
- * 根据ID更新自定义函数配置
- * @param customFunctions 自定义函数列表
- * @param functionId 要更新的函数ID
- * @param updater 更新函数
- * @returns 更新后的自定义函数列表
+ * Updates custom function configuration by ID
+ * @param customFunctions Custom function list
+ * @param functionId Function ID to update
+ * @param updater Update function
+ * @returns Updated custom function list
  */
 export function updateCustomFunctionById(
   customFunctions: CustomAiFunctionConfig[] | undefined,

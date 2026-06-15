@@ -1,9 +1,9 @@
 /**
- * ContentList 常量定义模块
+ * ContentList Constants Module
  *
- * 本模块包含内容列表相关的所有常量配置，包括：
- * - 行高计算常量
- * - 内容预览相关常量
+ * This module contains all constants configuration for the content list, including:
+ * - Row height calculation constants
+ * - Content preview related constants
  *
  * @module ContentList/constants
  */
@@ -12,49 +12,49 @@ import { Content } from "../../types";
 import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 
 // ============================================================
-// 行高常量
+// Row Height Constants
 // ============================================================
 
-/** 行之间的间隙 */
+/** Gap between rows */
 export const ROW_GAP = 1;
 
-/** 文本内容项的高度 */
+/** Text content item height */
 export const TEXT_ITEM_HEIGHT = 48;
 
-/** 文本内容行的总高度（包括间隙） */
+/** Total height of text content row (including gap) */
 export const TEXT_ROW_HEIGHT = TEXT_ITEM_HEIGHT + ROW_GAP;
 
-/** 图片/视频/音频内容行的高度（文本高度的两倍加间隙） */
+/** Height of image/video/audio content row (double text height plus gap) */
 export const IMAGE_ROW_HEIGHT = TEXT_ITEM_HEIGHT * 2 + ROW_GAP;
 
 // ============================================================
-// 内容预览常量
+// Content Preview Constants
 // ============================================================
 
-/** 内容预览最大长度 */
+/** Content preview max length */
 export const CONTENT_PREVIEW_MAX_LENGTH = 320;
 
-/** 内容项 Tooltip 最大长度 */
+/** Content item tooltip max length */
 export const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 320;
 
-/** 内容项 Tooltip 最大行数 */
+/** Content item tooltip max lines */
 export const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;
 
-/** PageUp / PageDown 键盘分页跳跃的固定步长 */
+/** PageUp / PageDown keyboard pagination fixed step size */
 export const PAGE_JUMP_SIZE = 10;
 
 /** Sort mode selector height */
 export const SORT_MODE_SELECTOR_HEIGHT = 40;
 
 // ============================================================
-// 行高计算函数
+// Row Height Calculation Functions
 // ============================================================
 
 /**
- * 根据内容类型获取对应的行高度
- * - 图片类型：使用图片行高
- * - 有视频/音频/笔记图片的内容：使用图片行高
- * - 其他：使用文本行高
+ * Get the corresponding row height based on content type
+ * - Image type: use image row height
+ * - Content with video/audio/note images: use image row height
+ * - Others: use text row height
  */
 export const getContentRowHeight = (content: Content): number => {
   if (contentTypeRegistry.hasFullHeightPreview(content)) {

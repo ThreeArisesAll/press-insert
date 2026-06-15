@@ -1,5 +1,5 @@
-// 共享在设置各 section 间的原子（SettingRow / Toggle）。
-// AsrPresetId 也放在这里，让 settings/ 下各 section 都从同一处来源拿。
+// Shared atoms (SettingRow / Toggle) across settings sections.
+// AsrPresetId also lives here so all sections under settings/ import from the same source.
 
 import type { ReactNode } from "react";
 
@@ -7,7 +7,7 @@ export function SectionTitle({ children, className = "" }: { children: ReactNode
   return <div className={`text-sm font-semibold text-foreground mb-1.5 ${className}`}>{children}</div>;
 }
 
-// 页面瘦身：设置页描述文案全部隐藏（保留组件签名 + 调用点，便于需要时恢复）。
+// Page slimming: all settings description text is hidden (component signature + call sites preserved for easy restoration).
 export function SectionDesc(_props: { children: ReactNode; className?: string }) {
   return null;
 }
@@ -20,7 +20,7 @@ interface SettingRowProps {
   className?: string;
 }
 
-// 页面瘦身：不再渲染每行的描述小字（desc 仍保留在 props 里，调用点无需改、便于恢复）。
+// Page slimming: row description text (desc) is no longer rendered (still kept in props, call sites unchanged for easy restoration).
 export function SettingRow({ label, children, controlWidth, className = "" }: SettingRowProps) {
   return (
     <div
@@ -58,8 +58,8 @@ export function Toggle({
   );
 }
 
-// ASR provider id 集合，跟 ProvidersSection.tsx::ASR_PRESETS 一一对应。
-// 拆成独立类型让 LocalModelSection / ProvidersSection 都能用同一份不互相依赖。
+// ASR provider id set, one-to-one correspondence with ASR_PRESETS in ProvidersSection.tsx.
+// Split into a separate type so LocalModelSection / ProvidersSection can share the same definition without circular dependency.
 export type AsrPresetId =
   | "volcengine"
   | "bailian"

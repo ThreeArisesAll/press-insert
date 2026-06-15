@@ -1,10 +1,10 @@
-// localAsr.ts — IPC + 事件类型 for 本地 ASR 引擎与模型管理。
+// localAsr.ts — IPC + event types for local ASR engine and model management.
 //
-// 后端命令定义：src-tauri/src/commands/local_asr.rs `local_asr_*`
-// 事件：local-asr-download-progress / local-asr-token
+// Backend command definitions: src-tauri/src/commands/local_asr.rs `local_asr_*`
+// Events: local-asr-download-progress / local-asr-token
 //
-// 注意：模型文件清单与尺寸不在此处硬编码 —— 通过
-// `fetchLocalAsrRemoteInfo()` 实时从 HuggingFace tree API 拉取。
+// Note: model file list and sizes are NOT hardcoded here — fetched in real-time from
+// HuggingFace tree API via `fetchLocalAsrRemoteInfo()`.
 
 import { invokeOrMock } from "./ipc";
 
@@ -16,7 +16,7 @@ export interface LocalAsrSettings {
   mirror: string;
   modelsBaseDir: string | null;
   modelsRootDir: string;
-  /** Qwen3 vendored engine removed。non-Windows/macOS UI 据此灰掉"开始"按钮。 */
+  /** Qwen3 vendored engine removed. non-Windows/macOS UI grays out the "Start" button accordingly. */
   engineAvailable: boolean;
 }
 

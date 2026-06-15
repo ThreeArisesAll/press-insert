@@ -1,7 +1,8 @@
-// Onboarding.tsx — 首次运行权限引导。
+// Onboarding.tsx — first-run permission guide.
 //
-// 触发条件：App.tsx 启动检查 accessibility + microphone，任一未授权则渲染本组件而非主 Shell。
-// 与原 Swift Onboarding 同语义，但简化为单页三步。
+// Trigger: App.tsx startup check for accessibility + microphone; renders this component (instead of
+// main Shell) if either is not authorized. Same semantics as the original Swift Onboarding,
+// but simplified to a single-page three-step flow.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,7 +41,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   useEffect(() => {
     refresh();
     const id = window.setInterval(refresh, 1000);
-    // 用户从系统设置切回来时立刻刷新
+    // Refresh immediately when user switches back from system settings
     const onFocus = () => refresh();
     window.addEventListener("focus", onFocus);
     return () => {

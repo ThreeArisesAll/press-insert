@@ -9,8 +9,8 @@ export function defaultAppShortcutModifiers(): string[] {
   return currentPlatform().isMac ? ["cmd", "shift"] : ["ctrl", "shift"];
 }
 
-// 「停用」后重新「启用」时恢复的默认键，与后端 default_switch_style_hotkey /
-// default_open_app_hotkey 保持一致（issue #576）。
+// Default key to restore when re-enabling after "deactivation" — stays consistent with
+// backend default_switch_style_hotkey / default_open_app_hotkey (issue #576).
 export function defaultSwitchStyleShortcut(): ShortcutBinding {
   return { primary: "S", modifiers: defaultAppShortcutModifiers() };
 }
@@ -94,10 +94,10 @@ export function getHotkeyBindingLabel(binding: HotkeyBinding | null | undefined)
 export function getHotkeyCodeLabel(code: string): string {
   const zh = i18n.language.toLowerCase().startsWith("zh");
   const isMac = currentPlatform().isMac;
-  // Alt 在 macOS 是 Option（⌥），Meta 在 macOS 是 Command（⌘）。
-  // 之前对所有平台一律返回 "Alt" / "Win"，QA 浮窗里 macOS 用户的"右 Option" 被显示成
-  // "右 Alt"，"左 Cmd" 被显示成 "左 Win"——平台错配。下面按平台分流。
-  // 用 ⌥/⌘ 与 formatPrimary 的输出（"Right ⌥" 等）保持一致。
+  // Alt on macOS is Option (⌥), Meta on macOS is Command (⌘).
+  // Previously returned "Alt" / "Win" uniformly for all platforms, causing macOS users to see
+  // "Right Option" displayed as "Right Alt" and "Left Cmd" as "Left Win" — platform mismatch.
+  // Now platform-aware below, using ⌥/⌘ to match formatPrimary output ("Right ⌥", etc.).
   const labels: Record<string, string> = {
     ControlLeft: zh ? "左Ctrl" : "Left Ctrl",
     ControlRight: zh ? "右Ctrl" : "Right Ctrl",
@@ -214,12 +214,12 @@ function legacyTriggerCode(trigger: HotkeyTrigger | null | undefined): string | 
   }
 }
 
-/** 把 ComboBinding 或 QaHotkeyBinding 格式化为可读标签，如 "⌘⇧D" / "Ctrl+Shift+D"。 */
+/** Format a ComboBinding, QaHotkeyBinding, or ShortcutBinding into a readable label, e.g. "⌘⇧D" / "Ctrl+Shift+D". */
 export function formatComboLabel(binding: ComboBinding | QaHotkeyBinding | ShortcutBinding): string {
   const parts: string[] = [];
   const platform = currentPlatform();
 
-  // 固定输出顺序：Ctrl/Cmd → Alt/Option → Shift → Super
+  // Fixed output order: Ctrl/Cmd → Alt/Option → Shift → Super
   const modifierOrder = ["cmd", "ctrl", "alt", "shift", "super"] as const;
   for (const tag of modifierOrder) {
     if (binding.modifiers.some((m) => m.toLowerCase() === tag)) {
@@ -275,11 +275,11 @@ function modifierDisplayName(tag: string, platform: { isMac: boolean; isWindows:
 function formatPrimary(primary: string): string {
   const trimmed = primary.trim();
   if (!trimmed) return "?";
-  // 单字母归大写
+  // Single letters → uppercase
   if (trimmed.length === 1 && /[a-zA-Z]/.test(trimmed)) {
     return trimmed.toUpperCase();
   }
-  // 常见命名键的 macOS 符号
+  // macOS symbols for common named keys
   const isMac = currentPlatform().isMac;
   if (isMac) {
     switch (trimmed.toLowerCase()) {

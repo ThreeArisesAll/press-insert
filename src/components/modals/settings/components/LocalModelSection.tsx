@@ -1,6 +1,6 @@
-// 高级 → 本地模型：本地 ASR 推理引擎的启用 / 禁用 + 模型下载管理。
-// 自 Settings.tsx 的 AdvancedSection 拆出（流式输入已挪到「录音与输入」）。
-// 含 Foundry Local + sherpa-onnx 两条本地引擎。
+// Advanced → Local Models: enable/disable and model download management for local ASR inference engines.
+// Extracted from Settings.tsx AdvancedSection (streaming input moved to "Recording & Input").
+// Includes Foundry Local + sherpa-onnx two local engines.
 
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,8 +20,8 @@ export function LocalModelSection() {
   const platformSupported = isMac || isWin;
   const switchSeqRef = useRef(0);
   const [busy, setBusy] = useState(false);
-  // 待确认的启用目标。!== null 时中央 modal 弹出 + 背景模糊；用户点确认 → 真切；
-  // 点取消 → 回到 null。一次只允许一个 modal。
+  // Pending enable target. When !== null, shows centered modal + backdrop blur; user confirms → real switch;
+  // cancels → back to null. Only one modal allowed at a time.
   const [pendingTarget, setPendingTarget] = useState<AsrPresetId | null>(null);
 
   const activeAsrProvider = (prefs?.activeAsrProvider ?? "volcengine") as AsrPresetId;
@@ -43,8 +43,8 @@ export function LocalModelSection() {
         await updatePrefs({ ...prefs, activeAsrProvider: target });
       }
     } catch (err) {
-      // 调用方是 void performSwitch(...) 即发即忘 —— 这里吞掉并记日志，否则 IPC
-      // 失败会冒成未处理的 promise rejection。
+      // Caller is fire-and-forget void performSwitch(...) — swallow and log here, otherwise IPC
+      // failure would become an unhandled promise rejection.
       console.error("[settings] switch local ASR provider failed", err);
     } finally {
       if (seq === switchSeqRef.current) {
@@ -61,8 +61,8 @@ export function LocalModelSection() {
 
   return (
     <>
-      {/* ─── 屏幕中央确认 modal（背景模糊） ─────────────────────────────
-          点击遮罩或取消按钮关闭；切换中（busy）禁止任何关闭路径以免半切失败。 */}
+      {/* ─── Centered confirmation modal (backdrop blur) ────────────────────────────
+          Closes on backdrop click or cancel button; during switch (busy) all close paths are blocked to avoid half-switch failure. */}
       {pendingTarget && pendingNameKey && (
         <div
           role="dialog"
@@ -98,7 +98,7 @@ export function LocalModelSection() {
       )}
 
       <div className={STYLES.aiCard}>
-        {/* 标题 + 右上角 inline 警告小字。 */}
+        {/* Title + inline warning text in top-right corner. */}
         <div className="mb-3.5 flex items-start justify-between gap-3">
           <div className={`min-w-0 ${isWin ? "opacity-45" : ""}`}>
             <div className="text-sm font-semibold tracking-tight">{t("settings.advanced.localAsrTitle")}</div>
@@ -115,7 +115,7 @@ export function LocalModelSection() {
             {t("settings.advanced.platformNotSupported")}
           </div>
         : <>
-            {/* Foundry Local + sherpa-onnx 行 —— 仅 Windows 露出。 */}
+            {/* Foundry Local + sherpa-onnx rows — shown on Windows only. */}
             {isWin && (
               <>
                 <SettingRow label={t("settings.providers.presets.asrFoundryLocalWhisper")}>
@@ -153,8 +153,8 @@ export function LocalModelSection() {
           </>
         }
 
-        {/* 「禁用本地 ASR」逃生入口——只在行内 Toggle 关不掉的场景露出（跨平台
-            异常 profile 同步）。否则平台本机 Toggle 自身就能 off。 */}
+        {/* "Disable local ASR" escape hatch — shown only when the inline Toggle can't be turned off
+            (cross-platform abnormal profile sync). Otherwise the platform-native Toggle itself can turn it off. */}
         {isOnAnyLocal && !(isWin && (isOnFoundry || isOnSherpaOnnx)) && (
           <SettingRow label={t("settings.advanced.disableLocalLabel")}>
             <div className="flex w-full justify-end">
@@ -169,8 +169,8 @@ export function LocalModelSection() {
           </SettingRow>
         )}
 
-        {/* 模型下载 / 加载（镜像源 · 模型列表 · 下载 · 删除 · 设为默认 · Foundry / sherpa）
-            —— 跟上面的启动开关收进同一个框：「本地 ASR」是一个整体。 */}
+        {/* Model download / loading (mirror source · model list · download · delete · set default · Foundry / sherpa)
+            — consolidated into the same box with the toggle above: "Local ASR" is a single unit. */}
         {platformSupported && (
           <div className="mt-4 border-t border-border/20 pt-4">
             <LocalAsr embedded />

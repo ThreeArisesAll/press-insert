@@ -1,4 +1,4 @@
-// 快捷键设置：翻译、问答、切风格、唤起 App、以及只读取消/确认提示。
+// Shortcut settings: translation, Q&A, switch style, open app, and read-only cancel/confirm hints.
 
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";

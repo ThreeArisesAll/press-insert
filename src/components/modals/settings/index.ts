@@ -1,18 +1,19 @@
 /**
- * 设置中心模块索引文件
+ * Settings module index file
  *
- * 该模块包含设置中心的所有子组件和工具函数，用于管理应用的各种配置选项。
+ * This module contains all sub-components and utility functions for the settings center,
+ * managing various configuration options of the application.
  *
  * @module settings
  */
 
-// 工具函数导出
+// Utility function exports
 export * from "./utils";
 
-// 常量配置导出
+// Constant configuration exports
 export * from "./constants";
 
-// 组件导出
+// Component exports
 export { default as SettingsSwitchRow } from "./components/SettingsSwitchRow";
 export { default as SegmentedControl } from "./components/SegmentedControl";
 export { default as ProviderConfigSection } from "./components/ProviderConfigSection";

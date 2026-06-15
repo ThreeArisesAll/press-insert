@@ -1,26 +1,29 @@
-// 录音提示音：用 Web Audio API 即时「合成」一段短促上升双音，不打包任何音频文件。
-// 提供两个操作：
-//   - playRecordStartCue()  播放（按下录音热键、进入 recording 状态时调用）
-//   - stopAudioCue()        关闭/停止（离开 recording、或连按热键避免叠音时调用）
+// Recording cue sound: synthesize a short ascending two-tone using Web Audio API, no audio files bundled.
+// Provides two operations:
+//   - playRecordStartCue()  plays (called when recording hotkey is pressed, entering recording state)
+//   - stopAudioCue()        stops/closes (when leaving recording, or to avoid overlapping sounds when
+//                            rapidly pressing the hotkey)
 //
-// 触发点在 capsule 窗口（始终存活、收到 capsule:state 事件）；设置页「试听」也复用同一份。
-// 设计原则：任何环境（无 Web Audio、AudioContext 被自动播放策略挂起、单音创建失败）都
-// 静默降级，绝不抛错影响录音主流程。
+// Trigger points: capsule window (always alive, receives capsule:state events); Settings page "Preview" reuses the same.
+//
+// Design principle: gracefully degrade in any environment (no Web Audio, AudioContext suspended by
+// autoplay policy, single tone creation failure) — never throw errors that would affect the main recording flow.
 
-/** 单个正弦音符的合成参数（相对提示音起点）。 */
+/** Synthesis parameters for a single sine tone note (relative to cue start point). */
 export interface CueTone {
-  /** 频率 (Hz)。 */
+  /** Frequency (Hz). */
   freq: number;
-  /** 相对提示音起点的开始时间 (ms)。 */
+  /** Start time relative to cue start point (ms). */
   startMs: number;
-  /** 持续时长 (ms)。 */
+  /** Duration (ms). */
   durationMs: number;
-  /** 指数包络峰值增益 (0..1)，控制响度。 */
+  /** Exponential envelope peak gain (0..1), controls loudness. */
   peakGain: number;
 }
 
-// 上升小三度双音 (A5 880Hz → C#6 1108.73Hz)：给「开始录音」一个明确、轻快、不刺耳的听感。
-// 两个音轻微交叠，听感连贯成一个「叮咚」而非两声独立 beep。纯数据 → 便于单测。
+// Rising minor third two-tone (A5 880Hz → C#6 1108.73Hz): gives "start recording" a clear, light, non-harsh feel.
+// Two tones slightly overlap, perceptually fusing into a "ding-dong" rather than two separate beeps.
+// Pure data → easy to unit test.
 export function recordStartCueTones(): CueTone[] {
   return [
     { freq: 880, startMs: 0, durationMs: 130, peakGain: 0.16 },
@@ -28,47 +31,49 @@ export function recordStartCueTones(): CueTone[] {
   ];
 }
 
-/** 提示音总时长 (ms) = 最后一个音的结束时刻。供调用方排期 stop / 试听反馈用。 */
+/** Total cue duration (ms) = end time of the last tone. Used by callers to schedule stop / feedback playback. */
 export function cueTotalDurationMs(tones: CueTone[]): number {
   return tones.reduce((max, t) => Math.max(max, t.startMs + t.durationMs), 0);
 }
 
-// Safari/WKWebView 旧前缀；用结构化类型而非 any 拿到 webkit 兜底构造器。
+// Safari/WKWebView legacy prefix; use structured type instead of any to get the webkit fallback constructor.
 type AudioContextCtor = typeof AudioContext;
 interface WebkitWindow {
   webkitAudioContext?: AudioContextCtor;
 }
 
-// 模块级单例。Tauri 每个窗口是独立 webview = 独立 JS 模块实例，所以 capsule 窗口与
-// 设置窗口各自持有一份 ctx / activeVoices，不会互相打架。
+// Module-level singleton. Each Tauri window is an independent webview = independent JS module instance,
+// so the capsule window and Settings window each hold their own ctx / activeVoices — they won't interfere.
 let sharedCtx: AudioContext | null = null;
 interface ActiveVoice {
   osc: OscillatorNode;
   gain: GainNode;
 }
 let activeVoices: ActiveVoice[] = [];
-// suspended 的 AudioContext 要先 resume（异步）再排期。等待 resume 期间可能发生两类事件，
-// 用两个序号分别记，避免两个极端——「快速录音整段丢音」和「录音停了提示音才姗姗来迟」：
-//   playSeq —— 每次新的播放请求自增；resume 回来若已被更新一轮播放接管，本次让位（防叠音）。
-//   stopSeq —— 每次 stopAudioCue 自增；resume 回来若期间发生过 stop，再按「是否真迟到」决定。
+// When AudioContext is suspended, must resume (async) first before scheduling. While waiting for resume,
+// two types of events can occur — track them with two separate sequence numbers to avoid two extremes:
+// "fast recording loses entire audio segment" and "recording stopped but cue plays late":
+//   playSeq — increments on each new play request; if superseded when resume completes, yield (prevent overlap).
+//   stopSeq — increments on each stopAudioCue; if a stop occurred during resume, decide "is it actually late?"
 let playSeq = 0;
 let stopSeq = 0;
 
-// resume 期间录音已结束（发生过 stop）时，只有当「请求 → resume 完成」耗时超过这个阈值
-// 才判定真迟到并丢弃；阈值内仍补响一声——快速点一下录音（resume 没跑完就已结束）也该有反馈。
+// When recording ended during resume (a stop occurred), only consider it truly late if the
+// "request → resume completion" elapsed time exceeds this threshold. Within threshold, still play
+// a sound — quick tap on recording (resume hasn't finished yet but already stopped) should have feedback.
 const DEFERRED_CUE_LATE_THRESHOLD_MS = 400;
 
-// 无 performance（理论兜底，Tauri WebView 里恒有）时回退 0：elapsedMs 恒为 0、永不判迟到，
-// 即宁可补播一声也不丢音——与"修复丢音"的初衷一致的安全方向。
+// Fallback for no performance (theoretical), Tauri WebView always has it — elapsedMs always 0,
+// never flag as late: would rather play a sound than drop one — aligns with the "fix dropped audio" intent.
 function nowMs(): number {
   return typeof performance !== "undefined" ? performance.now() : 0;
 }
 
 /**
- * resume 完成后，判断这次「挂起期间排期」的提示音是否还该播放。纯函数，便于单测：
- * - 被更新一轮播放接管 → 不播（让新的那轮来，避免叠音）；
- * - 等待期间录音已停且已真迟到（超阈值）→ 不播（避免提示音晚到）；
- * - 其余（含「停了但 resume 很快」的快速录音）→ 照常补播。
+ * After resume completes, determines whether a cue sound scheduled during suspension should still play. Pure function for unit testing:
+ * - Superseded by a newer round of playback → don't play (let the new one handle it, avoid overlap);
+ * - Recording stopped while waiting and is truly late (exceeded threshold) → don't play (avoid late cue);
+ * - Others (including "stopped but resume was fast") → play normally as catch-up.
  */
 export function shouldPlayDeferredCue(params: {
   superseded: boolean;
@@ -83,7 +88,7 @@ export function shouldPlayDeferredCue(params: {
 
 function resolveAudioContextCtor(): AudioContextCtor | null {
   if (typeof window === "undefined") return null;
-  // window.AudioContext 来自全局声明；webkit 前缀单独用结构化类型拿，避免 any。
+  // window.AudioContext from global declaration; webkit prefix obtained separately with structured type to avoid any.
   const webkit = window as WebkitWindow;
   return window.AudioContext ?? webkit.webkitAudioContext ?? null;
 }
@@ -102,34 +107,34 @@ function getContext(): AudioContext | null {
   return sharedCtx;
 }
 
-// 停掉当前正在发声的节点（不动 playSeq / stopSeq —— 仅做去叠音 / 收尾）。
+// Stop currently playing nodes (does not touch playSeq / stopSeq — only for de-overlapping / cleanup).
 function stopVoices(): void {
   const ctx = sharedCtx;
   const now = ctx?.currentTime ?? 0;
   for (const { osc, gain } of activeVoices) {
     try {
       gain.gain.cancelScheduledValues(now);
-      // 指数 ramp 不能到 0，用极小值做近似静音后立即停振。
+      // Exponential ramp cannot reach 0 — use near-zero value then stop oscillator immediately.
       gain.gain.setValueAtTime(0.0001, now);
       osc.stop(now + 0.02);
     } catch {
-      // 已停止 / 已断开，忽略。
+      // Already stopped / disconnected, ignore.
     }
   }
   activeVoices = [];
 }
 
-/** 关闭/停止提示音：停掉在播节点，并标记「期间发生过 stop」，供挂起的 resume 回调判定迟到。 */
+/** Stop/close audio cue: stop playing nodes and mark "stop occurred during operation" to let suspended resume callbacks determine they are stale. */
 export function stopAudioCue(): void {
   stopSeq++;
   stopVoices();
 }
 
-// 实际排期合成节点。必须在 AudioContext 处于 running（非 suspended）时调用：
-// suspended 时 currentTime 冻结在暂停时刻，节点会排到过期时间点 → 不发声还堆积。
+// Actually schedule synthesis nodes. Must call when AudioContext is in running (not suspended) state:
+// when suspended, currentTime is frozen at the pause moment, nodes get scheduled to expired time points → no sound and nodes pile up.
 function scheduleCueVoices(ctx: AudioContext): void {
-  // 连按热键时先停掉上一轮，避免叠音越来越响。用 stopVoices 而非 stopAudioCue：
-  // 这里不该作废自己这一轮的 generation。
+  // When hotkey is pressed rapidly, stop the previous round first to avoid sounds getting progressively louder.
+  // Use stopVoices instead of stopAudioCue: here we shouldn't invalidate our own generation.
   stopVoices();
 
   const base = ctx.currentTime + 0.01;
@@ -141,7 +146,7 @@ function scheduleCueVoices(ctx: AudioContext): void {
       const t0 = base + tone.startMs / 1000;
       const tEnd = t0 + tone.durationMs / 1000;
       osc.frequency.setValueAtTime(tone.freq, t0);
-      // 5ms attack + 指数 release：避免起停的 click 爆音。
+      // 5ms attack + exponential release: avoid click/pop on start/stop.
       gain.gain.setValueAtTime(0.0001, t0);
       gain.gain.exponentialRampToValueAtTime(tone.peakGain, t0 + 0.005);
       gain.gain.exponentialRampToValueAtTime(0.0001, tEnd);
@@ -161,17 +166,19 @@ function scheduleCueVoices(ctx: AudioContext): void {
         }
       };
     } catch {
-      // 单个音创建/排期失败不影响其余音。
+      // Single tone creation/scheduling failure does not affect other tones.
     }
   }
 }
 
 /**
- * 预热 AudioContext：尽早创建并 resume，让录音真正开始时 ctx 已是 running，
- * playRecordStartCue 能同步排期，绕开 suspended→resume 的异步竞态——快速录音丢音的根因。
- * 注：严格 autoplay policy 下无用户手势的 resume 可能被拒（已静默降级），此时预热不生效，
- * 退回 playRecordStartCue 里的 playSeq/stopSeq + 迟到阈值兜底。Tauri WebView 多对首次
- * resume 宽松，预热通常能让常见路径走同步分支。胶囊窗口挂载时调用一次即可。
+ * Warm up AudioContext: create and resume as early as possible, so when recording actually starts,
+ * ctx is already running — playRecordStartCue can schedule synchronously, bypassing the suspended→resume
+ * async race condition — the root cause of dropped audio in quick recordings.
+ * Note: under strict autoplay policy, resume without user gesture may be rejected (silently degraded),
+ * in which case warm-up has no effect. Falls back to playSeq/stopSeq + late threshold backup in
+ * playRecordStartCue. Tauri WebView is lenient on first resume for most users, so warm-up usually
+ * enables the common path to take the synchronous branch. Called once when capsule window mounts.
  */
 export function primeAudioCue(): void {
   const ctx = getContext();
@@ -181,13 +188,13 @@ export function primeAudioCue(): void {
   }
 }
 
-/** 播放「开始录音」提示音。无 Web Audio 或被挂起且无法恢复时静默降级。 */
+/** Play "start recording" cue. Silently degrades when Web Audio is unavailable or suspended and cannot be resumed. */
 export function playRecordStartCue(): void {
   const ctx = getContext();
   if (!ctx) return;
 
-  // WKWebView / WebView2 的 AudioContext 常处于 suspended：必须先 resume 再排期，
-  // 不能在 resume 未完成时就用冻结的 currentTime 排节点。resume() 失败也不抛（无声降级）。
+  // WKWebView / WebView2 AudioContext is often suspended: must resume first before scheduling,
+  // cannot schedule nodes using frozen currentTime before resume completes. resume() failure also does not throw (silent degrade).
   if (ctx.state === "suspended") {
     const myPlay = ++playSeq;
     const stopAtRequest = stopSeq;
@@ -195,8 +202,8 @@ export function playRecordStartCue(): void {
     ctx
       .resume()
       .then(() => {
-        // 被更新一轮播放接管就让位；期间录音已停且 resume 真迟到才丢弃；
-        // 否则照常补响——快速点一下录音（resume 没跑完就已结束）也该有提示音。
+        // Yield if superseded by newer playback round; discard if recording stopped during wait and resume is truly late;
+        // otherwise play as catch-up — quick tap on recording (resume hasn't finished yet but already stopped) should still have cue.
         if (
           shouldPlayDeferredCue({
             superseded: myPlay !== playSeq,

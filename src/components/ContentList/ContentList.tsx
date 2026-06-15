@@ -1,20 +1,19 @@
 /**
- * ContentList 主组件模块
+ * ContentList Main Component Module
  *
- * 本模块包含 ContentList 主组件及其所有子模块的导出。
+ * This module contains exports for ContentList main component and all its submodules.
  *
- * 模块结构：
- * - types.ts: 类型定义
- * - constants.ts: 常量定义
- * - contentUtils.ts: 内容渲染工具
- * - TooltipComponents.tsx: Tooltip 组件
- * - ContentItemBody.tsx: 内容项主体组件
- * - BaseContentItem.tsx: 基础内容项组件
- * - VirtualizedContentRow.tsx: 虚拟化行组件
- * - selectionScroll.ts: 选择滚动工具
- * - useSelectionScrollSync.ts: 选择滚动同步 hook
- * - useContentListRefs.ts: 内容列表 ref 同步 hook
- * - ContentList.tsx: 主组件（整合所有模块）
+ * Module Structure:
+ * - types.ts: Type definitions
+ * - constants.ts: Constants
+ * - TooltipComponents.tsx: Tooltip components
+ * - ContentItemBody.tsx: Content item body component
+ * - BaseContentItem.tsx: Base content item component
+ * - VirtualizedContentRow.tsx: Virtualized row component
+ * - selectionScroll.ts: Selection scroll utility
+ * - useSelectionScrollSync.ts: Selection scroll sync hook
+ * - useContentListRefs.ts: Content list ref sync hook
+ * - ContentList.tsx: Main component (integrates all modules)
  *
  * @module ContentList
  */
@@ -53,17 +52,17 @@ import {
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 
-// 子组件
+// Subcomponents
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
 import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
 
-// 类型
+// Types
 import type { ContentListProps, VirtualizedRowProps } from "./types";
 
-// 常量
+// Constants
 import { TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE, getContentRowHeight } from "./constants";
 
-// 工具函数
+// Utility functions
 import { planSelectionAction, type NavigationDirection } from "./keyboardNavigation";
 
 // Hooks
@@ -71,7 +70,7 @@ import { useSelectionScrollSync } from "./useSelectionScrollSync";
 import { useContentListRefs } from "./useContentListRefs";
 
 // ============================================================
-// 主组件实现
+// Main component implementation
 // ============================================================
 
 /**
@@ -90,7 +89,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   const { t } = useI18n();
 
   // ============================================================
-  // Store 状态
+  // Store state
   // ============================================================
 
   const selectedContentId = useContentDataStore((state) => state.selectedContentId);
@@ -117,7 +116,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   // ============================================================
-  // 本地状态
+  // Local State
   // ============================================================
 
   const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<ContentId | null>(null);
@@ -127,7 +126,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   // ============================================================
-  // AI Overlay 可见性处理
+  // AI Overlay visibility handling
   // ============================================================
 
   const handleAiOverlayVisibilityChange = useCallback((contentId: ContentId, open: boolean) => {
@@ -140,7 +139,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, []);
 
   // ============================================================
-  // 排序和索引计算
+  // Sorting and index calculation
   // ============================================================
 
   const contentSortMode = useContentSortMode();
@@ -199,7 +198,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   } = useContentListRefs({ contentById, orderedSelectedContentIds, sortedContentIds, inputMode });
 
   // ============================================================
-  // 键盘导航
+  // Keyboard navigation
   // ============================================================
 
   const moveSelection = useCallback(
@@ -250,7 +249,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, [libraryId, clearLastAddedContentId]);
 
   // ============================================================
-  // 选择处理
+  // Selection handling
   // ============================================================
 
   const handleSelect = useCallback(
@@ -348,7 +347,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, [sortedContents, pruneSelectedContentIds]);
 
   // ============================================================
-  // 编辑/删除/移动处理
+  // Edit/Delete/Move Handling
   // ============================================================
 
   const handleEdit = useCallback(
@@ -410,7 +409,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   // ============================================================
-  // AI 结果应用处理
+  // AI Result Application Handling
   // ============================================================
 
   const handleApplyAiResult = useCallback(
@@ -445,7 +444,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   // ============================================================
-  // 保存为新内容处理
+  // Save as new content handling
   // ============================================================
 
   const handleSaveAsNewContent = useCallback(
@@ -478,7 +477,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   // ============================================================
-  // 渲染配置
+  // Render configuration
   // ============================================================
 
   const hasItems = sortedContents.length > 0;
@@ -551,7 +550,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   // ============================================================
-  // 渲染
+  // Render
   // ============================================================
 
   const renderContentList = () => {
@@ -632,7 +631,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 };
 
 // ============================================================
-// 导出
+// Exports
 // ============================================================
 
 export { BaseContentItem } from "./BaseContentItem";

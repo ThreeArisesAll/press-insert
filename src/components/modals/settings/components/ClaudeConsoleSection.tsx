@@ -1,6 +1,6 @@
-// 高级 → Claude 控制台：检测 claude 安装 / MCP（computer use）状态，
-// 并护栏化地无头跑一次 claude、流式查看输出与用量。这是「快速 Agent」引擎的
-// 最小可用垂直切片，不依赖录音 / coordinator。
+// Advanced → Claude Console: detects claude installation and MCP (computer use) status,
+// runs a headless claude invocation with streaming output and usage tracking. This is the
+// minimum viable vertical slice of the "Quick Agent" engine, without audio/coordinator.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,7 +32,8 @@ export function ClaudeConsoleSection() {
   const [output, setOutput] = useState("");
   const [summary, setSummary] = useState<string | null>(null);
   const [risk, setRisk] = useState<string | null>(null);
-  // 控制台默认折叠：测试用的重型 UI（检测/输入/输出）平时不展开，保持设置页清爽。
+  // Console collapsed by default: the heavy UI for testing (detection/input/output) is hidden
+  // to keep the settings page clean.
   const [expanded, setExpanded] = useState(false);
   const outRef = useRef<HTMLPreElement | null>(null);
 
@@ -45,7 +46,7 @@ export function ClaudeConsoleSection() {
     }
   }
 
-  // 订阅后端流式事件。
+  // Subscribe to backend streaming events.
   useEffect(() => {
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;
@@ -93,13 +94,13 @@ export function ClaudeConsoleSection() {
     };
   }, [t]);
 
-  // 首次自动检测。
+  // Initial auto-detection.
   useEffect(() => {
     void runDetect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 输出自动滚到底。
+  // Auto-scroll output to bottom.
   useEffect(() => {
     if (outRef.current) outRef.current.scrollTop = outRef.current.scrollHeight;
   }, [output]);

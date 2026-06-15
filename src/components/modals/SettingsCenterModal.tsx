@@ -1,19 +1,3 @@
-/**
- * 设置中心模态框组件
- *
- * 主入口组件，整合所有设置相关的子模块，包括：
- * - 通用设置（启动项、窗口行为、音效、主题、界面语言等）
- * - 快速插入（自动空格、粘贴快捷键）
- * - 语音输入（录音、快捷键、麦克风、输出语言、ASR/LLM 提供商等）
- * - AI 辅助功能（Provider 管理、函数绑定、参数设置）
- * - 隐私与权限（权限状态、数据存储）
- * - 高级（本地模型、调试工具、Coding Agent、Claude 控制台）
- * - 数据管理（导入/导出）
- * - 帮助与许可管理
- * - 关于
- *
- * @component
- */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
@@ -34,6 +18,13 @@ import { DebugToolsSection } from "./settings/components/DebugToolsSection";
 import { CodingAgentSection } from "./settings/components/CodingAgentSection";
 import { ClaudeConsoleSection } from "./settings/components/ClaudeConsoleSection";
 import { AboutSection } from "./settings/components/AboutSection";
+import { Collapsible } from "../../pages/Atoms";
+import { Overview } from "../../pages/Overview";
+import { History } from "../../pages/History";
+import { Vocab } from "../../pages/Vocab";
+import { Style } from "../../pages/Style";
+import { Translation } from "../../pages/Translation";
+import { SelectionAsk } from "../../pages/SelectionAsk";
 import { isAnyShortcutRecording } from "../ShortcutRecorder";
 
 import {
@@ -64,9 +55,6 @@ import {
 
 const APP_VERSION = packageJson.version;
 
-/**
- * 设置中心模态框组件属性接口
- */
 export interface SettingsCenterModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -75,11 +63,6 @@ export interface SettingsCenterModalProps {
   onOpenLicenseManager: () => void;
 }
 
-/**
- * 获取分段按钮样式类名
- * @param isActive 是否为激活状态
- * @returns 样式类名
- */
 function getSegmentButtonClass(isActive: boolean): string {
   const baseClass = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
   return isActive ?
@@ -87,9 +70,6 @@ function getSegmentButtonClass(isActive: boolean): string {
     : `${baseClass} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
 }
 
-/**
- * 设置中心模态框主组件
- */
 export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   isOpen,
   onClose,
@@ -132,9 +112,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
   const os = useMemo(() => detectOS(), []);
 
-  /**
-   * 窗口行为选项
-   */
   const windowBehaviorOptions = useMemo((): Array<{ value: WindowBehavior; label: string }> => {
     const options: Array<{ value: WindowBehavior; label: string }> = [
       { value: "normal", label: t("windowBehavior.normal") },
@@ -146,9 +123,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     return options;
   }, [t, isMac]);
 
-  /**
-   * 主题选项
-   */
   const themeOptions = useMemo(
     (): Array<{ value: ThemeMode; label: string }> => [
       { value: "system", label: t("theme.system") },
@@ -158,29 +132,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     [t],
   );
 
-  /**
-   * 草稿配置状态
-   */
   const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
 
-  /**
-   * 当前正在编辑的Provider ID
-   */
   const [editingProviderId, setEditingProviderId] = useState<string | null>(null);
 
-  /**
-   * 验证加载状态
-   */
   const [validationLoadingId, setValidationLoadingId] = useState<string | null>(null);
 
-  /**
-   * 验证消息映射
-   */
   const [validationMessages, setValidationMessages] = useState<Record<string, string>>({});
 
-  /**
-   * 当模态框打开时初始化草稿配置
-   */
   useEffect(() => {
     if (!isOpen) return;
 
@@ -192,9 +151,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     setValidationLoadingId(null);
   }, [isOpen, aiEngineConfig]);
 
-  /**
-   * 延迟保存配置变更
-   */
   useEffect(() => {
     if (!isOpen) return;
 
@@ -225,23 +181,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     emitSettingsSyncEvent();
   }, [handleAiEngineConfigChange, draftConfig, onClose]);
 
-  /**
-   * 处理打开导入/导出向导
-   */
   const handleOpenJsonWizard = () => {
     onOpenImportExportWizard();
   };
 
-  /**
-   * 处理打开用户指南
-   */
   const handleOpenUserGuideFromSettings = () => {
     onOpenUserGuide();
   };
 
-  /**
-   * 处理打开许可管理器
-   */
   const handleOpenLicenseManagerFromSettings = () => {
     onOpenLicenseManager();
   };
@@ -259,7 +206,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       }}
     >
       <div className="grid grid-cols-1 gap-4">
-        {/* 通用设置 */}
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
           <SettingsSwitchRow
@@ -330,7 +276,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           />
         </ModalSection>
 
-        {/* 快速插入 */}
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.quickInsert")}</h3>
           <SettingsSwitchRow
@@ -348,7 +293,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           />
         </ModalSection>
 
-        {/* 语音输入设置 */}
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
           <RecordingInputSection />
@@ -361,9 +305,28 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <DebugToolsSection />
           {os !== "win" && <CodingAgentSection />}
           {os !== "win" && <ClaudeConsoleSection />}
+          <div className="rounded-lg border border-border/20 overflow-hidden">
+            <Collapsible embedded title={t("nav.overview")} desc={t("overview.title")}>
+              <Overview hideHeader />
+            </Collapsible>
+            <Collapsible embedded title={t("nav.history")} desc={t("history.title")}>
+              <History hideHeader />
+            </Collapsible>
+            <Collapsible embedded title={t("nav.vocab")} desc={t("vocab.title")}>
+              <Vocab hideHeader />
+            </Collapsible>
+            <Collapsible embedded title={t("nav.style")} desc={t("style.pack.title")}>
+              <Style hideHeader />
+            </Collapsible>
+            <Collapsible embedded title={t("nav.translation")} desc={t("translation.title")}>
+              <Translation hideHeader />
+            </Collapsible>
+            <Collapsible embedded title={t("nav.selectionAsk")} desc={t("selectionAsk.title")}>
+              <SelectionAsk hideHeader />
+            </Collapsible>
+          </div>
         </ModalSection>
 
-        {/* AI 辅助功能配置 */}
         <ModalSection className={STYLES.section}>
           <ProviderConfigSection
             config={draftConfig}
@@ -384,7 +347,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <CustomFunctionsSection config={draftConfig} onConfigChange={setDraftConfig} />
         </ModalSection>
 
-        {/* 数据管理 */}
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.dataManagement")}</h3>
           <div className="grid grid-cols-1">
@@ -401,7 +363,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           </div>
         </ModalSection>
 
-        {/* 帮助与许可 */}
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.helpAndLicense")}</h3>
           <ModalButton
@@ -437,7 +398,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           </div>
         </ModalSection>
 
-        {/* 关于 */}
         <AboutSection />
       </div>
 

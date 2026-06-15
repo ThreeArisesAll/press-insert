@@ -1,6 +1,6 @@
-// 高级 → 调试工具：保留原始录音、导出错误日志等排障入口。
-// recordAudioForDebug 行自 Settings.tsx 的 RecordingSection 拆出；
-// 导出错误日志自 SettingsModal 的 AboutMini 迁入 —— 调试相关集中到此处。
+// Advanced → Debug Tools: raw audio recording retention, error log export, and other troubleshooting entry.
+// recordAudioForDebug extracted from Settings.tsx RecordingSection;
+// error log export migrated from SettingsModal AboutMini — debug-related centralized here.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,7 +54,7 @@ export function DebugToolsSection() {
   }
 
   const onRecordAudioForDebugChange = (recordAudioForDebug: boolean) => savePrefs({ ...prefs, recordAudioForDebug });
-  // 留空视为不限制，落回 null → 后端走 200 默认。
+  // Empty means unlimited, falls back to null → backend uses 200 default.
   const onAudioRecordingMaxEntriesChange = (raw: string) => {
     const trimmed = raw.trim();
     if (trimmed === "") {

@@ -1,5 +1,5 @@
-// 语音输出语言偏好面板：控制语音转写/AI 辅助功能的输出语言。
-// "跟随系统"模式下，输出语言跟随应用界面语言设置。
+// Voice output language preference panel: controls output language for speech transcription/AI assist features.
+// In "follow system" mode, output language follows the application interface language setting.
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
