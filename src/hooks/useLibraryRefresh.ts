@@ -4,7 +4,7 @@ import { getContentsBulk as getContentsBulkApi } from "../api";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
-import type { Content, ContentId, Library, LibraryId } from "../types";
+import type { Content, Library, LibraryId } from "../types";
 
 interface UseLibraryRefreshResult {
   reloadAllDataAfterImport: () => Promise<void>;

@@ -18,7 +18,7 @@
  * @returns {@link UseKeyboardNavigationReturn}
  */
 import { useCallback } from "react";
-import { Content, ContentId, LibraryId } from "../../types";
+import { Content, ContentId } from "../../types";
 import { useModalStore } from "../../store/useModalStore";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useContentUiStore } from "../../store/useContentStore";

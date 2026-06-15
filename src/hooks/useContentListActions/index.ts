@@ -21,7 +21,6 @@
  *   See {@link ContentListActionsReturn}.
  */
 import { useCallback } from "react";
-import { useContentUiStore } from "../../store/useContentStore";
 import { clearContentSelection, pruneSelectedContentIds as pruneSelectionInStores } from "../../store/stateActions";
 import { useStarActions } from "./useStarActions";
 import { useSwapActions } from "./useSwapActions";
