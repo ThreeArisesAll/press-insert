@@ -434,7 +434,7 @@ fn validate_llm_endpoint_rejects_cgnat() {
     validate_llm_endpoint("https://100.128.0.1/v1").expect("100.128/9 is public https");
     assert!(
         validate_llm_endpoint("http://100.128.0.1/v1").is_err(),
-        "100.128/9 是公网，http 应拒绝"
+        "100.128/9 is public network, http should be rejected"
     );
 }
 
@@ -467,7 +467,7 @@ fn validate_llm_endpoint_ipv4_mapped() {
     // ::ffff:169.254.169.254 is equivalent to cloud metadata link-local → always reject.
     assert!(
         validate_llm_endpoint("http://[::ffff:169.254.169.254]/v1").is_err(),
-        "IPv4-mapped 元数据/link-local 必须拒绝"
+        "IPv4-mapped metadata/link-local must be rejected"
     );
 }
 
@@ -485,8 +485,10 @@ fn validate_llm_endpoint_rejects_non_https_public() {
 #[test]
 fn validate_llm_endpoint_normalizes_obfuscated_loopback_to_local() {
     // url crate normalizes hex/dec dotted and integer forms to 127.0.0.1 = local whitelist → accepted.
-    validate_llm_endpoint("http://0x7f.0.0.1/v1").expect("0x7f.0.0.1 normalizes to 127.0.0.1, local whitelist");
-    validate_llm_endpoint("http://2130706433/v1").expect("2130706433 normalizes to 127.0.0.1, local whitelist");
+    validate_llm_endpoint("http://0x7f.0.0.1/v1")
+        .expect("0x7f.0.0.1 normalizes to 127.0.0.1, local whitelist");
+    validate_llm_endpoint("http://2130706433/v1")
+        .expect("2130706433 normalizes to 127.0.0.1, local whitelist");
 }
 
 #[test]
@@ -518,7 +520,7 @@ fn validate_llm_endpoint_rejects_unspecified_and_broadcast_ipv4() {
 
 #[test]
 fn resolve_gemini_base_url_default_passes() {
-    let url = resolve_gemini_base_url(None).expect("默认 Gemini endpoint 必须通过");
+    let url = resolve_gemini_base_url(None).expect("Default Gemini endpoint must pass");
     assert_eq!(url, "https://generativelanguage.googleapis.com/v1beta");
 }
 
@@ -526,7 +528,7 @@ fn resolve_gemini_base_url_default_passes() {
 fn resolve_gemini_base_url_endpoint_policy() {
     // F-01 relaxation: LAN (RFC1918) http allowed (user LAN self-hosted Gemini compatible gateway).
     resolve_gemini_base_url(Some("http://192.168.1.1/v1beta".into()))
-        .expect("LAN http Gemini endpoint 应放行");
+        .expect("LAN http Gemini endpoint should be allowed");
     // Metadata / public http → still must reject, prevent Key requests from being redirected to high-value targets or leaking plaintext.
     assert!(resolve_gemini_base_url(Some("http://169.254.169.254/v1beta".into())).is_err());
     assert!(resolve_gemini_base_url(Some("http://api.example.com/v1beta".into())).is_err());

@@ -4,7 +4,7 @@ version = "0.2.29"
 description = "An ID-first app for text and image insertion using global shortcuts"
 authors = ["PressInsert Team"]
 license = "Proprietary"
-repository = "https://github.com/press-insert/press-insert"
+repository = "https://github.com/ThreeAA/press-insert"
 homepage = "https://press-insert.threeaa.com"
 edition = "2021"
 
@@ -142,9 +142,9 @@ objc2-foundation = "0.2"
 objc2-app-kit = "0.2"
 
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
-# 跨平台磨砂层（macOS NSVisualEffectView / Windows Mica）
+# Cross-platform vibrancy layer (macOS NSVisualEffectView / Windows Mica)
 window-vibrancy = "0.7"
-# PressInsert: sherpa-onnx 本地 ASR（跨平台 Rust 绑定，macOS + Windows）
+# PressInsert: sherpa-onnx local ASR (cross-platform Rust bindings, macOS + Windows)
 sherpa-onnx = { version = "1.13.2", default-features = false, features = ["static"] }
 
 [lints.rust]
