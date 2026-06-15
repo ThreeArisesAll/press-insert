@@ -62,9 +62,9 @@
         "acceptFirstMouse": true
       },
       {
-        "label": "less-computer",
-        "url": "index.html?window=less-computer",
-        "title": "PressInsert Less Computer",
+        "label": "computer-use",
+        "url": "index.html?window=computer-use",
+        "title": "PressInsert Computer Use",
         "width": 400,
         "height": 200,
         "decorations": false,
@@ -79,9 +79,9 @@
         "acceptFirstMouse": true
       },
       {
-        "label": "less-computer-glow",
-        "url": "index.html?window=less-computer-glow",
-        "title": "PressInsert Less Computer Glow",
+        "label": "computer-use-glow",
+        "url": "index.html?window=computer-use-glow",
+        "title": "PressInsert Computer Use Glow",
         "width": 800,
         "height": 600,
         "decorations": false,
