@@ -15,9 +15,6 @@ export type {
   DirectInsertTemplateValuesRequest,
 } from "./types";
 
-// Events
-export type { TauriEvent, EventListener } from "./events";
-
 // Libraries
 export { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "./libraries";
 

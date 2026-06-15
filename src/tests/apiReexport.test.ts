@@ -17,8 +17,6 @@ import type {
   ComboInsertPart,
   TemplateValues,
   DirectInsertTemplateValuesRequest,
-  TauriEvent,
-  EventListener,
   ImportMode,
   ExportMissingImagePolicy,
   ImportFilePayload,
