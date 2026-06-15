@@ -66,8 +66,8 @@ export function Translation() {
         <PageHeader title={t("translation.title")} />
         <Card>
           {error ?
-            <div role="alert" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ fontSize: 12, color: "var(--red, #ef4444)", lineHeight: 1.5 }}>
+            <div role="alert" className="flex flex-col gap-2.5">
+              <div className="text-xs text-destructive leading-normal">
                 {t("common.settingsLoadFailed")}：{error}
               </div>
               <button
@@ -76,23 +76,12 @@ export function Translation() {
                   void refresh();
                 }}
                 disabled={loading}
-                style={{
-                  alignSelf: "flex-start",
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  border: 0,
-                  background: "var(--blue)",
-                  color: "#fff",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: loading ? "not-allowed" : "default",
-                  opacity: loading ? 0.64 : 1,
-                }}
+                className={`self-start rounded-full border-0 bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground ${loading ? "cursor-not-allowed opacity-64" : "cursor-default"}`}
               >
                 {loading ? t("common.loading") : t("common.retry")}
               </button>
             </div>
-          : <div style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("common.loading")}</div>}
+          : <div className="text-xs text-foreground-variant">{t("common.loading")}</div>}
         </Card>
       </>
     );
@@ -128,23 +117,11 @@ export function Translation() {
     <>
       <PageHeader title={t("translation.title")} />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="flex flex-col gap-3">
         {error && (
           <div
             role="alert"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 10,
-              padding: "8px 12px",
-              borderRadius: 10,
-              border: "0.5px solid rgba(239,68,68,0.22)",
-              background: "rgba(239,68,68,0.07)",
-              color: "var(--red, #ef4444)",
-              fontSize: 11.5,
-              lineHeight: 1.5,
-            }}
+            className="flex items-center justify-between gap-2.5 rounded-[10px] border border-destructive/22 bg-destructive/7 px-3 py-2 text-[11.5px] leading-normal text-destructive"
           >
             <span>
               {t("common.settingsLoadFailed")}：{error}
@@ -155,18 +132,7 @@ export function Translation() {
                 void refresh();
               }}
               disabled={loading}
-              style={{
-                flex: "0 0 auto",
-                border: 0,
-                borderRadius: 999,
-                background: "rgba(239,68,68,0.12)",
-                color: "inherit",
-                padding: "4px 10px",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: loading ? "not-allowed" : "default",
-                opacity: loading ? 0.64 : 1,
-              }}
+              className={`shrink-0 rounded-full border-0 bg-destructive/12 px-2.5 py-1 text-[11px] font-semibold text-destructive ${loading ? "cursor-not-allowed opacity-64" : "cursor-default"}`}
             >
               {loading ? t("common.loading") : t("common.retry")}
             </button>
@@ -177,26 +143,15 @@ export function Translation() {
 
         {/* 1. 工作语言 */}
         <Card>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>{t("translation.working.title")}</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <div className="mb-3 text-[13px] font-semibold">{t("translation.working.title")}</div>
+          <div className="flex flex-wrap gap-1.5">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const checked = prefs.workingLanguages.includes(lang);
               return (
                 <button
                   key={lang}
                   onClick={() => toggleWorkingLanguage(lang)}
-                  style={{
-                    padding: "6px 12px",
-                    fontSize: 12.5,
-                    fontWeight: checked ? 600 : 500,
-                    border: 0,
-                    borderRadius: 999,
-                    background: checked ? "var(--blue)" : "rgba(0,0,0,0.05)",
-                    color: checked ? "#fff" : "var(--ink-2)",
-                    cursor: "default",
-                    fontFamily: "inherit",
-                    transition: "background 0.12s ease-out, color 0.12s ease-out",
-                  }}
+                  className={`rounded-full border-0 px-3 py-1.5 font-inherit text-[12.5px] transition-[background,color] duration-100 ease-out ${checked ? "bg-primary font-semibold text-primary-foreground" : "bg-foreground/5 font-medium text-foreground"} cursor-default`}
                 >
                   {lang}
                 </button>
@@ -207,19 +162,10 @@ export function Translation() {
 
         {/* 2. 翻译目标语言 */}
         <Card>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>{t("translation.target.title")}</div>
+          <div className="mb-3 flex items-center justify-between">
+            <div className="text-[13px] font-semibold">{t("translation.target.title")}</div>
             <span
-              style={{
-                padding: "2px 8px",
-                fontSize: 10.5,
-                fontWeight: 600,
-                letterSpacing: "0.04em",
-                borderRadius: 999,
-                background: enabled ? "rgba(37,99,235,0.10)" : "rgba(0,0,0,0.05)",
-                color: enabled ? "var(--blue)" : "var(--ink-4)",
-                textTransform: "uppercase",
-              }}
+              className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider ${enabled ? "bg-primary/10 text-primary" : "bg-foreground/5 text-foreground-variant"}`}
             >
               {enabled ? t("translation.statusEnabled") : t("translation.statusDisabled")}
             </span>
@@ -230,14 +176,14 @@ export function Translation() {
             options={targetOptions}
             placeholder={t("translation.target.disabled")}
             ariaLabel={t("translation.target.title")}
-            style={{ width: "100%", maxWidth: 360, fontSize: 13, background: "#fff" }}
+            triggerClassName="w-full max-w-[360px] text-[13px] !bg-background"
           />
         </Card>
 
         {/* 3. 使用方法 */}
         <Card>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{t("translation.howto.title")}</div>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.7 }}>
+          <div className="mb-2.5 text-[13px] font-semibold">{t("translation.howto.title")}</div>
+          <ol className="m-0 pl-[18px] text-[12.5px] leading-[1.7] text-foreground">
             <li>{t("translation.howto.step1", { trigger: triggerLabel })}</li>
             <li>{t("translation.howto.step2", { trigger: triggerLabel })}</li>
             <li>{t("translation.howto.step3", { shortcut: translationHotkeyLabel })}</li>

@@ -158,13 +158,13 @@ export function History() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+    <div className="flex flex-col h-full min-h-0">
       <PageHeader
         kicker={t("history.kicker")}
         title={t("history.title")}
         desc={t("history.desc")}
         right={
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex gap-2">
             <Btn icon="refresh" variant="ghost" size="sm" onClick={() => void refresh()}>
               {t("common.refresh")}
             </Btn>
@@ -174,78 +174,39 @@ export function History() {
           </div>
         }
       />
-      <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, flex: 1, minHeight: 0 }}>
-        <Card padding={0} style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-          <div style={{ padding: "12px 14px", borderBottom: "0.5px solid var(--line)" }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 10px",
-                fontSize: 12,
-                border: "0.5px solid var(--line-strong)",
-                borderRadius: 8,
-                background: "var(--surface-2)",
-                color: "var(--ink-3)",
-              }}
-            >
+      <div className="grid grid-cols-[300px_1fr] gap-3.5 flex-1 min-h-0">
+        <Card padding={0} className="flex flex-col overflow-hidden">
+          <div className="px-3.5 py-3 border-b border-border">
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-border rounded-lg bg-surface-variant text-foreground-variant">
               <Icon name="search" size={12} />
-              <span style={{ flex: 1 }}>{t("history.summary", { total: items.length, shown: filtered.length })}</span>
+              <span className="flex-1">{t("history.summary", { total: items.length, shown: filtered.length })}</span>
             </div>
-            <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 10 }}>
+            <div className="flex gap-1 flex-wrap mt-2.5">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
                   onClick={() => setFilter(f.id)}
-                  style={{
-                    padding: "3px 9px",
-                    fontSize: 11,
-                    borderRadius: 999,
-                    border: "0.5px solid " + (filter === f.id ? "var(--ink)" : "var(--line-strong)"),
-                    background: filter === f.id ? "var(--ink)" : "transparent",
-                    color: filter === f.id ? "#fff" : "var(--ink-3)",
-                    cursor: "default",
-                    fontFamily: "inherit",
-                    fontWeight: 500,
-                    transition:
-                      "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick)",
-                  }}
+                  className={
+                    "px-2 py-0.5 text-[11px] rounded-full cursor-default font-medium transition-colors duration-150 " +
+                    (filter === f.id ?
+                      "bg-foreground text-background border border-foreground"
+                    : "bg-transparent text-foreground-variant border border-border")
+                  }
                 >
                   {f.label}
                 </button>
               ))}
             </div>
           </div>
-          <div className="pi-thinscroll" style={{ flex: 1, overflow: "auto", padding: 6 }}>
+          <div className="pi-thinscroll flex-1 overflow-auto p-1.5">
             {actionError && (
-              <div
-                style={{
-                  margin: 8,
-                  padding: "9px 10px",
-                  borderRadius: 8,
-                  background: "rgba(239,68,68,0.08)",
-                  color: "var(--red, #ef4444)",
-                  fontSize: 12,
-                  lineHeight: 1.45,
-                }}
-              >
+              <div className="m-2 px-2.5 py-2 rounded-lg bg-destructive/8 text-destructive text-xs leading-relaxed">
                 {actionError}
               </div>
             )}
-            {loading && <div style={{ padding: 16, fontSize: 12, color: "var(--ink-4)" }}>{t("common.loading")}</div>}
+            {loading && <div className="p-4 text-xs text-foreground-variant">{t("common.loading")}</div>}
             {!loading && loadError && (
-              <div
-                style={{
-                  padding: 16,
-                  fontSize: 12,
-                  color: "var(--ink-4)",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "flex-start",
-                  gap: 10,
-                }}
-              >
+              <div className="p-4 text-xs text-foreground-variant flex flex-col items-start gap-2.5">
                 <span>{t("history.loadFailed", { err: loadError })}</span>
                 <Btn size="sm" variant="ghost" onClick={() => void refresh()}>
                   {t("history.retry")}
@@ -253,7 +214,7 @@ export function History() {
               </div>
             )}
             {!loading && !loadError && filtered.length === 0 && (
-              <div style={{ padding: 16, fontSize: 12, color: "var(--ink-4)" }}>
+              <div className="p-4 text-xs text-foreground-variant">
                 {t("history.empty", { trigger: prefs ? formatComboLabel(prefs.dictationHotkey) : "" })}
               </div>
             )}
@@ -262,41 +223,18 @@ export function History() {
                 <button
                   key={s.id}
                   onClick={() => setSelectedId(s.id)}
-                  style={{
-                    width: "100%",
-                    padding: "10px 12px",
-                    textAlign: "left",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 4,
-                    border: 0,
-                    borderRadius: 8,
-                    background: selectedId === s.id ? "rgba(37,99,235,0.06)" : "transparent",
-                    cursor: "default",
-                    fontFamily: "inherit",
-                    marginBottom: 1,
-                    transition: "background 0.16s var(--motion-quick)",
-                  }}
+                  className={
+                    "w-full px-3 py-2.5 text-left flex flex-col gap-1 border-0 rounded-lg cursor-default mb-px transition-colors duration-150 " +
+                    (selectedId === s.id ? "bg-primary/6" : "bg-transparent")
+                  }
                 >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>
-                      {formatTime(s.createdAt)}
-                    </span>
-                    <span style={{ fontSize: 10, color: "var(--ink-4)", fontFamily: "var(--font-mono)" }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-foreground-variant">{formatTime(s.createdAt)}</span>
+                    <span className="text-[10px] text-foreground-variant font-mono">
                       {formatDuration(s.durationMs, t)}
                     </span>
                   </div>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: "var(--ink-2)",
-                      lineHeight: 1.45,
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
-                    }}
-                  >
+                  <div className="text-xs text-foreground leading-relaxed line-clamp-2">
                     {s.finalText.split("\n")[0]}
                   </div>
                   <div>
@@ -309,20 +247,18 @@ export function History() {
           </div>
         </Card>
 
-        <Card padding={20} className="pi-thinscroll" style={{ overflow: "auto" }}>
+        <Card padding={20} className="pi-thinscroll overflow-auto">
           {item ?
             <>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>
-                    {formatTime(item.createdAt)}
-                  </span>
+              <div className="flex items-center justify-between mb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[13px] font-mono text-foreground-variant">{formatTime(item.createdAt)}</span>
                   <Pill size="sm" tone="default">
                     {MODE_LABEL[item.mode]}
                   </Pill>
-                  <span style={{ fontSize: 11, color: "var(--ink-4)" }}>{formatDuration(item.durationMs, t)}</span>
+                  <span className="text-[11px] text-foreground-variant">{formatDuration(item.durationMs, t)}</span>
                 </div>
-                <div style={{ display: "flex", gap: 6 }}>
+                <div className="flex gap-1.5">
                   <Btn icon={justCopied ? "check" : "copy"} variant="ghost" size="sm" onClick={() => void onCopy()}>
                     {justCopied ? t("common.copied") : t("common.copy")}
                   </Btn>
@@ -339,55 +275,30 @@ export function History() {
               {item.hasAudioRecording && !audioMissingIds.has(item.id) && (
                 <AudioRecordingPlayer sessionId={item.id} onMissing={() => markAudioMissing(item.id)} key={item.id} />
               )}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div
-                  style={{
-                    padding: 14,
-                    border: "0.5px solid var(--line)",
-                    borderRadius: 10,
-                    background: "var(--surface-2)",
-                  }}
-                >
-                  <Pill size="sm" tone="outline" style={{ marginBottom: 10 }}>
-                    {t("history.rawLabel")}
-                  </Pill>
-                  <p
-                    style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--ink-2)", whiteSpace: "pre-wrap" }}
-                  >
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 border border-border rounded-[10px] bg-surface-variant">
+                  <div className="mb-2.5">
+                    <Pill size="sm" tone="outline">
+                      {t("history.rawLabel")}
+                    </Pill>
+                  </div>
+                  <p className="m-0 text-[13px] leading-[1.7] text-foreground whitespace-pre-wrap">
                     {item.rawTranscript || t("history.rawEmpty")}
                   </p>
                 </div>
-                <div
-                  style={{
-                    padding: 14,
-                    border: "0.5px solid var(--blue)",
-                    borderRadius: 10,
-                    background: "var(--blue-soft)",
-                  }}
-                >
-                  <Pill size="sm" tone="blue" style={{ marginBottom: 10 }}>
-                    {MODE_LABEL[item.mode]}
-                  </Pill>
-                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--ink)", whiteSpace: "pre-line" }}>
-                    {item.finalText}
-                  </p>
+                <div className="p-3.5 border border-primary rounded-[10px] bg-primary/15">
+                  <div className="mb-2.5">
+                    <Pill size="sm" tone="blue">
+                      {MODE_LABEL[item.mode]}
+                    </Pill>
+                  </div>
+                  <p className="m-0 text-[13px] leading-[1.7] text-foreground whitespace-pre-line">{item.finalText}</p>
                 </div>
               </div>
-              <div
-                style={{
-                  marginTop: 18,
-                  paddingTop: 14,
-                  borderTop: "0.5px solid var(--line-soft)",
-                  display: "flex",
-                  gap: 18,
-                  fontSize: 11,
-                  color: "var(--ink-4)",
-                  flexWrap: "wrap",
-                }}
-              >
+              <div className="mt-[18px] pt-3.5 border-t border-border/20 flex gap-[18px] text-[11px] text-foreground-variant flex-wrap">
                 {item.appName && (
                   <span>
-                    {t("history.insertedTo")} <b style={{ color: "var(--ink-2)" }}>{item.appName}</b>
+                    {t("history.insertedTo")} <b className="text-foreground">{item.appName}</b>
                   </span>
                 )}
                 <span>{t("history.chars", { count: item.finalText.length })}</span>
@@ -405,7 +316,7 @@ export function History() {
                 </span>
               </div>
             </>
-          : <div style={{ padding: 40, textAlign: "center", fontSize: 13, color: "var(--ink-4)" }}>
+          : <div className="p-10 text-center text-[13px] text-foreground-variant">
               {loading ?
                 t("common.loading")
               : loadError ?
@@ -469,17 +380,17 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
 
   if (status === "ready" && url) {
     return (
-      <div style={{ marginBottom: 14 }}>
-        <audio src={url} controls preload="auto" autoPlay style={{ width: "100%" }} />
+      <div className="mb-3.5">
+        <audio src={url} controls preload="auto" autoPlay className="w-full" />
       </div>
     );
   }
   return (
-    <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 10 }}>
+    <div className="mb-3.5 flex items-center gap-2.5">
       <Btn icon="play" variant="ghost" size="sm" onClick={() => void load()} disabled={status === "loading"}>
         {status === "loading" ? t("history.audioLoading") : t("history.playRecording")}
       </Btn>
-      {status === "error" && <span style={{ fontSize: 11, color: "var(--err)" }}>{errorText}</span>}
+      {status === "error" && <span className="text-[11px] text-destructive">{errorText}</span>}
     </div>
   );
 }

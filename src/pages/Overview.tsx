@@ -167,7 +167,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     <>
       <PageHeader title={t("overview.title")} />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 }}>
+      <div className="grid grid-cols-2 gap-3 mb-[18px]">
         <ProviderCard
           kind={t("overview.asrKind")}
           name={asrProviderName}
@@ -192,7 +192,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
+      <div className="grid grid-cols-4 gap-3 mb-[18px]">
         <Metric
           icon="hash"
           label={t("overview.metricChars")}
@@ -232,72 +232,34 @@ export function Overview({ onOpenHistory }: OverviewProps) {
       {/* 底部一行 = flex:1 撑满剩余高度（父 wrapper 是 display:flex/column）。
           只有「最近识别」内部允许滚动；其他卡片按内容自然高度，不破裂底部圆角。
           issue #243 follow-up：去掉外层 overflow 后底部圆角被裁的视觉问题。 */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 12, flex: 1, minHeight: 0 }}>
-        <Card padding={18} style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-2)" }}>{t("overview.weekTitle")}</span>
-            <span style={{ fontSize: 11, color: "var(--ink-4)" }}>{t("overview.weekUnit")}</span>
+      <div className="grid grid-cols-[1fr_1.4fr] gap-3 flex-1 min-h-0">
+        <Card padding={18} className="flex flex-col min-h-0">
+          <div className="flex items-center justify-between mb-3.5">
+            <span className="text-xs font-semibold text-foreground">{t("overview.weekTitle")}</span>
+            <span className="text-[11px] text-foreground-variant">{t("overview.weekUnit")}</span>
           </div>
           {historyError ?
-            <div
-              style={{
-                height: 100,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                textAlign: "center",
-                fontSize: 12,
-                color: "var(--ink-4)",
-              }}
-            >
+            <div className="h-25 flex items-center justify-center text-center text-xs text-foreground-variant">
               {t("overview.historyLoadError")}
             </div>
           : <WeekChart data={weekly} />}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 10,
-              color: "var(--ink-4)",
-              marginTop: 8,
-            }}
-          >
+          <div className="flex justify-between text-[10px] text-foreground-variant mt-2">
             {weekDayLabels(t("overview.weekDays", { returnObjects: true }) as string[]).map((d, i) => (
               <span key={i}>{d}</span>
             ))}
           </div>
         </Card>
 
-        <Card padding={0} style={{ display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }}>
-          <div
-            style={{
-              padding: "14px 18px",
-              borderBottom: "0.5px solid var(--line)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexShrink: 0,
-            }}
-          >
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-2)" }}>{t("overview.recentTitle")}</span>
+        <Card padding={0} className="flex flex-col min-h-0 overflow-hidden">
+          <div className="px-[18px] py-3.5 border-b border-border flex items-center justify-between shrink-0">
+            <span className="text-xs font-semibold text-foreground">{t("overview.recentTitle")}</span>
             <Btn size="sm" variant="ghost" onClick={onOpenHistory}>
               {t("overview.recentAll")}
             </Btn>
           </div>
-          <div className="pi-thinscroll" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+          <div className="pi-thinscroll flex-1 min-h-0 overflow-auto">
             {historyError ?
-              <div
-                style={{
-                  padding: 24,
-                  textAlign: "center",
-                  fontSize: 12,
-                  color: "var(--ink-4)",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 10,
-                }}
-              >
+              <div className="p-6 text-center text-xs text-foreground-variant flex flex-col items-center gap-2.5">
                 <span>{t("overview.recentLoadFailed")}</span>
                 <Btn size="sm" variant="ghost" onClick={refreshHistory}>
                   {t("overview.historyRetry")}
@@ -305,7 +267,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
               </div>
             : <>
                 {history.length === 0 && (
-                  <div style={{ padding: 24, textAlign: "center", fontSize: 12, color: "var(--ink-4)" }}>
+                  <div className="p-6 text-center text-xs text-foreground-variant">
                     {t("overview.recentEmpty", { trigger: prefs ? formatComboLabel(prefs.dictationHotkey) : "" })}
                   </div>
                 )}
@@ -333,37 +295,16 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
   // ASR 卡用 mic 图标，其他用 sparkle —— 通过比较译文判断会随语言改变，故改用本地化无关的字面量比较。
   const isAsr = kind === t("overview.asrKind");
   return (
-    <Card padding={16} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <div
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 10,
-          background: "var(--blue-soft)",
-          color: "var(--blue)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
+    <Card padding={16} className="flex items-center gap-3.5">
+      <div className="w-[38px] h-[38px] rounded-[10px] bg-primary/15 text-primary flex items-center justify-center">
         <Icon name={isAsr ? "mic" : "sparkle"} size={18} />
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-          <span
-            style={{
-              fontSize: 11,
-              color: "var(--ink-4)",
-              fontWeight: 600,
-              letterSpacing: ".06em",
-              textTransform: "uppercase",
-            }}
-          >
-            {kind}
-          </span>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-0.5">
+          <span className="text-[11px] text-foreground-variant font-semibold tracking-[.06em] uppercase">{kind}</span>
           {status === "configured" && (
             <Pill tone="ok" size="sm">
-              <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--ok)" }} />
+              <span className="w-[5px] h-[5px] rounded-full bg-green-500" />
               {t("overview.statusConfigured")}
             </Pill>
           )}
@@ -376,20 +317,15 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
             <Pill
               tone="outline"
               size="sm"
-              style={{ color: "var(--red, #ef4444)", borderColor: "rgba(239,68,68,0.24)" }}
+              style={{ color: "hsl(var(--destructive))", borderColor: "hsl(var(--destructive) / 0.24)" }}
             >
               {t("overview.statusUnknown")}
             </Pill>
           )}
         </div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>{name}</div>
+        <div className="text-sm font-semibold text-foreground">{name}</div>
         <div
-          style={{
-            fontSize: 11.5,
-            color: status === "error" ? "var(--red, #ef4444)" : "var(--ink-3)",
-            marginTop: 1,
-            fontFamily: status === "error" ? undefined : "var(--font-mono)",
-          }}
+          className={`text-[11.5px] mt-px ${status === "error" ? "text-destructive" : "text-foreground-variant font-mono"}`}
         >
           {status === "error" ? t("overview.credentialsLoadError") : subname}
         </div>
@@ -409,22 +345,16 @@ interface MetricProps {
 function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
     <Card padding={16}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, color: "var(--ink-3)" }}>
+      <div className="flex items-center gap-1.5 mb-2 text-foreground-variant">
         <Icon name={icon} size={13} />
-        <span style={{ fontSize: 11.5 }}>{label}</span>
+        <span className="text-[11.5px]">{label}</span>
       </div>
       <div
-        style={{
-          fontSize: 26,
-          fontWeight: 600,
-          letterSpacing: "-0.02em",
-          color: accent ? "var(--blue)" : "var(--ink)",
-          lineHeight: 1.1,
-        }}
+        className={`text-[26px] font-semibold tracking-tight leading-tight ${accent ? "text-primary" : "text-foreground"}`}
       >
         {value}
       </div>
-      <div style={{ fontSize: 11, color: "var(--ink-4)", marginTop: 6 }}>{trend || " "}</div>
+      <div className="text-[11px] text-foreground-variant mt-1.5">{trend || "\u00A0"}</div>
     </Card>
   );
 }
@@ -432,33 +362,23 @@ function Metric({ icon, label, value, trend, accent }: MetricProps) {
 function WeekChart({ data }: { data: number[] }) {
   const max = Math.max(...data, 1);
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 100 }}>
+    <div className="flex items-end gap-2 h-25">
       {data.map((v, i) => {
         const isToday = i === 6;
         return (
-          <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+          <div key={i} className="flex-1 flex flex-col items-center gap-1">
             <div
-              style={{
-                fontSize: 9.5,
-                color: isToday ? "var(--blue)" : "var(--ink-4)",
-                fontWeight: isToday ? 600 : 400,
-              }}
+              className={`text-[9.5px] ${isToday ? "text-primary font-semibold" : "text-foreground-variant font-normal"}`}
             >
               {v}
             </div>
             <div
-              style={{
-                width: "100%",
-                height: `${(v / max) * 80}px`,
-                minHeight: 2,
-                borderRadius: 4,
-                background: isToday ? "var(--blue)" : "var(--ink)",
-                opacity:
-                  v === 0 ? 0.15
-                  : isToday ? 1
-                  : 0.85,
-                transition: "height 0.18s var(--motion-soft), opacity 0.18s var(--motion-soft)",
-              }}
+              className={`w-full min-h-0.5 rounded transition-[height,opacity] duration-[180ms] ease-out ${isToday ? "bg-primary" : "bg-foreground"} ${
+                v === 0 ? "opacity-15"
+                : isToday ? "opacity-100"
+                : "opacity-85"
+              }`}
+              style={{ height: `${(v / max) * 80}px` }}
             />
           </div>
         );
@@ -470,40 +390,17 @@ function WeekChart({ data }: { data: number[] }) {
 function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabel: Record<PolishMode, string> }) {
   const { t } = useTranslation();
   return (
-    <div
-      style={{
-        padding: "12px 18px",
-        borderBottom: "0.5px solid var(--line-soft)",
-        display: "flex",
-        gap: 12,
-        alignItems: "flex-start",
-      }}
-    >
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, minWidth: 60 }}>
-        <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>
-          {formatTime(session.createdAt)}
-        </span>
+    <div className="px-[18px] py-3 border-b border-border/20 flex gap-3 items-start">
+      <div className="flex flex-col items-start gap-1 min-w-[60px]">
+        <span className="text-[11px] font-mono text-foreground-variant">{formatTime(session.createdAt)}</span>
         <Pill size="sm" tone="default">
           {modeLabel[session.mode]}
         </Pill>
       </div>
-      <div
-        style={{
-          flex: 1,
-          fontSize: 12.5,
-          color: "var(--ink-2)",
-          whiteSpace: "pre-line",
-          lineHeight: 1.55,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          display: "-webkit-box",
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: "vertical",
-        }}
-      >
+      <div className="flex-1 text-[12.5px] text-foreground whitespace-pre-line leading-[1.55] overflow-hidden text-ellipsis line-clamp-2">
         {session.finalText.split("\n")[0]}
       </div>
-      <span style={{ fontSize: 10.5, color: "var(--ink-4)", fontFamily: "var(--font-mono)" }}>
+      <span className="text-[10.5px] text-foreground-variant font-mono">
         {formatDuration(session.durationMs ?? 0, t)}
       </span>
     </div>

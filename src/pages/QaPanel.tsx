@@ -10,7 +10,7 @@
 // 关闭：Esc / Close 按钮 / 再按 Cmd+Shift+; → qa_window_dismiss → 后端清历史 + 隐藏窗口。
 // **不再自动关**（v1 的 blur / 30s 超时去掉）：用户多轮思考时浮窗保持。
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../lib/ipc";
 import type { QaChatMessage, QaStatePayload, UserPreferences } from "../lib/types";
@@ -199,9 +199,9 @@ export function QaPanel() {
   }, [messages, status]);
 
   return (
-    <div className="pi-frost" style={shellStyle}>
+    <div className="backdrop-blur-xl bg-background/55 flex h-screen w-full flex-col overflow-hidden rounded-[14px] border border-foreground/8 text-foreground">
       <Toolbar pinned={pinned} onTogglePin={onTogglePin} onClose={onClose} />
-      <div ref={scrollRef} style={contentStyle}>
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
         {messages.length === 0 && status === "idle" && <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />}
         {messages.length === 0 && status === "recording" && (
           <RecordingHeader preview={selectionPreview} t={t} level={level} recordHotkey={recordHotkeyLabel} />
@@ -243,8 +243,8 @@ function Toolbar({ pinned, onTogglePin, onClose }: ToolbarProps) {
   // 两条路径并存不冲突；data-tauri-drag-region 放在 toolbar 的空白 spacer 上，IconBtn
   // 作为 button 子元素仍然正常 click。
   return (
-    <div style={toolbarStyle}>
-      <div data-tauri-drag-region style={{ flex: 1, height: "100%" }} />
+    <div className="flex h-8 shrink-0 cursor-grab items-center gap-1 border-b border-foreground/[0.06] px-2">
+      <div data-tauri-drag-region className="h-full flex-1" />
       <IconBtn label={pinned ? t("qa.unpinTooltip") : t("qa.pinTooltip")} active={pinned} onClick={onTogglePin}>
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
           <path
@@ -278,11 +278,9 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
       onClick={onClick}
       title={label}
       aria-label={label}
-      style={{
-        ...iconBtnBaseStyle,
-        color: active ? "var(--blue)" : "var(--ink-3)",
-        background: active ? "rgba(37,99,235,0.12)" : "transparent",
-      }}
+      className={`inline-flex h-[22px] w-[22px] items-center justify-center rounded-md border-0 p-0 transition-colors duration-150 ${
+        active ? "bg-primary/12 text-primary" : "bg-transparent text-foreground-variant"
+      }`}
     >
       {children}
     </button>
@@ -291,11 +289,9 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
 
 function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["t"]; recordHotkey: string }) {
   return (
-    <div style={emptyHintStyle}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: "var(--ink)" }}>
-        {t("qa.emptyTitle", { recordHotkey })}
-      </div>
-      <div style={{ fontSize: 12, color: "var(--ink-3)", lineHeight: 1.6 }}>{t("qa.emptyDesc", { recordHotkey })}</div>
+    <div className="my-auto text-center px-2">
+      <div className="mb-1.5 text-[13px] font-semibold text-foreground">{t("qa.emptyTitle", { recordHotkey })}</div>
+      <div className="text-xs leading-relaxed text-foreground-variant">{t("qa.emptyDesc", { recordHotkey })}</div>
     </div>
   );
 }
@@ -313,15 +309,15 @@ function RecordingHeader({
 }) {
   const truncated = useMemo(() => truncate(preview, SELECTION_PREVIEW_MAX), [preview]);
   return (
-    <div style={recordingHeaderStyle}>
+    <div className="flex flex-col gap-2">
       {truncated && (
-        <div style={previewStyle}>
-          <span style={{ color: "var(--ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
-          <span style={{ color: "var(--ink-2)" }}>{truncated}</span>
+        <div className="rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px] leading-normal">
+          <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
+          <span className="text-foreground">{truncated}</span>
         </div>
       )}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink-2)" }}>
-        <span style={recordingDotStyle} />
+      <div className="flex items-center gap-2 text-xs text-foreground">
+        <span className="h-2 w-2 animate-[qa-pulse_1.2s_cubic-bezier(.16,1,.3,1)_infinite] rounded-full bg-destructive" />
         {t("qa.recordingHint", { recordHotkey })}
       </div>
       <LevelBar level={level} />
@@ -333,22 +329,15 @@ function RecordingHeader({
 function LevelBar({ level }: { level: number }) {
   const pct = Math.min(100, Math.max(0, level * 100));
   return (
-    <div style={{ height: 4, width: "100%", background: "rgba(0,0,0,0.06)", borderRadius: 2, overflow: "hidden" }}>
-      <div
-        style={{
-          height: "100%",
-          width: `${pct}%`,
-          background: "var(--blue)",
-          transition: "width 0.08s var(--motion-quick)",
-        }}
-      />
+    <div className="h-1 w-full overflow-hidden rounded-sm bg-foreground/[0.06]">
+      <div className="h-full bg-primary transition-[width] duration-75" style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
 function MessageList({ messages }: { messages: QaChatMessage[] }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div className="flex flex-col gap-3">
       {messages.map((m, i) => (
         <MessageRow key={i} message={m} />
       ))}
@@ -373,22 +362,23 @@ function MessageRow({ message }: { message: QaChatMessage }) {
     // 选区作为引用块淡显在上面。
     const { selection, question } = splitFirstTurnUser(message.content);
     return (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+      <div className="flex flex-col items-end gap-1">
         {selection && (
-          <div style={selectionQuoteStyle}>
-            <span style={{ color: "var(--ink-4)", marginRight: 4 }}>“</span>
+          <div className="max-w-[80%] rounded-[10px] border border-foreground/[0.06] bg-foreground/[0.04] px-2.5 py-1.5 text-[11.5px] italic leading-normal text-foreground-variant">
+            <span className="mr-1 text-foreground-variant">{"\u201C"}</span>
             {truncate(selection, 120)}
-            <span style={{ color: "var(--ink-4)", marginLeft: 4 }}>”</span>
+            <span className="ml-1 text-foreground-variant">{"\u201D"}</span>
           </div>
         )}
-        <div style={userBubbleStyle}>{question}</div>
+        <div className="max-w-[80%] rounded-[14px] rounded-br-1 bg-primary px-3 py-2 text-[13px] leading-snug text-primary-foreground break-words">
+          {question}
+        </div>
       </div>
     );
   }
   return (
     <div
-      className="qa-answer"
-      style={assistantBubbleStyle}
+      className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] leading-relaxed text-foreground break-words"
       // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: html }}
     />
@@ -408,24 +398,13 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
     }
   }, [markdown]);
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+    <div className="flex flex-col items-start gap-1">
       <div
-        className="qa-answer"
-        style={assistantBubbleStyle}
+        className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] leading-relaxed text-foreground break-words"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: html }}
       />
-      <span
-        style={{
-          display: "inline-block",
-          width: 6,
-          height: 12,
-          background: "var(--blue)",
-          marginLeft: 12,
-          animation: "qa-pulse 0.9s var(--motion-soft) infinite",
-          borderRadius: 1,
-        }}
-      />
+      <span className="ml-3 inline-block h-3 w-1.5 animate-[qa-pulse_0.9s_cubic-bezier(.16,1,.3,1)_infinite] rounded-sm bg-primary" />
     </div>
   );
 }
@@ -453,15 +432,15 @@ function TurnIndicator({
   if (kind === "recording") {
     const truncated = preview ? truncate(preview, SELECTION_PREVIEW_MAX) : "";
     return (
-      <div style={turnIndicatorStyle}>
+      <div className="flex flex-col gap-1.5">
         {truncated && (
-          <div style={previewInlineStyle}>
-            <span style={{ color: "var(--ink-4)", marginRight: 4 }}>{t("qa.selectionPreview")}</span>
-            <span style={{ color: "var(--ink-2)" }}>{truncated}</span>
+          <div className="mb-1 rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px] leading-normal">
+            <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
+            <span className="text-foreground">{truncated}</span>
           </div>
         )}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink-2)" }}>
-          <span style={recordingDotStyle} />
+        <div className="flex items-center gap-2 text-xs text-foreground">
+          <span className="h-2 w-2 animate-[qa-pulse_1.2s_cubic-bezier(.16,1,.3,1)_infinite] rounded-full bg-destructive" />
           {t("qa.recordingHint", { recordHotkey: recordHotkey ?? "" })}
         </div>
         <LevelBar level={level ?? 0} />
@@ -469,11 +448,11 @@ function TurnIndicator({
     );
   }
   return (
-    <div style={turnIndicatorStyle}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink-3)" }}>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2 text-xs text-foreground-variant">
         <SkeletonLine width="60%" />
       </div>
-      <div style={{ fontSize: 12, color: "var(--ink-3)", fontWeight: 500 }}>{t("qa.thinking")}</div>
+      <div className="text-xs font-medium text-foreground-variant">{t("qa.thinking")}</div>
     </div>
   );
 }
@@ -488,9 +467,9 @@ function ErrorRow({
   recordHotkey: string;
 }) {
   return (
-    <div style={errorRowStyle}>
-      <div style={{ fontSize: 12.5, color: "var(--err)", lineHeight: 1.55 }}>{message}</div>
-      <div style={{ fontSize: 11.5, color: "var(--ink-4)" }}>{t("qa.errorRetryHint", { recordHotkey })}</div>
+    <div className="flex flex-col gap-1 rounded-[10px] border border-destructive/18 bg-destructive/6 px-3 py-2">
+      <div className="text-[12.5px] leading-snug text-destructive">{message}</div>
+      <div className="text-[11.5px] text-foreground-variant">{t("qa.errorRetryHint", { recordHotkey })}</div>
     </div>
   );
 }
@@ -505,29 +484,29 @@ function StatusBar({
   recordHotkey: string;
 }) {
   let label = "";
-  let dotColor = "transparent";
+  let dotClassName = "bg-transparent";
   switch (status) {
     case "idle":
       label = t("qa.statusIdle", { recordHotkey });
-      dotColor = "rgba(0,0,0,0.18)";
+      dotClassName = "bg-foreground/18";
       break;
     case "recording":
       label = t("qa.statusRecording");
-      dotColor = "var(--err)";
+      dotClassName = "bg-destructive";
       break;
     case "thinking":
       label = t("qa.statusThinking");
-      dotColor = "var(--blue)";
+      dotClassName = "bg-primary";
       break;
     case "error":
       label = t("qa.statusError");
-      dotColor = "var(--err)";
+      dotClassName = "bg-destructive";
       break;
   }
   return (
-    <div style={statusBarStyle}>
-      <span style={{ width: 7, height: 7, borderRadius: "50%", background: dotColor, flexShrink: 0 }} />
-      <span style={{ fontSize: 11.5, color: "var(--ink-3)", fontWeight: 500 }}>{label}</span>
+    <div className="flex h-7 shrink-0 items-center gap-2 border-t border-foreground/[0.06] bg-background/40 px-4">
+      <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${dotClassName}`} />
+      <span className="text-[11.5px] font-medium text-foreground-variant">{label}</span>
     </div>
   );
 }
@@ -535,13 +514,12 @@ function StatusBar({
 function SkeletonLine({ width }: { width: string }) {
   return (
     <div
+      className="h-2 animate-[qa-skeleton_1.4s_cubic-bezier(.16,1,.3,1)_infinite] rounded"
       style={{
-        height: 8,
         width,
-        borderRadius: 4,
-        background: "linear-gradient(90deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 100%)",
+        background:
+          "linear-gradient(90deg, hsl(var(--foreground) / 0.06) 0%, hsl(var(--foreground) / 0.12) 50%, hsl(var(--foreground) / 0.06) 100%)",
         backgroundSize: "200% 100%",
-        animation: "qa-skeleton 1.4s var(--motion-soft) infinite",
       }}
     />
   );
@@ -553,137 +531,6 @@ function truncate(text: string, max: number): string {
 }
 
 // ── 样式 ──────────────────────────────────────────────────────────────
-
-// 走 .pi-frost 假毛玻璃。
-// 这里只管布局 + 内描边高光 + 柔和阴影，所以不写 background / backdrop-filter。
-const shellStyle: CSSProperties = {
-  width: "100%",
-  height: "100vh",
-  display: "flex",
-  flexDirection: "column",
-  borderRadius: 14,
-  overflow: "hidden",
-  border: "0.5px solid rgba(0, 0, 0, 0.08)",
-  fontFamily: "var(--font-sans)",
-  color: "var(--ink)",
-};
-
-const toolbarStyle: CSSProperties = {
-  height: 32,
-  display: "flex",
-  alignItems: "center",
-  gap: 4,
-  padding: "0 8px",
-  borderBottom: "0.5px solid rgba(0, 0, 0, 0.06)",
-  flexShrink: 0,
-  cursor: "grab",
-};
-
-const iconBtnBaseStyle: CSSProperties = {
-  width: 22,
-  height: 22,
-  border: 0,
-  borderRadius: 6,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "default",
-  padding: 0,
-  transition: "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick)",
-};
-
-const contentStyle: CSSProperties = {
-  flex: 1,
-  minHeight: 0,
-  overflow: "auto",
-  padding: 16,
-  display: "flex",
-  flexDirection: "column",
-  gap: 12,
-};
-
-const emptyHintStyle: CSSProperties = { margin: "auto 0", textAlign: "center", padding: "0 8px" };
-
-const recordingHeaderStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: 8 };
-
-const previewStyle: CSSProperties = {
-  fontSize: 11.5,
-  lineHeight: 1.5,
-  padding: "8px 10px",
-  borderRadius: 8,
-  background: "rgba(0, 0, 0, 0.035)",
-  border: "0.5px solid rgba(0, 0, 0, 0.06)",
-};
-
-const previewInlineStyle: CSSProperties = { ...previewStyle, marginBottom: 4 };
-
-const turnIndicatorStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: 6 };
-
-const userBubbleStyle: CSSProperties = {
-  maxWidth: "80%",
-  padding: "8px 12px",
-  borderRadius: 14,
-  borderBottomRightRadius: 4,
-  background: "var(--blue)",
-  color: "#fff",
-  fontSize: 13,
-  lineHeight: 1.55,
-  wordBreak: "break-word",
-};
-
-const selectionQuoteStyle: CSSProperties = {
-  maxWidth: "80%",
-  padding: "6px 10px",
-  borderRadius: 10,
-  background: "rgba(0,0,0,0.04)",
-  border: "0.5px solid rgba(0,0,0,0.06)",
-  fontSize: 11.5,
-  color: "var(--ink-3)",
-  fontStyle: "italic",
-  lineHeight: 1.5,
-};
-
-const assistantBubbleStyle: CSSProperties = {
-  maxWidth: "92%",
-  padding: "8px 12px",
-  borderRadius: 14,
-  borderBottomLeftRadius: 4,
-  background: "rgba(0,0,0,0.04)",
-  fontSize: 13,
-  lineHeight: 1.6,
-  color: "var(--ink)",
-  wordBreak: "break-word",
-  alignSelf: "flex-start",
-};
-
-const errorRowStyle: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 4,
-  padding: "8px 12px",
-  borderRadius: 10,
-  background: "rgba(220,38,38,0.06)",
-  border: "0.5px solid rgba(220,38,38,0.18)",
-};
-
-const recordingDotStyle: CSSProperties = {
-  width: 8,
-  height: 8,
-  borderRadius: "50%",
-  background: "var(--err)",
-  animation: "qa-pulse 1.2s var(--motion-soft) infinite",
-};
-
-const statusBarStyle: CSSProperties = {
-  height: 28,
-  flexShrink: 0,
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  padding: "0 16px",
-  borderTop: "0.5px solid rgba(0, 0, 0, 0.06)",
-  background: "rgba(255,255,255,0.4)",
-};
 
 const globalCss = `
 @keyframes qa-skeleton {
@@ -708,17 +555,17 @@ const globalCss = `
 .qa-answer li       { margin: 2px 0; }
 .qa-answer code     { font-family: var(--font-mono); font-size: 12px;
                       padding: 1px 5px; border-radius: 4px;
-                      background: rgba(0,0,0,0.05); }
+                      background: hsl(var(--foreground) / 0.05); }
 .qa-answer pre      { margin: 0 0 6px; padding: 8px 10px;
-                      border-radius: 8px; background: rgba(0,0,0,0.05);
+                      border-radius: 8px; background: hsl(var(--foreground) / 0.05);
                       overflow-x: auto; }
 .qa-answer pre code { padding: 0; background: transparent; }
-.qa-answer a        { color: var(--blue); text-decoration: none; }
+.qa-answer a        { color: hsl(var(--primary)); text-decoration: none; }
 .qa-answer a:hover  { text-decoration: underline; }
 .qa-answer blockquote { margin: 0 0 6px; padding: 4px 0 4px 8px;
-                        border-left: 2px solid rgba(0,0,0,0.15);
-                        color: var(--ink-3); }
-.qa-answer hr       { border: 0; border-top: 0.5px solid rgba(0,0,0,0.10);
+                        border-left: 2px solid hsl(var(--foreground) / 0.15);
+                        color: hsl(var(--foreground-variant)); }
+.qa-answer hr       { border: 0; border-top: 0.5px solid hsl(var(--foreground) / 0.10);
                       margin: 8px 0; }
 `;
 

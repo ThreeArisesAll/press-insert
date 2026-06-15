@@ -261,7 +261,7 @@ export function Vocab() {
         title={t("vocab.title")}
         desc={t("vocab.desc")}
         right={
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex gap-2">
             <Btn icon="refresh" variant="ghost" size="sm" onClick={refreshAll}>
               {t("common.refresh")}
             </Btn>
@@ -270,18 +270,12 @@ export function Vocab() {
       />
       <Card padding={0}>
         <Collapsible embedded title={t("vocab.presets.title")} desc={t("vocab.presets.tip")}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="flex gap-2 items-center flex-wrap">
             {presets.map((p) => (
               <button
                 key={p.id}
                 onClick={() => togglePreset(p.id)}
-                style={{
-                  border: "0.5px solid var(--line-strong)",
-                  borderRadius: 999,
-                  padding: "4px 10px",
-                  fontSize: 12,
-                  background: selectedPresetIds.includes(p.id) ? "var(--blue-soft)" : "var(--surface-2)",
-                }}
+                className={`border border-border rounded-full px-2.5 py-1 text-xs ${selectedPresetIds.includes(p.id) ? "bg-primary/15" : "bg-surface-variant"}`}
               >
                 {p.name}
               </button>
@@ -294,7 +288,7 @@ export function Vocab() {
             </Btn>
           </div>
           {editingPresetId && (
-            <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+            <div className="mt-2.5 grid gap-2">
               <input
                 value={presetNameDraft}
                 onChange={(e) => setPresetNameDraft(e.target.value)}
@@ -306,7 +300,7 @@ export function Vocab() {
                 placeholder={t("vocab.presets.wordsPlaceholder")}
                 rows={3}
               />
-              <div style={{ display: "flex", gap: 8 }}>
+              <div className="flex gap-2">
                 <Btn size="sm" variant="primary" onClick={() => void savePreset()}>
                   {t("vocab.presets.save")}
                 </Btn>
@@ -317,7 +311,7 @@ export function Vocab() {
             </div>
           )}
           {!editingPresetId && presets.length > 0 && (
-            <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <div className="mt-2.5 flex gap-2 flex-wrap">
               {presets.map((p) => (
                 <Btn key={`${p.id}-edit`} size="sm" variant="ghost" onClick={() => startEditPreset(p)}>
                   {t("vocab.presets.edit", { name: p.name })}
@@ -327,49 +321,28 @@ export function Vocab() {
           )}
         </Collapsible>
         <Collapsible embedded title={t("vocab.corrections.title")} desc={t("vocab.corrections.tip")}>
-          <div style={{ display: "grid", gap: 10 }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr) auto",
-                gap: 8,
-                alignItems: "center",
-              }}
-            >
+          <div className="grid gap-2.5">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
               <input
                 value={rulePatternDraft}
                 onChange={(e) => setRulePatternDraft(e.target.value)}
                 placeholder={t("vocab.corrections.patternPlaceholder")}
-                style={{
-                  height: 32,
-                  padding: "0 10px",
-                  border: "0.5px solid var(--line-strong)",
-                  borderRadius: 8,
-                  background: "var(--surface-2)",
-                }}
+                className="h-8 px-2.5 border border-border rounded-lg bg-surface-variant"
               />
-              <span style={{ color: "var(--ink-4)", fontSize: 12 }}>→</span>
+              <span className="text-foreground-variant text-xs">→</span>
               <input
                 value={ruleReplacementDraft}
                 onChange={(e) => setRuleReplacementDraft(e.target.value)}
                 placeholder={t("vocab.corrections.replacementPlaceholder")}
-                style={{
-                  height: 32,
-                  padding: "0 10px",
-                  border: "0.5px solid var(--line-strong)",
-                  borderRadius: 8,
-                  background: "var(--surface-2)",
-                }}
+                className="h-8 px-2.5 border border-border rounded-lg bg-surface-variant"
               />
               <Btn size="sm" variant="primary" onClick={() => void onAddCorrectionRule()}>
                 {t("common.add")}
               </Btn>
             </div>
-            <div
-              style={{ display: "flex", flexWrap: "wrap", gap: 8, minHeight: correctionRules.length ? undefined : 20 }}
-            >
+            <div className={`flex flex-wrap gap-2 ${correctionRules.length ? "" : "min-h-5"}`}>
               {correctionRules.length === 0 && (
-                <span style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("vocab.corrections.empty")}</span>
+                <span className="text-xs text-foreground-variant">{t("vocab.corrections.empty")}</span>
               )}
               {correctionRules.map((rule) => (
                 <CorrectionRuleChip
@@ -383,36 +356,24 @@ export function Vocab() {
           </div>
         </Collapsible>
         <Collapsible embedded defaultOpen title={t("vocab.sectionTitle")} desc={t("vocab.tip")}>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex gap-2">
             <input
               ref={inputRef}
               placeholder={t("vocab.placeholder")}
               onKeyDown={onKeyDown}
-              style={{
-                flex: 1,
-                height: 36,
-                padding: "0 12px",
-                border: "0.5px solid var(--line-strong)",
-                borderRadius: 8,
-                fontSize: 13,
-                fontFamily: "inherit",
-                background: "var(--surface-2)",
-                transition: "border-color 0.16s var(--motion-quick), background 0.16s var(--motion-quick)",
-              }}
+              className="flex-1 h-9 px-3 border border-border rounded-lg text-[13px] font-inherit bg-surface-variant transition-colors duration-150"
             />
             <Btn variant="primary" icon="plus" onClick={onAdd}>
               {t("common.add")}
             </Btn>
           </div>
-          <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8, minHeight: 80 }}>
-            {loading && <div style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("common.loading")}</div>}
+          <div className="mt-3 flex flex-wrap gap-2 min-h-20">
+            {loading && <div className="text-xs text-foreground-variant">{t("common.loading")}</div>}
             {!loading && error && (
-              <div style={{ fontSize: 12, color: "var(--err)", lineHeight: 1.6 }}>
-                {t("vocab.loadFailed", { err: error })}
-              </div>
+              <div className="text-xs text-destructive leading-relaxed">{t("vocab.loadFailed", { err: error })}</div>
             )}
             {!loading && !error && entries.length === 0 && (
-              <div style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("vocab.empty")}</div>
+              <div className="text-xs text-foreground-variant">{t("vocab.empty")}</div>
             )}
             {!error &&
               entries.map((e) => (
@@ -442,45 +403,19 @@ function CorrectionRuleChip({ rule, onToggle, onRemove }: CorrectionRuleChipProp
   const enabled = rule.enabled;
   return (
     <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        padding: "5px 8px 5px 10px",
-        borderRadius: 999,
-        border: "0.5px solid var(--line-strong)",
-        background: enabled ? "var(--surface)" : "var(--surface-2)",
-        opacity: enabled ? 1 : 0.55,
-        fontSize: 12,
-        fontFamily: "var(--font-mono)",
-      }}
+      className={`inline-flex items-center gap-1.5 py-[5px] pl-2.5 pr-2 rounded-full border border-border font-mono text-xs ${enabled ? "bg-surface opacity-100" : "bg-surface-variant opacity-55"}`}
     >
       <button
         onClick={onToggle}
         title={enabled ? t("vocab.corrections.tipDisabled") : t("vocab.corrections.tipEnabled")}
-        style={{
-          background: "transparent",
-          border: 0,
-          padding: 0,
-          color: "inherit",
-          fontFamily: "inherit",
-          cursor: "default",
-        }}
+        className="bg-transparent border-0 p-0 text-inherit font-inherit cursor-default"
       >
         {rule.pattern} → {rule.replacement}
       </button>
       <button
         onClick={onRemove}
         aria-label={t("vocab.corrections.removeAria")}
-        style={{
-          width: 18,
-          height: 18,
-          borderRadius: 999,
-          border: 0,
-          background: "rgba(0,0,0,0.06)",
-          color: "var(--ink-4)",
-          cursor: "default",
-        }}
+        className="w-[18px] h-[18px] rounded-full border-0 bg-foreground/[0.06] text-foreground-variant cursor-default"
       >
         ×
       </button>
@@ -499,80 +434,24 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
   const enabled = entry.enabled;
   return (
     <span
-      style={{
-        // 父 flex 容器 minHeight: 80 会让 flex item 在 align-self 默认 stretch 下被拉到
-        // 80px 高，chip borderRadius: 999 把高度变大渲染成"超大椭圆"。alignSelf:flex-start
-        // 阻止拉伸，chip 始终保持 content 高度。
-        alignSelf: "flex-start",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        padding: "5px 10px 5px 12px",
-        borderRadius: 999,
-        border: "0.5px solid var(--line-strong)",
-        background:
-          enabled ?
-            entry.hits > 0 ?
-              "var(--blue-soft)"
-            : "var(--surface)"
-          : "var(--surface-2)",
-        opacity: enabled ? 1 : 0.55,
-        fontSize: 12,
-        color: "var(--ink)",
-        fontFamily: "var(--font-mono)",
-        transition:
-          "background 0.16s var(--motion-quick), opacity 0.18s var(--motion-soft), border-color 0.16s var(--motion-quick)",
-        animation: "pi-chip-in 0.22s var(--motion-spring)",
-      }}
+      className={`self-start inline-flex items-center gap-1.5 py-[5px] pl-3 pr-2.5 rounded-full border border-border font-mono text-xs text-foreground transition-colors duration-150 animate-[pi-chip-in_0.22s_cubic-bezier(.16,1,.3,1)] ${enabled ? (entry.hits > 0 ? "bg-primary/15" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-55"}`}
     >
       <button
         onClick={onToggle}
         title={enabled ? t("vocab.tipDisabled") : t("vocab.tipEnabled")}
-        style={{
-          background: "transparent",
-          border: 0,
-          padding: 0,
-          color: "inherit",
-          fontFamily: "inherit",
-          cursor: "default",
-        }}
+        className="bg-transparent border-0 p-0 text-inherit font-inherit cursor-default"
       >
         {entry.phrase}
       </button>
       <span
-        style={{
-          minWidth: 18,
-          height: 18,
-          padding: "0 5px",
-          borderRadius: 999,
-          fontSize: 10,
-          fontWeight: 600,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: entry.hits > 0 && enabled ? "var(--blue)" : "rgba(0,0,0,0.06)",
-          color: entry.hits > 0 && enabled ? "#fff" : "var(--ink-4)",
-          fontFamily: "var(--font-sans)",
-        }}
+        className={`min-w-[18px] h-[18px] px-[5px] rounded-full text-[10px] font-semibold inline-flex items-center justify-center ${entry.hits > 0 && enabled ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06] text-foreground-variant"}`}
       >
         {entry.hits}
       </span>
       <button
         onClick={onRemove}
         aria-label={t("vocab.removeAria")}
-        style={{
-          width: 14,
-          height: 14,
-          padding: 0,
-          border: 0,
-          borderRadius: 999,
-          background: "transparent",
-          color: "var(--ink-4)",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "default",
-        }}
+        className="w-3.5 h-3.5 p-0 border-0 rounded-full bg-transparent text-foreground-variant inline-flex items-center justify-center cursor-default"
       >
         <svg width="8" height="8" viewBox="0 0 8 8">
           <path d="M1 1l6 6M7 1l-6 6" stroke="currentColor" strokeWidth="1.4" />

@@ -10,7 +10,7 @@
 // 仅 macOS 实际触发（后端只在 macOS 注册 Less Computer 热键并 emit 事件）。
 // 关闭：Esc / ✕ → less_computer_window_dismiss → 后端隐藏窗口。
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import DOMPurify from "dompurify";
 import { isTauri, lessComputerApprove, lessComputerWindowDismiss, lessComputerWindowResize } from "../lib/ipc";
@@ -184,11 +184,11 @@ export function LessComputerPanel() {
   }, [turns]);
 
   return (
-    <div className="pi-frost lc-shell" style={shellStyle}>
+    <div className="backdrop-blur-xl lc-shell w-full h-screen flex flex-col rounded-[14px] overflow-hidden border border-foreground/12 bg-surface text-foreground isolate">
       <div className="lc-bg" aria-hidden />
       <Toolbar label={t("lessComputer.closeTooltip")} onClose={onClose} />
-      <div ref={scrollRef} style={scrollStyle}>
-        <div ref={contentRef} style={contentStyle}>
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto relative z-[1]">
+        <div ref={contentRef} className="p-[14px] flex flex-col gap-[10px]">
           {turns.map((turn, ti) => (
             <TurnView key={ti} turn={turn} onApproval={onApproval} t={t} />
           ))}
@@ -232,8 +232,11 @@ function TurnView({
 function Toolbar({ label, onClose }: { label: string; onClose: () => void }) {
   return (
     // 顶栏作为拖动把手：按住空白处可把整个聊天框拖到屏幕任意位置（resize 会保住拖后的位置）。
-    <div data-tauri-drag-region style={{ ...toolbarStyle, cursor: "grab" }}>
-      <div data-tauri-drag-region style={{ flex: 1, alignSelf: "stretch" }} />
+    <div
+      data-tauri-drag-region
+      className="h-7 flex items-center px-2 border-b border-foreground/8 bg-surface-variant/70 backdrop-blur-[18px] backdrop-saturate-150 shrink-0 relative z-[1] cursor-grab"
+    >
+      <div data-tauri-drag-region className="flex-1 self-stretch" />
       <button
         onClick={onClose}
         onMouseDown={(event) => {
@@ -242,7 +245,7 @@ function Toolbar({ label, onClose }: { label: string; onClose: () => void }) {
         }}
         title={label}
         aria-label={label}
-        style={closeBtnStyle}
+        className="w-[22px] h-[22px] border-0 rounded-md inline-flex items-center justify-center cursor-default p-0 bg-transparent text-foreground-variant transition-colors duration-150"
       >
         <svg width="11" height="11" viewBox="0 0 11 11">
           <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -254,9 +257,11 @@ function Toolbar({ label, onClose }: { label: string; onClose: () => void }) {
 
 function UserBubble({ text, label }: { text: string; label: string }) {
   return (
-    <div className="lc-enter" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 }}>
-      <span style={roleLabelStyle}>{label}</span>
-      <div style={userBubbleStyle}>{text}</div>
+    <div className="lc-enter flex flex-col items-end gap-[3px]">
+      <span className="text-[10.5px] text-foreground-variant font-semibold">{label}</span>
+      <div className="max-w-[85%] px-3 py-2 rounded-[14px] rounded-br-[4px] bg-primary text-primary-foreground text-[13px] leading-[1.55] break-words">
+        {text}
+      </div>
     </div>
   );
 }
@@ -275,23 +280,22 @@ function AssistantBubble({ markdown, working }: { markdown: string; working: boo
     return DOMPurify.sanitize(rendered, { ADD_ATTR: ["target", "rel"] });
   }, [markdown]);
   return (
-    <div className="lc-enter" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 3 }}>
+    <div className="lc-enter flex flex-col items-start gap-[3px]">
       <div
-        className="lc-answer"
-        style={assistantBubbleStyle}
+        className="lc-answer max-w-[92%] px-3 py-2 rounded-[14px] rounded-bl-[4px] bg-foreground/[0.04] text-[13px] leading-[1.6] text-foreground break-words self-start"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: html }}
       />
-      {working && <span style={caretStyle} />}
+      {working && <span className="lc-caret inline-block w-[6px] h-3 bg-primary ml-3 rounded-[1px]" />}
     </div>
   );
 }
 
 function ToolChipRow({ name, t }: { name: string; t: ReturnType<typeof useTranslation>["t"] }) {
   return (
-    <div className="lc-enter" style={{ display: "flex" }}>
-      <span style={toolChipStyle}>
-        <span aria-hidden style={{ marginRight: 4 }}>
+    <div className="lc-enter flex">
+      <span className="inline-flex items-center text-[11.5px] font-medium text-foreground bg-foreground/[0.045] border border-foreground/[0.06] rounded-lg px-2 py-1">
+        <span aria-hidden className="mr-1">
           {"\u{1F6E0}"}
         </span>
         {t("lessComputer.tool", { name })}
@@ -302,9 +306,9 @@ function ToolChipRow({ name, t }: { name: string; t: ReturnType<typeof useTransl
 
 function WorkingRow({ label }: { label: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <span style={dotStyle} />
-      <span style={{ fontSize: 12, color: "var(--ink-3)", fontWeight: 500 }}>{label}</span>
+    <div className="flex items-center gap-2">
+      <span className="lc-dot w-2 h-2 rounded-full bg-primary" />
+      <span className="text-xs text-foreground-variant font-medium">{label}</span>
     </div>
   );
 }
@@ -320,25 +324,31 @@ function ApprovalRow({
 }) {
   const decided = card.decision != null;
   return (
-    <div className="lc-enter" style={approvalCardStyle}>
-      <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink)" }}>{t("lessComputer.approvalTitle")}</div>
-      <code style={approvalCmdStyle}>{card.command}</code>
-      <div style={{ fontSize: 11.5, color: "var(--ink-3)" }}>{card.reason}</div>
-      {!decided && <div style={approvalRerunWarningStyle}>{t("lessComputer.approvalRerunWarning")}</div>}
+    <div className="lc-enter flex flex-col gap-1.5 px-3 py-[10px] rounded-xl bg-destructive/5 border border-destructive/20">
+      <div className="text-[12.5px] font-semibold text-foreground">{t("lessComputer.approvalTitle")}</div>
+      <code className="font-mono text-[11.5px] text-foreground bg-foreground/5 rounded-md px-2 py-[5px] break-all">
+        {card.command}
+      </code>
+      <div className="text-[11.5px] text-foreground-variant">{card.reason}</div>
+      {!decided && (
+        <div className="text-[11px] leading-[1.45] text-amber-700 dark:text-amber-500 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-[5px]">
+          {t("lessComputer.approvalRerunWarning")}
+        </div>
+      )}
       {decided ?
-        <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ink-3)" }}>
+        <div className="text-[11.5px] font-semibold text-foreground-variant">
           {card.decision === "approved" ? t("lessComputer.approved") : t("lessComputer.denied")}
         </div>
-      : <div style={{ display: "flex", gap: 8 }}>
+      : <div className="flex gap-2">
           <button
-            style={denyBtnStyle}
+            className="flex-1 rounded-lg px-[10px] py-[6px] text-xs font-semibold cursor-default bg-transparent border border-foreground/14 text-foreground"
             onMouseDown={(event) => event.stopPropagation()}
             onClick={() => onDecide(card.token, false)}
           >
             {t("lessComputer.deny")}
           </button>
           <button
-            style={approveBtnStyle}
+            className="flex-1 border-0 rounded-lg px-[10px] py-[6px] text-xs font-semibold cursor-default bg-primary text-primary-foreground"
             onMouseDown={(event) => event.stopPropagation()}
             onClick={() => onDecide(card.token, true)}
           >
@@ -352,193 +362,21 @@ function ApprovalRow({
 
 function ErrorRow({ message }: { message: string }) {
   return (
-    <div style={errorRowStyle}>
-      <span style={{ fontSize: 12.5, color: "var(--err)", lineHeight: 1.5 }}>{message}</span>
+    <div className="px-3 py-2 rounded-[10px] bg-destructive/6 border border-destructive/18">
+      <span className="text-[12.5px] text-destructive leading-[1.5]">{message}</span>
     </div>
   );
 }
 
 function CostRow({ label }: { label: string }) {
   return (
-    <div style={{ display: "flex" }}>
-      <span style={costChipStyle}>{label}</span>
+    <div className="flex">
+      <span className="text-[11px] font-medium text-foreground-variant font-mono">{label}</span>
     </div>
   );
 }
 
 // ── 样式 ──────────────────────────────────────────────────────────────
-
-const shellStyle: CSSProperties = {
-  width: "100%",
-  height: "100vh",
-  display: "flex",
-  flexDirection: "column",
-  borderRadius: 14,
-  overflow: "hidden",
-  border: "0.5px solid rgba(0, 0, 0, 0.12)",
-  background: "rgba(246, 247, 250, 0.88)",
-  fontFamily: "var(--font-sans)",
-  color: "var(--ink)",
-  isolation: "isolate",
-};
-
-const toolbarStyle: CSSProperties = {
-  height: 28,
-  display: "flex",
-  alignItems: "center",
-  padding: "0 8px",
-  borderBottom: "0.5px solid rgba(0, 0, 0, 0.08)",
-  background: "linear-gradient(180deg, rgba(255,255,255,0.74), rgba(238,240,245,0.58))",
-  backdropFilter: "blur(18px) saturate(150%)",
-  WebkitBackdropFilter: "blur(18px) saturate(150%)",
-  flexShrink: 0,
-  position: "relative",
-  zIndex: 1,
-};
-
-const closeBtnStyle: CSSProperties = {
-  width: 22,
-  height: 22,
-  border: 0,
-  borderRadius: 6,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "default",
-  padding: 0,
-  background: "transparent",
-  color: "var(--ink-3)",
-  transition: "background 0.16s var(--motion-quick)",
-};
-
-const scrollStyle: CSSProperties = { flex: 1, minHeight: 0, overflow: "auto", position: "relative", zIndex: 1 };
-
-const contentStyle: CSSProperties = { padding: 14, display: "flex", flexDirection: "column", gap: 10 };
-
-const roleLabelStyle: CSSProperties = { fontSize: 10.5, color: "var(--ink-4)", fontWeight: 600 };
-
-const userBubbleStyle: CSSProperties = {
-  maxWidth: "85%",
-  padding: "8px 12px",
-  borderRadius: 14,
-  borderBottomRightRadius: 4,
-  background: "var(--blue)",
-  color: "#fff",
-  fontSize: 13,
-  lineHeight: 1.55,
-  wordBreak: "break-word",
-};
-
-const assistantBubbleStyle: CSSProperties = {
-  maxWidth: "92%",
-  padding: "8px 12px",
-  borderRadius: 14,
-  borderBottomLeftRadius: 4,
-  background: "rgba(0,0,0,0.04)",
-  fontSize: 13,
-  lineHeight: 1.6,
-  color: "var(--ink)",
-  wordBreak: "break-word",
-  alignSelf: "flex-start",
-};
-
-const caretStyle: CSSProperties = {
-  display: "inline-block",
-  width: 6,
-  height: 12,
-  background: "var(--blue)",
-  marginLeft: 12,
-  animation: "lc-pulse 0.9s var(--motion-soft) infinite",
-  borderRadius: 1,
-};
-
-const toolChipStyle: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  fontSize: 11.5,
-  fontWeight: 500,
-  color: "var(--ink-2)",
-  background: "rgba(0,0,0,0.045)",
-  border: "0.5px solid rgba(0,0,0,0.06)",
-  borderRadius: 8,
-  padding: "4px 8px",
-};
-
-const costChipStyle: CSSProperties = {
-  fontSize: 11,
-  fontWeight: 500,
-  color: "var(--ink-4)",
-  fontFamily: "var(--font-mono)",
-};
-
-const dotStyle: CSSProperties = {
-  width: 8,
-  height: 8,
-  borderRadius: "50%",
-  background: "var(--blue)",
-  animation: "lc-pulse 1.2s var(--motion-soft) infinite",
-};
-
-const approvalCardStyle: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 6,
-  padding: "10px 12px",
-  borderRadius: 12,
-  background: "rgba(220,38,38,0.05)",
-  border: "0.5px solid rgba(220,38,38,0.20)",
-};
-
-const approvalCmdStyle: CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: 11.5,
-  color: "var(--ink)",
-  background: "rgba(0,0,0,0.05)",
-  borderRadius: 6,
-  padding: "5px 8px",
-  wordBreak: "break-all",
-};
-
-const approvalRerunWarningStyle: CSSProperties = {
-  fontSize: 11,
-  lineHeight: 1.45,
-  color: "rgb(180,83,9)",
-  background: "rgba(245,158,11,0.10)",
-  border: "0.5px solid rgba(245,158,11,0.25)",
-  borderRadius: 6,
-  padding: "5px 8px",
-};
-
-const approveBtnStyle: CSSProperties = {
-  flex: 1,
-  border: 0,
-  borderRadius: 8,
-  padding: "6px 10px",
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: "default",
-  background: "var(--blue)",
-  color: "#fff",
-};
-
-const denyBtnStyle: CSSProperties = {
-  flex: 1,
-  borderRadius: 8,
-  padding: "6px 10px",
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: "default",
-  background: "transparent",
-  border: "0.5px solid rgba(0,0,0,0.14)",
-  color: "var(--ink-2)",
-};
-
-const errorRowStyle: CSSProperties = {
-  padding: "8px 12px",
-  borderRadius: 10,
-  background: "rgba(220,38,38,0.06)",
-  border: "0.5px solid rgba(220,38,38,0.18)",
-};
 
 const globalCss = `
 @keyframes lc-pulse {
@@ -556,28 +394,32 @@ const globalCss = `
   inset: -1px;
   border-radius: inherit;
   background:
-    radial-gradient(120% 80% at 18% 0%, rgba(255,255,255,.72), rgba(255,255,255,0) 58%),
-    linear-gradient(180deg, rgba(248,249,252,.78), rgba(235,238,244,.72));
+    radial-gradient(120% 80% at 18% 0%, hsl(var(--background) / 0.72), rgba(255,255,255,0) 58%),
+    linear-gradient(180deg, hsl(var(--surface-variant) / 0.78), hsl(var(--surface-variant) / 0.72));
   pointer-events: none;
   z-index: 0;
 }
-.lc-enter { animation: lc-enter 0.30s var(--motion-soft, cubic-bezier(.16,1,.3,1)) both; }
+.lc-enter { animation: lc-enter 0.30s cubic-bezier(.16,1,.3,1) both; }
 @media (prefers-reduced-motion: reduce) {
   .lc-enter { animation: none; }
+  .lc-caret { animation: none; }
+  .lc-dot   { animation: none; }
 }
 .lc-answer p        { margin: 0 0 6px; }
 .lc-answer p:last-child { margin-bottom: 0; }
 .lc-answer ul,
 .lc-answer ol       { margin: 0 0 6px; padding-left: 18px; }
 .lc-answer li       { margin: 2px 0; }
-.lc-answer code     { font-family: var(--font-mono); font-size: 12px;
+.lc-answer code     { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px;
                       padding: 1px 5px; border-radius: 4px;
-                      background: rgba(0,0,0,0.05); }
+                      background: hsl(var(--foreground) / 0.05); }
 .lc-answer pre      { margin: 0 0 6px; padding: 8px 10px;
-                      border-radius: 8px; background: rgba(0,0,0,0.05);
+                      border-radius: 8px; background: hsl(var(--foreground) / 0.05);
                       overflow-x: auto; }
 .lc-answer pre code { padding: 0; background: transparent; }
-.lc-answer a        { color: var(--blue); text-decoration: none; }
+.lc-answer a        { color: hsl(var(--primary)); text-decoration: none; }
+.lc-caret { animation: lc-pulse 0.9s cubic-bezier(.16,1,.3,1) infinite; }
+.lc-dot   { animation: lc-pulse 1.2s cubic-bezier(.16,1,.3,1) infinite; }
 `;
 
 if (typeof document !== "undefined" && !document.getElementById("less-computer-panel-style")) {

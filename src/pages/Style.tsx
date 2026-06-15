@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
@@ -478,16 +478,7 @@ export function Style() {
         title={t("style.pack.title")}
         desc={t("style.pack.desc")}
         right={
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              flexWrap: "wrap",
-              justifyContent: "flex-end",
-              marginTop: 40,
-            }}
-          >
+          <div className="flex items-center gap-2 flex-wrap justify-end mt-10">
             <Btn
               variant="ghost"
               icon="refresh"
@@ -507,26 +498,13 @@ export function Style() {
           淡蓝 pill 只闪现 0.8s，不长期遮挡按钮。 */}
       <SavedToast saveState={saveState} message={saveMessage} />
 
-      <Card
-        padding={0}
-        style={{ overflow: "hidden", flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column" }}
-      >
-        <div style={{ padding: 18, borderBottom: "0.5px solid var(--line)", flexShrink: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              gap: 12,
-              flexWrap: "wrap",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", minWidth: 0 }}>
+      <Card padding={0} className="overflow-hidden flex-1 min-h-0 flex flex-col">
+        <div className="p-[18px] border-b border-border shrink-0">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-3 flex-wrap min-w-0">
               <div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>{t("style.pack.listTitle")}</div>
-                <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4, maxWidth: 760 }}>
-                  {t("style.pack.listDesc")}
-                </div>
+                <div className="text-[15px] font-semibold text-foreground">{t("style.pack.listTitle")}</div>
+                <div className="text-xs text-foreground-variant mt-1 max-w-[760px]">{t("style.pack.listDesc")}</div>
               </div>
               {rawPack && (
                 <button
@@ -534,34 +512,22 @@ export function Style() {
                   onClick={() => void handleActivate(rawPack)}
                   disabled={rawPack.active || busy === "activating"}
                   title={rawPack.name}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "6px 12px",
-                    borderRadius: 999,
-                    border: "0.5px solid",
-                    borderColor: rawPack.active ? "var(--blue)" : "var(--line-strong)",
-                    background: rawPack.active ? "var(--blue-soft)" : "transparent",
-                    color: rawPack.active ? "var(--blue)" : "var(--ink-2)",
-                    fontSize: 12.5,
-                    fontWeight: rawPack.active ? 600 : 500,
-                    whiteSpace: "nowrap",
-                    cursor: rawPack.active ? "default" : "pointer",
-                    transition:
-                      "border-color 0.16s var(--motion-quick), background 0.16s var(--motion-quick), color 0.16s var(--motion-quick)",
-                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12.5px] whitespace-nowrap transition-colors duration-150 ${
+                    rawPack.active ?
+                      "border-primary bg-primary/15 text-primary font-semibold cursor-default"
+                    : "border-border bg-transparent text-foreground font-medium cursor-pointer"
+                  }`}
                 >
                   <span>{rawPack.name}</span>
-                  {rawPack.active && <span style={{ fontSize: 11, opacity: 0.85 }}>·{t("style.pack.active")}</span>}
+                  {rawPack.active && <span className="text-[11px] opacity-85">·{t("style.pack.active")}</span>}
                 </button>
               )}
             </div>
             <Pill tone="outline">{t("style.pack.listCount", { count: packs.length })}</Pill>
           </div>
         </div>
-        <div className="pi-thinscroll" style={{ padding: 18, overflow: "auto", flex: "1 1 0", minHeight: 0 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+        <div className="pi-thinscroll p-[18px] overflow-auto flex-1 min-h-0">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3">
             <AnimatePresence mode="sync">
               {bodyPacks.map((pack) => {
                 const isBuiltin = pack.kind === "builtin";
@@ -577,43 +543,16 @@ export function Style() {
                       opacity: { duration: 0.2 },
                       scale: { duration: 0.2 },
                     }}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      textAlign: "left",
-                      position: "relative",
-                      border: "0.5px solid",
-                      borderColor: pack.active ? "var(--blue)" : "var(--line)",
-                      background:
-                        pack.active ? "linear-gradient(180deg, rgba(239,246,255,0.92), rgba(255,255,255,0.98))"
-                        : isBuiltin ? "linear-gradient(180deg, rgba(248,250,252,0.92), rgba(241,245,249,0.85))"
-                        : "linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.92))",
-                      borderRadius: 18,
-                      padding: 16,
-                      cursor: "default",
-                      minHeight: 204,
-                    }}
+                    className={`flex flex-col text-left relative border rounded-[18px] p-4 cursor-default min-h-[204px] ${
+                      pack.active ? "border-primary bg-primary/[0.08]"
+                      : isBuiltin ? "border-border bg-surface-variant/85"
+                      : "border-border bg-surface"
+                    }`}
                   >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        justifyContent: "space-between",
-                        gap: 10,
-                        marginBottom: 10,
-                      }}
-                    >
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                          <div
-                            style={{
-                              fontSize: 14,
-                              fontWeight: 600,
-                              color: isBuiltin && !pack.active ? "var(--ink-2)" : "var(--ink)",
-                            }}
-                          >
-                            {pack.name}
-                          </div>
+                    <div className="flex items-start justify-between gap-2.5 mb-2.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <div className="text-sm font-semibold text-foreground">{pack.name}</div>
                           <Pill tone={isBuiltin ? "outline" : "blue"} size="sm">
                             {isBuiltin ? t("style.pack.builtin") : t("style.pack.imported")}
                           </Pill>
@@ -623,35 +562,16 @@ export function Style() {
                             </Pill>
                           )}
                         </div>
-                        <div
-                          style={{
-                            fontSize: 12.5,
-                            color: "var(--ink-3)",
-                            lineHeight: 1.6,
-                            display: "-webkit-box",
-                            WebkitBoxOrient: "vertical",
-                            WebkitLineClamp: 3,
-                            overflow: "hidden",
-                            marginTop: 8,
-                            minHeight: 60,
-                          }}
-                        >
+                        <div className="text-[12.5px] text-foreground-variant leading-[1.6] line-clamp-3 mt-2 min-h-[60px]">
                           {pack.description}
                         </div>
                       </div>
                       {isBuiltin ?
                         <div
                           aria-hidden
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 12,
-                            display: "grid",
-                            placeItems: "center",
-                            background: pack.active ? "rgba(37,99,235,0.12)" : "rgba(15,23,42,0.05)",
-                            color: pack.active ? "var(--blue)" : "var(--ink-3)",
-                            flexShrink: 0,
-                          }}
+                          className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${
+                            pack.active ? "bg-primary/[0.12] text-primary" : "bg-foreground/5 text-foreground-variant"
+                          }`}
                         >
                           <Icon name="sparkle" size={16} />
                         </div>
@@ -661,37 +581,16 @@ export function Style() {
                           disabled={busy === "deleting"}
                           aria-label={t("style.pack.deleteImported")}
                           title={t("style.pack.deleteImported")}
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 12,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                            border: "0.5px solid rgba(239,68,68,0.32)",
-                            background: "rgba(254,242,242,0.6)",
-                            color: "var(--red, #ef4444)",
-                            cursor: busy === "deleting" ? "wait" : "pointer",
-                            opacity: busy === "deleting" ? 0.55 : 1,
-                            transition: "background 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick)",
-                          }}
+                          className={`w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 border border-destructive/[0.32] bg-destructive/15 text-destructive transition-colors duration-150 ${
+                            busy === "deleting" ? "cursor-wait opacity-55" : "cursor-pointer opacity-100"
+                          }`}
                         >
                           <Icon name="trash" size={15} />
                         </button>
                       }
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        minHeight: 24,
-                        marginBottom: 12,
-                      }}
-                    >
+                    <div className="flex items-center gap-2 flex-wrap min-h-6 mb-3">
                       <Pill tone={modeTone(pack.baseMode)} size="sm">
                         {t(`style.modes.${pack.baseMode}.name`)}
                       </Pill>
@@ -702,7 +601,7 @@ export function Style() {
                       ))}
                     </div>
 
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: "auto" }}>
+                    <div className="flex gap-2 flex-wrap mt-auto">
                       <Btn
                         size="sm"
                         variant={pack.active ? "soft" : "ghost"}
@@ -747,43 +646,15 @@ export function Style() {
                 disabled={busy === "creating"}
                 aria-label={t("style.pack.addPackTileTitle")}
                 onClick={() => void handleCreateFromTemplate()}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  textAlign: "center",
-                  border: "0.5px dashed var(--line-strong)",
-                  borderRadius: 18,
-                  padding: 16,
-                  background: "transparent",
-                  color: "var(--ink-3)",
-                  cursor: busy === "creating" ? "wait" : "pointer",
-                  opacity: busy === "creating" ? 0.55 : 1,
-                  minHeight: 204,
-                  transition:
-                    "border-color 0.16s var(--motion-quick), background 0.16s var(--motion-quick), color 0.16s var(--motion-quick)",
-                }}
+                className={`flex flex-col items-center justify-center gap-2 text-center border border-dashed border-border rounded-[18px] p-4 bg-transparent text-foreground-variant transition-colors duration-150 min-h-[204px] ${
+                  busy === "creating" ? "cursor-wait opacity-55" : "cursor-pointer opacity-100"
+                }`}
               >
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 999,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background: "rgba(15,23,42,0.04)",
-                    color: "var(--ink-2)",
-                  }}
-                >
+                <div className="w-11 h-11 rounded-full inline-flex items-center justify-center bg-foreground/[0.04] text-foreground">
                   <Icon name="plus" size={22} />
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink-2)" }}>
-                  {t("style.pack.addPackTileTitle")}
-                </div>
-                <div style={{ fontSize: 12, color: "var(--ink-4)", lineHeight: 1.55, maxWidth: 220 }}>
+                <div className="text-sm font-semibold text-foreground">{t("style.pack.addPackTileTitle")}</div>
+                <div className="text-xs text-foreground-variant leading-[1.55] max-w-[220px]">
                   {t("style.pack.addPackTileHint")}
                 </div>
               </motion.button>
@@ -802,14 +673,7 @@ export function Style() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(15,17,22,0.32)",
-                backdropFilter: "blur(8px) saturate(140%)",
-                WebkitBackdropFilter: "blur(8px) saturate(140%)",
-                zIndex: 40,
-              }}
+              className="fixed inset-0 bg-foreground/[0.32] backdrop-blur backdrop-saturate-[1.4] z-40"
             />
             <motion.div
               role="dialog"
@@ -819,26 +683,14 @@ export function Style() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "100%", opacity: 0 }}
               transition={{ type: "spring", damping: 26, stiffness: 280 }}
-              style={{
-                position: "fixed",
-                top: 16,
-                right: 16,
-                bottom: 16,
-                width: "min(760px, calc(100vw - 32px))",
-                zIndex: 41,
-              }}
+              className="fixed top-4 right-4 bottom-4 w-[min(760px,calc(100vw-32px))] z-[41]"
             >
-              <Card
-                padding={0}
-                style={{ height: "100%", display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", overflow: "hidden" }}
-              >
-                <div style={{ padding: 18, borderBottom: "0.5px solid var(--line)" }}>
-                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>
-                        {t("style.pack.editorTitle")}
-                      </div>
-                      <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4, lineHeight: 1.6 }}>
+              <Card padding={0} className="h-full grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+                <div className="p-[18px] border-b border-border">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-semibold text-foreground">{t("style.pack.editorTitle")}</div>
+                      <div className="text-xs text-foreground-variant mt-1 leading-[1.6]">
                         {t("style.pack.editorDesc")}
                       </div>
                     </div>
@@ -846,18 +698,7 @@ export function Style() {
                       type="button"
                       onClick={closeEditor}
                       aria-label={t("style.pack.closeEditor")}
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 999,
-                        border: 0,
-                        background: "transparent",
-                        color: "var(--ink-3)",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                      }}
+                      className="w-7 h-7 rounded-full border-0 bg-transparent text-foreground-variant inline-flex items-center justify-center shrink-0"
                     >
                       <Icon name="close" size={14} />
                     </button>
@@ -865,23 +706,12 @@ export function Style() {
                 </div>
 
                 {!draft ?
-                  <div style={{ padding: 28, color: "var(--ink-3)", fontSize: 13, lineHeight: 1.6 }}>
+                  <div className="p-7 text-foreground-variant text-[13px] leading-[1.6]">
                     {busy === "loading" ? t("common.loading") : t("style.pack.summaryCurrentEmpty")}
                   </div>
-                : <div
-                    className="pi-thinscroll"
-                    style={{ overflow: "auto", padding: 18, display: "flex", flexDirection: "column", gap: 16 }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 12,
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                : <div className="pi-thinscroll overflow-auto p-[18px] flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Pill tone={draft.kind === "builtin" ? "outline" : "blue"}>
                           {draft.kind === "builtin" ? t("style.pack.builtin") : t("style.pack.imported")}
                         </Pill>
@@ -889,7 +719,7 @@ export function Style() {
                         {draft.active && <Pill tone="dark">{t("style.pack.active")}</Pill>}
                         {dirty && <Pill tone="outline">{t("style.pack.unsaved")}</Pill>}
                       </div>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <div className="flex gap-2 flex-wrap">
                         <Btn
                           variant="ghost"
                           icon="archive"
@@ -909,44 +739,34 @@ export function Style() {
                       </div>
                     </div>
 
-                    <div
-                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}
-                    >
-                      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.fieldName")}
-                        </span>
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-xs font-semibold text-foreground">{t("style.pack.fieldName")}</span>
                         <input
                           value={draft.name}
                           onChange={(event) => patchDraft({ name: event.target.value })}
-                          style={inputStyle}
+                          className={inputClasses}
                         />
                       </label>
-                      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.fieldAuthor")}
-                        </span>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-xs font-semibold text-foreground">{t("style.pack.fieldAuthor")}</span>
                         <input
                           value={draft.author ?? ""}
                           onChange={(event) => patchDraft({ author: event.target.value || null })}
-                          style={inputStyle}
+                          className={inputClasses}
                           placeholder={t("style.pack.fieldAuthorPlaceholder")}
                         />
                       </label>
-                      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.fieldVersion")}
-                        </span>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-xs font-semibold text-foreground">{t("style.pack.fieldVersion")}</span>
                         <input
                           value={draft.version}
                           onChange={(event) => patchDraft({ version: event.target.value })}
-                          style={inputStyle}
+                          className={inputClasses}
                         />
                       </label>
-                      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.fieldTags")}
-                        </span>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-xs font-semibold text-foreground">{t("style.pack.fieldTags")}</span>
                         <input
                           value={draft.tags.join(", ")}
                           onChange={(event) =>
@@ -957,108 +777,77 @@ export function Style() {
                                 .filter(Boolean),
                             })
                           }
-                          style={inputStyle}
+                          className={inputClasses}
                           placeholder={t("style.pack.fieldTagsPlaceholder")}
                         />
                       </label>
                     </div>
 
-                    <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
-                        {t("style.pack.fieldDescription")}
-                      </span>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-xs font-semibold text-foreground">{t("style.pack.fieldDescription")}</span>
                       <textarea
                         value={draft.description}
                         onChange={(event) => patchDraft({ description: event.target.value })}
-                        style={{ ...textareaStyle, minHeight: 86 }}
+                        className={`${textareaClasses} min-h-[86px]`}
                       />
                     </label>
 
-                    <div
-                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}
-                    >
-                      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.fieldModel")}
-                        </span>
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-xs font-semibold text-foreground">{t("style.pack.fieldModel")}</span>
                         <input
                           value={draft.recommendedModel ?? ""}
                           onChange={(event) => patchDraft({ recommendedModel: event.target.value || null })}
-                          style={inputStyle}
+                          className={inputClasses}
                           placeholder={t("style.pack.fieldModelPlaceholder")}
                         />
-                        <span style={{ fontSize: 11.5, color: "var(--ink-4)", lineHeight: 1.55 }}>
+                        <span className="text-[11.5px] text-foreground-variant leading-[1.55]">
                           {t("style.pack.fieldModelHint")}
                         </span>
                       </label>
-                      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-xs font-semibold text-foreground">
                           {t("style.pack.fieldCompatibility")}
                         </span>
                         <input
                           value={draft.compatibleAppVersion ?? ""}
                           onChange={(event) => patchDraft({ compatibleAppVersion: event.target.value || null })}
-                          style={inputStyle}
+                          className={inputClasses}
                           placeholder={t("style.pack.fieldCompatibilityPlaceholder")}
                         />
                       </label>
                     </div>
 
-                    <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 12,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.fullPromptTitle")}
-                        </span>
+                    <label className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <span className="text-xs font-semibold text-foreground">{t("style.pack.fullPromptTitle")}</span>
                         <Pill tone="default" size="sm">
                           {t("style.pack.promptChars", { count: draft.prompt.length })}
                         </Pill>
                       </div>
-                      <span style={{ fontSize: 11.5, color: "var(--ink-4)", lineHeight: 1.55 }}>
+                      <span className="text-[11.5px] text-foreground-variant leading-[1.55]">
                         {t("style.pack.fullPromptHint")}
                       </span>
                       <textarea
                         value={draft.prompt}
                         onChange={(event) => patchDraft({ prompt: event.target.value })}
-                        style={{ ...textareaStyle, minHeight: 210 }}
+                        className={`${textareaClasses} min-h-[210px]`}
                       />
                     </label>
 
-                    <Card
-                      padding={16}
-                      style={{
-                        background: "linear-gradient(180deg, rgba(255,255,255,0.98), rgba(246,248,252,0.95))",
-                        border: "0.5px solid rgba(148,163,184,0.24)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          justifyContent: "space-between",
-                          gap: 12,
-                          flexWrap: "wrap",
-                          marginBottom: 12,
-                        }}
-                      >
+                    <Card padding={16} className="!bg-surface !border-border/[0.24]">
+                      <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
                         <div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
+                          <div className="text-[13px] font-semibold text-foreground">
                             {t("style.pack.runtimeTitle")}
                           </div>
-                          <div style={{ fontSize: 11.5, color: "var(--ink-4)", marginTop: 4, lineHeight: 1.6 }}>
+                          <div className="text-[11.5px] text-foreground-variant mt-1 leading-[1.6]">
                             {t("style.pack.runtimeDesc")}
                           </div>
                         </div>
                       </div>
 
-                      <div style={{ display: "grid", gap: 8, marginBottom: 8 }}>
+                      <div className="grid gap-2 mb-2">
                         <DirectiveRow
                           title={t("style.pack.runtimeContextTitle")}
                           detail={t("style.pack.runtimeContextDesc")}
@@ -1085,12 +874,7 @@ export function Style() {
                         />
                       </div>
                       <div
-                        style={{
-                          fontSize: 11.5,
-                          color: runtimePreviewError ? "var(--red, #b91c1c)" : "var(--ink-4)",
-                          marginTop: 10,
-                          lineHeight: 1.55,
-                        }}
+                        className={`text-[11.5px] mt-2.5 leading-[1.55] ${runtimePreviewError ? "text-destructive" : "text-foreground-variant"}`}
                       >
                         {runtimePreviewError ?
                           t("style.pack.runtimePreviewFailed", { err: runtimePreviewError })
@@ -1098,16 +882,8 @@ export function Style() {
                       </div>
                     </Card>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 12,
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex gap-2 flex-wrap">
                         <Btn
                           variant={dirty ? "blue" : "ghost"}
                           icon="check"
@@ -1120,7 +896,7 @@ export function Style() {
                           {t("style.pack.revert")}
                         </Btn>
                       </div>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <div className="flex gap-2 flex-wrap">
                         {draft.kind === "builtin" ?
                           <Btn
                             variant="soft"
@@ -1142,29 +918,14 @@ export function Style() {
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        padding: 14,
-                        borderRadius: 14,
-                        background: "linear-gradient(180deg, rgba(248,250,252,0.98), rgba(241,245,249,0.95))",
-                        border: "0.5px solid var(--line)",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.metaTitle")}
-                        </div>
+                    <div className="p-3.5 rounded-[14px] bg-surface-variant/90 border border-border">
+                      <div className="flex items-center gap-2 mb-2.5">
+                        <div className="text-[13px] font-semibold text-foreground">{t("style.pack.metaTitle")}</div>
                         <Pill tone="default" size="sm">
                           {draft.id}
                         </Pill>
                       </div>
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-                          gap: 10,
-                        }}
-                      >
+                      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
                         <MetaItem
                           label={t("style.pack.metaSource")}
                           value={draft.kind === "builtin" ? t("style.pack.builtin") : t("style.pack.imported")}
@@ -1177,100 +938,47 @@ export function Style() {
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 12,
-                        flexWrap: "wrap",
-                      }}
-                    >
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
-                          {t("style.pack.examplesTitle")}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: "var(--ink-4)", marginTop: 4 }}>
-                          {t("style.pack.examplesDesc")}
-                        </div>
+                        <div className="text-[13px] font-semibold text-foreground">{t("style.pack.examplesTitle")}</div>
+                        <div className="text-[11.5px] text-foreground-variant mt-1">{t("style.pack.examplesDesc")}</div>
                       </div>
                       <Btn variant="ghost" icon="plus" onClick={appendExample}>
                         {t("style.pack.addExample")}
                       </Btn>
                     </div>
 
-                    <div style={{ display: "grid", gap: 12 }}>
+                    <div className="grid gap-3">
                       {draft.examples.length === 0 && (
-                        <Card padding={18} style={{ background: "var(--surface-2)" }}>
-                          <div style={{ fontSize: 12.5, color: "var(--ink-3)", lineHeight: 1.6 }}>
+                        <Card padding={18} className="!bg-surface-variant">
+                          <div className="text-[12.5px] text-foreground-variant leading-[1.6]">
                             {t("style.pack.examplesEmpty")}
                           </div>
                         </Card>
                       )}
 
                       {draft.examples.map((example, index) => (
-                        <Card
-                          key={`${draft.id}-example-${index}`}
-                          padding={16}
-                          style={{
-                            background: "linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.98))",
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              gap: 12,
-                              marginBottom: 12,
-                            }}
-                          >
+                        <Card key={`${draft.id}-example-${index}`} padding={16}>
+                          <div className="flex items-center justify-between gap-3 mb-3">
                             <input
                               value={example.title ?? ""}
                               onChange={(event) => patchExample(index, { title: event.target.value })}
-                              style={{ ...inputStyle, fontWeight: 600 }}
+                              className={`${inputClasses} font-semibold`}
                               placeholder={t("style.pack.exampleTitlePlaceholder", { index: index + 1 })}
                             />
                             <button
                               type="button"
                               onClick={() => removeExample(index)}
                               aria-label={t("common.delete")}
-                              style={{
-                                width: 32,
-                                height: 32,
-                                flexShrink: 0,
-                                border: "0.5px solid var(--line-strong)",
-                                borderRadius: 8,
-                                background: "transparent",
-                                color: "var(--ink-2)",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                cursor: "pointer",
-                                transition:
-                                  "background 0.16s var(--motion-quick), color 0.16s var(--motion-quick), border-color 0.16s var(--motion-quick)",
-                              }}
+                              className="w-8 h-8 shrink-0 border border-border rounded-lg bg-transparent text-foreground inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
                             >
                               <Icon name="trash" size={15} />
                             </button>
                           </div>
 
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                              gap: 12,
-                            }}
-                          >
-                            <div
-                              style={{
-                                borderRadius: 14,
-                                border: "0.5px solid rgba(148,163,184,0.22)",
-                                background: "rgba(248,250,252,0.9)",
-                                padding: 14,
-                              }}
-                            >
-                              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                          <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">
+                            <div className="rounded-[14px] border border-border/[0.22] bg-surface-variant/90 p-3.5">
+                              <div className="flex items-center gap-2 mb-2.5">
                                 <Pill tone="outline" size="sm">
                                   {t("style.pack.exampleInput")}
                                 </Pill>
@@ -1278,19 +986,12 @@ export function Style() {
                               <textarea
                                 value={example.input}
                                 onChange={(event) => patchExample(index, { input: event.target.value })}
-                                style={{ ...textareaStyle, minHeight: 120, background: "#fff" }}
+                                className={`${textareaClasses} min-h-[120px]`}
                               />
                             </div>
 
-                            <div
-                              style={{
-                                borderRadius: 14,
-                                border: "0.5px solid rgba(37,99,235,0.16)",
-                                background: "rgba(239,246,255,0.86)",
-                                padding: 14,
-                              }}
-                            >
-                              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                            <div className="rounded-[14px] border border-primary/[0.16] bg-primary/[0.08] p-3.5">
+                              <div className="flex items-center gap-2 mb-2.5">
                                 <Pill tone="blue" size="sm">
                                   {t("style.pack.exampleOutput")}
                                 </Pill>
@@ -1298,7 +999,7 @@ export function Style() {
                               <textarea
                                 value={example.output}
                                 onChange={(event) => patchExample(index, { output: event.target.value })}
-                                style={{ ...textareaStyle, minHeight: 120, background: "#fff" }}
+                                className={`${textareaClasses} min-h-[120px]`}
                               />
                             </div>
                           </div>
@@ -1318,26 +1019,9 @@ export function Style() {
 
 function MetaItem({ label, value }: { label: string; value: string }) {
   return (
-    <div
-      style={{
-        borderRadius: 12,
-        border: "0.5px solid rgba(148,163,184,0.2)",
-        background: "rgba(255,255,255,0.92)",
-        padding: "10px 12px",
-      }}
-    >
-      <div
-        style={{
-          fontSize: 11,
-          textTransform: "uppercase",
-          letterSpacing: ".08em",
-          color: "var(--ink-4)",
-          marginBottom: 6,
-        }}
-      >
-        {label}
-      </div>
-      <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--ink-2)", wordBreak: "break-word" }}>{value}</div>
+    <div className="rounded-xl border border-border/20 bg-background/[0.92] px-3 py-2.5">
+      <div className="text-[11px] uppercase tracking-[0.08em] text-foreground-variant mb-1.5">{label}</div>
+      <div className="text-[12.5px] leading-[1.5] text-foreground break-words">{value}</div>
     </div>
   );
 }
@@ -1358,21 +1042,10 @@ function DirectiveRow({
   inactiveHint: string;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        padding: "10px 12px",
-        borderRadius: 12,
-        border: "0.5px solid rgba(148,163,184,0.2)",
-        background: "rgba(255,255,255,0.92)",
-      }}
-    >
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink)" }}>{title}</div>
-        <div style={{ fontSize: 11.5, color: "var(--ink-4)", lineHeight: 1.5, marginTop: 2 }}>
+    <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-border/20 bg-background/[0.92]">
+      <div className="min-w-0">
+        <div className="text-[12.5px] font-semibold text-foreground">{title}</div>
+        <div className="text-[11.5px] text-foreground-variant leading-[1.5] mt-0.5">
           {active ? detail : inactiveHint}
         </div>
       </div>
@@ -1383,29 +1056,8 @@ function DirectiveRow({
   );
 }
 
-const inputStyle: CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  minHeight: 38,
-  padding: "9px 11px",
-  borderRadius: 10,
-  border: "0.5px solid var(--line-strong)",
-  background: "#fff",
-  color: "var(--ink)",
-  font: "inherit",
-  fontSize: 12.5,
-};
+const inputClasses =
+  "w-full box-border min-h-[38px] px-[11px] py-[9px] rounded-[10px] border border-border bg-background text-foreground text-[12.5px]";
 
-const textareaStyle: CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "11px 12px",
-  borderRadius: 12,
-  border: "0.5px solid var(--line-strong)",
-  background: "#fff",
-  color: "var(--ink)",
-  font: "inherit",
-  fontSize: 12.5,
-  lineHeight: 1.65,
-  resize: "vertical",
-};
+const textareaClasses =
+  "w-full box-border px-3 py-[11px] rounded-xl border border-border bg-background text-foreground text-[12.5px] leading-[1.65] resize-y";

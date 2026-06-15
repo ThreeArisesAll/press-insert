@@ -29,17 +29,9 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
   const consoleRadius = os === "mac" ? 20 : WIN_CONSOLE_RADIUS;
   const titlebarHeight = os === "mac" ? MAC_TITLEBAR_HEIGHT : 0;
 
-  // macOS / Windows 共用半透明玻璃 background + backdropFilter。
-  // macOS: NSVisualEffectView 提供材质；Windows: Tauri apply_mica 提供 Mica。
-  const background = `
-    radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 60%),
-    radial-gradient(100% 70% at 100% 100%, rgba(37,99,235,0.07) 0%, rgba(37,99,235,0) 55%),
-    linear-gradient(180deg, rgba(245,245,247,0.92) 0%, rgba(232,232,236,0.92) 100%)
-  `;
-
   return (
     <div
-      className="pi-winchrome"
+      className="pi-winchrome flex flex-col overflow-hidden border-none"
       style={
         {
           "--window-shell-radius": `${shellRadius}px`,
@@ -49,15 +41,15 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
           height,
           position: "relative",
           borderRadius: "var(--window-shell-radius)",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          border: "none",
-          background: background,
+          background: `
+            radial-gradient(120% 80% at 0% 0%, hsl(var(--background) / 0.55) 0%, hsl(var(--background) / 0) 60%),
+            radial-gradient(100% 70% at 100% 100%, hsl(var(--primary) / 0.07) 0%, hsl(var(--primary) / 0) 55%),
+            linear-gradient(180deg, hsl(var(--surface) / 0.92) 0%, hsl(var(--surface-variant) / 0.92) 100%)
+          `,
           backdropFilter: "blur(var(--glass-blur-strong)) saturate(190%)",
           WebkitBackdropFilter: "blur(var(--glass-blur-strong)) saturate(190%)",
-          animation: os === "win" ? undefined : "pi-window-enter 0.42s var(--motion-spring) both",
-          transition: "border-color 0.28s var(--motion-soft), backdrop-filter 0.28s var(--motion-soft)",
+          animation: os === "win" ? undefined : "pi-window-enter 0.42s cubic-bezier(.16,1,.3,1) both",
+          transition: "border-color 0.28s ease-out, backdrop-filter 0.28s ease-out",
           willChange: "opacity, transform, filter",
         } as CSSProperties
       }
@@ -65,17 +57,11 @@ export function WindowChrome({ os = "mac", children, height = 800 }: WindowChrom
       {os === "mac" && (
         <div
           data-tauri-drag-region
-          style={{
-            position: "absolute",
-            top: 0,
-            left: MAC_SYSTEM_CONTROLS_RESERVED_WIDTH,
-            right: 0,
-            height: MAC_TITLEBAR_HEIGHT,
-            zIndex: 50,
-          }}
+          className="absolute top-0 right-0 z-50"
+          style={{ left: MAC_SYSTEM_CONTROLS_RESERVED_WIDTH, height: MAC_TITLEBAR_HEIGHT }}
         />
       )}
-      <div style={{ flex: 1, minHeight: 0, display: "flex", position: "relative" }}>{children}</div>
+      <div className="flex-1 min-h-0 flex relative">{children}</div>
     </div>
   );
 }

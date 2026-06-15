@@ -67,7 +67,7 @@ export function SelectionAsk() {
       <>
         <PageHeader title={t("selectionAsk.title")} />
         <Card>
-          <div style={{ fontSize: 12, color: "var(--ink-4)" }}>{t("common.loading")}</div>
+          <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
         </Card>
       </>
     );
@@ -88,59 +88,26 @@ export function SelectionAsk() {
 
       <SavedToast saveState={saveState} message={saveMessage} />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="flex flex-col gap-3">
         {/* 1. 历史保存 — 小型自适宽度模块，避免在宽页面里拉成一条长横条 */}
-        <div
-          style={{
-            display: "inline-flex",
-            alignSelf: "flex-start",
-            alignItems: "center",
-            gap: 12,
-            padding: "8px 14px",
-            borderRadius: 10,
-            background: "rgba(0,0,0,0.04)",
-            border: "0.5px solid var(--line)",
-          }}
-        >
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: "var(--ink-2)" }}>
-            {t("selectionAsk.history.title")}
-          </span>
+        <div className="inline-flex self-start items-center gap-3 rounded-[10px] border border-border bg-foreground/[0.04] px-3.5 py-2">
+          <span className="text-[12.5px] font-medium text-foreground">{t("selectionAsk.history.title")}</span>
           <button
             onClick={() => onSaveHistoryChange(!prefs.qaSaveHistory)}
             aria-pressed={prefs.qaSaveHistory}
             disabled={saving}
-            style={{
-              position: "relative",
-              width: 36,
-              height: 20,
-              borderRadius: 999,
-              border: 0,
-              background: prefs.qaSaveHistory ? "var(--blue)" : "rgba(0,0,0,0.18)",
-              cursor: saving ? "not-allowed" : "default",
-              opacity: saving ? 0.68 : 1,
-              transition: "background 0.16s var(--motion-quick)",
-              padding: 0,
-            }}
+            className={`relative h-5 w-9 rounded-full border-0 p-0 transition-[background] duration-150 ease-out ${prefs.qaSaveHistory ? "bg-primary" : "bg-foreground/18"} ${saving ? "cursor-not-allowed opacity-68" : "cursor-default"}`}
           >
             <span
-              style={{
-                position: "absolute",
-                top: 2,
-                left: prefs.qaSaveHistory ? 18 : 2,
-                width: 16,
-                height: 16,
-                borderRadius: 999,
-                background: "#fff",
-                transition: "left .16s var(--motion-spring)",
-              }}
+              className={`absolute top-0.5 h-4 w-4 rounded-full bg-background transition-left duration-150 ease-out ${prefs.qaSaveHistory ? "left-[18px]" : "left-0.5"}`}
             />
           </button>
         </div>
 
         {/* 2. 使用方法 */}
         <Card>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{t("selectionAsk.howto.title")}</div>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.7 }}>
+          <div className="mb-2.5 text-[13px] font-semibold">{t("selectionAsk.howto.title")}</div>
+          <ol className="m-0 pl-[18px] text-[12.5px] leading-[1.7] text-foreground">
             <li>{t("selectionAsk.howto.step1", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
             <li>{t("selectionAsk.howto.step2")}</li>
             <li>{t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>

@@ -23,7 +23,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
@@ -44,7 +43,6 @@ interface SelectLiteProps {
   options: SelectOption[];
   placeholder?: string;
   disabled?: boolean;
-  style?: CSSProperties;
   /** 附加到触发器按钮的 className，用于 Tailwind 样式覆盖。 */
   triggerClassName?: string;
   ariaLabel?: string;
@@ -52,23 +50,8 @@ interface SelectLiteProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-const DEFAULT_TRIGGER_STYLE: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 8,
-  padding: "0 10px",
-  height: 32,
-  fontSize: 12.5,
-  fontFamily: "inherit",
-  borderRadius: 8,
-  border: "0.5px solid var(--line-strong)",
-  background: "var(--surface-2)",
-  color: "var(--ink)",
-  cursor: "default",
-  textAlign: "left",
-  minWidth: 160,
-};
+const DEFAULT_TRIGGER_CLASSES =
+  "inline-flex items-center justify-between gap-2 px-2.5 h-8 text-[12.5px] font-inherit rounded-lg border border-border bg-surface-variant text-foreground cursor-default text-left min-w-[160px]";
 
 const EXIT_ANIM_MS = 140;
 
@@ -78,7 +61,6 @@ export function SelectLite({
   options,
   placeholder,
   disabled = false,
-  style,
   triggerClassName,
   ariaLabel,
   onOpenChange,
@@ -254,19 +236,14 @@ export function SelectLite({
     }
   };
 
-  const triggerStyle: CSSProperties = {
-    ...DEFAULT_TRIGGER_STYLE,
-    ...style,
-    opacity: disabled ? 0.5 : 1,
-    cursor: disabled ? "not-allowed" : "default",
-  };
+  const triggerClasses = `${DEFAULT_TRIGGER_CLASSES} ${triggerClassName ?? ""} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`;
 
   return (
     <>
       <button
         ref={triggerRef}
         type="button"
-        className={triggerClassName ?? ""}
+        className={triggerClasses}
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -275,17 +252,9 @@ export function SelectLite({
         disabled={disabled}
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={handleKeyDown}
-        style={triggerStyle}
       >
         <span
-          style={{
-            flex: 1,
-            minWidth: 0,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            color: selected ? "var(--ink)" : "var(--ink-4)",
-          }}
+          className={`flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap ${selected ? "text-foreground" : "text-foreground-variant"}`}
         >
           {displayLabel}
         </span>
@@ -297,31 +266,17 @@ export function SelectLite({
           <div
             ref={setPopoverRef}
             role="listbox"
+            className="fixed p-1 rounded-[10px] border border-foreground/10 bg-background/94 backdrop-blur-[20px] backdrop-saturate-[1.8] z-[9999] pointer-events-auto font-inherit text-[12.5px]"
             style={{
-              position: "fixed",
               left: anchor.left,
               top: anchor.top,
-              // 锁到 trigger 宽（不是 minWidth），避免 content 撑大让 popover 跑出
-              // trigger 范围；长 label 走 textOverflow:ellipsis 截断。
               width: anchor.width,
               maxHeight: 280,
               overflowY: "auto",
-              padding: 4,
-              borderRadius: 10,
-              border: "0.5px solid rgba(0, 0, 0, 0.10)",
-              background: "rgba(252, 252, 254, 0.94)",
-              backdropFilter: "blur(20px) saturate(180%)",
-              WebkitBackdropFilter: "blur(20px) saturate(180%)",
-              zIndex: 9999,
-              // Radix Dialog 会给 body 设 pointer-events:none（disableOutsidePointerEvents），
-              // popover 通过 createPortal 渲染到 body 下会继承该值，必须显式覆盖才能接收点击。
-              pointerEvents: "auto",
-              fontFamily: "inherit",
-              fontSize: 12.5,
               animation:
                 leaving ?
                   "pi-select-pop-out .14s cubic-bezier(.4,.0,.7,.2) forwards"
-                : "pi-select-pop .14s var(--motion-quick) both",
+                : "pi-select-pop .14s ease-out both",
               transformOrigin: "top center",
             }}
           >
@@ -335,31 +290,14 @@ export function SelectLite({
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={option.disabled}
+                  className={`flex items-center gap-2 px-2.5 py-[7px] rounded-md cursor-default ${option.disabled ? "opacity-45 cursor-not-allowed" : ""} ${isHighlighted && !option.disabled ? "bg-primary/10" : "bg-transparent"} ${isSelected ? "text-primary font-semibold" : "text-foreground font-medium"} whitespace-nowrap overflow-hidden text-ellipsis transition-colors duration-100`}
                   onMouseEnter={() => !option.disabled && setHighlight(index)}
                   onMouseDown={(event) => {
                     event.preventDefault();
                     selectIndex(index);
                   }}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "7px 10px",
-                    borderRadius: 6,
-                    cursor: option.disabled ? "not-allowed" : "default",
-                    opacity: option.disabled ? 0.45 : 1,
-                    background: isHighlighted && !option.disabled ? "rgba(37, 99, 235, 0.10)" : "transparent",
-                    color: isSelected ? "var(--blue)" : "var(--ink)",
-                    fontWeight: isSelected ? 600 : 500,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    transition: "background 0.10s var(--motion-quick)",
-                  }}
                 >
-                  <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {option.label}
-                  </span>
+                  <span className="flex-1 min-w-0 overflow-hidden text-ellipsis">{option.label}</span>
                   {option.trailing}
                   {isSelected && <Icon name="check" size={12} />}
                 </div>
