@@ -80,10 +80,11 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
 
       {/* Translation language priority */}
-      <div className="space-y-2 rounded-md bg-surface p-4">
+      <div className={STYLES.panel}>
         <p className="text-xs text-foreground">{t("settings.translationLanguages")}</p>
+        <p className="mt-1 text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
         <input
-          className={STYLES.aiInput}
+          className={`${STYLES.aiInput} mt-2`}
           value={translationPriorityInput}
           onChange={(event) => setTranslationPriorityInput(event.target.value)}
           onBlur={handleTranslationPriorityChange}
@@ -94,7 +95,6 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
           }}
           placeholder="en, zh-CN, ja"
         />
-        <p className="text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
       </div>
 
       {/* Writing tone */}
