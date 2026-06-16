@@ -32,22 +32,43 @@ simulate_paste_for_app()
 
 ### 1. 新增文件：`src-tauri/src/shortcut/foreground.rs`
 
-前台应用检测 + 终端白名单。
+前台应用检测 + 终端白名单。整个文件按平台拆分实现。
 
-**macOS 检测**：
+#### 平台兼容性
 
-- 通过 `objc` crate 调用 `NSWorkspace.sharedWorkspace.frontmostApplication`
-- 获取 `bundleIdentifier`（如 `com.googlecode.iterm2`）
-- 获取 `localizedName` 作为 fallback
+| 平台    | 检测 API                                              | Crate 依赖 | 获取标识           |
+| ------- | ----------------------------------------------------- | ---------- | ------------------ |
+| macOS   | `NSWorkspace.sharedWorkspace.frontmostApplication`    | `objc`     | `bundleIdentifier` |
+| Windows | `GetForegroundWindow` + `GetWindowThreadProcessId`    | `windows`  | 可执行文件名       |
+| Linux   | 返回 `None`（无前台终端检测，回退为 `Standard` 模式） | —          | —                  |
 
-**Windows 检测**：
+条件编译标记：
 
-- 通过 `windows` crate 调用 `GetForegroundWindow` + `GetWindowThreadProcessId`
-- 从进程路径提取可执行文件名（如 `WindowsTerminal.exe`）
+- `#[cfg(target_os = "macos")]` — macOS 检测 + 白名单
+- `#[cfg(windows)]` — Windows 检测 + 白名单
+- `#[cfg(not(any(windows, target_os = "macos")))]` — Linux fallback
 
-以下仅列出业界主流终端应用，不列出小众或冷门终端：
+公开接口：
 
-**macOS 白名单** (`TERMINAL_BUNDLE_IDS`):
+```rust
+/// 检测前台应用是否为终端应用（白名单匹配）
+pub(crate) fn is_foreground_terminal_app() -> bool;
+```
+
+内部实现：
+
+```rust
+#[cfg(target_os = "macos")]
+fn detect_foreground_bundle_id() -> Option<String> { /* NSWorkspace */ }
+
+#[cfg(windows)]
+fn detect_foreground_exe_name() -> Option<String> { /* GetForegroundWindow */ }
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn detect_foreground_app() -> Option<()> { None } // Linux — 无法检测，回退
+```
+
+#### macOS 白名单 (`TERMINAL_BUNDLE_IDS`)
 
 | Bundle ID               | 应用         |
 | ----------------------- | ------------ |
@@ -60,7 +81,7 @@ simulate_paste_for_app()
 | `io.wez.wezterm`        | WezTerm      |
 | `com.mitchellh.ghostty` | Ghostty      |
 
-**Windows 白名单** (`TERMINAL_EXE_NAMES`):
+#### Windows 白名单 (`TERMINAL_EXE_NAMES`)
 
 | 可执行文件                    | 应用             |
 | ----------------------------- | ---------------- |
@@ -121,6 +142,18 @@ pub fn simulate_paste_for_app(_app_handle: &AppHandle) -> Result<(), String> {
 
 ## 测试策略
 
-- Rust 单元测试：`foreground.rs` 中 `is_terminal_app()` 的白名单匹配逻辑
+- Rust 单元测试：`foreground.rs` 中白名单匹配逻辑（平台无关的匹配函数 + 平台特定检测的 mock 测试）
 - 前端测试：移除粘贴快捷键相关的测试用例后，确保其余测试通过
-- 手动验证：在 macOS Terminal / iTerm2 中粘贴应使用 `Cmd+Shift+Option+V`，在其他应用中粘贴应使用 `Cmd+V`
+- 手动验证：
+  - macOS：在 Terminal / iTerm2 中粘贴应使用 `Cmd+Shift+Option+V`，在 VS Code 等应用中粘贴应使用 `Cmd+V`
+  - Windows：在 Windows Terminal 中粘贴应使用 `Ctrl+Shift+V`，在记事本中粘贴应使用 `Ctrl+V`
+
+## 平台同步检查清单
+
+本次变更仅涉及单一 Rust 文件 (`foreground.rs`) 使用条件编译，无需平台差异文件。
+
+- [ ] macOS：`objc` crate 已在 `Cargo.toml` 中声明（`#[cfg(target_os = "macos")]`）
+- [ ] Windows：`windows` crate 已在 `Cargo.toml` 中声明（`#[cfg(windows)]`）
+- [ ] Linux：回退为 `Standard` 模式（`Ctrl+V`），无需额外依赖
+- [ ] Rust 测试：两个平台分别运行 `cargo test` 通过
+- [ ] 运行 `npm run platform:compare` 确认无新增差异
