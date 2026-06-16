@@ -80,7 +80,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
 
       {/* Translation language priority */}
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-sm text-foreground">{t("settings.translationLanguages")}</p>
         <p className="mt-1 text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
         <input

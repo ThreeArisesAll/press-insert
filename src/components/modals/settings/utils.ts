@@ -1,6 +1,33 @@
 import type { AiEngineConfig, AiFunctionType, AiProviderConfig, CustomAiFunctionConfig } from "../../../types";
 
 /**
+ * Clamp a number between min and max
+ */
+export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+/**
+ * Build provider options list for Select dropdowns
+ * @param providers Provider list from config
+ * @param notConfiguredLabel Label for the "not configured" option
+ */
+export function buildProviderOptions(
+  providers: AiProviderConfig[],
+  notConfiguredLabel: string,
+): Array<{ value: string; label: string }> {
+  return [
+    { value: "__none__", label: notConfiguredLabel },
+    ...providers.map((provider) => ({ value: provider.id, label: `${provider.name} (${provider.model})` })),
+  ];
+}
+
+/**
+ * Check if AI config is ready (has at least one provider)
+ */
+export function isAiConfigReady(config: AiEngineConfig): boolean {
+  return config.providers.length > 0;
+}
+
+/**
  * Built-in AI function type list
  */
 const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [

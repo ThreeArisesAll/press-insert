@@ -5,7 +5,7 @@ import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
 import { defaultQaShortcut, defaultSwitchStyleShortcut } from "../../../../lib/hotkey";
 import { setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { STYLES } from "../";
+import { STYLES } from "../constants";
 
 const enableBtnClass =
   "self-start text-xs py-1.5 px-3.5 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200";
@@ -16,18 +16,16 @@ export function ShortcutsSection() {
 
   if (!prefs || !hotkey || !capability) {
     return (
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
       </div>
     );
   }
 
-  const readonlyRows: Array<[string, string]> = [];
-
   return (
     <>
       {/* Translation shortcut */}
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
         <div className="mt-2">
           <ShortcutRecorder
@@ -42,7 +40,7 @@ export function ShortcutsSection() {
       </div>
 
       {/* QA shortcut */}
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-sm text-foreground">{t("selectionAsk.hotkey.title")}</p>
         <div className="mt-2">
           {prefs.qaHotkey ?
@@ -73,7 +71,7 @@ export function ShortcutsSection() {
       </div>
 
       {/* Switch style shortcut */}
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-sm text-foreground">{t("settings.shortcuts.switchStyle")}</p>
         <div className="mt-2">
           {prefs.switchStyleHotkey ?
@@ -102,18 +100,6 @@ export function ShortcutsSection() {
           }
         </div>
       </div>
-
-      {/* Read-only shortcut hints */}
-      {readonlyRows.map(([k, v]) => (
-        <div key={k} className={STYLES.panel}>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-foreground">{k}</p>
-            <kbd className="inline-flex items-center gap-1 py-1 px-2.5 text-xs font-mono rounded-sm bg-surface-variant text-foreground-variant">
-              {v}
-            </kbd>
-          </div>
-        </div>
-      ))}
     </>
   );
 }

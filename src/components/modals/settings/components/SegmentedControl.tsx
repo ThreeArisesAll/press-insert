@@ -1,4 +1,5 @@
 import React from "react";
+import { STYLES } from "../constants";
 
 /**
  * SegmentedControl component props interface
@@ -41,10 +42,9 @@ export interface SegmentedControlProps<T extends string> {
  * @returns Style class name
  */
 function getSegmentButtonClass(isActive: boolean): string {
-  const baseClass = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
   return isActive ?
-      `${baseClass} bg-secondary text-foreground`
-    : `${baseClass} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
+      `${STYLES.segmentButton} bg-secondary text-foreground`
+    : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
 }
 
 /**
@@ -67,11 +67,13 @@ export const SegmentedControl = <T extends string>({
       {description ?
         <p className="mt-1 text-xs text-foreground-variant">{description}</p>
       : null}
-      <div className={gridClassName}>
+      <div className={gridClassName} role="radiogroup" aria-label={label}>
         {options.map((option) => (
           <button
             key={option.value}
             type="button"
+            role="radio"
+            aria-checked={value === option.value}
             className={getSegmentButtonClass(value === option.value)}
             onClick={() => onChange(option.value)}
           >

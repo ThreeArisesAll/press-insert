@@ -41,7 +41,7 @@ describe("SegmentedControl", () => {
   it("highlights the selected option", () => {
     render(<SegmentedControl label="Theme" options={options} value="dark" onChange={vi.fn()} />);
 
-    const darkButton = screen.getByRole("button", { name: "Dark" });
+    const darkButton = screen.getByRole("radio", { name: "Dark" });
     expect(darkButton.className).toContain("bg-secondary");
   });
 
@@ -49,7 +49,7 @@ describe("SegmentedControl", () => {
     const onChange = vi.fn();
     render(<SegmentedControl label="Theme" options={options} value="light" onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "System" }));
+    fireEvent.click(screen.getByRole("radio", { name: "System" }));
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith("system");

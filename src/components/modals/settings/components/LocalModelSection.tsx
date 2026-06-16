@@ -8,7 +8,7 @@ import { LocalAsr } from "../../../../pages/LocalAsr";
 import { detectOS } from "../../../../components/WindowChrome";
 import { setActiveAsrProvider } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { STYLES } from "../";
+import { STYLES } from "../constants";
 import { SettingRow, Toggle, type AsrPresetId } from "./shared";
 
 export function LocalModelSection() {
@@ -101,7 +101,7 @@ export function LocalModelSection() {
         {/* Title + inline warning text in top-right corner. */}
         <div className="mb-3.5 flex items-start justify-between gap-3">
           <div className={`min-w-0 ${isWin ? "opacity-45" : ""}`}>
-            <div className="text-sm font-semibold tracking-tight">{t("settings.advanced.localAsrTitle")}</div>
+            <div className="text-sm font-semibold text-foreground">{t("settings.advanced.localAsrTitle")}</div>
           </div>
           <div
             className={`shrink-0 max-w-[52%] pt-0.5 text-right text-xs font-medium leading-snug text-amber-700 dark:text-amber-500 ${isWin ? "opacity-45" : ""}`}

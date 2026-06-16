@@ -3,12 +3,9 @@
 
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { STYLES } from "../";
+import { STYLES } from "../constants";
+import { clamp } from "../utils";
 import { SettingRow, SectionTitle } from "./shared";
-
-// Range limits: retention 0-365 days, context window 0-60 minutes (larger values have no meaning for
-// actual conversation scenarios and would waste tokens).
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 export function DataStorageSection() {
   const { t } = useTranslation();

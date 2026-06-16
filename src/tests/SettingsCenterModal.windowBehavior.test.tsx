@@ -137,9 +137,9 @@ describe("SettingsCenterModal window behavior — non-macOS", () => {
   it("renders three window behavior options", () => {
     render(<SettingsCenterModal {...baseProps()} />);
 
-    expect(screen.getByRole("button", { name: "Normal" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Minimize to Tray" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Always on Top" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Normal" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Minimize to Tray" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Always on Top" })).toBeInTheDocument();
   });
 
   it("renders window mode description that mentions minimize to tray", () => {
@@ -165,8 +165,8 @@ describe("SettingsCenterModal window behavior — macOS", () => {
   it("renders only two window behavior options on macOS", () => {
     render(<SettingsCenterModal {...baseProps()} />);
 
-    expect(screen.getByRole("button", { name: "Normal" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Always on Top" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Minimize to Tray" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Normal" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Always on Top" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Minimize to Tray" })).toBeNull();
   });
 });

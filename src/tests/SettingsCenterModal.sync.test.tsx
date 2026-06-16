@@ -270,16 +270,16 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByText("Translation: Tone")).toHaveClass("text-xs", "text-foreground");
-    expect(screen.getByText("Translation: Tone")).not.toHaveClass("text-sm");
+    expect(screen.getByText("Translation: Tone")).toHaveClass("text-sm", "text-foreground");
+    expect(screen.getByText("Translation: Tone")).not.toHaveClass("text-xs");
   });
 
   it("uses AI subtitle styling for the prompt optimize output format label", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByText("Optimize Prompt: Output Format")).toHaveClass("text-xs", "text-foreground");
-    expect(screen.getByText("Optimize Prompt: Output Format")).not.toHaveClass("text-sm");
+    expect(screen.getByText("Optimize Prompt: Output Format")).toHaveClass("text-sm", "text-foreground");
+    expect(screen.getByText("Optimize Prompt: Output Format")).not.toHaveClass("text-xs");
   });
 
   it("renders TikTok Script provider binding and parameter controls", () => {
@@ -289,8 +289,8 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getAllByText("TikTok Script").length).toBeGreaterThan(0);
-    expect(screen.getByText("TikTok Script: Duration (seconds)")).toHaveClass("text-xs", "text-foreground");
-    expect(screen.getByText("TikTok Script: Tone")).toHaveClass("text-xs", "text-foreground");
+    expect(screen.getByText("TikTok Script: Duration (seconds)")).toHaveClass("text-sm", "text-foreground");
+    expect(screen.getByText("TikTok Script: Tone")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByRole("textbox", { name: "TikTok Script system prompt" })).toBeInTheDocument();
   });
 
@@ -301,8 +301,8 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getAllByText("X Post").length).toBeGreaterThan(0);
-    expect(screen.getByText("X Post: Tone")).toHaveClass("text-xs", "text-foreground");
-    expect(screen.getByText("X Post: Max Length")).toHaveClass("text-xs", "text-foreground");
+    expect(screen.getByText("X Post: Tone")).toHaveClass("text-sm", "text-foreground");
+    expect(screen.getByText("X Post: Max Length")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByRole("textbox", { name: "X Post system prompt" })).toBeInTheDocument();
   });
 
@@ -310,8 +310,8 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    const inactiveOption = screen.getByRole("button", { name: "Minimize to Tray" });
-    const activeOption = screen.getByRole("button", { name: "Normal" });
+    const inactiveOption = screen.getByRole("radio", { name: "Minimize to Tray" });
+    const activeOption = screen.getByRole("radio", { name: "Normal" });
 
     expect(inactiveOption.className).toMatch(/hover:bg-/);
     expect(inactiveOption).toHaveClass("hover:text-foreground");
@@ -324,19 +324,19 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByRole("button", { name: "EDIT" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveClass(
       "inline-flex",
       "items-center",
       "justify-center",
       "leading-none",
     );
-    expect(screen.getByRole("button", { name: "TEST" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Test" })).toHaveClass(
       "inline-flex",
       "items-center",
       "justify-center",
       "leading-none",
     );
-    expect(screen.getByRole("button", { name: "DELETE" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
       "inline-flex",
       "items-center",
       "justify-center",
@@ -516,8 +516,8 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "60s" }));
-    fireEvent.click(screen.getByRole("button", { name: "Persuasive" }));
+    fireEvent.click(screen.getByRole("radio", { name: "60s" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Persuasive" }));
 
     vi.advanceTimersByTime(300);
 
@@ -539,8 +539,8 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Professional" }));
-    fireEvent.click(screen.getByRole("button", { name: "220" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Professional" }));
+    fireEvent.click(screen.getByRole("radio", { name: "220" }));
 
     vi.advanceTimersByTime(300);
 
@@ -566,7 +566,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "DELETE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     vi.advanceTimersByTime(300);
 
     expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
@@ -590,7 +590,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "DELETE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     vi.advanceTimersByTime(300);
 
     expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
@@ -812,7 +812,7 @@ describe("SettingsCenterModal sync event", () => {
       }),
     );
 
-    const disabledToggle = screen.getByRole("button", { name: "DISABLED" });
+    const disabledToggle = screen.getByRole("button", { name: "Enabled" });
     expect(disabledToggle).toBeDisabled();
 
     fireEvent.change(screen.getByDisplayValue("Rewrite this for founders."), {
@@ -820,9 +820,9 @@ describe("SettingsCenterModal sync event", () => {
     });
 
     expect(screen.queryByText(/This function stays disabled until the template references/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "DISABLED" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Enabled" })).not.toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "DISABLED" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enabled" }));
     vi.advanceTimersByTime(300);
 
     expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(

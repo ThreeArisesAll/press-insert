@@ -6,10 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { exportErrorLog } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { STYLES } from "../";
+import { STYLES } from "../constants";
+import { clamp } from "../utils";
 import { SettingRow, Toggle, SectionTitle } from "./shared";
-
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 export function DebugToolsSection() {
   const { t } = useTranslation();

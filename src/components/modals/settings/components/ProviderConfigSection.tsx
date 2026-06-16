@@ -8,6 +8,8 @@ import {
   clearCustomFunctionProviderReferences,
   updateProviderById,
   getValidationMessageClass,
+  buildProviderOptions,
+  isAiConfigReady,
 } from "../utils";
 import { PROVIDER_TYPE_OPTIONS, STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
@@ -102,16 +104,13 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
    * Provider options list (for dropdown selection)
    */
   const providerOptions = useMemo(() => {
-    return [
-      { value: "__none__", label: t("settings.notConfigured") },
-      ...config.providers.map((provider) => ({ value: provider.id, label: `${provider.name} (${provider.model})` })),
-    ];
+    return buildProviderOptions(config.providers, t("settings.notConfigured"));
   }, [config.providers, t]);
 
   /**
    * Whether there are configured Providers
    */
-  const isAiConfigReady = config.providers.length > 0;
+  const isConfigReady = isAiConfigReady(config);
 
   /**
    * Add new Provider
@@ -228,6 +227,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
                     type="button"
                     className={STYLES.aiInlineButton}
                     onClick={() => onEditingProviderIdChange(provider.id)}
+                    aria-label={t("settings.edit")}
                   >
                     {t("settings.edit").toUpperCase()}
                   </button>
@@ -236,6 +236,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
                     className={STYLES.aiInlineButton}
                     onClick={() => void handleProviderValidation(provider)}
                     disabled={validationLoadingId === provider.id}
+                    aria-label={t("settings.test")}
                   >
                     {validationLoadingId === provider.id ?
                       `${t("settings.test").toUpperCase()}ING...`
@@ -245,6 +246,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
                     type="button"
                     className={STYLES.aiDangerButton}
                     onClick={() => handleDeleteProvider(provider.id)}
+                    aria-label={t("settings.delete")}
                   >
                     {t("settings.delete").toUpperCase()}
                   </button>
@@ -382,9 +384,9 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
                 }}
                 options={providerOptions}
                 placeholder={
-                  isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
+                  isConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                 }
-                disabled={!isAiConfigReady}
+                disabled={!isConfigReady}
                 className={STYLES.aiSelect}
                 menuClassName="border border-border/20"
               />

@@ -8,7 +8,8 @@ import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
 import { isTauri } from "../../lib/ipc";
-import { RecordingInputSection, AutostartRow, autostartIsEnabled } from "./settings/components/RecordingInputSection";
+import { RecordingInputSection } from "./settings/components/RecordingInputSection";
+import { AutostartRow, autostartIsEnabled } from "./settings/components/AutostartRow";
 import { ShortcutsSection } from "./settings/components/ShortcutsSection";
 import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
@@ -61,10 +62,9 @@ export interface SettingsCenterModalProps {
 }
 
 function getSegmentButtonClass(isActive: boolean): string {
-  const baseClass = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
   return isActive ?
-      `${baseClass} bg-secondary text-foreground`
-    : `${baseClass} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
+      `${STYLES.segmentButton} bg-secondary text-foreground`
+    : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
 }
 
 export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
@@ -256,7 +256,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             value={theme}
             onChange={setTheme}
           />
-          <div className={STYLES.panel}>
+          <div className={STYLES.aiCard}>
             <p className="text-sm text-foreground">{t("settings.language.title")}</p>
             <p className="mt-1 text-xs text-foreground-variant">{t("settings.language.desc")}</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -391,7 +391,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           >
             <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
           </ModalButton>
-          <div className={STYLES.panel}>
+          <div className={STYLES.aiCard}>
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm text-foreground">{t("settings.licenseStatus")}</p>

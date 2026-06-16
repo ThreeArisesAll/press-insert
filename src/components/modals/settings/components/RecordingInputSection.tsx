@@ -11,24 +11,8 @@ import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { MicrophoneSelect } from "./MicrophoneSelect";
-import { SettingsSwitchRow, SegmentedControl, SettingsCollapsible, STYLES } from "../";
-
-async function autostartIsEnabled(): Promise<boolean> {
-  const { invoke } = await import("@tauri-apps/api/core");
-  return invoke<boolean>("plugin:autostart|is_enabled");
-}
-
-export { autostartIsEnabled };
-
-async function autostartEnable(): Promise<void> {
-  const { invoke } = await import("@tauri-apps/api/core");
-  await invoke("plugin:autostart|enable");
-}
-
-async function autostartDisable(): Promise<void> {
-  const { invoke } = await import("@tauri-apps/api/core");
-  await invoke("plugin:autostart|disable");
-}
+import { SettingsSwitchRow, SegmentedControl, SettingsCollapsible, Toggle } from "../";
+import { STYLES } from "../constants";
 
 export function RecordingInputSection() {
   const { t } = useTranslation();
@@ -92,7 +76,7 @@ export function RecordingInputSection() {
 
   if (!prefs || !capability || !hotkey) {
     return (
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
       </div>
     );
@@ -133,7 +117,7 @@ export function RecordingInputSection() {
       )}
 
       {/* Microphone */}
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
         <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
         <div className="mt-2">
@@ -154,7 +138,7 @@ export function RecordingInputSection() {
       </div>
 
       {/* Recording hotkey */}
-      <div className={STYLES.panel}>
+      <div className={STYLES.aiCard}>
         <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
         <div className="mt-2">
           <ShortcutRecorder
@@ -203,35 +187,20 @@ export function RecordingInputSection() {
           <p className="text-xs text-foreground-variant">{t("settings.recording.audioCueDesc")}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => playRecordStartCue()}
-            className="inline-flex items-center justify-center rounded-sm bg-surface-variant px-3 py-2 text-xs leading-none text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
-          >
+          <button type="button" onClick={() => playRecordStartCue()} className={STYLES.aiInlineButton}>
             {t("settings.recording.audioCuePreview")}
           </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={prefs.audioCueOnRecord}
-            aria-label={t("settings.recording.audioCueLabel")}
-            onClick={() => onAudioCueChange(!prefs.audioCueOnRecord)}
-            className={`relative h-6 w-11 rounded-full transition-colors duration-200 perfect-flat cursor-pointer ${
-              prefs.audioCueOnRecord ? "bg-secondary" : "bg-surface-variant"
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-background transition-transform duration-200 ${
-                prefs.audioCueOnRecord ? "translate-x-5" : "translate-x-0"
-              }`}
-            />
-          </button>
+          <Toggle
+            on={prefs.audioCueOnRecord}
+            onToggle={() => onAudioCueChange(!prefs.audioCueOnRecord)}
+            className="cursor-pointer"
+          />
         </div>
       </div>
 
       <SettingsCollapsible title={t("settings.recording.insertGroupTitle")}>
         {capability.adapter !== "macEventTap" && (
-          <div className={STYLES.panel}>
+          <div className={STYLES.aiCard}>
             <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
             <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
             <div className="mt-2 grid grid-cols-1 gap-2">
@@ -244,10 +213,10 @@ export function RecordingInputSection() {
                 <button
                   key={opt.value}
                   type="button"
-                  className={`rounded-sm p-2 text-xs uppercase transition-colors duration-200 ${
+                  className={`${
                     prefs.pasteShortcut === opt.value ?
-                      "bg-secondary text-foreground"
-                    : "bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground"
+                      `${STYLES.segmentButton} bg-secondary text-foreground`
+                    : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`
                   }`}
                   onClick={() => onPasteShortcutChange(opt.value)}
                 >
@@ -281,85 +250,5 @@ export function RecordingInputSection() {
         />
       </SettingsCollapsible>
     </>
-  );
-}
-
-// Not persisted in prefs: autostart state is owned by the OS (mac LaunchAgent plist /
-// windows HKCU\Run), prefs cache would become inconsistent with OS truth. issue #194.
-export function AutostartRow() {
-  const { t } = useTranslation();
-  const [enabled, setEnabled] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  // Error shown to user when plist/registry toggle fails. null = no failure / last operation succeeded.
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isTauri) {
-      setLoaded(true);
-      return;
-    }
-    let cancelled = false;
-    autostartIsEnabled()
-      .then((v: boolean) => {
-        if (!cancelled) {
-          setEnabled(v);
-          setLoaded(true);
-        }
-      })
-      .catch((err: unknown) => {
-        console.error("[autostart] isEnabled failed", err);
-        if (!cancelled) setLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const onToggle = async (next: boolean) => {
-    setEnabled(next);
-    setError(null);
-    try {
-      if (!isTauri) return;
-      if (next) await autostartEnable();
-      else await autostartDisable();
-      // Notify listeners (e.g. parent modal) that autostart state changed
-      window.dispatchEvent(new CustomEvent("autostart:changed", { detail: { enabled: next } }));
-    } catch (err) {
-      console.error("[autostart] toggle failed", err);
-      setEnabled(!next);
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-4">
-      <div className="min-w-0 space-y-1">
-        <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
-        <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>
-        {error && (
-          <p className="text-xs text-destructive leading-normal">
-            {t("settings.recording.startupAtBootError", { message: error })}
-          </p>
-        )}
-      </div>
-      {loaded && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label={t("settings.recording.startupAtBoot")}
-          onClick={() => void onToggle(!enabled)}
-          className={`relative h-6 w-11 rounded-full transition-colors duration-200 perfect-flat cursor-pointer ${
-            enabled ? "bg-secondary" : "bg-surface-variant"
-          }`}
-        >
-          <span
-            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-background transition-transform duration-200 ${
-              enabled ? "translate-x-5" : "translate-x-0"
-            }`}
-          />
-        </button>
-      )}
-    </div>
   );
 }

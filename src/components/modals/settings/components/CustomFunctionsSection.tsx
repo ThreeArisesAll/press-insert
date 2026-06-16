@@ -12,6 +12,8 @@ import {
   DEFAULT_CUSTOM_FUNCTION_DESCRIPTION,
   DEFAULT_CUSTOM_FUNCTION_SYSTEM_PROMPT,
   DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE,
+  buildProviderOptions,
+  isAiConfigReady,
 } from "../utils";
 import { STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
@@ -40,13 +42,10 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
     onConfigChange(updater(config));
   };
 
-  const isAiConfigReady = config.providers.length > 0;
+  const isConfigReady = isAiConfigReady(config);
 
   const providerOptions = useMemo(() => {
-    return [
-      { value: "__none__", label: t("settings.notConfigured") },
-      ...config.providers.map((provider) => ({ value: provider.id, label: `${provider.name} (${provider.model})` })),
-    ];
+    return buildProviderOptions(config.providers, t("settings.notConfigured"));
   }, [config.providers, t]);
 
   const customFunctions = config.custom_functions ?? [];
@@ -148,6 +147,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                       handleCustomFunctionFieldChange(customFunction.id, "enabled", !customFunction.enabled)
                     }
                     disabled={!hasInputPlaceholder}
+                    aria-label={customFunction.enabled ? t("settings.disabled") : t("settings.enabled")}
                   >
                     {customFunction.enabled ?
                       t("settings.enabled").toUpperCase()
@@ -157,6 +157,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                     type="button"
                     className={STYLES.aiDangerButton}
                     onClick={() => handleDeleteCustomFunction(customFunction.id)}
+                    aria-label={t("common.delete")}
                   >
                     {t("common.delete").toUpperCase()}
                   </button>
@@ -194,9 +195,9 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                     }}
                     options={providerOptions}
                     placeholder={
-                      isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
+                      isConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                     }
-                    disabled={!isAiConfigReady}
+                    disabled={!isConfigReady}
                     className={STYLES.aiSelect}
                     menuClassName="border border-border/20"
                   />
@@ -235,7 +236,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                   )}
                 </div>
 
-                <div className="space-y-2 rounded-lg bg-surface p-3">
+                <div className="space-y-2 rounded-md bg-surface p-4">
                   <p className="text-sm text-foreground">{t("customFunction.templateVariableChecks")}</p>
                   <p className={STYLES.aiSubtitle}>
                     {t("customFunction.detectedVariables")}{" "}
@@ -252,7 +253,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                 </div>
 
                 {runtimeVariableNames.length > 0 && (
-                  <div className="space-y-2 rounded-lg bg-surface p-3">
+                  <div className="space-y-2 rounded-md bg-surface p-4">
                     <p className="text-sm text-foreground">{t("customFunction.variableDefaults")}</p>
                     {runtimeVariableNames.map((variableName) => (
                       <div key={`${customFunction.id}-${variableName}`} className="space-y-1">

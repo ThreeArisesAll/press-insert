@@ -17,8 +17,8 @@ import {
 import type { NetworkCheckResult } from "../../../../lib/ipc";
 import type { HotkeyStatus, PermissionStatus, WindowsImeStatus } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { SettingRow } from "./shared";
-import { STYLES } from "../";
+import { SettingRow, SectionTitle } from "./shared";
+import { STYLES } from "../constants";
 
 export function PermissionsSection() {
   const { t } = useTranslation();
@@ -97,15 +97,12 @@ export function PermissionsSection() {
 
   return (
     <div className={STYLES.aiCard}>
-      <div className="text-sm font-semibold mb-1.5">{t("settings.permissions.title")}</div>
+      <SectionTitle>{t("settings.permissions.title")}</SectionTitle>
       <SettingRow label={t("settings.permissions.micLabel")}>
         <div className="flex gap-2 items-center justify-end w-full">
           <PermissionPill status={microphone} />
           {microphone !== "granted" && microphone !== "notApplicable" && microphone !== "loading" && (
-            <button
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer"
-              onClick={reRequestMicrophone}
-            >
+            <button className={STYLES.smallActionButton} onClick={reRequestMicrophone}>
               {microphone === "denied" || microphone === "restricted" ?
                 t("settings.permissions.openSystem")
               : t("settings.permissions.grant")}
@@ -118,10 +115,7 @@ export function PermissionsSection() {
           <div className="flex gap-2 items-center justify-end w-full">
             <PermissionPill status={accessibility} />
             {accessibility !== "granted" && accessibility !== "notApplicable" && (
-              <button
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer"
-                onClick={reRequestAccessibility}
-              >
+              <button className={STYLES.smallActionButton} onClick={reRequestAccessibility}>
                 {t("settings.permissions.grant")}
               </button>
             )}
@@ -157,11 +151,8 @@ export function PermissionsSection() {
           )}
           <NetworkStatusPill status={network} />
           {network && !network.online && (
-            <button
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer"
-              onClick={refreshNetwork}
-            >
-              {t("common.retry") ?? "重试"}
+            <button className={STYLES.smallActionButton} onClick={refreshNetwork}>
+              {t("common.retry")}
             </button>
           )}
         </div>
@@ -174,14 +165,14 @@ function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
   const { t } = useTranslation();
   if (status === "loading") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
         {t("settings.permissions.checking")}
       </span>
     );
   }
   if (status === "granted") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.granted")}
       </span>
@@ -189,20 +180,16 @@ function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
   }
   if (status === "notApplicable") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
         {t("settings.permissions.notApplicable")}
       </span>
     );
   }
   if (status === "denied" || status === "restricted") {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
-        {t("settings.permissions.denied")}
-      </span>
-    );
+    return <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>{t("settings.permissions.denied")}</span>;
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+    <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
       {t("settings.permissions.indeterminate")}
     </span>
   );
@@ -212,14 +199,14 @@ function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
   const { t } = useTranslation();
   if (!status) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
         {t("settings.permissions.checking")}
       </span>
     );
   }
   if (status.state === "installed") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.hotkeyInstalled")}
       </span>
@@ -227,37 +214,33 @@ function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
   }
   if (status.state === "starting") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
         {t("settings.permissions.hotkeyStarting")}
       </span>
     );
   }
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
-      {t("settings.permissions.hotkeyFailed")}
-    </span>
-  );
+  return <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>{t("settings.permissions.hotkeyFailed")}</span>;
 }
 
 function WindowsImeStatusPill({ status }: { status: WindowsImeStatus | null }) {
   const { t } = useTranslation();
   if (!status) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
         {t("settings.permissions.checking")}
       </span>
     );
   }
   if (status.state === "installed") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.windowsImeInstalled")}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
+    <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>
       {t("settings.permissions.windowsImeUnavailable")}
     </span>
   );
@@ -267,22 +250,20 @@ function NetworkStatusPill({ status }: { status: NetworkCheckResult | null }) {
   const { t } = useTranslation();
   if (!status) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-variant text-foreground-variant whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
         {t("settings.permissions.checking")}
       </span>
     );
   }
   if (status.online) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap shrink-0">
+      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.networkOk")}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 whitespace-nowrap shrink-0">
-      {t("settings.permissions.networkOffline") ?? "不可用"}
-    </span>
+    <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>{t("settings.permissions.networkOffline")}</span>
   );
 }

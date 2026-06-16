@@ -61,15 +61,13 @@ export const X_POST_MAX_LENGTH_OPTIONS: Array<{ value: AiXPostMaxLength; label: 
 export const STYLES = {
   section: "rounded-2xl border border-border/20 p-4",
 
-  panel: "rounded-lg bg-surface p-4",
-
   actionButton: "text-xs",
 
   aiInput:
     "w-full rounded-sm bg-surface-variant px-3 py-2 text-sm text-foreground placeholder:text-foreground-variant perfect-flat",
 
   /**
-   * AI config card style
+   * Card / panel style (rounded container with surface background)
    */
   aiCard: "rounded-lg bg-surface p-4",
 
@@ -97,4 +95,21 @@ export const STYLES = {
    */
   aiTextarea:
     "w-full rounded-sm bg-surface-variant px-3 py-2 text-sm text-foreground placeholder:text-foreground-variant perfect-flat min-h-32 resize-y",
+
+  /**
+   * Permission status pill base style
+   */
+  pillBase:
+    "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0",
+
+  /**
+   * Small action button style (Grant / Open System / Retry)
+   */
+  smallActionButton:
+    "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer",
+
+  /**
+   * Segmented control button style
+   */
+  segmentButton: "rounded-sm p-2 text-xs uppercase transition-colors duration-200",
 };
