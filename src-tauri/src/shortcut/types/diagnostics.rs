@@ -107,7 +107,11 @@ pub(crate) fn build_insert_capability_diagnostics(
         window_confirmation_available,
         direct_insert_listener_ready: direct_insert_listener.ready,
         direct_insert_listener_mode: direct_insert_listener.mode,
-        paste_hotkey_mode: paste_hotkey_mode.as_setting_value().to_string(),
+        paste_hotkey_mode: match paste_hotkey_mode {
+            PasteHotkeyMode::Standard => "ctrl-v",
+            PasteHotkeyMode::CtrlShiftV => "ctrl-shift-v",
+        }
+        .to_string(),
         paste_hotkey_label: paste_hotkey_mode.effective_paste_label().to_string(),
         summary,
         details,

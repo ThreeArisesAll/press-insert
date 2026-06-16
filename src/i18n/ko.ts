@@ -432,8 +432,6 @@ export const ko: typeof zhCN = {
     quickInsert: "빠른 삽입",
     windowMode: "창 모드",
     windowModeDesc: "메인 창의 동작을 제어합니다 — 일반 창, 트레이로 최소화, 항상 위.",
-    pasteShortcut: "붙여넣기 단축키 설정",
-    pasteShortcutDesc: "대상 앱이 표준 Ctrl+V 대신 터미널식 단축키로 붙여넣기를 받는 경우 Ctrl+Shift+V로 설정하세요.",
     autoSpace: "조합 삽입 모드 자동 공백",
     autoSpaceDesc: "조합 삽입 시 여러 콘텐츠 사이에 자동으로 공백을 추가합니다.",
     soundEffects: "효과음",

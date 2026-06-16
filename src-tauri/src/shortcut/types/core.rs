@@ -16,7 +16,6 @@ use std::collections::HashMap;
 // ---------------------------------------------------------------------------
 
 pub(crate) const APP_WINDOW_TITLE_SUBSTR: &str = "pressinsert";
-pub(crate) const PASTE_HOTKEY_MODE_SETTING_KEY: &str = "pi_paste_hotkey_mode";
 
 pub const IMAGE_CLIPBOARD_READY_TIMEOUT_MS: u64 = 420;
 pub const IMAGE_CLIPBOARD_POLL_INTERVAL_MS: u64 = 40;
@@ -73,21 +72,6 @@ pub enum PasteHotkeyMode {
 }
 
 impl PasteHotkeyMode {
-    pub(crate) fn from_setting_value(value: Option<&str>) -> Self {
-        match value.map(str::trim).filter(|value| !value.is_empty()) {
-            Some(value) if value.eq_ignore_ascii_case("ctrl-shift-v") => Self::CtrlShiftV,
-            _ => Self::Standard,
-        }
-    }
-
-    #[cfg(test)]
-    pub(crate) fn as_setting_value(self) -> &'static str {
-        match self {
-            Self::Standard => "ctrl-v",
-            Self::CtrlShiftV => "ctrl-shift-v",
-        }
-    }
-
     #[allow(dead_code)]
     pub(crate) fn setting_label(self) -> &'static str {
         match self {
@@ -262,65 +246,6 @@ mod tests {
     use std::collections::HashMap;
 
     // --- PasteHotkeyMode ---
-
-    #[test]
-    fn from_setting_value_standard_default() {
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(None),
-            PasteHotkeyMode::Standard
-        );
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(Some("")),
-            PasteHotkeyMode::Standard
-        );
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(Some("   ")),
-            PasteHotkeyMode::Standard
-        );
-    }
-
-    #[test]
-    fn from_setting_value_ctrl_shift_v() {
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(Some("ctrl-shift-v")),
-            PasteHotkeyMode::CtrlShiftV
-        );
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(Some("Ctrl-Shift-V")),
-            PasteHotkeyMode::CtrlShiftV
-        );
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(Some("CTRL-SHIFT-V")),
-            PasteHotkeyMode::CtrlShiftV
-        );
-    }
-
-    #[test]
-    fn from_setting_value_unknown_falls_back_to_standard() {
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(Some("unknown")),
-            PasteHotkeyMode::Standard
-        );
-        assert_eq!(
-            PasteHotkeyMode::from_setting_value(Some("ctrl-v")),
-            PasteHotkeyMode::Standard
-        );
-    }
-
-    #[test]
-    fn setting_label_returns_display_strings() {
-        assert_eq!(PasteHotkeyMode::Standard.setting_label(), "Ctrl+V");
-        assert_eq!(PasteHotkeyMode::CtrlShiftV.setting_label(), "Ctrl+Shift+V");
-    }
-
-    #[test]
-    fn as_setting_value_returns_storage_strings() {
-        assert_eq!(PasteHotkeyMode::Standard.as_setting_value(), "ctrl-v");
-        assert_eq!(
-            PasteHotkeyMode::CtrlShiftV.as_setting_value(),
-            "ctrl-shift-v"
-        );
-    }
 
     // --- InsertPart ---
 

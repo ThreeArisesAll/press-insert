@@ -1,5 +1,4 @@
 import type {
-  PasteHotkeyMode,
   AiProviderType,
   AiWritingTone,
   AiPromptOutputFormat,
@@ -8,14 +7,6 @@ import type {
   AiXPostMaxLength,
   AiXPostTone,
 } from "../../../types";
-
-const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-const MOD = isMac ? "Cmd" : "Ctrl";
-
-export const PASTE_HOTKEY_OPTIONS: Array<{ value: PasteHotkeyMode; label: string }> = [
-  { value: "ctrl-v", label: `${MOD}+V` },
-  { value: "ctrl-shift-v", label: `${MOD}+Shift+V` },
-];
 
 /**
  * AI Provider type option configuration

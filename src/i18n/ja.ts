@@ -432,9 +432,6 @@ export const ja: typeof zhCN = {
     quickInsert: "クイック挿入",
     windowMode: "ウィンドウモード",
     windowModeDesc: "メインウィンドウの動作を制御——通常ウィンドウ、トレイに最小化、または常に最前面。",
-    pasteShortcut: "貼り付けショートカット適応",
-    pasteShortcutDesc:
-      "対象アプリが標準の Ctrl+V ではなく端末風ショートカットで貼り付けを受け付ける場合、Ctrl+Shift+V に設定してください。",
     autoSpace: "組み合わせ挿入の自動スペース",
     autoSpaceDesc: "組み合わせ挿入時に複数の内容の間に自動的にスペースを追加します。",
     soundEffects: "効果音",

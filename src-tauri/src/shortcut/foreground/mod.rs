@@ -114,6 +114,45 @@ pub(crate) use macos::{
 };
 
 // ---------------------------------------------------------------------------
+// Terminal app detection for paste shortcut auto-selection
+// ---------------------------------------------------------------------------
+
+#[cfg(target_os = "macos")]
+const TERMINAL_BUNDLE_IDS: &[&str] = &[
+    "com.googlecode.iterm2",
+    "net.kovidgoyal.kitty",
+    "org.alacritty",
+    "com.apple.Terminal",
+    "dev.warp.Warp-Stable",
+    "co.zeit.hyper",
+    "io.wez.wezterm",
+    "com.mitchellh.ghostty",
+];
+
+#[cfg(windows)]
+const TERMINAL_EXE_NAMES: &[&str] = &[
+    "WindowsTerminal.exe",
+    "kitty.exe",
+    "alacritty.exe",
+    "ConEmu.exe",
+    "ConEmu64.exe",
+    "wezterm-gui.exe",
+    "hyper.exe",
+];
+
+/// Detect whether the foreground app is a terminal that requires
+/// `Ctrl+Shift+V` for paste instead of `Ctrl+V`.
+#[cfg(target_os = "macos")]
+pub(crate) fn is_foreground_terminal_app() -> bool {
+    macos::is_foreground_terminal_app(TERMINAL_BUNDLE_IDS)
+}
+
+#[cfg(windows)]
+pub(crate) fn is_foreground_terminal_app() -> bool {
+    windows::is_foreground_terminal_app(TERMINAL_EXE_NAMES)
+}
+
+// ---------------------------------------------------------------------------
 // Default implementations (non-Windows, non-macOS)
 // ---------------------------------------------------------------------------
 

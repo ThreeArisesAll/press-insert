@@ -447,9 +447,6 @@ export const en: typeof zhCN = {
     quickInsert: "Quick Insert",
     windowMode: "Window Mode",
     windowModeDesc: "Control how the main window behaves — normal window, minimize to tray, or always on top.",
-    pasteShortcut: "Paste Shortcut",
-    pasteShortcutDesc:
-      "Set this to Ctrl+Shift+V when the target app accepts paste through terminal-style shortcuts instead of standard Ctrl+V.",
     autoSpace: "Auto-Space in Combo Insert",
     autoSpaceDesc: "Automatically add spaces between items when using combo insert.",
     soundEffects: "Sound Effects",

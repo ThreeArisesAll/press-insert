@@ -425,8 +425,6 @@ export const zhTW: typeof zhCN = {
     quickInsert: "快速插入",
     windowMode: "視窗模式",
     windowModeDesc: "控制主視窗的行為——常規視窗、最小化到系統匣或始終置頂。",
-    pasteShortcut: "貼上快捷鍵適配",
-    pasteShortcutDesc: "當目標應用透過終端式快捷鍵接受貼上而非標準的 Ctrl+V 時，請設定為 Ctrl+Shift+V。",
     autoSpace: "組合插入模式自動添加空格",
     autoSpaceDesc: "在組合插入時自動在多個內容之間添加空格作為間隔。",
     soundEffects: "音效",

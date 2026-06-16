@@ -249,6 +249,55 @@ pub(crate) fn is_focus_confirmation_supported(
     crate::insert_session::previous_window_has_strong_target(state).unwrap_or(false)
 }
 
+pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    use windows::Win32::System::ProcessStatus::GetModuleBaseNameW;
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT,
+        PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowThreadProcessId,
+    };
+
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_invalid() {
+            return false;
+        }
+
+        let mut process_id: u32 = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut process_id));
+
+        let mut exe_name_buf: [u16; 260] = [0; 260];
+        let process_handle_result = OpenProcess(
+            PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
+            false,
+            process_id,
+        );
+
+        let exe_name = match process_handle_result {
+            Ok(handle) => {
+                let len = GetModuleBaseNameW(handle, None, &mut exe_name_buf);
+                let _ = windows::Win32::Foundation::CloseHandle(handle);
+                if len > 0 {
+                    OsString::from_wide(&exe_name_buf[..len as usize])
+                        .to_string_lossy()
+                        .to_string()
+                } else {
+                    return false;
+                }
+            }
+            Err(_) => return false,
+        };
+
+        terminal_exe_names
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(&exe_name))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -24,9 +24,7 @@ vi.mock("../store", async (importOriginal) => {
   };
 });
 
-vi.mock("../hooks/useDesktopSettings", () => ({
-  useDesktopSettings: () => ({ pasteHotkeyMode: "ctrl-v", handlePasteHotkeyModeChange: vi.fn() }),
-}));
+vi.mock("../hooks/useDesktopSettings", () => ({ useDesktopSettings: () => ({}) }));
 
 vi.mock("../hooks/useAiEngineConfig", () => ({
   useAiEngineConfig: () => ({

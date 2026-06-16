@@ -86,9 +86,7 @@ vi.mock("../hooks/useAiEngineConfig", () => ({
 
 vi.mock("../hooks/useInsertTimingLog", () => ({ useInsertTimingLog: () => {} }));
 
-vi.mock("../hooks/useDesktopSettings", () => ({
-  useDesktopSettings: () => ({ handlePasteHotkeyModeChange: () => {}, pasteHotkeyMode: "ctrl-v" }),
-}));
+vi.mock("../hooks/useDesktopSettings", () => ({ useDesktopSettings: () => ({}) }));
 
 vi.mock("../hooks/useLibraryRefresh", () => ({
   useLibraryRefresh: () => ({

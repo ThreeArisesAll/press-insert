@@ -94,11 +94,7 @@ vi.mock("../components/modals/UserGuideModal", () => ({
 describe("AppInitializer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseDesktopSettings.mockReturnValue({
-      handlePasteHotkeyModeChange: vi.fn(),
-      isLaunchAtStartupAvailable: false,
-      pasteHotkeyMode: "ctrl-v",
-    });
+    mockUseDesktopSettings.mockReturnValue({});
     mockUseLibraryRefresh.mockReturnValue({
       reloadAllDataAfterImport: vi.fn(),
       replaceLibraryContents: vi.fn(),
@@ -227,11 +223,7 @@ describe("ShortcutLayer", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseDesktopSettings.mockReturnValue({
-      handlePasteHotkeyModeChange: vi.fn(),
-      isLaunchAtStartupAvailable: false,
-      pasteHotkeyMode: "ctrl-v",
-    });
+    mockUseDesktopSettings.mockReturnValue({});
     mockUseLibraryRefresh.mockReturnValue({
       reloadAllDataAfterImport: vi.fn(),
       replaceLibraryContents: vi.fn(),
@@ -347,11 +339,7 @@ describe("ModalManager", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseDesktopSettings.mockReturnValue({
-      handlePasteHotkeyModeChange: vi.fn(),
-      isLaunchAtStartupAvailable: false,
-      pasteHotkeyMode: "ctrl-v",
-    });
+    mockUseDesktopSettings.mockReturnValue({});
     mockUseLibraryRefresh.mockReturnValue({
       reloadAllDataAfterImport: vi.fn(),
       replaceLibraryContents: vi.fn(),

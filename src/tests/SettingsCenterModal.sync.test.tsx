@@ -12,7 +12,6 @@ const mockedSetAutoAppendComboSpace = vi.fn();
 const mockedSetContentItemTooltipEnabled = vi.fn();
 const mockedSetSoundEnabled = vi.fn();
 const mockedHandleLaunchAtStartupToggle = vi.fn();
-const mockedHandlePasteHotkeyModeChange = vi.fn();
 const mockedHandleAiEngineConfigChange = vi.fn();
 const mockedHandleValidateAiProvider = vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null });
 
@@ -39,14 +38,7 @@ vi.mock("../store", async (importOriginal) => {
   };
 });
 
-vi.mock("../hooks/useDesktopSettings", () => ({
-  useDesktopSettings: () => ({
-    isLaunchAtStartupAvailable: true,
-    handleLaunchAtStartupToggle: mockedHandleLaunchAtStartupToggle,
-    pasteHotkeyMode: "ctrl-v",
-    handlePasteHotkeyModeChange: mockedHandlePasteHotkeyModeChange,
-  }),
-}));
+vi.mock("../hooks/useDesktopSettings", () => ({ useDesktopSettings: () => ({}) }));
 
 vi.mock("../hooks/useAiEngineConfig", () => ({
   useAiEngineConfig: () => ({
@@ -203,7 +195,6 @@ describe("SettingsCenterModal sync event", () => {
   beforeEach(() => {
     mockAiEngineConfig = DEFAULT_AI_ENGINE_CONFIG;
     mockedHandleAiEngineConfigChange.mockClear();
-    mockedHandlePasteHotkeyModeChange.mockClear();
   });
 
   afterEach(() => {
@@ -273,17 +264,7 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getByText("Window Mode")).toHaveClass("text-sm", "text-foreground");
-    expect(screen.getByText("Paste Shortcut")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByText("Theme")).toHaveClass("text-sm", "text-foreground");
-  });
-
-  it("changes paste shortcut mode through the segmented control", () => {
-    const props = baseProps();
-    render(<SettingsCenterModal {...props} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Ctrl+Shift+V" }));
-
-    expect(mockedHandlePasteHotkeyModeChange).toHaveBeenCalledWith("ctrl-shift-v");
   });
 
   it("uses AI subtitle styling for the writing tone label", () => {

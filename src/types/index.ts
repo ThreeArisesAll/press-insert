@@ -149,11 +149,6 @@ export type ThemeMode = "light" | "dark" | "system";
 export type WindowBehavior = "normal" | "minimize" | "always-on-top";
 
 /**
- * Paste hotkey mode type
- */
-export type PasteHotkeyMode = "ctrl-v" | "ctrl-shift-v";
-
-/**
  * Input mode type
  */
 export type InputMode = "normal" | "locate" | "combo";

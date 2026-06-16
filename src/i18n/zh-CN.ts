@@ -422,8 +422,6 @@ export const zhCN = {
     quickInsert: "快速插入",
     windowMode: "窗口模式",
     windowModeDesc: "控制主窗口的行为——常规窗口、最小化到托盘或始终置顶。",
-    pasteShortcut: "粘贴快捷键适配",
-    pasteShortcutDesc: "当目标应用通过终端式快捷键接受粘贴而非标准的 Ctrl+V 时，请设置为 Ctrl+Shift+V。",
     autoSpace: "组合插入模式自动添加空格",
     autoSpaceDesc: "在组合插入时自动在多个内容之间添加空格作为间隔。",
     soundEffects: "音效",

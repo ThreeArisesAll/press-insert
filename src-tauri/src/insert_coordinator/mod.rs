@@ -45,12 +45,13 @@ use crate::shortcut::clipboard_ops::{
 use crate::shortcut::insert_flow::{
     begin_main_window_insert_guard, log_stage_timing, prepare_main_window_insert,
 };
-use crate::shortcut::paste::load_paste_hotkey_mode_from_db;
+use crate::shortcut::foreground::is_foreground_terminal_app;
+use crate::shortcut::paste::simulate_paste_internal;
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
     prepare_insert_part_from_content, should_skip_insert_part_copy_error,
     should_skip_media_prepare_error, CopyPasteResult, FocusPreparationOptions,
-    InsertFlowKind,
+    InsertFlowKind, PasteHotkeyMode,
 };
 use crate::shortcut::foreground::previous_window_snapshot;
 use tauri::AppHandle;
@@ -442,8 +443,12 @@ impl InsertCoordinator {
         // ── Paste ─────────────────────────────────────────────────────
         self.begin_inserting();
         let paste_stage_started_at = std::time::Instant::now();
-        let paste_hotkey_mode = load_paste_hotkey_mode_from_db(app_handle);
-        let paste_result = crate::shortcut::paste::simulate_paste_internal(paste_hotkey_mode);
+        let paste_hotkey_mode = if is_foreground_terminal_app() {
+            PasteHotkeyMode::CtrlShiftV
+        } else {
+            PasteHotkeyMode::Standard
+        };
+        let paste_result = simulate_paste_internal(paste_hotkey_mode);
         log_stage_timing("[coordinator]", "paste_dispatch", paste_stage_started_at);
         timing.record_paste_dispatch(paste_stage_started_at);
 
@@ -477,7 +482,11 @@ impl InsertCoordinator {
             }
             Err(e) => {
                 log_stage_timing("[coordinator]", "total", op_started_at);
-                let paste_hotkey_label = load_paste_hotkey_mode_from_db(app_handle)
+                let paste_hotkey_label = if is_foreground_terminal_app() {
+                    PasteHotkeyMode::CtrlShiftV
+                } else {
+                    PasteHotkeyMode::Standard
+                }
                     .effective_paste_label();
                 Ok(build_manual_paste_result(format!(
                     "已复制到剪贴板，请手动使用 {} 粘贴。 ({})",

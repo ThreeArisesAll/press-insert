@@ -8,7 +8,6 @@ import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 vi.mock("../api", () => ({ getSetting: vi.fn(), setSetting: vi.fn() }));
 
 const CONTENT_ITEM_TOOLTIP_SETTING_KEY = "pi_content_item_tooltip_enabled";
-const PASTE_HOTKEY_MODE_SETTING_KEY = "pi_paste_hotkey_mode";
 
 describe("useDesktopSettings", () => {
   beforeEach(() => {
@@ -17,11 +16,7 @@ describe("useDesktopSettings", () => {
     useUiPreferencesStore.setState({ autoAppendComboSpace: true, contentItemTooltipEnabled: false, theme: "system" });
 
     vi.mocked(setSetting).mockResolvedValue(undefined);
-    vi.mocked(getSetting).mockImplementation(async (key: string) => {
-      if (key === PASTE_HOTKEY_MODE_SETTING_KEY) {
-        return "ctrl-v";
-      }
-
+    vi.mocked(getSetting).mockImplementation(async (_key: string) => {
       return null;
     });
   });
@@ -32,14 +27,10 @@ describe("useDesktopSettings", () => {
         return "true";
       }
 
-      if (key === PASTE_HOTKEY_MODE_SETTING_KEY) {
-        return "ctrl-v";
-      }
-
       return null;
     });
 
-    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
+    renderHook(() => useDesktopSettings());
 
     await waitFor(() => {
       expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(true);
@@ -49,7 +40,7 @@ describe("useDesktopSettings", () => {
   it("seeds desktop settings from the current store when Content Tooltip has no backend value", async () => {
     useUiPreferencesStore.setState({ contentItemTooltipEnabled: true });
 
-    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
+    renderHook(() => useDesktopSettings());
 
     await waitFor(() => {
       expect(vi.mocked(setSetting)).toHaveBeenCalledWith(CONTENT_ITEM_TOOLTIP_SETTING_KEY, "true");
@@ -63,14 +54,10 @@ describe("useDesktopSettings", () => {
         return "true";
       }
 
-      if (key === PASTE_HOTKEY_MODE_SETTING_KEY) {
-        return "ctrl-v";
-      }
-
       return null;
     });
 
-    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
+    renderHook(() => useDesktopSettings());
 
     await waitFor(() => {
       expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(true);
@@ -93,14 +80,10 @@ describe("useDesktopSettings", () => {
         return "false";
       }
 
-      if (key === PASTE_HOTKEY_MODE_SETTING_KEY) {
-        return "ctrl-v";
-      }
-
       return null;
     });
 
-    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
+    renderHook(() => useDesktopSettings());
 
     await waitFor(() => {
       expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(false);
@@ -109,10 +92,6 @@ describe("useDesktopSettings", () => {
     vi.mocked(getSetting).mockImplementation(async (key: string) => {
       if (key === CONTENT_ITEM_TOOLTIP_SETTING_KEY) {
         return "true";
-      }
-
-      if (key === PASTE_HOTKEY_MODE_SETTING_KEY) {
-        return "ctrl-v";
       }
 
       return null;

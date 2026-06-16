@@ -23,11 +23,11 @@ use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
     prepare_main_window_insert,
 };
-use crate::shortcut::paste::{load_paste_hotkey_mode_from_db, simulate_paste_for_app};
+use crate::shortcut::paste::simulate_paste_for_app;
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, detect_insert_runtime_context,
     get_insert_flow_thresholds, prepare_combo_insert_parts, CopyPasteResult, FocusAnchorContext,
-    FocusAnchorRect, FocusPreparationOptions, InsertFlowKind, InsertPartInput,
+    FocusAnchorRect, FocusPreparationOptions, InsertFlowKind, InsertPartInput, PasteHotkeyMode,
 };
 use crate::ErrorContext;
 use std::collections::HashMap;
@@ -421,8 +421,8 @@ pub async fn combo_write_clipboard(text: String) -> Result<(), String> {
 
 /// Simulate a paste keystroke in the foreground application (combo insert step).
 #[tauri::command]
-pub async fn combo_simulate_paste(app_handle: AppHandle) -> Result<(), String> {
-    simulate_paste_for_app(&app_handle)
+pub async fn combo_simulate_paste(_app_handle: AppHandle) -> Result<(), String> {
+    simulate_paste_for_app()
 }
 
 /// Return info about the previous foreground window (combo insert step).
@@ -539,7 +539,11 @@ pub async fn combo_perform_insert(
     match paste_error {
         None => Ok(build_insert_success_result()),
         Some(error) => {
-            let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
+            let paste_hotkey_mode = if crate::shortcut::foreground::is_foreground_terminal_app() {
+                PasteHotkeyMode::CtrlShiftV
+            } else {
+                PasteHotkeyMode::Standard
+            };
             let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
             Ok(build_manual_paste_result(format!(
                 "Content copied to clipboard - please paste manually ({}). {}",

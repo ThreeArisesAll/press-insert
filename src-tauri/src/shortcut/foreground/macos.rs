@@ -527,6 +527,18 @@ pub(crate) fn is_focus_confirmation_supported(
         .unwrap_or(false)
 }
 
+pub(crate) fn is_foreground_terminal_app(terminal_bundle_ids: &[&str]) -> bool {
+    let Some(snapshot) = get_macos_foreground_snapshot() else {
+        return false;
+    };
+    let Some(ref bundle_id) = snapshot.bundle_identifier else {
+        return false;
+    };
+    terminal_bundle_ids
+        .iter()
+        .any(|id| id.eq_ignore_ascii_case(bundle_id))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

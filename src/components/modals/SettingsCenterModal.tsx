@@ -36,9 +36,7 @@ import {
   useQuickSettingsBarVisible,
   useUIActions,
 } from "../../store";
-import { useDesktopSettings } from "../../hooks/useDesktopSettings";
 import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
-import { useAppNotice } from "../../hooks/useAppNotice";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 
 import {
@@ -49,7 +47,6 @@ import {
   SystemPromptsSection,
   AiParamsSection,
   STYLES,
-  PASTE_HOTKEY_OPTIONS,
   normalizeCustomFunctionsAuthoringState,
 } from "./settings";
 
@@ -96,9 +93,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     setQuickSettingsBarVisible,
   } = useUIActions();
 
-  // --- Desktop settings (paste hotkey) ---
-  const showAppNotice = useAppNotice();
-  const { pasteHotkeyMode, handlePasteHotkeyModeChange } = useDesktopSettings({ showAppNotice });
+  // --- Desktop settings ---
 
   // --- Hotkey settings (startMinimized) ---
   const { prefs: hotkeyPrefs, updatePrefs: saveHotkeyPrefs } = useHotkeySettings();
@@ -280,13 +275,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             description={t("settings.autoSpaceDesc")}
             checked={autoAppendComboSpace}
             onToggle={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-          />
-          <SegmentedControl
-            label={t("settings.pasteShortcut")}
-            description={t("settings.pasteShortcutDesc")}
-            options={PASTE_HOTKEY_OPTIONS}
-            value={pasteHotkeyMode}
-            onChange={handlePasteHotkeyModeChange}
           />
         </ModalSection>
 

@@ -27,8 +27,7 @@ pub use core::{
     InsertFlowThresholds,
     InsertFlowKind,
 
-    // Constants (pub items only—APP_WINDOW_TITLE_SUBSTR and
-    // PASTE_HOTKEY_MODE_SETTING_KEY are crate-internal)
+    // Constants (pub items only—APP_WINDOW_TITLE_SUBSTR is crate-internal)
     IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
     IMAGE_CLIPBOARD_POLL_INTERVAL_MS,
     IMAGE_FOCUS_CONFIRM_TIMEOUT_MS,
@@ -62,7 +61,6 @@ pub(crate) use core::{
     FocusRestorePlan,
     FocusPreparationOptions,
     APP_WINDOW_TITLE_SUBSTR,
-    PASTE_HOTKEY_MODE_SETTING_KEY,
     detect_insert_runtime_context,
     build_insert_success_result,
     build_manual_paste_result,

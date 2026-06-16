@@ -1,27 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { getSetting as getSettingApi, setSetting as setSettingApi } from "../api";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { applyThemeToDocument } from "../store/useUiPreferencesStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
-import type { PasteHotkeyMode } from "../types";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
-const DEFAULT_PASTE_HOTKEY_MODE: PasteHotkeyMode = "ctrl-v";
-const PASTE_HOTKEY_MODE_SETTING_KEY = "pi_paste_hotkey_mode";
 const CONTENT_ITEM_TOOLTIP_SETTING_KEY = "pi_content_item_tooltip_enabled";
-
-interface UseDesktopSettingsOptions {
-  showAppNotice: (message: string, type?: "info" | "error") => void;
-}
-
-interface UseDesktopSettingsResult {
-  handlePasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
-  pasteHotkeyMode: PasteHotkeyMode;
-}
-
-function normalizePasteHotkeyMode(value: string | null | undefined): PasteHotkeyMode {
-  return value === "ctrl-shift-v" ? "ctrl-shift-v" : DEFAULT_PASTE_HOTKEY_MODE;
-}
 
 function normalizeStoredBoolean(value: string | null | undefined, fallbackValue: boolean): boolean {
   if (value === "true") {
@@ -35,38 +19,11 @@ function normalizeStoredBoolean(value: string | null | undefined, fallbackValue:
   return fallbackValue;
 }
 
-export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions): UseDesktopSettingsResult {
+export function useDesktopSettings() {
   const autoAppendComboSpace = useUiPreferencesStore((state) => state.autoAppendComboSpace);
   const contentItemTooltipEnabled = useUiPreferencesStore((state) => state.contentItemTooltipEnabled);
   const setContentItemTooltipEnabled = useUiPreferencesStore((state) => state.setContentItemTooltipEnabled);
-  const [pasteHotkeyMode, setPasteHotkeyMode] = useState<PasteHotkeyMode>(DEFAULT_PASTE_HOTKEY_MODE);
   const contentItemTooltipSyncReadyRef = useRef(false);
-
-  const syncPasteHotkeyModeFromBackend = useCallback(() => {
-    if (!isTauriEnvironment()) {
-      setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
-      return;
-    }
-
-    let cancelled = false;
-
-    void getSettingApi(PASTE_HOTKEY_MODE_SETTING_KEY)
-      .then((value) => {
-        if (!cancelled) {
-          setPasteHotkeyMode(normalizePasteHotkeyMode(value));
-        }
-      })
-      .catch((error) => {
-        console.error("[useDesktopSettings] Failed to load paste hotkey mode:", error);
-        if (!cancelled) {
-          setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (!isTauriEnvironment()) {
@@ -125,10 +82,6 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
   }, [contentItemTooltipEnabled]);
 
   useEffect(() => {
-    return syncPasteHotkeyModeFromBackend();
-  }, [syncPasteHotkeyModeFromBackend]);
-
-  useEffect(() => {
     const handleSettingsSync = () => {
       const state = useUiPreferencesStore.getState();
       applyThemeToDocument(state.theme);
@@ -140,15 +93,6 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
       void setSettingApi("pi_auto_append_combo_space", String(state.autoAppendComboSpace)).catch((error) => {
         console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space after settings close:", error);
       });
-
-      void getSettingApi(PASTE_HOTKEY_MODE_SETTING_KEY)
-        .then((value) => {
-          setPasteHotkeyMode(normalizePasteHotkeyMode(value));
-        })
-        .catch((error) => {
-          console.error("[useDesktopSettings] Failed to sync paste hotkey mode after settings close:", error);
-          setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
-        });
 
       void getSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY)
         .then((value) => {
@@ -173,24 +117,4 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
       window.removeEventListener(SETTINGS_SYNC_EVENT, handleSettingsSync as EventListener);
     };
   }, [setContentItemTooltipEnabled]);
-
-  const handlePasteHotkeyModeChange = useCallback(
-    (mode: PasteHotkeyMode) => {
-      const previousMode = pasteHotkeyMode;
-      setPasteHotkeyMode(mode);
-
-      if (!isTauriEnvironment()) {
-        return;
-      }
-
-      void setSettingApi(PASTE_HOTKEY_MODE_SETTING_KEY, mode).catch((error) => {
-        console.error("[useDesktopSettings] Failed to update paste hotkey mode:", error);
-        setPasteHotkeyMode(previousMode);
-        showAppNotice("Failed to update paste shortcut mode.", "error");
-      });
-    },
-    [pasteHotkeyMode, showAppNotice],
-  );
-
-  return { handlePasteHotkeyModeChange, pasteHotkeyMode };
 }

@@ -604,7 +604,7 @@ pub async fn execute_insert_sequence(
 
 async fn paste_sequence_part(
     part: &InsertPart,
-    app_handle: &AppHandle,
+    _app_handle: &AppHandle,
     state: &ShortcutGlobalState,
     log_prefix: &str,
     error_part_label: &str,
@@ -675,7 +675,7 @@ async fn paste_sequence_part(
         }
     }
 
-    if let Err(error) = simulate_paste_for_app(app_handle) {
+    if let Err(error) = simulate_paste_for_app() {
         return Err(format_insert_sequence_part_error(
             "paste",
             error_part_label,
