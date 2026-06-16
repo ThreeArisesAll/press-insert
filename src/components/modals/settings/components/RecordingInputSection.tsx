@@ -11,8 +11,9 @@ import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { MicrophoneSelect } from "./MicrophoneSelect";
-import { SettingsSwitchRow, SegmentedControl, SettingsCollapsible, Toggle } from "../";
+import { SettingsSwitchRow, SegmentedControl, Toggle } from "../";
 import { STYLES } from "../constants";
+import { SectionTitle } from "./shared";
 
 export function RecordingInputSection() {
   const { t } = useTranslation();
@@ -198,9 +199,10 @@ export function RecordingInputSection() {
         </div>
       </div>
 
-      <SettingsCollapsible title={t("settings.recording.insertGroupTitle")}>
+      <div className={STYLES.aiCard}>
+        <SectionTitle>{t("settings.recording.insertGroupTitle")}</SectionTitle>
         {capability.adapter !== "macEventTap" && (
-          <div className={STYLES.aiCard}>
+          <div>
             <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
             <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
             <div className="mt-2 grid grid-cols-1 gap-2">
@@ -248,7 +250,7 @@ export function RecordingInputSection() {
             void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })
           }
         />
-      </SettingsCollapsible>
+      </div>
     </>
   );
 }
