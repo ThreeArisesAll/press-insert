@@ -54,10 +54,10 @@ export function CodingAgentSection() {
             />
           </SettingRow>
 
-          <SettingRow label={t("settings.codingConsole.permissionMode")}>
+          <SettingRow label={t("settings.codingAgent.permissionMode")}>
             <Select
               value={prefs.codingAgentPermissionMode}
-              options={PERMISSION_MODES.map((m) => ({ value: m, label: t(`settings.codingConsole.mode.${m}`) }))}
+              options={PERMISSION_MODES.map((m) => ({ value: m, label: t(`settings.codingAgent.mode.${m}`) }))}
               onChange={(v) => void savePrefs({ ...prefs, codingAgentPermissionMode: v as CodingAgentPermissionMode })}
               className={`${STYLES.aiSelect} max-w-[240px]`}
             />
@@ -77,11 +77,11 @@ export function CodingAgentSection() {
             />
           </SettingRow>
 
-          <SettingRow label={t("settings.codingConsole.workdir")} desc={t("settings.codingConsole.workdirDesc")}>
+          <SettingRow label={t("settings.codingAgent.workdir")} desc={t("settings.codingAgent.workdirDesc")}>
             <input
               type="text"
               value={prefs.codingAgentWorkdir ?? ""}
-              placeholder={t("settings.codingConsole.workdirPlaceholder")}
+              placeholder={t("settings.codingAgent.workdirPlaceholder")}
               spellCheck={false}
               onChange={(e) => {
                 const v = e.target.value.trim();

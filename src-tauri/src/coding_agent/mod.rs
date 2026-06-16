@@ -9,7 +9,6 @@
 //! audio recording / ASR / frontend. Those are wired by the coordinator (mirroring the existing QA pipeline).
 
 pub mod args;
-pub mod commands;
 pub mod detect;
 pub mod guard;
 pub mod stream;

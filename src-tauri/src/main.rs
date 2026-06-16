@@ -14,7 +14,6 @@ use press_insert_lib::{
     // PressInsert helper functions (pub in lib.rs)
     cli,
     clipboard,
-    coding_agent,
     commands as pressinsert_commands,
     constants,
     coordinator,
@@ -589,11 +588,6 @@ fn main() {
             pressinsert_commands::computer_use_approve,
             pressinsert_commands::validate_combo_hotkey,
             pressinsert_commands::set_combo_hotkey,
-            // ── PressInsert: Coding Agent ──
-            coding_agent::commands::coding_agent_detect,
-            coding_agent::commands::coding_agent_run_test,
-            coding_agent::commands::coding_agent_cancel_test,
-            coding_agent::commands::coding_agent_command_risk,
             // ── PressInsert: Local ASR (storage configuration) ──
             pressinsert_commands::local_asr_get_settings,
             pressinsert_commands::local_asr_storage_settings,

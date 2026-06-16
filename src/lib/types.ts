@@ -356,9 +356,9 @@ export type ComputerUseEvent =
   | { kind: "user"; text: string; fresh?: boolean }
   /** Agent started, entering running state. */
   | { kind: "started" }
-  /** Streaming reply delta (from CodingAgentEvent::Delta). */
+  /** Streaming reply delta. */
   | { kind: "delta"; text: string }
-  /** Tool call hint (from CodingAgentEvent::ToolUse, e.g. "Bash"). */
+  /** Tool call hint (e.g. "Bash"). */
   | { kind: "tool"; name: string }
   /** Inline approval card: high-risk action blocked by guardrail, waiting for user Approve / Deny. */
   | { kind: "approval"; token: string; command: string; reason: string }

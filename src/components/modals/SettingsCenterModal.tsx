@@ -16,7 +16,7 @@ import { DataStorageSection } from "./settings/components/DataStorageSection";
 import { LocalModelSection } from "./settings/components/LocalModelSection";
 import { DebugToolsSection } from "./settings/components/DebugToolsSection";
 import { CodingAgentSection } from "./settings/components/CodingAgentSection";
-import { ClaudeConsoleSection } from "./settings/components/ClaudeConsoleSection";
+
 import { AboutSection } from "./settings/components/AboutSection";
 import { Collapsible } from "../../pages/Atoms";
 import { Overview } from "../../pages/Overview";
@@ -302,7 +302,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <LocalModelSection />
           <DebugToolsSection />
           {os !== "win" && <CodingAgentSection />}
-          {os !== "win" && <ClaudeConsoleSection />}
           <div className="rounded-lg border border-border/20 overflow-hidden">
             <Collapsible embedded title={t("nav.overview")} desc={t("overview.title")}>
               <Overview hideHeader />
