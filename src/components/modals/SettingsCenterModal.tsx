@@ -17,7 +17,6 @@ import { DataStorageSection } from "./settings/components/DataStorageSection";
 import { LocalModelSection } from "./settings/components/LocalModelSection";
 import { DebugToolsSection } from "./settings/components/DebugToolsSection";
 
-import { AboutSection } from "./settings/components/AboutSection";
 import { Collapsible } from "../../pages/Atoms";
 import { Overview } from "../../pages/Overview";
 import { History } from "../../pages/History";
@@ -415,8 +414,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             </div>
           </div>
         </ModalSection>
-
-        <AboutSection />
       </div>
 
       <ModalActions>
