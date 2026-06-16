@@ -108,7 +108,7 @@ export const SystemPromptsSection: React.FC<SystemPromptsSectionProps> = ({ conf
           <div key={functionType} className="space-y-2 rounded-md bg-surface p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
-                <p className="text-xs text-foreground">{title}</p>
+                <p className="text-sm text-foreground">{title}</p>
                 <p className={STYLES.aiSubtitle}>{description}</p>
               </div>
               <button

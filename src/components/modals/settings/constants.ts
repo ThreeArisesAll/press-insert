@@ -71,10 +71,10 @@ export const STYLES = {
   /**
    * AI config card style
    */
-  aiCard: "rounded-lg border border-border/20 p-4",
+  aiCard: "rounded-lg bg-surface p-4",
 
   /**
-   * AI config subtitle style
+   * AI config subtitle style (description/auxiliary text)
    */
   aiSubtitle: "text-xs text-foreground-variant",
 

@@ -276,7 +276,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
 
           <div className="grid grid-cols-1 gap-2">
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.providerName")}</p>
+              <p className="text-sm text-foreground">{t("settings.providerName")}</p>
               <input
                 className={STYLES.aiInput}
                 value={editingProvider.name}
@@ -285,7 +285,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.providerType")}</p>
+              <p className="text-sm text-foreground">{t("settings.providerType")}</p>
               <Select
                 value={editingProvider.provider_type}
                 onChange={(value) =>
@@ -297,7 +297,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.endpoint")}</p>
+              <p className="text-sm text-foreground">{t("settings.endpoint")}</p>
               <input
                 className={STYLES.aiInput}
                 value={editingProvider.api_base_url}
@@ -306,7 +306,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.apiKey")}</p>
+              <p className="text-sm text-foreground">{t("settings.apiKey")}</p>
               <input
                 className={STYLES.aiInput}
                 type="password"
@@ -316,7 +316,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.model")}</p>
+              <p className="text-sm text-foreground">{t("settings.model")}</p>
               <input
                 className={STYLES.aiInput}
                 value={editingProvider.model}
@@ -325,7 +325,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.maxTokens")}</p>
+              <p className="text-sm text-foreground">{t("settings.maxTokens")}</p>
               <input
                 className={STYLES.aiInput}
                 type="number"
@@ -337,7 +337,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.temperature")}</p>
+              <p className="text-sm text-foreground">{t("settings.temperature")}</p>
               <input
                 className={STYLES.aiInput}
                 type="number"
@@ -352,7 +352,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <p className={STYLES.aiSubtitle}>{t("settings.timeout")}</p>
+              <p className="text-sm text-foreground">{t("settings.timeout")}</p>
               <input
                 className={STYLES.aiInput}
                 type="number"
@@ -373,7 +373,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
         <div className="grid grid-cols-1 gap-2">
           {bindingConfigs.map(({ key, label }) => (
             <div key={key} className="space-y-2 rounded-md bg-surface p-4">
-              <p className="text-xs text-foreground">{label}</p>
+              <p className="text-sm text-foreground">{label}</p>
               <Select
                 value={config.bindings[key].instance_id}
                 onChange={(value) => {

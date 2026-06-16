@@ -72,11 +72,11 @@ export function LocalModelSection() {
             if (e.target === e.currentTarget && !busy) setPendingTarget(null);
           }}
         >
-          <div className={`${STYLES.aiCard} w-full max-w-[360px] !bg-amber-400/12 !border-amber-600/55`}>
-            <div className="mb-1.5 text-[13px] font-semibold text-amber-700 dark:text-amber-500">
+          <div className={`${STYLES.aiCard} w-full max-w-[360px] !bg-amber-400/12`}>
+            <div className="mb-1.5 text-sm font-semibold text-amber-700 dark:text-amber-500">
               ⚠️ {t("settings.advanced.confirmEnableLocalTitle")}
             </div>
-            <div className="mb-2.5 text-[12.5px] leading-relaxed text-foreground-variant">
+            <div className="mb-2.5 text-xs leading-relaxed text-foreground-variant">
               {t("settings.advanced.confirmEnableLocalBody", {
                 target: t(`settings.providers.presets.${pendingNameKey}`),
               })}
@@ -104,14 +104,14 @@ export function LocalModelSection() {
             <div className="text-sm font-semibold tracking-tight">{t("settings.advanced.localAsrTitle")}</div>
           </div>
           <div
-            className={`shrink-0 max-w-[52%] pt-0.5 text-right text-[11px] font-medium leading-snug text-amber-700 dark:text-amber-500 ${isWin ? "opacity-45" : ""}`}
+            className={`shrink-0 max-w-[52%] pt-0.5 text-right text-xs font-medium leading-snug text-amber-700 dark:text-amber-500 ${isWin ? "opacity-45" : ""}`}
           >
             ⚠️ {t("settings.advanced.localAsrWarningShort")}
           </div>
         </div>
 
         {!platformSupported ?
-          <div className="py-2 text-[12.5px] leading-relaxed text-foreground-variant">
+          <div className="py-2 text-xs leading-relaxed text-foreground-variant">
             {t("settings.advanced.platformNotSupported")}
           </div>
         : <>
@@ -172,7 +172,7 @@ export function LocalModelSection() {
         {/* Model download / loading (mirror source · model list · download · delete · set default · Foundry / sherpa)
             — consolidated into the same box with the toggle above: "Local ASR" is a single unit. */}
         {platformSupported && (
-          <div className="mt-4 border-t border-border/20 pt-4">
+          <div className="mt-4 pt-4">
             <LocalAsr embedded />
           </div>
         )}

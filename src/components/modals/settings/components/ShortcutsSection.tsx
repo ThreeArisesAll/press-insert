@@ -108,7 +108,7 @@ export function ShortcutsSection() {
         <div key={k} className={STYLES.panel}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-foreground">{k}</p>
-            <kbd className="inline-flex items-center gap-1 py-1 px-2.5 text-xs font-mono rounded-sm bg-surface-variant border border-border/40 shadow-[0_1px_0_rgba(0,0,0,0.04)] text-foreground-variant">
+            <kbd className="inline-flex items-center gap-1 py-1 px-2.5 text-xs font-mono rounded-sm bg-surface-variant text-foreground-variant">
               {v}
             </kbd>
           </div>

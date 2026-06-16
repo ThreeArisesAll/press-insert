@@ -81,7 +81,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
 
       {/* Translation language priority */}
       <div className={STYLES.panel}>
-        <p className="text-xs text-foreground">{t("settings.translationLanguages")}</p>
+        <p className="text-sm text-foreground">{t("settings.translationLanguages")}</p>
         <p className="mt-1 text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
         <input
           className={`${STYLES.aiInput} mt-2`}
@@ -100,7 +100,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       {/* Writing tone */}
       <SegmentedControl
         label={t("settings.toneOutput")}
-        labelClassName="text-xs text-foreground"
+        labelClassName="text-sm text-foreground"
         options={tl(WRITING_TONE_OPTIONS)}
         value={config.function_params.writing_improve.tone}
         onChange={(value) => {
@@ -117,7 +117,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       {/* Prompt optimize output format */}
       <SegmentedControl
         label={t("settings.optimizePromptOutputFormat")}
-        labelClassName="text-xs text-foreground"
+        labelClassName="text-sm text-foreground"
         options={tl(PROMPT_OUTPUT_OPTIONS)}
         value={config.function_params.prompt_optimize.output_format}
         onChange={(value) => {
@@ -134,7 +134,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       {/* TikTok script duration */}
       <SegmentedControl
         label={t("settings.duration")}
-        labelClassName="text-xs text-foreground"
+        labelClassName="text-sm text-foreground"
         options={TIKTOK_SCRIPT_DURATION_OPTIONS}
         value={config.function_params.tiktok_script.duration}
         onChange={(value) => {
@@ -151,7 +151,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       {/* TikTok script tone */}
       <SegmentedControl
         label={t("settings.tikTokScriptTone")}
-        labelClassName="text-xs text-foreground"
+        labelClassName="text-sm text-foreground"
         options={tl(TIKTOK_SCRIPT_TONE_OPTIONS)}
         value={config.function_params.tiktok_script.tone}
         onChange={(value) => {
@@ -168,7 +168,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       {/* X post tone */}
       <SegmentedControl
         label={t("settings.xPostTone")}
-        labelClassName="text-xs text-foreground"
+        labelClassName="text-sm text-foreground"
         options={tl(X_POST_TONE_OPTIONS)}
         value={config.function_params.x_post.tone}
         onChange={(value) => {
@@ -182,7 +182,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       {/* X post max length */}
       <SegmentedControl
         label={t("settings.xPostMaxLength")}
-        labelClassName="text-xs text-foreground"
+        labelClassName="text-sm text-foreground"
         options={X_POST_MAX_LENGTH_OPTIONS}
         value={config.function_params.x_post.max_length}
         onChange={(value) => {

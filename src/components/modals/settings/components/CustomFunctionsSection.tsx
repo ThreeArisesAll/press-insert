@@ -135,7 +135,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
             <div key={customFunction.id} className="space-y-2 rounded-md bg-surface p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
-                  <p className="text-xs text-foreground">
+                  <p className="text-sm text-foreground">
                     {customFunction.name || t("customFunction.untitledFunction")}
                   </p>
                   <p className={STYLES.aiSubtitle}>{customFunction.description || t("customFunction.noDescription")}</p>
@@ -165,7 +165,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
 
               <div className="grid grid-cols-1 gap-2">
                 <div className="space-y-1">
-                  <p className={STYLES.aiSubtitle}>{t("customFunction.name")}</p>
+                  <p className="text-sm text-foreground">{t("customFunction.name")}</p>
                   <input
                     className={STYLES.aiInput}
                     value={customFunction.name}
@@ -174,7 +174,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={STYLES.aiSubtitle}>{t("customFunction.description")}</p>
+                  <p className="text-sm text-foreground">{t("customFunction.description")}</p>
                   <input
                     className={STYLES.aiInput}
                     value={customFunction.description}
@@ -185,7 +185,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={STYLES.aiSubtitle}>{t("customFunction.provider")}</p>
+                  <p className="text-sm text-foreground">{t("customFunction.provider")}</p>
                   <Select
                     value={customFunction.provider_instance_id}
                     onChange={(value) => {
@@ -202,7 +202,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={STYLES.aiSubtitle}>{t("customFunction.systemPrompt")}</p>
+                  <p className="text-sm text-foreground">{t("customFunction.systemPrompt")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
                     value={customFunction.system_prompt_template}
@@ -213,7 +213,7 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={STYLES.aiSubtitle}>{t("customFunction.userPromptTemplate")}</p>
+                  <p className="text-sm text-foreground">{t("customFunction.userPromptTemplate")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
                     value={customFunction.user_prompt_template}
@@ -235,8 +235,8 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                   )}
                 </div>
 
-                <div className="space-y-2 rounded-md border border-border/20 p-3">
-                  <p className="text-xs text-foreground">{t("customFunction.templateVariableChecks")}</p>
+                <div className="space-y-2 rounded-lg bg-surface p-3">
+                  <p className="text-sm text-foreground">{t("customFunction.templateVariableChecks")}</p>
                   <p className={STYLES.aiSubtitle}>
                     {t("customFunction.detectedVariables")}{" "}
                     {allTemplateVariables.length > 0 ? allTemplateVariables.join(", ") : t("common.none")}
@@ -252,11 +252,11 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
                 </div>
 
                 {runtimeVariableNames.length > 0 && (
-                  <div className="space-y-2 rounded-md border border-border/20 p-3">
-                    <p className="text-xs text-foreground">{t("customFunction.variableDefaults")}</p>
+                  <div className="space-y-2 rounded-lg bg-surface p-3">
+                    <p className="text-sm text-foreground">{t("customFunction.variableDefaults")}</p>
                     {runtimeVariableNames.map((variableName) => (
                       <div key={`${customFunction.id}-${variableName}`} className="space-y-1">
-                        <p className={STYLES.aiSubtitle}>{variableName}</p>
+                        <p className="text-sm text-foreground">{variableName}</p>
                         <input
                           className={STYLES.aiInput}
                           value={defaults[variableName] ?? ""}

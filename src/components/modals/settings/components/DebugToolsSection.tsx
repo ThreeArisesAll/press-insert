@@ -90,12 +90,12 @@ export function DebugToolsSection() {
             {exportStatus === "busy" ? t("modal.about.exporting") : t("modal.about.exportErrorLogBtn")}
           </button>
           {exportStatus === "ok" && (
-            <span className="text-[11px] text-secondary truncate max-w-[220px]" title={exportMessage}>
+            <span className="text-xs text-secondary truncate max-w-[220px]" title={exportMessage}>
               {t("modal.about.exportSuccess")}
             </span>
           )}
           {exportStatus === "err" && (
-            <span className="text-[11px] text-destructive truncate max-w-[220px]" title={exportMessage}>
+            <span className="text-xs text-destructive truncate max-w-[220px]" title={exportMessage}>
               {t("modal.about.exportFailed")}
             </span>
           )}

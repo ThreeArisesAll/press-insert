@@ -19,7 +19,7 @@ import { STYLES } from "../constants";
 import { SettingRow, SectionTitle, Toggle, type AsrPresetId } from "./shared";
 
 const ICON_BTN_CLASS =
-  "inline-flex items-center justify-center w-8 h-8 border border-border/40 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat";
+  "inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat";
 
 function LlmThinkingToggle({ enabled, onToggle }: { enabled: boolean; onToggle: (next: boolean) => void }) {
   const { t } = useTranslation();
@@ -28,9 +28,9 @@ function LlmThinkingToggle({ enabled, onToggle }: { enabled: boolean; onToggle: 
       title={t("settings.providers.thinkingModeHint")}
       className="flex items-center gap-1.5 pl-0.5 whitespace-nowrap"
     >
-      <span className="text-[11.5px] text-foreground-variant">{t("settings.providers.thinkingModeLabel")}</span>
+      <span className="text-xs text-foreground-variant">{t("settings.providers.thinkingModeLabel")}</span>
       <Toggle on={enabled} onToggle={onToggle} />
-      <span className={`text-[11.5px] ${enabled ? "text-secondary" : "text-foreground-variant"}`}>
+      <span className={`text-xs ${enabled ? "text-secondary" : "text-foreground-variant"}`}>
         {enabled ? t("settings.providers.thinkingModeOn") : t("settings.providers.thinkingModeOff")}
       </span>
     </div>
@@ -347,7 +347,7 @@ export function ProvidersSection() {
                   menuClassName="border border-border/20"
                 />
                 {isLocked && (
-                  <div className="text-[11px] text-foreground-variant leading-snug">
+                  <div className="text-xs text-foreground-variant leading-snug">
                     {t("settings.providers.asrProviderTakenOver")}
                   </div>
                 )}
@@ -379,7 +379,7 @@ export function ProvidersSection() {
               placeholder={ASR_DEFAULT_RESOURCE_ID}
               defaultValue={ASR_DEFAULT_RESOURCE_ID}
             />
-            <div className="mt-0.5 text-[11.5px] text-foreground-variant leading-relaxed">
+            <div className="mt-0.5 text-xs text-foreground-variant leading-relaxed">
               {t("settings.providers.volcengineMappingNote")}
             </div>
           </>
@@ -418,7 +418,7 @@ export function ProvidersSection() {
                   mono
                   placeholder="vocab-..."
                 />
-                <div className="mt-0.5 text-[11.5px] text-foreground-variant leading-relaxed">
+                <div className="mt-0.5 text-xs text-foreground-variant leading-relaxed">
                   {t("settings.providers.bailianVocabularyIdNote")}
                 </div>
               </>
@@ -449,7 +449,7 @@ export function ProvidersSection() {
           />
         </SettingRow>
         {codexOAuthSelected ?
-          <div className="text-[11.5px] text-foreground-variant leading-relaxed my-0.5 mb-2.5">
+          <div className="text-xs text-foreground-variant leading-relaxed my-0.5 mb-2.5">
             {t("settings.providers.codexOAuthNotice")}
           </div>
         : <>
@@ -586,7 +586,7 @@ function ProviderTools({
         </div>
         {message && (
           <span
-            className={`text-[11px] leading-snug ${
+            className={`text-xs leading-snug ${
               status === "error" ? "text-destructive"
               : status === "empty" ? "text-foreground-variant"
               : "text-secondary"
@@ -790,7 +790,7 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
           <button
             onClick={onCopy}
             title={t("common.copy")}
-            className="inline-flex items-center justify-center w-8 h-8 border border-border/40 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
             disabled={!value || disabled}
           >
             <Icon name="copy" size={14} />
@@ -800,13 +800,11 @@ function CredentialField({ label, account, placeholder, mono, mask, defaultValue
               other transient states (saving / saved / saveError / copied / copyError) all go via
               emitSaved to the unified top-right toast, no longer taking up inline space. */}
           {status === "readError" && (
-            <span className="text-[11px] text-destructive whitespace-nowrap">{t("settings.providers.readFailed")}</span>
+            <span className="text-xs text-destructive whitespace-nowrap">{t("settings.providers.readFailed")}</span>
           )}
         </div>
         {showInsecureAsrEndpointWarning && (
-          <span className="text-[11px] text-destructive leading-snug">
-            {t("settings.providers.endpointMustUseHttps")}
-          </span>
+          <span className="text-xs text-destructive leading-snug">{t("settings.providers.endpointMustUseHttps")}</span>
         )}
       </div>
     </SettingRow>

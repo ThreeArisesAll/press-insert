@@ -124,9 +124,9 @@ export function RecordingInputSection() {
     <>
       {/* Migration notice */}
       {isHotkeyModeMigrationNoticeActive() && (
-        <div className="py-3 px-3.5 rounded-lg bg-secondary/10 border border-secondary/20">
+        <div className="py-3 px-3.5 rounded-lg bg-secondary/10">
           <p className="text-xs font-semibold text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
-          <p className="text-[11px] text-foreground-variant leading-relaxed">
+          <p className="text-xs text-foreground-variant leading-relaxed">
             {t("settings.recording.migrationNoticeDesc")}
           </p>
         </div>
@@ -147,7 +147,7 @@ export function RecordingInputSection() {
           />
         </div>
         {microphoneDevicesError && (
-          <p className="mt-1.5 text-[11px] text-destructive leading-normal">
+          <p className="mt-1.5 text-xs text-destructive leading-normal">
             {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
           </p>
         )}
@@ -166,7 +166,7 @@ export function RecordingInputSection() {
             }}
           />
         </div>
-        <p className="mt-1.5 text-[11px] text-foreground-variant">
+        <p className="mt-1.5 text-xs text-foreground-variant">
           {hotkey.mode === "hold" ? t("hotkey.modeHoldSuffix") : t("hotkey.modeToggleSuffix")}
         </p>
       </div>
@@ -337,7 +337,7 @@ export function AutostartRow() {
         <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
         <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>
         {error && (
-          <p className="text-[11px] text-destructive leading-normal">
+          <p className="text-xs text-destructive leading-normal">
             {t("settings.recording.startupAtBootError", { message: error })}
           </p>
         )}

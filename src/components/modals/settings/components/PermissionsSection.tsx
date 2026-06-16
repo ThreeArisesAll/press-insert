@@ -97,13 +97,13 @@ export function PermissionsSection() {
 
   return (
     <div className={STYLES.aiCard}>
-      <div className="text-[13px] font-semibold mb-1.5">{t("settings.permissions.title")}</div>
+      <div className="text-sm font-semibold mb-1.5">{t("settings.permissions.title")}</div>
       <SettingRow label={t("settings.permissions.micLabel")}>
         <div className="flex gap-2 items-center justify-end w-full">
           <PermissionPill status={microphone} />
           {microphone !== "granted" && microphone !== "notApplicable" && microphone !== "loading" && (
             <button
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground-variant bg-transparent hover:bg-surface-variant transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer"
               onClick={reRequestMicrophone}
             >
               {microphone === "denied" || microphone === "restricted" ?
@@ -119,7 +119,7 @@ export function PermissionsSection() {
             <PermissionPill status={accessibility} />
             {accessibility !== "granted" && accessibility !== "notApplicable" && (
               <button
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground-variant bg-transparent hover:bg-surface-variant transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer"
                 onClick={reRequestAccessibility}
               >
                 {t("settings.permissions.grant")}
@@ -131,7 +131,7 @@ export function PermissionsSection() {
       <SettingRow label={t("settings.permissions.hotkeyLabel")}>
         <div className="flex gap-2 items-center min-w-0 justify-end w-full">
           {hotkey?.message && (
-            <span className="text-[11.5px] text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
+            <span className="text-xs text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
               {hotkey.message}
             </span>
           )}
@@ -142,7 +142,7 @@ export function PermissionsSection() {
         <SettingRow label={t("settings.permissions.windowsImeLabel")}>
           <div className="flex gap-2 items-center min-w-0 justify-end w-full">
             {windowsIme && (
-              <span className="text-[11.5px] text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
+              <span className="text-xs text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
                 {t(`settings.permissions.windowsIme.${windowsIme.state}`)}
               </span>
             )}
@@ -153,12 +153,12 @@ export function PermissionsSection() {
       <SettingRow label={t("settings.permissions.networkLabel")}>
         <div className="flex gap-2 items-center justify-end w-full">
           {network && network.latencyMs != null && (
-            <span className="text-[11px] text-foreground-variant">{network.latencyMs}ms</span>
+            <span className="text-xs text-foreground-variant">{network.latencyMs}ms</span>
           )}
           <NetworkStatusPill status={network} />
           {network && !network.online && (
             <button
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground-variant bg-transparent hover:bg-surface-variant transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer"
               onClick={refreshNetwork}
             >
               {t("common.retry") ?? "重试"}
