@@ -535,8 +535,6 @@ export const ko: typeof zhCN = {
       audioCueDesc: "단축키로 녹음을 시작할 때 합성된 짧은 알림음을 재생합니다. 캡슐이 숨겨져 있어도 재생됩니다.",
       audioCuePreview: "미리듣기",
       insertGroupTitle: "삽입 및 클립보드",
-      restoreClipboardLabel: "입력 후 클립보드 복원",
-      restoreClipboardDesc: "붙여넣기 성공 후 원래 클립보드 내용을 복원합니다 (Windows 만).",
       pasteShortcutLabel: "붙여넣기 단축키",
       pasteShortcutDesc: "삽입 시 시뮬레이션할 붙여넣기 단축키. 일부 터미널은 Ctrl+Shift+V 가 필요 (Windows 만).",
       pasteShortcutCtrlV: "Ctrl+V (기본 / 대부분 앱)",

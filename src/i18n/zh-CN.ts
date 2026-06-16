@@ -522,8 +522,6 @@ export const zhCN = {
       audioCueDesc: "按下热键开始录音时播放一段合成提示音，提醒已开始录音。胶囊隐藏时也会响。",
       audioCuePreview: "试听",
       insertGroupTitle: "插入与剪贴板",
-      restoreClipboardLabel: "插入后恢复剪贴板",
-      restoreClipboardDesc: "粘贴成功后恢复你原来的剪贴板内容（仅 Windows）。",
       pasteShortcutLabel: "模拟粘贴快捷键",
       pasteShortcutDesc: "插入时模拟按下的粘贴键，部分终端类应用需要 Ctrl+Shift+V（仅 Windows）。",
       pasteShortcutCtrlV: "Ctrl+V（默认 / 多数应用）",

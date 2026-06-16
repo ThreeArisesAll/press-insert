@@ -60,7 +60,6 @@ vi.mock("../state/HotkeySettingsContext", () => ({
       activeAsrProvider: "",
       activeLlmProvider: "",
       llmThinkingEnabled: false,
-      restoreClipboardAfterPaste: true,
       pasteShortcut: "ctrlV",
       allowNonTsfInsertionFallback: false,
       workingLanguages: [],

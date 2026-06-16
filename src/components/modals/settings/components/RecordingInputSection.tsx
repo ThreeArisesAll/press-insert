@@ -103,8 +103,6 @@ export function RecordingInputSection() {
   const onMuteDuringRecordingChange = (muteDuringRecording: boolean) => savePrefs({ ...prefs, muteDuringRecording });
   const onAudioCueChange = (audioCueOnRecord: boolean) => savePrefs({ ...prefs, audioCueOnRecord });
   const onMicrophoneDeviceChange = (microphoneDeviceName: string) => savePrefs({ ...prefs, microphoneDeviceName });
-  const onRestoreClipboardChange = (restoreClipboardAfterPaste: boolean) =>
-    savePrefs({ ...prefs, restoreClipboardAfterPaste });
   const onPasteShortcutChange = (pasteShortcut: PasteShortcut) => savePrefs({ ...prefs, pasteShortcut });
   const onAllowNonTsfFallbackChange = (allowNonTsfInsertionFallback: boolean) =>
     savePrefs({ ...prefs, allowNonTsfInsertionFallback });
@@ -232,12 +230,6 @@ export function RecordingInputSection() {
       </div>
 
       <SettingsCollapsible title={t("settings.recording.insertGroupTitle")}>
-        <SettingsSwitchRow
-          title={t("settings.recording.restoreClipboardLabel")}
-          description={t("settings.recording.restoreClipboardDesc")}
-          checked={prefs.restoreClipboardAfterPaste}
-          onToggle={() => onRestoreClipboardChange(!prefs.restoreClipboardAfterPaste)}
-        />
         {capability.adapter !== "macEventTap" && (
           <div className={STYLES.panel}>
             <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>

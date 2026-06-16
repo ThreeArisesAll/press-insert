@@ -548,8 +548,6 @@ export const ja: typeof zhCN = {
       audioCueDesc: "ホットキーで録音を開始するとき、合成した短い通知音を再生します。カプセルが非表示でも鳴ります。",
       audioCuePreview: "試聴",
       insertGroupTitle: "挿入とクリップボード",
-      restoreClipboardLabel: "入力後にクリップボードを復元",
-      restoreClipboardDesc: "ペースト成功後に元のクリップボード内容を復元（Windows のみ）。",
       pasteShortcutLabel: "貼り付けショートカット",
       pasteShortcutDesc:
         "挿入時に模擬するペーストショートカット。一部のターミナルでは Ctrl+Shift+V が必要（Windows のみ）。",

@@ -33,7 +33,6 @@ const previousPrefs: UserPreferences = {
   activeAsrProvider: "volcengine",
   activeLlmProvider: "ark",
   llmThinkingEnabled: false,
-  restoreClipboardAfterPaste: true,
   pasteShortcut: "ctrlV",
   allowNonTsfInsertionFallback: true,
   workingLanguages: ["简体中文"],

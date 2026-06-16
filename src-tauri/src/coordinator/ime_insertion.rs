@@ -70,7 +70,6 @@ pub(crate) async fn insert_with_windows_ime_first(
     inner: &Arc<Inner>,
     session_id: SessionId,
     polished: &str,
-    restore_clipboard: bool,
     allow_non_tsf_insertion_fallback: bool,
     paste_shortcut: PasteShortcut,
     ime_target: Option<ImeSubmitTarget>,
@@ -85,7 +84,7 @@ pub(crate) async fn insert_with_windows_ime_first(
             allow_non_tsf_insertion_fallback,
             InsertStatus::Failed,
         ) {
-            return insert_via_non_tsf_fallback(inner, polished, restore_clipboard, paste_shortcut);
+            return insert_via_non_tsf_fallback(inner, polished, paste_shortcut);
         }
         log::warn!("[windows-ime] non-TSF insertion fallback is disabled; failing insert");
         return InsertStatus::Failed;
@@ -110,7 +109,7 @@ pub(crate) async fn insert_with_windows_ime_first(
     if ime_status == InsertStatus::Inserted {
         ime_status
     } else if should_try_non_tsf_insertion_fallback(allow_non_tsf_insertion_fallback, ime_status) {
-        insert_via_non_tsf_fallback(inner, polished, restore_clipboard, paste_shortcut)
+        insert_via_non_tsf_fallback(inner, polished, paste_shortcut)
     } else {
         log::warn!("[windows-ime] TSF did not insert; non-TSF insertion fallback is disabled");
         InsertStatus::Failed
@@ -129,7 +128,6 @@ pub(crate) fn should_try_non_tsf_insertion_fallback(
 pub(crate) fn insert_via_non_tsf_fallback(
     inner: &Arc<Inner>,
     polished: &str,
-    _restore_clipboard: bool,
     _paste_shortcut: PasteShortcut,
 ) -> InsertStatus {
     let status = finish_non_tsf_insertion_fallback(

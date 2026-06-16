@@ -535,12 +535,6 @@ pub struct UserPreferences {
     /// regular chat models. See issue #402.
     #[serde(default)]
     pub llm_thinking_enabled: bool,
-    /// Whether to restore user's original clipboard after Windows paste succeeds.
-    /// Default true for historical behavior consistency; turning off leaves
-    /// dictation text in clipboard so user can Ctrl+V to retrieve when
-    /// simulate_paste didn't actually take effect.
-    /// macOS uses AX direct-write, unaffected by this switch. See issue #111.
-    pub restore_clipboard_after_paste: bool,
     /// Simulated paste key for Windows. macOS uses AX direct-write unaffected.
     /// See issue #360: kitty and similar terminals don't accept Ctrl+V, must
     /// use Ctrl+Shift+V. Default CtrlV is consistent with historical behavior,
@@ -799,7 +793,6 @@ struct UserPreferencesWire {
     active_llm_provider: String,
     #[serde(default)]
     llm_thinking_enabled: bool,
-    restore_clipboard_after_paste: bool,
     #[serde(default)]
     paste_shortcut: PasteShortcut,
     allow_non_tsf_insertion_fallback: bool,
@@ -876,7 +869,6 @@ impl Default for UserPreferencesWire {
             active_asr_provider: prefs.active_asr_provider,
             active_llm_provider: prefs.active_llm_provider,
             llm_thinking_enabled: prefs.llm_thinking_enabled,
-            restore_clipboard_after_paste: prefs.restore_clipboard_after_paste,
             paste_shortcut: prefs.paste_shortcut,
             allow_non_tsf_insertion_fallback: prefs.allow_non_tsf_insertion_fallback,
             working_languages: prefs.working_languages,
@@ -955,7 +947,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
             active_asr_provider: wire.active_asr_provider,
             active_llm_provider: wire.active_llm_provider,
             llm_thinking_enabled: wire.llm_thinking_enabled,
-            restore_clipboard_after_paste: wire.restore_clipboard_after_paste,
             paste_shortcut: wire.paste_shortcut,
             allow_non_tsf_insertion_fallback: wire.allow_non_tsf_insertion_fallback,
             working_languages: wire.working_languages,
@@ -1668,7 +1659,6 @@ impl Default for UserPreferences {
             active_asr_provider: default_active_asr_provider(),
             active_llm_provider: "ark".into(),
             llm_thinking_enabled: false,
-            restore_clipboard_after_paste: true,
             paste_shortcut: PasteShortcut::default(),
             allow_non_tsf_insertion_fallback: true,
             working_languages: default_working_languages(),

@@ -575,7 +575,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let focus_target = inner.state.lock().focus_target;
     let focus_ready_for_paste = restore_focus_target_if_possible(focus_target);
     let prefs = inner.prefs.get();
-    let restore_clipboard = prefs.restore_clipboard_after_paste;
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
     let paste_shortcut = prefs.paste_shortcut;
     // In streaming path, characters have already landed at cursor via Unicode keystroke, skip inserter.insert.
@@ -594,7 +593,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 inner,
                 current_session_id,
                 &polished,
-                restore_clipboard,
                 allow_non_tsf_insertion_fallback,
                 paste_shortcut,
                 ime_target,
@@ -605,7 +603,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         {
             inner
                 .inserter
-                .insert(&polished, restore_clipboard, paste_shortcut)
+                .insert(&polished, paste_shortcut)
         }
     } else {
         {

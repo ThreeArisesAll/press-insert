@@ -220,8 +220,6 @@ export interface UserPreferences {
   activeLlmProvider: string;
   /** LLM thinking mode switch. Disabled by default; OpenAI regular chat models skip unsupported fields. See issue #402. */
   llmThinkingEnabled: boolean;
-  /** Windows only: whether to restore user's original clipboard after paste succeeds. Default true. See issue #111. */
-  restoreClipboardAfterPaste: boolean;
   /** Windows only: shortcut key pressed when simulating paste. See issue #360: terminals like kitty/alacritty
    *  only accept Ctrl+Shift+V, hardcoded Ctrl+V gets swallowed, dictation text only ends up in clipboard.
    *  macOS is unaffected (uses AX direct write). Default 'ctrlV' for historical behavior consistency. */

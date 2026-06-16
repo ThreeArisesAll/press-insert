@@ -563,8 +563,6 @@ export const en: typeof zhCN = {
         "Play a short synthesized chime when you press the hotkey to start recording. Plays even when the capsule is hidden.",
       audioCuePreview: "Preview",
       insertGroupTitle: "Insertion & clipboard",
-      restoreClipboardLabel: "Restore clipboard after insert",
-      restoreClipboardDesc: "Restore your original clipboard after a successful paste (Windows only).",
       pasteShortcutLabel: "Simulated paste shortcut",
       pasteShortcutDesc:
         "Which paste combo to simulate when inserting; some terminals need Ctrl+Shift+V (Windows only).",

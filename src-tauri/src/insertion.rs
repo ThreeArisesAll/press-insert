@@ -4,20 +4,7 @@
 //! - macOS: use CoreGraphics CGEvent to directly post Cmd+V.
 //! - Windows: use enigo to simulate `PasteShortcut`.
 
-#[cfg(not(target_os = "macos"))]
-use std::sync::atomic::{AtomicU64, Ordering};
-#[cfg(not(target_os = "macos"))]
-use std::time::Duration;
-
-#[cfg(not(target_os = "macos"))]
-use once_cell::sync::Lazy;
-#[cfg(not(target_os = "macos"))]
-use parking_lot::Mutex;
-
 use crate::types::{InsertStatus, PasteShortcut};
-
-#[cfg(target_os = "windows")]
-const CLIPBOARD_RESTORE_DELAY: Duration = Duration::from_millis(750);
 
 pub struct TextInserter;
 
@@ -27,32 +14,29 @@ impl TextInserter {
     }
 
     /// Windows path: write clipboard + simulate `paste_shortcut`.
-    /// - `restore_clipboard_after_paste`: whether to restore user's original clipboard after paste.
     /// - `paste_shortcut`: paste shortcut to simulate (e.g. terminal may need Ctrl+Shift+V).
     #[cfg(target_os = "windows")]
     pub fn insert(
         &self,
         text: &str,
-        restore_clipboard_after_paste: bool,
         paste_shortcut: PasteShortcut,
     ) -> InsertStatus {
         if text.is_empty() {
             return InsertStatus::CopiedFallback;
         }
-        insert_with_clipboard_restore(text, restore_clipboard_after_paste, paste_shortcut)
+        insert_via_clipboard(text, paste_shortcut)
     }
 
     #[cfg(not(target_os = "macos"))]
     pub fn insert_via_clipboard_fallback(
         &self,
         text: &str,
-        restore_clipboard_after_paste: bool,
         paste_shortcut: PasteShortcut,
     ) -> InsertStatus {
         if text.is_empty() {
             return InsertStatus::CopiedFallback;
         }
-        insert_with_clipboard_restore(text, restore_clipboard_after_paste, paste_shortcut)
+        insert_via_clipboard(text, paste_shortcut)
     }
 
     #[cfg(target_os = "windows")]
@@ -69,12 +53,11 @@ impl TextInserter {
         }
     }
 
-    /// macOS path: write clipboard + post Cmd+V. Two `_` parameters only for cross-platform signature alignment.
+    /// macOS path: write clipboard + post Cmd+V.
     #[cfg(target_os = "macos")]
     pub fn insert(
         &self,
         text: &str,
-        _restore_clipboard_after_paste: bool,
         _paste_shortcut: PasteShortcut,
     ) -> InsertStatus {
         if text.is_empty() {
@@ -116,27 +99,6 @@ impl Default for TextInserter {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
-#[derive(Debug)]
-struct ClipboardRestorePlan {
-    inserted_text: String,
-    previous_text: Option<String>,
-}
-
-#[cfg(not(target_os = "macos"))]
-#[derive(Debug, Clone)]
-struct PendingClipboardRestore {
-    latest_restore_id: u64,
-    original_text: Option<String>,
-}
-
-#[cfg(not(target_os = "macos"))]
-static NEXT_CLIPBOARD_RESTORE_ID: AtomicU64 = AtomicU64::new(1);
-
-#[cfg(not(target_os = "macos"))]
-static PENDING_CLIPBOARD_RESTORE: Lazy<Mutex<Option<PendingClipboardRestore>>> =
-    Lazy::new(|| Mutex::new(None));
-
 fn copy_to_clipboard(text: &str) -> bool {
     let mut clipboard = match arboard::Clipboard::new() {
         Ok(c) => c,
@@ -153,149 +115,17 @@ fn copy_to_clipboard(text: &str) -> bool {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn copy_to_clipboard_with_restore_plan(text: &str) -> Result<ClipboardRestorePlan, String> {
-    let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
-    let previous_text = match clipboard.get_text() {
-        Ok(existing) => Some(existing),
-        Err(err) => {
-            log::warn!(
-                "[insertion] clipboard get_text failed before overwrite: {}",
-                err
-            );
-            None
-        }
-    };
-    clipboard
-        .set_text(text.to_string())
-        .map_err(|e| e.to_string())?;
-    Ok(ClipboardRestorePlan {
-        inserted_text: text.to_string(),
-        previous_text,
-    })
-}
-
-#[cfg(not(target_os = "macos"))]
-fn insert_with_clipboard_restore(
-    text: &str,
-    restore_clipboard_after_paste: bool,
-    paste_shortcut: PasteShortcut,
-) -> InsertStatus {
-    let restore_plan = match copy_to_clipboard_with_restore_plan(text) {
-        Ok(plan) => plan,
-        Err(err) => {
-            log::error!("[insertion] clipboard write failed: {}", err);
-            return InsertStatus::Failed;
-        }
-    };
+fn insert_via_clipboard(text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
+    if !copy_to_clipboard(text) {
+        return InsertStatus::Failed;
+    }
 
     if let Err(err) = simulate_paste(paste_shortcut) {
         log::warn!("[insertion] simulated paste failed: {}", err);
         return InsertStatus::CopiedFallback;
     }
 
-    if restore_clipboard_after_paste {
-        schedule_clipboard_restore(restore_plan);
-    }
     insertion_success_status()
-}
-
-#[cfg(not(target_os = "macos"))]
-fn schedule_clipboard_restore(plan: ClipboardRestorePlan) {
-    let (restore_id, original_text) =
-        remember_pending_clipboard_restore(plan.previous_text.clone());
-    std::thread::spawn(move || {
-        restore_clipboard_after_delay(plan, original_text, restore_id, CLIPBOARD_RESTORE_DELAY)
-    });
-}
-
-#[cfg(not(target_os = "macos"))]
-fn remember_pending_clipboard_restore(previous_text: Option<String>) -> (u64, Option<String>) {
-    let restore_id = NEXT_CLIPBOARD_RESTORE_ID.fetch_add(1, Ordering::SeqCst);
-    let original_text = {
-        let mut pending = PENDING_CLIPBOARD_RESTORE.lock();
-        let original = pending
-            .as_ref()
-            .map(|batch| batch.original_text.clone())
-            .unwrap_or(previous_text);
-        *pending = Some(PendingClipboardRestore {
-            latest_restore_id: restore_id,
-            original_text: original.clone(),
-        });
-        original
-    };
-    (restore_id, original_text)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn restore_clipboard_after_delay(
-    plan: ClipboardRestorePlan,
-    original_text: Option<String>,
-    restore_id: u64,
-    delay: Duration,
-) {
-    std::thread::sleep(delay);
-
-    if !is_latest_clipboard_restore(restore_id) {
-        return;
-    }
-
-    let mut clipboard = match arboard::Clipboard::new() {
-        Ok(clipboard) => clipboard,
-        Err(err) => {
-            log::warn!(
-                "[insertion] clipboard re-open failed during restore: {}",
-                err
-            );
-            clear_pending_clipboard_restore(restore_id);
-            return;
-        }
-    };
-
-    let current_text = match clipboard.get_text() {
-        Ok(current) => Some(current),
-        Err(err) => {
-            log::warn!(
-                "[insertion] clipboard get_text failed during restore: {}",
-                err
-            );
-            None
-        }
-    };
-
-    if should_restore_clipboard(current_text.as_deref(), &plan.inserted_text) {
-        if let Some(previous_text) = original_text {
-            if let Err(err) = clipboard.set_text(previous_text) {
-                log::warn!("[insertion] clipboard restore failed: {}", err);
-            }
-        }
-    } else {
-        log::info!(
-            "[insertion] skip clipboard restore: latest clipboard no longer matches inserted text"
-        );
-    }
-
-    clear_pending_clipboard_restore(restore_id);
-}
-
-#[cfg(not(target_os = "macos"))]
-fn is_latest_clipboard_restore(restore_id: u64) -> bool {
-    matches!(
-        PENDING_CLIPBOARD_RESTORE.lock().as_ref(),
-        Some(batch) if batch.latest_restore_id == restore_id
-    )
-}
-
-#[cfg(not(target_os = "macos"))]
-fn clear_pending_clipboard_restore(restore_id: u64) {
-    let mut pending = PENDING_CLIPBOARD_RESTORE.lock();
-    if matches!(pending.as_ref(), Some(batch) if batch.latest_restore_id == restore_id) {
-        pending.take();
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn should_restore_clipboard(current_text: Option<&str>, inserted_text: &str) -> bool {
-    matches!(current_text, Some(current) if current == inserted_text)
 }
 
 #[cfg(target_os = "macos")]
@@ -505,26 +335,6 @@ mod macos {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(target_os = "windows")]
-    use std::sync::{Arc, Mutex};
-    #[cfg(target_os = "windows")]
-    use std::thread;
-    #[cfg(target_os = "windows")]
-    use std::time::Duration;
-
-    #[test]
-    #[cfg(not(target_os = "macos"))]
-    fn restore_only_when_clipboard_still_holds_inserted_text() {
-        assert!(should_restore_clipboard(
-            Some("dictated text"),
-            "dictated text"
-        ));
-        assert!(!should_restore_clipboard(
-            Some("user changed clipboard"),
-            "dictated text"
-        ));
-        assert!(!should_restore_clipboard(None, "dictated text"));
-    }
 
     /// Configured shortcut must genuinely map to corresponding keys. Only compare modifier count + primary key, avoiding enigo internal PartialEq.
     #[test]
@@ -549,53 +359,17 @@ mod tests {
         let inserter = TextInserter::new();
 
         assert_eq!(
-            inserter.insert("", true, PasteShortcut::CtrlV),
+            inserter.insert("", PasteShortcut::CtrlV),
             InsertStatus::CopiedFallback
         );
         #[cfg(not(target_os = "macos"))]
         {
             assert_eq!(
-                inserter.insert_via_clipboard_fallback("", true, PasteShortcut::CtrlV),
+                inserter.insert_via_clipboard_fallback("", PasteShortcut::CtrlV),
                 InsertStatus::CopiedFallback
             );
         }
         assert_eq!(inserter.copy_fallback(""), InsertStatus::CopiedFallback);
-    }
-
-    #[test]
-    #[cfg(not(target_os = "macos"))]
-    fn pending_clipboard_restore_keeps_first_original_until_latest_restore() {
-        *PENDING_CLIPBOARD_RESTORE.lock() = None;
-
-        let (first_id, first_original) =
-            remember_pending_clipboard_restore(Some("user clipboard".to_string()));
-        let (second_id, second_original) =
-            remember_pending_clipboard_restore(Some("first dictated text".to_string()));
-
-        assert_ne!(first_id, second_id);
-        assert_eq!(first_original.as_deref(), Some("user clipboard"));
-        assert_eq!(second_original.as_deref(), Some("user clipboard"));
-        assert!(!is_latest_clipboard_restore(first_id));
-        assert!(is_latest_clipboard_restore(second_id));
-
-        clear_pending_clipboard_restore(first_id);
-        assert!(is_latest_clipboard_restore(second_id));
-        clear_pending_clipboard_restore(second_id);
-        assert!(!is_latest_clipboard_restore(second_id));
-    }
-
-    #[test]
-    #[cfg(not(target_os = "macos"))]
-    fn clipboard_restore_skips_when_clipboard_no_longer_matches_inserted_text() {
-        assert!(should_restore_clipboard(
-            Some("dictated text"),
-            "dictated text"
-        ));
-        assert!(!should_restore_clipboard(
-            Some("user edited clipboard"),
-            "dictated text"
-        ));
-        assert!(!should_restore_clipboard(None, "dictated text"));
     }
 
     #[test]
@@ -608,36 +382,6 @@ mod tests {
         assert_eq!(
             macos_insert_status_after_paste(Err("AX direct write unavailable".to_string())),
             InsertStatus::CopiedFallback
-        );
-    }
-
-    #[test]
-    #[cfg(target_os = "windows")]
-    fn delayed_terminal_paste_must_see_dictated_text_before_clipboard_restore() {
-        let inserted_text = "dictated text".to_string();
-        let previous_text = "older clipboard".to_string();
-        let clipboard = Arc::new(Mutex::new(inserted_text.clone()));
-        let pasted = Arc::new(Mutex::new(None::<String>));
-
-        let clipboard_for_paste = Arc::clone(&clipboard);
-        let pasted_for_paste = Arc::clone(&pasted);
-        let reader = thread::spawn(move || {
-            thread::sleep(Duration::from_millis(250));
-            let seen = clipboard_for_paste.lock().unwrap().clone();
-            *pasted_for_paste.lock().unwrap() = Some(seen);
-        });
-
-        thread::sleep(CLIPBOARD_RESTORE_DELAY);
-        let current_text = Some(clipboard.lock().unwrap().clone());
-        if should_restore_clipboard(current_text.as_deref(), &inserted_text) {
-            *clipboard.lock().unwrap() = previous_text;
-        }
-
-        reader.join().unwrap();
-
-        assert_eq!(
-            pasted.lock().unwrap().as_deref(),
-            Some(inserted_text.as_str())
         );
     }
 }

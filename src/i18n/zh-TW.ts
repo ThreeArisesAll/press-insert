@@ -534,8 +534,6 @@ export const zhTW: typeof zhCN = {
       audioCueDesc: "按下熱鍵開始錄音時播放一段合成提示音，提醒已開始錄音。膠囊隱藏時也會響。",
       audioCuePreview: "試聽",
       insertGroupTitle: "插入與剪貼板",
-      restoreClipboardLabel: "插入後恢復剪貼板",
-      restoreClipboardDesc: "粘貼成功後恢復你原來的剪貼板內容（僅 Windows）。",
       pasteShortcutLabel: "模擬粘貼快捷鍵",
       pasteShortcutDesc: "插入時模擬按下的粘貼鍵，部分終端類應用需要 Ctrl+Shift+V（僅 Windows）。",
       pasteShortcutCtrlV: "Ctrl+V（默認 / 多數應用）",

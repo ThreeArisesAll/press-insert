@@ -69,7 +69,6 @@ let mockSettings: UserPreferences = {
   activeAsrProvider: "foundry-local-whisper",
   activeLlmProvider: "ark",
   llmThinkingEnabled: false,
-  restoreClipboardAfterPaste: true,
   pasteShortcut: "ctrlV",
   allowNonTsfInsertionFallback: true,
   workingLanguages: ["简体中文"],
