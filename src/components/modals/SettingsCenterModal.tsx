@@ -46,7 +46,7 @@ import {
   ProviderConfigSection,
   CustomFunctionsSection,
   SystemPromptsSection,
-  AiParamsSection,
+  AiParams,
   STYLES,
   normalizeCustomFunctionsAuthoringState,
 } from "./settings";
@@ -357,7 +357,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onValidationMessagesChange={setValidationMessages}
           />
 
-          <AiParamsSection config={draftConfig} onConfigChange={setDraftConfig} />
+          <AiParams config={draftConfig} onConfigChange={setDraftConfig} />
 
           <SystemPromptsSection config={draftConfig} onConfigChange={setDraftConfig} />
 

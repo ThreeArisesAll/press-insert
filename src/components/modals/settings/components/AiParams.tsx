@@ -16,7 +16,7 @@ import SegmentedControl from "./SegmentedControl";
 /**
  * Props interface for the AI parameters configuration section component.
  */
-export interface AiParamsSectionProps {
+export interface AiParamsProps {
   /**
    * Current AI engine configuration
    */
@@ -32,7 +32,7 @@ export interface AiParamsSectionProps {
  * AI parameters configuration section component
  * Responsible for managing various parameter configurations for AI functions
  */
-export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConfigChange }) => {
+export const AiParams: React.FC<AiParamsProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
   const tl = <T extends string>(options: Array<{ value: T; label: string }>) =>
@@ -196,4 +196,4 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
   );
 };
 
-export default AiParamsSection;
+export default AiParams;

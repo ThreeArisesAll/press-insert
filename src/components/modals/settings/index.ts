@@ -19,5 +19,5 @@ export { default as SegmentedControl } from "./components/SegmentedControl";
 export { default as ProviderConfigSection } from "./components/ProviderConfigSection";
 export { default as CustomFunctionsSection } from "./components/CustomFunctionsSection";
 export { default as SystemPromptsSection } from "./components/SystemPromptsSection";
-export { default as AiParamsSection } from "./components/AiParamsSection";
+export { default as AiParams } from "./components/AiParams";
 export { Toggle, SectionTitle, SettingRow } from "./components/shared";
