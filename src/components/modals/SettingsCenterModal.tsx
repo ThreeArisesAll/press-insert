@@ -9,7 +9,7 @@ import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
 import { isTauri } from "../../lib/ipc";
 import { RecordingInputSection } from "./settings/components/RecordingInputSection";
-import { AutostartRow, autostartIsEnabled } from "./settings/components/AutostartRow";
+import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { ShortcutsSection } from "./settings/components/ShortcutsSection";
 import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
@@ -121,7 +121,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       });
   }, [isOpen]);
 
-  // Listen for autostart:changed events from AutostartRow to update state immediately
+  // Listen for autostart:changed events from Autostart to update state immediately
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: Event) => {
@@ -233,7 +233,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       <div className="grid grid-cols-1 gap-4">
         <ModalSection className={STYLES.section}>
           <h3 className="text-sm font-semibold text-foreground">{t("settings.behavior")}</h3>
-          <AutostartRow />
+          <Autostart />
           {hotkeyPrefs && (
             <SettingsSwitchRow
               title={t("settings.recording.startMinimizedLabel")}

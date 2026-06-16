@@ -22,7 +22,7 @@ async function autostartDisable(): Promise<void> {
   await invoke("plugin:autostart|disable");
 }
 
-export function AutostartRow() {
+export function Autostart() {
   const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);
