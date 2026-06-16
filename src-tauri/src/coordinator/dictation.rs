@@ -361,11 +361,11 @@ mod tests {
     fn default_done_message_works_correctly() {
         assert_eq!(
             default_done_message(InsertStatus::PasteSent, false),
-            Some("已尝试粘贴".to_string())
+            Some("Paste attempted".to_string())
         );
         assert_eq!(
             default_done_message(InsertStatus::Inserted, true),
-            Some("润色失败，已插入原文".to_string())
+            Some("Polishing failed, raw text inserted".to_string())
         );
     }
 

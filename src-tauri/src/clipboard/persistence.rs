@@ -18,14 +18,20 @@ use crate::database::{ContentType, CreateContentInput, SavePageThumbnailInput, U
 use crate::screenshot::{self, CapturePageScreenshotInput};
 use crate::ErrorContext;
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static FILENAME_COUNTER: AtomicU64 = AtomicU64::new(0);
+
 /// Generate a unique filename for a clipboard item with the given extension.
-/// Uses nanosecond-precision timestamps for uniqueness instead of a global counter.
+/// Combines nanosecond timestamps with a monotonic counter to guarantee uniqueness
+/// even when sequential calls land in the same nanosecond.
 pub fn build_clipboard_filename(extension: &str) -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    format!("clipboard_{}.{}", nanos, extension)
+    let seq = FILENAME_COUNTER.fetch_add(1, Ordering::SeqCst);
+    format!("clipboard_{}_{}.{}", nanos, seq, extension)
 }
 
 /// Ensure that a media directory exists under app_data, creating it if necessary.
