@@ -36,17 +36,15 @@ simulate_paste_for_app()
 
 #### 平台兼容性
 
-| 平台    | 检测 API                                              | Crate 依赖 | 获取标识           |
-| ------- | ----------------------------------------------------- | ---------- | ------------------ |
-| macOS   | `NSWorkspace.sharedWorkspace.frontmostApplication`    | `objc`     | `bundleIdentifier` |
-| Windows | `GetForegroundWindow` + `GetWindowThreadProcessId`    | `windows`  | 可执行文件名       |
-| Linux   | 返回 `None`（无前台终端检测，回退为 `Standard` 模式） | —          | —                  |
+| 平台    | 检测 API                                           | Crate 依赖 | 获取标识           |
+| ------- | -------------------------------------------------- | ---------- | ------------------ |
+| macOS   | `NSWorkspace.sharedWorkspace.frontmostApplication` | `objc`     | `bundleIdentifier` |
+| Windows | `GetForegroundWindow` + `GetWindowThreadProcessId` | `windows`  | 可执行文件名       |
 
 条件编译标记：
 
 - `#[cfg(target_os = "macos")]` — macOS 检测 + 白名单
 - `#[cfg(windows)]` — Windows 检测 + 白名单
-- `#[cfg(not(any(windows, target_os = "macos")))]` — Linux fallback
 
 公开接口：
 
@@ -63,9 +61,6 @@ fn detect_foreground_bundle_id() -> Option<String> { /* NSWorkspace */ }
 
 #[cfg(windows)]
 fn detect_foreground_exe_name() -> Option<String> { /* GetForegroundWindow */ }
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn detect_foreground_app() -> Option<()> { None } // Linux — 无法检测，回退
 ```
 
 #### macOS 白名单 (`TERMINAL_BUNDLE_IDS`)
@@ -154,6 +149,5 @@ pub fn simulate_paste_for_app(_app_handle: &AppHandle) -> Result<(), String> {
 
 - [ ] macOS：`objc` crate 已在 `Cargo.toml` 中声明（`#[cfg(target_os = "macos")]`）
 - [ ] Windows：`windows` crate 已在 `Cargo.toml` 中声明（`#[cfg(windows)]`）
-- [ ] Linux：回退为 `Standard` 模式（`Ctrl+V`），无需额外依赖
 - [ ] Rust 测试：两个平台分别运行 `cargo test` 通过
 - [ ] 运行 `npm run platform:compare` 确认无新增差异
