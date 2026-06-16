@@ -559,7 +559,6 @@ export const zhCN = {
       llmDesc: "OpenAI 兼容协议，支持多家供应商切换。",
       providerLabel: "供应商",
       llmProviderDesc: "选择后将自动填入 Base URL 默认值。",
-      credentialStorageNotice: "凭据保存在系统凭据库中。",
       codexOAuthNotice:
         "Codex OAuth 使用本机 Codex 登录状态（~/.codex/auth.json），无需在 PressInsert 中保存 API Key 或 Base URL。",
       asrProviderDesc: "切换后将自动选用对应凭据。",
@@ -649,15 +648,12 @@ export const zhCN = {
       descAcc: "所有快捷键全局生效，需要在权限设置中开启辅助功能。",
       descNoAcc: "所有快捷键全局生效。若无响应，请在权限页查看全局快捷键监听状态。",
       startStop: "开始 / 停止录音",
-      cancel: "取消本次录音",
-      confirm: "胶囊确认插入",
       switchStyle: "切换到上一个风格",
       quickInsert: "快速插入",
       agentPolish: "选中文本润色",
       agentPolishDesc: "选中文本 → 按键 → Claude 润色 → 替换选区。",
       enable: "启用",
       disable: "停用",
-      confirmHint: "点击右侧 ✓",
       notSupported: "暂未支持",
     },
     permissions: {

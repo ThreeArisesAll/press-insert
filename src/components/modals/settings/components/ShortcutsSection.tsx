@@ -22,10 +22,7 @@ export function ShortcutsSection() {
     );
   }
 
-  const readonlyRows: Array<[string, string]> = [
-    [t("settings.shortcuts.cancel"), "Esc"],
-    [t("settings.shortcuts.confirm"), t("settings.shortcuts.confirmHint")] as [string, string],
-  ];
+  const readonlyRows: Array<[string, string]> = [];
 
   return (
     <>

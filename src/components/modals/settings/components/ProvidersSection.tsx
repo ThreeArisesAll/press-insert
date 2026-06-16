@@ -302,9 +302,6 @@ export function ProvidersSection() {
   const asrPreset = visibleAsrPresets.find((p) => p.id === committedAsrProvider);
   return (
     <>
-      <div className="text-[11.5px] text-foreground-variant leading-relaxed mb-2.5">
-        {t("settings.providers.credentialStorageNotice")}
-      </div>
       <div className={STYLES.aiCard}>
         <div className="mb-2.5">
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>

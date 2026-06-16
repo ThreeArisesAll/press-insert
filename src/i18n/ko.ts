@@ -573,7 +573,6 @@ export const ko: typeof zhCN = {
       llmDesc: "OpenAI 호환 프로토콜, 다양한 공급자 전환 지원.",
       providerLabel: "공급자",
       llmProviderDesc: "선택 시 Base URL 기본값이 자동 입력됩니다.",
-      credentialStorageNotice: "자격 증명은 OS 자격 증명 저장소에 보관됩니다.",
       codexOAuthNotice:
         "Codex OAuth는 로컬 Codex 로그인 상태(~/.codex/auth.json)를 사용합니다. PressInsert는 API Key나 Base URL을 저장하지 않습니다.",
       asrProviderDesc: "전환 시 해당하는 자격 증명이 자동 선택됩니다.",
@@ -666,15 +665,12 @@ export const ko: typeof zhCN = {
       descAcc: "모든 단축키는 전역에서 작동. 권한 설정에서 접근성을 활성화해야 합니다.",
       descNoAcc: "모든 단축키는 전역에서 작동. 응답이 없으면 권한 페이지에서 전역 단축키 감지 상태를 확인해 주세요.",
       startStop: "녹음 시작 / 정지",
-      cancel: "이번 녹음 취소",
-      confirm: "캡슐 입력 확정",
       switchStyle: "이전 스타일로 전환",
       quickInsert: "빠른 삽입",
       agentPolish: "선택 텍스트 다듬기",
       agentPolishDesc: "텍스트 선택 → 키 → Claude 다듬기 → 선택 영역 교체.",
       enable: "활성화",
       disable: "비활성화",
-      confirmHint: "오른쪽 ✓ 클릭",
       notSupported: "지원되지 않음",
     },
     permissions: {

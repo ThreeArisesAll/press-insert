@@ -588,7 +588,6 @@ export const ja: typeof zhCN = {
       llmDesc: "OpenAI 互換プロトコル、複数のサプライヤー切り替えに対応。",
       providerLabel: "サプライヤー",
       llmProviderDesc: "選択するとデフォルトの Base URL が自動入力されます。",
-      credentialStorageNotice: "資格情報は OS の資格情報ストアに保存されます。",
       codexOAuthNotice:
         "Codex OAuth はローカルの Codex ログイン状態（~/.codex/auth.json）を使用します。PressInsert は API Key や Base URL を保存しません。",
       asrProviderDesc: "切り替えると対応する認証情報が自動選択されます。",
@@ -683,15 +682,12 @@ export const ja: typeof zhCN = {
       descNoAcc:
         "すべてのショートカットはグローバルで有効。応答がない場合は権限ページでグローバルショートカット監視の状態を確認してください。",
       startStop: "録音開始 / 停止",
-      cancel: "本回の録音をキャンセル",
-      confirm: "カプセル入力を確定",
       switchStyle: "前のスタイルに切り替え",
       quickInsert: "クイック挿入",
       agentPolish: "選択テキストを推敲",
       agentPolishDesc: "テキスト選択 → キー → Claude が推敲 → 選択範囲を置換。",
       enable: "有効化",
       disable: "無効化",
-      confirmHint: "右側の ✓ をクリック",
       notSupported: "未対応",
     },
     permissions: {
