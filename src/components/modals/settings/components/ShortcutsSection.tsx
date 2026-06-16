@@ -24,7 +24,7 @@ export function ShortcutsSection() {
     );
   }
 
-  const insertShortcutHint = os === "mac" ? "Insert / ⌥⌘I" : "Insert / Ctrl+Alt+I";
+  const insertShortcutHint = os === "mac" ? "Insert / ⌘⌥I" : "Insert / Ctrl+Alt+I";
 
   const readonlyRows: Array<[string, string]> = [
     [t("settings.shortcuts.quickInsert"), insertShortcutHint],

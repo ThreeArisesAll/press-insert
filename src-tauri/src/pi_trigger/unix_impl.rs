@@ -24,7 +24,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use super::types::FOCUS_CHANGED_ERROR_MESSAGE;
 
@@ -84,6 +84,9 @@ struct UnixPiTriggerState {
 
 static PI_TRIGGER_STATE: OnceLock<UnixPiTriggerState> = OnceLock::new();
 
+/// AppHandle used by the grab callback to emit Insert/Ctrl+Alt+I shortcut events.
+static SHORTCUT_HANDLE: OnceLock<AppHandle> = OnceLock::new();
+
 fn with_listener_status<F, R>(f: F) -> Option<R>
 where
     F: FnOnce(&mut DirectInsertListenerStatus) -> R,
@@ -121,6 +124,8 @@ pub(super) fn init(app_handle: &AppHandle) {
     }
 
     let (sender, receiver) = mpsc::channel::<TriggerJob>();
+
+    let _ = SHORTCUT_HANDLE.set(app_handle.clone());
 
     if PI_TRIGGER_STATE
         .set(UnixPiTriggerState {
@@ -225,9 +230,12 @@ fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
     }
 
     match event.event_type {
-        EventType::KeyPress(key) => {
-            handle_key_press(&state.runtime, key, event.name.as_deref(), can_swallow_enter)
-        }
+        EventType::KeyPress(key) => handle_key_press(
+            &state.runtime,
+            key,
+            event.name.as_deref(),
+            can_swallow_enter,
+        ),
         EventType::KeyRelease(key) => {
             if state.runtime.capture_suspended.load(Ordering::Acquire) {
                 return false;
@@ -250,6 +258,23 @@ fn handle_key_press(
     }
 
     update_modifier_state(runtime, key, true);
+
+    // Detect global shortcut: Insert key, Ctrl+Alt+I or Cmd+Alt+I on macOS.
+    // Uses rdev::grab callback because Carbon RegisterEventHotKey does not
+    // deliver events on macOS 26+ in a Tauri context.
+    {
+        let mods = runtime.modifiers.load(Ordering::Relaxed);
+        let is_ctrl_or_cmd = mods & (MOD_CTRL | MOD_META) != 0;
+        let is_alt = mods & MOD_ALT != 0;
+        if (key == Key::Insert)
+            || (key == Key::KeyI && is_ctrl_or_cmd && is_alt && mods & MOD_SHIFT == 0)
+        {
+            if let Some(app) = SHORTCUT_HANDLE.get() {
+                let _ = app.emit(crate::events::INSERT_KEY_PRESSED, ());
+            }
+            // Don't swallow — let the key pass through to the foreground app
+        }
+    }
 
     if is_current_process_foreground_macos() {
         clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
@@ -707,7 +732,10 @@ impl InputCaptureSuspendGuard {
     fn new() -> Self {
         let mut resume_needed = false;
         if let Some(state) = PI_TRIGGER_STATE.get() {
-            state.runtime.capture_suspended.store(true, Ordering::Release);
+            state
+                .runtime
+                .capture_suspended
+                .store(true, Ordering::Release);
             resume_needed = true;
         }
         Self { resume_needed }
@@ -720,14 +748,20 @@ impl Drop for InputCaptureSuspendGuard {
             return;
         }
         if let Some(state) = PI_TRIGGER_STATE.get() {
-            state.runtime.capture_suspended.store(false, Ordering::Release);
+            state
+                .runtime
+                .capture_suspended
+                .store(false, Ordering::Release);
         }
     }
 }
 
 pub(super) fn shutdown() {
     if let Some(state) = PI_TRIGGER_STATE.get() {
-        state.runtime.shutdown_requested.store(true, Ordering::SeqCst);
+        state
+            .runtime
+            .shutdown_requested
+            .store(true, Ordering::SeqCst);
         tracing::info!("Shutdown requested for macOS listener");
     }
     // Wake the rdev grab loop with a harmless synthetic key event

@@ -47,23 +47,18 @@ macro_rules! track_err {
     };
 }
 
-/// Alt+Cmd+I on macOS, Ctrl+Alt+I on other platforms.
+/// Ctrl+Option+I (⌃⌥I) / Cmd+Option+I (⌘⌥I) on macOS, Ctrl+Alt+I on other platforms.
 /// Provides an alternative trigger for devices without an Insert key (e.g. MacBook keyboards).
+///
+/// On macOS this function is only used on non-macOS platforms (see
+/// [`register_insert_shortcut`]). The actual macOS shortcut handling is done
+/// via `rdev::grab` in `pi_trigger/unix_impl.rs` because Carbon's
+/// `RegisterEventHotKey` does not deliver events on macOS 26+ in a Tauri context.
 fn ctrl_alt_i_shortcut() -> Shortcut {
-    #[cfg(target_os = "macos")]
-    {
-        Shortcut::new(
-            Some(Modifiers::ALT | Modifiers::SUPER),
-            tauri_plugin_global_shortcut::Code::KeyI,
-        )
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        Shortcut::new(
-            Some(Modifiers::CONTROL | Modifiers::ALT),
-            tauri_plugin_global_shortcut::Code::KeyI,
-        )
-    }
+    Shortcut::new(
+        Some(Modifiers::CONTROL | Modifiers::ALT),
+        tauri_plugin_global_shortcut::Code::KeyI,
+    )
 }
 
 /// Insert key shortcut — the classic single-key trigger for full-size keyboards.
@@ -93,21 +88,26 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
         tracing::info!("Insert key shortcut registered successfully");
     }
 
-    // Register Ctrl+Alt+I shortcut (alternative for keyboards without Insert key)
-    let ctrl_alt_i = ctrl_alt_i_shortcut();
-    if shortcut_manager.is_registered(ctrl_alt_i) {
-        tracing::warn!("Ctrl+Alt+I shortcut already registered, skipping");
-    } else {
-        shortcut_manager
-            .on_shortcut(ctrl_alt_i, move |app, _shortcut, event| {
-                if event.state == ShortcutState::Pressed {
-                    if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
-                        tracing::error!(error = %e, "Failed to emit insert_key_pressed event");
+    // On macOS, Ctrl+Alt+I is handled by the rdev::grab callback in pi_trigger
+    // (tauri_plugin_global_shortcut's RegisterEventHotKey doesn't deliver
+    // events on macOS 26+ in a Tauri context).
+    #[cfg(not(target_os = "macos"))]
+    {
+        let ctrl_alt_i = ctrl_alt_i_shortcut();
+        if shortcut_manager.is_registered(ctrl_alt_i) {
+            tracing::warn!("Ctrl+Alt+I shortcut already registered, skipping");
+        } else {
+            shortcut_manager
+                .on_shortcut(ctrl_alt_i, move |app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
+                            tracing::error!(error = %e, "Failed to emit insert_key_pressed event");
+                        }
                     }
-                }
-            })
-            .context("Failed to register Ctrl+Alt+I shortcut")?;
-        tracing::info!("Ctrl+Alt+I shortcut registered successfully");
+                })
+                .context("Failed to register Ctrl+Alt+I shortcut")?;
+            tracing::info!("Ctrl+Alt+I shortcut registered successfully");
+        }
     }
 
     Ok(true)
