@@ -18,6 +18,8 @@ async function autostartIsEnabled(): Promise<boolean> {
   return invoke<boolean>("plugin:autostart|is_enabled");
 }
 
+export { autostartIsEnabled };
+
 async function autostartEnable(): Promise<void> {
   const { invoke } = await import("@tauri-apps/api/core");
   await invoke("plugin:autostart|enable");
