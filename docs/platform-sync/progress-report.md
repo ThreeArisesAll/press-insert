@@ -17,12 +17,10 @@ Generated: 2026-06-16
 
 ## MacOS-only files
 
-- `shortcut/foreground/macos.rs`
 - `trackpad_gesture.rs`
 
 ## Windows-only files
 
-- `shortcut/foreground/windows.rs`
 - `windows_ime_profile.rs`
 - `windows_ime_ipc.rs`
 - `windows_ime_protocol.rs`
