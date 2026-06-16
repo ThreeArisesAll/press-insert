@@ -26,9 +26,6 @@ pub fn set_qa_hotkey(
         if let Some(switch_style) = prefs.switch_style_hotkey.as_ref() {
             reject_qa_switch_style_hotkey_overlap(binding, switch_style)?;
         }
-        if let Some(open_app) = prefs.open_app_hotkey.as_ref() {
-            reject_qa_open_app_hotkey_overlap(binding, open_app)?;
-        }
     }
     prefs.qa_hotkey = binding;
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;

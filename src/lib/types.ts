@@ -249,8 +249,6 @@ export interface UserPreferences {
   translationHotkey: ShortcutBinding;
   /** Global hotkey to switch to previous polish style. null = user disabled (issue #576). */
   switchStyleHotkey: ShortcutBinding | null;
-  /** Global hotkey to open main window. null = user has disabled it (issue #576). */
-  openAppHotkey: ShortcutBinding | null;
   /** Local ASR currently active model id. */
   localAsrActiveModel: string;
   /** Local model download source mirror ('huggingface' / 'hf-mirror'). */

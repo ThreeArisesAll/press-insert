@@ -20,9 +20,6 @@ pub fn set_dictation_hotkey(
     if let Some(switch_style) = prefs.switch_style_hotkey.as_ref() {
         reject_dictation_switch_style_hotkey_overlap(&binding, switch_style)?;
     }
-    if let Some(open_app) = prefs.open_app_hotkey.as_ref() {
-        reject_dictation_open_app_hotkey_overlap(&binding, open_app)?;
-    }
     prefs.dictation_hotkey = binding;
     sync_dictation_hotkey_legacy_fields(&mut prefs);
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
@@ -44,9 +41,6 @@ pub fn set_translation_hotkey(
     }
     if let Some(switch_style) = previous.switch_style_hotkey.as_ref() {
         reject_translation_switch_style_hotkey_overlap(&binding, switch_style)?;
-    }
-    if let Some(open_app) = previous.open_app_hotkey.as_ref() {
-        reject_translation_open_app_hotkey_overlap(&binding, open_app)?;
     }
     let mut prefs = previous.clone();
     prefs.translation_hotkey = binding;
@@ -80,40 +74,10 @@ pub fn set_switch_style_hotkey(
         if let Some(qa_hotkey) = prefs.qa_hotkey.as_ref() {
             reject_qa_switch_style_hotkey_overlap(qa_hotkey, binding)?;
         }
-        if let Some(open_app) = prefs.open_app_hotkey.as_ref() {
-            reject_switch_style_open_app_hotkey_overlap(binding, open_app)?;
-        }
     }
     prefs.switch_style_hotkey = binding;
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
     coord.update_switch_style_hotkey_binding();
-    Ok(())
-}
-
-/// Set "Open App" global hotkey. `binding == None` (frontend passes null) = disable (same as above).
-#[tauri::command]
-pub fn set_open_app_hotkey(
-    coord: CoordinatorState<'_>,
-    binding: Option<ShortcutBinding>,
-) -> Result<(), String> {
-    if let Some(binding) = binding.as_ref() {
-        crate::shortcut_binding::validate_binding(binding).map_err(|e| e.to_string())?;
-        reject_modifier_only_action_shortcut(binding)?;
-    }
-    let mut prefs = coord.prefs().get();
-    if let Some(binding) = binding.as_ref() {
-        reject_dictation_open_app_hotkey_overlap(&prefs.dictation_hotkey, binding)?;
-        reject_translation_open_app_hotkey_overlap(&prefs.translation_hotkey, binding)?;
-        if let Some(qa_hotkey) = prefs.qa_hotkey.as_ref() {
-            reject_qa_open_app_hotkey_overlap(qa_hotkey, binding)?;
-        }
-        if let Some(switch_style) = prefs.switch_style_hotkey.as_ref() {
-            reject_switch_style_open_app_hotkey_overlap(switch_style, binding)?;
-        }
-    }
-    prefs.open_app_hotkey = binding;
-    coord.prefs().set(prefs).map_err(|e| e.to_string())?;
-    coord.update_open_app_hotkey_binding();
     Ok(())
 }
 
@@ -153,9 +117,6 @@ pub fn set_combo_hotkey(coord: CoordinatorState<'_>, binding: ComboBinding) -> R
     reject_dictation_translation_hotkey_overlap(&shortcut, &prefs.translation_hotkey)?;
     if let Some(switch_style) = prefs.switch_style_hotkey.as_ref() {
         reject_dictation_switch_style_hotkey_overlap(&shortcut, switch_style)?;
-    }
-    if let Some(open_app) = prefs.open_app_hotkey.as_ref() {
-        reject_dictation_open_app_hotkey_overlap(&shortcut, open_app)?;
     }
     prefs.custom_combo_hotkey = Some(binding);
     prefs.dictation_hotkey = shortcut;
@@ -217,15 +178,11 @@ fn reject_hotkey_overlap(
 pub(crate) fn reject_hotkey_collisions(prefs: &UserPreferences) -> Result<(), String> {
     // Disabled (None) action hotkeys do not participate in any collision detection.
     let switch_style = prefs.switch_style_hotkey.as_ref();
-    let open_app = prefs.open_app_hotkey.as_ref();
     if let Some(qa_hotkey) = prefs.qa_hotkey.as_ref() {
         reject_dictation_qa_hotkey_overlap(&prefs.dictation_hotkey, qa_hotkey)?;
         reject_qa_translation_hotkey_overlap(qa_hotkey, &prefs.translation_hotkey)?;
         if let Some(switch_style) = switch_style {
             reject_qa_switch_style_hotkey_overlap(qa_hotkey, switch_style)?;
-        }
-        if let Some(open_app) = open_app {
-            reject_qa_open_app_hotkey_overlap(qa_hotkey, open_app)?;
         }
     }
     reject_dictation_translation_hotkey_overlap(
@@ -235,13 +192,6 @@ pub(crate) fn reject_hotkey_collisions(prefs: &UserPreferences) -> Result<(), St
     if let Some(switch_style) = switch_style {
         reject_dictation_switch_style_hotkey_overlap(&prefs.dictation_hotkey, switch_style)?;
         reject_translation_switch_style_hotkey_overlap(&prefs.translation_hotkey, switch_style)?;
-    }
-    if let Some(open_app) = open_app {
-        reject_dictation_open_app_hotkey_overlap(&prefs.dictation_hotkey, open_app)?;
-        reject_translation_open_app_hotkey_overlap(&prefs.translation_hotkey, open_app)?;
-    }
-    if let (Some(switch_style), Some(open_app)) = (switch_style, open_app) {
-        reject_switch_style_open_app_hotkey_overlap(switch_style, open_app)?;
     }
     Ok(())
 }
@@ -264,13 +214,6 @@ fn reject_dictation_switch_style_hotkey_overlap(
     )
 }
 
-fn reject_dictation_open_app_hotkey_overlap(
-    dictation: &ShortcutBinding,
-    open_app: &ShortcutBinding,
-) -> Result<(), String> {
-    reject_hotkey_overlap(dictation, open_app, "打开应用快捷键不能和听写快捷键相同")
-}
-
 pub(crate) fn reject_qa_translation_hotkey_overlap(
     qa: &ShortcutBinding,
     translation: &ShortcutBinding,
@@ -285,13 +228,6 @@ pub(crate) fn reject_qa_switch_style_hotkey_overlap(
     reject_hotkey_overlap(qa, switch_style, "切换风格快捷键不能和 QA 快捷键相同")
 }
 
-pub(crate) fn reject_qa_open_app_hotkey_overlap(
-    qa: &ShortcutBinding,
-    open_app: &ShortcutBinding,
-) -> Result<(), String> {
-    reject_hotkey_overlap(qa, open_app, "打开应用快捷键不能和 QA 快捷键相同")
-}
-
 fn reject_translation_switch_style_hotkey_overlap(
     translation: &ShortcutBinding,
     switch_style: &ShortcutBinding,
@@ -300,24 +236,6 @@ fn reject_translation_switch_style_hotkey_overlap(
         translation,
         switch_style,
         "切换风格快捷键不能和翻译快捷键相同",
-    )
-}
-
-fn reject_translation_open_app_hotkey_overlap(
-    translation: &ShortcutBinding,
-    open_app: &ShortcutBinding,
-) -> Result<(), String> {
-    reject_hotkey_overlap(translation, open_app, "打开应用快捷键不能和翻译快捷键相同")
-}
-
-fn reject_switch_style_open_app_hotkey_overlap(
-    switch_style: &ShortcutBinding,
-    open_app: &ShortcutBinding,
-) -> Result<(), String> {
-    reject_hotkey_overlap(
-        switch_style,
-        open_app,
-        "打开应用快捷键不能和切换风格快捷键相同",
     )
 }
 

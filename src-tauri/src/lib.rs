@@ -371,16 +371,6 @@ pub(crate) fn refocus_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn refocus_qa_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
-// ── Main Window ──
-
-pub(crate) fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show();
-        let _ = w.unminimize();
-        let _ = w.set_focus();
-    }
-}
-
 #[cfg(target_os = "macos")]
 pub(crate) fn restore_main_window_key_if_active<R: Runtime>(app: &AppHandle<R>) {
     let main = app.get_webview_window("main");
@@ -422,7 +412,11 @@ pub(crate) fn restore_main_window_key_if_active<R: Runtime>(_app: &AppHandle<R>)
 pub(crate) fn request_microphone_from_foreground<R: Runtime>(
     app: &AppHandle<R>,
 ) -> permissions::PermissionStatus {
-    show_main_window(app);
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
     permissions::request_microphone()
 }
 // ── Logging ──

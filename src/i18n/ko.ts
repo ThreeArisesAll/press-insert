@@ -673,7 +673,7 @@ export const ko: typeof zhCN = {
       cancel: "이번 녹음 취소",
       confirm: "캡슐 입력 확정",
       switchStyle: "이전 스타일로 전환",
-      openApp: "PressInsert 열기",
+      quickInsert: "빠른 삽입",
       agentPolish: "선택 텍스트 다듬기",
       agentPolishDesc: "텍스트 선택 → 키 → Claude 다듬기 → 선택 영역 교체.",
       enable: "활성화",

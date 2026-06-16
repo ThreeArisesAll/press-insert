@@ -202,7 +202,6 @@ pub(crate) struct Inner {
     combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     translation_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     switch_style_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    open_app_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     /// Translation mode trigger flag. Reset to false at every begin_session; hotkey listener
     /// sets it true when seeing Shift down edge during Listening / Starting phases.
     /// end_session reads this flag + translation_target_language before calling polish/translate
@@ -239,7 +238,6 @@ pub(crate) struct Inner {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ActionHotkeyKind {
     SwitchStyle,
-    OpenApp,
 }
 
 #[cfg(target_os = "windows")]
@@ -298,7 +296,6 @@ impl Coordinator {
                     combo_hotkey: Mutex::new(None),
                     translation_hotkey: Mutex::new(None),
                     switch_style_hotkey: Mutex::new(None),
-                    open_app_hotkey: Mutex::new(None),
                     translation_modifier_seen: AtomicBool::new(false),
                     qa_hotkey: Mutex::new(None),
                     last_capsule_state: Mutex::new(None),
@@ -360,7 +357,6 @@ impl Coordinator {
                 combo_hotkey: Mutex::new(None),
                 translation_hotkey: Mutex::new(None),
                 switch_style_hotkey: Mutex::new(None),
-                open_app_hotkey: Mutex::new(None),
                 translation_modifier_seen: AtomicBool::new(false),
                 qa_hotkey: Mutex::new(None),
                 last_capsule_state: Mutex::new(None),
@@ -411,7 +407,6 @@ impl Coordinator {
                 combo_hotkey: Mutex::new(None),
                 translation_hotkey: Mutex::new(None),
                 switch_style_hotkey: Mutex::new(None),
-                open_app_hotkey: Mutex::new(None),
                 translation_modifier_seen: AtomicBool::new(false),
                 qa_hotkey: Mutex::new(None),
                 last_capsule_state: Mutex::new(None),
@@ -518,18 +513,6 @@ impl Coordinator {
 
     pub fn stop_switch_style_hotkey_listener(&self) {
         take_action_hotkey_on_main_thread(&self.inner, ActionHotkeyKind::SwitchStyle);
-    }
-
-    pub fn start_open_app_hotkey_listener(&self) {
-        let inner = Arc::clone(&self.inner);
-        std::thread::Builder::new()
-            .name("press-insert-open-app-hotkey-supervisor".into())
-            .spawn(move || action_hotkey_supervisor_loop(inner, ActionHotkeyKind::OpenApp))
-            .ok();
-    }
-
-    pub fn stop_open_app_hotkey_listener(&self) {
-        take_action_hotkey_on_main_thread(&self.inner, ActionHotkeyKind::OpenApp);
     }
 
     /// Called when user changes custom combo hotkey in settings.
@@ -693,10 +676,6 @@ impl Coordinator {
 
     pub fn update_switch_style_hotkey_binding(&self) {
         self.update_action_hotkey_binding(ActionHotkeyKind::SwitchStyle);
-    }
-
-    pub fn update_open_app_hotkey_binding(&self) {
-        self.update_action_hotkey_binding(ActionHotkeyKind::OpenApp);
     }
 
     fn update_action_hotkey_binding(&self, kind: ActionHotkeyKind) {

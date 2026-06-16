@@ -706,7 +706,7 @@ export const en: typeof zhCN = {
       cancel: "Cancel current recording",
       confirm: "Confirm capsule insertion",
       switchStyle: "Switch to previous style",
-      openApp: "Open PressInsert",
+      quickInsert: "Quick Insert",
       agentPolish: "Polish selected text",
       agentPolishDesc: "Select text → press → Claude polishes it → replaces the selection.",
       enable: "Enable",

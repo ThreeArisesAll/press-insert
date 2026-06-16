@@ -29,10 +29,10 @@ use crate::shortcut::types::{
     get_insert_flow_thresholds, prepare_combo_insert_parts, CopyPasteResult, FocusAnchorContext,
     FocusAnchorRect, FocusPreparationOptions, InsertFlowKind, InsertPartInput,
 };
+use crate::ErrorContext;
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
-use crate::ErrorContext;
 
 /// Propagate `Result::Err` through the coordinator's error state before returning.
 macro_rules! track_err {
@@ -47,13 +47,23 @@ macro_rules! track_err {
     };
 }
 
-/// Ctrl+Alt+I shortcut (macOS: Ctrl+Option+I, Windows: Ctrl+Alt+I)
+/// Alt+Cmd+I on macOS, Ctrl+Alt+I on other platforms.
 /// Provides an alternative trigger for devices without an Insert key (e.g. MacBook keyboards).
 fn ctrl_alt_i_shortcut() -> Shortcut {
-    Shortcut::new(
-        Some(Modifiers::CONTROL | Modifiers::ALT),
-        tauri_plugin_global_shortcut::Code::KeyI,
-    )
+    #[cfg(target_os = "macos")]
+    {
+        Shortcut::new(
+            Some(Modifiers::ALT | Modifiers::SUPER),
+            tauri_plugin_global_shortcut::Code::KeyI,
+        )
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Shortcut::new(
+            Some(Modifiers::CONTROL | Modifiers::ALT),
+            tauri_plugin_global_shortcut::Code::KeyI,
+        )
+    }
 }
 
 /// Insert key shortcut — the classic single-key trigger for full-size keyboards.
@@ -209,16 +219,12 @@ pub async fn hide_insert_window(
     match behavior_mode {
         crate::window::WindowBehaviorMode::Normal => {
             tracing::info!("Minimizing window to taskbar");
-            window
-                .minimize()
-                .context("Failed to minimize window")?;
+            window.minimize().context("Failed to minimize window")?;
             tracing::info!("Window minimized to taskbar");
         }
         crate::window::WindowBehaviorMode::Minimize => {
             tracing::info!("Hiding window to tray");
-            window
-                .hide()
-                .context("Failed to hide window")?;
+            window.hide().context("Failed to hide window")?;
             tracing::info!("Window hidden to tray");
         }
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
@@ -448,12 +454,18 @@ pub async fn combo_perform_insert(
 ) -> Result<CopyPasteResult, String> {
     state.coordinator.begin_clipboard_prepare();
 
-    track_err!(state, ensure_insert_session_available(&state, InsertSessionOwner::MainWindow));
+    track_err!(
+        state,
+        ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)
+    );
     let template_values = template_values.unwrap_or_default();
     tracing::debug!(context = %detect_insert_runtime_context(), "combo_perform_insert runtime context");
 
     let op_started_at = std::time::Instant::now();
-    let sequence_parts = track_err!(state, prepare_combo_insert_parts(text, parts, &template_values));
+    let sequence_parts = track_err!(
+        state,
+        prepare_combo_insert_parts(text, parts, &template_values)
+    );
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
@@ -464,7 +476,10 @@ pub async fn combo_perform_insert(
     timing.op_started_at = op_started_at;
 
     let previous_window_snapshot = track_err!(state, previous_window_snapshot(&state));
-    let _session_guard = track_err!(state, begin_main_window_insert_guard(&state, &previous_window_snapshot));
+    let _session_guard = track_err!(
+        state,
+        begin_main_window_insert_guard(&state, &previous_window_snapshot)
+    );
 
     state.coordinator.begin_focus_prepare();
     let prepared_insert = track_err!(state, prepare_main_window_insert(

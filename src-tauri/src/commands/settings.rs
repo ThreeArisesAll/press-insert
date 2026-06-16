@@ -19,7 +19,6 @@ pub(crate) trait SettingsWriter {
     fn refresh_combo_hotkey(&self);
     fn refresh_translation_hotkey(&self);
     fn refresh_switch_style_hotkey(&self);
-    fn refresh_open_app_hotkey(&self);
 }
 
 impl SettingsWriter for Coordinator {
@@ -53,10 +52,6 @@ impl SettingsWriter for Coordinator {
 
     fn refresh_switch_style_hotkey(&self) {
         self.update_switch_style_hotkey_binding();
-    }
-
-    fn refresh_open_app_hotkey(&self) {
-        self.update_open_app_hotkey_binding();
     }
 }
 
@@ -92,10 +87,6 @@ impl<T: SettingsWriter + ?Sized> SettingsWriter for Arc<T> {
     fn refresh_switch_style_hotkey(&self) {
         (**self).refresh_switch_style_hotkey();
     }
-
-    fn refresh_open_app_hotkey(&self) {
-        (**self).refresh_open_app_hotkey();
-    }
 }
 
 pub(crate) fn persist_settings<T: SettingsWriter>(
@@ -111,7 +102,6 @@ pub(crate) fn persist_settings<T: SettingsWriter>(
     let qa_changed = previous.qa_hotkey != prefs.qa_hotkey;
     let translation_changed = previous.translation_hotkey != prefs.translation_hotkey;
     let switch_style_changed = previous.switch_style_hotkey != prefs.switch_style_hotkey;
-    let open_app_changed = previous.open_app_hotkey != prefs.open_app_hotkey;
     let active_asr_provider_changed = previous.active_asr_provider != prefs.active_asr_provider;
     let active_asr_provider = prefs.active_asr_provider.clone();
     if active_asr_provider_changed {
@@ -148,9 +138,6 @@ pub(crate) fn persist_settings<T: SettingsWriter>(
     }
     if switch_style_changed {
         coord.refresh_switch_style_hotkey();
-    }
-    if open_app_changed {
-        coord.refresh_open_app_hotkey();
     }
     Ok(())
 }

@@ -15,10 +15,6 @@ export function defaultSwitchStyleShortcut(): ShortcutBinding {
   return { primary: "S", modifiers: defaultAppShortcutModifiers() };
 }
 
-export function defaultOpenAppShortcut(): ShortcutBinding {
-  return { primary: "O", modifiers: defaultAppShortcutModifiers() };
-}
-
 export function getHotkeyTriggerLabel(trigger: HotkeyTrigger | null | undefined): string {
   if (!trigger) return i18n.t("hotkey.fallback");
   if (trigger === "custom") return i18n.t("hotkey.triggers.custom");

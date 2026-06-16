@@ -509,14 +509,6 @@ pub(crate) fn action_hotkey_bridge_loop(
 pub(crate) fn handle_action_hotkey_pressed(inner: &Arc<Inner>, kind: ActionHotkeyKind) {
     match kind {
         ActionHotkeyKind::SwitchStyle => switch_to_previous_style(inner),
-        ActionHotkeyKind::OpenApp => {
-            if let Some(app) = inner.app.lock().clone() {
-                let app_for_main = app.clone();
-                let _ = app.run_on_main_thread(move || {
-                    crate::show_main_window(&app_for_main);
-                });
-            }
-        }
     }
 }
 
@@ -615,7 +607,6 @@ pub(crate) fn action_hotkey_slot(
 ) -> &Mutex<Option<ComboHotkeyMonitor>> {
     match kind {
         ActionHotkeyKind::SwitchStyle => &inner.switch_style_hotkey,
-        ActionHotkeyKind::OpenApp => &inner.open_app_hotkey,
     }
 }
 
@@ -626,7 +617,6 @@ pub(crate) fn action_hotkey_binding(
     let prefs = inner.prefs.get();
     match kind {
         ActionHotkeyKind::SwitchStyle => prefs.switch_style_hotkey,
-        ActionHotkeyKind::OpenApp => prefs.open_app_hotkey,
     }
 }
 
@@ -643,7 +633,6 @@ pub(crate) fn is_unconfigured_shortcut(binding: &crate::types::ShortcutBinding) 
 pub(crate) fn action_hotkey_bridge_thread_name(kind: ActionHotkeyKind) -> &'static str {
     match kind {
         ActionHotkeyKind::SwitchStyle => "pressinsert-switch-style-hotkey-bridge",
-        ActionHotkeyKind::OpenApp => "pressinsert-open-app-hotkey-bridge",
     }
 }
 
@@ -757,15 +746,6 @@ pub(crate) fn reset_shortcut_held_state(inner: &Arc<Inner>) {
             if let Some(monitor) = inner.switch_style_hotkey.lock().as_ref() {
                 if let Err(e) = monitor.update_binding(switch_style.clone()) {
                     log::warn!("[coord] reset switch-style hotkey latch failed: {e}");
-                }
-            }
-        }
-    }
-    if let Some(open_app) = prefs.open_app_hotkey.as_ref() {
-        if !is_modifier_only_shortcut(open_app) {
-            if let Some(monitor) = inner.open_app_hotkey.lock().as_ref() {
-                if let Err(e) = monitor.update_binding(open_app.clone()) {
-                    log::warn!("[coord] reset open-app hotkey latch failed: {e}");
                 }
             }
         }

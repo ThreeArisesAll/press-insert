@@ -656,7 +656,7 @@ export const zhCN = {
       cancel: "取消本次录音",
       confirm: "胶囊确认插入",
       switchStyle: "切换到上一个风格",
-      openApp: "打开 PressInsert",
+      quickInsert: "快速插入",
       agentPolish: "选中文本润色",
       agentPolishDesc: "选中文本 → 按键 → Claude 润色 → 替换选区。",
       enable: "启用",

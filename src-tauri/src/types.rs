@@ -610,10 +610,6 @@ pub struct UserPreferences {
     /// adds ability to clear (issue #576).
     #[serde(default = "default_switch_style_hotkey")]
     pub switch_style_hotkey: Option<ShortcutBinding>,
-    /// "Bring Up App" global hotkey. `None` = disable; `Some(...)` = register.
-    /// Default `Some(default key)`.
-    #[serde(default = "default_open_app_hotkey")]
-    pub open_app_hotkey: Option<ShortcutBinding>,
     /// Currently active model id for local ASR.
     #[serde(default = "default_local_asr_model")]
     pub local_asr_active_model: String,
@@ -819,7 +815,6 @@ struct UserPreferencesWire {
     custom_combo_hotkey: Option<ComboBinding>,
     translation_hotkey: Option<ShortcutBinding>,
     switch_style_hotkey: Option<ShortcutBinding>,
-    open_app_hotkey: Option<ShortcutBinding>,
     #[serde(default = "default_local_asr_model")]
     local_asr_active_model: String,
     #[serde(default = "default_local_asr_mirror")]
@@ -897,7 +892,6 @@ impl Default for UserPreferencesWire {
             // still result in enabled state; None specifically means "user
             // actively disabled".
             switch_style_hotkey: prefs.switch_style_hotkey,
-            open_app_hotkey: prefs.open_app_hotkey,
             local_asr_active_model: prefs.local_asr_active_model,
             local_asr_mirror: prefs.local_asr_mirror,
             local_asr_keep_loaded_secs: prefs.local_asr_keep_loaded_secs,
@@ -981,7 +975,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
             // struct-default lands at Some(default key), ensuring old/new users
             // still have it enabled.
             switch_style_hotkey: wire.switch_style_hotkey,
-            open_app_hotkey: wire.open_app_hotkey,
             local_asr_active_model: wire.local_asr_active_model,
             local_asr_mirror: wire.local_asr_mirror,
             local_asr_keep_loaded_secs: wire.local_asr_keep_loaded_secs,
@@ -1023,13 +1016,6 @@ fn default_translation_hotkey() -> ShortcutBinding {
 fn default_switch_style_hotkey() -> Option<ShortcutBinding> {
     Some(ShortcutBinding {
         primary: "S".into(),
-        modifiers: default_app_shortcut_modifiers(),
-    })
-}
-
-fn default_open_app_hotkey() -> Option<ShortcutBinding> {
-    Some(ShortcutBinding {
-        primary: "O".into(),
         modifiers: default_app_shortcut_modifiers(),
     })
 }
@@ -1695,7 +1681,6 @@ impl Default for UserPreferences {
             custom_combo_hotkey: None,
             translation_hotkey: default_translation_hotkey(),
             switch_style_hotkey: default_switch_style_hotkey(),
-            open_app_hotkey: default_open_app_hotkey(),
             local_asr_active_model: default_local_asr_model(),
             local_asr_mirror: default_local_asr_mirror(),
             local_asr_keep_loaded_secs: default_local_asr_keep_loaded_secs(),
@@ -2355,7 +2340,6 @@ mod tests {
         // change for old users.
         let prefs = UserPreferences::default();
         assert!(prefs.switch_style_hotkey.is_some());
-        assert!(prefs.open_app_hotkey.is_some());
     }
 
     #[test]
@@ -2364,7 +2348,6 @@ mod tests {
         // key), should not be treated as disabled.
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
         assert!(prefs.switch_style_hotkey.is_some());
-        assert!(prefs.open_app_hotkey.is_some());
     }
 
     #[test]
@@ -2373,7 +2356,6 @@ mod tests {
         // cannot be collapsed back to default key like old logic did.
         let disabled = UserPreferences {
             switch_style_hotkey: None,
-            open_app_hotkey: None,
             ..Default::default()
         };
         let json = serde_json::to_string(&disabled).unwrap();
@@ -2383,7 +2365,6 @@ mod tests {
         );
         let restored: UserPreferences = serde_json::from_str(&json).unwrap();
         assert!(restored.switch_style_hotkey.is_none());
-        assert!(restored.open_app_hotkey.is_none());
     }
 
     #[test]

@@ -45,7 +45,6 @@ const previousPrefs: UserPreferences = {
   customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },
   switchStyleHotkey: { primary: "S", modifiers: ["alt"] },
-  openAppHotkey: { primary: "O", modifiers: ["alt"] },
   localAsrActiveModel: "",
   localAsrMirror: "huggingface",
   localAsrKeepLoadedSecs: 300,

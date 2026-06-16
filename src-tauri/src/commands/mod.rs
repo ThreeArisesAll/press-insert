@@ -213,7 +213,6 @@ mod tests {
         combo_refreshes: Mutex<u32>,
         translation_refreshes: Mutex<u32>,
         switch_style_refreshes: Mutex<u32>,
-        open_app_refreshes: Mutex<u32>,
     }
 
     fn snapshot() -> CredentialsSnapshot {
@@ -566,10 +565,6 @@ mod tests {
         fn refresh_switch_style_hotkey(&self) {
             *self.switch_style_refreshes.lock().unwrap() += 1;
         }
-
-        fn refresh_open_app_hotkey(&self) {
-            *self.open_app_refreshes.lock().unwrap() += 1;
-        }
     }
 
     #[test]
@@ -703,10 +698,6 @@ mod tests {
                 primary: "S".to_string(),
                 modifiers: vec!["ctrl".to_string(), "alt".to_string()],
             }),
-            open_app_hotkey: Some(ShortcutBinding {
-                primary: "O".to_string(),
-                modifiers: vec!["ctrl".to_string(), "alt".to_string()],
-            }),
             hotkey: HotkeyBinding {
                 trigger: HotkeyTrigger::Custom,
                 mode: HotkeyMode::Hold,
@@ -735,7 +726,6 @@ mod tests {
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 1);
-        assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 1);
     }
 
     #[test]
@@ -751,7 +741,6 @@ mod tests {
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
             switch_style_hotkey: previous.switch_style_hotkey,
-            open_app_hotkey: previous.open_app_hotkey,
             ..Default::default()
         };
 
@@ -774,7 +763,6 @@ mod tests {
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -791,7 +779,6 @@ mod tests {
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
             switch_style_hotkey: previous.switch_style_hotkey,
-            open_app_hotkey: previous.open_app_hotkey,
             ..Default::default()
         };
 
@@ -818,7 +805,6 @@ mod tests {
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -835,7 +821,6 @@ mod tests {
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
             switch_style_hotkey: previous.switch_style_hotkey,
-            open_app_hotkey: previous.open_app_hotkey,
             ..Default::default()
         };
 
@@ -862,7 +847,6 @@ mod tests {
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -881,7 +865,6 @@ mod tests {
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
             switch_style_hotkey: previous.switch_style_hotkey,
-            open_app_hotkey: previous.open_app_hotkey,
             ..Default::default()
         };
 
@@ -904,7 +887,6 @@ mod tests {
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -1132,26 +1114,6 @@ mod tests {
         assert_eq!(
             persist_settings(&writer, prefs),
             Err("切换风格快捷键不能和翻译快捷键相同".into())
-        );
-        assert!(writer.saved.lock().unwrap().is_none());
-    }
-
-    #[test]
-    fn persist_settings_rejects_switch_style_open_app_overlap() {
-        let writer = FakeSettingsWriter::default();
-        let binding = ShortcutBinding {
-            primary: "K".into(),
-            modifiers: vec!["cmd".into(), "shift".into()],
-        };
-        let prefs = UserPreferences {
-            switch_style_hotkey: Some(binding.clone()),
-            open_app_hotkey: Some(binding),
-            ..Default::default()
-        };
-
-        assert_eq!(
-            persist_settings(&writer, prefs),
-            Err("打开应用快捷键不能和切换风格快捷键相同".into())
         );
         assert!(writer.saved.lock().unwrap().is_none());
     }

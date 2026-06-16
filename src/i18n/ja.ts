@@ -691,7 +691,7 @@ export const ja: typeof zhCN = {
       cancel: "本回の録音をキャンセル",
       confirm: "カプセル入力を確定",
       switchStyle: "前のスタイルに切り替え",
-      openApp: "PressInsert を開く",
+      quickInsert: "クイック挿入",
       agentPolish: "選択テキストを推敲",
       agentPolishDesc: "テキスト選択 → キー → Claude が推敲 → 選択範囲を置換。",
       enable: "有効化",

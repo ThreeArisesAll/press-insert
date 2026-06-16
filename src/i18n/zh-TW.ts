@@ -660,7 +660,7 @@ export const zhTW: typeof zhCN = {
       cancel: "取消本次錄音",
       confirm: "膠囊確認插入",
       switchStyle: "切換到上一個風格",
-      openApp: "打開 PressInsert",
+      quickInsert: "快速插入",
       agentPolish: "選取文字潤色",
       agentPolishDesc: "選取文字 → 按鍵 → Claude 潤色 → 取代選取。",
       enable: "啟用",

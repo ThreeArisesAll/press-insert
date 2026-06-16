@@ -82,7 +82,6 @@ let mockSettings: UserPreferences = {
   customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },
   switchStyleHotkey: { primary: "S", modifiers: defaultAppShortcutModifiers() },
-  openAppHotkey: { primary: "O", modifiers: defaultAppShortcutModifiers() },
   localAsrActiveModel: "",
   localAsrMirror: "huggingface",
   localAsrKeepLoadedSecs: 300,
@@ -873,10 +872,6 @@ export function setTranslationHotkey(binding: ShortcutBinding): Promise<void> {
 // binding = null means disable (clear global key), consistent with set_qa_hotkey (issue #576).
 export function setSwitchStyleHotkey(binding: ShortcutBinding | null): Promise<void> {
   return invokeOrMock("set_switch_style_hotkey", { binding }, () => undefined);
-}
-
-export function setOpenAppHotkey(binding: ShortcutBinding | null): Promise<void> {
-  return invokeOrMock("set_open_app_hotkey", { binding }, () => undefined);
 }
 
 export function setShortcutRecordingActive(active: boolean): Promise<void> {

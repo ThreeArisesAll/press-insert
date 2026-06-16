@@ -1,9 +1,9 @@
-// Shortcut settings: translation, Q&A, switch style, open app, and read-only cancel/confirm hints.
+// Shortcut settings: translation, Q&A, switch style, and read-only shortcut hints.
 
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
-import { defaultOpenAppShortcut, defaultQaShortcut, defaultSwitchStyleShortcut } from "../../../../lib/hotkey";
-import { setOpenAppHotkey, setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
+import { defaultQaShortcut, defaultSwitchStyleShortcut } from "../../../../lib/hotkey";
+import { setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { detectOS } from "../../../../components/WindowChrome";
 import { STYLES } from "../";
@@ -24,7 +24,10 @@ export function ShortcutsSection() {
     );
   }
 
+  const insertShortcutHint = os === "mac" ? "Insert / ⌥⌘I" : "Insert / Ctrl+Alt+I";
+
   const readonlyRows: Array<[string, string]> = [
+    [t("settings.shortcuts.quickInsert"), insertShortcutHint],
     [t("settings.shortcuts.cancel"), "Esc"],
     [t("settings.shortcuts.confirm"), t("settings.shortcuts.confirmHint")] as [string, string],
   ];
@@ -99,37 +102,6 @@ export function ShortcutsSection() {
                 const binding = defaultSwitchStyleShortcut();
                 await setSwitchStyleHotkey(binding);
                 await savePrefs({ ...prefs, switchStyleHotkey: binding });
-              }}
-              className={enableBtnClass}
-            >
-              {t("settings.shortcuts.enable", "Enable")}
-            </button>
-          }
-        </div>
-      </div>
-
-      {/* Open app shortcut */}
-      <div className={STYLES.panel}>
-        <p className="text-sm text-foreground">{t("settings.shortcuts.openApp")}</p>
-        <div className="mt-2">
-          {prefs.openAppHotkey ?
-            <ShortcutRecorder
-              value={prefs.openAppHotkey}
-              alignRecordButton
-              onSave={async (binding) => {
-                await setOpenAppHotkey(binding);
-                await savePrefs({ ...prefs, openAppHotkey: binding });
-              }}
-              onDisable={async () => {
-                await setOpenAppHotkey(null);
-                await savePrefs({ ...prefs, openAppHotkey: null });
-              }}
-            />
-          : <button
-              onClick={async () => {
-                const binding = defaultOpenAppShortcut();
-                await setOpenAppHotkey(binding);
-                await savePrefs({ ...prefs, openAppHotkey: binding });
               }}
               className={enableBtnClass}
             >
