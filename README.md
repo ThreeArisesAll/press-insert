@@ -1,10 +1,10 @@
 # PressInsert
 
-PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工具，核心理念是 **ID-First content reuse**：
+PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工具，核心理念是 **ID-First Content Reuse**——每条可复用内容都有稳定的 `Rapid ID`，通过输入 ID 而非搜索内容完成快速插入。同时集成语音输入与内容管理，三位一体，最大化提升内容输入效率：
 
-- 每条可复用内容都有稳定的 `Rapid ID`
-- 用户可以通过输入 ID，而不是搜索内容，完成快速插入
-- 支持文本与媒体内容的统一管理、组合插入与跨应用触发插入
+- **ID-First 快速插入**：输入 `Rapid ID` 即可在任意应用的输入框中触发文本、图片、文件等内容插入，并且支持组合插入，一次性插入多个内容
+- **语音输入**：全局快捷键触发录音，本地或云端 ASR 引擎实时转写，结果经 LLM 润色后直接插入任意应用的输入框
+- 支持文本、URL、文件内容的统一管理、星标排序、跨库移动与模板变量
 
 当前仓库同时包含：
 
@@ -73,7 +73,20 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 - 自定义 AI function 的 `user prompt template` 需要包含 `{{input}}`；缺少时会在设置页保持 `DISABLED`，直到模板恢复引用当前内容文本
 - 当前 provider 类型覆盖：`openai`、`anthropic`、`openrouter`、`ollama`、`custom`
 
-### 5. 许可与付费能力
+### 5. 语音输入
+
+- 全局录音快捷键，支持**切换式**（按一次开始 / 再按结束）与**按住说话**两种模式
+- 多 ASR 提供商：云端 — 火山引擎、百炼、Mimo；本地 — sherpa-onnx（SenseVoice / Paraformer / Whisper / Qwen3-ASR / Zipformer 流式）、Foundry Local Whisper
+- **本地离线识别**：通过 sherpa-onnx 运行时在本地完成语音识别，无需联网；支持流式识别（边说边出字）与批量识别
+- **LLM 润色**：转写结果可通过 OpenAI 兼容 API 进行风格润色，支持多种润色模式
+- **录音胶囊**：独立透明浮窗，实时显示录音状态、音量波形与转写进度
+- **提示音**：Web Audio API 合成录音开始/结束提示音，Warm-up 策略确保快速响应
+- 录音时自动静音系统输出，避免扬声器回音干扰
+- **翻译模式**：按住 Shift 录音可触发翻译，直接输出目标语言文本
+- **热词管理**：支持自定义词汇表，提升特定场景下的识别准确率
+- 录音历史：段落保存、筛选与音频回放
+
+### 6. 许可与付费能力
 
 - 免费版当前限制为 **1 个自定义库**
 - 激活许可后可解锁无限自定义库
@@ -84,14 +97,21 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 ```text
 .
 ├─ src/                    桌面应用前端（Vite + React）
-│  ├─ components/          UI 组件、模态框、独立窗口
+│  ├─ components/          UI 组件、模态框、独立窗口（含 Capsule 录音胶囊）
 │  ├─ hooks/               Quick Insert、Combo Insert、初始化、窗口行为等
 │  ├─ store/               Zustand 状态管理
 │  ├─ api/                 Tauri 命令封装
+│  ├─ pages/               语音输入页面（LocalAsr、QaPanel、History、Overview 等）
+│  ├─ lib/                 前端库（localAsr ASR 桥接、audioCue 提示音、types 类型）
+│  ├─ i18n/                多语言（中 / 英 / 日 / 韩 / 繁体）
 │  ├─ tests/               桌面端 Vitest 测试
 │  └─ utils/               前端工具函数
 ├─ src-tauri/              Tauri / Rust 后端
-│  ├─ src/                 数据库、剪贴板、快捷键、窗口、托盘、许可等模块
+│  ├─ src/
+│  │  ├─ asr/              ASR 引擎（火山引擎 / 百炼 / Mimo / sherpa-onnx 本地推理）
+│  │  ├─ commands/         命令层（dictation 语音控制、insert 插入等）
+│  │  ├─ polish.rs         LLM 润色客户端
+│  │  └─ ...               数据库、剪贴板、快捷键、窗口、托盘、许可等模块
 │  ├─ tests/               Rust 集成测试
 │  ├─ capabilities/        Tauri capability 定义
 │  └─ tauri.conf.json      Tauri 配置
@@ -133,6 +153,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 - `TypeScript`
 - `Zustand v5`（选择器浅比较使用 `useShallow`，见 AGENTS.md）
 - `@radix-ui/react-dialog`
+- `Web Audio API`（录音提示音合成）
 - `Vitest` + `Testing Library` + `happy-dom`
 
 ### Tauri backend
@@ -143,6 +164,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 - `arboard`
 - `reqwest`
 - `tokio`
+- `sherpa-onnx`（本地语音识别运行时）
 - `tauri-plugin-dialog`
 - `tauri-plugin-shell`
 - `tauri-plugin-global-shortcut`
