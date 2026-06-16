@@ -5,7 +5,6 @@ import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
 import { defaultQaShortcut, defaultSwitchStyleShortcut } from "../../../../lib/hotkey";
 import { setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { detectOS } from "../../../../components/WindowChrome";
 import { STYLES } from "../";
 
 const enableBtnClass =
@@ -13,7 +12,6 @@ const enableBtnClass =
 
 export function ShortcutsSection() {
   const { t } = useTranslation();
-  const os = detectOS();
   const { prefs, hotkey, capability, updatePrefs: savePrefs } = useHotkeySettings();
 
   if (!prefs || !hotkey || !capability) {
@@ -24,10 +22,7 @@ export function ShortcutsSection() {
     );
   }
 
-  const insertShortcutHint = os === "mac" ? "Insert / ⌘⌥I" : "Insert / Ctrl+Alt+I";
-
   const readonlyRows: Array<[string, string]> = [
-    [t("settings.shortcuts.quickInsert"), insertShortcutHint],
     [t("settings.shortcuts.cancel"), "Esc"],
     [t("settings.shortcuts.confirm"), t("settings.shortcuts.confirmHint")] as [string, string],
   ];
