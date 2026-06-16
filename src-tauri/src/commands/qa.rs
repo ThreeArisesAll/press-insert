@@ -47,22 +47,3 @@ pub fn qa_window_dismiss(coord: CoordinatorState<'_>) {
 pub fn qa_window_pin(coord: CoordinatorState<'_>, pinned: bool) {
     coord.qa_window_pin(pinned);
 }
-
-/// User clicks ✕ or presses Esc to dismiss the PressInsert Computer Use popup.
-#[tauri::command]
-pub fn computer_use_window_dismiss(coord: CoordinatorState<'_>) {
-    coord.computer_use_window_dismiss();
-}
-
-/// Frontend measures height after content layout and passes it back; backend clamps and
-/// repositions the popup with bottom-anchor.
-#[tauri::command]
-pub fn computer_use_window_resize(coord: CoordinatorState<'_>, height: f64) {
-    coord.computer_use_window_resize(height);
-}
-
-/// Inline approval card Approve/Deny receipt. Token is associated with the pending intercept action.
-#[tauri::command]
-pub fn computer_use_approve(coord: CoordinatorState<'_>, token: String, approved: bool) {
-    coord.computer_use_approve(&token, approved);
-}

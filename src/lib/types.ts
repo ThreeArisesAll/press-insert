@@ -118,9 +118,6 @@ export type QaHotkeyBinding = ShortcutBinding;
 /** Custom dictation combo binding. Used when hotkey.trigger == 'custom'. */
 export type ComboBinding = ShortcutBinding;
 
-export type CodingAgentProviderId = "claude-code-cli" | "opencode-cli";
-export type CodingAgentPermissionMode = "plan" | "default" | "acceptEdits" | "bypassPermissions";
-
 /** Simulated paste shortcut key. Only effective on Windows; macOS uses AX direct write.
  *  - ctrlV       : standard paste (default; most editors, browsers, IDEs)
  *  - ctrlShiftV  : terminals like kitty / alacritty / wezterm
@@ -254,22 +251,6 @@ export interface UserPreferences {
   switchStyleHotkey: ShortcutBinding | null;
   /** Global hotkey to open main window. null = user has disabled it (issue #576). */
   openAppHotkey: ShortcutBinding | null;
-  /** PressInsert Computer Use: whether to enable. Default off. */
-  codingAgentEnabled: boolean;
-  /** Agent backend: claude-code-cli (default) / opencode-cli. */
-  codingAgentProvider: CodingAgentProviderId;
-  /** Agent model, null = runtime picks cheap default (sonnet). */
-  codingAgentModel: string | null;
-  /** Permission mode: plan/default/acceptEdits/bypassPermissions. */
-  codingAgentPermissionMode: CodingAgentPermissionMode;
-  /** Agent working directory, null = temp directory. */
-  codingAgentWorkdir: string | null;
-  /** PressInsert Computer Use hold-to-speak hotkey. null = disabled; currently only effective on macOS. */
-  codingAgentVoiceHotkey: ShortcutBinding | null;
-  /** Hotkey 1: voice Agent panel key. null = disabled. */
-  codingAgentPanelHotkey: ShortcutBinding | null;
-  /** Hotkey 2: quick-use key (select → Claude → insert back). null = not configured. */
-  codingAgentQuickHotkey: ShortcutBinding | null;
   /** Local ASR currently active model id. */
   localAsrActiveModel: string;
   /** Local model download source mirror ('huggingface' / 'hf-mirror'). */
@@ -346,28 +327,6 @@ export interface QaStatePayload {
   /** This frame's incremental string for answer_delta events. */
   chunk?: string;
 }
-
-/**
- * PressInsert Computer Use voice Agent floating window event (window label = "computer-use", event name
- * `computer-use:event`). Backend marks by `kind`, frontend renders interaction as chat structure accordingly.
- */
-export type ComputerUseEvent =
-  /** User bubble turn (voice command transcription). fresh=true means new session (clear history); otherwise append as subsequent turn. */
-  | { kind: "user"; text: string; fresh?: boolean }
-  /** Agent started, entering running state. */
-  | { kind: "started" }
-  /** Streaming reply delta. */
-  | { kind: "delta"; text: string }
-  /** Tool call hint (e.g. "Bash"). */
-  | { kind: "tool"; name: string }
-  /** Inline approval card: high-risk action blocked by guardrail, waiting for user Approve / Deny. */
-  | { kind: "approval"; token: string; command: string; reason: string }
-  /** Run completed: final result + cost (USD). */
-  | { kind: "completed"; text: string; costUsd?: number | null }
-  /** User cancelled running Agent from capsule. */
-  | { kind: "cancelled" }
-  /** Run error. */
-  | { kind: "error"; message: string };
 
 /** Built-in language list — used by frontend Settings UI, backend only receives native name strings concatenated into prompt.
  *  When adding a new language, just add an entry here (native name), no backend changes needed. */

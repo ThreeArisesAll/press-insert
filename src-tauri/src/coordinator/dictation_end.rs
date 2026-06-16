@@ -400,13 +400,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    // Cloud Agent voice routing: long-press upgraded sessions skip polish/insert, transcript is
-    // handed to Claude to run tasks, results displayed via capsule.
-    if inner.state.lock().voice_agent {
-        return run_voice_agent_transcript(inner, current_session_id, raw.text.clone(), elapsed)
-            .await;
-    }
-
     emit_capsule(inner, CapsuleState::Polishing, 0.0, elapsed, None, None);
 
     let prefs = inner.prefs.get();

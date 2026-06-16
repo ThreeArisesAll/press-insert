@@ -286,11 +286,6 @@ fn main() {
                 log::info!("[qa] qa window not declared in tauri.conf.json");
             }
 
-            // ── PressInsert Computer Use floating window (macOS only: depends on NSWindow approval card UI) ──
-            if let Some(lc) = app.get_webview_window("computer-use") {
-                let _ = lc.hide();
-            }
-
             // ── Main window vibrancy (macOS only: depends on NSVisualEffectView) ──
             if let Some(main) = app.get_webview_window("main") {
                 #[cfg(target_os = "macos")]
@@ -583,9 +578,6 @@ fn main() {
             pressinsert_commands::set_open_app_hotkey,
             pressinsert_commands::qa_window_dismiss,
             pressinsert_commands::qa_window_pin,
-            pressinsert_commands::computer_use_window_dismiss,
-            pressinsert_commands::computer_use_window_resize,
-            pressinsert_commands::computer_use_approve,
             pressinsert_commands::validate_combo_hotkey,
             pressinsert_commands::set_combo_hotkey,
             // ── PressInsert: Local ASR (storage configuration) ──
@@ -657,7 +649,6 @@ fn main() {
         tauri::RunEvent::Ready => {
             let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
             coordinator.start_qa_hotkey_listener();
-            coordinator.start_coding_agent_hotkey_listener();
             coordinator.start_combo_hotkey_listener();
             coordinator.start_translation_hotkey_listener();
             coordinator.start_switch_style_hotkey_listener();
@@ -673,7 +664,6 @@ fn main() {
             let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
             coordinator.stop_hotkey_listener();
             coordinator.stop_qa_hotkey_listener();
-            coordinator.stop_coding_agent_hotkey_listener();
             coordinator.stop_combo_hotkey_listener();
             coordinator.stop_translation_hotkey_listener();
             coordinator.stop_switch_style_hotkey_listener();

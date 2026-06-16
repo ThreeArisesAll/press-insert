@@ -614,36 +614,6 @@ pub struct UserPreferences {
     /// Default `Some(default key)`.
     #[serde(default = "default_open_app_hotkey")]
     pub open_app_hotkey: Option<ShortcutBinding>,
-    /// PressInsert Computer Use: whether to enable. Disabled by default, requires user
-    /// to enable in advanced settings.
-    #[serde(default)]
-    pub coding_agent_enabled: bool,
-    /// Agent backend: `claude-code-cli` (default) or `opencode-cli`.
-    #[serde(default = "default_coding_agent_provider")]
-    pub coding_agent_provider: String,
-    /// Agent model (`None` = runtime takes cheap default sonnet).
-    #[serde(default)]
-    pub coding_agent_model: Option<String>,
-    /// Permission mode: plan/default/acceptEdits/bypassPermissions. Default
-    /// acceptEdits (allow + guardrails).
-    #[serde(default = "default_coding_agent_permission_mode")]
-    pub coding_agent_permission_mode: String,
-    /// Agent working directory (`None` = temp directory).
-    #[serde(default)]
-    pub coding_agent_workdir: Option<String>,
-    /// PressInsert Computer Use voice trigger key. Effective on macOS; supports single
-    /// modifier (left/right Control, left/right Option, Fn) and normal combo
-    /// keys. `None` = disable.
-    #[serde(default = "default_coding_agent_voice_hotkey")]
-    pub coding_agent_voice_hotkey: Option<ShortcutBinding>,
-    /// Hotkey 1: voice Agent panel key. Default Cmd/Ctrl+Shift+Enter.
-    /// `None` = disable.
-    #[serde(default = "default_coding_agent_panel_hotkey")]
-    pub coding_agent_panel_hotkey: Option<ShortcutBinding>,
-    /// Hotkey 2: quick cache key (select -> Claude -> insert back). Default
-    /// `None` (user configures).
-    #[serde(default)]
-    pub coding_agent_quick_hotkey: Option<ShortcutBinding>,
     /// Currently active model id for local ASR.
     #[serde(default = "default_local_asr_model")]
     pub local_asr_active_model: String,
@@ -850,22 +820,6 @@ struct UserPreferencesWire {
     translation_hotkey: Option<ShortcutBinding>,
     switch_style_hotkey: Option<ShortcutBinding>,
     open_app_hotkey: Option<ShortcutBinding>,
-    #[serde(default)]
-    coding_agent_enabled: bool,
-    #[serde(default = "default_coding_agent_provider")]
-    coding_agent_provider: String,
-    #[serde(default)]
-    coding_agent_model: Option<String>,
-    #[serde(default = "default_coding_agent_permission_mode")]
-    coding_agent_permission_mode: String,
-    #[serde(default)]
-    coding_agent_workdir: Option<String>,
-    #[serde(default = "default_coding_agent_voice_hotkey")]
-    coding_agent_voice_hotkey: Option<ShortcutBinding>,
-    #[serde(default = "default_coding_agent_panel_hotkey")]
-    coding_agent_panel_hotkey: Option<ShortcutBinding>,
-    #[serde(default)]
-    coding_agent_quick_hotkey: Option<ShortcutBinding>,
     #[serde(default = "default_local_asr_model")]
     local_asr_active_model: String,
     #[serde(default = "default_local_asr_mirror")]
@@ -944,14 +898,6 @@ impl Default for UserPreferencesWire {
             // actively disabled".
             switch_style_hotkey: prefs.switch_style_hotkey,
             open_app_hotkey: prefs.open_app_hotkey,
-            coding_agent_enabled: prefs.coding_agent_enabled,
-            coding_agent_provider: prefs.coding_agent_provider,
-            coding_agent_model: prefs.coding_agent_model,
-            coding_agent_permission_mode: prefs.coding_agent_permission_mode,
-            coding_agent_workdir: prefs.coding_agent_workdir,
-            coding_agent_voice_hotkey: prefs.coding_agent_voice_hotkey,
-            coding_agent_panel_hotkey: prefs.coding_agent_panel_hotkey,
-            coding_agent_quick_hotkey: prefs.coding_agent_quick_hotkey,
             local_asr_active_model: prefs.local_asr_active_model,
             local_asr_mirror: prefs.local_asr_mirror,
             local_asr_keep_loaded_secs: prefs.local_asr_keep_loaded_secs,
@@ -1025,14 +971,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
             output_language_follow_system: wire.output_language_follow_system,
             qa_hotkey: wire.qa_hotkey,
             qa_save_history: wire.qa_save_history,
-            coding_agent_enabled: wire.coding_agent_enabled,
-            coding_agent_provider: wire.coding_agent_provider,
-            coding_agent_model: wire.coding_agent_model,
-            coding_agent_permission_mode: wire.coding_agent_permission_mode,
-            coding_agent_workdir: wire.coding_agent_workdir,
-            coding_agent_voice_hotkey: wire.coding_agent_voice_hotkey,
-            coding_agent_panel_hotkey: wire.coding_agent_panel_hotkey,
-            coding_agent_quick_hotkey: wire.coding_agent_quick_hotkey,
             custom_combo_hotkey: wire.custom_combo_hotkey,
             translation_hotkey: wire
                 .translation_hotkey
@@ -1073,28 +1011,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
 
 fn default_qa_hotkey() -> Option<ShortcutBinding> {
     Some(ShortcutBinding::default_qa())
-}
-
-fn default_coding_agent_provider() -> String {
-    "claude-code-cli".to_string()
-}
-
-fn default_coding_agent_permission_mode() -> String {
-    "acceptEdits".to_string()
-}
-
-pub(crate) fn default_coding_agent_voice_hotkey() -> Option<ShortcutBinding> {
-    Some(ShortcutBinding {
-        primary: "LeftControl".into(),
-        modifiers: Vec::new(),
-    })
-}
-
-pub(crate) fn default_coding_agent_panel_hotkey() -> Option<ShortcutBinding> {
-    Some(ShortcutBinding {
-        primary: "Enter".into(),
-        modifiers: vec!["cmd".into(), "shift".into()],
-    })
 }
 
 fn default_translation_hotkey() -> ShortcutBinding {
@@ -1780,14 +1696,6 @@ impl Default for UserPreferences {
             translation_hotkey: default_translation_hotkey(),
             switch_style_hotkey: default_switch_style_hotkey(),
             open_app_hotkey: default_open_app_hotkey(),
-            coding_agent_enabled: false,
-            coding_agent_provider: default_coding_agent_provider(),
-            coding_agent_model: None,
-            coding_agent_permission_mode: default_coding_agent_permission_mode(),
-            coding_agent_workdir: None,
-            coding_agent_voice_hotkey: default_coding_agent_voice_hotkey(),
-            coding_agent_panel_hotkey: default_coding_agent_panel_hotkey(),
-            coding_agent_quick_hotkey: None,
             local_asr_active_model: default_local_asr_model(),
             local_asr_mirror: default_local_asr_mirror(),
             local_asr_keep_loaded_secs: default_local_asr_keep_loaded_secs(),

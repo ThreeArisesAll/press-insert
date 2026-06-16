@@ -1,7 +1,7 @@
 {
   "identifier": "default",
   "description": "Default capabilities for the main window",
-  "windows": ["main", "template-variables-dialog", "capsule", "qa", "computer-use", "computer-use-glow"],
+  "windows": ["main", "template-variables-dialog", "capsule", "qa"],
   "permissions": [
     "core:default",
     "core:event:allow-emit",

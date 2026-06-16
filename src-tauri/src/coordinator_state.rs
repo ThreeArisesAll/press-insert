@@ -51,10 +51,6 @@ pub(crate) struct SessionState {
     /// Front app label when user started dictation ("Mail (com.apple.mail)" / Windows window title).
     /// Used as context for LLM polish/translate, letting the model adjust style based on app. See issue #116.
     pub(crate) front_app: Option<String>,
-    /// PressInsert Computer Use voice mode: set to true when the dedicated Agent key is pressed.
-    /// end_session routes transcription based on this flag — instead of polish & insert,
-    /// it hands the transcription to Claude to run a task and pops the result in capsule. Default false.
-    pub(crate) voice_agent: bool,
 }
 
 impl Default for SessionState {
@@ -67,7 +63,6 @@ impl Default for SessionState {
             focus_target: None,
             session_id: initial_session_id(),
             front_app: None,
-            voice_agent: false,
         }
     }
 }
@@ -88,8 +83,6 @@ pub(crate) fn begin_session_state(
     state.focus_target = focus_target;
     state.session_id = new_session_id();
     state.front_app = front_app;
-    // Each new session defaults to normal dictation; the PressInsert Computer Use dedicated entry explicitly marks it as a voice Agent.
-    state.voice_agent = false;
     Some(state.session_id)
 }
 
@@ -256,22 +249,6 @@ mod tests {
         );
         assert_eq!(state.session_id, id);
         assert_ne!(id, initial_session_id());
-    }
-
-    #[test]
-    fn begin_session_resets_voice_agent_flag() {
-        // Safety guard: stale voice_agent=true from previous session must never cause the next
-        // normal dictation to be misidentified as Cloud Agent (otherwise dictation content
-        // would be sent to Claude instead of being inserted at cursor).
-        let mut state = SessionState {
-            voice_agent: true,
-            ..Default::default()
-        };
-        begin_session_state(&mut state, None, None).unwrap();
-        assert!(
-            !state.voice_agent,
-            "new session must start as normal dictation"
-        );
     }
 
     #[test]

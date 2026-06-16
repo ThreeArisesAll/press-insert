@@ -634,11 +634,6 @@ pub(crate) fn cancel_session(inner: &Arc<Inner>) {
     emit_capsule(inner, CapsuleState::Cancelled, 0.0, 0, None, None);
     log::info!("[coord] session cancelled (was {:?})", decision.phase);
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-    // Also turn off full-screen rainbow border on cancel (dictation session didn't enable glow,
-    // hide is a harmless no-op).
-    if let Some(app) = inner.app.lock().clone() {
-        crate::hide_computer_use_glow(&app);
-    }
 }
 
 pub(crate) fn eligible_polish_context_turns(

@@ -2,12 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
-import {
-  defaultComputerUseShortcut,
-  defaultOpenAppShortcut,
-  defaultQaShortcut,
-  defaultSwitchStyleShortcut,
-} from "../../../../lib/hotkey";
+import { defaultOpenAppShortcut, defaultQaShortcut, defaultSwitchStyleShortcut } from "../../../../lib/hotkey";
 import { setOpenAppHotkey, setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { detectOS } from "../../../../components/WindowChrome";
@@ -143,42 +138,6 @@ export function ShortcutsSection() {
           }
         </div>
       </div>
-
-      {/* Coding Agent voice hotkey (macOS only) */}
-      {os === "mac" && (
-        <div className={STYLES.panel}>
-          <div className="min-w-0">
-            <p className="text-sm text-foreground">{t("settings.codingAgent.title")}</p>
-            <p className="mt-1 text-xs text-foreground-variant">{t("settings.codingAgent.voiceHotkeyDesc")}</p>
-          </div>
-          <div className="mt-2">
-            {prefs.codingAgentEnabled && prefs.codingAgentVoiceHotkey ?
-              <ShortcutRecorder
-                value={prefs.codingAgentVoiceHotkey}
-                alignRecordButton
-                onSave={async (binding) => {
-                  await savePrefs({ ...prefs, codingAgentVoiceHotkey: binding });
-                }}
-                onDisable={async () => {
-                  await savePrefs({ ...prefs, codingAgentVoiceHotkey: null });
-                }}
-              />
-            : <button
-                onClick={() =>
-                  void savePrefs({
-                    ...prefs,
-                    codingAgentEnabled: true,
-                    codingAgentVoiceHotkey: prefs.codingAgentVoiceHotkey ?? defaultComputerUseShortcut(),
-                  })
-                }
-                className={enableBtnClass}
-              >
-                {t("settings.shortcuts.enable", "Enable")}
-              </button>
-            }
-          </div>
-        </div>
-      )}
 
       {/* Read-only shortcut hints */}
       {readonlyRows.map(([k, v]) => (

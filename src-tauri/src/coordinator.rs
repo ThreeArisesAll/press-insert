@@ -63,14 +63,12 @@ mod dictation;
 mod dictation_end;
 mod dictation_session;
 mod dictation_streaming;
-mod dictation_voice_agent;
 mod hotkey_supervisors;
 mod ime_insertion;
 mod llm_pipeline;
 mod qa;
 mod qa_session;
 mod resources;
-mod voice_agent_hotkeys;
 
 // glob re-exports: enables `super::bare_name` references in dictation.rs/qa.rs/resources.rs/impl
 // to continue resolving through the parent module (contract from before the split).
@@ -79,12 +77,10 @@ pub(crate) use capsule::*;
 pub(crate) use dictation_end::*;
 pub(crate) use dictation_session::*;
 pub(crate) use dictation_streaming::*;
-pub(crate) use dictation_voice_agent::*;
 pub(crate) use hotkey_supervisors::*;
 pub(crate) use ime_insertion::*;
 pub(crate) use llm_pipeline::*;
 pub(crate) use qa_session::*;
-pub(crate) use voice_agent_hotkeys::*;
 
 #[cfg(any(debug_assertions, test))]
 use dictation::{handle_pressed, handle_released};
@@ -215,8 +211,6 @@ pub(crate) struct Inner {
     /// Voice QA on selected text (issue #118): global hotkey listener parallel to dictation hotkey
     /// (global-hotkey crate). `None` means feature is disabled or not yet installed.
     qa_hotkey: Mutex<Option<QaHotkeyMonitor>>,
-    coding_agent_modifier_hotkey: Mutex<Option<HotkeyMonitor>>,
-    coding_agent_combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     /// Last emit_capsule dispatched state, purely for introspection / testing (written before app handle
     /// validation, so GUI-less test environments can also assert "hotkey pressed -> which capsule type
     /// appeared"). Write is a single cheap lock acquisition, ignorable for ~30Hz recording callbacks.
@@ -240,10 +234,6 @@ pub(crate) struct Inner {
     /// threads, but integration tests and future RunEvent::Exit hooks need this explicit exit path.
     /// Audit 3.1.2.
     shutdown: AtomicBool,
-    /// PressInsert Computer Use continuous conversation: true = floating window already has an in-progress session,
-    /// next turn uses `claude --continue` to continue context; dismissing the floating window (dismiss)
-    /// resets to false, next speech starts a new session.
-    computer_use_conversation: AtomicBool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -311,8 +301,6 @@ impl Coordinator {
                     open_app_hotkey: Mutex::new(None),
                     translation_modifier_seen: AtomicBool::new(false),
                     qa_hotkey: Mutex::new(None),
-                    coding_agent_modifier_hotkey: Mutex::new(None),
-                    coding_agent_combo_hotkey: Mutex::new(None),
                     last_capsule_state: Mutex::new(None),
                     qa_state: Mutex::new(QaSessionState::default()),
                     capsule_layout: Mutex::new(None),
@@ -320,7 +308,6 @@ impl Coordinator {
                     qa_recorder: Mutex::new(None),
                     qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
                     shutdown: AtomicBool::new(false),
-                    computer_use_conversation: AtomicBool::new(false),
                 }),
             }
         }
@@ -376,8 +363,6 @@ impl Coordinator {
                 open_app_hotkey: Mutex::new(None),
                 translation_modifier_seen: AtomicBool::new(false),
                 qa_hotkey: Mutex::new(None),
-                coding_agent_modifier_hotkey: Mutex::new(None),
-                coding_agent_combo_hotkey: Mutex::new(None),
                 last_capsule_state: Mutex::new(None),
                 qa_state: Mutex::new(QaSessionState::default()),
                 capsule_layout: Mutex::new(None),
@@ -387,7 +372,6 @@ impl Coordinator {
                 foundry_local_runtime,
                 sherpa_onnx_runtime,
                 shutdown: AtomicBool::new(false),
-                computer_use_conversation: AtomicBool::new(false),
             }),
         }
     }
@@ -430,8 +414,6 @@ impl Coordinator {
                 open_app_hotkey: Mutex::new(None),
                 translation_modifier_seen: AtomicBool::new(false),
                 qa_hotkey: Mutex::new(None),
-                coding_agent_modifier_hotkey: Mutex::new(None),
-                coding_agent_combo_hotkey: Mutex::new(None),
                 last_capsule_state: Mutex::new(None),
                 qa_state: Mutex::new(QaSessionState::default()),
                 capsule_layout: Mutex::new(None),
@@ -440,7 +422,6 @@ impl Coordinator {
                 qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
                 sherpa_onnx_runtime,
                 shutdown: AtomicBool::new(false),
-                computer_use_conversation: AtomicBool::new(false),
             }),
         }
     }
@@ -482,24 +463,6 @@ impl Coordinator {
             .name("press-insert-qa-hotkey-supervisor".into())
             .spawn(move || qa_hotkey_supervisor_loop(inner))
             .ok();
-    }
-
-    /// Start "Quick Agent" dual hotkey supervisor. Parallel to QA hotkey; feature is disabled
-    /// by default, registered only when `coding_agent_enabled`.
-    pub fn start_coding_agent_hotkey_listener(&self) {
-        let inner = Arc::clone(&self.inner);
-        std::thread::Builder::new()
-            .name("press-insert-coding-agent-hotkey-supervisor".into())
-            .spawn(move || coding_agent_hotkey_supervisor_loop(inner))
-            .ok();
-    }
-
-    pub fn stop_coding_agent_hotkey_listener(&self) {
-        take_coding_agent_hotkeys_on_main_thread(&self.inner);
-    }
-
-    pub fn update_coding_agent_hotkey_binding(&self) {
-        update_coding_agent_hotkey_binding_now(&self.inner);
     }
 
     pub fn stop_qa_hotkey_listener(&self) {
@@ -802,31 +765,6 @@ impl Coordinator {
     pub fn qa_window_pin(&self, pinned: bool) {
         self.inner.qa_state.lock().pinned = pinned;
         log::info!("[coord] QA window pinned={pinned}");
-    }
-
-    /// User clicks ✕ or presses Esc to close PressInsert Computer Use floating window: hide window + end continuous
-    /// conversation (next speech starts new session, no longer --continue old context).
-    pub fn computer_use_window_dismiss(&self) {
-        self.inner
-            .computer_use_conversation
-            .store(false, Ordering::SeqCst);
-        if let Some(app) = self.inner.app.lock().clone() {
-            crate::hide_computer_use_window(&app);
-            crate::hide_computer_use_glow(&app);
-        }
-    }
-
-    /// Frontend reports measured height after content measurement; backend clamps and bottom-anchors
-    /// to reposition PressInsert Computer Use floating window.
-    pub fn computer_use_window_resize(&self, height: f64) {
-        if let Some(app) = self.inner.app.lock().clone() {
-            crate::resize_computer_use_window(&app, height);
-        }
-    }
-
-    /// Inline approval card Approve / Deny receipt: resolves pending token.
-    pub fn computer_use_approve(&self, token: &str, approved: bool) {
-        dictation_voice_agent::resolve_computer_use_approval(token, approved);
     }
 
     pub fn history(&self) -> &HistoryStore {

@@ -5,8 +5,6 @@ import InsertWindow from "./components/InsertWindow";
 import TemplateVariablesWindow from "./components/windows/TemplateVariablesWindow";
 import { Capsule } from "./components/Capsule";
 import { QaPanel } from "./pages/QaPanel";
-import { ComputerUsePanel } from "./pages/ComputerUsePanel";
-import { ComputerUseGlow } from "./pages/ComputerUseGlow";
 import { I18nProvider } from "./i18n";
 import "@fontsource-variable/outfit";
 import "@fontsource-variable/space-grotesk";
@@ -19,12 +17,10 @@ import { HotkeySettingsProvider } from "./state/HotkeySettingsContext";
 initializeThemeFromStore();
 
 // ── Window routing ───────────────────────────────────────────────────────────
-// Tauri conf defines 5 windows; `?window=` parameter selects the component:
+// Tauri conf defines windows; `?window=` parameter selects the component:
 //   main              → press-insert clipboard manager (App + InsertWindow)
 //   capsule           → recording status capsule
 //   qa                → selection-ask QA panel
-//   computer-use     → voice agent chat overlay
-//   computer-use-glow→ fullscreen glow effect (macOS only)
 //
 // Also supports legacy `?view=template-variables` for the detached template
 // variables window.
@@ -45,10 +41,6 @@ function resolveWindowComponent() {
       return <Capsule />;
     case "qa":
       return <QaPanel />;
-    case "computer-use":
-      return <ComputerUsePanel />;
-    case "computer-use-glow":
-      return <ComputerUseGlow />;
     default:
       // Template variables detached window or the main press-insert UI.
       if (isTemplateVariablesView) {

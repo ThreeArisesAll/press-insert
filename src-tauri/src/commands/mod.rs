@@ -214,7 +214,6 @@ mod tests {
         translation_refreshes: Mutex<u32>,
         switch_style_refreshes: Mutex<u32>,
         open_app_refreshes: Mutex<u32>,
-        coding_agent_refreshes: Mutex<u32>,
     }
 
     fn snapshot() -> CredentialsSnapshot {
@@ -571,10 +570,6 @@ mod tests {
         fn refresh_open_app_hotkey(&self) {
             *self.open_app_refreshes.lock().unwrap() += 1;
         }
-
-        fn refresh_coding_agent_hotkey(&self) {
-            *self.coding_agent_refreshes.lock().unwrap() += 1;
-        }
     }
 
     #[test]
@@ -712,10 +707,6 @@ mod tests {
                 primary: "O".to_string(),
                 modifiers: vec!["ctrl".to_string(), "alt".to_string()],
             }),
-            coding_agent_voice_hotkey: Some(ShortcutBinding {
-                primary: "RightControl".to_string(),
-                modifiers: vec![],
-            }),
             hotkey: HotkeyBinding {
                 trigger: HotkeyTrigger::Custom,
                 mode: HotkeyMode::Hold,
@@ -745,27 +736,6 @@ mod tests {
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 1);
-        assert_eq!(*writer.coding_agent_refreshes.lock().unwrap(), 1);
-    }
-
-    #[test]
-    fn persist_settings_rejects_computer_use_dictation_overlap() {
-        let writer = FakeSettingsWriter::default();
-        let binding = ShortcutBinding {
-            primary: "LeftControl".into(),
-            modifiers: vec![],
-        };
-        let prefs = UserPreferences {
-            dictation_hotkey: binding.clone(),
-            coding_agent_voice_hotkey: Some(binding),
-            ..Default::default()
-        };
-
-        assert_eq!(
-            persist_settings(&writer, prefs),
-            Err("PressInsert Computer Use 快捷键不能和听写快捷键相同".into())
-        );
-        assert!(writer.saved.lock().unwrap().is_none());
     }
 
     #[test]
@@ -805,7 +775,6 @@ mod tests {
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.coding_agent_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -850,7 +819,6 @@ mod tests {
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.coding_agent_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -895,7 +863,6 @@ mod tests {
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.coding_agent_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -938,7 +905,6 @@ mod tests {
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.open_app_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.coding_agent_refreshes.lock().unwrap(), 0);
     }
 
     #[test]

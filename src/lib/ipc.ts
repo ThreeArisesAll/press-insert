@@ -12,7 +12,6 @@ import type {
   HotkeyStatus,
   MicrophoneDevice,
   PermissionStatus,
-  CodingAgentPermissionMode,
   PolishMode,
   QaHotkeyBinding,
   ShortcutBinding,
@@ -84,14 +83,6 @@ let mockSettings: UserPreferences = {
   translationHotkey: { primary: "Shift", modifiers: [] },
   switchStyleHotkey: { primary: "S", modifiers: defaultAppShortcutModifiers() },
   openAppHotkey: { primary: "O", modifiers: defaultAppShortcutModifiers() },
-  codingAgentEnabled: false,
-  codingAgentProvider: "claude-code-cli",
-  codingAgentModel: null,
-  codingAgentPermissionMode: "acceptEdits",
-  codingAgentWorkdir: null,
-  codingAgentVoiceHotkey: { primary: "LeftControl", modifiers: [] },
-  codingAgentPanelHotkey: { primary: "Enter", modifiers: ["cmd", "shift"] },
-  codingAgentQuickHotkey: null,
   localAsrActiveModel: "",
   localAsrMirror: "huggingface",
   localAsrKeepLoadedSecs: 300,
@@ -858,22 +849,6 @@ export function qaWindowPin(pinned: boolean): Promise<void> {
   return invokeOrMock("qa_window_pin", { pinned }, () => undefined);
 }
 
-// ── Computer Use floating window ────────────────────────────────────────
-/** User clicks ✕ / presses Esc to close Computer Use floating window (hides window). */
-export function computerUseWindowDismiss(): Promise<void> {
-  return invokeOrMock("computer_use_window_dismiss", undefined, () => undefined);
-}
-
-/** Receipt for inline approval card's Approve/Deny. Token links to the pending blocking action. */
-export function computerUseApprove(token: string, approved: boolean): Promise<void> {
-  return invokeOrMock("computer_use_approve", { token, approved }, () => undefined);
-}
-
-/** Frontend measures content height and reports back; backend clamps and bottom-anchors to reposition the floating window. */
-export function computerUseWindowResize(height: number): Promise<void> {
-  return invokeOrMock("computer_use_window_resize", { height }, () => undefined);
-}
-
 // ── Combo Hotkey (custom recording combo key) ───────────────────────────
 export function validateComboHotkey(binding: ComboBinding): Promise<void> {
   return invokeOrMock("validate_combo_hotkey", { binding }, () => undefined);
@@ -929,6 +904,3 @@ export async function exportErrorLog(suggestedFileName: string): Promise<string 
 }
 
 export { isTauri };
-
-// ── Coding Agent ─────────────────────────────────────
-export type { CodingAgentPermissionMode };

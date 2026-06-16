@@ -106,7 +106,6 @@ pub(crate) fn emit_capsule(
     let app_opt = inner.app.lock().clone();
     let Some(app) = app_opt else { return };
     let translation = inner.translation_modifier_seen.load(Ordering::SeqCst);
-    let operating = inner.state.lock().voice_agent;
     let payload = CapsulePayload {
         state,
         level,
@@ -114,7 +113,7 @@ pub(crate) fn emit_capsule(
         message,
         inserted_chars,
         translation,
-        operating,
+        operating: false,
     };
 
     // visible / translation are the "this frame's capsule:state event payload" content —
