@@ -14,7 +14,7 @@ import { ShortcutsSection } from "./settings/components/ShortcutsSection";
 import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
 import { PermissionsSection } from "./settings/components/PermissionsSection";
-import { DataStorageSection } from "./settings/components/DataStorageSection";
+import { DataStorage } from "./settings/components/DataStorage";
 import { LocalModelSection } from "./settings/components/LocalModelSection";
 import { DebugToolsSection } from "./settings/components/DebugToolsSection";
 
@@ -319,7 +319,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <ShortcutsSection />
           <OutputLanguageSection />
           <ProvidersSection />
-          <DataStorageSection />
+          <DataStorage />
           <LocalModelSection />
           <DebugToolsSection />
           <div className="rounded-lg border border-border/20 overflow-hidden">

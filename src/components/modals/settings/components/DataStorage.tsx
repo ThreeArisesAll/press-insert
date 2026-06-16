@@ -7,7 +7,7 @@ import { STYLES } from "../constants";
 import { clamp } from "../utils";
 import { SettingRow, SectionTitle } from "./shared";
 
-export function DataStorageSection() {
+export function DataStorage() {
   const { t } = useTranslation();
   const { prefs, updatePrefs: savePrefs } = useHotkeySettings();
 
