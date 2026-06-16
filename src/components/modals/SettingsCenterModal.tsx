@@ -44,7 +44,7 @@ import {
   SettingsSwitchRow,
   SegmentedControl,
   ProviderConfigSection,
-  CustomFunctionsSection,
+  CustomFunctions,
   SystemPromptsSection,
   AiParams,
   STYLES,
@@ -361,7 +361,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <SystemPromptsSection config={draftConfig} onConfigChange={setDraftConfig} />
 
-          <CustomFunctionsSection config={draftConfig} onConfigChange={setDraftConfig} />
+          <CustomFunctions config={draftConfig} onConfigChange={setDraftConfig} />
         </ModalSection>
 
         <ModalSection className={STYLES.section}>

@@ -19,7 +19,7 @@ import { STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
 import Select from "../../../ui/Select";
 
-export interface CustomFunctionsSectionProps {
+export interface CustomFunctionsProps {
   config: AiEngineConfig;
 
   onConfigChange: (config: AiEngineConfig) => void;
@@ -35,7 +35,7 @@ function normalizeUpdatedCustomFunction(customFunction: CustomAiFunctionConfig):
   });
 }
 
-export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ config, onConfigChange }) => {
+export const CustomFunctions: React.FC<CustomFunctionsProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
   const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
@@ -283,4 +283,4 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
   );
 };
 
-export default CustomFunctionsSection;
+export default CustomFunctions;
