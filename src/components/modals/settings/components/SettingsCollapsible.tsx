@@ -31,7 +31,7 @@ export const SettingsCollapsible: React.FC<SettingsCollapsibleProps> = ({
         className="w-full flex items-center justify-between gap-3 p-4 text-left cursor-pointer"
       >
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground">{title}</p>
+          <p className="text-sm font-semibold text-foreground">{title}</p>
           {desc && <p className="mt-1 text-xs text-foreground-variant">{desc}</p>}
         </div>
         <span

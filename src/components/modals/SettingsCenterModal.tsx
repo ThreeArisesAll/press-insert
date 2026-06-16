@@ -232,7 +232,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     >
       <div className="grid grid-cols-1 gap-4">
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("settings.behavior")}</h3>
           <AutostartRow />
           {hotkeyPrefs && (
             <SettingsSwitchRow
@@ -303,7 +303,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </ModalSection>
 
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.quickInsert")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("settings.quickInsert")}</h3>
           <SettingsSwitchRow
             title={t("settings.autoSpace")}
             description={t("settings.autoSpaceDesc")}
@@ -313,7 +313,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </ModalSection>
 
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.voice")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("settings.voice")}</h3>
           <PermissionsSection />
           <RecordingInputSection />
           <ShortcutsSection />
@@ -365,7 +365,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </ModalSection>
 
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.dataManagement")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("settings.dataManagement")}</h3>
           <div className="grid grid-cols-1">
             <ModalButton
               type="button"
@@ -381,12 +381,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </ModalSection>
 
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.helpAndLicense")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("settings.helpAndLicense")}</h3>
           <ModalButton
             type="button"
             variant="secondary"
             fullWidth={false}
-            className={`text-sm w-full justify-start`}
+            className={`text-xs w-full justify-start`}
             onClick={handleOpenUserGuideFromSettings}
           >
             <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}

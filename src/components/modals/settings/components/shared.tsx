@@ -28,7 +28,7 @@ export function SettingRow({ label, children, controlWidth, className = "" }: Se
       style={{ gridTemplateColumns: "minmax(0, 180px) minmax(0, 1fr)" }}
     >
       <div className="min-w-0 self-center">
-        <div className="text-sm font-medium text-foreground">{label}</div>
+        <div className="text-sm text-foreground">{label}</div>
       </div>
       <div className="flex items-center min-w-0" style={{ width: controlWidth ?? "auto" }}>
         {children}

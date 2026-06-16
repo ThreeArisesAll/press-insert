@@ -199,7 +199,7 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
     <div className="space-y-4">
       {/* Provider list */}
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-semibold text-foreground">{t("settings.aiEngine")}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("settings.aiEngine")}</h3>
         <ModalButton
           type="button"
           variant="secondary"

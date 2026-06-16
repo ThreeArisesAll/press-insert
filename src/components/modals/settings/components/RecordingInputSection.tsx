@@ -125,7 +125,7 @@ export function RecordingInputSection() {
       {/* Migration notice */}
       {isHotkeyModeMigrationNoticeActive() && (
         <div className="py-3 px-3.5 rounded-lg bg-secondary/10">
-          <p className="text-xs font-semibold text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
+          <p className="text-xs font-medium text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
           <p className="text-xs text-foreground-variant leading-relaxed">
             {t("settings.recording.migrationNoticeDesc")}
           </p>
