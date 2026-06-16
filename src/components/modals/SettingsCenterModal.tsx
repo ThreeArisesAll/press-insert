@@ -288,14 +288,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             value={pasteHotkeyMode}
             onChange={handlePasteHotkeyModeChange}
           />
-          <div className={STYLES.panel}>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm text-foreground">{t("settings.shortcuts.quickInsert")}</p>
-              <kbd className="inline-flex items-center gap-1 py-1 px-2.5 text-xs font-mono rounded-sm bg-surface-variant border border-border/40 shadow-[0_1px_0_rgba(0,0,0,0.04)] text-foreground-variant">
-                {os === "mac" ? "Insert / ⌘⌥I" : "Insert / Ctrl+Alt+I"}
-              </kbd>
-            </div>
-          </div>
         </ModalSection>
 
         <ModalSection className={STYLES.section}>
