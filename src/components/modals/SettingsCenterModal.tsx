@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../Icon";
@@ -101,24 +101,35 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
   // --- Autostart state (for conditional startMinimized) ---
   const [autostartEnabled, setAutostartEnabled] = useState(false);
+  const autostartEffectId = useRef(0);
 
   useEffect(() => {
-    if (!isOpen) return;
-    if (!isTauri) {
+    if (!isOpen || !isTauri) {
       setAutostartEnabled(false);
       return;
     }
-    let cancelled = false;
+    const effectId = ++autostartEffectId.current;
     autostartIsEnabled()
       .then((v: boolean) => {
-        if (!cancelled) setAutostartEnabled(v);
+        if (effectId === autostartEffectId.current) {
+          setAutostartEnabled(v);
+        }
       })
       .catch(() => {
-        if (!cancelled) setAutostartEnabled(false);
+        if (effectId === autostartEffectId.current) {
+          setAutostartEnabled(false);
+        }
       });
-    return () => {
-      cancelled = true;
+  }, [isOpen]);
+
+  // Listen for autostart:changed events from AutostartRow to update state immediately
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e: Event) => {
+      setAutostartEnabled((e as CustomEvent<{ enabled: boolean }>).detail.enabled);
     };
+    window.addEventListener("autostart:changed", handler);
+    return () => window.removeEventListener("autostart:changed", handler);
   }, [isOpen]);
 
   // --- AI engine config ---

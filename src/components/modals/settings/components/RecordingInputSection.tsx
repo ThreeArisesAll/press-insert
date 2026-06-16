@@ -330,6 +330,8 @@ export function AutostartRow() {
       if (!isTauri) return;
       if (next) await autostartEnable();
       else await autostartDisable();
+      // Notify listeners (e.g. parent modal) that autostart state changed
+      window.dispatchEvent(new CustomEvent("autostart:changed", { detail: { enabled: next } }));
     } catch (err) {
       console.error("[autostart] toggle failed", err);
       setEnabled(!next);
