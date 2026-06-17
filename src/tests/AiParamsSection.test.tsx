@@ -1,20 +1,20 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
-import { AiParams } from "../components/modals/settings/components/AiParams";
+import { AiActionParams } from "../components/modals/settings/components/AiActionParams";
 import type { AiEngineConfig } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
 const mockConfig: AiEngineConfig = { ...DEFAULT_AI_ENGINE_CONFIG };
 
-describe("AiParams", () => {
+describe("AiActionParams", () => {
   it("renders without crashing with default config", () => {
-    render(<AiParams config={mockConfig} onConfigChange={vi.fn()} />);
+    render(<AiActionParams config={mockConfig} onConfigChange={vi.fn()} />);
     // I18nProvider translates "settings.parameters" to "AI Action Parameters"
     expect(screen.getByText("AI Action Parameters")).toBeInTheDocument();
   });
 
   it("shows translation language priority input", () => {
-    render(<AiParams config={mockConfig} onConfigChange={vi.fn()} />);
+    render(<AiActionParams config={mockConfig} onConfigChange={vi.fn()} />);
     const input = screen.getByPlaceholderText("en, zh-CN, ja");
     expect(input).toBeInTheDocument();
     expect(input).toHaveValue("en, zh-CN, ja");
@@ -22,7 +22,7 @@ describe("AiParams", () => {
 
   it("calls onConfigChange when translation priority is updated", () => {
     const onConfigChange = vi.fn();
-    render(<AiParams config={mockConfig} onConfigChange={onConfigChange} />);
+    render(<AiActionParams config={mockConfig} onConfigChange={onConfigChange} />);
 
     const input = screen.getByPlaceholderText("en, zh-CN, ja");
     fireEvent.change(input, { target: { value: "fr, de" } });
@@ -34,13 +34,13 @@ describe("AiParams", () => {
   });
 
   it("renders segmented controls for tone and output format", () => {
-    render(<AiParams config={mockConfig} onConfigChange={vi.fn()} />);
+    render(<AiActionParams config={mockConfig} onConfigChange={vi.fn()} />);
     expect(screen.getByText("Translation: Tone")).toBeInTheDocument();
     expect(screen.getByText("Optimize Prompt: Output Format")).toBeInTheDocument();
   });
 
   it("renders TikTok and X post parameter sections", () => {
-    render(<AiParams config={mockConfig} onConfigChange={vi.fn()} />);
+    render(<AiActionParams config={mockConfig} onConfigChange={vi.fn()} />);
     expect(screen.getByText("TikTok Script: Duration (seconds)")).toBeInTheDocument();
     expect(screen.getByText("TikTok Script: Tone")).toBeInTheDocument();
     expect(screen.getByText("X Post: Tone")).toBeInTheDocument();
