@@ -465,6 +465,7 @@ export const ja: typeof zhCN = {
     test: "テスト",
     delete: "削除",
     providerName: "名前",
+    providerNameDuplicate: "このプロバイダー名は既に存在します",
     endpoint: "エンドポイント",
     apiKey: "API キー",
     model: "モデル",

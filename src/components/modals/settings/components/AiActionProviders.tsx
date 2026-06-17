@@ -36,6 +36,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
 
   const [validationLoadingId, setValidationLoadingId] = React.useState<string | null>(null);
   const [validationMessages, setValidationMessages] = React.useState<Record<string, string>>({});
+  const [nameErrors, setNameErrors] = React.useState<Record<string, string>>({});
 
   const handleAddProvider = () => {
     const provider = createProviderDraft();
@@ -53,6 +54,35 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       bindings: unbindProviderFromBuiltins(prev.bindings, providerId),
       custom_functions: clearCustomFunctionProviderReferences(prev.custom_functions, providerId),
     }));
+    setNameErrors((prev) => {
+      const { [providerId]: _, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  const computeNameErrors = (providers: AiProviderConfig[]): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const nameCounts = new Map<string, string[]>(); // lowercase name -> provider ids
+
+    for (const p of providers) {
+      const trimmed = p.name.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const ids = nameCounts.get(key) ?? [];
+      ids.push(p.id);
+      nameCounts.set(key, ids);
+    }
+
+    const duplicateMessage = t("settings.providerNameDuplicate");
+    for (const ids of nameCounts.values()) {
+      if (ids.length > 1) {
+        for (const id of ids) {
+          errors[id] = duplicateMessage;
+        }
+      }
+    }
+
+    return errors;
   };
 
   const handleProviderFieldChange = <K extends keyof AiProviderConfig>(
@@ -60,10 +90,18 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
     key: K,
     value: AiProviderConfig[K],
   ) => {
-    updateConfig((prev) => ({
-      ...prev,
-      providers: updateProviderById(prev.providers, providerId, (provider) => ({ ...provider, [key]: value })),
-    }));
+    updateConfig((prev) => {
+      const nextProviders = updateProviderById(prev.providers, providerId, (provider) => ({
+        ...provider,
+        [key]: value,
+      }));
+
+      if (key === "name") {
+        setNameErrors(computeNameErrors(nextProviders));
+      }
+
+      return { ...prev, providers: nextProviders };
+    });
   };
 
   const handleProviderValidation = async (provider: AiProviderConfig) => {
@@ -161,6 +199,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   onChange={(event) => handleProviderFieldChange(provider.id, "name", event.target.value)}
                   placeholder="Provider name"
                 />
+                {nameErrors[provider.id] && <p className="text-xs text-destructive">{nameErrors[provider.id]}</p>}
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-foreground">{t("settings.providerType")}</p>

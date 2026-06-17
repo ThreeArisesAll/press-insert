@@ -91,7 +91,7 @@ export const STYLES = {
   aiSubtitle: "text-xs text-foreground-variant",
 
   aiInput:
-    "w-full rounded-sm bg-surface-variant px-3 py-2 text-sm text-foreground placeholder:text-foreground-variant perfect-flat",
+    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant perfect-flat",
 
   aiSelect: "!rounded-sm bg-surface-variant px-3 py-2",
 

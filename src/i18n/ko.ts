@@ -451,6 +451,7 @@ export const ko: typeof zhCN = {
     test: "테스트",
     delete: "삭제",
     providerName: "이름",
+    providerNameDuplicate: "이 제공자 이름이 이미 존재합니다",
     endpoint: "엔드포인트",
     apiKey: "API 키",
     model: "모델",

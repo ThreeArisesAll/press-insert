@@ -163,6 +163,37 @@ fn split_runtime_and_sanitized_config<S: SecretStore>(
     let runtime_config: Value =
         serde_json::from_str(raw_json).map_err(|error| error.to_string())?;
     let runtime_provider_maps = clone_provider_maps(&runtime_config);
+
+    // Validate provider name uniqueness (trimmed, case-insensitive).
+    let mut seen_names: HashMap<String, &str> = HashMap::new();
+    for provider in &runtime_provider_maps {
+        let name = provider
+            .get("name")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        if name.is_empty() {
+            continue;
+        }
+        let key = name.to_lowercase();
+        if let Some(existing_id) = seen_names.get(&key) {
+            let this_id = provider
+                .get(PROVIDER_ID_KEY)
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            return Err(format!(
+                "Duplicate provider name \"{name}\": providers \"{existing_id}\" and \"{this_id}\" have the same name."
+            ));
+        }
+        seen_names.insert(
+            key,
+            provider
+                .get(PROVIDER_ID_KEY)
+                .and_then(Value::as_str)
+                .unwrap_or(""),
+        );
+    }
+
     let mut sanitized_provider_maps = Vec::with_capacity(runtime_provider_maps.len());
     let mut provider_ids = Vec::new();
 
@@ -239,8 +270,7 @@ fn get_ai_engine_config_with_store<S: SecretStore>(
     app_handle: &AppHandle,
     secret_store: &S,
 ) -> Result<Option<String>, String> {
-    let Some(raw_json) = crate::services::get_setting(app_handle, AI_ENGINE_CONFIG_KEY)?
-    else {
+    let Some(raw_json) = crate::services::get_setting(app_handle, AI_ENGINE_CONFIG_KEY)? else {
         return Ok(None);
     };
 
@@ -267,8 +297,8 @@ fn set_ai_engine_config_with_store<S: SecretStore>(
 ) -> Result<(), String> {
     let previous_provider_ids = crate::services::get_setting(app_handle, AI_ENGINE_CONFIG_KEY)?
         .and_then(|raw_json| serde_json::from_str::<Value>(&raw_json).ok())
-    .map(|config| extract_provider_ids(&config))
-    .unwrap_or_default();
+        .map(|config| extract_provider_ids(&config))
+        .unwrap_or_default();
 
     let (sanitized_json, next_provider_ids) =
         split_runtime_and_sanitized_config(&input.raw_json, secret_store)?;
@@ -593,5 +623,97 @@ mod tests {
         new_map.insert("id".to_string(), json!("test"));
         super::set_provider_maps(&mut config, vec![new_map]);
         assert_eq!(config, json!("not an object"));
+    }
+
+    #[test]
+    fn split_config_rejects_duplicate_provider_names() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [
+                { "id": "provider-1", "name": "Primary AI" },
+                { "id": "provider-2", "name": "primary ai" },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(result.is_err());
+        let error = result.unwrap_err();
+        assert!(
+            error.to_lowercase().contains("duplicate"),
+            "Expected duplicate error, got: {error}"
+        );
+    }
+
+    #[test]
+    fn split_config_allows_unique_provider_names() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [
+                { "id": "provider-1", "name": "Primary AI" },
+                { "id": "provider-2", "name": "Secondary AI" },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(result.is_ok(), "Expected successful save, got: {result:?}");
+    }
+
+    #[test]
+    fn split_config_allows_same_name_after_trim() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [
+                { "id": "provider-1", "name": "OpenAI" },
+                { "id": "provider-2", "name": "  OpenAI  " },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(result.is_err());
+        let error = result.unwrap_err();
+        assert!(error.to_lowercase().contains("duplicate"));
+    }
+
+    #[test]
+    fn split_config_allows_single_provider() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [
+                { "id": "provider-1", "name": "Single Provider", "api_key": "" },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(
+            result.is_ok(),
+            "Single provider should succeed, got: {result:?}"
+        );
+    }
+
+    #[test]
+    fn split_config_skips_empty_names_in_duplicate_check() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [
+                { "id": "provider-1", "name": "" },
+                { "id": "provider-2", "name": "" },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(
+            result.is_ok(),
+            "Empty names should not trigger duplicate, got: {result:?}"
+        );
     }
 }
