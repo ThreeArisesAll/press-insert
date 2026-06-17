@@ -71,7 +71,9 @@ export const STYLES = {
 
   section: "rounded-2xl border border-border/20 p-4",
 
-  aiCard: "rounded-lg bg-surface p-4",
+  aiCard: "rounded-lg bg-surface border border-border/10 p-4",
+
+  aiCardInner: "rounded-md bg-background p-4",
 
   aiSubtitle: "text-xs text-foreground-variant",
 

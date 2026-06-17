@@ -80,7 +80,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
       <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
 
       {/* Translation language priority */}
-      <div className={STYLES.aiCard}>
+      <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.translationLanguages")}</p>
         <p className="mt-1 text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
         <input

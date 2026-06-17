@@ -113,9 +113,9 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       </div>
 
       {config.providers.length === 0 ?
-        <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">{t("settings.noProviders")}</div>
+        <div className={`${STYLES.aiCardInner} text-xs text-foreground-variant`}>{t("settings.noProviders")}</div>
       : config.providers.map((provider) => (
-          <div key={provider.id} className="space-y-2 rounded-md bg-surface p-4">
+          <div key={provider.id} className={`${STYLES.aiCardInner} space-y-2`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
                 <p className="text-sm text-foreground">{provider.name}</p>
@@ -249,7 +249,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
         <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
         <div className="grid grid-cols-1 gap-2">
           {bindingConfigs.map(({ key, label }) => (
-            <div key={key} className="space-y-2 rounded-md bg-surface p-4">
+            <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
               <p className="text-sm text-foreground">{label}</p>
               <Select
                 value={config.bindings[key].instance_id}

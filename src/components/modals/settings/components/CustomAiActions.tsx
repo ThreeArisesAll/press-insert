@@ -116,9 +116,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
       </div>
 
       {customAiActions.length === 0 ?
-        <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">
-          {t("settings.noCustomAiActions")}
-        </div>
+        <div className={`${STYLES.aiCardInner} text-xs text-foreground-variant`}>{t("settings.noCustomAiActions")}</div>
       : customAiActions.map((customFunction) => {
           // Extract template variables
           const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);
@@ -131,7 +129,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
           const hasInputPlaceholder = userTemplateVariables.includes("input");
 
           return (
-            <div key={customFunction.id} className="space-y-2 rounded-md bg-surface p-4">
+            <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-2`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
                   <p className="text-sm text-foreground">
@@ -236,7 +234,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                   )}
                 </div>
 
-                <div className="space-y-2 rounded-md bg-surface p-4">
+                <div className={`${STYLES.aiCardInner} space-y-2`}>
                   <p className="text-sm text-foreground">{t("customFunction.templateVariableChecks")}</p>
                   <p className={STYLES.aiSubtitle}>
                     {t("customFunction.detectedVariables")}{" "}
@@ -253,7 +251,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                 </div>
 
                 {runtimeVariableNames.length > 0 && (
-                  <div className="space-y-2 rounded-md bg-surface p-4">
+                  <div className={`${STYLES.aiCardInner} space-y-2`}>
                     <p className="text-sm text-foreground">{t("customFunction.variableDefaults")}</p>
                     {runtimeVariableNames.map((variableName) => (
                       <div key={`${customFunction.id}-${variableName}`} className="space-y-1">
