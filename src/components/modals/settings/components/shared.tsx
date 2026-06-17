@@ -16,7 +16,7 @@ interface SettingRowProps {
 export function SettingRow({ label, children, className = "" }: SettingRowProps) {
   return (
     <div
-      className={`grid gap-4 py-3.5 items-center ${className}`}
+      className={`grid gap-2 py-2 items-center ${className}`}
       style={{ gridTemplateColumns: "minmax(0, 180px) minmax(0, 1fr)" }}
     >
       <div className="min-w-0 self-center">

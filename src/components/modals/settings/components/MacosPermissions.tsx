@@ -123,13 +123,13 @@ export function MacosPermissions() {
         </SettingRow>
       )}
       <SettingRow label={t("settings.permissions.hotkeyLabel")}>
-        <div className="flex gap-2 items-center min-w-0 justify-end w-full">
+        <div className="flex gap-2 items-center justify-end w-full">
           <HotkeyStatusPill status={hotkey} />
         </div>
       </SettingRow>
       {windowsIme?.state !== "notWindows" && (
         <SettingRow label={t("settings.permissions.windowsImeLabel")}>
-          <div className="flex gap-2 items-center min-w-0 justify-end w-full">
+          <div className="flex gap-2 items-center justify-end w-full">
             {windowsIme && (
               <span className="text-xs text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
                 {t(`settings.permissions.windowsIme.${windowsIme.state}`)}
@@ -164,7 +164,7 @@ function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
   }
   if (status === "granted") {
     return (
-      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
+      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.granted")}
       </span>
@@ -178,7 +178,7 @@ function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
     );
   }
   if (status === "denied" || status === "restricted") {
-    return <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>{t("settings.permissions.denied")}</span>;
+    return <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>{t("settings.permissions.denied")}</span>;
   }
   return (
     <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
@@ -198,7 +198,7 @@ function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
   }
   if (status.state === "installed") {
     return (
-      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
+      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.hotkeyInstalled")}
       </span>
@@ -211,7 +211,9 @@ function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
       </span>
     );
   }
-  return <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>{t("settings.permissions.hotkeyFailed")}</span>;
+  return (
+    <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>{t("settings.permissions.hotkeyFailed")}</span>
+  );
 }
 
 function WindowsImeStatusPill({ status }: { status: WindowsImeStatus | null }) {
@@ -225,14 +227,14 @@ function WindowsImeStatusPill({ status }: { status: WindowsImeStatus | null }) {
   }
   if (status.state === "installed") {
     return (
-      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
+      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.windowsImeInstalled")}
       </span>
     );
   }
   return (
-    <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>
+    <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>
       {t("settings.permissions.windowsImeUnavailable")}
     </span>
   );
@@ -249,13 +251,13 @@ function NetworkStatusPill({ status }: { status: NetworkCheckResult | null }) {
   }
   if (status.online) {
     return (
-      <span className={`${STYLES.pillBase} bg-green-100 text-green-700`}>
+      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
         <Icon name="check" size={11} />
         {t("settings.permissions.networkOk")}
       </span>
     );
   }
   return (
-    <span className={`${STYLES.pillBase} bg-red-100 text-red-700`}>{t("settings.permissions.networkOffline")}</span>
+    <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>{t("settings.permissions.networkOffline")}</span>
   );
 }

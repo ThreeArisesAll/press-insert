@@ -99,14 +99,13 @@ export const STYLES = {
   /**
    * Permission status pill base style
    */
-  pillBase:
-    "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0",
+  pillBase: "inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs whitespace-nowrap shrink-0",
 
   /**
    * Small action button style (Grant / Open System / Retry)
    */
   smallActionButton:
-    "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors cursor-pointer",
+    "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 cursor-pointer",
 
   /**
    * Segmented control button style
