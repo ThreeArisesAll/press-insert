@@ -91,7 +91,7 @@ export function MacosPermissions() {
   };
 
   return (
-    <div className={STYLES.aiCard}>
+    <div className={`${STYLES.aiCard} gap-4 space-y-4`}>
       <SectionTitle>{t("settings.permissions.title")}</SectionTitle>
       <div className={`${STYLES.aiCardInner} gap-4 space-y-2`}>
         <SettingRow label={t("settings.permissions.micLabel")}>

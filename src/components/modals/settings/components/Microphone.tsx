@@ -1,7 +1,3 @@
-// Microphone selection — reuses SelectLite "official style" dropdown: click to open mic list,
-// selected item shows real-time volume bar to the right of the checkmark. When dropdown is open,
-// monitor the selected device's level.
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../../../lib/ipc";
@@ -117,7 +113,7 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
         setOpen(next);
         if (next) onOpen?.();
       }}
-      triggerClassName="!h-8 !rounded-sm !bg-surface-variant !text-xs !w-[200px]"
+      triggerClassName="!rounded-sm"
     />
   );
 }
@@ -126,18 +122,18 @@ function LevelMeter({ level }: { level: number }) {
   const amplified = Math.min(1, Math.max(0, level * 4.5));
   const bars = [0.4, 0.7, 1, 0.7, 0.4];
   return (
-    <span className="inline-flex items-center gap-[3px] h-[14px] shrink-0">
+    <span className="inline-flex items-center gap-2 shrink-0">
       {bars.map((weight, index) => {
         const intensity = Math.min(1, amplified * (0.85 + weight * 0.35));
         const height = 4 + intensity * (10 * weight);
         return (
           <span
             key={`${weight}-${index}`}
-            className={`w-[3px] rounded-full ${intensity > 0.08 ? "bg-primary" : "bg-foreground/14"}`}
+            className={`w-1 rounded-full ${intensity > 0.08 ? "bg-primary" : "bg-foreground/10"}`}
             style={{
               height,
               opacity: 0.4 + intensity * 0.6,
-              transition: "height 70ms linear, opacity 90ms ease, background 120ms ease",
+              transition: "height 60ms linear, opacity 90ms ease, background 120ms ease",
             }}
           />
         );

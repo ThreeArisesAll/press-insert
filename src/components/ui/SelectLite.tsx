@@ -1,23 +1,3 @@
-// SelectLite — cross-platform unified custom dropdown, replacing native <select> to avoid Win32 ComboBox
-// ugly right-angle frame (issue #418) and visual misalignment of WKWebView's native NSPopUpButton.
-//
-// Design:
-// - Trigger is a button (chevron + current value), styles can be overridden via `style`
-// - Popover renders to document.body via portal, avoiding parent container overflow:hidden
-// - Keyboard: ArrowDown/ArrowUp to switch highlight, Enter to confirm, Esc to close
-// - Click outside / scroll outside container closes (popover internal scroll does not close)
-// - Closing has .14s exit animation
-// - Second positioning via popoverMounted state + useLayoutEffect sync, the full cycle converges
-//   before paint to final anchor position, avoiding the flash of "fallback position paint once +
-//   real position paint again"
-// - CSS `zoom` compensation (key): fontScale.ts scales the page via `html.style.zoom`.
-//   WKWebView has a dual standard under zoom: getBoundingClientRect returns post-zoom (visual) coordinates,
-//   while position:fixed left/top/width are treated as pre-zoom (layout) coordinates. Directly setting
-//   `left=rect.left` would make popover visual position = rect.left × zoom, shifted right by
-//   rect.left × (zoom-1) pixels. The fix is to divide visual coordinates by zoom when setting anchor
-//   to convert back to layout coordinates, letting the browser render ×zoom back to the correct visual position.
-//   See positionPopover for details.
-
 import {
   useCallback,
   useEffect,
@@ -35,7 +15,6 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
-  /** Optional: renders to the right of the option label, left of the checkmark (e.g., microphone volume bar). */
   trailing?: ReactNode;
 }
 
@@ -45,17 +24,15 @@ interface SelectLiteProps {
   options: SelectOption[];
   placeholder?: string;
   disabled?: boolean;
-  /** className appended to the trigger button, used for Tailwind style overrides. */
   triggerClassName?: string;
   ariaLabel?: string;
-  /** Callback when dropdown opens/closes — lets callers start/stop side effects (e.g., level monitoring) based on open state. */
   onOpenChange?: (open: boolean) => void;
 }
 
 const DEFAULT_TRIGGER_CLASSES =
-  "inline-flex items-center justify-between gap-2 px-2.5 h-8 text-[12.5px] font-inherit rounded-lg border border-border bg-surface-variant text-foreground cursor-default text-left min-w-[160px]";
+  "inline-flex items-center justify-between gap-2 px-3 py-2 text-xs rounded-lg bg-surface-variant text-foreground text-left min-w-[280px]";
 
-const EXIT_ANIM_MS = 140;
+const EXIT_ANIM_MS = 200;
 
 export function SelectLite({
   value,
@@ -257,11 +234,23 @@ export function SelectLite({
         onKeyDown={handleKeyDown}
       >
         <span
-          className={`flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap ${selected ? "text-foreground" : "text-foreground-variant"}`}
+          className={`flex-1 min-w-0 overflow-hidden text-xs whitespace-nowrap ${selected ? "text-foreground" : "text-foreground-variant"}`}
         >
           {displayLabel}
         </span>
-        <Icon name="chevDown" size={11} />
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`w-4 h-4 text-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
       </button>
       {open &&
         anchor &&

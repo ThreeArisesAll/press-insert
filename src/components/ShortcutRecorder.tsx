@@ -129,7 +129,7 @@ export function ShortcutRecorder({
     }
   };
 
-  const rootClasses = `flex flex-col gap-1.5 ${alignRecordButton ? "w-full" : ""}`;
+  const rootClasses = `flex flex-col gap-2 ${alignRecordButton ? "w-full" : ""}`;
   const recorderRowClasses = `flex items-center gap-2 flex-wrap ${alignRecordButton ? "w-full" : ""}`;
   const recordButtonClasses = `text-xs py-1.5 px-3.5 rounded-md font-medium font-inherit transition-colors duration-200 ${
     recording ? "bg-secondary/20 text-secondary" : "bg-secondary text-white"

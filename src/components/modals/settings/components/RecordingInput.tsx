@@ -1,7 +1,3 @@
-// General → Recording & Input: recording hotkey / mode / microphone / capsule / mute,
-// plus "Insert & Clipboard" collapsible group. Streaming input also here (part of insert behavior).
-// Extracted from Settings.tsx RecordingSection, recording-related logic unchanged.
-
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../ShortcutRecorder";
@@ -109,16 +105,14 @@ export function RecordingInput() {
     : "";
 
   return (
-    <div className={STYLES.aiCard}>
+    <div className={`${STYLES.aiCard} gap-4 space-y-4`}>
       <SectionTitle>{t("settings.recording.title")}</SectionTitle>
 
       {/* Migration notice */}
       {isHotkeyModeMigrationNoticeActive() && (
         <div className="p-3 rounded-lg bg-secondary/10">
-          <p className="text-xs font-medium text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
-          <p className="text-xs text-foreground-variant leading-relaxed">
-            {t("settings.recording.migrationNoticeDesc")}
-          </p>
+          <p className="text-sm text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
+          <p className="text-xs text-foreground-variant">{t("settings.recording.migrationNoticeDesc")}</p>
         </div>
       )}
 
@@ -137,7 +131,7 @@ export function RecordingInput() {
           />
         </div>
         {microphoneDevicesError && (
-          <p className="mt-1.5 text-xs text-destructive leading-normal">
+          <p className="mt-2 text-xs text-destructive">
             {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
           </p>
         )}
@@ -156,7 +150,7 @@ export function RecordingInput() {
             }}
           />
         </div>
-        <p className="mt-1.5 text-xs text-foreground-variant">
+        <p className="mt-2 text-xs text-foreground-variant">
           {hotkey.mode === "hold" ? t("hotkey.modeHoldSuffix") : t("hotkey.modeToggleSuffix")}
         </p>
       </div>
