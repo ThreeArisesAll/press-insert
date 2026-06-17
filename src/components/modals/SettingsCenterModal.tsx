@@ -11,7 +11,7 @@ import { isTauri } from "../../lib/ipc";
 import { RecordingInput } from "./settings/components/RecordingInput";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { Shortcuts } from "./settings/components/Shortcuts";
-import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
+import { OutputLanguage } from "./settings/components/OutputLanguage";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
@@ -317,7 +317,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <MacosPermissions />
           <RecordingInput />
           <Shortcuts />
-          <OutputLanguageSection />
+          <OutputLanguage />
           <ProvidersSection />
           <DataStorage />
           <LocalModel />

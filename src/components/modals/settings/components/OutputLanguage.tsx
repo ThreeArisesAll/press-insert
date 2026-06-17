@@ -5,11 +5,11 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { outputPrefsForLocale, resolvedLocaleFromI18n } from "../../../../i18n";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { SegmentedControl } from "../";
+import { SegmentedControl } from "..";
 
 type OutputLanguagePreference = "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
 
-export function OutputLanguageSection() {
+export function OutputLanguage() {
   const { t } = useTranslation();
   const { prefs, updatePrefs } = useHotkeySettings();
 
