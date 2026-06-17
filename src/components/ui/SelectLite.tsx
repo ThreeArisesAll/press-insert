@@ -177,7 +177,6 @@ export function SelectLite({
     closeMenu();
     triggerRef.current?.focus();
   };
-
   const moveHighlight = (direction: 1 | -1) => {
     if (options.length === 0) return;
     let next = highlight;
@@ -266,6 +265,7 @@ export function SelectLite({
               maxHeight: 280,
               overflowY: "auto",
               transformOrigin: "top center",
+              transform: "translateZ(0)",
             }}
           >
             {options.map((option, index) => {
