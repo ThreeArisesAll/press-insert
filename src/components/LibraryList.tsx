@@ -299,7 +299,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 border-y border-r border-border/20
                 ${
                   !canMoveLibraryLeft ?
-                    "bg-surface text-foreground-variant cursor-not-allowed opacity-50"
+                    "bg-surface text-foreground-variant cursor-not-allowed opacity-40"
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
@@ -322,7 +322,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 border-y border-r border-border/20
                 ${
                   !canMoveLibraryRight ?
-                    "bg-surface text-foreground-variant cursor-not-allowed opacity-50"
+                    "bg-surface text-foreground-variant cursor-not-allowed opacity-40"
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
@@ -345,7 +345,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 border-y border-r border-border/20
                 ${
                   isSelectedLibraryEmpty ?
-                    "bg-surface text-foreground-variant cursor-not-allowed opacity-50"
+                    "bg-surface text-foreground-variant cursor-not-allowed opacity-40"
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}

@@ -279,7 +279,7 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
     surface: "bg-surface hover:bg-surface-variant",
     destructive: "bg-destructive/20 hover:bg-destructive/40",
   }[variant];
-  const disabledClasses = disabled ? "opacity-50 cursor-not-allowed" : "";
+  const disabledClasses = disabled ? "opacity-40 cursor-not-allowed" : "";
   const widthClass = fullWidth ? "w-full" : "";
 
   return (

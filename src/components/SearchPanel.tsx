@@ -170,7 +170,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 aria-label={t("search.clear")}
                 disabled={query.length === 0}
                 className={`h-6 w-6 rounded-full bg-foreground-variant text-foreground flex items-center justify-center transition-colors duration-200 perfect-flat ${
-                  query.length === 0 ? "cursor-not-allowed opacity-50" : "hover:bg-primary"
+                  query.length === 0 ? "cursor-not-allowed opacity-40" : "hover:bg-primary"
                 }`}
               >
                 <X className="w-3.5 h-3.5" />

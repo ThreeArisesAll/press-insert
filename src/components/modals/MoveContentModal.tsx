@@ -199,7 +199,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                             "bg-secondary font-bold text-foreground"
                           : "bg-surface text-foreground/70 hover:bg-primary"
                         }
-                        ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
+                        ${isSubmitting ? "cursor-not-allowed opacity-40" : "cursor-pointer"}
                       `}
                     >
                       <span className="truncate text-foreground">

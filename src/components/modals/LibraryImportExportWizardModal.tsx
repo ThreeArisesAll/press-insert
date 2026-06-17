@@ -355,7 +355,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
-              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-40 disabled:cursor-not-allowed"
               onClick={() => {
                 setOperation("export");
                 void handleExport();
@@ -370,7 +370,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             </button>
             <button
               type="button"
-              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-40 disabled:cursor-not-allowed"
               onClick={() => {
                 setOperation("import");
                 setError(null);

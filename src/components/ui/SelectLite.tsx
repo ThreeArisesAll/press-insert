@@ -239,7 +239,7 @@ export function SelectLite({
     }
   };
 
-  const triggerClasses = `${DEFAULT_TRIGGER_CLASSES} ${triggerClassName ?? ""} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`;
+  const triggerClasses = `${DEFAULT_TRIGGER_CLASSES} ${triggerClassName ?? ""} ${disabled ? "opacity-40 cursor-not-allowed" : ""}`;
 
   return (
     <>

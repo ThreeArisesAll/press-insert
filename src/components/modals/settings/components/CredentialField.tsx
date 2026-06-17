@@ -7,7 +7,7 @@ import { STYLES } from "../constants";
 import { SettingRow } from "./shared";
 
 const ICON_BTN_CLASS =
-  "inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat";
+  "inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat";
 
 type CredentialFieldStatus = "idle" | "saving" | "saved" | "readError" | "saveError" | "copied" | "copyError";
 

@@ -69,7 +69,7 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
       <div className="flex items-center gap-3 h-full">
         <DefaultThumbnail
           contentType={CONTENT_TYPE.FILE}
-          className="h-full aspect-square rounded-[8px] flex-shrink-0 opacity-50"
+          className="h-full aspect-square rounded-[8px] flex-shrink-0 opacity-40"
           iconClassName="h-8 w-8"
         />
         <div className="min-w-0 flex-1">

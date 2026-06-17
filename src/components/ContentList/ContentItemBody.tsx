@@ -87,7 +87,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               <button
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
-                  isStarUpdating ? "opacity-50 cursor-not-allowed" : ""
+                  isStarUpdating ? "opacity-40 cursor-not-allowed" : ""
                 }`.trim()}
                 onClick={(e) => onToggleStar(content.id, e, starActionTargetContentIds)}
                 aria-label={defaultStarActionLabel}
@@ -120,7 +120,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   type="button"
                   className={`${getButtonClassName(isSelected)} ${
                     isSwapSource ? "!bg-tertiary !rounded-full text-background" : ""
-                  } ${swapDisabled ? "opacity-50 cursor-not-allowed" : ""}`.trim()}
+                  } ${swapDisabled ? "opacity-40 cursor-not-allowed" : ""}`.trim()}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (swapDisabled) {

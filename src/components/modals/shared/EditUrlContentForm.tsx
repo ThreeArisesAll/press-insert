@@ -65,8 +65,8 @@ export function EditUrlContentForm({
               disabled={!isUrlValid || isFetchingThumbnail}
               className={
                 isFetchingThumbnail ?
-                  "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background opacity-50 cursor-not-allowed perfect-flat"
-                : "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                  "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
+                : "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
               }
               aria-label={fetchThumbnailLabel}
             >

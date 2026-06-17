@@ -145,7 +145,7 @@ export function AiResultPanel({
                 className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${
                   !isSelectedLibraryValid && selectedSaveLibraryId !== null ?
                     "cursor-not-allowed bg-destructive/20 text-destructive"
-                  : "bg-primary hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  : "bg-primary hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
                 }`}
                 onClick={() => {
                   void onSaveAsNewContent();
@@ -170,7 +170,7 @@ export function AiResultPanel({
           : <>
               <button
                 type="button"
-                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
+                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat"
                 onClick={() => {
                   void onSaveAsNewContent();
                 }}
@@ -180,7 +180,7 @@ export function AiResultPanel({
               </button>
               <button
                 type="button"
-                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
+                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat"
                 onClick={() => {
                   void onApplyResult();
                 }}

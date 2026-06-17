@@ -136,7 +136,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
         disabled={isRefreshingThumbnail}
         className={
           isRefreshingThumbnail ?
-            "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-50 cursor-not-allowed perfect-flat"
+            "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-40 cursor-not-allowed perfect-flat"
           : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity perfect-flat"
         }
       >
@@ -208,7 +208,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
                   disabled={isRefreshingThumbnail}
                   className={
                     isRefreshingThumbnail ?
-                      "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-50 cursor-not-allowed perfect-flat"
+                      "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-40 cursor-not-allowed perfect-flat"
                     : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground perfect-flat"
                   }
                 >

@@ -327,7 +327,7 @@ export const TemplateVariablesWindow: React.FC = () => {
           type="button"
           onClick={handleConfirm}
           disabled={!canSubmit}
-          className="inline-flex flex-1 items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex flex-1 items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer bg-primary hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {t("templateVariablesWindow.insert")}
         </button>
