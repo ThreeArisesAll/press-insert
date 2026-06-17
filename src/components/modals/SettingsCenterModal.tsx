@@ -41,7 +41,7 @@ import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 
 import {
-  SettingsSwitchRow,
+  SettingsSwitch,
   SegmentedControl,
   ProviderConfigSection,
   CustomAiActions,
@@ -235,7 +235,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <h3 className="text-sm font-semibold text-foreground">{t("settings.behavior")}</h3>
           <Autostart />
           {hotkeyPrefs && (
-            <SettingsSwitchRow
+            <SettingsSwitch
               title={t("settings.recording.startMinimizedLabel")}
               description={t("settings.recording.startMinimizedDesc")}
               checked={hotkeyPrefs.startMinimized}
@@ -243,7 +243,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               disabled={!autostartEnabled}
             />
           )}
-          <SettingsSwitchRow
+          <SettingsSwitch
             title={t("settings.quickSettingsBarVisible")}
             description={t("settings.quickSettingsBarVisibleDesc")}
             checked={quickSettingsBarVisible}
@@ -288,13 +288,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             value={windowBehavior}
             onChange={setWindowBehavior}
           />
-          <SettingsSwitchRow
+          <SettingsSwitch
             title={t("settings.soundEffects")}
             description={t("settings.soundEffectsDesc")}
             checked={soundEnabled}
             onToggle={() => setSoundEnabled(!soundEnabled)}
           />
-          <SettingsSwitchRow
+          <SettingsSwitch
             title={t("settings.tooltips")}
             description={t("settings.tooltipsDesc")}
             checked={contentItemTooltipEnabled}
@@ -304,7 +304,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         <ModalSection className={STYLES.section}>
           <h3 className="text-sm font-semibold text-foreground">{t("settings.quickInsert")}</h3>
-          <SettingsSwitchRow
+          <SettingsSwitch
             title={t("settings.autoSpace")}
             description={t("settings.autoSpaceDesc")}
             checked={autoAppendComboSpace}

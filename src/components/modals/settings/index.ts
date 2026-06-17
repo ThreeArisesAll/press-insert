@@ -14,7 +14,7 @@ export * from "./utils";
 export * from "./constants";
 
 // Component exports
-export { default as SettingsSwitchRow } from "./components/SettingsSwitchRow";
+export { default as SettingsSwitch } from "./components/SettingsSwitch";
 export { default as SegmentedControl } from "./components/SegmentedControl";
 export { default as ProviderConfigSection } from "./components/ProviderConfigSection";
 export { default as CustomAiActions } from "./components/CustomAiActions";

@@ -11,7 +11,7 @@ import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { MicrophoneSelect } from "./MicrophoneSelect";
-import { SettingsSwitchRow, SegmentedControl, Toggle } from "../";
+import { SettingsSwitch, SegmentedControl, Toggle } from "../";
 import { STYLES } from "../constants";
 import { SectionTitle } from "./shared";
 
@@ -166,7 +166,7 @@ export function RecordingInputSection() {
       />
 
       {/* Capsule */}
-      <SettingsSwitchRow
+      <SettingsSwitch
         title={t("settings.recording.capsuleLabel")}
         description={t("settings.recording.capsuleDesc")}
         checked={prefs.showCapsule}
@@ -174,7 +174,7 @@ export function RecordingInputSection() {
       />
 
       {/* Mute while recording */}
-      <SettingsSwitchRow
+      <SettingsSwitch
         title={t("settings.recording.muteDuringRecordingLabel")}
         description={t("settings.recording.muteDuringRecordingDesc")}
         checked={prefs.muteDuringRecording}
@@ -229,20 +229,20 @@ export function RecordingInputSection() {
           </div>
         )}
         {capability.adapter === "windowsLowLevel" && (
-          <SettingsSwitchRow
+          <SettingsSwitch
             title={t("settings.recording.allowNonTsfFallbackLabel")}
             description={t("settings.recording.allowNonTsfFallbackDesc")}
             checked={prefs.allowNonTsfInsertionFallback}
             onToggle={() => onAllowNonTsfFallbackChange(!prefs.allowNonTsfInsertionFallback)}
           />
         )}
-        <SettingsSwitchRow
+        <SettingsSwitch
           title={t("settings.advanced.streamingInsertLabel")}
           description=""
           checked={!!prefs.streamingInsert}
           onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
         />
-        <SettingsSwitchRow
+        <SettingsSwitch
           title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
           description=""
           checked={!!prefs.streamingInsertSaveClipboard}
