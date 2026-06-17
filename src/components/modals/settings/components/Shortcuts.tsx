@@ -1,7 +1,7 @@
 // Shortcut settings: translation, Q&A, switch style, and read-only shortcut hints.
 
 import { useTranslation } from "react-i18next";
-import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
+import { ShortcutRecorder } from "../../../ShortcutRecorder";
 import { defaultQaShortcut, defaultSwitchStyleShortcut } from "../../../../lib/hotkey";
 import { setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
@@ -10,7 +10,7 @@ import { STYLES } from "../constants";
 const enableBtnClass =
   "self-start text-xs py-1.5 px-3.5 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200";
 
-export function ShortcutsSection() {
+export function Shortcuts() {
   const { t } = useTranslation();
   const { prefs, hotkey, capability, updatePrefs: savePrefs } = useHotkeySettings();
 

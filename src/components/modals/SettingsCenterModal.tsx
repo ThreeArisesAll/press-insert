@@ -10,7 +10,7 @@ import packageJson from "../../../package.json";
 import { isTauri } from "../../lib/ipc";
 import { RecordingInputSection } from "./settings/components/RecordingInputSection";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
-import { ShortcutsSection } from "./settings/components/ShortcutsSection";
+import { Shortcuts } from "./settings/components/Shortcuts";
 import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
@@ -316,7 +316,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <h3 className="text-sm font-semibold text-foreground">{t("settings.voice")}</h3>
           <MacosPermissions />
           <RecordingInputSection />
-          <ShortcutsSection />
+          <Shortcuts />
           <OutputLanguageSection />
           <ProvidersSection />
           <DataStorage />
