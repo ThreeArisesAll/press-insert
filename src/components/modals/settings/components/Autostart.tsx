@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri } from "../../../../lib/ipc";
 import { Toggle } from "../../../ui/Toggle";
+import { STYLES } from "../constants";
 
 export async function autostartIsEnabled(): Promise<boolean> {
   const { invoke } = await import("@tauri-apps/api/core");
@@ -66,7 +67,7 @@ export function Autostart() {
   };
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-4">
+    <div className={`${STYLES.aiCard} flex items-center justify-between gap-2`}>
       <div className="min-w-0 space-y-1">
         <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
         <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>

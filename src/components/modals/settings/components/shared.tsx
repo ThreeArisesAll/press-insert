@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { STYLES } from "../constants";
 
 export function SectionTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`${STYLES.sectionTitle} mb-1.5 ${className}`}>{children}</div>;
+  return <div className={`${STYLES.sectionTitle} mb-2 ${className}`}>{children}</div>;
 }
 
 interface SettingRowProps {

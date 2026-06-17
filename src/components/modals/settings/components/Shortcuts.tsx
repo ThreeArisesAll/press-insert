@@ -6,6 +6,7 @@ import { defaultQaShortcut, defaultSwitchStyleShortcut } from "../../../../lib/h
 import { setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../constants";
+import { SectionTitle } from "./shared";
 
 export function Shortcuts() {
   const { t } = useTranslation();
@@ -14,15 +15,18 @@ export function Shortcuts() {
   if (!prefs || !hotkey || !capability) {
     return (
       <div className={STYLES.aiCard}>
+        <SectionTitle>{t("settings.shortcuts.title")}</SectionTitle>
         <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
       </div>
     );
   }
 
   return (
-    <>
+    <div className={STYLES.aiCard}>
+      <SectionTitle>{t("settings.shortcuts.title")}</SectionTitle>
+
       {/* Translation shortcut */}
-      <div className={STYLES.aiCard}>
+      <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
         <div className="mt-2">
           <ShortcutRecorder
@@ -37,7 +41,7 @@ export function Shortcuts() {
       </div>
 
       {/* QA shortcut */}
-      <div className={STYLES.aiCard}>
+      <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("selectionAsk.hotkey.title")}</p>
         <div className="mt-2">
           {prefs.qaHotkey ?
@@ -68,7 +72,7 @@ export function Shortcuts() {
       </div>
 
       {/* Switch style shortcut */}
-      <div className={STYLES.aiCard}>
+      <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.shortcuts.switchStyle")}</p>
         <div className="mt-2">
           {prefs.switchStyleHotkey ?
@@ -97,6 +101,6 @@ export function Shortcuts() {
           }
         </div>
       </div>
-    </>
+    </div>
   );
 }

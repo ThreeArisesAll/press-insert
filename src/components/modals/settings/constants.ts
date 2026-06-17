@@ -64,6 +64,19 @@ export const X_POST_MAX_LENGTH_OPTIONS: Array<{ value: AiXPostMaxLength; label: 
   { value: "280", label: "280" },
 ];
 
+/**
+ * Spacing scale (base: 4px). Use only these values for consistent visual rhythm.
+ *
+ *   1 (4px)   — Tight inline gaps: action buttons, pills, label→description margin
+ *   2 (8px)   — Element grouping: card item gaps, section-title→content, field→input
+ *   3 (12px)  — Sparse separation: explicit full-unit spacer only
+ *   4 (16px)  — Section/card separation: outer card gap, card padding, modal section gap
+ *
+ * Padding:
+ *   Cards: p-4 (16px)
+ *   Form controls (input / select / textarea / button): px-3 py-2 (12×8px)
+ *   Small inline controls (pill / small action): px-2 py-1 (8×4px)
+ */
 export const STYLES = {
   labelPrimary: "text-sm text-foreground",
 
@@ -71,7 +84,7 @@ export const STYLES = {
 
   section: "rounded-2xl border border-border/20 p-4",
 
-  aiCard: "rounded-lg bg-surface border border-border/10 p-4",
+  aiCard: "rounded-lg bg-surface p-4",
 
   aiCardInner: "rounded-md bg-background p-4",
 
@@ -88,7 +101,7 @@ export const STYLES = {
   actionButton: "text-xs",
 
   enableButton:
-    "self-start text-xs py-1.5 px-3.5 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200",
+    "self-start text-xs px-3 py-2 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200",
 
   aiInlineButton:
     "inline-flex items-center justify-center rounded-sm bg-surface-variant px-3 py-2 text-xs leading-none text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat",

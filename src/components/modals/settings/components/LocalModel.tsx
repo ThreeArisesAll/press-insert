@@ -74,10 +74,10 @@ export function LocalModel() {
           }}
         >
           <div className={`${STYLES.aiCard} w-full max-w-[360px] !bg-amber-400/12`}>
-            <div className="mb-1.5 text-sm font-semibold text-amber-700 dark:text-amber-500">
+            <div className="mb-2 text-sm font-semibold text-amber-700 dark:text-amber-500">
               ⚠️ {t("settings.advanced.confirmEnableLocalTitle")}
             </div>
-            <div className="mb-2.5 text-xs leading-relaxed text-foreground-variant">
+            <div className="mb-2 text-xs leading-relaxed text-foreground-variant">
               {t("settings.advanced.confirmEnableLocalBody", {
                 target: t(`settings.providers.presets.${pendingNameKey}`),
               })}
@@ -100,7 +100,7 @@ export function LocalModel() {
 
       <div className={STYLES.aiCard}>
         {/* Title + inline warning text in top-right corner. */}
-        <div className="mb-3.5 flex items-start justify-between gap-3">
+        <div className="mb-2 flex items-start justify-between gap-3">
           <div className={`min-w-0 ${isWin ? "opacity-45" : ""}`}>
             <div className="text-sm font-semibold text-foreground">{t("settings.advanced.localAsrTitle")}</div>
           </div>

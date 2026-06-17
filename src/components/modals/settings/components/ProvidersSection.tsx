@@ -279,7 +279,7 @@ export function ProvidersSection() {
   return (
     <>
       <div className={STYLES.aiCard}>
-        <div className="mb-2.5">
+        <div className="mb-2">
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         </div>
         {/* Dropdown shows cloud options only; when local engine is active, it's locked and a
@@ -355,7 +355,7 @@ export function ProvidersSection() {
               placeholder={ASR_DEFAULT_RESOURCE_ID}
               defaultValue={ASR_DEFAULT_RESOURCE_ID}
             />
-            <div className="mt-0.5 text-xs text-foreground-variant leading-relaxed">
+            <div className="mt-1 text-xs text-foreground-variant leading-relaxed">
               {t("settings.providers.volcengineMappingNote")}
             </div>
           </>
@@ -394,7 +394,7 @@ export function ProvidersSection() {
                   mono
                   placeholder="vocab-..."
                 />
-                <div className="mt-0.5 text-xs text-foreground-variant leading-relaxed">
+                <div className="mt-1 text-xs text-foreground-variant leading-relaxed">
                   {t("settings.providers.bailianVocabularyIdNote")}
                 </div>
               </>
@@ -409,7 +409,7 @@ export function ProvidersSection() {
       </div>
 
       <div className={STYLES.aiCard}>
-        <div className="mb-2.5">
+        <div className="mb-2">
           <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         </div>
         {/* desc removed — "After selection, Base URL default value will be auto-filled" would wrap to two lines
@@ -425,7 +425,7 @@ export function ProvidersSection() {
           />
         </SettingRow>
         {codexOAuthSelected ?
-          <div className="text-xs text-foreground-variant leading-relaxed my-0.5 mb-2.5">
+          <div className="text-xs text-foreground-variant leading-relaxed mb-2">
             {t("settings.providers.codexOAuthNotice")}
           </div>
         : <>

@@ -15,6 +15,7 @@ import { SettingsSwitch } from "../../../ui/SettingsSwitch";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Toggle } from "../../../ui/Toggle";
 import { STYLES } from "../constants";
+import { SectionTitle } from "./shared";
 
 export function RecordingInput() {
   const { t } = useTranslation();
@@ -79,6 +80,7 @@ export function RecordingInput() {
   if (!prefs || !capability || !hotkey) {
     return (
       <div className={STYLES.aiCard}>
+        <SectionTitle>{t("settings.recording.title")}</SectionTitle>
         <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
       </div>
     );
@@ -107,10 +109,12 @@ export function RecordingInput() {
     : "";
 
   return (
-    <>
+    <div className={STYLES.aiCard}>
+      <SectionTitle>{t("settings.recording.title")}</SectionTitle>
+
       {/* Migration notice */}
       {isHotkeyModeMigrationNoticeActive() && (
-        <div className="py-3 px-3.5 rounded-lg bg-secondary/10">
+        <div className="p-3 rounded-lg bg-secondary/10">
           <p className="text-xs font-medium text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
           <p className="text-xs text-foreground-variant leading-relaxed">
             {t("settings.recording.migrationNoticeDesc")}
@@ -119,7 +123,7 @@ export function RecordingInput() {
       )}
 
       {/* Microphone */}
-      <div className={STYLES.aiCard}>
+      <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
         <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
         <div className="mt-2">
@@ -140,7 +144,7 @@ export function RecordingInput() {
       </div>
 
       {/* Recording hotkey */}
-      <div className={STYLES.aiCard}>
+      <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
         <div className="mt-2">
           <ShortcutRecorder
@@ -158,13 +162,15 @@ export function RecordingInput() {
       </div>
 
       {/* Trigger mode */}
-      <SegmentedControl
-        label={t("settings.recording.modeLabel")}
-        description={t("settings.recording.modeDesc")}
-        options={modeOptions}
-        value={prefs.hotkey.mode}
-        onChange={onModeChange}
-      />
+      <div className={STYLES.aiCardInner}>
+        <SegmentedControl
+          label={t("settings.recording.modeLabel")}
+          description={t("settings.recording.modeDesc")}
+          options={modeOptions}
+          value={prefs.hotkey.mode}
+          onChange={onModeChange}
+        />
+      </div>
 
       {/* Capsule */}
       <SettingsSwitch
@@ -183,7 +189,7 @@ export function RecordingInput() {
       />
 
       {/* Audio cue */}
-      <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-4">
+      <div className={`${STYLES.aiCardInner} flex items-center justify-between gap-2`}>
         <div className="min-w-0 space-y-1">
           <p className="text-sm text-foreground">{t("settings.recording.audioCueLabel")}</p>
           <p className="text-xs text-foreground-variant">{t("settings.recording.audioCueDesc")}</p>
@@ -201,7 +207,7 @@ export function RecordingInput() {
       </div>
 
       {capability.adapter !== "macEventTap" && (
-        <div className={STYLES.aiCard}>
+        <div className={STYLES.aiCardInner}>
           <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
           <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
           <div className="mt-2 grid grid-cols-1 gap-2">
@@ -248,6 +254,6 @@ export function RecordingInput() {
         checked={!!prefs.streamingInsertSaveClipboard}
         onToggle={() => void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })}
       />
-    </>
+    </div>
   );
 }
