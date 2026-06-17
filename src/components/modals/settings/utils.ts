@@ -59,11 +59,11 @@ export function createProviderDraft(): AiProviderConfig {
   const now = Date.now();
   return {
     id: `provider-${now}`,
-    name: `Provider ${new Date(now).toLocaleTimeString()}`,
+    name: `Provider ${now}`,
     provider_type: "openai",
     api_base_url: "https://api.openai.com/v1",
     api_key: "",
-    model: "gpt-5.4",
+    model: "gpt-5.5",
     max_tokens: 12800,
     temperature: 0.7,
     timeout_ms: 30000,
@@ -79,7 +79,7 @@ export function createCustomFunctionDraft(providerInstanceId: string | null): Cu
   const now = Date.now();
   return {
     id: `custom-fn-${now}`,
-    name: `${DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX} ${new Date(now).toLocaleTimeString()}`,
+    name: `${DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX} ${now}`,
     description: DEFAULT_CUSTOM_FUNCTION_DESCRIPTION,
     enabled: true,
     provider_instance_id: providerInstanceId,

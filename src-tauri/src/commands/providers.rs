@@ -41,7 +41,7 @@ pub async fn list_provider_models(kind: String) -> Result<ProviderModelsResult, 
             models: vec![
                 CODEX_DEFAULT_MODEL.to_string(),
                 "gpt-5.3-codex".to_string(),
-                "gpt-5.4".to_string(),
+                "gpt-5.5".to_string(),
                 "gpt-5.5".to_string(),
             ],
         });

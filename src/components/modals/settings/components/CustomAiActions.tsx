@@ -51,6 +51,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
   const customAiActions = config.custom_functions ?? [];
 
   const [nameErrors, setNameErrors] = React.useState<Record<string, string>>({});
+  const addingRef = React.useRef(false);
 
   const computeNameErrors = (functions: CustomAiFunctionConfig[]): Record<string, string> => {
     const errors: Record<string, string> = {};
@@ -78,11 +79,14 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
   };
 
   const handleAddCustomFunction = () => {
+    if (addingRef.current) return;
+    addingRef.current = true;
     const providerInstanceId = config.providers.length === 1 ? config.providers[0].id : null;
     updateConfig((prev) => ({
       ...prev,
       custom_functions: [...(prev.custom_functions ?? []), createCustomFunctionDraft(providerInstanceId)],
     }));
+    addingRef.current = false;
   };
 
   const handleDeleteCustomFunction = (functionId: string) => {

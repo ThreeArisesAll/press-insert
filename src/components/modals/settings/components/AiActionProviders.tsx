@@ -37,14 +37,18 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
   const [validationLoadingId, setValidationLoadingId] = React.useState<string | null>(null);
   const [validationMessages, setValidationMessages] = React.useState<Record<string, string>>({});
   const [nameErrors, setNameErrors] = React.useState<Record<string, string>>({});
+  const addingRef = React.useRef(false);
 
   const handleAddProvider = () => {
+    if (addingRef.current) return;
+    addingRef.current = true;
     const provider = createProviderDraft();
     updateConfig((prev) => ({
       ...prev,
       providers: [...prev.providers, provider],
       bindings: prev.providers.length === 0 ? bindUnboundBuiltinsToProvider(prev.bindings, provider.id) : prev.bindings,
     }));
+    addingRef.current = false;
   };
 
   const handleDeleteProvider = (providerId: string) => {
