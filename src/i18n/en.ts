@@ -1396,6 +1396,7 @@ export const en: typeof zhCN = {
 
   customFunction: {
     name: "Name",
+    duplicateName: "This custom function name already exists",
     description: "Description",
     provider: "Provider",
     systemPrompt: "System Prompt",

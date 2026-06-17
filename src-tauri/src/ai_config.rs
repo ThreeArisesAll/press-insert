@@ -194,6 +194,32 @@ fn split_runtime_and_sanitized_config<S: SecretStore>(
         );
     }
 
+    // Validate custom function name uniqueness (trimmed, case-insensitive).
+    let custom_functions = runtime_config
+        .get("custom_functions")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flat_map(|arr| arr.iter());
+    let mut seen_fn_names: HashMap<String, &str> = HashMap::new();
+    for cf in custom_functions {
+        let name = cf
+            .get("name")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        if name.is_empty() {
+            continue;
+        }
+        let key = name.to_lowercase();
+        if let Some(existing_id) = seen_fn_names.get(&key) {
+            let this_id = cf.get("id").and_then(Value::as_str).unwrap_or("");
+            return Err(format!(
+                "Duplicate custom function name \"{name}\": functions \"{existing_id}\" and \"{this_id}\" have the same name."
+            ));
+        }
+        seen_fn_names.insert(key, cf.get("id").and_then(Value::as_str).unwrap_or(""));
+    }
+
     let mut sanitized_provider_maps = Vec::with_capacity(runtime_provider_maps.len());
     let mut provider_ids = Vec::new();
 
@@ -714,6 +740,85 @@ mod tests {
         assert!(
             result.is_ok(),
             "Empty names should not trigger duplicate, got: {result:?}"
+        );
+    }
+
+    #[test]
+    fn split_config_rejects_duplicate_custom_function_names() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [],
+            "custom_functions": [
+                { "id": "fn-1", "name": "Summarize" },
+                { "id": "fn-2", "name": "summarize" },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(result.is_err());
+        let error = result.unwrap_err();
+        assert!(
+            error.to_lowercase().contains("duplicate"),
+            "Expected duplicate error, got: {error}"
+        );
+    }
+
+    #[test]
+    fn split_config_allows_unique_custom_function_names() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [],
+            "custom_functions": [
+                { "id": "fn-1", "name": "Summarize" },
+                { "id": "fn-2", "name": "Translate" },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(result.is_ok(), "Unique custom function names should succeed, got: {result:?}");
+    }
+
+    #[test]
+    fn split_config_rejects_duplicate_custom_function_names_after_trim() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [],
+            "custom_functions": [
+                { "id": "fn-1", "name": "MyFunc" },
+                { "id": "fn-2", "name": "  MyFunc  " },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(result.is_err());
+        let error = result.unwrap_err();
+        assert!(error.to_lowercase().contains("duplicate"));
+    }
+
+    #[test]
+    fn split_config_allows_same_custom_function_name_as_provider_name() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [
+                { "id": "provider-1", "name": "OpenAI" },
+            ],
+            "custom_functions": [
+                { "id": "fn-1", "name": "OpenAI" },
+            ],
+        })
+        .to_string();
+
+        let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
+        assert!(
+            result.is_ok(),
+            "Custom function and provider in different namespaces should not conflict, got: {result:?}"
         );
     }
 }

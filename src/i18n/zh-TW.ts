@@ -1343,6 +1343,7 @@ export const zhTW: typeof zhCN = {
 
   customFunction: {
     name: "名稱",
+    duplicateName: "此自定義函數名稱已存在",
     description: "描述",
     provider: "提供商",
     systemPrompt: "系統提示詞",

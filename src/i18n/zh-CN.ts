@@ -1339,6 +1339,7 @@ export const zhCN = {
 
   customFunction: {
     name: "名称",
+    duplicateName: "此自定义函数名称已存在",
     description: "描述",
     provider: "提供商",
     systemPrompt: "系统提示词",

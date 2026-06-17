@@ -50,6 +50,33 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
 
   const customAiActions = config.custom_functions ?? [];
 
+  const [nameErrors, setNameErrors] = React.useState<Record<string, string>>({});
+
+  const computeNameErrors = (functions: CustomAiFunctionConfig[]): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const nameCounts = new Map<string, string[]>();
+
+    for (const fn of functions) {
+      const trimmed = fn.name.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const ids = nameCounts.get(key) ?? [];
+      ids.push(fn.id);
+      nameCounts.set(key, ids);
+    }
+
+    const duplicateMessage = t("customFunction.duplicateName");
+    for (const ids of nameCounts.values()) {
+      if (ids.length > 1) {
+        for (const id of ids) {
+          errors[id] = duplicateMessage;
+        }
+      }
+    }
+
+    return errors;
+  };
+
   const handleAddCustomFunction = () => {
     const providerInstanceId = config.providers.length === 1 ? config.providers[0].id : null;
     updateConfig((prev) => ({
@@ -63,6 +90,10 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
       ...prev,
       custom_functions: (prev.custom_functions ?? []).filter((customFunction) => customFunction.id !== functionId),
     }));
+    setNameErrors((prev) => {
+      const { [functionId]: _, ...rest } = prev;
+      return rest;
+    });
   };
 
   const handleCustomFunctionFieldChange = <K extends keyof CustomAiFunctionConfig>(
@@ -70,9 +101,8 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
     key: K,
     value: CustomAiFunctionConfig[K],
   ) => {
-    updateConfig((prev) => ({
-      ...prev,
-      custom_functions: updateCustomFunctionById(prev.custom_functions, functionId, (customFunction) => {
+    updateConfig((prev) => {
+      const nextFunctions = updateCustomFunctionById(prev.custom_functions, functionId, (customFunction) => {
         const nextCustomFunction = { ...customFunction, [key]: value };
 
         if (key === "system_prompt_template" || key === "user_prompt_template") {
@@ -80,8 +110,14 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
         }
 
         return normalizeCustomFunctionAuthoringState(nextCustomFunction);
-      }),
-    }));
+      });
+
+      if (key === "name") {
+        setNameErrors(computeNameErrors(nextFunctions ?? []));
+      }
+
+      return { ...prev, custom_functions: nextFunctions };
+    });
   };
 
   const handleCustomFunctionVariableDefaultChange = (functionId: string, variableName: string, value: string) => {
@@ -171,6 +207,9 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     onChange={(event) => handleCustomFunctionFieldChange(customFunction.id, "name", event.target.value)}
                     placeholder="Summarize for Chat"
                   />
+                  {nameErrors[customFunction.id] && (
+                    <p className="text-xs text-destructive">{nameErrors[customFunction.id]}</p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.description")}</p>

@@ -1374,6 +1374,7 @@ export const ja: typeof zhCN = {
 
   customFunction: {
     name: "名前",
+    duplicateName: "このカスタム関数名は既に存在します",
     description: "説明",
     provider: "プロバイダー",
     systemPrompt: "システムプロンプト",

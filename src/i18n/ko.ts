@@ -1369,6 +1369,7 @@ export const ko: typeof zhCN = {
 
   customFunction: {
     name: "이름",
+    duplicateName: "이 사용자 정의 함수 이름이 이미 존재합니다",
     description: "설명",
     provider: "제공자",
     systemPrompt: "시스템 프롬프트",
