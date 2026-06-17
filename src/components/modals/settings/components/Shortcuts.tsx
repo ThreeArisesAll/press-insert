@@ -7,9 +7,6 @@ import { setQaHotkey, setSwitchStyleHotkey, setTranslationHotkey } from "../../.
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../constants";
 
-const enableBtnClass =
-  "self-start text-xs py-1.5 px-3.5 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200";
-
 export function Shortcuts() {
   const { t } = useTranslation();
   const { prefs, hotkey, capability, updatePrefs: savePrefs } = useHotkeySettings();
@@ -62,7 +59,7 @@ export function Shortcuts() {
                 await setQaHotkey(binding);
                 await savePrefs({ ...prefs, qaHotkey: binding });
               }}
-              className={enableBtnClass}
+              className={STYLES.enableButton}
             >
               {t("selectionAsk.hotkey.enable", "Enable")}
             </button>
@@ -93,7 +90,7 @@ export function Shortcuts() {
                 await setSwitchStyleHotkey(binding);
                 await savePrefs({ ...prefs, switchStyleHotkey: binding });
               }}
-              className={enableBtnClass}
+              className={STYLES.enableButton}
             >
               {t("settings.shortcuts.enable", "Enable")}
             </button>

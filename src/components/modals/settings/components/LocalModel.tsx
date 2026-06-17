@@ -8,8 +8,8 @@ import { LocalAsr } from "../../../../pages/LocalAsr";
 import { detectOS } from "../../../WindowChrome";
 import { setActiveAsrProvider } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { STYLES } from "../constants";
-import { SettingRow, type AsrPresetId } from "./shared";
+import { STYLES, type AsrPresetId } from "../constants";
+import { SettingRow } from "./shared";
 import { Toggle } from "../../../ui/Toggle";
 
 export function LocalModel() {

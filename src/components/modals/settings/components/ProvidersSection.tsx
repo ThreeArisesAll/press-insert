@@ -7,8 +7,8 @@ import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../..
 import { emitSaved } from "../../../../lib/savedEvent";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import Select from "../../../ui/Select";
-import { STYLES } from "../constants";
-import { SettingRow, SectionTitle, type AsrPresetId } from "./shared";
+import { STYLES, type AsrPresetId } from "../constants";
+import { SettingRow, SectionTitle } from "./shared";
 import { CredentialField } from "./CredentialField";
 import { ProviderTools } from "./ProviderTools";
 import { LlmThinking } from "./LlmThinking";
@@ -87,7 +87,7 @@ const ASR_DEFAULT_RESOURCE_ID = "volc.seedasr.sauc.duration";
 //   2. If using Whisper protocol, add same id to `coordinator.rs::is_whisper_compatible_provider`;
 //      if proprietary protocol, add independent ASR client and provider kind;
 //   3. Add text in i18n at `settings.providers.presets.<nameKey>`.
-// `AsrPresetId` is defined in settings/shared.tsx, shared by LocalModel / ProvidersSection.
+// `AsrPresetId` is defined in settings/constants.ts, shared by LocalModel / ProvidersSection.
 const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: string; model: string }> = [
   { id: "volcengine", nameKey: "asrVolcengine", baseUrl: "", model: "" },
   {
