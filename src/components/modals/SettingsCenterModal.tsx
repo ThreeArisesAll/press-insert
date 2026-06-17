@@ -408,8 +408,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             </div>
             <div className={STYLES.aiCard}>
               <div>
-                <p className="text-sm font-semibold text-foreground">{t("nav.style")}</p>
-                <p className="mt-1 text-xs text-foreground-variant">{t("style.pack.title")}</p>
+                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.style")}</p>
               </div>
               <Style hideHeader />
             </div>

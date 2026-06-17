@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, PageHeader } from "./Atoms";
 import { SavedToast } from "../components/SavedToast";
+import { SettingsSwitch } from "../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { defaultQaShortcut, formatComboLabel } from "../lib/hotkey";
 import type { UserPreferences } from "../lib/types";
@@ -81,20 +82,15 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
 
       <SavedToast saveState={saveState} message={saveMessage} />
 
-      <div className="flex flex-col gap-3">
-        <div className="inline-flex self-start items-center gap-3 rounded-[10px] border border-border bg-foreground/[0.04] px-3.5 py-2">
-          <span className="text-[12.5px] font-medium text-foreground">{t("selectionAsk.history.title")}</span>
-          <button
-            onClick={() => onSaveHistoryChange(!prefs.qaSaveHistory)}
-            aria-pressed={prefs.qaSaveHistory}
-            disabled={saving}
-            className={`relative h-5 w-9 rounded-full border-0 p-0 transition-[background] duration-150 ease-out ${prefs.qaSaveHistory ? "bg-primary" : "bg-foreground/18"} ${saving ? "cursor-not-allowed opacity-68" : "cursor-default"}`}
-          >
-            <span
-              className={`absolute top-0.5 h-4 w-4 rounded-full bg-background transition-left duration-150 ease-out ${prefs.qaSaveHistory ? "left-[18px]" : "left-0.5"}`}
-            />
-          </button>
-        </div>
+      <div className="flex flex-col gap-4">
+        <SettingsSwitch
+          className="!bg-background !border-0"
+          title={t("selectionAsk.history.title")}
+          description={t("selectionAsk.history.desc")}
+          checked={prefs.qaSaveHistory}
+          onToggle={() => onSaveHistoryChange(!prefs.qaSaveHistory)}
+          disabled={saving}
+        />
 
         <Card className="!bg-background !border-0">
           <div className="mb-2 text-sm text-foreground">{t("selectionAsk.howto.title")}</div>
