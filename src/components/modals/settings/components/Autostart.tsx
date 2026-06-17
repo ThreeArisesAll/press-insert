@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri } from "../../../../lib/ipc";
-import { Toggle } from "./shared";
+import { Toggle } from "../../../ui/Toggle";
 
 export async function autostartIsEnabled(): Promise<boolean> {
   const { invoke } = await import("@tauri-apps/api/core");

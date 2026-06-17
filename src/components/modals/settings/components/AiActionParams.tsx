@@ -11,7 +11,7 @@ import {
   X_POST_TONE_OPTIONS,
   X_POST_MAX_LENGTH_OPTIONS,
 } from "../constants";
-import SegmentedControl from "./SegmentedControl";
+import SegmentedControl from "../../../ui/SegmentedControl";
 
 /**
  * Props interface for the AI parameters configuration section component.

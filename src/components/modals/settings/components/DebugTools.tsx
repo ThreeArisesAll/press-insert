@@ -8,7 +8,8 @@ import { exportErrorLog } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../constants";
 import { clamp } from "../utils";
-import { SettingRow, Toggle, SectionTitle } from "./shared";
+import { SettingRow, SectionTitle } from "./shared";
+import { Toggle } from "../../../ui/Toggle";
 
 export function DebugTools() {
   const { t } = useTranslation();

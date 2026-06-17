@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Toggle } from "./shared";
+import { Toggle } from "../../../ui/Toggle";
 
 export function LlmThinking({ enabled, onToggle }: { enabled: boolean; onToggle: (next: boolean) => void }) {
   const { t } = useTranslation();

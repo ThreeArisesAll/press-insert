@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
-import { SegmentedControl } from "../components/modals/settings/components/SegmentedControl";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
 
 const options = [
   { value: "light" as const, label: "Light" },

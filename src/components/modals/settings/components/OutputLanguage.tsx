@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { outputPrefsForLocale, resolvedLocaleFromI18n } from "../../../../i18n";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { SegmentedControl } from "..";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
 
 type OutputLanguagePreference = "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
 

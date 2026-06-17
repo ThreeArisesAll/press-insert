@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
-import { SettingsSwitch } from "../components/modals/settings/components/SettingsSwitch";
+import { SettingsSwitch } from "../components/ui/SettingsSwitch";
 
 describe("SettingsSwitch", () => {
   it("renders title and description", () => {

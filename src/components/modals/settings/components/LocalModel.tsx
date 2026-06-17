@@ -9,7 +9,8 @@ import { detectOS } from "../../../WindowChrome";
 import { setActiveAsrProvider } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../constants";
-import { SettingRow, Toggle, type AsrPresetId } from "./shared";
+import { SettingRow, type AsrPresetId } from "./shared";
+import { Toggle } from "../../../ui/Toggle";
 
 export function LocalModel() {
   const { t } = useTranslation();

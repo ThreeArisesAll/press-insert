@@ -41,8 +41,6 @@ import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 
 import {
-  SettingsSwitch,
-  SegmentedControl,
   ProviderConfigSection,
   CustomAiActions,
   AiActionSystemPrompts,
@@ -50,6 +48,8 @@ import {
   STYLES,
   normalizeCustomAiActionsAuthoringState,
 } from "./settings";
+import { SettingsSwitch } from "../ui/SettingsSwitch";
+import { SegmentedControl } from "../ui/SegmentedControl";
 
 const APP_VERSION = packageJson.version;
 

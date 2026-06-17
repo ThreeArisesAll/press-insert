@@ -1,56 +1,22 @@
 import React from "react";
-import { STYLES } from "../constants";
 
-/**
- * SegmentedControl component props interface
- */
+const SEGMENT_BUTTON_CLASS = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
+
 export interface SegmentedControlProps<T extends string> {
-  /**
-   * Label text
-   */
   label: string;
-
-  /**
-   * Description text (optional)
-   */
   description?: string;
-
-  /**
-   * Label style class name (optional)
-   */
   labelClassName?: string;
-
-  /**
-   * Options list
-   */
   options: Array<{ value: T; label: string }>;
-
-  /**
-   * Current selected value
-   */
   value: T;
-
-  /**
-   * Value change callback
-   */
   onChange: (value: T) => void;
 }
 
-/**
- * Get segment button style class name
- * @param isActive Whether in active state
- * @returns Style class name
- */
 function getSegmentButtonClass(isActive: boolean): string {
   return isActive ?
-      `${STYLES.segmentButton} bg-secondary text-foreground`
-    : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
+      `${SEGMENT_BUTTON_CLASS} bg-secondary text-foreground`
+    : `${SEGMENT_BUTTON_CLASS} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
 }
 
-/**
- * Segmented control component
- * Used to display mutually exclusive option selectors in settings center
- */
 export const SegmentedControl = <T extends string>({
   label,
   description,

@@ -1,5 +1,5 @@
 import React from "react";
-import { Toggle } from "./shared";
+import { Toggle } from "./Toggle";
 
 interface SettingsSwitchProps {
   title: string;

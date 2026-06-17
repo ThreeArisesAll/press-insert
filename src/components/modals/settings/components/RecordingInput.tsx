@@ -11,7 +11,9 @@ import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";
-import { SettingsSwitch, SegmentedControl, Toggle } from "..";
+import { SettingsSwitch } from "../../../ui/SettingsSwitch";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { Toggle } from "../../../ui/Toggle";
 import { STYLES } from "../constants";
 
 export function RecordingInput() {
