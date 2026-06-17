@@ -460,6 +460,7 @@ export const ja: typeof zhCN = {
     outputLanguage: { title: "出力言語", label: "出力言語" },
     aiEngine: "AI エンジン",
     addProvider: "プロバイダーを追加",
+    aiProviders: "プロバイダー",
     edit: "編集",
     test: "テスト",
     delete: "削除",

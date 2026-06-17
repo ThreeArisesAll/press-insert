@@ -446,6 +446,7 @@ export const ko: typeof zhCN = {
     importExport: "가져오기 / 내보내기",
     aiEngine: "AI 엔진",
     addProvider: "제공자 추가",
+    aiProviders: "제공자",
     edit: "편집",
     test: "테스트",
     delete: "삭제",

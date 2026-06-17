@@ -25,22 +25,12 @@ const mockConfigWithProvider: AiEngineConfig = {
 
 const mockValidateProvider = vi.fn(async () => ({ ok: true, latency_ms: 150, error: null }));
 
-const defaultProps = {
-  config: mockConfig,
-  onConfigChange: vi.fn(),
-  onValidateProvider: mockValidateProvider,
-  editingProviderId: null as string | null,
-  onEditingProviderIdChange: vi.fn(),
-  validationLoadingId: null as string | null,
-  onValidationLoadingIdChange: vi.fn(),
-  validationMessages: {} as Record<string, string>,
-  onValidationMessagesChange: vi.fn(),
-};
+const defaultProps = { config: mockConfig, onConfigChange: vi.fn(), onValidateProvider: mockValidateProvider };
 
 describe("AiActionProviders", () => {
   it("renders without crashing with empty providers", () => {
     render(<AiActionProviders {...defaultProps} />);
-    expect(screen.getByText("AI Engine")).toBeInTheDocument();
+    expect(screen.getByText("Providers")).toBeInTheDocument();
   });
 
   it("shows empty state when no providers configured", () => {

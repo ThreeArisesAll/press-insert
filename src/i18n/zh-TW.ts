@@ -439,6 +439,7 @@ export const zhTW: typeof zhCN = {
     importExport: "匯入 / 匯出資料",
     aiEngine: "AI 引擎",
     addProvider: "添加提供商",
+    aiProviders: "提供商",
     edit: "編輯",
     test: "測試",
     delete: "刪除",

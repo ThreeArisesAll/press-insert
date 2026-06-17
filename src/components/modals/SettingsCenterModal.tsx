@@ -168,13 +168,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
   const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
 
-  const [editingProviderId, setEditingProviderId] = useState<string | null>(null);
-
   const [activeTab, setActiveTab] = useState<SettingsTabId>("general");
-
-  const [validationLoadingId, setValidationLoadingId] = useState<string | null>(null);
-
-  const [validationMessages, setValidationMessages] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!isOpen) return;
@@ -183,8 +177,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       ...aiEngineConfig,
       custom_functions: normalizeCustomAiActionsAuthoringState(aiEngineConfig.custom_functions),
     });
-    setValidationMessages({});
-    setValidationLoadingId(null);
   }, [isOpen, aiEngineConfig]);
 
   useEffect(() => {
@@ -446,12 +438,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               config={draftConfig}
               onConfigChange={setDraftConfig}
               onValidateProvider={handleValidateAiProvider}
-              editingProviderId={editingProviderId}
-              onEditingProviderIdChange={setEditingProviderId}
-              validationLoadingId={validationLoadingId}
-              onValidationLoadingIdChange={setValidationLoadingId}
-              validationMessages={validationMessages}
-              onValidationMessagesChange={setValidationMessages}
             />
 
             <AiActionParams config={draftConfig} onConfigChange={setDraftConfig} />

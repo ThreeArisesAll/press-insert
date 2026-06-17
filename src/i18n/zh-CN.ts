@@ -436,6 +436,7 @@ export const zhCN = {
     importExport: "导入 / 导出数据",
     aiEngine: "AI 引擎",
     addProvider: "添加提供商",
+    aiProviders: "提供商",
     edit: "编辑",
     test: "测试",
     delete: "删除",

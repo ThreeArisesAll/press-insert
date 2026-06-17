@@ -475,6 +475,7 @@ export const en: typeof zhCN = {
     outputLanguage: { title: "Output language", label: "Output language" },
     aiEngine: "AI Engine",
     addProvider: "Add Provider",
+    aiProviders: "Providers",
     edit: "Edit",
     test: "Test",
     delete: "Delete",
