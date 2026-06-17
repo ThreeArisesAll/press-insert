@@ -6,9 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../../../lib/ipc";
 import type { MicrophoneDevice } from "../../../../lib/types";
-import { SelectLite, type SelectOption } from "../../../../components/ui/SelectLite";
+import { SelectLite, type SelectOption } from "../../../ui/SelectLite";
 
-interface MicrophoneSelectProps {
+interface MicrophoneProps {
   devices: MicrophoneDevice[];
   /** Currently active device name; '' = system default. */
   selectedName: string;
@@ -17,7 +17,7 @@ interface MicrophoneSelectProps {
   onOpen?: () => void;
 }
 
-export function MicrophoneSelect({ devices, selectedName, onSelect, onOpen }: MicrophoneSelectProps) {
+export function Microphone({ devices, selectedName, onSelect, onOpen }: MicrophoneProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState(0);

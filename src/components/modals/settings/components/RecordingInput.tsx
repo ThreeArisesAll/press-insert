@@ -10,7 +10,7 @@ import { isHotkeyModeMigrationNoticeActive } from "../../../../lib/hotkeyMigrati
 import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../lib/ipc";
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { MicrophoneSelect } from "./MicrophoneSelect";
+import { Microphone } from "./Microphone";
 import { SettingsSwitch, SegmentedControl, Toggle } from "..";
 import { STYLES } from "../constants";
 
@@ -121,7 +121,7 @@ export function RecordingInput() {
         <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
         <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
         <div className="mt-2">
-          <MicrophoneSelect
+          <Microphone
             devices={microphoneDevices}
             selectedName={effectiveMicrophoneDeviceName}
             onSelect={onMicrophoneDeviceChange}

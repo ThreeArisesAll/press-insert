@@ -31,7 +31,7 @@
 
 | 文件                                                                 | 说明                                     |
 | -------------------------------------------------------------------- | ---------------------------------------- |
-| `src/components/modals/settings/components/MicrophoneSelect.tsx`     | 麦克风选择器（设备列表、音量电平表）     |
+| `src/components/modals/settings/components/Microphone.tsx`           | 麦克风选择器（设备列表、音量电平表）     |
 | `src/components/modals/settings/components/LocalModel.tsx`           | 本地模型配置区（模型选择、参数设置）     |
 | `src/components/modals/settings/components/ClaudeConsoleSection.tsx` | Claude 控制台配置区（API Key、模型参数） |
 
