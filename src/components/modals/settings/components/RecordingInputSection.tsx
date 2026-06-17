@@ -13,7 +13,6 @@ import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { MicrophoneSelect } from "./MicrophoneSelect";
 import { SettingsSwitch, SegmentedControl, Toggle } from "../";
 import { STYLES } from "../constants";
-import { SectionTitle } from "./shared";
 
 export function RecordingInputSection() {
   const { t } = useTranslation();
@@ -199,58 +198,54 @@ export function RecordingInputSection() {
         </div>
       </div>
 
-      <div className={STYLES.aiCard}>
-        <SectionTitle>{t("settings.recording.insertGroupTitle")}</SectionTitle>
-        {capability.adapter !== "macEventTap" && (
-          <div>
-            <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
-            <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
-            <div className="mt-2 grid grid-cols-1 gap-2">
-              {(
-                [
-                  { value: "ctrlV", label: t("settings.recording.pasteShortcutCtrlV") },
-                  { value: "ctrlShiftV", label: t("settings.recording.pasteShortcutCtrlShiftV") },
-                ] as Array<{ value: PasteShortcut; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={`${
-                    prefs.pasteShortcut === opt.value ?
-                      `${STYLES.segmentButton} bg-secondary text-foreground`
-                    : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`
-                  }`}
-                  onClick={() => onPasteShortcutChange(opt.value)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+      {capability.adapter !== "macEventTap" && (
+        <div className={STYLES.aiCard}>
+          <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
+          <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
+          <div className="mt-2 grid grid-cols-1 gap-2">
+            {(
+              [
+                { value: "ctrlV", label: t("settings.recording.pasteShortcutCtrlV") },
+                { value: "ctrlShiftV", label: t("settings.recording.pasteShortcutCtrlShiftV") },
+              ] as Array<{ value: PasteShortcut; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`${
+                  prefs.pasteShortcut === opt.value ?
+                    `${STYLES.segmentButton} bg-secondary text-foreground`
+                  : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`
+                }`}
+                onClick={() => onPasteShortcutChange(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
-        )}
-        {capability.adapter === "windowsLowLevel" && (
-          <SettingsSwitch
-            title={t("settings.recording.allowNonTsfFallbackLabel")}
-            description={t("settings.recording.allowNonTsfFallbackDesc")}
-            checked={prefs.allowNonTsfInsertionFallback}
-            onToggle={() => onAllowNonTsfFallbackChange(!prefs.allowNonTsfInsertionFallback)}
-          />
-        )}
+        </div>
+      )}
+      {capability.adapter === "windowsLowLevel" && (
         <SettingsSwitch
-          title={t("settings.advanced.streamingInsertLabel")}
-          description=""
-          checked={!!prefs.streamingInsert}
-          onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
+          title={t("settings.recording.allowNonTsfFallbackLabel")}
+          description={t("settings.recording.allowNonTsfFallbackDesc")}
+          checked={prefs.allowNonTsfInsertionFallback}
+          onToggle={() => onAllowNonTsfFallbackChange(!prefs.allowNonTsfInsertionFallback)}
         />
-        <SettingsSwitch
-          title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
-          description=""
-          checked={!!prefs.streamingInsertSaveClipboard}
-          onToggle={() =>
-            void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })
-          }
-        />
-      </div>
+      )}
+
+      <SettingsSwitch
+        title={t("settings.advanced.streamingInsertLabel")}
+        description=""
+        checked={!!prefs.streamingInsert}
+        onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
+      />
+      <SettingsSwitch
+        title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
+        description=""
+        checked={!!prefs.streamingInsertSaveClipboard}
+        onToggle={() => void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })}
+      />
     </>
   );
 }
