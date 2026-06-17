@@ -220,10 +220,10 @@ export function normalizeCustomFunctionAuthoringState(customFunction: CustomAiFu
   return { ...customFunction, enabled: false };
 }
 
-export function normalizeCustomFunctionsAuthoringState(
-  customFunctions: CustomAiFunctionConfig[] | undefined,
+export function normalizeCustomAiActionsAuthoringState(
+  customAiActions: CustomAiFunctionConfig[] | undefined,
 ): CustomAiFunctionConfig[] {
-  return (customFunctions ?? []).map(normalizeCustomFunctionAuthoringState);
+  return (customAiActions ?? []).map(normalizeCustomFunctionAuthoringState);
 }
 
 export function pruneVariableDefaultsToTemplate(
@@ -252,10 +252,10 @@ export function updateProviderById(
 }
 
 export function clearCustomFunctionProviderReferences(
-  customFunctions: CustomAiFunctionConfig[] | undefined,
+  customAiActions: CustomAiFunctionConfig[] | undefined,
   providerId: string,
 ): CustomAiFunctionConfig[] {
-  return (customFunctions ?? []).map((customFunction) =>
+  return (customAiActions ?? []).map((customFunction) =>
     customFunction.provider_instance_id === providerId ?
       { ...customFunction, provider_instance_id: null }
     : customFunction,
@@ -264,17 +264,17 @@ export function clearCustomFunctionProviderReferences(
 
 /**
  * Updates custom function configuration by ID
- * @param customFunctions Custom function list
+ * @param customAiActions Custom function list
  * @param functionId Function ID to update
  * @param updater Update function
  * @returns Updated custom function list
  */
 export function updateCustomFunctionById(
-  customFunctions: CustomAiFunctionConfig[] | undefined,
+  customAiActions: CustomAiFunctionConfig[] | undefined,
   functionId: string,
   updater: (customFunction: CustomAiFunctionConfig) => CustomAiFunctionConfig,
 ): CustomAiFunctionConfig[] {
-  return (customFunctions ?? []).map((customFunction) =>
+  return (customAiActions ?? []).map((customFunction) =>
     customFunction.id === functionId ? updater(customFunction) : customFunction,
   );
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
-import { CustomFunctions } from "../components/modals/settings/components/CustomFunctions";
+import { CustomAiActions } from "../components/modals/settings/components/CustomAiActions";
 import type { AiEngineConfig } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
@@ -22,32 +22,32 @@ const mockConfigWithFunction: AiEngineConfig = {
   ],
 };
 
-describe("CustomFunctions", () => {
+describe("CustomAiActions", () => {
   it("renders without crashing with empty custom functions", () => {
-    render(<CustomFunctions config={mockConfig} onConfigChange={vi.fn()} />);
+    render(<CustomAiActions config={mockConfig} onConfigChange={vi.fn()} />);
     expect(screen.getByText("Custom Functions")).toBeInTheDocument();
   });
 
   it("shows empty state message when no custom functions", () => {
-    render(<CustomFunctions config={mockConfig} onConfigChange={vi.fn()} />);
+    render(<CustomAiActions config={mockConfig} onConfigChange={vi.fn()} />);
     expect(screen.getByText(/No custom functions/)).toBeInTheDocument();
   });
 
   it("shows custom function list when functions exist", () => {
-    render(<CustomFunctions config={mockConfigWithFunction} onConfigChange={vi.fn()} />);
+    render(<CustomAiActions config={mockConfigWithFunction} onConfigChange={vi.fn()} />);
     expect(screen.getByText("Summarize")).toBeInTheDocument();
   });
 
   it("calls onConfigChange when add button is clicked", () => {
     const onConfigChange = vi.fn();
-    render(<CustomFunctions config={mockConfig} onConfigChange={onConfigChange} />);
+    render(<CustomAiActions config={mockConfig} onConfigChange={onConfigChange} />);
     const addButton = screen.getByText("Add Custom Function");
     fireEvent.click(addButton);
     expect(onConfigChange).toHaveBeenCalledTimes(1);
   });
 
   it("renders delete button for existing custom functions", () => {
-    render(<CustomFunctions config={mockConfigWithFunction} onConfigChange={vi.fn()} />);
+    render(<CustomAiActions config={mockConfigWithFunction} onConfigChange={vi.fn()} />);
     expect(screen.getByText("DELETE")).toBeInTheDocument();
   });
 });

@@ -19,7 +19,7 @@ import { STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
 import Select from "../../../ui/Select";
 
-export interface CustomFunctionsProps {
+export interface CustomAiActionsProps {
   config: AiEngineConfig;
 
   onConfigChange: (config: AiEngineConfig) => void;
@@ -35,7 +35,7 @@ function normalizeUpdatedCustomFunction(customFunction: CustomAiFunctionConfig):
   });
 }
 
-export const CustomFunctions: React.FC<CustomFunctionsProps> = ({ config, onConfigChange }) => {
+export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
   const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
@@ -48,7 +48,7 @@ export const CustomFunctions: React.FC<CustomFunctionsProps> = ({ config, onConf
     return buildProviderOptions(config.providers, t("settings.notConfigured"));
   }, [config.providers, t]);
 
-  const customFunctions = config.custom_functions ?? [];
+  const customAiActions = config.custom_functions ?? [];
 
   const handleAddCustomFunction = () => {
     const providerInstanceId = config.providers.length === 1 ? config.providers[0].id : null;
@@ -103,7 +103,7 @@ export const CustomFunctions: React.FC<CustomFunctionsProps> = ({ config, onConf
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-foreground">{t("settings.customFunctions")}</p>
+        <p className="text-sm font-semibold text-foreground">{t("settings.customAiActions")}</p>
         <ModalButton
           type="button"
           variant="secondary"
@@ -115,11 +115,11 @@ export const CustomFunctions: React.FC<CustomFunctionsProps> = ({ config, onConf
         </ModalButton>
       </div>
 
-      {customFunctions.length === 0 ?
+      {customAiActions.length === 0 ?
         <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">
-          {t("settings.noCustomFunctions")}
+          {t("settings.noCustomAiActions")}
         </div>
-      : customFunctions.map((customFunction) => {
+      : customAiActions.map((customFunction) => {
           // Extract template variables
           const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);
           const userTemplateVariables = extractTemplateVariables(customFunction.user_prompt_template);
@@ -283,4 +283,4 @@ export const CustomFunctions: React.FC<CustomFunctionsProps> = ({ config, onConf
   );
 };
 
-export default CustomFunctions;
+export default CustomAiActions;

@@ -44,11 +44,11 @@ import {
   SettingsSwitchRow,
   SegmentedControl,
   ProviderConfigSection,
-  CustomFunctions,
+  CustomAiActions,
   AiActionSystemPrompts,
   AiActionParams,
   STYLES,
-  normalizeCustomFunctionsAuthoringState,
+  normalizeCustomAiActionsAuthoringState,
 } from "./settings";
 
 const APP_VERSION = packageJson.version;
@@ -170,7 +170,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
     setDraftConfig({
       ...aiEngineConfig,
-      custom_functions: normalizeCustomFunctionsAuthoringState(aiEngineConfig.custom_functions),
+      custom_functions: normalizeCustomAiActionsAuthoringState(aiEngineConfig.custom_functions),
     });
     setValidationMessages({});
     setValidationLoadingId(null);
@@ -361,7 +361,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <AiActionSystemPrompts config={draftConfig} onConfigChange={setDraftConfig} />
 
-          <CustomFunctions config={draftConfig} onConfigChange={setDraftConfig} />
+          <CustomAiActions config={draftConfig} onConfigChange={setDraftConfig} />
         </ModalSection>
 
         <ModalSection className={STYLES.section}>
