@@ -33,6 +33,15 @@ export interface ModalTemplateProps {
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** Override the dismiss sound. Defaults to "/sounds/cancel-1.mp3". */
   closeSound?: string;
+  /** When true, render as a fullscreen layout (inset-0, flex column, inner body scrolls). Other modals are unaffected. */
+  fullscreen?: boolean;
+  /**
+   * Custom handler for the close (X) button click. When provided, the X renders
+   * as a regular button calling this handler (consumer controls sound + close)
+   * instead of Radix's Dialog.Close. Used by the settings modal to play the
+   * success sound on intentional close while keeping Escape/overlay as dismiss.
+   */
+  onCloseButtonClick?: () => void;
 }
 
 export const ModalTemplate: React.FC<ModalTemplateProps> = ({
@@ -55,6 +64,8 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   onSuccess,
   onEscapeKeyDown,
   closeSound,
+  fullscreen = false,
+  onCloseButtonClick,
 }) => {
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
@@ -158,31 +169,46 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
         <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus} onEscapeKeyDown={onEscapeKeyDown}>
           <div
             ref={contentRef}
-            className={`
-              ${MODAL_CENTERED_WRAPPER_CLASS}
-              ${MODAL_CONTENT_BASE_CLASS}
-              ${maxWidthClass}
-              ${MODAL_CONTENT_STATE_CLASS}
-              ${className}
-            `}
+            className={
+              fullscreen ?
+                `fixed inset-0 z-50 flex flex-col h-screen w-screen rounded-none overflow-hidden bg-background perfect-flat ${MODAL_CONTENT_STATE_CLASS} ${className}`
+              : `${MODAL_CENTERED_WRAPPER_CLASS} ${MODAL_CONTENT_BASE_CLASS} ${maxWidthClass} ${MODAL_CONTENT_STATE_CLASS} ${className}`
+            }
             role="dialog"
             aria-modal="true"
             onKeyDown={handleKeyDown}
           >
-            <Dialog.Title className={`text-lg font-bold uppercase text-foreground mb-4 ${titleAlignClass}`}>
+            <Dialog.Title
+              className={`text-lg font-bold uppercase text-foreground ${titleAlignClass} ${
+                fullscreen ? "shrink-0 px-6 pt-6 pb-3 mb-0" : "mb-4"
+              }`}
+            >
               {title}
             </Dialog.Title>
             <Dialog.Description className="sr-only">{description ?? fallbackDescription}</Dialog.Description>
 
-            {showCloseButton && (
-              <Dialog.Close className={MODAL_CLOSE_BUTTON_CLASS} aria-label={closeAriaLabel} data-modal-close-button>
-                <X className="w-5 h-5" />
-              </Dialog.Close>
-            )}
+            {showCloseButton &&
+              (onCloseButtonClick ?
+                <button
+                  type="button"
+                  className={MODAL_CLOSE_BUTTON_CLASS}
+                  aria-label={closeAriaLabel}
+                  data-modal-close-button
+                  onClick={onCloseButtonClick}
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              : <Dialog.Close className={MODAL_CLOSE_BUTTON_CLASS} aria-label={closeAriaLabel} data-modal-close-button>
+                  <X className="w-5 h-5" />
+                </Dialog.Close>)}
 
-            <div className={`space-y-4 ${bodyClassName}`}>{children}</div>
+            <div
+              className={fullscreen ? `flex flex-col flex-1 min-h-0 ${bodyClassName}` : `space-y-4 ${bodyClassName}`}
+            >
+              {children}
+            </div>
 
-            {footer && <div className="space-y-2 mt-4">{footer}</div>}
+            {footer && <div className={fullscreen ? "shrink-0" : "space-y-2 mt-4"}>{footer}</div>}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

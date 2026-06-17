@@ -171,6 +171,16 @@ function baseProps() {
   };
 }
 
+function switchToTab(tabName: string) {
+  fireEvent.click(screen.getByRole("tab", { name: tabName }));
+}
+
+function getModalCloseButton(): HTMLButtonElement {
+  const button = document.querySelector("[data-modal-close-button]") as HTMLButtonElement | null;
+  expect(button).toBeTruthy();
+  return button as HTMLButtonElement;
+}
+
 function aiConfigWithProvider() {
   return {
     ...DEFAULT_AI_ENGINE_CONFIG,
@@ -200,19 +210,39 @@ describe("SettingsCenterModal sync event", () => {
     vi.useRealTimers();
   });
 
-  it("renders section order with general merged into behavior", () => {
+  it("renders each tab heading when the tab is active", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
-    const sectionTitles = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
-    expect(sectionTitles).toEqual([
-      "General",
-      "Quick Insert",
-      "Voice Input",
-      "AI Engine",
-      "Data Management",
-      "Help & License",
-    ]);
+    // General tab is active by default — its heading appears in the panel
+    const panel = () => screen.getByRole("tabpanel");
+    expect(within(panel()).getByRole("heading", { name: "General" })).toBeInTheDocument();
+    expect(within(panel()).queryByRole("heading", { name: "Quick Insert" })).not.toBeInTheDocument();
+    expect(within(panel()).queryByRole("heading", { name: "Voice Input" })).not.toBeInTheDocument();
+    expect(within(panel()).queryByRole("heading", { name: "AI Engine" })).not.toBeInTheDocument();
+    expect(within(panel()).queryByRole("heading", { name: "Data Management" })).not.toBeInTheDocument();
+
+    // Footer's Help & License heading is always present (sr-only)
+    expect(screen.getByText("Help & License")).toBeInTheDocument();
+
+    // Switch to Quick Insert tab
+    switchToTab("Quick Insert");
+    expect(within(panel()).getByRole("heading", { name: "Quick Insert" })).toBeInTheDocument();
+    expect(within(panel()).queryByRole("heading", { name: "General" })).not.toBeInTheDocument();
+
+    // Switch to Voice Input tab
+    switchToTab("Voice Input");
+    expect(within(panel()).getByRole("heading", { name: "Voice Input" })).toBeInTheDocument();
+
+    // Switch to AI Engine tab
+    switchToTab("AI Engine");
+    expect(within(panel()).getByRole("heading", { name: "AI Engine" })).toBeInTheDocument();
+
+    // Switch to Data Management tab
+    switchToTab("Data Management");
+    expect(within(panel()).getByRole("heading", { name: "Data Management" })).toBeInTheDocument();
+
+    // No "General Settings" heading anywhere
     expect(screen.queryByRole("heading", { name: "General Settings" })).not.toBeInTheDocument();
   });
 
@@ -220,23 +250,25 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
+    // General tab (default) — has "Content Preview" switch
     const behaviorSection = screen.getByRole("heading", { name: "General" }).parentElement;
-    const quickInsertSection = screen.getByRole("heading", { name: "Quick Insert" }).parentElement;
-    const helpSection = screen.getByRole("heading", { name: "Help & License" }).parentElement;
-
     expect(behaviorSection).toBeTruthy();
-    expect(quickInsertSection).toBeTruthy();
-    expect(helpSection).toBeTruthy();
-
-    expect(
-      within(quickInsertSection as HTMLElement).getByRole("switch", { name: "Auto-Space in Combo Insert" }),
-    ).toBeInTheDocument();
     expect(within(behaviorSection as HTMLElement).getByRole("switch", { name: "Content Preview" })).toBeInTheDocument();
-    expect(within(helpSection as HTMLElement).getByRole("button", { name: /user guide/i })).toBeInTheDocument();
-
+    // User guide button is in the footer, not in the General section
     expect(
       within(behaviorSection as HTMLElement).queryByRole("button", { name: /user guide/i }),
     ).not.toBeInTheDocument();
+
+    // Quick Insert tab — has "Auto-Space in Combo Insert" switch
+    switchToTab("Quick Insert");
+    const quickInsertSection = screen.getByRole("heading", { name: "Quick Insert" }).parentElement;
+    expect(quickInsertSection).toBeTruthy();
+    expect(
+      within(quickInsertSection as HTMLElement).getByRole("switch", { name: "Auto-Space in Combo Insert" }),
+    ).toBeInTheDocument();
+
+    // Footer — has "user guide" button (always visible regardless of active tab)
+    expect(screen.getByRole("button", { name: /user guide/i })).toBeInTheDocument();
   });
 
   it("does not render backup record text in data management", () => {
@@ -251,6 +283,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("Quick Insert");
     const autoSpaceSwitch = screen.getByRole("switch", { name: "Auto-Space in Combo Insert" });
     const autoSpaceKnob = autoSpaceSwitch.querySelector("span");
     expect(autoSpaceKnob).toBeTruthy();
@@ -270,6 +303,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     expect(screen.getByText("Translation: Tone")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByText("Translation: Tone")).not.toHaveClass("text-xs");
   });
@@ -278,6 +312,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     expect(screen.getByText("Optimize Prompt: Output Format")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByText("Optimize Prompt: Output Format")).not.toHaveClass("text-xs");
   });
@@ -288,6 +323,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     expect(screen.getAllByText("TikTok Script").length).toBeGreaterThan(0);
     expect(screen.getByText("TikTok Script: Duration (seconds)")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByText("TikTok Script: Tone")).toHaveClass("text-sm", "text-foreground");
@@ -300,6 +336,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     expect(screen.getAllByText("X Post").length).toBeGreaterThan(0);
     expect(screen.getByText("X Post: Tone")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByText("X Post: Max Length")).toHaveClass("text-sm", "text-foreground");
@@ -324,6 +361,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     expect(screen.getByRole("button", { name: "Edit" })).toHaveClass(
       "inline-flex",
       "items-center",
@@ -351,6 +389,7 @@ describe("SettingsCenterModal sync event", () => {
 
     try {
       render(<SettingsCenterModal {...props} />);
+      switchToTab("Data Management");
       fireEvent.click(screen.getByRole("button", { name: /import\s*\/\s*export\s*data/i }));
 
       expect(props.onClose).not.toHaveBeenCalled();
@@ -407,9 +446,9 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<Wrapper />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
-    const closeButtons = screen.getAllByText("Close");
-    fireEvent.click(closeButtons[closeButtons.length - 1]);
+    fireEvent.click(getModalCloseButton());
 
     vi.advanceTimersByTime(300);
 
@@ -430,6 +469,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
     vi.advanceTimersByTime(300);
 
@@ -461,6 +501,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
     vi.advanceTimersByTime(300);
 
@@ -490,6 +531,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.change(screen.getByRole("textbox", { name: "Improve Writing system prompt" }), {
       target: { value: "Use a direct and professional editing style." },
     });
@@ -516,6 +558,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("radio", { name: "60s" }));
     fireEvent.click(screen.getByRole("radio", { name: "Persuasive" }));
 
@@ -539,6 +582,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("radio", { name: "Professional" }));
     fireEvent.click(screen.getByRole("radio", { name: "220" }));
 
@@ -566,6 +610,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     vi.advanceTimersByTime(300);
 
@@ -590,6 +635,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     vi.advanceTimersByTime(300);
 
@@ -617,6 +663,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     const restoreButtons = screen.getAllByRole("button", { name: "Restore Default" });
     const enabledRestoreButton = restoreButtons.find((button) => !(button as HTMLButtonElement).disabled);
     expect(enabledRestoreButton).toBeTruthy();
@@ -645,6 +692,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.change(screen.getByRole("textbox", { name: "Translation system prompt" }), { target: { value: "   " } });
 
     vi.advanceTimersByTime(300);
@@ -664,6 +712,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Add Custom Function" }));
 
     const userTemplateInput = getTextareaByValue((value) => value.includes("{{input}}"));
@@ -686,6 +735,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Add Custom Function" }));
 
     expect(screen.getByDisplayValue(/Rewrite Assistant/i)).toBeInTheDocument();
@@ -729,6 +779,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.click(screen.getByRole("button", { name: "Add Custom Function" }));
 
     vi.advanceTimersByTime(300);
@@ -762,6 +813,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     fireEvent.change(screen.getByDisplayValue("Rewrite {{input}} for {{tone}} and {{audience}}"), {
       target: { value: "Rewrite {{input}} for {{tone}}" },
     });
@@ -799,6 +851,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
+    switchToTab("AI Engine");
     expect(screen.getByText(/User template does not reference/i)).toBeInTheDocument();
     expect(screen.getByText(/This function stays disabled until the template references/i)).toBeInTheDocument();
 
@@ -846,6 +899,7 @@ describe("SettingsCenterModal sync event", () => {
 
       render(<SettingsCenterModal {...props} />);
 
+      switchToTab("AI Engine");
       const input = screen.getByPlaceholderText("en, zh-CN, ja");
 
       // Initial value should be "en, zh-CN, ja" (from default config)
@@ -867,6 +921,7 @@ describe("SettingsCenterModal sync event", () => {
 
       render(<SettingsCenterModal {...props} />);
 
+      switchToTab("AI Engine");
       const input = screen.getByPlaceholderText("en, zh-CN, ja");
 
       // Type multiple languages separated by comma
@@ -900,6 +955,7 @@ describe("SettingsCenterModal sync event", () => {
 
       render(<SettingsCenterModal {...props} />);
 
+      switchToTab("AI Engine");
       const input = screen.getByPlaceholderText("en, zh-CN, ja");
 
       // Type with extra spaces and empty entries
@@ -927,6 +983,7 @@ describe("SettingsCenterModal sync event", () => {
 
       render(<SettingsCenterModal {...props} />);
 
+      switchToTab("AI Engine");
       const input = screen.getByPlaceholderText("en, zh-CN, ja");
 
       // Type new value
@@ -955,6 +1012,7 @@ describe("SettingsCenterModal sync event", () => {
 
       render(<SettingsCenterModal {...props} />);
 
+      switchToTab("AI Engine");
       const input = screen.getByPlaceholderText("en, zh-CN, ja");
 
       // Clear input and blur

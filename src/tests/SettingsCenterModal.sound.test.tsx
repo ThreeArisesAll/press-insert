@@ -140,6 +140,12 @@ function baseProps(overrides?: Record<string, unknown>) {
   };
 }
 
+function getModalCloseButton(): HTMLButtonElement {
+  const button = document.querySelector("[data-modal-close-button]") as HTMLButtonElement | null;
+  expect(button).toBeTruthy();
+  return button as HTMLButtonElement;
+}
+
 describe("SettingsCenterModal sound", () => {
   beforeEach(() => {
     mockPlaySound.mockClear();
@@ -153,12 +159,8 @@ describe("SettingsCenterModal sound", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    // The Close button in the footer
-    const closeButtons = screen.getAllByText("Close");
-    // Footer button is the last one rendered
-    const footerCloseButton = closeButtons[closeButtons.length - 1];
-
-    fireEvent.click(footerCloseButton);
+    // The X close button (data-modal-close-button) triggers handleSaveAndClose
+    fireEvent.click(getModalCloseButton());
 
     expect(mockPlaySound).toHaveBeenCalledTimes(1);
     expect(mockPlaySound).toHaveBeenCalledWith(expect.stringContaining("success-3.mp3"));
@@ -215,8 +217,7 @@ describe("SettingsCenterModal sound", () => {
       const props = baseProps();
       render(<SettingsCenterModal {...props} />);
 
-      const closeButtons = screen.getAllByText("Close");
-      fireEvent.click(closeButtons[closeButtons.length - 1]);
+      fireEvent.click(getModalCloseButton());
 
       expect(syncListener).toHaveBeenCalled();
     } finally {

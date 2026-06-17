@@ -16,9 +16,9 @@
       {
         "label": "main",
         "title": "PressInsert",
-        "width": 640,
-        "height": 800,
-        "minWidth": 640,
+        "width": 720,
+        "height": 960,
+        "minWidth": 680,
         "minHeight": 800,
         "resizable": true,
         "center": true,
