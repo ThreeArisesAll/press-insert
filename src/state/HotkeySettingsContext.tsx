@@ -25,6 +25,11 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
   const latestPrefsRef = useRef<UserPreferences | null>(null);
+  // Tracks the number of in-flight save operations. While > 0, prefs:changed
+  // events are ignored to prevent stale events from previous saves reverting
+  // optimistic updates. The optimistic state already has the correct values,
+  // and external changes during saves would be overwritten by our saves anyway.
+  const pendingSaveCountRef = useRef(0);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -77,6 +82,10 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
         const handle = await listen<UserPreferences>("prefs:changed", (event) => {
           const nextPrefs = event.payload;
           if (!nextPrefs) return;
+          // Ignore stale events from previous saves while we have pending
+          // optimistic updates in-flight. This prevents a queued save's
+          // prefs:changed event from reverting a newer optimistic update.
+          if (pendingSaveCountRef.current > 0) return;
           latestPrefsRef.current = nextPrefs;
           setPrefs(nextPrefs);
         });
@@ -126,7 +135,12 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
       if (resolved === current) return;
       setPrefs(resolved);
       latestPrefsRef.current = resolved;
-      await queueSetSettings(resolved);
+      pendingSaveCountRef.current += 1;
+      try {
+        await queueSetSettings(resolved);
+      } finally {
+        pendingSaveCountRef.current -= 1;
+      }
     },
     [queueSetSettings],
   );
