@@ -1,9 +1,3 @@
-// Translation.tsx — standalone "Translation" page, split out from Settings → Recording.
-// Here users can:
-//   - Check their working languages (multi-select, used as LLM polish/translate prompt context)
-//   - Select a translation target language (single-select; selecting "disabled" means Shift doesn't trigger translation)
-//   - View complete usage instructions (how to trigger, button location, capsule display)
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, PageHeader } from "./Atoms";

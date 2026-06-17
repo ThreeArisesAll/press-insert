@@ -1,10 +1,3 @@
-// SelectionAsk.tsx — Standalone "selection ask" page (issue #118 / PR #119 config UI split version).
-// Functionality: User selects text in any app → presses hotkey → floating window appears + enters voice recording →
-// user speaks their question → ASR + selection + question sent together to LLM → answer displayed as markdown in the floating window.
-//
-// This page consolidates two settings previously scattered in Settings → Recording (hotkey preset / save Q&A history)
-// and adds a complete usage guide, at the same level as the "Translate" page.
-
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, PageHeader } from "./Atoms";
@@ -103,14 +96,14 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
           </button>
         </div>
 
-        <Card>
-          <div className="mb-2.5 text-[13px] font-semibold">{t("selectionAsk.howto.title")}</div>
-          <ol className="m-0 pl-[18px] text-[12.5px] leading-[1.7] text-foreground">
-            <li>{t("selectionAsk.howto.step1", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
-            <li>{t("selectionAsk.howto.step2")}</li>
-            <li>{t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>{t("selectionAsk.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>{t("selectionAsk.howto.step5", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
+        <Card className="!bg-background !border-0">
+          <div className="mb-2 text-sm text-foreground">{t("selectionAsk.howto.title")}</div>
+          <ol className="text-xs space-y-2 text-foreground-variant">
+            <li>- {t("selectionAsk.howto.step1", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
+            <li>- {t("selectionAsk.howto.step2")}</li>
+            <li>- {t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
+            <li>- {t("selectionAsk.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
+            <li>- {t("selectionAsk.howto.step5", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
           </ol>
         </Card>
       </div>
