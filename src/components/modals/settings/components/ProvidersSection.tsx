@@ -11,7 +11,7 @@ import { STYLES } from "../constants";
 import { SettingRow, SectionTitle, type AsrPresetId } from "./shared";
 import { CredentialField } from "./CredentialField";
 import { ProviderTools } from "./ProviderTools";
-import { LlmThinkingToggle } from "./LlmThinkingToggle";
+import { LlmThinking } from "./LlmThinking";
 
 const LLM_PRESETS = [
   { id: "ark", nameKey: "ark", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", modelPlaceholder: "deepseek-v3-2" },
@@ -218,7 +218,7 @@ export function ProvidersSection() {
     }
   };
 
-  const onLlmThinkingToggle = (enabled: boolean) => {
+  const onLlmThinking = (enabled: boolean) => {
     if (!prefs) return;
     void updatePrefs((current) => ({ ...current, llmThinkingEnabled: enabled })).catch((error) => {
       console.error("[settings] failed to update LLM thinking mode", error);
@@ -450,7 +450,7 @@ export function ProvidersSection() {
           account="ark.model_id"
           placeholder={preset.modelPlaceholder || "model-name"}
           mono
-          trailing={<LlmThinkingToggle enabled={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinkingToggle} />}
+          trailing={<LlmThinking enabled={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinking} />}
         />
         <ProviderTools
           key={committedLlmProvider}
