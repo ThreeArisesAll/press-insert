@@ -284,7 +284,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       }
 
       <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
-      <div className="grid grid-cols-1 gap-2">
+      <div className="grid grid-cols-1 gap-4">
         {bindingConfigs.map(({ key, label }) => (
           <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
             <p className="text-sm text-foreground">{label}</p>

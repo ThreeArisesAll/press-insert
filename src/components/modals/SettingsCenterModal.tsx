@@ -438,9 +438,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               onValidateProvider={handleValidateAiProvider}
             />
 
-            <AiActionParams config={draftConfig} onConfigChange={setDraftConfig} />
-
             <AiActionSystemPrompts config={draftConfig} onConfigChange={setDraftConfig} />
+
+            <AiActionParams config={draftConfig} onConfigChange={setDraftConfig} />
 
             <CustomAiActions config={draftConfig} onConfigChange={setDraftConfig} />
           </ModalSection>
