@@ -197,18 +197,15 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({
   return (
     <div className="space-y-4">
       {/* Provider list */}
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">{t("settings.aiEngine")}</h3>
-        <ModalButton
-          type="button"
-          variant="secondary"
-          fullWidth={false}
-          className="px-3 py-2 text-xs !rounded-sm"
-          onClick={handleAddProvider}
-        >
-          {t("settings.addProvider")}
-        </ModalButton>
-      </div>
+      <ModalButton
+        type="button"
+        variant="secondary"
+        fullWidth
+        className="w-full px-3 py-2 text-xs !rounded-sm"
+        onClick={handleAddProvider}
+      >
+        {t("settings.addProvider")}
+      </ModalButton>
 
       <div className="space-y-2">
         {config.providers.length === 0 ?

@@ -273,14 +273,14 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    "inline-flex items-center justify-center gap-2 p-3 text-foreground uppercase font-bold rounded-xl transition-colors duration-200 perfect-flat cursor-pointer";
+    "flex items-center justify-center gap-2 p-3 text-foreground uppercase font-bold rounded-xl transition-colors duration-200 perfect-flat cursor-pointer";
   const variantClasses = {
     secondary: "bg-primary hover:bg-secondary",
     surface: "bg-surface hover:bg-surface-variant",
     destructive: "bg-destructive/20 hover:bg-destructive/40",
   }[variant];
   const disabledClasses = disabled ? "opacity-50 cursor-not-allowed" : "";
-  const widthClass = fullWidth ? "flex-1" : "";
+  const widthClass = fullWidth ? "w-full" : "";
 
   return (
     <button
