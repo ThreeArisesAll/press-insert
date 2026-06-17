@@ -155,7 +155,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       : config.providers.map((provider) => (
           <div key={provider.id} className={`${STYLES.aiCardInner} space-y-4`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{provider.name}</p>
                 <p className={STYLES.aiSubtitle}>
                   {provider.provider_type} · {provider.model}
@@ -191,7 +191,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
             )}
 
             <div className="grid grid-cols-1 gap-2">
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.providerName")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -201,7 +201,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                 />
                 {nameErrors[provider.id] && <p className="text-xs text-destructive">{nameErrors[provider.id]}</p>}
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.providerType")}</p>
                 <Select
                   value={provider.provider_type}
@@ -211,7 +211,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   menuClassName="border border-border/20"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.endpoint")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -220,7 +220,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="https://api.openai.com/v1"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.apiKey")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -230,16 +230,16 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="sk-..."
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.model")}</p>
                 <input
                   className={STYLES.aiInput}
                   value={provider.model}
                   onChange={(event) => handleProviderFieldChange(provider.id, "model", event.target.value)}
-                  placeholder="gpt-5.4"
+                  placeholder="gpt-5.5"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.maxTokens")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -251,7 +251,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="12800"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.temperature")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -266,7 +266,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="0.3"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.timeout")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -283,30 +283,27 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
         ))
       }
 
-      {/* Provider binding configuration */}
-      <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
-        <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
-        <div className="grid grid-cols-1 gap-2">
-          {bindingConfigs.map(({ key, label }) => (
-            <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
-              <p className="text-sm text-foreground">{label}</p>
-              <Select
-                value={config.bindings[key].instance_id}
-                onChange={(value) => {
-                  const nextValue = String(value) === "__none__" ? null : String(value);
-                  handleBindingChange(key, nextValue);
-                }}
-                options={providerOptions}
-                placeholder={
-                  isConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
-                }
-                disabled={!isConfigReady}
-                className={STYLES.aiSelect}
-                menuClassName="border border-border/20"
-              />
-            </div>
-          ))}
-        </div>
+      <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
+      <div className="grid grid-cols-1 gap-2">
+        {bindingConfigs.map(({ key, label }) => (
+          <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
+            <p className="text-sm text-foreground">{label}</p>
+            <Select
+              value={config.bindings[key].instance_id}
+              onChange={(value) => {
+                const nextValue = String(value) === "__none__" ? null : String(value);
+                handleBindingChange(key, nextValue);
+              }}
+              options={providerOptions}
+              placeholder={
+                isConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
+              }
+              disabled={!isConfigReady}
+              className={STYLES.aiSelect}
+              menuClassName="border border-border/20"
+            />
+          </div>
+        ))}
       </div>
     </div>
   );
