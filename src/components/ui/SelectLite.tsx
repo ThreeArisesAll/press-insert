@@ -258,17 +258,13 @@ export function SelectLite({
           <div
             ref={setPopoverRef}
             role="listbox"
-            className="fixed p-1 rounded-[10px] border border-foreground/10 bg-background/94 backdrop-blur-[20px] backdrop-saturate-[1.8] z-[9999] pointer-events-auto font-inherit text-[12.5px]"
+            className="fixed mt-1 p-1 rounded-lg border border-border/20 bg-surface-variant z-[9999] text-xs perfect-flat"
             style={{
               left: anchor.left,
               top: anchor.top,
               width: anchor.width,
               maxHeight: 280,
               overflowY: "auto",
-              animation:
-                leaving ?
-                  "pi-select-pop-out .14s cubic-bezier(.4,.0,.7,.2) forwards"
-                : "pi-select-pop .14s ease-out both",
               transformOrigin: "top center",
             }}
           >
@@ -282,14 +278,14 @@ export function SelectLite({
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={option.disabled}
-                  className={`flex items-center gap-2 px-2.5 py-[7px] rounded-md cursor-default ${option.disabled ? "opacity-45 cursor-not-allowed" : ""} ${isHighlighted && !option.disabled ? "bg-primary/10" : "bg-transparent"} ${isSelected ? "text-primary font-semibold" : "text-foreground font-medium"} whitespace-nowrap overflow-hidden text-ellipsis transition-colors duration-100`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-sm ${option.disabled ? "opacity-40 cursor-not-allowed" : ""} ${isHighlighted && !option.disabled ? "bg-secondary" : "bg-transparent"} ${isSelected ? "text-foreground font-bold" : "text-foreground"} whitespace-nowrap overflow-hidden text-xs transition-colors duration-200`}
                   onMouseEnter={() => !option.disabled && setHighlight(index)}
                   onMouseDown={(event) => {
                     event.preventDefault();
                     selectIndex(index);
                   }}
                 >
-                  <span className="flex-1 min-w-0 overflow-hidden text-ellipsis">{option.label}</span>
+                  <span className="flex-1 min-w-0 overflow-hidden text-xs">{option.label}</span>
                   {option.trailing}
                   {isSelected && <Icon name="check" size={12} />}
                 </div>
