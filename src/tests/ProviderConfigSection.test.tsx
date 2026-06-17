@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "./testUtils";
-import { ProviderConfigSection } from "../components/modals/settings/components/ProviderConfigSection";
+import { AiActionProviders } from "../components/modals/settings/components/AiActionProviders";
 import type { AiEngineConfig } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
@@ -37,29 +37,29 @@ const defaultProps = {
   onValidationMessagesChange: vi.fn(),
 };
 
-describe("ProviderConfigSection", () => {
+describe("AiActionProviders", () => {
   it("renders without crashing with empty providers", () => {
-    render(<ProviderConfigSection {...defaultProps} />);
+    render(<AiActionProviders {...defaultProps} />);
     expect(screen.getByText("AI Engine")).toBeInTheDocument();
   });
 
   it("shows empty state when no providers configured", () => {
-    render(<ProviderConfigSection {...defaultProps} />);
+    render(<AiActionProviders {...defaultProps} />);
     expect(screen.getByText(/No providers/)).toBeInTheDocument();
   });
 
   it("shows provider list when providers exist", () => {
-    render(<ProviderConfigSection {...defaultProps} config={mockConfigWithProvider} />);
+    render(<AiActionProviders {...defaultProps} config={mockConfigWithProvider} />);
     expect(screen.getByText("Test Provider")).toBeInTheDocument();
   });
 
   it("renders add provider button", () => {
-    render(<ProviderConfigSection {...defaultProps} />);
+    render(<AiActionProviders {...defaultProps} />);
     expect(screen.getByText("Add Provider")).toBeInTheDocument();
   });
 
   it("renders provider bindings section", () => {
-    render(<ProviderConfigSection {...defaultProps} />);
+    render(<AiActionProviders {...defaultProps} />);
     expect(screen.getByText("Provider Bindings")).toBeInTheDocument();
   });
 });

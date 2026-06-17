@@ -41,7 +41,7 @@ import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 
 import {
-  ProviderConfigSection,
+  AiActionProviders,
   CustomAiActions,
   AiActionSystemPrompts,
   AiActionParams,
@@ -345,7 +345,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </ModalSection>
 
         <ModalSection className={STYLES.section}>
-          <ProviderConfigSection
+          <AiActionProviders
             config={draftConfig}
             onConfigChange={setDraftConfig}
             onValidateProvider={handleValidateAiProvider}

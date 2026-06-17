@@ -16,9 +16,9 @@ import { ModalButton } from "../../common/ModalTemplate";
 import Select from "../../../ui/Select";
 
 /**
- * Props interface for ProviderConfigSection component
+ * Props interface for AiActionProviders component
  */
-export interface ProviderConfigSectionProps {
+export interface AiActionProvidersProps {
   /**
    * Current AI engine configuration
    */
@@ -72,7 +72,7 @@ export interface ProviderConfigSectionProps {
  * Provider configuration section component
  * Responsible for managing AI Provider configuration, validation, and binding
  */
-export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
+export const AiActionProviders: React.FC<AiActionProvidersProps> = ({
   config,
   onConfigChange,
   onValidateProvider,
@@ -398,4 +398,4 @@ export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
   );
 };
 
-export default ProviderConfigSection;
+export default AiActionProviders;
