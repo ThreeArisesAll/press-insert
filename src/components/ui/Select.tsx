@@ -271,7 +271,7 @@ export const Select: React.FC<SelectProps> = ({
         onKeyDown={handleTriggerKeyDown}
         className={`
           w-full p-4 bg-surface rounded-xl transition-all duration-200 perfect-flat
-          text-left flex items-center justify-between text-sm gap-2
+          text-left flex items-center justify-between text-xs gap-2
           disabled:opacity-40 disabled:cursor-not-allowed
           ${className}
         `}
@@ -295,7 +295,7 @@ export const Select: React.FC<SelectProps> = ({
       {isOpen && canInteract && (
         <div
           className={`
-            absolute left-0 right-0 mt-2 z-20 rounded-xl bg-surface overflow-hidden perfect-flat
+            absolute left-0 right-0 mt-2 z-20 rounded-xl bg-surface-variant overflow-hidden perfect-flat
             ${menuClassName}
           `}
         >
@@ -308,14 +308,14 @@ export const Select: React.FC<SelectProps> = ({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onKeyDown={handleSearchInputKeyDown}
                 placeholder={searchPlaceholder}
-                className="w-full px-3 py-2 rounded-md bg-background text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+                className="w-full px-3 py-2 rounded-md bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
                 aria-label={searchPlaceholder}
               />
             </div>
           )}
 
           {visibleOptions.length === 0 ?
-            <p className="p-3 text-sm text-foreground-variant">{noResultsLabel}</p>
+            <p className="px-3 py-2 text-xs text-foreground-variant">{noResultsLabel}</p>
           : <ul id={listboxId} role="listbox" aria-labelledby={id} className="max-h-40 overflow-y-auto scrollbar-hide">
               {visibleOptions.map((option, index) => {
                 const isSelected = option.value === value;
@@ -335,11 +335,11 @@ export const Select: React.FC<SelectProps> = ({
                       }}
                       onClick={() => selectOption(option)}
                       className={`
-                        w-full px-3 py-2 text-left text-sm transition-colors duration-200 perfect-flat flex items-center justify-between gap-3
+                        w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2
                         ${option.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
                         ${
-                          isSelected ? "bg-secondary"
-                          : isActive ? "bg-tertiary"
+                          isSelected ? "bg-secondary font-bold"
+                          : isActive ? "bg-primary"
                           : ""
                         }
                       `}
