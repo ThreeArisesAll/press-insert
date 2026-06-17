@@ -492,6 +492,7 @@ export const ja: typeof zhCN = {
     activatePro: "プロ版を有効化",
     userGuide: "ユーザーガイド",
     helpAndLicense: "ヘルプとライセンス",
+    allRightsReserved: "All Rights Reserved.",
     translationLanguagesDesc: "複数言語に同時翻訳できます。左から右の順に出力されます。",
     optimizePromptOutputFormat: "プロンプト最適化：出力形式",
     tikTokScriptTone: "TikTok スクリプト：トーン",

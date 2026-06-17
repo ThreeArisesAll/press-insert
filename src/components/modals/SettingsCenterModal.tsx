@@ -241,30 +241,24 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         if (isAnyShortcutRecording()) e.preventDefault();
       }}
       footer={
-        <div className="border-t border-border/20 px-6 py-4">
+        <div className="border-t border-border/20 p-6">
           <h3 className="sr-only">{t("settings.helpAndLicense")}</h3>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <ModalButton
-              type="button"
-              variant="secondary"
-              fullWidth={false}
-              className="text-xs justify-start"
-              onClick={handleOpenUserGuideFromSettings}
-            >
-              <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
-            </ModalButton>
             <div className="flex items-center gap-3">
-              <div className="min-w-0 text-right">
-                <p className="text-sm text-foreground">{t("settings.licenseStatus")}</p>
-                <p className="text-xs text-foreground-variant mt-1">
-                  {isPro ? t("settings.proActive") : t("settings.freePlan")}
-                </p>
-              </div>
               <ModalButton
                 type="button"
                 variant="secondary"
                 fullWidth={false}
-                className="min-w-[128px] shrink-0 whitespace-nowrap px-3 py-2 gap-1 text-xs leading-none !rounded-sm"
+                className="text-xs justify-start"
+                onClick={handleOpenUserGuideFromSettings}
+              >
+                <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
+              </ModalButton>
+              <ModalButton
+                type="button"
+                variant="secondary"
+                fullWidth={false}
+                className="text-xs justify-start"
                 onClick={handleOpenLicenseManagerFromSettings}
               >
                 {isPro ?
@@ -273,11 +267,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 {isPro ? t("settings.viewLicense") : t("settings.activatePro")}
               </ModalButton>
             </div>
+            <p className="text-xs text-foreground-variant">&copy;2026 ThreeAA LLC. {t("settings.allRightsReserved")}</p>
           </div>
         </div>
       }
     >
-      <div role="tablist" className="flex shrink-0 gap-1 border-b border-border/20 px-6">
+      <div role="tablist" className="flex shrink-0 justify-center gap-1 border-b border-border/20 px-6">
         {SETTINGS_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -309,7 +304,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       >
         {activeTab === "general" && (
           <ModalSection className={STYLES.section}>
-            <h3 className="text-sm font-semibold text-foreground">{t("settings.behavior")}</h3>
             <Autostart />
             {hotkeyPrefs && (
               <SettingsSwitch
@@ -382,7 +376,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "quickInsert" && (
           <ModalSection className={STYLES.section}>
-            <h3 className="text-sm font-semibold text-foreground">{t("settings.quickInsert")}</h3>
             <SettingsSwitch
               title={t("settings.autoSpace")}
               description={t("settings.autoSpaceDesc")}
@@ -394,7 +387,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "voice" && (
           <ModalSection className={STYLES.section}>
-            <h3 className="text-sm font-semibold text-foreground">{t("settings.voice")}</h3>
             <MacosPermissions />
             <RecordingInput />
             <Shortcuts />
@@ -472,7 +464,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "data" && (
           <ModalSection className={STYLES.section}>
-            <h3 className="text-sm font-semibold text-foreground">{t("settings.dataManagement")}</h3>
             <div className="grid grid-cols-1">
               <ModalButton
                 type="button"

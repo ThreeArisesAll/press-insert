@@ -468,6 +468,7 @@ export const zhCN = {
     activatePro: "激活专业版",
     userGuide: "用户指南",
     helpAndLicense: "帮助与许可",
+    allRightsReserved: "保留所有权利。",
     translationLanguagesDesc: "支持同时翻译成多种语言，按从左到右的顺序输出翻译结果。",
     optimizePromptOutputFormat: "提示词优化：输出格式",
     tikTokScriptTone: "TikTok 脚本：语气",

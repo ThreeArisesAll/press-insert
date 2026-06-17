@@ -471,6 +471,7 @@ export const zhTW: typeof zhCN = {
     activatePro: "啟用專業版",
     userGuide: "使用者指南",
     helpAndLicense: "幫助與許可",
+    allRightsReserved: "保留所有權利。",
     translationLanguagesDesc: "支援同時翻譯成多種語言，按從左到右的順序輸出翻譯結果。",
     optimizePromptOutputFormat: "提示詞優化：輸出格式",
     tikTokScriptTone: "TikTok 腳本：語氣",
