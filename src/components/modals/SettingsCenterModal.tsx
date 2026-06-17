@@ -235,7 +235,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       footer={
         <div className="border-t border-border/20 p-6">
           <h3 className="sr-only">{t("settings.helpAndLicense")}</h3>
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between">
             <div className="flex items-center gap-3">
               <ModalButton
                 type="button"
@@ -259,12 +259,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 {isPro ? t("settings.viewLicense") : t("settings.activatePro")}
               </ModalButton>
             </div>
-            <p className="text-xs text-foreground-variant">&copy;2026 ThreeAA LLC. {t("settings.allRightsReserved")}</p>
+            <p className="text-xs text-foreground">&copy;2026 ThreeAA LLC, {t("settings.allRightsReserved")}</p>
           </div>
         </div>
       }
     >
-      <div role="tablist" className="flex shrink-0 justify-center gap-1 border-b border-border/20 px-6">
+      <div role="tablist" className="flex shrink-0 justify-center gap-6 border-b border-border/20 px-6">
         {SETTINGS_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -276,10 +276,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
-                active ?
-                  "border-foreground text-foreground"
-                : "border-transparent text-foreground-variant hover:text-foreground"
+              className={`px-0 py-2 text-md font-medium transition-colors duration-200 border-b-2 ${
+                active ? "border-foreground text-foreground" : "border-transparent text-foreground hover:text-primary"
               }`}
             >
               {t(tab.labelKey)}
@@ -450,7 +448,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "data" && (
           <ModalSection className={STYLES.section}>
-            <div className="grid grid-cols-1">
+            <div className="grid grid-cols-1 gap-2">
               <ModalButton
                 type="button"
                 variant="surface"

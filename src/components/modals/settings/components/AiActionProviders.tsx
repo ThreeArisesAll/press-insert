@@ -115,7 +115,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       {config.providers.length === 0 ?
         <div className={`${STYLES.aiCardInner} text-xs text-foreground-variant`}>{t("settings.noProviders")}</div>
       : config.providers.map((provider) => (
-          <div key={provider.id} className={`${STYLES.aiCardInner} space-y-2`}>
+          <div key={provider.id} className={`${STYLES.aiCardInner} space-y-4`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
                 <p className="text-sm text-foreground">{provider.name}</p>
@@ -123,7 +123,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   {provider.provider_type} · {provider.model}
                 </p>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   className={STYLES.aiInlineButton}

@@ -96,7 +96,7 @@ export const STYLES = {
   aiSelect: "!rounded-sm bg-surface-variant px-3 py-2",
 
   aiTextarea:
-    "w-full rounded-sm bg-surface-variant px-3 py-2 text-sm text-foreground placeholder:text-foreground-variant perfect-flat min-h-32 resize-y",
+    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant perfect-flat min-h-32 resize-none",
 
   actionButton: "text-xs",
 
