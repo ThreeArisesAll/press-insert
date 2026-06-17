@@ -10,7 +10,7 @@ import { STYLES } from "../constants";
 import { clamp } from "../utils";
 import { SettingRow, Toggle, SectionTitle } from "./shared";
 
-export function DebugToolsSection() {
+export function DebugTools() {
   const { t } = useTranslation();
   const { prefs, updatePrefs: savePrefs } = useHotkeySettings();
   const [exportStatus, setExportStatus] = useState<"idle" | "busy" | "ok" | "err">("idle");

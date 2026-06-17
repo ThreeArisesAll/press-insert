@@ -16,7 +16,7 @@ import { ProvidersSection } from "./settings/components/ProvidersSection";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
 import { LocalModel } from "./settings/components/LocalModel";
-import { DebugToolsSection } from "./settings/components/DebugToolsSection";
+import { DebugTools } from "./settings/components/DebugTools";
 
 import { Collapsible } from "../../pages/Atoms";
 import { Overview } from "../../pages/Overview";
@@ -321,7 +321,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <ProvidersSection />
           <DataStorage />
           <LocalModel />
-          <DebugToolsSection />
+          <DebugTools />
           <div className="rounded-lg border border-border/20 overflow-hidden">
             <Collapsible embedded title={t("nav.overview")} desc={t("overview.title")}>
               <Overview hideHeader />
