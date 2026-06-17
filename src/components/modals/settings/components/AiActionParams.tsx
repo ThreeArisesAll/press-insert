@@ -98,100 +98,115 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
       </div>
 
       {/* Writing tone */}
-      <SegmentedControl
-        label={t("settings.toneOutput")}
-        labelClassName="text-sm text-foreground"
-        options={tl(WRITING_TONE_OPTIONS)}
-        value={config.function_params.writing_improve.tone}
-        onChange={(value) => {
-          updateConfig((prev) => ({
-            ...prev,
-            function_params: {
-              ...prev.function_params,
-              writing_improve: { ...prev.function_params.writing_improve, tone: value },
-            },
-          }));
-        }}
-      />
+      <div className={STYLES.aiCardInner}>
+        <SegmentedControl
+          label={t("settings.toneOutput")}
+          labelClassName="text-sm text-foreground"
+          options={tl(WRITING_TONE_OPTIONS)}
+          value={config.function_params.writing_improve.tone}
+          onChange={(value) => {
+            updateConfig((prev) => ({
+              ...prev,
+              function_params: {
+                ...prev.function_params,
+                writing_improve: { ...prev.function_params.writing_improve, tone: value },
+              },
+            }));
+          }}
+        />
+      </div>
 
       {/* Prompt optimize output format */}
-      <SegmentedControl
-        label={t("settings.optimizePromptOutputFormat")}
-        labelClassName="text-sm text-foreground"
-        options={tl(PROMPT_OUTPUT_OPTIONS)}
-        value={config.function_params.prompt_optimize.output_format}
-        onChange={(value) => {
-          updateConfig((prev) => ({
-            ...prev,
-            function_params: {
-              ...prev.function_params,
-              prompt_optimize: { ...prev.function_params.prompt_optimize, output_format: value },
-            },
-          }));
-        }}
-      />
+      <div className={STYLES.aiCardInner}>
+        <SegmentedControl
+          label={t("settings.optimizePromptOutputFormat")}
+          labelClassName="text-sm text-foreground"
+          options={tl(PROMPT_OUTPUT_OPTIONS)}
+          value={config.function_params.prompt_optimize.output_format}
+          onChange={(value) => {
+            updateConfig((prev) => ({
+              ...prev,
+              function_params: {
+                ...prev.function_params,
+                prompt_optimize: { ...prev.function_params.prompt_optimize, output_format: value },
+              },
+            }));
+          }}
+        />
+      </div>
 
       {/* TikTok script duration */}
-      <SegmentedControl
-        label={t("settings.duration")}
-        labelClassName="text-sm text-foreground"
-        options={TIKTOK_SCRIPT_DURATION_OPTIONS}
-        value={config.function_params.tiktok_script.duration}
-        onChange={(value) => {
-          updateConfig((prev) => ({
-            ...prev,
-            function_params: {
-              ...prev.function_params,
-              tiktok_script: { ...prev.function_params.tiktok_script, duration: value },
-            },
-          }));
-        }}
-      />
+      <div className={STYLES.aiCardInner}>
+        <SegmentedControl
+          label={t("settings.duration")}
+          labelClassName="text-sm text-foreground"
+          options={TIKTOK_SCRIPT_DURATION_OPTIONS}
+          value={config.function_params.tiktok_script.duration}
+          onChange={(value) => {
+            updateConfig((prev) => ({
+              ...prev,
+              function_params: {
+                ...prev.function_params,
+                tiktok_script: { ...prev.function_params.tiktok_script, duration: value },
+              },
+            }));
+          }}
+        />
+      </div>
 
       {/* TikTok script tone */}
-      <SegmentedControl
-        label={t("settings.tikTokScriptTone")}
-        labelClassName="text-sm text-foreground"
-        options={tl(TIKTOK_SCRIPT_TONE_OPTIONS)}
-        value={config.function_params.tiktok_script.tone}
-        onChange={(value) => {
-          updateConfig((prev) => ({
-            ...prev,
-            function_params: {
-              ...prev.function_params,
-              tiktok_script: { ...prev.function_params.tiktok_script, tone: value },
-            },
-          }));
-        }}
-      />
+      <div className={STYLES.aiCardInner}>
+        <SegmentedControl
+          label={t("settings.tikTokScriptTone")}
+          labelClassName="text-sm text-foreground"
+          options={tl(TIKTOK_SCRIPT_TONE_OPTIONS)}
+          value={config.function_params.tiktok_script.tone}
+          onChange={(value) => {
+            updateConfig((prev) => ({
+              ...prev,
+              function_params: {
+                ...prev.function_params,
+                tiktok_script: { ...prev.function_params.tiktok_script, tone: value },
+              },
+            }));
+          }}
+        />
+      </div>
 
       {/* X post tone */}
-      <SegmentedControl
-        label={t("settings.xPostTone")}
-        labelClassName="text-sm text-foreground"
-        options={tl(X_POST_TONE_OPTIONS)}
-        value={config.function_params.x_post.tone}
-        onChange={(value) => {
-          updateConfig((prev) => ({
-            ...prev,
-            function_params: { ...prev.function_params, x_post: { ...prev.function_params.x_post, tone: value } },
-          }));
-        }}
-      />
+      <div className={STYLES.aiCardInner}>
+        <SegmentedControl
+          label={t("settings.xPostTone")}
+          labelClassName="text-sm text-foreground"
+          options={tl(X_POST_TONE_OPTIONS)}
+          value={config.function_params.x_post.tone}
+          onChange={(value) => {
+            updateConfig((prev) => ({
+              ...prev,
+              function_params: { ...prev.function_params, x_post: { ...prev.function_params.x_post, tone: value } },
+            }));
+          }}
+        />
+      </div>
 
       {/* X post max length */}
-      <SegmentedControl
-        label={t("settings.xPostMaxLength")}
-        labelClassName="text-sm text-foreground"
-        options={X_POST_MAX_LENGTH_OPTIONS}
-        value={config.function_params.x_post.max_length}
-        onChange={(value) => {
-          updateConfig((prev) => ({
-            ...prev,
-            function_params: { ...prev.function_params, x_post: { ...prev.function_params.x_post, max_length: value } },
-          }));
-        }}
-      />
+      <div className={STYLES.aiCardInner}>
+        <SegmentedControl
+          label={t("settings.xPostMaxLength")}
+          labelClassName="text-sm text-foreground"
+          options={X_POST_MAX_LENGTH_OPTIONS}
+          value={config.function_params.x_post.max_length}
+          onChange={(value) => {
+            updateConfig((prev) => ({
+              ...prev,
+              function_params: {
+                ...prev.function_params,
+                x_post: { ...prev.function_params.x_post, max_length: value },
+              },
+            }));
+          }}
+        />
+      </div>
     </div>
   );
 };
