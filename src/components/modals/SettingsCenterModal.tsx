@@ -8,7 +8,7 @@ import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
 import { isTauri } from "../../lib/ipc";
-import { RecordingInputSection } from "./settings/components/RecordingInputSection";
+import { RecordingInput } from "./settings/components/RecordingInput";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { Shortcuts } from "./settings/components/Shortcuts";
 import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
@@ -315,7 +315,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         <ModalSection className={STYLES.section}>
           <h3 className="text-sm font-semibold text-foreground">{t("settings.voice")}</h3>
           <MacosPermissions />
-          <RecordingInputSection />
+          <RecordingInput />
           <Shortcuts />
           <OutputLanguageSection />
           <ProvidersSection />

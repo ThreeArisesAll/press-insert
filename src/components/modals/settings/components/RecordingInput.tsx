@@ -4,17 +4,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ShortcutRecorder } from "../../../../components/ShortcutRecorder";
+import { ShortcutRecorder } from "../../../ShortcutRecorder";
 import { playRecordStartCue } from "../../../../lib/audioCue";
 import { isHotkeyModeMigrationNoticeActive } from "../../../../lib/hotkeyMigration";
 import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../lib/ipc";
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { MicrophoneSelect } from "./MicrophoneSelect";
-import { SettingsSwitch, SegmentedControl, Toggle } from "../";
+import { SettingsSwitch, SegmentedControl, Toggle } from "..";
 import { STYLES } from "../constants";
 
-export function RecordingInputSection() {
+export function RecordingInput() {
   const { t } = useTranslation();
   const { prefs, capability, hotkey, updatePrefs: savePrefs } = useHotkeySettings();
   const [microphoneDevices, setMicrophoneDevices] = useState<MicrophoneDevice[]>([]);
