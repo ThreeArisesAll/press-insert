@@ -1,6 +1,3 @@
-// Permissions / Connectivity panel: microphone / accessibility / global hotkey / Windows IME / network.
-// Contains three status Pills + adapter name translation helper function.
-
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../Icon";
@@ -57,8 +54,6 @@ export function MacosPermissions() {
     refreshWindowsIme();
     refreshNetwork();
     const hotkeyId = window.setInterval(refreshHotkey, 1000);
-    // Microphone check briefly opens the input stream; avoid polling every second to prevent
-    // privacy indicator from flickering frequently.
     const permissionId = window.setInterval(refreshPermissions, 10000);
     const networkId = window.setInterval(refreshNetwork, 30000);
     const onFocus = () => {
@@ -98,57 +93,60 @@ export function MacosPermissions() {
   return (
     <div className={STYLES.aiCard}>
       <SectionTitle>{t("settings.permissions.title")}</SectionTitle>
-      <SettingRow label={t("settings.permissions.micLabel")}>
-        <div className="flex gap-2 items-center justify-end w-full">
-          <PermissionPill status={microphone} />
-          {microphone !== "granted" && microphone !== "notApplicable" && microphone !== "loading" && (
-            <button className={STYLES.smallActionButton} onClick={reRequestMicrophone}>
-              {microphone === "denied" || microphone === "restricted" ?
-                t("settings.permissions.openSystem")
-              : t("settings.permissions.grant")}
-            </button>
-          )}
-        </div>
-      </SettingRow>
-      {capability?.requiresAccessibilityPermission && (
-        <SettingRow label={t("settings.permissions.accLabel")}>
+      <div className={`${STYLES.aiCardInner} gap-4 space-y-2`}>
+        <SettingRow label={t("settings.permissions.micLabel")}>
           <div className="flex gap-2 items-center justify-end w-full">
-            <PermissionPill status={accessibility} />
-            {accessibility !== "granted" && accessibility !== "notApplicable" && (
-              <button className={STYLES.smallActionButton} onClick={reRequestAccessibility}>
-                {t("settings.permissions.grant")}
+            <PermissionPill status={microphone} />
+            {microphone !== "granted" && microphone !== "notApplicable" && microphone !== "loading" && (
+              <button className={STYLES.smallActionButton} onClick={reRequestMicrophone}>
+                {microphone === "denied" || microphone === "restricted" ?
+                  t("settings.permissions.openSystem")
+                : t("settings.permissions.grant")}
               </button>
             )}
           </div>
         </SettingRow>
-      )}
-      <SettingRow label={t("settings.permissions.hotkeyLabel")}>
-        <div className="flex gap-2 items-center justify-end w-full">
-          <HotkeyStatusPill status={hotkey} />
-        </div>
-      </SettingRow>
-      {windowsIme?.state !== "notWindows" && (
-        <SettingRow label={t("settings.permissions.windowsImeLabel")}>
+
+        {capability?.requiresAccessibilityPermission && (
+          <SettingRow label={t("settings.permissions.accLabel")}>
+            <div className="flex gap-2 items-center justify-end w-full">
+              <PermissionPill status={accessibility} />
+              {accessibility !== "granted" && accessibility !== "notApplicable" && (
+                <button className={STYLES.smallActionButton} onClick={reRequestAccessibility}>
+                  {t("settings.permissions.grant")}
+                </button>
+              )}
+            </div>
+          </SettingRow>
+        )}
+        <SettingRow label={t("settings.permissions.hotkeyLabel")}>
           <div className="flex gap-2 items-center justify-end w-full">
-            {windowsIme && (
-              <span className="text-xs text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
-                {t(`settings.permissions.windowsIme.${windowsIme.state}`)}
-              </span>
-            )}
-            <WindowsImeStatusPill status={windowsIme} />
+            <HotkeyStatusPill status={hotkey} />
           </div>
         </SettingRow>
-      )}
-      <SettingRow label={t("settings.permissions.networkLabel")}>
-        <div className="flex gap-2 items-center justify-end w-full">
-          <NetworkStatusPill status={network} />
-          {network && !network.online && (
-            <button className={STYLES.smallActionButton} onClick={refreshNetwork}>
-              {t("common.retry")}
-            </button>
-          )}
-        </div>
-      </SettingRow>
+        {windowsIme?.state !== "notWindows" && (
+          <SettingRow label={t("settings.permissions.windowsImeLabel")}>
+            <div className="flex gap-2 items-center justify-end w-full">
+              {windowsIme && (
+                <span className="text-xs text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
+                  {t(`settings.permissions.windowsIme.${windowsIme.state}`)}
+                </span>
+              )}
+              <WindowsImeStatusPill status={windowsIme} />
+            </div>
+          </SettingRow>
+        )}
+        <SettingRow label={t("settings.permissions.networkLabel")}>
+          <div className="flex gap-2 items-center justify-end w-full">
+            <NetworkStatusPill status={network} />
+            {network && !network.online && (
+              <button className={STYLES.smallActionButton} onClick={refreshNetwork}>
+                {t("common.retry")}
+              </button>
+            )}
+          </div>
+        </SettingRow>
+      </div>
     </div>
   );
 }
