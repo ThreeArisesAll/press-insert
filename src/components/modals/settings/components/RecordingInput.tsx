@@ -104,6 +104,15 @@ export function RecordingInput() {
       prefs.microphoneDeviceName
     : "";
 
+  // When the preferred device is no longer available, sync prefs to system default
+  // so the persisted value matches the UI display, preventing race conditions
+  // where a stale prefs:changed event reverts the selection.
+  useEffect(() => {
+    if (microphoneDevicesLoaded && prefs.microphoneDeviceName && !preferredMicrophoneAvailable) {
+      savePrefs({ ...prefs, microphoneDeviceName: "" });
+    }
+  }, [microphoneDevicesLoaded, preferredMicrophoneAvailable, prefs, savePrefs]);
+
   return (
     <div className={`${STYLES.aiCard} gap-4 space-y-4`}>
       <SectionTitle>{t("settings.recording.title")}</SectionTitle>
