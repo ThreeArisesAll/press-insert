@@ -78,7 +78,6 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
-
       {/* Translation language priority */}
       <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.translationLanguages")}</p>
@@ -93,13 +92,13 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
               event.currentTarget.blur();
             }
           }}
-          placeholder="en, zh-CN, ja"
+          placeholder="en, ja, ko, zh-CN, zh-TW"
         />
       </div>
-
       {/* Writing tone */}
       <div className={STYLES.aiCardInner}>
         <SegmentedControl
+          className="!p-0 !bg-transparent"
           label={t("settings.toneOutput")}
           labelClassName="text-sm text-foreground"
           options={tl(WRITING_TONE_OPTIONS)}
@@ -115,10 +114,10 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           }}
         />
       </div>
-
       {/* Prompt optimize output format */}
       <div className={STYLES.aiCardInner}>
         <SegmentedControl
+          className="!p-0 !bg-transparent"
           label={t("settings.optimizePromptOutputFormat")}
           labelClassName="text-sm text-foreground"
           options={tl(PROMPT_OUTPUT_OPTIONS)}
@@ -134,10 +133,10 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           }}
         />
       </div>
-
       {/* TikTok script duration */}
       <div className={STYLES.aiCardInner}>
         <SegmentedControl
+          className="!p-0 !bg-transparent"
           label={t("settings.duration")}
           labelClassName="text-sm text-foreground"
           options={TIKTOK_SCRIPT_DURATION_OPTIONS}
@@ -153,10 +152,10 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           }}
         />
       </div>
-
       {/* TikTok script tone */}
       <div className={STYLES.aiCardInner}>
         <SegmentedControl
+          className="!p-0 !bg-transparent"
           label={t("settings.tikTokScriptTone")}
           labelClassName="text-sm text-foreground"
           options={tl(TIKTOK_SCRIPT_TONE_OPTIONS)}
@@ -172,10 +171,10 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           }}
         />
       </div>
-
       {/* X post tone */}
       <div className={STYLES.aiCardInner}>
         <SegmentedControl
+          className="!p-0 !bg-transparent"
           label={t("settings.xPostTone")}
           labelClassName="text-sm text-foreground"
           options={tl(X_POST_TONE_OPTIONS)}
@@ -188,10 +187,10 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           }}
         />
       </div>
-
       {/* X post max length */}
       <div className={STYLES.aiCardInner}>
         <SegmentedControl
+          className="!p-0 !bg-transparent"
           label={t("settings.xPostMaxLength")}
           labelClassName="text-sm text-foreground"
           options={X_POST_MAX_LENGTH_OPTIONS}

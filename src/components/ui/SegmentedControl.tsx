@@ -3,6 +3,7 @@ import React from "react";
 const SEGMENT_BUTTON_CLASS = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
 
 export interface SegmentedControlProps<T extends string> {
+  className?: string;
   label: string;
   description?: string;
   labelClassName?: string;
@@ -18,6 +19,7 @@ function getSegmentButtonClass(isActive: boolean): string {
 }
 
 export const SegmentedControl = <T extends string>({
+  className,
   label,
   description,
   labelClassName = "text-sm text-foreground",
@@ -28,7 +30,7 @@ export const SegmentedControl = <T extends string>({
   const gridClassName = options.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-3 gap-2";
 
   return (
-    <div className="rounded-lg bg-surface p-4">
+    <div className={`rounded-lg bg-surface p-4${className ? ` ${className}` : ""}`}>
       <p className={labelClassName}>{label}</p>
       {description ?
         <p className="mt-1 text-xs text-foreground-variant">{description}</p>
