@@ -18,6 +18,6 @@ export { default as SettingsSwitchRow } from "./components/SettingsSwitchRow";
 export { default as SegmentedControl } from "./components/SegmentedControl";
 export { default as ProviderConfigSection } from "./components/ProviderConfigSection";
 export { default as CustomFunctions } from "./components/CustomFunctions";
-export { default as SystemPromptsSection } from "./components/SystemPromptsSection";
+export { default as AiActionSystemPrompts } from "./components/AiActionSystemPrompts";
 export { default as AiActionParams } from "./components/AiActionParams";
 export { Toggle, SectionTitle, SettingRow } from "./components/shared";

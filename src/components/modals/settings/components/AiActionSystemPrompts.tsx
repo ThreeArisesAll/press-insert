@@ -8,7 +8,7 @@ import { STYLES } from "../constants";
 /**
  * System prompts configuration section component props interface
  */
-export interface SystemPromptsSectionProps {
+export interface AiActionSystemPromptsProps {
   /**
    * Current AI engine configuration
    */
@@ -57,7 +57,7 @@ function getAiSystemPromptSection(
  * System prompts configuration section component
  * Responsible for managing system prompt configuration for built-in AI functions
  */
-export const SystemPromptsSection: React.FC<SystemPromptsSectionProps> = ({ config, onConfigChange }) => {
+export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
   /**
@@ -134,4 +134,4 @@ export const SystemPromptsSection: React.FC<SystemPromptsSectionProps> = ({ conf
   );
 };
 
-export default SystemPromptsSection;
+export default AiActionSystemPrompts;

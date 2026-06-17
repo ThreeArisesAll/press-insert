@@ -45,7 +45,7 @@ import {
   SegmentedControl,
   ProviderConfigSection,
   CustomFunctions,
-  SystemPromptsSection,
+  AiActionSystemPrompts,
   AiActionParams,
   STYLES,
   normalizeCustomFunctionsAuthoringState,
@@ -359,7 +359,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <AiActionParams config={draftConfig} onConfigChange={setDraftConfig} />
 
-          <SystemPromptsSection config={draftConfig} onConfigChange={setDraftConfig} />
+          <AiActionSystemPrompts config={draftConfig} onConfigChange={setDraftConfig} />
 
           <CustomFunctions config={draftConfig} onConfigChange={setDraftConfig} />
         </ModalSection>
