@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../../../components/Icon";
+import { Icon } from "../../../Icon";
 import {
   checkAccessibilityPermission,
   checkMicrophonePermission,
@@ -20,7 +20,7 @@ import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { SettingRow, SectionTitle } from "./shared";
 import { STYLES } from "../constants";
 
-export function PermissionsSection() {
+export function MacosPermissions() {
   const { t } = useTranslation();
   const [accessibility, setAccessibility] = useState<PermissionStatus | "loading">("loading");
   const [microphone, setMicrophone] = useState<PermissionStatus | "loading">("loading");

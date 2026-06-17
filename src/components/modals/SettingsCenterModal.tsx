@@ -13,7 +13,7 @@ import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { ShortcutsSection } from "./settings/components/ShortcutsSection";
 import { OutputLanguageSection } from "./settings/components/OutputLanguageSection";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
-import { PermissionsSection } from "./settings/components/PermissionsSection";
+import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
 import { LocalModelSection } from "./settings/components/LocalModelSection";
 import { DebugToolsSection } from "./settings/components/DebugToolsSection";
@@ -314,7 +314,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         <ModalSection className={STYLES.section}>
           <h3 className="text-sm font-semibold text-foreground">{t("settings.voice")}</h3>
-          <PermissionsSection />
+          <MacosPermissions />
           <RecordingInputSection />
           <ShortcutsSection />
           <OutputLanguageSection />
