@@ -18,7 +18,6 @@ import { DataStorage } from "./settings/components/DataStorage";
 import { LocalModel } from "./settings/components/LocalModel";
 import { DebugTools } from "./settings/components/DebugTools";
 
-import { Collapsible } from "../../pages/Atoms";
 import { Overview } from "../../pages/Overview";
 import { History } from "../../pages/History";
 import { Vocab } from "../../pages/Vocab";
@@ -322,25 +321,47 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <DataStorage />
           <LocalModel />
           <DebugTools />
-          <div className="rounded-lg border border-border/20 overflow-hidden">
-            <Collapsible embedded title={t("nav.overview")} desc={t("overview.title")}>
-              <Overview hideHeader />
-            </Collapsible>
-            <Collapsible embedded title={t("nav.history")} desc={t("history.title")}>
-              <History hideHeader />
-            </Collapsible>
-            <Collapsible embedded title={t("nav.vocab")} desc={t("vocab.title")}>
-              <Vocab hideHeader />
-            </Collapsible>
-            <Collapsible embedded title={t("nav.style")} desc={t("style.pack.title")}>
-              <Style hideHeader />
-            </Collapsible>
-            <Collapsible embedded title={t("nav.translation")} desc={t("translation.title")}>
-              <Translation hideHeader />
-            </Collapsible>
-            <Collapsible embedded title={t("nav.selectionAsk")} desc={t("selectionAsk.title")}>
-              <SelectionAsk hideHeader />
-            </Collapsible>
+          <div className={STYLES.aiCard}>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{t("nav.overview")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">{t("overview.title")}</p>
+            </div>
+            <Overview hideHeader />
+          </div>
+          <div className={STYLES.aiCard}>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{t("nav.history")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">{t("history.title")}</p>
+            </div>
+            <History hideHeader />
+          </div>
+          <div className={STYLES.aiCard}>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">{t("vocab.title")}</p>
+            </div>
+            <Vocab hideHeader />
+          </div>
+          <div className={STYLES.aiCard}>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{t("nav.style")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">{t("style.pack.title")}</p>
+            </div>
+            <Style hideHeader />
+          </div>
+          <div className={STYLES.aiCard}>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{t("nav.translation")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">{t("translation.title")}</p>
+            </div>
+            <Translation hideHeader />
+          </div>
+          <div className={STYLES.aiCard}>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{t("nav.selectionAsk")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">{t("selectionAsk.title")}</p>
+            </div>
+            <SelectionAsk hideHeader />
           </div>
         </ModalSection>
 
