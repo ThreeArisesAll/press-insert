@@ -58,7 +58,7 @@ export function Toggle({
 }
 
 // ASR provider id set, one-to-one correspondence with ASR_PRESETS in ProvidersSection.tsx.
-// Split into a separate type so LocalModelSection / ProvidersSection can share the same definition without circular dependency.
+// Split into a separate type so LocalModel / ProvidersSection can share the same definition without circular dependency.
 export type AsrPresetId =
   | "volcengine"
   | "bailian"

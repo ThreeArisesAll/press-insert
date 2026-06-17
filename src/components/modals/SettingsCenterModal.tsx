@@ -15,7 +15,7 @@ import { OutputLanguageSection } from "./settings/components/OutputLanguageSecti
 import { ProvidersSection } from "./settings/components/ProvidersSection";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
-import { LocalModelSection } from "./settings/components/LocalModelSection";
+import { LocalModel } from "./settings/components/LocalModel";
 import { DebugToolsSection } from "./settings/components/DebugToolsSection";
 
 import { Collapsible } from "../../pages/Atoms";
@@ -320,7 +320,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <OutputLanguageSection />
           <ProvidersSection />
           <DataStorage />
-          <LocalModelSection />
+          <LocalModel />
           <DebugToolsSection />
           <div className="rounded-lg border border-border/20 overflow-hidden">
             <Collapsible embedded title={t("nav.overview")} desc={t("overview.title")}>
