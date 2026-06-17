@@ -129,7 +129,7 @@ function LevelMeter({ level }: { level: number }) {
         return (
           <span
             key={`${weight}-${index}`}
-            className={`w-1 rounded-full ${intensity > 0.08 ? "bg-foreground" : "bg-foreground/10"}`}
+            className={`w-1 rounded-full ${intensity > 0.08 ? "bg-foreground" : "bg-foreground/20"}`}
             style={{
               height,
               opacity: 0.4 + intensity * 0.6,

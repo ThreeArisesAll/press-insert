@@ -508,7 +508,7 @@ export const zhCN = {
       migrationNoticeTitle: "默认已改为切换式说话",
       migrationNoticeDesc: "本次更新调整了默认值，如果习惯按住说话，请在此处切回。",
       microphoneLabel: "首选麦克风",
-      microphoneDesc: "选择优先输入设备。设备断开时自动切到系统默认。",
+      microphoneDesc: "选择首选输入设备，此设备断开时将自动切换到系统默认输入设备。",
       microphoneDefault: "系统默认麦克风",
       microphoneDefaultDesc: "使用系统默认输入设备",
       microphoneSystemDefault: "系统默认",
