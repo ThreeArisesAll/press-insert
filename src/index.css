@@ -353,8 +353,6 @@
   animation: tooltip-fade-out 200ms ease forwards;
 }
 
-/* ── Capsule floating window ────────────────────────────────────────────── */
-
 .capsule-container {
   position: fixed;
   inset: 0;
@@ -406,7 +404,6 @@
   }
 }
 
-/* Recording glow — pulses the border during recording for clear Toggle-mode visibility */
 .capsule-recording-glow {
   animation: capsule-recording-glow 2s ease-in-out infinite;
 }
@@ -434,8 +431,6 @@
     transform: none;
   }
 }
-
-/* ── Original reduced-motion block (preserved) ─────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
   .tooltip {
