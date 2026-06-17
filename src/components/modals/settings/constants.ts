@@ -64,19 +64,6 @@ export const X_POST_MAX_LENGTH_OPTIONS: Array<{ value: AiXPostMaxLength; label: 
   { value: "280", label: "280" },
 ];
 
-/**
- * Spacing scale (base: 4px). Use only these values for consistent visual rhythm.
- *
- *   1 (4px)   — Tight inline gaps: action buttons, pills, label→description margin
- *   2 (8px)   — Element grouping: card item gaps, section-title→content, field→input
- *   3 (12px)  — Sparse separation: explicit full-unit spacer only
- *   4 (16px)  — Section/card separation: outer card gap, card padding, modal section gap
- *
- * Padding:
- *   Cards: p-4 (16px)
- *   Form controls (input / select / textarea / button): px-3 py-2 (12×8px)
- *   Small inline controls (pill / small action): px-2 py-1 (8×4px)
- */
 export const STYLES = {
   labelPrimary: "text-sm text-foreground",
 
@@ -96,7 +83,7 @@ export const STYLES = {
   aiSelect: "!rounded-sm bg-surface-variant !px-3 !py-2",
 
   aiTextarea:
-    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant perfect-flat min-h-32 resize-none",
+    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant perfect-flat min-h-32 resize-none !pb-0",
 
   actionButton: "text-xs",
 
