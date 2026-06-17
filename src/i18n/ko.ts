@@ -681,14 +681,9 @@ export const ko: typeof zhCN = {
       descNoAcc:
         "PressInsert 는 마이크 사용과 전역 단축키 감지 상태를 통해 네이티브 후크의 정상 동작을 판정해야 합니다.",
       micLabel: "마이크",
-      micDesc: "음성 입력을 캡처하기 위해 사용합니다.",
       accLabel: "접근성",
-      accDesc: "전역 단축키 감지와 인식 결과를 커서 위치에 입력하기 위해 사용합니다.",
       hotkeyLabel: "전역 단축키",
-      hotkeyDescWithAdapter: "현재 어댑터: {{adapter}}. 단축키 감지가 설치되었는지 판정하기 위해 사용.",
-      hotkeyDescPlain: "단축키 감지가 설치되었는지 판정하기 위해 사용.",
       networkLabel: "네트워크",
-      networkDesc: "클라우드 ASR / LLM 호출에 필요. 로컬 모드에서는 비활성화 가능.",
       networkOk: "사용 가능",
       networkOffline: "사용 불가",
       checking: "확인 중…",
@@ -702,8 +697,6 @@ export const ko: typeof zhCN = {
       hotkeyStarting: "설치 중…",
       hotkeyFailed: "감지 실패",
       windowsImeLabel: "Windows 입력기 백엔드",
-      windowsImeDesc:
-        "음성 세션 동안 PressInsert TSF 입력기로 일시적으로 전환하여 클립보드 입력 제한을 회피하기 위해 사용.",
       windowsImeInstalled: "설치됨",
       windowsImeUnavailable: "사용 불가",
       windowsIme: {
@@ -802,7 +795,6 @@ export const ko: typeof zhCN = {
     modeToggleSuffix: "(시작 / 정지)",
     usageHold: "{{trigger}} 를 누르고 말한 후 떼면 종료.",
     usageToggle: "{{trigger}} 로 녹음 시작, 다시 누르면 종료.",
-    adapter: { macEventTap: "macOS Event Tap", windowsLowLevel: "Windows 저수준 키보드 후크" },
   },
   localAsr: {
     kicker: "로컬 ASR",

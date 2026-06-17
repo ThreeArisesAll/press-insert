@@ -124,11 +124,6 @@ export function MacosPermissions() {
       )}
       <SettingRow label={t("settings.permissions.hotkeyLabel")}>
         <div className="flex gap-2 items-center min-w-0 justify-end w-full">
-          {hotkey?.message && (
-            <span className="text-xs text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
-              {hotkey.message}
-            </span>
-          )}
           <HotkeyStatusPill status={hotkey} />
         </div>
       </SettingRow>
@@ -146,9 +141,6 @@ export function MacosPermissions() {
       )}
       <SettingRow label={t("settings.permissions.networkLabel")}>
         <div className="flex gap-2 items-center justify-end w-full">
-          {network && network.latencyMs != null && (
-            <span className="text-xs text-foreground-variant">{network.latencyMs}ms</span>
-          )}
           <NetworkStatusPill status={network} />
           {network && !network.online && (
             <button className={STYLES.smallActionButton} onClick={refreshNetwork}>

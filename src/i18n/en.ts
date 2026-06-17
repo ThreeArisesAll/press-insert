@@ -713,14 +713,9 @@ export const en: typeof zhCN = {
       descNoAcc:
         "PressInsert needs microphone access and uses the global hotkey listener state to verify the native hook is running.",
       micLabel: "Microphone",
-      micDesc: "Used to capture your voice input.",
       accLabel: "Accessibility",
-      accDesc: "Used to listen to the global hotkey and write transcripts at the cursor.",
       hotkeyLabel: "Global hotkey",
-      hotkeyDescWithAdapter: "Active adapter: {{adapter}}. Used to confirm the hotkey listener is installed.",
-      hotkeyDescPlain: "Used to confirm the hotkey listener is installed.",
       networkLabel: "Network",
-      networkDesc: "Required for cloud ASR / LLM calls. Disable for local-only mode.",
       networkOk: "Available",
       networkOffline: "Unavailable",
       checking: "Checking…",
@@ -734,8 +729,6 @@ export const en: typeof zhCN = {
       hotkeyStarting: "Installing…",
       hotkeyFailed: "Listener failed",
       windowsImeLabel: "Windows input method backend",
-      windowsImeDesc:
-        "Temporarily switches to the PressInsert TSF IME during voice sessions to avoid clipboard insertion limits.",
       windowsImeInstalled: "Installed",
       windowsImeUnavailable: "Unavailable",
       windowsIme: {
@@ -826,7 +819,6 @@ export const en: typeof zhCN = {
     modeToggleSuffix: " (start / stop)",
     usageHold: "Hold {{trigger}} to talk, release to stop.",
     usageToggle: "Press {{trigger}} to start, press again to stop.",
-    adapter: { macEventTap: "macOS Event Tap", windowsLowLevel: "Windows low-level keyboard hook" },
   },
 
   localAsr: {

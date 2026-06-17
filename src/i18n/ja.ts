@@ -698,14 +698,9 @@ export const ja: typeof zhCN = {
       descNoAcc:
         "PressInsert はマイクへのアクセスと、グローバルショートカット監視状態を通じてネイティブフックの正常動作を判定する必要があります。",
       micLabel: "マイク",
-      micDesc: "音声入力の取得に使用します。",
       accLabel: "アクセシビリティ",
-      accDesc: "グローバルショートカットの監視と認識結果のカーソル位置への入力に使用。",
       hotkeyLabel: "グローバルショートカット",
-      hotkeyDescWithAdapter: "現在のアダプタ：{{adapter}}。ショートカット監視がインストール済みかを判定します。",
-      hotkeyDescPlain: "ショートカット監視がインストール済みかを判定します。",
       networkLabel: "ネットワーク",
-      networkDesc: "クラウド ASR / LLM 呼び出しに必要。ローカルモードでは無効化可能。",
       networkOk: "利用可能",
       networkOffline: "利用不可",
       checking: "確認中…",
@@ -719,8 +714,6 @@ export const ja: typeof zhCN = {
       hotkeyStarting: "インストール中…",
       hotkeyFailed: "監視失敗",
       windowsImeLabel: "Windows 入力メソッドバックエンド",
-      windowsImeDesc:
-        "音声セッション中に PressInsert TSF IME へ一時的に切り替え、クリップボード入力の制限を回避します。",
       windowsImeInstalled: "インストール済み",
       windowsImeUnavailable: "利用不可",
       windowsIme: {
@@ -806,7 +799,6 @@ export const ja: typeof zhCN = {
     modeToggleSuffix: "（開始 / 停止）",
     usageHold: "{{trigger}} を押し続けて話し、離して終了。",
     usageToggle: "{{trigger}} で録音開始、もう 1 回押して終了。",
-    adapter: { macEventTap: "macOS Event Tap", windowsLowLevel: "Windows 低レベルキーボードフック" },
   },
   localAsr: {
     kicker: "ローカル ASR",
