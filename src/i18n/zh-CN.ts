@@ -1344,7 +1344,7 @@ export const zhCN = {
     systemPrompt: "系统提示词",
     userPromptTemplate: "用户提示词模板",
     inputHintPrefix: "使用 ",
-    inputHintSuffix: " 来注入内容文本。",
+    inputHintSuffix: " 注入内容文本。",
     noInputRef: "用户模板没有引用 {{input}}。",
     disabledUntilInputRef: "此功能将保持禁用状态，直到模板引用 {{input}}。",
     untitledFunction: "未命名函数",

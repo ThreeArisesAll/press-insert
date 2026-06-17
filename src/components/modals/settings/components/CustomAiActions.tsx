@@ -129,15 +129,15 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
           const hasInputPlaceholder = userTemplateVariables.includes("input");
 
           return (
-            <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-2`}>
+            <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-4`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">
                     {customFunction.name || t("customFunction.untitledFunction")}
                   </p>
                   <p className={STYLES.aiSubtitle}>{customFunction.description || t("customFunction.noDescription")}</p>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     className={STYLES.aiInlineButton}
@@ -163,7 +163,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
               </div>
 
               <div className="grid grid-cols-1 gap-2">
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.name")}</p>
                   <input
                     className={STYLES.aiInput}
@@ -172,7 +172,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     placeholder="Summarize for Chat"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.description")}</p>
                   <input
                     className={STYLES.aiInput}
@@ -183,7 +183,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     placeholder={DEFAULT_CUSTOM_FUNCTION_DESCRIPTION}
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.provider")}</p>
                   <Select
                     value={customFunction.provider_instance_id}
@@ -200,7 +200,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     menuClassName="border border-border/20"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.systemPrompt")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
@@ -211,7 +211,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     placeholder={DEFAULT_CUSTOM_FUNCTION_SYSTEM_PROMPT}
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.userPromptTemplate")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
@@ -227,14 +227,14 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     {t("customFunction.inputHintSuffix")}
                   </p>
                   {!hasInputPlaceholder && (
-                    <div className="space-y-1 text-xs text-destructive">
+                    <div className="space-y-2 text-xs text-destructive">
                       <p>{t("customFunction.noInputRef")}</p>
                       <p>{t("customFunction.disabledUntilInputRef")}</p>
                     </div>
                   )}
                 </div>
 
-                <div className={`${STYLES.aiCardInner} space-y-2`}>
+                <div className={`${STYLES.aiCardInner} !bg-surface-variant space-y-2`}>
                   <p className="text-sm text-foreground">{t("customFunction.templateVariableChecks")}</p>
                   <p className={STYLES.aiSubtitle}>
                     {t("customFunction.detectedVariables")}{" "}
@@ -254,8 +254,8 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                   <div className={`${STYLES.aiCardInner} space-y-2`}>
                     <p className="text-sm text-foreground">{t("customFunction.variableDefaults")}</p>
                     {runtimeVariableNames.map((variableName) => (
-                      <div key={`${customFunction.id}-${variableName}`} className="space-y-1">
-                        <p className="text-sm text-foreground">{variableName}</p>
+                      <div key={`${customFunction.id}-${variableName}`} className="space-y-2">
+                        <p className="text-xs text-foreground-variant">{variableName}</p>
                         <input
                           className={STYLES.aiInput}
                           value={defaults[variableName] ?? ""}
