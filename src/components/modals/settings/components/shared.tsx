@@ -1,5 +1,3 @@
-// Shared atoms (SectionTitle / SettingRow) across settings sections.
-
 import type { ReactNode } from "react";
 import { STYLES } from "../constants";
 
