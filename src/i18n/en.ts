@@ -1,5 +1,3 @@
-// Type constraint: typeof zhCN from "./zh-CN". Keep keys in sync with zh-CN.ts.
-
 import type { zhCN } from "./zh-CN";
 
 export const en: typeof zhCN = {
@@ -955,8 +953,6 @@ export const en: typeof zhCN = {
     keep30min: "30 minutes after last use",
     keepForever: "Never release (always loaded)",
   },
-
-  // ── PressInsert-only namespaces ──
 
   loading: { spinner: "Loading..." },
 
