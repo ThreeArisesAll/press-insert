@@ -8,6 +8,7 @@
  * in case overlapping requests fail out of order.
  */
 
+import { useEffect } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
@@ -16,11 +17,12 @@ import type { ThemeMode, WindowBehavior } from "../types";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
 
 const APP_STORAGE_KEY = "press-insert-storage";
+const UI_STORAGE_KEY = "press-insert-ui-storage";
 const LEGACY_THEME_STORAGE_KEY = "press-insert-theme";
 const DEFAULT_THEME_MODE: ThemeMode = "system";
 let windowBehaviorApplyRequestSeq = 0;
 
-function isThemeMode(value: unknown): value is ThemeMode {
+export function isThemeMode(value: unknown): value is ThemeMode {
   return value === "light" || value === "dark" || value === "system";
 }
 
@@ -62,7 +64,7 @@ export function getPersistedTheme(): ThemeMode {
   }
 
   try {
-    const sliceRaw = window.localStorage.getItem("press-insert-ui-storage");
+    const sliceRaw = window.localStorage.getItem(UI_STORAGE_KEY);
     if (sliceRaw) {
       const parsed = JSON.parse(sliceRaw) as { state?: { theme?: unknown } };
       const storedTheme = parsed?.state?.theme;
@@ -147,7 +149,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
       setContentSortDirection: (contentSortDirection) => set({ contentSortDirection }),
     }),
     {
-      name: "press-insert-ui-storage",
+      name: UI_STORAGE_KEY,
       partialize: (state) => ({
         theme: state.theme,
         windowBehavior: state.windowBehavior,
@@ -193,3 +195,46 @@ export const useUIActions = () =>
       setContentSortDirection: state.setContentSortDirection,
     })),
   );
+
+/**
+ * Keep the document theme class in sync with the active theme preference.
+ *
+ * Handles three sources of change:
+ *   1. In-window store updates (user toggles theme in settings).
+ *   2. System theme changes when the active mode is "system".
+ *   3. Storage events from other windows/tabs (e.g. the capsule window).
+ */
+export function useThemeSync(): void {
+  const theme = useTheme();
+  const { setTheme } = useUIActions();
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (theme !== "system") return;
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handler = () => applyThemeToDocument("system");
+    mediaQuery.addEventListener("change", handler);
+    return () => mediaQuery.removeEventListener("change", handler);
+  }, [theme]);
+
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== UI_STORAGE_KEY || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as { state?: { theme?: unknown } };
+        const storedTheme = parsed?.state?.theme;
+        const currentTheme = useUiPreferencesStore.getState().theme;
+        if (isThemeMode(storedTheme) && storedTheme !== currentTheme) {
+          setTheme(storedTheme);
+        }
+      } catch {
+        // ignore malformed storage values
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [setTheme]);
+}

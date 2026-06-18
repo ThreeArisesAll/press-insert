@@ -12,7 +12,7 @@ import { AppShell } from "./AppShell";
 import { useAppInitialization } from "./hooks/useAppInitialization";
 import { useDataLoader } from "./hooks/useDataLoader";
 import { useOnboarding } from "./hooks/useOnboarding";
-import { useTheme, applyThemeToDocument } from "./store";
+import { useThemeSync } from "./store";
 import { isTauriEnvironment } from "./utils/tauriEnvironment";
 
 const App = () => {
@@ -36,17 +36,7 @@ const App = () => {
   // Global side effects
   // ========================================================================
 
-  const theme = useTheme();
-
-  useEffect(() => {
-    applyThemeToDocument(theme);
-    if (theme === "system") {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      const handler = () => applyThemeToDocument("system");
-      mediaQuery.addEventListener("change", handler);
-      return () => mediaQuery.removeEventListener("change", handler);
-    }
-  }, [theme]);
+  useThemeSync();
 
   useEffect(() => {
     if (!isTauriEnvironment()) return;

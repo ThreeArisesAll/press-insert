@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { detectOS, type OS } from "./WindowChrome";
 import { getCapsuleHostMetrics, getCapsuleMessageLayout, getCapsulePillMetrics } from "../lib/capsuleLayout";
 import { invokeOrMock, isTauri } from "../lib/ipc";
+import { useThemeSync } from "../store";
 import type { CapsulePayload, CapsuleState } from "../lib/types";
 
 interface AudioBarsProps {
@@ -20,14 +21,14 @@ function AudioBars({ level }: AudioBarsProps) {
   const easedVoice = gatedVoice * gatedVoice * (3 - 2 * gatedVoice);
   const visualVoice = Math.pow(easedVoice, 0.42);
   return (
-    <div className="flex items-center justify-center gap-[3px] w-[42px]" style={{ height: max }}>
+    <div className="flex items-center justify-center gap-1 w-12" style={{ height: max }}>
       {envelope.map((env, i) => (
         <span
           key={i}
-          className="inline-block w-[3px] rounded-full bg-primary opacity-80"
+          className="inline-block w-1 rounded-full bg-foreground opacity-80"
           style={{
             height: base + (max - base) * visualVoice * env,
-            transition: "height 0.18s cubic-bezier(0.22, 1, 0.36, 1)",
+            transition: "height 0.2s cubic-bezier(0.2, 1, 0.35, 1), background-color 200ms ease",
           }}
         />
       ))}
@@ -49,7 +50,7 @@ function CenterText({ os, kind, text, color }: CenterTextProps) {
     <span
       className={`w-full text-center overflow-hidden ${color === "text-destructive" ? "text-destructive" : "text-foreground-variant"}`}
       style={{
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 500,
         maxWidth: metrics.textWidth,
         minWidth: 0,
@@ -59,6 +60,7 @@ function CenterText({ os, kind, text, color }: CenterTextProps) {
         display: "-webkit-box",
         WebkitBoxOrient: "vertical",
         WebkitLineClamp: layout.lineClamp,
+        transition: "color 200ms ease",
       }}
     >
       {text}
@@ -84,8 +86,8 @@ function CircleButton({ variant, enabled, onClick }: CircleButtonProps) {
       }}
       aria-label={isCancel ? t("common.cancel") : t("settings.shortcuts.confirm")}
       disabled={!enabled}
-      className={`w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0 p-0 border border-foreground/8 text-foreground transition-opacity duration-200 ${
-        isCancel ? "bg-background/55 backdrop-blur-xl" : "bg-background/92"
+      className={`w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 p-0 text-foreground transition-colors duration-200 ${
+        isCancel ? "bg-surface-variant" : "bg-surface"
       } ${enabled ? "opacity-100" : "opacity-40 cursor-not-allowed"}`}
     >
       {isCancel ?
@@ -146,7 +148,7 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
       center = (
         <div
           className="flex items-center w-full justify-center px-1"
-          style={{ maxWidth: metrics.textWidth, minWidth: 0, animation: "cap-state-enter 220ms ease-out both" }}
+          style={{ maxWidth: metrics.textWidth, minWidth: 0, animation: "cap-state-enter 200ms ease-out both" }}
         >
           <span
             className="text-foreground min-w-0 text-center overflow-hidden"
@@ -193,15 +195,15 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
 
   return (
     <div
-      className="inline-flex items-center justify-between gap-1 px-2 rounded-full border border-background/55 text-foreground"
+      className="inline-flex items-center justify-between gap-1 p-2 rounded-full border border-border/20 text-foreground"
       style={{
         width: metrics.width,
         height: metrics.height,
         boxSizing: metrics.boxSizing,
-        background: "hsl(var(--background) / 0.55)",
+        background: "hsl(var(--background))",
         transform: `scale(${scale.toFixed(4)})`,
         transformOrigin: "center",
-        transition: "transform 0.08s ease-out",
+        transition: "transform 0.2s ease-out, background-color 200ms ease, color 200ms ease, border-color 200ms ease",
       }}
     >
       <CircleButton variant="cancel" enabled={cancelEnabled} onClick={onCancel} />
@@ -211,12 +213,13 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
   );
 }
 
-const EXIT_ANIM_MS = 360;
+const EXIT_ANIM_MS = 200;
 let capsuleStateFirstLogged = false;
 
 const INITIAL_VISIBLE_STATE: CapsuleState = isTauri ? "idle" : "recording";
 
 export function Capsule() {
+  useThemeSync();
   const { t } = useTranslation();
   const os = detectOS();
   const metrics = getCapsulePillMetrics(os);
@@ -299,8 +302,8 @@ export function Capsule() {
         paddingBottom: os === "win" ? hostMetrics.bottomInset : 0,
         animation:
           leaving ?
-            "capsule-out .36s cubic-bezier(.55,.06,.68,.19) forwards"
-          : "capsule-in .46s cubic-bezier(.34,1.56,.64,1) both",
+            "capsule-out .2s cubic-bezier(.55,.06,.68,.19) forwards"
+          : "capsule-in .2s cubic-bezier(.34,1.56,.64,1) both",
         transformOrigin: "center",
         willChange: "transform, opacity",
       }}
@@ -326,11 +329,12 @@ export function Capsule() {
             WebkitBackdropFilter: "blur(20px) saturate(180%)",
             letterSpacing: "0.02em",
             transformOrigin: "center bottom",
-            transition: "opacity .24s ease-out, transform .34s cubic-bezier(.2,.9,.3,1.1)",
+            transition:
+              "opacity .24s ease-out, transform .34s cubic-bezier(.2,.9,.3,1.1), background-color 200ms ease, color 200ms ease, border-color 200ms ease",
             willChange: "opacity, transform",
           }}
         >
-          <span className="w-[5px] h-[5px] rounded-full bg-primary" />
+          <span className="w-[5px] h-[5px] rounded-full bg-primary transition-colors duration-200" />
           {t("capsule.translating")}
         </div>
       </div>
@@ -346,12 +350,12 @@ export function Capsule() {
       />
       <style>{`
         @keyframes capsule-in {
-          from { opacity: 0; transform: scale(.78) translateY(8px); }
+          from { opacity: 0; transform: scale(0.75) translateY(8px); }
           to   { opacity: 1; transform: scale(1)   translateY(0); }
         }
         @keyframes capsule-out {
           from { opacity: 1; transform: scaleX(1)   translateY(0); }
-          to   { opacity: 0; transform: scaleX(.18) translateY(8px); }
+          to   { opacity: 0; transform: scaleX(0.2) translateY(8px); }
         }
         @keyframes cap-shine {
           0%   { background-position: 200% center; }

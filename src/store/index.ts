@@ -48,6 +48,7 @@ export {
   applyThemeToDocument,
   getPersistedTheme,
   initializeThemeFromStore,
+  useThemeSync,
 } from "./useUiPreferencesStore";
 export type { UiPreferencesStoreState } from "./useUiPreferencesStore";
 export { useInputModeStore, useInputMode, useInputBuffer, useIsLocateMode, useInputActions } from "./useInputModeStore";
