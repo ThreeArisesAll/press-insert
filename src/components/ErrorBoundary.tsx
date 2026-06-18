@@ -3,18 +3,10 @@ import { Settings, Folder } from "./Icon";
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
-  /** Custom fallback to render instead of the default. When it's a
-   *  ReactNode it is rendered as-is. When it's a function it receives
-   *  { error, retry } so you can build custom recovery UI. */
   fallback?: ReactNode | ((props: { error: Error; retry: () => void }) => ReactNode);
-  /** Called with the caught error so host code can log / report it. */
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
-  /** Optional key that triggers a reset when it changes — useful to
-   *  re-mount children without an explicit retry call. */
   resetKey?: string;
-  /** Callback to navigate to home/reset application state */
   onGoHome?: () => void;
-  /** Callback to open settings panel */
   onOpenSettings?: () => void;
 }
 
@@ -22,30 +14,6 @@ interface ErrorBoundaryState {
   error: Error | null;
 }
 
-/**
- * General-purpose React error boundary. Catches render-phase errors and
- * displays a fallback UI instead of letting the entire tree unmount.
- *
- * Usage:
- *   <ErrorBoundary>
- *     <MyComponent />
- *   </ErrorBoundary>
- *
- * With custom fallback:
- *   <ErrorBoundary fallback={<p>Something went wrong</p>}>
- *     <MyComponent />
- *   </ErrorBoundary>
- *
- * With reset key:
- *   <ErrorBoundary resetKey={someValue}>
- *     <MyComponent />
- *   </ErrorBoundary>
- *
- * With navigation options:
- *   <ErrorBoundary onGoHome={handleGoHome} onOpenSettings={handleOpenSettings}>
- *     <MyComponent />
- *   </ErrorBoundary>
- */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null };
 

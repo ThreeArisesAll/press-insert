@@ -10,10 +10,6 @@ export interface EmptyStateProps {
   onCreateContent?: () => void;
 }
 
-/**
- * EmptyState Component
- * Displays empty state prompts to guide users to create content
- */
 export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, onCreateContent }) => {
   const { t } = useI18n();
   const renderNoLibraries = () => (

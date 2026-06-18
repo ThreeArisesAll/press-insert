@@ -1,9 +1,3 @@
-// Onboarding.tsx — first-run permission guide.
-//
-// Trigger: App.tsx startup check for accessibility + microphone; renders this component (instead of
-// main Shell) if either is not authorized. Same semantics as the original Swift Onboarding,
-// but simplified to a single-page three-step flow.
-
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -41,7 +35,6 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   useEffect(() => {
     refresh();
     const id = window.setInterval(refresh, 1000);
-    // Refresh immediately when user switches back from system settings
     const onFocus = () => refresh();
     window.addEventListener("focus", onFocus);
     return () => {

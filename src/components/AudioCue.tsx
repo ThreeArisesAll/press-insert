@@ -1,7 +1,3 @@
-// Audio cue: listens to capsule:state events and plays a synthesized cue on "start recording" edge.
-// Standalone component, does not depend on capsule window being visible — works even when capsule is hidden.
-// Cross-platform universal, rendered in FloatingShellBody.
-
 import { useEffect, useRef } from "react";
 import { isTauri } from "../lib/ipc";
 import { playRecordStartCue, primeAudioCue, stopAudioCue } from "../lib/audioCue";
@@ -19,7 +15,6 @@ export function AudioCueListener() {
   const audioCueEnabledRef = useRef<boolean>(true);
   const prevStateRef = useRef<CapsuleState>("idle" as CapsuleState);
 
-  // Read settings (enabled by default)
   useEffect(() => {
     if (!isTauri) return;
     let cancelled = false;
@@ -28,16 +23,13 @@ export function AudioCueListener() {
         const { getSettings } = await import("../lib/ipc");
         const prefs = await getSettings();
         if (!cancelled) audioCueEnabledRef.current = prefs.audioCueOnRecord !== false;
-      } catch {
-        // Reading failed — keep default true
-      }
+      } catch {}
     })();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Listen for settings changes
   useEffect(() => {
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;
@@ -59,13 +51,11 @@ export function AudioCueListener() {
     };
   }, []);
 
-  // Warm up AudioContext.
   useEffect(() => {
     if (!isTauri) return;
     primeAudioCue();
   }, []);
 
-  // Listen for capsule state edge
   useEffect(() => {
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;

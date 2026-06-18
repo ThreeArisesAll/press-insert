@@ -1,8 +1,5 @@
-// Main component and reusable component exports
 export { ContentList } from "./ContentList/ContentList";
 export { BaseContentItem } from "./ContentList/BaseContentItem";
-
-// Type exports
 export type {
   ContentListProps,
   ContainerProps,

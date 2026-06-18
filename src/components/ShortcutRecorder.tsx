@@ -4,9 +4,6 @@ import { currentPlatform, formatComboLabel } from "../lib/hotkey";
 import { setShortcutRecordingActive, validateShortcutBinding } from "../lib/ipc";
 import type { ShortcutBinding } from "../lib/types";
 
-// Module-level recording counter: used by ModalTemplate and other parent components to query
-// whether any ShortcutRecorder is currently recording, so they can prevent ESC from closing
-// the modal in onEscapeKeyDown.
 let activeRecordingCount = 0;
 export function isAnyShortcutRecording(): boolean {
   return activeRecordingCount > 0;
@@ -25,10 +22,8 @@ export function ShortcutRecorder({
   onSave: (binding: ShortcutBinding) => Promise<void>;
   alignRecordButton?: boolean;
   disabled?: boolean;
-  /** When provided, renders a "Disable" knob alongside the "Record" button on the left. */
   onDisable?: () => void | Promise<void>;
   disableLabel?: string;
-  /** Only allow combo keys (modifier+primary / function keys); reject single modifier keys, because global hotkeys cannot register them. */
   comboOnly?: boolean;
 }) {
   const { t } = useTranslation();
@@ -95,7 +90,6 @@ export function ShortcutRecorder({
       return;
     }
     if (isModifierKey(e.key)) {
-      // comboOnly: global hotkeys like Quick Agent don't support single modifier keys, prompt user to configure a real combo.
       if (comboOnly) {
         setError(t("settings.recording.comboNeedKey", "请配组合键（如 ⌘⇧J），不支持单独的修饰键"));
         return;
@@ -134,11 +128,9 @@ export function ShortcutRecorder({
   const recordButtonClasses = `text-xs py-1.5 px-3.5 rounded-md font-medium font-inherit transition-colors duration-200 ${
     recording ? "bg-secondary/20 text-secondary" : "bg-secondary text-white"
   } ${disabled ? "opacity-70 cursor-default" : "cursor-pointer"}`;
-  // "Disable" knob: same height as "Record Shortcut", tightly to its left, forming two side-by-side small knobs.
   const disableKnobClasses = `text-xs py-1.5 px-3 bg-transparent text-foreground-variant border border-border/40 rounded-md font-medium font-inherit ${
     recording ? "cursor-default" : "cursor-pointer"
   }`;
-  // Recording button (+ optional disable knob) grouped to the right, ensuring "Disable" always stays next to "Record".
   const controlsGroupClasses = `inline-flex items-center gap-2 ${alignRecordButton ? "ml-auto" : ""}`;
 
   return (

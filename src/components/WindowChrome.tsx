@@ -24,8 +24,6 @@ interface WindowChromeProps {
 }
 
 export function WindowChrome({ os = "mac", children, height = 800 }: WindowChromeProps) {
-  // Windows: decorations:true means outer layer should not draw rounded corners/border/shadow/title bar,
-  // to avoid overlap with the native window.
   const shellRadius = 0;
   const consoleRadius = os === "mac" ? 20 : WIN_CONSOLE_RADIUS;
   const titlebarHeight = os === "mac" ? MAC_TITLEBAR_HEIGHT : 0;
