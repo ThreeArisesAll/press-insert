@@ -1,6 +1,3 @@
-// Privacy → Data Storage: locally retained history sessions and conversation context window.
-// Extracted from Settings.tsx RecordingSection "History & Context" collapsible group, logic unchanged.
-
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../constants";
@@ -19,7 +16,6 @@ export function DataStorage() {
     );
   }
 
-  // Rollback to default when empty string.
   const onHistoryRetentionChange = (raw: string) => {
     const parsed = raw === "" ? 0 : Number.parseInt(raw, 10);
     if (Number.isNaN(parsed)) return;
@@ -30,9 +26,6 @@ export function DataStorage() {
     if (Number.isNaN(parsed)) return;
     void savePrefs({ ...prefs, polishContextWindowMinutes: clamp(parsed, 0, 60) });
   };
-  // History count 200 is the current HISTORY_CAP (persistence.rs:32), floor of 5 prevents user from
-  // entering 0 and immediately clearing every new entry; empty string means unlimited, falls back to null →
-  // backend uses 200 default.
   const onHistoryMaxEntriesChange = (raw: string) => {
     const trimmed = raw.trim();
     if (trimmed === "") {
