@@ -208,7 +208,7 @@ pub fn delete_style_pack(
     log::info!("[style-pack] command delete requested id={id}");
     coord
         .style_packs()
-        .remove_imported(&id)
+        .remove_custom(&id)
         .map_err(|e| e.to_string())?;
     if prefs.active_style_pack_id == id {
         prefs.active_style_pack_id = default_active_style_pack_id();

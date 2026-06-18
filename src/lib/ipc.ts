@@ -262,8 +262,8 @@ let mockStylePacks: StylePack[] = [
   ),
   {
     ...makeMockStylePack(
-      "imported.creator-note",
-      "imported",
+      "custom.creator-note",
+      "custom",
       "light",
       "创作者口播",
       "给短视频口播和社区帖文使用，句子更紧凑，保留情绪和节奏。",
@@ -678,8 +678,8 @@ export function createStylePackFromTemplate(template: StylePack): Promise<StyleP
   return invokeOrMock("create_style_pack_from_template", { template }, () => {
     const created: StylePack = {
       ...cloneStylePack(template),
-      id: `imported-mock-${Date.now()}`,
-      kind: "imported",
+      id: `custom-mock-${Date.now()}`,
+      kind: "custom",
       active: false,
       enabled: true,
       createdAt: new Date().toISOString(),
@@ -783,15 +783,15 @@ export function importStylePackFromZip(zipPath: string): Promise<StylePack> {
     const seed = Date.now();
     const pack = {
       ...makeMockStylePack(
-        `imported.mock-${seed}`,
-        "imported",
+        `custom.mock-${seed}`,
+        "custom",
         "light",
-        "导入风格包",
-        `从 ${zipPath.split(/[\\\\/]/).pop() || "ZIP"} 导入的风格包`,
+        "自定义风格包",
+        `从 ${zipPath.split(/[\\\\/]/).pop() || "ZIP"} 导入的自定义风格包`,
         "你是一个负责把口述整理成清晰、利落、适合社区分享文本的编辑，请完整保留事实，不要补充原文没有的信息。",
-        ["导入", "ZIP"],
+        ["自定义", "ZIP"],
       ),
-      author: "Imported ZIP",
+      author: "Custom ZIP",
     };
     mockStylePacks = [pack, ...mockStylePacks];
     syncMockSettingsFromStylePacks();

@@ -147,7 +147,7 @@ export interface StyleSystemPrompts {
   formal: string;
 }
 
-export type StylePackKind = "builtin" | "imported";
+export type StylePackKind = "builtin" | "custom";
 
 export interface StylePackExample {
   title?: string | null;

@@ -250,7 +250,7 @@ impl Default for StyleSystemPrompts {
 #[serde(rename_all = "lowercase")]
 pub enum StylePackKind {
     Builtin,
-    Imported,
+    Custom,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -317,7 +317,7 @@ impl Default for StylePack {
             description: String::new(),
             author: None,
             version: "1.0.0".into(),
-            kind: StylePackKind::Imported,
+            kind: StylePackKind::Custom,
             base_mode: PolishMode::Light,
             prompt: String::new(),
             examples: Vec::new(),

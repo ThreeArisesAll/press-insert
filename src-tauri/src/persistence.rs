@@ -1663,22 +1663,22 @@ impl StylePackStore {
             .ok_or_else(|| anyhow!("no enabled style pack available"))
     }
 
-    /// Creates a new imported style pack from template ("+" button path).
+    /// Creates a new custom style pack from template ("+" button path).
     /// Unlike ZIP import: no manifest.json, no assets, pure blank template.
     /// Caller is responsible for high-level wiring like setting `prefs.active_style_pack_id`
     /// (this function only handles persistence).
     pub fn create_from_template(&self, template: StylePack) -> Result<StylePack> {
         let mut packs = self.state.lock();
         let base_id = if template.id.trim().is_empty() {
-            format!("imported-{}", Uuid::new_v4().simple())
+            format!("custom-{}", Uuid::new_v4().simple())
         } else {
             template.id.clone()
         };
-        let assigned_id = unique_imported_style_pack_id(&packs, &base_id);
+        let assigned_id = unique_custom_style_pack_id(&packs, &base_id);
         let now = Utc::now().to_rfc3339();
         let mut pack = template;
         pack.id = assigned_id;
-        pack.kind = StylePackKind::Imported;
+        pack.kind = StylePackKind::Custom;
         pack.created_at = Some(now.clone());
         pack.updated_at = Some(now);
         pack.active = false;
@@ -1767,7 +1767,7 @@ impl StylePackStore {
         Ok(reset)
     }
 
-    pub fn remove_imported(&self, id: &str) -> Result<()> {
+    pub fn remove_custom(&self, id: &str) -> Result<()> {
         let mut packs = self.state.lock();
         let index = packs
             .iter()
@@ -1784,7 +1784,7 @@ impl StylePackStore {
         }
         write_style_packs_file(&self.path, &packs)?;
         log::info!(
-            "[style-pack] removed imported id={} base_mode={:?}",
+            "[style-pack] removed custom id={} base_mode={:?}",
             removed.id,
             removed.base_mode
         );
@@ -1803,7 +1803,7 @@ impl StylePackStore {
 
         let mut packs = self.state.lock();
         let now = Utc::now().to_rfc3339();
-        let pack_id = unique_imported_style_pack_id(&packs, &manifest.id);
+        let pack_id = unique_custom_style_pack_id(&packs, &manifest.id);
         let icon_path = if let Some(icon_file) = manifest.icon_file.as_deref() {
             extract_style_pack_icon(&mut archive, &self.asset_root, &pack_id, icon_file)?
         } else {
@@ -1817,7 +1817,7 @@ impl StylePackStore {
                 .author
                 .and_then(|value| normalize_optional_text(Some(value))),
             version: normalize_version(&manifest.version),
-            kind: StylePackKind::Imported,
+            kind: StylePackKind::Custom,
             base_mode: manifest.base_mode,
             prompt,
             examples,
@@ -1837,7 +1837,7 @@ impl StylePackStore {
         packs.insert(0, pack.clone());
         write_style_packs_file(&self.path, &packs)?;
         log::info!(
-            "[style-pack] imported source={} installed_id={} manifest_id={} base_mode={:?} prompt_chars={} examples={} tags={} icon={}",
+            "[style-pack] imported custom pack source={} installed_id={} manifest_id={} base_mode={:?} prompt_chars={} examples={} tags={} icon={}",
             zip_path.display(),
             pack.id,
             manifest.id,
@@ -2013,7 +2013,7 @@ fn migrate_style_packs_from_preferences(
 fn style_pack_sort_key(pack: &StylePack) -> (u8, u8) {
     let kind_rank = match pack.kind {
         StylePackKind::Builtin => 0,
-        StylePackKind::Imported => 1,
+        StylePackKind::Custom => 1,
     };
     let mode_rank = match pack.base_mode {
         PolishMode::Raw => 0,
@@ -2244,7 +2244,7 @@ fn normalize_version(value: &str) -> String {
     }
 }
 
-fn unique_imported_style_pack_id(existing: &[StylePack], requested_id: &str) -> String {
+fn unique_custom_style_pack_id(existing: &[StylePack], requested_id: &str) -> String {
     let base = sanitize_style_pack_id(requested_id);
     if !existing.iter().any(|pack| pack.id == base) {
         return base;
@@ -2272,9 +2272,9 @@ fn sanitize_style_pack_id(requested_id: &str) -> String {
     }
     let compact = output.trim_matches('-').trim_matches('.').trim_matches('_');
     if compact.is_empty() {
-        format!("imported-{}", Uuid::new_v4().simple())
+        format!("custom-{}", Uuid::new_v4().simple())
     } else if compact.starts_with("builtin.") {
-        format!("imported.{compact}")
+        format!("custom.{compact}")
     } else {
         compact.to_string()
     }

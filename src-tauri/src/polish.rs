@@ -2472,7 +2472,7 @@ pub mod prompts {
     /// - Narrower and stronger than generic translation prompt: ASR error correction takes
     ///   priority over word-by-word translation; English required to be natural and idiomatic,
     ///   no Chinglish direct translation.
-    /// - Source: community "rewrite to English" prompt (imported.573e86a1bcf44dbb...),
+    /// - Source: community "rewrite to English" prompt (custom.573e86a1bcf44dbb...),
     ///   integrated and streamlined for injection.
     const EN_TRANSLATE_SYSTEM_PROMPT: &str = "# 任务（中文转写 → 英文翻译）\n\
         你是一名中译英助手，专门处理语音识别（ASR）后的中文技术文本。\n\
