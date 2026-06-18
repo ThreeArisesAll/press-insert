@@ -1010,7 +1010,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <div className="text-sm font-bold text-foreground">{t("localAsr.foundryTitle")}</div>
                   {foundryDefault && (
-                    <Pill tone="blue" size="sm">
+                    <Pill tone="main" size="sm">
                       {t("localAsr.activeBadge")}
                     </Pill>
                   )}
@@ -1146,7 +1146,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
 
             <div className="flex gap-2 flex-wrap">
               <Btn
-                variant="blue"
+                variant="main"
                 size="sm"
                 disabled={foundryBusy !== null || !foundryAvailable}
                 onClick={() => void handleEnableFoundry()}
@@ -1212,7 +1212,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <div className="text-sm font-bold text-foreground">{t("localAsr.sherpaTitle")}</div>
                   {sherpaDefault && (
-                    <Pill tone="blue" size="sm">
+                    <Pill tone="main" size="sm">
                       {t("localAsr.activeBadge")}
                     </Pill>
                   )}
@@ -1317,7 +1317,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
 
             <div className="flex gap-2 flex-wrap">
               <Btn
-                variant="blue"
+                variant="main"
                 size="sm"
                 disabled={sherpaBusy !== null || !sherpaAvailable}
                 onClick={() => void handleEnableSherpa()}

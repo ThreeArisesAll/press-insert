@@ -36,14 +36,14 @@ describe("utils", () => {
       const isDisabled = false;
 
       const result = cn("base-class", "text-sm", isActive && "active", isDisabled && "disabled", {
-        "hover:bg-blue-500": !isDisabled,
+        "hover:bg-main-500": !isDisabled,
         "cursor-not-allowed": isDisabled,
       });
 
       expect(result).toContain("base-class");
       expect(result).toContain("text-sm");
       expect(result).toContain("active");
-      expect(result).toContain("hover:bg-blue-500");
+      expect(result).toContain("hover:bg-main-500");
       expect(result).not.toContain("disabled");
       expect(result).not.toContain("cursor-not-allowed");
     });
@@ -85,8 +85,8 @@ describe("utils", () => {
 
     it("应该保持 Tailwind 类的优先级", () => {
       // Test Tailwind-specific merge logic
-      const result = cn("text-red-500", "text-blue-500");
-      expect(result).toBe("text-blue-500"); // Later classes should override earlier ones
+      const result = cn("text-red-500", "text-main-500");
+      expect(result).toBe("text-main-500"); // Later classes should override earlier ones
     });
 
     it("应该处理响应式类名", () => {
@@ -95,8 +95,8 @@ describe("utils", () => {
     });
 
     it("应该处理伪类和伪元素", () => {
-      const result = cn("hover:bg-blue-500", "focus:outline-none", 'before:content-[""]');
-      expect(result).toBe('hover:bg-blue-500 focus:outline-none before:content-[""]');
+      const result = cn("hover:bg-main-500", "focus:outline-none", 'before:content-[""]');
+      expect(result).toBe('hover:bg-main-500 focus:outline-none before:content-[""]');
     });
 
     it("应该处理自定义 CSS 类和 Tailwind 类的混合", () => {

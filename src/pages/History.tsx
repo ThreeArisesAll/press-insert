@@ -290,7 +290,7 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
                 </div>
                 <div className="p-3.5 border border-primary rounded-[10px] bg-primary/15">
                   <div className="mb-2.5">
-                    <Pill size="sm" tone="blue">
+                    <Pill size="sm" tone="main">
                       {MODE_LABEL[item.mode]}
                     </Pill>
                   </div>

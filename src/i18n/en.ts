@@ -401,7 +401,7 @@ export const en: typeof zhCN = {
       step4: "Press {{trigger}} again to stop.",
       step5: "Translated text is inserted at the cursor.",
       indicatorTitle: "How to confirm translation mode is on",
-      indicatorDesc: 'A blue "Translating" indicator appears at the bottom of the screen after pressing Shift.',
+      indicatorDesc: 'A prominent "Translating" indicator appears at the bottom of the screen after pressing Shift.',
       fallbackTitle: "Safety fallbacks",
       fallbackDesc: "If translation fails, the raw transcript is inserted instead.",
     },

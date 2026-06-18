@@ -83,9 +83,9 @@ function editableFingerprint(pack: StylePack | null): string {
   });
 }
 
-function modeTone(mode: PolishMode): "default" | "blue" | "ok" | "outline" | "dark" {
+function modeTone(mode: PolishMode): "default" | "main" | "ok" | "outline" | "dark" {
   if (mode === "raw") return "outline";
-  if (mode === "light") return "blue";
+  if (mode === "light") return "main";
   if (mode === "structured") return "ok";
   return "dark";
 }
@@ -399,7 +399,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
               >
                 {t("common.refresh")}
               </Btn>
-              <Btn variant="blue" icon="archive" onClick={() => void handleImportZip()} disabled={busy === "importing"}>
+              <Btn variant="main" icon="archive" onClick={() => void handleImportZip()} disabled={busy === "importing"}>
                 {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
               </Btn>
             </div>
@@ -446,7 +446,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                       <div className="min-w-0">
                         <div className="flex items-center gap-1 mb-4 flex-wrap">
                           <div className="text-sm mr-1 font-semibold text-foreground">{pack.name}</div>
-                          <Pill tone={isBuiltin ? "outline" : "blue"} size="sm">
+                          <Pill tone={isBuiltin ? "outline" : "main"} size="sm">
                             {isBuiltin ? t("style.pack.builtin") : t("style.pack.custom")}
                           </Pill>
                           {pack.active && (
@@ -585,7 +585,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
               : <div className="pi-thinscroll overflow-auto p-4 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Pill tone={draft.kind === "builtin" ? "outline" : "blue"}>
+                      <Pill tone={draft.kind === "builtin" ? "outline" : "main"}>
                         {draft.kind === "builtin" ? t("style.pack.builtin") : t("style.pack.custom")}
                       </Pill>
                       <Pill tone={modeTone(draft.baseMode)}>{t(`style.modes.${draft.baseMode}.name`)}</Pill>
@@ -687,7 +687,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex gap-2 flex-wrap">
                       <Btn
-                        variant={dirty ? "blue" : "ghost"}
+                        variant={dirty ? "main" : "ghost"}
                         icon="check"
                         onClick={() => void handleSave()}
                         disabled={!dirty || busy === "saving"}

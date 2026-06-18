@@ -45,7 +45,7 @@ export function Card({ children, style, padding, glassy = false, className }: Ca
   );
 }
 
-export type PillTone = "default" | "blue" | "ok" | "outline" | "dark";
+export type PillTone = "default" | "main" | "ok" | "outline" | "dark";
 export type PillSize = "sm" | "md";
 
 interface PillProps {
@@ -57,7 +57,7 @@ interface PillProps {
 
 const PILL_TONE_CLASSES: Record<PillTone, string> = {
   default: "bg-foreground/10 text-foreground border-transparent",
-  blue: "bg-primary/15 text-primary border-transparent",
+  main: "bg-primary/15 text-primary border-transparent",
   ok: "bg-green-500/15 text-green-600 dark:text-green-400 border-transparent",
   outline: "bg-transparent text-foreground-variant border-border",
   dark: "bg-foreground text-background border-transparent",
@@ -76,7 +76,7 @@ export function Pill({ children, tone = "default", size = "md", style }: PillPro
   );
 }
 
-export type BtnVariant = "primary" | "blue" | "ghost" | "soft";
+export type BtnVariant = "primary" | "main" | "ghost" | "soft";
 export type BtnSize = "sm" | "md";
 
 interface BtnProps {
@@ -91,24 +91,24 @@ interface BtnProps {
 
 const BTN_VARIANT_CLASSES: Record<BtnVariant, string> = {
   primary: "bg-foreground text-background border-transparent",
-  blue: "bg-primary text-primary-foreground border-transparent",
+  main: "bg-primary text-primary-foreground border-transparent",
   ghost: "bg-transparent text-foreground border-border",
   soft: "bg-foreground/[0.04] text-foreground border-transparent",
 };
 
-const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2.5 py-[5px] text-xs", md: "px-3.5 py-[7px] text-sm" };
+const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-sm" };
 
 export function Btn({ children, variant = "ghost", size = "md", icon, style, onClick, disabled = false }: BtnProps) {
   return (
     <button
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-1 rounded-lg border font-inherit transition-colors duration-200 ${
-        disabled ? "cursor-not-allowed opacity-55" : "cursor-pointer"
+      className={`inline-flex items-center gap-2 rounded-sm transition-colors duration-200 ${
+        disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
       } ${BTN_VARIANT_CLASSES[variant]} ${BTN_SIZE_CLASSES[size]}`}
       style={style}
     >
-      {icon && <Icon name={icon} size={13} />}
+      {icon && <Icon name={icon} size={12} />}
       {children}
     </button>
   );
