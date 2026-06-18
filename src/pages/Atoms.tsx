@@ -115,26 +115,13 @@ export function Btn({ children, variant = "ghost", size = "md", icon, style, onC
 }
 
 interface CollapsibleProps {
-  /// Title row content (short text, left-aligned).
   title: ReactNode;
-  /// Optional subtitle/description (small text, below title).
   desc?: ReactNode;
-  /// Whether expanded by default. Default false (collapsed, matching "show title + right arrow" semantics).
   defaultOpen?: boolean;
-  /// Set to true when embedded in a Card padding=0 container: removes top/bottom margin, relying only on Card's borderBottom for separation.
   embedded?: boolean;
   children: ReactNode;
 }
 
-/// Collapsible: collapsed by default, title row shows a `›` arrow on the right, click toggles expand/collapse.
-/// When expanded, the arrow rotates 90°. Content area uses `grid-template-rows: 0fr → 1fr` transition —
-/// the browser resolves `1fr` to the actual content height, transitioning to the real height avoids the
-/// "jumpy" feeling of max-height fixed large values where short content also goes through the full animation
-/// or has delayed effect when closing. Requires Chromium 117+ (bundled with Tauri), fully supported in modern versions.
-///
-/// `embedded=true`: used when embedded in `<Card padding={0}>` and sharing a Card with other Collapsibles,
-/// adds a 0.5px bottom border divider.
-/// `embedded=false`: standalone block, comes with Card-like appearance (border / radius / shadow).
 export function Collapsible({ title, desc, defaultOpen = false, embedded = false, children }: CollapsibleProps) {
   const [open, setOpen] = useState(defaultOpen);
   return (

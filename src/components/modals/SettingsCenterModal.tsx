@@ -17,7 +17,6 @@ import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
 import { LocalModel } from "./settings/components/LocalModel";
 import { DebugTools } from "./settings/components/DebugTools";
-
 import { Overview } from "../../pages/Overview";
 import { History } from "../../pages/History";
 import { Vocab } from "../../pages/Vocab";
@@ -25,7 +24,6 @@ import { Style } from "../../pages/Style";
 import { Translation } from "../../pages/Translation";
 import { SelectionAsk } from "../../pages/SelectionAsk";
 import { isAnyShortcutRecording } from "../ShortcutRecorder";
-
 import {
   useTheme,
   useWindowBehavior,
@@ -38,7 +36,6 @@ import {
 } from "../../store";
 import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
-
 import {
   AiActionProviders,
   CustomAiActions,
@@ -84,8 +81,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   onOpenLicenseManager,
 }) => {
   const { t, locale, setLocale } = useI18n();
-
-  // --- Store reads ---
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
   const isPro = useIsPro();
@@ -101,13 +96,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     setSoundEnabled,
     setQuickSettingsBarVisible,
   } = useUIActions();
-
-  // --- Desktop settings ---
-
-  // --- Hotkey settings (startMinimized) ---
   const { prefs: hotkeyPrefs, updatePrefs: saveHotkeyPrefs } = useHotkeySettings();
-
-  // --- Autostart state (for conditional startMinimized) ---
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const autostartEffectId = useRef(0);
 
@@ -130,7 +119,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       });
   }, [isOpen]);
 
-  // Listen for autostart:changed events from Autostart to update state immediately
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: Event) => {
@@ -140,12 +128,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     return () => window.removeEventListener("autostart:changed", handler);
   }, [isOpen]);
 
-  // --- AI engine config ---
   const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
-
   const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
   const os = useMemo(() => detectOS(), []);
-
   const windowBehaviorOptions = useMemo((): Array<{ value: WindowBehavior; label: string }> => {
     const options: Array<{ value: WindowBehavior; label: string }> = [
       { value: "normal", label: t("windowBehavior.normal") },
@@ -156,7 +141,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     }
     return options;
   }, [t, isMac]);
-
   const themeOptions = useMemo(
     (): Array<{ value: ThemeMode; label: string }> => [
       { value: "system", label: t("theme.system") },
@@ -165,9 +149,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     ],
     [t],
   );
-
   const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
-
   const [activeTab, setActiveTab] = useState<SettingsTabId>("general");
 
   useEffect(() => {
@@ -189,19 +171,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     return () => clearTimeout(timer);
   }, [draftConfig, isOpen, handleAiEngineConfigChange]);
 
-  /**
-   * Dismiss close (Escape / X / overlay) — persist draft but play no success sound.
-   * The cancel sound is handled by ModalTemplate's handleOpenChange.
-   */
   const handleDismiss = useCallback(() => {
     handleAiEngineConfigChange(draftConfig);
     onClose();
     emitSettingsSyncEvent();
   }, [handleAiEngineConfigChange, draftConfig, onClose]);
 
-  /**
-   * Intentional close (Close button) — persist draft and play success sound.
-   */
   const handleSaveAndClose = useCallback(() => {
     handleAiEngineConfigChange(draftConfig);
     playSound("/sounds/success-3.mp3");

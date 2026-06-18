@@ -157,8 +157,6 @@ export function CredentialField({
           <button onClick={onCopy} title={t("common.copy")} className={ICON_BTN_CLASS} disabled={!value || disabled}>
             <Icon name="copy" size={14} />
           </button>
-          {/* readError is a persistent error where the field cannot be read — leave the indicator in place to
-              inform the user the field is unavailable. */}
           {readError && (
             <span className="text-xs text-destructive whitespace-nowrap">{t("settings.providers.readFailed")}</span>
           )}

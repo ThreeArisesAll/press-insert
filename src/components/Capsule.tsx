@@ -274,7 +274,6 @@ export function Capsule() {
       setLastVisibleState("idle");
     }, EXIT_ANIM_MS);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   const onCancel = () => {
@@ -308,7 +307,6 @@ export function Capsule() {
         willChange: "transform, opacity",
       }}
     >
-      {/* Translation badge */}
       <div
         className="absolute left-1/2 pointer-events-none"
         style={{
