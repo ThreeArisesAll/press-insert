@@ -104,9 +104,6 @@ export function RecordingInput() {
       prefs.microphoneDeviceName
     : "";
 
-  // When the preferred device is no longer available, sync prefs to system default
-  // so the persisted value matches the UI display, preventing race conditions
-  // where a stale prefs:changed event reverts the selection.
   useEffect(() => {
     if (microphoneDevicesLoaded && prefs.microphoneDeviceName && !preferredMicrophoneAvailable) {
       savePrefs({ ...prefs, microphoneDeviceName: "" });
@@ -117,7 +114,6 @@ export function RecordingInput() {
     <div className={`${STYLES.aiCard} gap-4 space-y-4`}>
       <SectionTitle>{t("settings.recording.title")}</SectionTitle>
 
-      {/* Migration notice */}
       {isHotkeyModeMigrationNoticeActive() && (
         <div className="p-3 rounded-lg bg-secondary/10">
           <p className="text-sm text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
@@ -125,7 +121,6 @@ export function RecordingInput() {
         </div>
       )}
 
-      {/* Microphone */}
       <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
         <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
@@ -146,7 +141,6 @@ export function RecordingInput() {
         )}
       </div>
 
-      {/* Recording hotkey */}
       <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
         <div className="mt-2">

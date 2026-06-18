@@ -574,6 +574,7 @@ export const en: typeof zhCN = {
         "Click, then press your desired key combination (e.g. \u2318\u21E7D). Supports Toggle and Push-to-talk modes.",
       comboRecordBtn: "Record shortcut",
       comboRecordHint: "Press your shortcut combination\u2026",
+      comboRecordCancel: "Esc to cancel",
       comboNeedKey: "Use a key combo (e.g. \u2318\u21e7J); a lone modifier will not work",
       comboRecorded: "Recorded",
       comboClear: "Clear",

@@ -515,6 +515,7 @@ export const zhTW: typeof zhCN = {
       comboRecordDesc: "點擊後按下你想要的快捷鍵組合（如 ⌘⇧D），支援 Toggle 與 Hold 模式。",
       comboRecordBtn: "錄製快捷鍵",
       comboRecordHint: "請按下快捷鍵組合…",
+      comboRecordCancel: "Esc 取消",
       comboNeedKey: "請設定組合鍵（如 ⌘⇧J），不支援單獨的修飾鍵",
       comboRecorded: "已錄製",
       comboClear: "清除",

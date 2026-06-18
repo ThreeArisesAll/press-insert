@@ -546,6 +546,7 @@ export const ko: typeof zhCN = {
       comboRecordDesc: "클릭 후 원하는 단축키 조합(예: ⌘⇧D)을 누르세요. 토글 및 누르기 모드 모두 지원합니다.",
       comboRecordBtn: "단축키 녹화",
       comboRecordHint: "단축키 조합을 눌러 주세요…",
+      comboRecordCancel: "Esc로 취소",
       comboNeedKey: "조합 키(예: ⌘⇧J)를 설정하세요. 단일 보조 키는 사용할 수 없습니다",
       comboRecorded: "녹화됨",
       comboClear: "지우기",

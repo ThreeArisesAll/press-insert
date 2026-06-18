@@ -561,6 +561,7 @@ export const ja: typeof zhCN = {
         "クリック後、希望するキーの組み合わせ（例：⌘⇧D）を押してください。トグル / 押し続けの両方に対応。",
       comboRecordBtn: "ショートカットを記録",
       comboRecordHint: "ショートカットの組み合わせを押してください…",
+      comboRecordCancel: "Esc でキャンセル",
       comboNeedKey: "組み合わせキー（例: ⌘⇧J）を設定してください。修飾キー単体は使えません",
       comboRecorded: "記録済み",
       comboClear: "クリア",

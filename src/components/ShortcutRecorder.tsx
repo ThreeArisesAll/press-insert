@@ -125,10 +125,10 @@ export function ShortcutRecorder({
 
   const rootClasses = `flex flex-col gap-2 ${alignRecordButton ? "w-full" : ""}`;
   const recorderRowClasses = `flex items-center gap-2 flex-wrap ${alignRecordButton ? "w-full" : ""}`;
-  const recordButtonClasses = `text-xs py-1.5 px-3.5 rounded-md font-medium font-inherit transition-colors duration-200 ${
-    recording ? "bg-secondary/20 text-secondary" : "bg-secondary text-white"
-  } ${disabled ? "opacity-70 cursor-default" : "cursor-pointer"}`;
-  const disableKnobClasses = `text-xs py-1.5 px-3 bg-transparent text-foreground-variant border border-border/40 rounded-md font-medium font-inherit ${
+  const recordButtonClasses = `text-xs text-foreground py-2 px-3 rounded-sm font-semibold transition-colors duration-200 ${
+    recording ? "bg-secondary" : "bg-secondary hover:bg-tertiary"
+  } ${disabled ? "opacity-40 cursor-not-allowed" : "opacity-100"}`;
+  const disableKnobClasses = `text-xs p-3 bg-transparent text-foreground-variant border border-border/40 rounded-md font-medium font-inherit ${
     recording ? "cursor-default" : "cursor-pointer"
   }`;
   const controlsGroupClasses = `inline-flex items-center gap-2 ${alignRecordButton ? "ml-auto" : ""}`;
@@ -171,11 +171,11 @@ export function ShortcutRecorder({
           tabIndex={-1}
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
-          className="py-2 px-3 rounded-md bg-secondary/10 border border-secondary/30 text-xs text-secondary"
+          className="p-3 rounded-sm bg-secondary/20 border border-secondary/40 font-semibold text-xs text-secondary"
           ref={(el) => el?.focus()}
         >
           {t("settings.recording.comboRecordHint")}
-          <div className="text-[11px] text-foreground-variant mt-1">Esc 取消</div>
+          <div className="text-xs text-foreground-variant mt-1">{t("settings.recording.comboRecordCancel")}</div>
         </div>
       )}
       {error && <div className="text-[11px] text-destructive">{error}</div>}
