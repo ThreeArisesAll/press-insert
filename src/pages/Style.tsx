@@ -8,12 +8,11 @@ import {
   importStylePackFromZip,
   isTauri,
   listStylePacks,
-  previewStylePackRuntime,
   resetBuiltinStylePack,
   saveStylePack,
   setActiveStylePack,
 } from "../lib/ipc";
-import type { PolishMode, StylePack, StylePackExample, StylePackRuntimeDiagnostics } from "../lib/types";
+import type { PolishMode, StylePack } from "../lib/types";
 import { Btn, Card, PageHeader, Pill } from "./Atoms";
 import { Icon } from "../components/Icon";
 import { SavedToast, type SaveToastState } from "../components/SavedToast";
@@ -85,10 +84,6 @@ function editableFingerprint(pack: StylePack | null): string {
   });
 }
 
-function blankExample(): StylePackExample {
-  return { title: "", input: "", output: "" };
-}
-
 function modeTone(mode: PolishMode): "default" | "blue" | "ok" | "outline" | "dark" {
   if (mode === "raw") return "outline";
   if (mode === "light") return "blue";
@@ -118,8 +113,6 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorClosing, setEditorClosing] = useState(false);
   const editorCloseTimer = useRef<number | null>(null);
-  const [runtimePreview, setRuntimePreview] = useState<StylePackRuntimeDiagnostics | null>(null);
-  const [runtimePreviewError, setRuntimePreviewError] = useState<string | null>(null);
 
   useEffect(
     () => () => {
@@ -206,26 +199,6 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
     setDraft(clonePack(selectedPack));
   }, [selectedPack?.id, selectedPack?.updatedAt, selectedPack?.active, selectedPack?.enabled]);
 
-  useEffect(() => {
-    if (!editorOpen || !draft) {
-      setRuntimePreview(null);
-      setRuntimePreviewError(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void previewStylePackRuntime(draft)
-        .then((preview) => {
-          setRuntimePreview(preview);
-          setRuntimePreviewError(null);
-        })
-        .catch((previewError) => {
-          setRuntimePreview(null);
-          setRuntimePreviewError(String(previewError));
-        });
-    }, 140);
-    return () => window.clearTimeout(timer);
-  }, [editorOpen, draft]);
-
   const dirty = editableFingerprint(selectedPack) !== editableFingerprint(draft);
 
   const focusPack = (packId: string) => {
@@ -291,27 +264,6 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
 
   const patchDraft = (patch: Partial<StylePack>) => {
     setDraft((current) => (current ? { ...current, ...patch } : current));
-  };
-
-  const patchExample = (index: number, patch: Partial<StylePackExample>) => {
-    setDraft((current) => {
-      if (!current) return current;
-      const nextExamples = current.examples.map((example, currentIndex) =>
-        currentIndex === index ? { ...example, ...patch } : example,
-      );
-      return { ...current, examples: nextExamples };
-    });
-  };
-
-  const appendExample = () => {
-    setDraft((current) => (current ? { ...current, examples: [...current.examples, blankExample()] } : current));
-  };
-
-  const removeExample = (index: number) => {
-    setDraft((current) => {
-      if (!current) return current;
-      return { ...current, examples: current.examples.filter((_, currentIndex) => currentIndex !== index) };
-    });
   };
 
   const handleSave = async () => {
@@ -662,8 +614,8 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                 <div className="p-8 text-foreground font-semibold text-sm">
                   {busy === "loading" ? t("common.loading") : t("style.pack.summaryCurrentEmpty")}
                 </div>
-              : <div className="pi-thinscroll overflow-auto p-4 flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
+              : <div className="pi-thinscroll overflow-auto p-4 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Pill tone={draft.kind === "builtin" ? "outline" : "blue"}>
                         {draft.kind === "builtin" ? t("style.pack.builtin") : t("style.pack.custom")}
@@ -723,13 +675,13 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                     <textarea
                       value={draft.description}
                       onChange={(event) => patchDraft({ description: event.target.value })}
-                      className={`${textareaClasses} min-h-[88px]`}
+                      className={`${textareaClasses} min-h-[128px] !resize-none`}
                     />
                   </label>
 
                   <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2">
                     <label className="flex flex-col gap-2">
-                      <span className="text-sm font-semibold text-foreground">{t("style.pack.fieldModel")}</span>
+                      <span className="text-sm text-foreground">{t("style.pack.fieldModel")}</span>
                       <input
                         value={draft.recommendedModel ?? ""}
                         onChange={(event) => patchDraft({ recommendedModel: event.target.value || null })}
@@ -739,9 +691,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                       <span className="text-xs text-foreground-variant">{t("style.pack.fieldModelHint")}</span>
                     </label>
                     <label className="flex flex-col gap-2">
-                      <span className="text-sm font-semibold text-foreground">
-                        {t("style.pack.fieldCompatibility")}
-                      </span>
+                      <span className="text-sm text-foreground">{t("style.pack.fieldCompatibility")}</span>
                       <input
                         value={draft.compatibleAppVersion ?? ""}
                         onChange={(event) => patchDraft({ compatibleAppVersion: event.target.value || null })}
@@ -751,63 +701,21 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                     </label>
                   </div>
 
-                  <label className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-foreground">{t("style.pack.fullPromptTitle")}</span>
+                  <label className="flex flex-col">
+                    <div className="flex items-center justify-between flex-wrap mb-1">
+                      <span className="text-sm text-foreground">{t("style.pack.fullPromptTitle")}</span>
                       <Pill tone="default" size="sm">
                         {t("style.pack.promptChars", { count: draft.prompt.length })}
                       </Pill>
                     </div>
-                    <span className="text-xs text-foreground-variant">{t("style.pack.fullPromptHint")}</span>
+                    <span className="text-xs text-foreground-variant mb-2">{t("style.pack.fullPromptHint")}</span>
                     <textarea
                       value={draft.prompt}
                       onChange={(event) => patchDraft({ prompt: event.target.value })}
-                      className={`${textareaClasses} min-h-[210px]`}
+                      className={`${textareaClasses} min-h-[200px] !resize-none`}
                     />
                   </label>
 
-                  <Card padding={16} className="!bg-surface !border-border/20">
-                    <div className="flex items-start justify-between gap-2 flex-wrap mb-2">
-                      <div>
-                        <div className="text-sm font-semibold text-foreground">{t("style.pack.runtimeTitle")}</div>
-                        <div className="text-xs text-foreground-variant mt-1">{t("style.pack.runtimeDesc")}</div>
-                      </div>
-                    </div>
-
-                    <div className="grid gap-2 mb-2">
-                      <DirectiveRow
-                        title={t("style.pack.runtimeContextTitle")}
-                        detail={t("style.pack.runtimeContextDesc")}
-                        active={Boolean(runtimePreview?.contextPremise)}
-                        activeLabel={t("style.pack.runtimeActive")}
-                        inactiveLabel={t("style.pack.runtimeInactive")}
-                        inactiveHint={t("style.pack.runtimeContextEmpty")}
-                      />
-                      <DirectiveRow
-                        title={t("style.pack.runtimeHotwordTitle")}
-                        detail={t("style.pack.runtimeHotwordDesc")}
-                        active={Boolean(runtimePreview?.hotwordBlock)}
-                        activeLabel={t("style.pack.runtimeActive")}
-                        inactiveLabel={t("style.pack.runtimeInactive")}
-                        inactiveHint={t("style.pack.runtimeHotwordEmpty")}
-                      />
-                      <DirectiveRow
-                        title={t("style.pack.runtimeHistoryTitle")}
-                        detail={t("style.pack.runtimeHistoryDesc")}
-                        active={Boolean(runtimePreview?.historyInstruction)}
-                        activeLabel={t("style.pack.runtimeActive")}
-                        inactiveLabel={t("style.pack.runtimeInactive")}
-                        inactiveHint={t("style.pack.runtimeHistoryEmpty")}
-                      />
-                    </div>
-                    <div
-                      className={`text-[11.5px] mt-2.5 leading-[1.55] ${runtimePreviewError ? "text-destructive" : "text-foreground-variant"}`}
-                    >
-                      {runtimePreviewError ?
-                        t("style.pack.runtimePreviewFailed", { err: runtimePreviewError })
-                      : t("style.pack.runtimePreviewOmittedFrontApp")}
-                    </div>
-                  </Card>
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex gap-2 flex-wrap">
                       <Btn
@@ -843,92 +751,6 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                       }
                     </div>
                   </div>
-
-                  <div className="p-3.5 rounded-[14px] bg-surface-variant/90 border border-border">
-                    <div className="flex items-center gap-2 mb-2.5">
-                      <div className="text-[13px] font-semibold text-foreground">{t("style.pack.metaTitle")}</div>
-                      <Pill tone="default" size="sm">
-                        {draft.id}
-                      </Pill>
-                    </div>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
-                      <MetaItem
-                        label={t("style.pack.metaSource")}
-                        value={draft.kind === "builtin" ? t("style.pack.builtin") : t("style.pack.custom")}
-                      />
-                      <MetaItem label={t("style.pack.metaBaseMode")} value={t(`style.modes.${draft.baseMode}.name`)} />
-                      <MetaItem label={t("style.pack.metaUpdatedAt")} value={draft.updatedAt || "—"} />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div>
-                      <div className="text-[13px] font-semibold text-foreground">{t("style.pack.examplesTitle")}</div>
-                      <div className="text-[11.5px] text-foreground-variant mt-1">{t("style.pack.examplesDesc")}</div>
-                    </div>
-                    <Btn variant="ghost" icon="plus" onClick={appendExample}>
-                      {t("style.pack.addExample")}
-                    </Btn>
-                  </div>
-
-                  <div className="grid gap-3">
-                    {draft.examples.length === 0 && (
-                      <Card padding={18} className="!bg-surface-variant">
-                        <div className="text-[12.5px] text-foreground-variant leading-[1.6]">
-                          {t("style.pack.examplesEmpty")}
-                        </div>
-                      </Card>
-                    )}
-
-                    {draft.examples.map((example, index) => (
-                      <Card key={`${draft.id}-example-${index}`} padding={16}>
-                        <div className="flex items-center justify-between gap-3 mb-3">
-                          <input
-                            value={example.title ?? ""}
-                            onChange={(event) => patchExample(index, { title: event.target.value })}
-                            className={`${inputClasses} font-semibold`}
-                            placeholder={t("style.pack.exampleTitlePlaceholder", { index: index + 1 })}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => removeExample(index)}
-                            aria-label={t("common.delete")}
-                            className="w-8 h-8 shrink-0 border border-border rounded-lg bg-transparent text-foreground inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
-                          >
-                            <Icon name="trash" size={15} />
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">
-                          <div className="rounded-[14px] border border-border/[0.22] bg-surface-variant/90 p-3.5">
-                            <div className="flex items-center gap-2 mb-2.5">
-                              <Pill tone="outline" size="sm">
-                                {t("style.pack.exampleInput")}
-                              </Pill>
-                            </div>
-                            <textarea
-                              value={example.input}
-                              onChange={(event) => patchExample(index, { input: event.target.value })}
-                              className={`${textareaClasses} min-h-[120px]`}
-                            />
-                          </div>
-
-                          <div className="rounded-[14px] border border-primary/[0.16] bg-primary/[0.08] p-3.5">
-                            <div className="flex items-center gap-2 mb-2.5">
-                              <Pill tone="blue" size="sm">
-                                {t("style.pack.exampleOutput")}
-                              </Pill>
-                            </div>
-                            <textarea
-                              value={example.output}
-                              onChange={(event) => patchExample(index, { output: event.target.value })}
-                              className={`${textareaClasses} min-h-[120px]`}
-                            />
-                          </div>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
                 </div>
               }
             </Card>
@@ -939,47 +761,8 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
   );
 }
 
-function MetaItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border/20 bg-background/[0.92] px-3 py-2.5">
-      <div className="text-[11px] uppercase tracking-[0.08em] text-foreground-variant mb-1.5">{label}</div>
-      <div className="text-[12.5px] leading-[1.5] text-foreground break-words">{value}</div>
-    </div>
-  );
-}
-
-function DirectiveRow({
-  title,
-  detail,
-  active,
-  activeLabel,
-  inactiveLabel,
-  inactiveHint,
-}: {
-  title: string;
-  detail: string;
-  active: boolean;
-  activeLabel: string;
-  inactiveLabel: string;
-  inactiveHint: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-border/20 bg-background/[0.92]">
-      <div className="min-w-0">
-        <div className="text-[12.5px] font-semibold text-foreground">{title}</div>
-        <div className="text-[11.5px] text-foreground-variant leading-[1.5] mt-0.5">
-          {active ? detail : inactiveHint}
-        </div>
-      </div>
-      <Pill tone={active ? "blue" : "outline"} size="sm">
-        {active ? activeLabel : inactiveLabel}
-      </Pill>
-    </div>
-  );
-}
-
 const inputClasses =
-  "w-full box-border min-h-[38px] px-[11px] py-[9px] rounded-[10px] border border-border bg-background text-foreground text-[12.5px]";
+  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs placeholder:text-foreground-variant";
 
 const textareaClasses =
-  "w-full box-border px-3 py-[11px] rounded-xl border border-border bg-background text-foreground text-[12.5px] leading-[1.65] resize-y";
+  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs resize-none placeholder:text-foreground-variant";
