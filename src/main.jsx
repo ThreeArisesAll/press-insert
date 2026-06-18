@@ -30,6 +30,11 @@ const windowParam = params.get("window");
 const currentView = params.get("view");
 const isTemplateVariablesView = currentView === "template-variables";
 
+if (windowParam === "capsule") {
+  document.documentElement.style.backgroundColor = "transparent";
+  document.body.style.backgroundColor = "transparent";
+}
+
 if (isTauriEnvironment() && !isTemplateVariablesView) {
   useTemplateVariablesStore.getState().setDialogMode("detached");
 }

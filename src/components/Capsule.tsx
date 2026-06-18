@@ -199,8 +199,6 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
         height: metrics.height,
         boxSizing: metrics.boxSizing,
         background: "hsl(var(--background) / 0.55)",
-        backdropFilter: "blur(20px) saturate(180%)",
-        WebkitBackdropFilter: "blur(20px) saturate(180%)",
         transform: `scale(${scale.toFixed(4)})`,
         transformOrigin: "center",
         transition: "transform 0.08s ease-out",
