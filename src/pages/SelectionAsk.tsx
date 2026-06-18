@@ -1,54 +1,23 @@
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, PageHeader } from "./Atoms";
-import { SavedToast } from "../components/SavedToast";
 import { SettingsSwitch } from "../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { defaultQaShortcut, formatComboLabel } from "../lib/hotkey";
 import type { UserPreferences } from "../lib/types";
 
-type SaveState = "idle" | "saving" | "saved" | "failed";
-
 export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, refresh, updatePrefs: savePrefs } = useHotkeySettings();
-  const [saveState, setSaveState] = useState<SaveState>("idle");
-  const [saveMessage, setSaveMessage] = useState("");
-  const statusTimer = useRef<number | null>(null);
   const defaultHotkeyLabel = formatComboLabel(defaultQaShortcut());
   const recordHotkeyLabel = prefs ? formatComboLabel(prefs.dictationHotkey) : "快捷键";
-
-  useEffect(
-    () => () => {
-      if (statusTimer.current !== null) window.clearTimeout(statusTimer.current);
-    },
-    [],
-  );
-
-  const showSaveStatus = (state: SaveState, message: string, temporary = false) => {
-    if (statusTimer.current !== null) {
-      window.clearTimeout(statusTimer.current);
-      statusTimer.current = null;
-    }
-    setSaveState(state);
-    setSaveMessage(message);
-    if (temporary) {
-      statusTimer.current = window.setTimeout(() => {
-        setSaveState("idle");
-        setSaveMessage("");
-        statusTimer.current = null;
-      }, 1600);
-    }
-  };
 
   const persistPrefs = async (resolveNext: (current: UserPreferences) => UserPreferences, failureMessage: string) => {
     try {
       await savePrefs(resolveNext);
-      showSaveStatus("saved", t("common.saved"), true);
       return true;
     } catch (error) {
       console.error("[selection-ask] failed to save preferences", error);
-      showSaveStatus("failed", failureMessage);
+      console.error("[selection-ask]", failureMessage);
       await refresh().catch((refreshError) => {
         console.warn("[selection-ask] failed to refresh preferences after save error", refreshError);
       });
@@ -68,19 +37,15 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
   }
 
   const onSaveHistoryChange = (qaSaveHistory: boolean) => {
-    showSaveStatus("saving", t("common.saving"));
     void persistPrefs((current) => ({ ...current, qaSaveHistory }), t("selectionAsk.save.historySaveFailed"));
   };
 
   const enabled = prefs.qaHotkey !== null;
   const currentLabel = prefs.qaHotkey ? formatComboLabel(prefs.qaHotkey) : defaultHotkeyLabel;
-  const saving = saveState === "saving";
 
   return (
     <>
       {!hideHeader && <PageHeader title={t("selectionAsk.title")} />}
-
-      <SavedToast saveState={saveState} message={saveMessage} />
 
       <div className="flex flex-col gap-4">
         <SettingsSwitch
@@ -89,7 +54,6 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
           description={t("selectionAsk.history.desc")}
           checked={prefs.qaSaveHistory}
           onToggle={() => onSaveHistoryChange(!prefs.qaSaveHistory)}
-          disabled={saving}
         />
 
         <Card className="!bg-background !border-0">

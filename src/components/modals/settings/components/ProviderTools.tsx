@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listProviderModels, setCredential, validateProviderCredentials } from "../../../../lib/ipc";
-import { emitSaved } from "../../../../lib/savedEvent";
 import Select from "../../../ui/Select";
 import { STYLES } from "../constants";
 import { SettingRow } from "./shared";

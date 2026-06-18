@@ -1,53 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, PageHeader } from "./Atoms";
-import { SavedToast } from "../components/SavedToast";
 import { SelectLite } from "../components/ui/SelectLite";
 import { SUPPORTED_LANGUAGES } from "../lib/types";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { formatComboLabel } from "../lib/hotkey";
 import type { UserPreferences } from "../lib/types";
 
-type SaveState = "idle" | "saving" | "saved" | "failed";
-
 export function Translation({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
-  const [saveState, setSaveState] = useState<SaveState>("idle");
-  const [saveMessage, setSaveMessage] = useState("");
-  const statusTimer = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (statusTimer.current !== null) window.clearTimeout(statusTimer.current);
-    },
-    [],
-  );
-
-  const showSaveStatus = (state: SaveState, message: string, temporary = false) => {
-    if (statusTimer.current !== null) {
-      window.clearTimeout(statusTimer.current);
-      statusTimer.current = null;
-    }
-    setSaveState(state);
-    setSaveMessage(message);
-    if (temporary) {
-      statusTimer.current = window.setTimeout(() => {
-        setSaveState("idle");
-        setSaveMessage("");
-        statusTimer.current = null;
-      }, 1600);
-    }
-  };
 
   const persistPrefs = async (resolveNext: (current: UserPreferences) => UserPreferences, failureMessage: string) => {
-    showSaveStatus("saving", t("common.saving"));
     try {
       await savePrefs(resolveNext);
-      showSaveStatus("saved", t("common.saved"), true);
     } catch (error) {
       console.error("[translation] failed to save preferences", error);
-      showSaveStatus("failed", failureMessage);
+      console.error("[translation]", failureMessage);
       await refresh().catch((refreshError) => {
         console.warn("[translation] failed to refresh preferences after save error", refreshError);
       });
@@ -132,8 +101,6 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
             </button>
           </div>
         )}
-
-        <SavedToast saveState={saveState} message={saveMessage} />
 
         <Card className="!bg-background !border-0">
           <div className="mb-2 text-sm text-foreground">{t("translation.working.title")}</div>

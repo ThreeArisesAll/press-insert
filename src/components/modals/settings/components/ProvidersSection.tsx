@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { detectOS } from "../../../../components/WindowChrome";
 import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../lib/ipc";
-import { emitSaved } from "../../../../lib/savedEvent";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import Select from "../../../ui/Select";
 import { STYLES, type AsrPresetId } from "../constants";
@@ -169,7 +168,6 @@ export function ProvidersSection() {
   const onLlmProviderChange = async (id: LlmPresetId) => {
     setLlmProvider(id);
     const seq = ++llmSwitchSeqRef.current;
-    emitSaved("saving", t("common.saving"));
     // Whether backend active.llm has switched to id — determines rollback target on failure.
     let backendSwitched = false;
     try {
@@ -199,12 +197,9 @@ export function ProvidersSection() {
         }
       }
       setCommittedLlmProvider(id);
-      emitSaved("saved", t("common.saved"));
     } catch (err) {
-      // Sequence guard: only flip to failed + rollback dropdown if this call is still the latest;
-      // an older call's emitSaved('saving') would have been overwritten by a newer call's emitSaved, don't interfere.
+      // Sequence guard: only rollback dropdown if this call is still the latest.
       if (seq === llmSwitchSeqRef.current) {
-        emitSaved("failed", t("common.operationFailed"));
         // Only rollback when the backend switch itself failed (active.llm still old) — dropdown should match backend.
         // If backend switched to id but prefs/credential write failed later, keeping dropdown at id (matching backend)
         // is less misleading than rolling back to show old in dropdown while backend is new.
@@ -213,7 +208,7 @@ export function ProvidersSection() {
         }
       }
       // No longer rethrow: this handler is fire-and-forget as Select onChange,
-      // rethrow would become unhandled promise rejection. Error already emitted via emitSaved + logged.
+      // rethrow would become unhandled promise rejection. Error is logged below.
       console.error("[settings] switch LLM provider failed", err);
     }
   };
@@ -222,14 +217,12 @@ export function ProvidersSection() {
     if (!prefs) return;
     void updatePrefs((current) => ({ ...current, llmThinkingEnabled: enabled })).catch((error) => {
       console.error("[settings] failed to update LLM thinking mode", error);
-      emitSaved("failed", t("common.operationFailed"));
     });
   };
 
   const onAsrProviderChange = async (id: AsrPresetId) => {
     setAsrProvider(id);
     const seq = ++asrSwitchSeqRef.current;
-    emitSaved("saving", t("common.saving"));
     let backendSwitched = false;
     try {
       await setActiveAsrProvider(id);
@@ -256,11 +249,9 @@ export function ProvidersSection() {
         if (seq !== asrSwitchSeqRef.current) return;
       }
       setCommittedAsrProvider(id);
-      emitSaved("saved", t("common.saved"));
     } catch (err) {
       // seq guard + rollback + no rethrow, same as onLlmProviderChange.
       if (seq === asrSwitchSeqRef.current) {
-        emitSaved("failed", t("common.operationFailed"));
         // Same as onLlmProviderChange: only rollback when backend switch itself failed.
         if (!backendSwitched) {
           setAsrProvider(committedAsrProvider);

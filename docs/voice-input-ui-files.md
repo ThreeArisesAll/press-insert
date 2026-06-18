@@ -25,7 +25,6 @@
 | `src/components/Capsule.tsx`      | 录音胶囊窗口（独立透明窗口，220×110，录音状态动画） |
 | `src/components/Onboarding.tsx`   | 语音输入引导页（首次使用引导流程）                  |
 | `src/components/WindowChrome.tsx` | 窗口标题栏（拖拽区域、窗口控制按钮）                |
-| `src/components/SavedToast.tsx`   | 保存提示浮层（成功/失败状态）                       |
 
 ## 设置页组件
 

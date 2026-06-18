@@ -2,14 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
 import { readCredential, setCredential } from "../../../../lib/ipc";
-import { emitSaved } from "../../../../lib/savedEvent";
 import { STYLES } from "../constants";
 import { SettingRow } from "./shared";
 
 const ICON_BTN_CLASS =
   "inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat";
-
-type CredentialFieldStatus = "idle" | "saving" | "saved" | "readError" | "saveError" | "copied" | "copyError";
 
 export interface CredentialFieldProps {
   label: string;
@@ -35,15 +32,14 @@ export function CredentialField({
   const [revealed, setRevealed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [status, setStatus] = useState<CredentialFieldStatus>("idle");
+  const [readError, setReadError] = useState(false);
   const debounceRef = useRef<number | null>(null);
-  const statusRef = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoaded(false);
     setDirty(false);
-    setStatus("idle");
+    setReadError(false);
     setValue("");
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
@@ -59,7 +55,7 @@ export function CredentialField({
         if (cancelled) return;
         console.error("[settings] failed to read credential", account, error);
         setLoaded(true);
-        setStatus("readError");
+        setReadError(true);
       });
     return () => {
       cancelled = true;
@@ -69,41 +65,16 @@ export function CredentialField({
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      if (statusRef.current) clearTimeout(statusRef.current);
     };
   }, []);
 
-  // Refactor: except for readError (persistent error, field unavailable indicator stays next to input), all
-  // saving / saved / saveError / copied / copyError go to the top-right SavedToast via emitSaved.
-  // Original inline text was too cramped and inconsistent with other pages' toast style.
-  const showTemporaryStatus = (next: CredentialFieldStatus) => {
-    if (next === "saving") {
-      emitSaved("saving", t("common.saving"));
-    } else if (next === "saved") {
-      emitSaved("saved", t("common.saved"));
-    } else if (next === "saveError") {
-      emitSaved("failed", t("common.operationFailed"));
-    } else if (next === "copied") {
-      emitSaved("saved", t("common.copied"));
-    } else if (next === "copyError") {
-      emitSaved("failed", t("common.operationFailed"));
-    }
-    setStatus(next);
-    if (statusRef.current) clearTimeout(statusRef.current);
-    statusRef.current = window.setTimeout(() => setStatus("idle"), 1600);
-  };
-
   const save = async (v: string, force = false) => {
     if (!loaded || (!dirty && !force)) return;
-    setStatus("saving");
-    emitSaved("saving", t("common.saving"));
     try {
       await setCredential(account, v);
       setDirty(false);
-      showTemporaryStatus("saved");
     } catch (error) {
       console.error("[settings] failed to save credential", account, error);
-      showTemporaryStatus("saveError");
     }
   };
 
@@ -139,10 +110,8 @@ export function CredentialField({
         throw new Error("Clipboard API unavailable");
       }
       await navigator.clipboard.writeText(value);
-      showTemporaryStatus("copied");
     } catch (error) {
       console.error("[settings] failed to copy credential", account, error);
-      showTemporaryStatus("copyError");
     }
   };
 
@@ -189,10 +158,8 @@ export function CredentialField({
             <Icon name="copy" size={14} />
           </button>
           {/* readError is a persistent error where the field cannot be read — leave the indicator in place to
-              inform the user the field is unavailable;
-              other transient states (saving / saved / saveError / copied / copyError) all go via
-              emitSaved to the unified top-right toast, no longer taking up inline space. */}
-          {status === "readError" && (
+              inform the user the field is unavailable. */}
+          {readError && (
             <span className="text-xs text-destructive whitespace-nowrap">{t("settings.providers.readFailed")}</span>
           )}
         </div>

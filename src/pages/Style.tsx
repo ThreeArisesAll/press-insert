@@ -15,7 +15,6 @@ import {
 import type { PolishMode, StylePack } from "../lib/types";
 import { Btn, Card, PageHeader, Pill } from "./Atoms";
 import { Icon } from "../components/Icon";
-import { SavedToast, type SaveToastState } from "../components/SavedToast";
 
 type BusyAction =
   | "loading"
@@ -107,37 +106,16 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<StylePack | null>(null);
   const [busy, setBusy] = useState<BusyAction>("loading");
-  const [saveState, setSaveState] = useState<SaveToastState>("idle");
-  const [saveMessage, setSaveMessage] = useState("");
-  const statusTimer = useRef<number | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorClosing, setEditorClosing] = useState(false);
   const editorCloseTimer = useRef<number | null>(null);
 
   useEffect(
     () => () => {
-      if (statusTimer.current !== null) window.clearTimeout(statusTimer.current);
       if (editorCloseTimer.current !== null) window.clearTimeout(editorCloseTimer.current);
     },
     [],
   );
-
-  const showSaveStatus = (state: SaveToastState, message: string, temporary = false) => {
-    if (statusTimer.current !== null) {
-      window.clearTimeout(statusTimer.current);
-      statusTimer.current = null;
-    }
-    setSaveState(state);
-    setSaveMessage(message);
-    if (temporary || state === "failed") {
-      const delay = state === "failed" ? 6000 : 1500;
-      statusTimer.current = window.setTimeout(() => {
-        setSaveState("idle");
-        setSaveMessage("");
-        statusTimer.current = null;
-      }, delay);
-    }
-  };
 
   const loadPacks = async (preferredId?: string | null) => {
     setBusy("loading");
@@ -151,7 +129,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
         null;
       setSelectedId(nextSelectedId);
     } catch (loadError) {
-      showSaveStatus("failed", t("style.pack.loadFailed", { err: String(loadError) }));
+      console.error("[style] failed to load style packs", loadError);
     } finally {
       setBusy(null);
     }
@@ -269,13 +247,11 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
   const handleSave = async () => {
     if (!draft) return;
     setBusy("saving");
-    showSaveStatus("saving", t("common.saving"));
     try {
       const saved = await saveStylePack({ ...draft, tags: draft.tags.filter(Boolean) });
-      showSaveStatus("saved", t("style.pack.saveSuccess"), true);
       await loadPacks(saved.id);
     } catch (saveError) {
-      showSaveStatus("failed", t("style.pack.saveFailed", { err: String(saveError) }));
+      console.error("[style] failed to save style pack", saveError);
     } finally {
       setBusy(null);
     }
@@ -285,10 +261,9 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
     setBusy("activating");
     try {
       await setActiveStylePack(pack.id);
-      showSaveStatus("saved", t("style.pack.activateSuccess", { name: pack.name }), true);
       await loadPacks(pack.id);
     } catch (activateError) {
-      showSaveStatus("failed", t("style.pack.activateFailed", { err: String(activateError) }));
+      console.error("[style] failed to activate style pack", activateError);
     } finally {
       setBusy(null);
     }
@@ -299,10 +274,9 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
     setBusy("resetting");
     try {
       await resetBuiltinStylePack(selectedPack.id);
-      showSaveStatus("saved", t("style.pack.resetSuccess", { name: selectedPack.name }), true);
       await loadPacks(selectedPack.id);
     } catch (resetError) {
-      showSaveStatus("failed", t("style.pack.resetFailed", { err: String(resetError) }));
+      console.error("[style] failed to reset built-in style pack", resetError);
     } finally {
       setBusy(null);
     }
@@ -316,13 +290,12 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
     setBusy("deleting");
     try {
       await deleteStylePack(pack.id);
-      showSaveStatus("saved", t("style.pack.deleteSuccess", { name: pack.name }), true);
       if (editorOpen && selectedId === pack.id) {
         startEditorClose();
       }
       await loadPacks();
     } catch (deleteError) {
-      showSaveStatus("failed", t("style.pack.deleteFailed", { err: String(deleteError) }));
+      console.error("[style] failed to delete style pack", deleteError);
     } finally {
       setBusy(null);
     }
@@ -338,7 +311,6 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
     try {
       const template: StylePack = { ...NEW_PACK_TEMPLATE_BASE, id: "" };
       const created = await createStylePackFromTemplate(template);
-      showSaveStatus("saved", t("style.pack.createSuccess"), true);
       await loadPacks(created.id);
       // Re-fetch list, then open the editor on the new pack
       if (editorCloseTimer.current !== null) {
@@ -349,7 +321,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
       setSelectedId(created.id);
       setEditorOpen(true);
     } catch (createError) {
-      showSaveStatus("failed", t("style.pack.createFailed", { err: String(createError) }));
+      console.error("[style] failed to create style pack", createError);
     } finally {
       setBusy(null);
     }
@@ -371,10 +343,9 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
         return;
       }
       const customPack = await importStylePackFromZip(zipPath);
-      showSaveStatus("saved", t("style.pack.importSuccess", { name: customPack.name }), true);
       await loadPacks(customPack.id);
     } catch (importError) {
-      showSaveStatus("failed", t("style.pack.importFailed", { err: String(importError) }));
+      console.error("[style] failed to import style pack", importError);
     } finally {
       setBusy(null);
     }
@@ -383,7 +354,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
   const handleExportZip = async (pack = selectedPack) => {
     if (!pack) return;
     if (editorOpen && dirty && selectedPack && pack.id === selectedPack.id) {
-      showSaveStatus("failed", t("style.pack.exportDirtyFirst"));
+      console.error("[style] cannot export style pack with unsaved changes");
       return;
     }
     setBusy("exporting");
@@ -403,10 +374,9 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
         setBusy(null);
         return;
       }
-      const savedPath = await exportStylePackToZip(pack.id, targetPath);
-      showSaveStatus("saved", t("style.pack.exportSuccess", { path: savedPath }), true);
+      await exportStylePackToZip(pack.id, targetPath);
     } catch (exportError) {
-      showSaveStatus("failed", t("style.pack.exportFailed", { err: String(exportError) }));
+      console.error("[style] failed to export style pack", exportError);
     } finally {
       setBusy(null);
     }
@@ -436,8 +406,6 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
           }
         />
       )}
-
-      <SavedToast saveState={saveState} message={saveMessage} />
 
       <Card padding={0} className="overflow-hidden flex-1 min-h-0 flex flex-col">
         <div className="p-4 border-b border-border/20 shrink-0">
