@@ -18,7 +18,7 @@ export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeade
           <h1 className="m-0 text-sm font-semibold text-foreground">{title}</h1>
           {titleRight}
         </div>
-        {desc && <p className="mt-2 mb-0 text-sm text-foreground-variant max-w-[640px]">{desc}</p>}
+        {desc && <p className="mt-2 mb-0 text-xs text-foreground-variant max-w-[640px]">{desc}</p>}
       </div>
       {right}
     </div>
@@ -35,7 +35,7 @@ interface CardProps {
 
 export function Card({ children, style, padding, glassy = false, className }: CardProps) {
   const baseClasses = "rounded-lg border border-border/20 bg-surface p-4";
-  const glassyClasses = glassy ? " backdrop-blur-xl saturate-150 bg-background/40" : "";
+  const glassyClasses = glassy ? " backdrop-blur-lg saturate-150 bg-background/40" : "";
   const combinedClasses = `${baseClasses}${glassyClasses}${className ? ` ${className}` : ""}`.trim();
 
   return (
@@ -56,19 +56,19 @@ interface PillProps {
 }
 
 const PILL_TONE_CLASSES: Record<PillTone, string> = {
-  default: "bg-foreground/10 text-foreground border-transparent",
-  main: "bg-primary/15 text-primary border-transparent",
-  ok: "bg-green-500/15 text-green-600 dark:text-green-400 border-transparent",
-  outline: "bg-transparent text-foreground-variant border-border",
-  dark: "bg-foreground text-background border-transparent",
+  default: "bg-foreground text-background border-0",
+  main: "bg-primary text-foreground border-0",
+  ok: "bg-green-600/10 text-green-600 border-0",
+  outline: "bg-transparent text-foreground border border-border/20",
+  dark: "bg-foreground text-background border-0",
 };
 
-const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-[2px] text-xs", md: "px-2.5 py-1 text-sm" };
+const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-1 py-0.5 text-xs", md: "px-2 py-1 text-sm" };
 
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
+      className={`inline-flex items-center gap-2 rounded-full border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
       style={style}
     >
       {children}
@@ -90,10 +90,10 @@ interface BtnProps {
 }
 
 const BTN_VARIANT_CLASSES: Record<BtnVariant, string> = {
-  primary: "bg-foreground text-background border-transparent",
-  main: "bg-primary text-primary-foreground border-transparent",
-  ghost: "bg-transparent text-foreground border-border",
-  soft: "bg-foreground/[0.04] text-foreground border-transparent",
+  primary: "bg-foreground text-background border-0",
+  main: "bg-primary text-foreground border-0",
+  ghost: "bg-transparent text-foreground border border-border/20",
+  soft: "bg-foreground-variant text-foreground border-0",
 };
 
 const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-sm" };
