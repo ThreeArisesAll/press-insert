@@ -16,7 +16,7 @@ import {
 } from "../lib/ipc";
 import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../lib/types";
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../lib/vocabPresets";
-import { Btn, Card, Collapsible, PageHeader } from "./Atoms";
+import { Btn, Card, PageHeader } from "./Atoms";
 
 const NEW_PRESET_DRAFT_ID = "__new__";
 const NUM_TOKEN = "{num}";
@@ -271,7 +271,11 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
         />
       )}
       <Card padding={0}>
-        <Collapsible embedded title={t("vocab.presets.title")} desc={t("vocab.presets.tip")}>
+        <section className="border-b border-border px-[18px] py-[18px]">
+          <div className="mb-3">
+            <div className="text-sm font-semibold">{t("vocab.presets.title")}</div>
+            <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{t("vocab.presets.tip")}</div>
+          </div>
           <div className="flex gap-2 items-center flex-wrap">
             {presets.map((p) => (
               <button
@@ -321,8 +325,12 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
               ))}
             </div>
           )}
-        </Collapsible>
-        <Collapsible embedded title={t("vocab.corrections.title")} desc={t("vocab.corrections.tip")}>
+        </section>
+        <section className="border-b border-border px-[18px] py-[18px]">
+          <div className="mb-3">
+            <div className="text-sm font-semibold">{t("vocab.corrections.title")}</div>
+            <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{t("vocab.corrections.tip")}</div>
+          </div>
           <div className="grid gap-2.5">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
               <input
@@ -356,8 +364,12 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
               ))}
             </div>
           </div>
-        </Collapsible>
-        <Collapsible embedded defaultOpen title={t("vocab.sectionTitle")} desc={t("vocab.tip")}>
+        </section>
+        <section className="px-[18px] py-[18px]">
+          <div className="mb-3">
+            <div className="text-sm font-semibold">{t("vocab.sectionTitle")}</div>
+            <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{t("vocab.tip")}</div>
+          </div>
           <div className="flex gap-2">
             <input
               ref={inputRef}
@@ -382,7 +394,7 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
                 <VocabChip key={e.id} entry={e} onRemove={() => onRemove(e.id)} onToggle={() => onToggle(e)} />
               ))}
           </div>
-        </Collapsible>
+        </section>
       </Card>
       <style>{`
         @keyframes pi-chip-in {
