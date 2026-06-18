@@ -1335,7 +1335,7 @@ export const zhCN = {
 
   customFunction: {
     name: "名称",
-    duplicateName: "此自定义函数名称已存在",
+    duplicateName: "此名称已存在",
     description: "描述",
     provider: "提供商",
     systemPrompt: "系统提示词",
@@ -1343,8 +1343,8 @@ export const zhCN = {
     inputHintPrefix: "使用 ",
     inputHintSuffix: " 注入内容文本。",
     noInputRef: "用户模板没有引用 {{input}}。",
-    disabledUntilInputRef: "此功能将保持禁用状态，直到模板引用 {{input}}。",
-    untitledFunction: "未命名函数",
+    disabledUntilInputRef: "此功能将保持禁用状态，直到用户模板引用 {{input}}。",
+    untitledFunction: "未命名功能",
     noDescription: "无描述",
     templateVariableChecks: "模板变量检查",
     detectedVariables: "检测到：",
