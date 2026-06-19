@@ -571,22 +571,7 @@ impl Coordinator {
     /// naturally read new prefs on next loop iteration.
     pub fn update_qa_hotkey_binding(&self) {
         let prefs = self.inner.prefs.get();
-        let Some(binding) = prefs.qa_hotkey.clone() else {
-            // User turned off the feature -> drop monitor directly. Drop must be on main thread,
-            // otherwise Carbon unregister fails/UB.
-            let app = self.inner.app.lock().clone();
-            if let Some(app) = app {
-                let inner_clone = Arc::clone(&self.inner);
-                let _ = app.run_on_main_thread(move || {
-                    inner_clone.qa_hotkey.lock().take();
-                });
-            } else {
-                self.inner.qa_hotkey.lock().take();
-            }
-            log::info!("[coord] QA hotkey disabled");
-            self.update_modifier_shortcut_bindings();
-            return;
-        };
+        let binding = prefs.qa_hotkey.clone();
         if crate::shortcut_binding::legacy_modifier_trigger(&binding).is_some() {
             let app = self.inner.app.lock().clone();
             if let Some(app) = app {
@@ -679,12 +664,7 @@ impl Coordinator {
     }
 
     fn update_action_hotkey_binding(&self, kind: ActionHotkeyKind) {
-        // None = user actively disabled: unregister global key, takes effect immediately.
-        let Some(binding) = action_hotkey_binding(&self.inner, kind) else {
-            take_action_hotkey_on_main_thread(&self.inner, kind);
-            log::info!("[coord] action hotkey {kind:?} disabled (user cleared)");
-            return;
-        };
+        let binding = action_hotkey_binding(&self.inner, kind);
         if is_modifier_only_shortcut(&binding) {
             take_action_hotkey_on_main_thread(&self.inner, kind);
             log::warn!(
@@ -722,15 +702,8 @@ impl Coordinator {
     }
 
     /// Returns current QA hotkey label for frontend Settings rendering (e.g. "Cmd+Shift+;").
-    /// Returns empty string when `qa_hotkey == None`, UI displays "not enabled" accordingly.
     pub fn qa_hotkey_label(&self) -> String {
-        self.inner
-            .prefs
-            .get()
-            .qa_hotkey
-            .as_ref()
-            .map(|b| b.display_label())
-            .unwrap_or_default()
+        self.inner.prefs.get().qa_hotkey.display_label()
     }
 
     /// Called when user clicks ✕ or presses Esc to close QA floating window. Equivalent to:

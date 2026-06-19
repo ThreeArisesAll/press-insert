@@ -387,12 +387,7 @@ export const zhCN = {
     desc: "选中文字后语音提问，支持多轮追问。",
     statusEnabled: "已启用",
     statusDisabled: "未启用",
-    hotkey: {
-      title: "弹出浮窗的快捷键",
-      desc: "控制浮窗开关。浮窗内录音用 {{recordHotkey}}。",
-      optionDisabled: "不启用",
-      chordWarning: "",
-    },
+    hotkey: { title: "弹出浮窗的快捷键", desc: "控制浮窗开关。浮窗内录音用 {{recordHotkey}}。", chordWarning: "" },
     save: {
       hotkeyRegisterFailed: "划词追问快捷键注册失败，未继续保存。",
       hotkeySaveFailed: "划词追问快捷键保存失败，请重试。",
@@ -654,8 +649,6 @@ export const zhCN = {
       quickInsert: "快速插入",
       agentPolish: "选中文本润色",
       agentPolishDesc: "选中文本 → 按键 → Claude 润色 → 替换选区。",
-      enable: "启用",
-      disable: "停用",
       notSupported: "暂未支持",
     },
     permissions: {

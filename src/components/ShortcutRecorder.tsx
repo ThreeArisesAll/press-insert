@@ -14,16 +14,12 @@ export function ShortcutRecorder({
   onSave,
   alignRecordButton = false,
   disabled = false,
-  onDisable,
-  disableLabel,
   comboOnly = false,
 }: {
   value: ShortcutBinding;
   onSave: (binding: ShortcutBinding) => Promise<void>;
   alignRecordButton?: boolean;
   disabled?: boolean;
-  onDisable?: () => void | Promise<void>;
-  disableLabel?: string;
   comboOnly?: boolean;
 }) {
   const { t } = useTranslation();
@@ -91,7 +87,7 @@ export function ShortcutRecorder({
     }
     if (isModifierKey(e.key)) {
       if (comboOnly) {
-        setError(t("settings.recording.comboNeedKey", "请配组合键（如 ⌘⇧J），不支持单独的修饰键"));
+        setError(t("settings.recording.comboNeedKey"));
         return;
       }
       const primary = modifierPrimaryFromCode(e.code, e.key);
@@ -103,7 +99,7 @@ export function ShortcutRecorder({
         if (pendingModifier.current?.primary === primary) {
           void finish(binding);
         }
-      }, 650);
+      }, 1000);
       return;
     }
     clearPendingModifier();
@@ -128,30 +124,15 @@ export function ShortcutRecorder({
   const recordButtonClasses = `text-xs text-foreground py-2 px-3 rounded-sm font-semibold transition-colors duration-200 ${
     recording ? "bg-secondary" : "bg-secondary hover:bg-tertiary"
   } ${disabled ? "opacity-40 cursor-not-allowed" : "opacity-100"}`;
-  const disableKnobClasses = `text-xs p-3 bg-transparent text-foreground-variant border border-border/40 rounded-md font-medium font-inherit ${
-    recording ? "cursor-default" : "cursor-pointer"
-  }`;
   const controlsGroupClasses = `inline-flex items-center gap-2 ${alignRecordButton ? "ml-auto" : ""}`;
 
   return (
     <div className={rootClasses}>
       <div className={recorderRowClasses}>
-        <span className="py-1 px-2.5 rounded-md text-sm font-mono font-medium text-foreground bg-surface-variant">
+        <span className="py-2 px-3 rounded-sm text-xs font-mono font-semibold text-foreground bg-surface-variant">
           {formatComboLabel(value)}
         </span>
         <div className={controlsGroupClasses}>
-          {onDisable && (
-            <button
-              onClick={() => {
-                if (recording) return;
-                void onDisable();
-              }}
-              disabled={recording}
-              className={disableKnobClasses}
-            >
-              {disableLabel ?? t("settings.shortcuts.disable", "Disable")}
-            </button>
-          )}
           <button
             onClick={() => {
               if (disabled) return;
@@ -171,14 +152,14 @@ export function ShortcutRecorder({
           tabIndex={-1}
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
-          className="p-3 rounded-sm bg-secondary/20 border border-secondary/40 font-semibold text-xs text-secondary"
+          className="p-3 rounded-sm bg-secondary/20 border border-secondary/40"
           ref={(el) => el?.focus()}
         >
-          {t("settings.recording.comboRecordHint")}
+          <span className="font-bold text-sm text-secondary">{t("settings.recording.comboRecordHint")}</span>
           <div className="text-xs text-foreground-variant mt-1">{t("settings.recording.comboRecordCancel")}</div>
         </div>
       )}
-      {error && <div className="text-[11px] text-destructive">{error}</div>}
+      {error && <div className="text-xs text-destructive">{error}</div>}
     </div>
   );
 }

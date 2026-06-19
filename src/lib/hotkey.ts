@@ -9,8 +9,8 @@ export function defaultAppShortcutModifiers(): string[] {
   return currentPlatform().isMac ? ["cmd", "shift"] : ["ctrl", "shift"];
 }
 
-// Default key to restore when re-enabling after "deactivation" — stays consistent with
-// backend default_switch_style_hotkey / default_open_app_hotkey (issue #576).
+// Default shortcut for switching to the previous polish style, consistent with
+// backend default_switch_style_hotkey (issue #576).
 export function defaultSwitchStyleShortcut(): ShortcutBinding {
   return { primary: "S", modifiers: defaultAppShortcutModifiers() };
 }

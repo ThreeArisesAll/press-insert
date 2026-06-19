@@ -153,24 +153,21 @@ export function RecordingInput() {
             }}
           />
         </div>
-        <p className="mt-2 text-xs text-foreground-variant">
-          {hotkey.mode === "hold" ? t("hotkey.modeHoldSuffix") : t("hotkey.modeToggleSuffix")}
-        </p>
       </div>
 
       {/* Trigger mode */}
-      <div className={STYLES.aiCardInner}>
-        <SegmentedControl
-          label={t("settings.recording.modeLabel")}
-          description={t("settings.recording.modeDesc")}
-          options={modeOptions}
-          value={prefs.hotkey.mode}
-          onChange={onModeChange}
-        />
-      </div>
+      <SegmentedControl
+        className="!bg-background"
+        label={t("settings.recording.modeLabel")}
+        description={t("settings.recording.modeDesc")}
+        options={modeOptions}
+        value={prefs.hotkey.mode}
+        onChange={onModeChange}
+      />
 
       {/* Capsule */}
       <SettingsSwitch
+        className="!bg-background"
         title={t("settings.recording.capsuleLabel")}
         description={t("settings.recording.capsuleDesc")}
         checked={prefs.showCapsule}
@@ -179,6 +176,7 @@ export function RecordingInput() {
 
       {/* Mute while recording */}
       <SettingsSwitch
+        className="!bg-background"
         title={t("settings.recording.muteDuringRecordingLabel")}
         description={t("settings.recording.muteDuringRecordingDesc")}
         checked={prefs.muteDuringRecording}
@@ -240,12 +238,14 @@ export function RecordingInput() {
       )}
 
       <SettingsSwitch
+        className="!bg-background"
         title={t("settings.advanced.streamingInsertLabel")}
         description=""
         checked={!!prefs.streamingInsert}
         onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
       />
       <SettingsSwitch
+        className="!bg-background"
         title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
         description=""
         checked={!!prefs.streamingInsertSaveClipboard}

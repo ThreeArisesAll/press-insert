@@ -835,7 +835,7 @@ export function getQaHotkeyLabel(): Promise<string> {
   return invokeOrMock("get_qa_hotkey_label", undefined, () => formatComboLabel(defaultQaShortcut()));
 }
 
-export function setQaHotkey(binding: QaHotkeyBinding | null): Promise<void> {
+export function setQaHotkey(binding: QaHotkeyBinding): Promise<void> {
   return invokeOrMock("set_qa_hotkey", { binding }, () => undefined);
 }
 
@@ -868,8 +868,7 @@ export function setTranslationHotkey(binding: ShortcutBinding): Promise<void> {
   return invokeOrMock("set_translation_hotkey", { binding }, () => undefined);
 }
 
-// binding = null means disable (clear global key), consistent with set_qa_hotkey (issue #576).
-export function setSwitchStyleHotkey(binding: ShortcutBinding | null): Promise<void> {
+export function setSwitchStyleHotkey(binding: ShortcutBinding): Promise<void> {
   return invokeOrMock("set_switch_style_hotkey", { binding }, () => undefined);
 }
 

@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "./testUtils";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { defaultQaShortcut, defaultSwitchStyleShortcut } from "../lib/hotkey";
 
 const { mockPlaySound } = vi.hoisted(() => ({ mockPlaySound: vi.fn() }));
 
@@ -68,11 +69,11 @@ vi.mock("../state/HotkeySettingsContext", () => ({
       translationTargetLanguage: "",
       chineseScriptPreference: "auto",
       outputLanguagePreference: "auto",
-      qaHotkey: null,
+      qaHotkey: defaultQaShortcut(),
       qaSaveHistory: false,
       customComboHotkey: null,
       translationHotkey: { primary: "Shift", modifiers: [] },
-      switchStyleHotkey: null,
+      switchStyleHotkey: defaultSwitchStyleShortcut(),
       localAsrActiveModel: "",
       localAsrMirror: "huggingface",
       localAsrKeepLoadedSecs: 300,

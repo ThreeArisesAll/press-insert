@@ -87,9 +87,6 @@ export const STYLES = {
 
   actionButton: "text-xs",
 
-  enableButton:
-    "self-start text-xs px-3 py-2 bg-secondary text-white rounded-sm font-medium font-inherit cursor-pointer transition-colors duration-200",
-
   aiInlineButton:
     "inline-flex items-center justify-center rounded-sm bg-surface-variant px-3 py-2 text-xs leading-none text-foreground transition-colors duration-200 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
 

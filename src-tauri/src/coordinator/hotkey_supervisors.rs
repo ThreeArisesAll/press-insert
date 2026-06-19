@@ -90,16 +90,7 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
         if inner.shutdown.load(Ordering::SeqCst) {
             return;
         }
-        // User has turned QA off — sleep waiting for prefs change; changes wake this via
-        // update_qa_hotkey_binding.
-        let binding = match inner.prefs.get().qa_hotkey.clone() {
-            Some(b) => b,
-            None => {
-                inner.qa_hotkey.lock().take();
-                std::thread::sleep(std::time::Duration::from_secs(5));
-                continue;
-            }
-        };
+        let binding = inner.prefs.get().qa_hotkey.clone();
         if crate::shortcut_binding::legacy_modifier_trigger(&binding).is_some() {
             inner.qa_hotkey.lock().take();
             if let Some(monitor) = inner.hotkey.lock().as_ref() {
@@ -415,13 +406,7 @@ pub(crate) fn action_hotkey_supervisor_loop(inner: Arc<Inner>, kind: ActionHotke
         if inner.shutdown.load(Ordering::SeqCst) {
             return;
         }
-        // None = user actively disabled: unregister and sleep waiting for prefs change
-        // (woken by the update path).
-        let Some(binding) = action_hotkey_binding(&inner, kind) else {
-            take_action_hotkey_on_main_thread(&inner, kind);
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            continue;
-        };
+        let binding = action_hotkey_binding(&inner, kind);
         if is_modifier_only_shortcut(&binding) {
             take_action_hotkey_on_main_thread(&inner, kind);
             std::thread::sleep(std::time::Duration::from_secs(5));
@@ -613,7 +598,7 @@ pub(crate) fn action_hotkey_slot(
 pub(crate) fn action_hotkey_binding(
     inner: &Arc<Inner>,
     kind: ActionHotkeyKind,
-) -> Option<crate::types::ShortcutBinding> {
+) -> crate::types::ShortcutBinding {
     let prefs = inner.prefs.get();
     match kind {
         ActionHotkeyKind::SwitchStyle => prefs.switch_style_hotkey,
@@ -647,10 +632,7 @@ pub(crate) fn modifier_shortcut_triggers(
     Option<crate::types::HotkeyTrigger>,
 ) {
     let prefs = inner.prefs.get();
-    let qa_trigger = prefs
-        .qa_hotkey
-        .as_ref()
-        .and_then(crate::shortcut_binding::legacy_modifier_trigger);
+    let qa_trigger = crate::shortcut_binding::legacy_modifier_trigger(&prefs.qa_hotkey);
     let translation_trigger = if is_builtin_translation_shift(&prefs.translation_hotkey) {
         None
     } else {
@@ -723,12 +705,10 @@ pub(crate) fn reset_shortcut_held_state(inner: &Arc<Inner>) {
         monitor.reset_held_state();
     }
     let prefs = inner.prefs.get();
-    if let Some(binding) = prefs.qa_hotkey.as_ref() {
-        if crate::shortcut_binding::legacy_modifier_trigger(binding).is_none() {
-            if let Some(monitor) = inner.qa_hotkey.lock().as_ref() {
-                if let Err(e) = monitor.update_binding(binding.clone()) {
-                    log::warn!("[coord] reset QA hotkey latch failed: {e}");
-                }
+    if crate::shortcut_binding::legacy_modifier_trigger(&prefs.qa_hotkey).is_none() {
+        if let Some(monitor) = inner.qa_hotkey.lock().as_ref() {
+            if let Err(e) = monitor.update_binding(prefs.qa_hotkey.clone()) {
+                log::warn!("[coord] reset QA hotkey latch failed: {e}");
             }
         }
     }
@@ -741,12 +721,10 @@ pub(crate) fn reset_shortcut_held_state(inner: &Arc<Inner>) {
             }
         }
     }
-    if let Some(switch_style) = prefs.switch_style_hotkey.as_ref() {
-        if !is_modifier_only_shortcut(switch_style) {
-            if let Some(monitor) = inner.switch_style_hotkey.lock().as_ref() {
-                if let Err(e) = monitor.update_binding(switch_style.clone()) {
-                    log::warn!("[coord] reset switch-style hotkey latch failed: {e}");
-                }
+    if !is_modifier_only_shortcut(&prefs.switch_style_hotkey) {
+        if let Some(monitor) = inner.switch_style_hotkey.lock().as_ref() {
+            if let Err(e) = monitor.update_binding(prefs.switch_style_hotkey.clone()) {
+                log::warn!("[coord] reset switch-style hotkey latch failed: {e}");
             }
         }
     }

@@ -686,18 +686,18 @@ mod tests {
                 primary: "D".to_string(),
                 modifiers: vec!["ctrl".to_string()],
             },
-            qa_hotkey: Some(ShortcutBinding {
+            qa_hotkey: ShortcutBinding {
                 primary: "Q".to_string(),
                 modifiers: vec!["ctrl".to_string(), "alt".to_string()],
-            }),
+            },
             translation_hotkey: ShortcutBinding {
                 primary: "T".to_string(),
                 modifiers: vec!["ctrl".to_string(), "alt".to_string()],
             },
-            switch_style_hotkey: Some(ShortcutBinding {
+            switch_style_hotkey: ShortcutBinding {
                 primary: "S".to_string(),
                 modifiers: vec!["ctrl".to_string(), "alt".to_string()],
-            }),
+            },
             hotkey: HotkeyBinding {
                 trigger: HotkeyTrigger::Custom,
                 mode: HotkeyMode::Hold,
@@ -720,7 +720,7 @@ mod tests {
             saved.dictation_hotkey.primary,
             prefs.dictation_hotkey.primary
         );
-        assert_eq!(saved.qa_hotkey.unwrap().primary, "Q");
+        assert_eq!(saved.qa_hotkey.primary, "Q");
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 1);
@@ -1107,7 +1107,7 @@ mod tests {
         };
         let prefs = UserPreferences {
             translation_hotkey: binding.clone(),
-            switch_style_hotkey: Some(binding),
+            switch_style_hotkey: binding,
             ..Default::default()
         };
 

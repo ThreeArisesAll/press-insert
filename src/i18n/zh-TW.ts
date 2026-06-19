@@ -392,12 +392,7 @@ export const zhTW: typeof zhCN = {
     desc: "選中文字後語音提問，支援多輪追問。",
     statusEnabled: "已啓用",
     statusDisabled: "未啓用",
-    hotkey: {
-      title: "彈出浮窗的快捷鍵",
-      desc: "控制浮窗開關。浮窗內錄音用 {{recordHotkey}}。",
-      optionDisabled: "不啓用",
-      chordWarning: "",
-    },
+    hotkey: { title: "彈出浮窗的快捷鍵", desc: "控制浮窗開關。浮窗內錄音用 {{recordHotkey}}。", chordWarning: "" },
     save: {
       hotkeyRegisterFailed: "劃詞追問快捷鍵註冊失敗，未繼續保存。",
       hotkeySaveFailed: "劃詞追問快捷鍵保存失敗，請重試。",
@@ -660,8 +655,6 @@ export const zhTW: typeof zhCN = {
       quickInsert: "快速插入",
       agentPolish: "選取文字潤色",
       agentPolishDesc: "選取文字 → 按鍵 → Claude 潤色 → 取代選取。",
-      enable: "啟用",
-      disable: "停用",
       notSupported: "暫未支持",
     },
     permissions: {

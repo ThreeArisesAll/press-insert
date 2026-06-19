@@ -237,16 +237,16 @@ export interface UserPreferences {
   outputLanguagePreference: "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
   /** Whether output language follows app UI language. When true, automatically resolves outputLanguagePreference based on UI language. */
   outputLanguageFollowSystem: boolean;
-  /** Selection voice Q&A hotkey. null = not enabled. See issue #118. */
-  qaHotkey: QaHotkeyBinding | null;
+  /** Selection voice Q&A hotkey. See issue #118. */
+  qaHotkey: QaHotkeyBinding;
   /** Whether to write Q&A history to local archive. See issue #118. */
   qaSaveHistory: boolean;
   /** Custom dictation combo hotkey. Used when hotkey.trigger == 'custom'. null = not set. */
   customComboHotkey: ComboBinding | null;
   /** Global hotkey to trigger translation during recording. Default Shift. */
   translationHotkey: ShortcutBinding;
-  /** Global hotkey to switch to previous polish style. null = user disabled (issue #576). */
-  switchStyleHotkey: ShortcutBinding | null;
+  /** Global hotkey to switch to previous polish style. See issue #576. */
+  switchStyleHotkey: ShortcutBinding;
   /** Local ASR currently active model id. */
   localAsrActiveModel: string;
   /** Local model download source mirror ('huggingface' / 'hf-mirror'). */

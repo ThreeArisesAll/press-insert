@@ -10,6 +10,7 @@ import {
   styleMasterFallbackModes,
   styleMasterOffPreferences,
 } from "../lib/stylePrefs";
+import { defaultQaShortcut } from "../lib/hotkey";
 import type { UserPreferences } from "../lib/types";
 
 const previousPrefs: UserPreferences = {
@@ -39,7 +40,8 @@ const previousPrefs: UserPreferences = {
   translationTargetLanguage: "",
   chineseScriptPreference: "auto",
   outputLanguagePreference: "auto",
-  qaHotkey: null,
+  outputLanguageFollowSystem: true,
+  qaHotkey: defaultQaShortcut(),
   qaSaveHistory: false,
   customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },

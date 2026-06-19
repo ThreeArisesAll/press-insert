@@ -402,7 +402,6 @@ export const ko: typeof zhCN = {
     hotkey: {
       title: "플로팅 창 단축키",
       desc: "패널 열기/닫기 제어. 패널 내 녹음은 {{recordHotkey}} 사용.",
-      optionDisabled: "비활성화",
       chordWarning: "",
     },
     save: {
@@ -673,8 +672,6 @@ export const ko: typeof zhCN = {
       quickInsert: "빠른 삽입",
       agentPolish: "선택 텍스트 다듬기",
       agentPolishDesc: "텍스트 선택 → 키 → Claude 다듬기 → 선택 영역 교체.",
-      enable: "활성화",
-      disable: "비활성화",
       notSupported: "지원되지 않음",
     },
     permissions: {

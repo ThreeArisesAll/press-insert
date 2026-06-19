@@ -414,7 +414,6 @@ export const en: typeof zhCN = {
     hotkey: {
       title: "Hotkey to open the panel",
       desc: "Opens/closes the panel. Recording uses {{recordHotkey}}.",
-      optionDisabled: "Disabled",
       chordWarning: "",
     },
     save: {
@@ -703,8 +702,6 @@ export const en: typeof zhCN = {
       quickInsert: "Quick Insert",
       agentPolish: "Polish selected text",
       agentPolishDesc: "Select text → press → Claude polishes it → replaces the selection.",
-      enable: "Enable",
-      disable: "Disable",
       notSupported: "Not yet supported",
     },
     permissions: {

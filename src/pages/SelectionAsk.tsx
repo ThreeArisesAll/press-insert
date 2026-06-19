@@ -2,13 +2,12 @@ import { useTranslation } from "react-i18next";
 import { Card, PageHeader } from "./Atoms";
 import { SettingsSwitch } from "../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
-import { defaultQaShortcut, formatComboLabel } from "../lib/hotkey";
+import { formatComboLabel } from "../lib/hotkey";
 import type { UserPreferences } from "../lib/types";
 
 export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, refresh, updatePrefs: savePrefs } = useHotkeySettings();
-  const defaultHotkeyLabel = formatComboLabel(defaultQaShortcut());
   const recordHotkeyLabel = prefs ? formatComboLabel(prefs.dictationHotkey) : "快捷键";
 
   const persistPrefs = async (resolveNext: (current: UserPreferences) => UserPreferences, failureMessage: string) => {
@@ -40,8 +39,7 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
     void persistPrefs((current) => ({ ...current, qaSaveHistory }), t("selectionAsk.save.historySaveFailed"));
   };
 
-  const enabled = prefs.qaHotkey !== null;
-  const currentLabel = prefs.qaHotkey ? formatComboLabel(prefs.qaHotkey) : defaultHotkeyLabel;
+  const currentLabel = formatComboLabel(prefs.qaHotkey);
 
   return (
     <>
@@ -59,11 +57,11 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
         <Card className="!bg-background !border-0">
           <div className="mb-2 text-sm text-foreground">{t("selectionAsk.howto.title")}</div>
           <ol className="text-xs space-y-2 text-foreground-variant">
-            <li>- {t("selectionAsk.howto.step1", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
+            <li>- {t("selectionAsk.howto.step1", { hotkey: currentLabel })}</li>
             <li>- {t("selectionAsk.howto.step2")}</li>
             <li>- {t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
             <li>- {t("selectionAsk.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>- {t("selectionAsk.howto.step5", { hotkey: enabled ? currentLabel : defaultHotkeyLabel })}</li>
+            <li>- {t("selectionAsk.howto.step5", { hotkey: currentLabel })}</li>
           </ol>
         </Card>
       </div>

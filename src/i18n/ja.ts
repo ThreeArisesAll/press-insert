@@ -402,7 +402,6 @@ export const ja: typeof zhCN = {
     hotkey: {
       title: "フロートウィンドウのショートカット",
       desc: "パネルの開閉を制御。パネル内の録音は {{recordHotkey}}。",
-      optionDisabled: "無効",
       chordWarning: "",
     },
     save: {
@@ -690,8 +689,6 @@ export const ja: typeof zhCN = {
       quickInsert: "クイック挿入",
       agentPolish: "選択テキストを推敲",
       agentPolishDesc: "テキスト選択 → キー → Claude が推敲 → 選択範囲を置換。",
-      enable: "有効化",
-      disable: "無効化",
       notSupported: "未対応",
     },
     permissions: {

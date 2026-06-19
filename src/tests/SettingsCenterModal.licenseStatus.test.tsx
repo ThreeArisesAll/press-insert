@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { defaultQaShortcut, defaultSwitchStyleShortcut } from "../lib/hotkey";
 import { t } from "./i18n-test-utils";
 
 const mockedSetSoundEnabled = vi.fn();
@@ -66,11 +67,11 @@ vi.mock("../state/HotkeySettingsContext", () => ({
       translationTargetLanguage: "",
       chineseScriptPreference: "auto",
       outputLanguagePreference: "auto",
-      qaHotkey: null,
+      qaHotkey: defaultQaShortcut(),
       qaSaveHistory: false,
       customComboHotkey: null,
       translationHotkey: { primary: "Shift", modifiers: [] },
-      switchStyleHotkey: null,
+      switchStyleHotkey: defaultSwitchStyleShortcut(),
       localAsrActiveModel: "",
       localAsrMirror: "huggingface",
       localAsrKeepLoadedSecs: 300,

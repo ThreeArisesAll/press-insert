@@ -578,12 +578,10 @@ pub struct UserPreferences {
     /// based on UI language; when false, keeps user's manual selection.
     #[serde(default = "default_true")]
     pub output_language_follow_system: bool,
-    /// Global hotkey for text selection QA (question answering). `None` = disable
-    /// feature; when `Some(...)`, coordinator registers combo key (modifier +
-    /// main key) using global-hotkey crate.
+    /// Global hotkey for text selection QA (question answering).
     /// Default Cmd+Shift+; (macOS) / Ctrl+Shift+; (Windows). See issue #118.
     #[serde(default = "default_qa_hotkey")]
-    pub qa_hotkey: Option<ShortcutBinding>,
+    pub qa_hotkey: ShortcutBinding,
     /// Whether to write each QA session to history.json. Default false: QA
     /// sessions are temporary by default without leaving traces.
     /// See issue #118.
@@ -598,12 +596,10 @@ pub struct UserPreferences {
     pub custom_combo_hotkey: Option<ComboBinding>,
     #[serde(default = "default_translation_hotkey")]
     pub translation_hotkey: ShortcutBinding,
-    /// "Switch Style" global hotkey. `None` = disable (don't register global
-    /// key); `Some(...)` = register.
-    /// Default `Some(default key)`, zero behavior change for old users, only
-    /// adds ability to clear (issue #576).
+    /// "Switch Style" global hotkey.
+    /// Default Cmd+Shift+S (macOS) / Ctrl+Shift+S (Windows).
     #[serde(default = "default_switch_style_hotkey")]
-    pub switch_style_hotkey: Option<ShortcutBinding>,
+    pub switch_style_hotkey: ShortcutBinding,
     /// Currently active model id for local ASR.
     #[serde(default = "default_local_asr_model")]
     pub local_asr_active_model: String,
@@ -803,11 +799,13 @@ struct UserPreferencesWire {
     output_language_preference: OutputLanguagePreference,
     #[serde(default = "default_true")]
     output_language_follow_system: bool,
-    qa_hotkey: Option<ShortcutBinding>,
+    #[serde(default = "default_qa_hotkey")]
+    qa_hotkey: ShortcutBinding,
     qa_save_history: bool,
     custom_combo_hotkey: Option<ComboBinding>,
     translation_hotkey: Option<ShortcutBinding>,
-    switch_style_hotkey: Option<ShortcutBinding>,
+    #[serde(default = "default_switch_style_hotkey")]
+    switch_style_hotkey: ShortcutBinding,
     #[serde(default = "default_local_asr_model")]
     local_asr_active_model: String,
     #[serde(default = "default_local_asr_mirror")]
@@ -993,8 +991,8 @@ impl<'de> Deserialize<'de> for UserPreferences {
     }
 }
 
-fn default_qa_hotkey() -> Option<ShortcutBinding> {
-    Some(ShortcutBinding::default_qa())
+fn default_qa_hotkey() -> ShortcutBinding {
+    ShortcutBinding::default_qa()
 }
 
 fn default_translation_hotkey() -> ShortcutBinding {
@@ -1004,11 +1002,11 @@ fn default_translation_hotkey() -> ShortcutBinding {
     }
 }
 
-fn default_switch_style_hotkey() -> Option<ShortcutBinding> {
-    Some(ShortcutBinding {
+fn default_switch_style_hotkey() -> ShortcutBinding {
+    ShortcutBinding {
         primary: "S".into(),
         modifiers: default_app_shortcut_modifiers(),
-    })
+    }
 }
 
 fn default_app_shortcut_modifiers() -> Vec<String> {
@@ -2326,46 +2324,24 @@ mod tests {
 
     #[test]
     fn action_hotkeys_default_to_enabled() {
-        // issue #576: still enabled by default (Some default key), zero behavior
-        // change for old users.
         let prefs = UserPreferences::default();
-        assert!(prefs.switch_style_hotkey.is_some());
+        assert_eq!(prefs.switch_style_hotkey, default_switch_style_hotkey());
     }
 
     #[test]
     fn missing_action_hotkeys_default_to_enabled() {
-        // Old user / missing fields: wire's struct-default lands at Some(default
-        // key), should not be treated as disabled.
+        // Old user / missing fields: wire's struct-default lands at default key.
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
-        assert!(prefs.switch_style_hotkey.is_some());
-    }
-
-    #[test]
-    fn disabled_action_hotkeys_round_trip_as_null() {
-        // issue #576: user clears (None=disabled), save->readback must still be None,
-        // cannot be collapsed back to default key like old logic did.
-        let disabled = UserPreferences {
-            switch_style_hotkey: None,
-            ..Default::default()
-        };
-        let json = serde_json::to_string(&disabled).unwrap();
-        assert!(
-            json.contains("\"switchStyleHotkey\":null"),
-            "停用应序列化成 null，实际: {json}"
-        );
-        let restored: UserPreferences = serde_json::from_str(&json).unwrap();
-        assert!(restored.switch_style_hotkey.is_none());
+        assert_eq!(prefs.switch_style_hotkey, default_switch_style_hotkey());
     }
 
     #[test]
     fn explicit_action_hotkey_binding_round_trips() {
-        // Old preferences.json with actual binding -> should be preserved as Some
-        // (enabled) on readback.
         let prefs: UserPreferences = serde_json::from_str(
             r#"{"switchStyleHotkey":{"primary":"S","modifiers":["cmd","shift"]}}"#,
         )
         .unwrap();
-        let binding = prefs.switch_style_hotkey.expect("应保留为 Some");
+        let binding = prefs.switch_style_hotkey;
         assert_eq!(binding.primary, "S");
         assert_eq!(
             binding.modifiers,
