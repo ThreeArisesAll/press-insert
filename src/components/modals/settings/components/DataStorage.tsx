@@ -40,37 +40,39 @@ export function DataStorage() {
   return (
     <div className={STYLES.aiCard}>
       <SectionTitle>{t("settings.dataStorage.title")}</SectionTitle>
-      <SettingRow label={t("settings.recording.historyRetentionLabel")}>
-        <input
-          type="number"
-          min={0}
-          max={365}
-          value={prefs.historyRetentionDays}
-          onChange={(e) => onHistoryRetentionChange(e.target.value)}
-          className={`${STYLES.aiInput} w-20 text-right`}
-        />
-      </SettingRow>
-      <SettingRow label={t("settings.recording.historyMaxEntriesLabel")}>
-        <input
-          type="number"
-          min={5}
-          max={200}
-          placeholder="200"
-          value={prefs.historyMaxEntries ?? ""}
-          onChange={(e) => onHistoryMaxEntriesChange(e.target.value)}
-          className={`${STYLES.aiInput} w-20 text-right`}
-        />
-      </SettingRow>
-      <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
-        <input
-          type="number"
-          min={0}
-          max={60}
-          value={prefs.polishContextWindowMinutes}
-          onChange={(e) => onPolishContextWindowChange(e.target.value)}
-          className={`${STYLES.aiInput} w-20 text-right`}
-        />
-      </SettingRow>
+      <div className="space-y-2">
+        <SettingRow label={t("settings.recording.historyRetentionLabel")}>
+          <input
+            type="number"
+            min={0}
+            max={365}
+            value={prefs.historyRetentionDays}
+            onChange={(e) => onHistoryRetentionChange(e.target.value)}
+            className={`${STYLES.aiInput} w-20 text-right`}
+          />
+        </SettingRow>
+        <SettingRow label={t("settings.recording.historyMaxEntriesLabel")}>
+          <input
+            type="number"
+            min={5}
+            max={200}
+            placeholder="200"
+            value={prefs.historyMaxEntries ?? ""}
+            onChange={(e) => onHistoryMaxEntriesChange(e.target.value)}
+            className={`${STYLES.aiInput} w-20 text-right`}
+          />
+        </SettingRow>
+        <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
+          <input
+            type="number"
+            min={0}
+            max={60}
+            value={prefs.polishContextWindowMinutes}
+            onChange={(e) => onPolishContextWindowChange(e.target.value)}
+            className={`${STYLES.aiInput} w-20 text-right`}
+          />
+        </SettingRow>
+      </div>
     </div>
   );
 }

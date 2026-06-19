@@ -9,9 +9,10 @@ interface SettingRowProps {
   label: string;
   children: ReactNode;
   className?: string;
+  contentClassName?: string;
 }
 
-export function SettingRow({ label, children, className = "" }: SettingRowProps) {
+export function SettingRow({ label, children, className = "", contentClassName = "" }: SettingRowProps) {
   return (
     <div
       className={`grid gap-2 items-center ${className}`}
@@ -20,7 +21,7 @@ export function SettingRow({ label, children, className = "" }: SettingRowProps)
       <div className="min-w-0 self-center">
         <div className={STYLES.labelPrimary}>{label}</div>
       </div>
-      <div className="flex items-center min-w-0">{children}</div>
+      <div className={`flex items-center min-w-0 ${contentClassName}`}>{children}</div>
     </div>
   );
 }

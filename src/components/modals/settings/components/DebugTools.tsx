@@ -69,38 +69,40 @@ export function DebugTools() {
   return (
     <div className={STYLES.aiCard}>
       <SectionTitle>{t("settings.debug.title")}</SectionTitle>
-      <SettingRow label={t("settings.recording.recordAudioForDebugLabel")}>
-        <Toggle on={prefs.recordAudioForDebug} onToggle={onRecordAudioForDebugChange} />
-      </SettingRow>
-      <SettingRow label={t("settings.recording.audioRecordingMaxEntriesLabel")}>
-        <input
-          type="number"
-          min={1}
-          max={200}
-          placeholder="200"
-          value={prefs.audioRecordingMaxEntries ?? ""}
-          onChange={(e) => onAudioRecordingMaxEntriesChange(e.target.value)}
-          className={`${STYLES.aiInput} w-20 text-right`}
-          disabled={!prefs.recordAudioForDebug}
-        />
-      </SettingRow>
-      <SettingRow label={t("modal.about.exportErrorLog")}>
-        <div className="flex items-center gap-2">
-          <button className={STYLES.aiInlineButton} disabled={exportStatus === "busy"} onClick={onExportLog}>
-            {exportStatus === "busy" ? t("modal.about.exporting") : t("modal.about.exportErrorLogBtn")}
-          </button>
-          {exportStatus === "ok" && (
-            <span className="text-xs text-secondary truncate max-w-[220px]" title={exportMessage}>
-              {t("modal.about.exportSuccess")}
-            </span>
-          )}
-          {exportStatus === "err" && (
-            <span className="text-xs text-destructive truncate max-w-[220px]" title={exportMessage}>
-              {t("modal.about.exportFailed")}
-            </span>
-          )}
-        </div>
-      </SettingRow>
+      <div className="space-y-2">
+        <SettingRow label={t("settings.recording.recordAudioForDebugLabel")} contentClassName="justify-end">
+          <Toggle on={prefs.recordAudioForDebug} onToggle={onRecordAudioForDebugChange} />
+        </SettingRow>
+        <SettingRow label={t("settings.recording.audioRecordingMaxEntriesLabel")} contentClassName="justify-end">
+          <input
+            type="number"
+            min={1}
+            max={200}
+            placeholder="200"
+            value={prefs.audioRecordingMaxEntries ?? ""}
+            onChange={(e) => onAudioRecordingMaxEntriesChange(e.target.value)}
+            className={`${STYLES.aiInput} w-20 text-right`}
+            disabled={!prefs.recordAudioForDebug}
+          />
+        </SettingRow>
+        <SettingRow label={t("modal.about.exportErrorLog")} contentClassName="justify-end">
+          <div className="flex items-center gap-2">
+            <button className={STYLES.aiInlineButton} disabled={exportStatus === "busy"} onClick={onExportLog}>
+              {exportStatus === "busy" ? t("modal.about.exporting") : t("modal.about.exportErrorLogBtn")}
+            </button>
+            {exportStatus === "ok" && (
+              <span className="text-xs text-secondary truncate max-w-[220px]" title={exportMessage}>
+                {t("modal.about.exportSuccess")}
+              </span>
+            )}
+            {exportStatus === "err" && (
+              <span className="text-xs text-destructive truncate max-w-[220px]" title={exportMessage}>
+                {t("modal.about.exportFailed")}
+              </span>
+            )}
+          </div>
+        </SettingRow>
+      </div>
     </div>
   );
 }

@@ -16,6 +16,7 @@ export interface CredentialFieldProps {
   mask?: boolean;
   defaultValue?: string;
   trailing?: ReactNode;
+  contentClassName?: string;
 }
 
 export function CredentialField({
@@ -26,6 +27,7 @@ export function CredentialField({
   mask,
   defaultValue,
   trailing,
+  contentClassName,
 }: CredentialFieldProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState("");
@@ -120,7 +122,7 @@ export function CredentialField({
   const showInsecureAsrEndpointWarning = account === "asr.endpoint" && value.trim().toLowerCase().startsWith("http://");
 
   return (
-    <SettingRow label={label}>
+    <SettingRow label={label} contentClassName={contentClassName}>
       <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
         <div className="flex gap-1.5 items-center w-full">
           <input

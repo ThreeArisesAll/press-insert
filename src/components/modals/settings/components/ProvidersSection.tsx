@@ -198,171 +198,187 @@ export function ProvidersSection() {
         <div className="mb-2">
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         </div>
-        <SettingRow label={t("settings.providers.providerLabel")}>
-          {(() => {
-            const isLocked =
-              committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local";
-            const selectedValue: AsrPresetId = isLocked ? committedAsrProvider : asrProvider;
-            const anomalousLocal: AsrPresetId | null =
-              isLocked && !visibleAsrPresets.some((p) => p.id === committedAsrProvider) ? committedAsrProvider : null;
-            const anomalousNameKey =
-              anomalousLocal === "foundry-local-whisper" ? "asrFoundryLocalWhisper"
-              : anomalousLocal === "sherpa-onnx-local" ? "asrSherpaOnnxLocal"
-              : null;
-            return (
-              <div className="flex flex-col gap-1.5 items-start min-w-0">
-                <Select
-                  value={selectedValue}
-                  disabled={isLocked}
-                  onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
-                  options={[
-                    ...visibleAsrPresets.map((p) => ({
-                      value: p.id,
-                      label: t(`settings.providers.presets.${p.nameKey}`),
-                    })),
-                    ...(anomalousLocal && anomalousNameKey ?
-                      [
-                        {
-                          value: anomalousLocal,
-                          label: t(`settings.providers.presets.${anomalousNameKey}`),
-                          disabled: true,
-                        },
-                      ]
-                    : []),
-                  ]}
-                  className={`${STYLES.aiSelect} w-full max-w-[200px]`}
-                  menuClassName="border border-border/20"
-                />
-                {isLocked && (
-                  <div className="text-xs text-foreground-variant leading-snug">
-                    {t("settings.providers.asrProviderTakenOver")}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-        </SettingRow>
-        {committedAsrProvider === "volcengine" ?
-          <>
-            <CredentialField
-              key={`${committedAsrProvider}:app_key`}
-              label={t("settings.providers.volcengineAppKeyLabel")}
-              account="volcengine.app_key"
-              mono
-              mask
-            />
-            <CredentialField
-              key={`${committedAsrProvider}:access_key`}
-              label={t("settings.providers.volcengineAccessKeyLabel")}
-              account="volcengine.access_key"
-              mono
-              mask
-            />
-            <CredentialField
-              key={`${committedAsrProvider}:resource_id`}
-              label={t("settings.providers.volcengineResourceIdLabel")}
-              account="volcengine.resource_id"
-              mono
-              placeholder={ASR_DEFAULT_RESOURCE_ID}
-              defaultValue={ASR_DEFAULT_RESOURCE_ID}
-            />
-            <div className="mt-1 text-xs text-foreground-variant leading-relaxed">
-              {t("settings.providers.volcengineMappingNote")}
-            </div>
-          </>
-        : committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local" ?
-          null
-        : <>
-            <CredentialField
-              key={`${committedAsrProvider}:api_key`}
-              label={t("settings.providers.apiKeyLabel")}
-              account="asr.api_key"
-              mono
-              mask
-            />
-            <CredentialField
-              key={`${committedAsrProvider}:endpoint`}
-              label={t("settings.providers.baseUrlLabel")}
-              account="asr.endpoint"
-              placeholder={asrPreset?.baseUrl || "https://api.openai.com/v1"}
-              defaultValue={asrPreset?.baseUrl || undefined}
-            />
-            <CredentialField
-              key={`${committedAsrProvider}:model:${asrModelRevision}`}
-              label={t("settings.providers.modelLabel")}
-              account="asr.model"
-              placeholder={asrPreset?.model || "whisper-1"}
-            />
-            {committedAsrProvider === "bailian" && (
-              <>
-                <CredentialField
-                  key={`${committedAsrProvider}:vocabulary_id`}
-                  label={t("settings.providers.bailianVocabularyIdLabel")}
-                  account="asr.vocabulary_id"
-                  mono
-                  placeholder="vocab-..."
-                />
-                <div className="mt-1 text-xs text-foreground-variant leading-relaxed">
-                  {t("settings.providers.bailianVocabularyIdNote")}
+        <div className="space-y-2">
+          <SettingRow label={t("settings.providers.providerLabel")} contentClassName="justify-end">
+            {(() => {
+              const isLocked =
+                committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local";
+              const selectedValue: AsrPresetId = isLocked ? committedAsrProvider : asrProvider;
+              const anomalousLocal: AsrPresetId | null =
+                isLocked && !visibleAsrPresets.some((p) => p.id === committedAsrProvider) ? committedAsrProvider : null;
+              const anomalousNameKey =
+                anomalousLocal === "foundry-local-whisper" ? "asrFoundryLocalWhisper"
+                : anomalousLocal === "sherpa-onnx-local" ? "asrSherpaOnnxLocal"
+                : null;
+              return (
+                <div className="flex flex-col gap-1.5 items-start min-w-0">
+                  <Select
+                    value={selectedValue}
+                    disabled={isLocked}
+                    onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
+                    options={[
+                      ...visibleAsrPresets.map((p) => ({
+                        value: p.id,
+                        label: t(`settings.providers.presets.${p.nameKey}`),
+                      })),
+                      ...(anomalousLocal && anomalousNameKey ?
+                        [
+                          {
+                            value: anomalousLocal,
+                            label: t(`settings.providers.presets.${anomalousNameKey}`),
+                            disabled: true,
+                          },
+                        ]
+                      : []),
+                    ]}
+                    className={`${STYLES.aiSelect} w-full max-w-[200px]`}
+                    menuClassName="border border-border/20"
+                  />
+                  {isLocked && (
+                    <div className="text-xs text-foreground-variant leading-snug">
+                      {t("settings.providers.asrProviderTakenOver")}
+                    </div>
+                  )}
                 </div>
-              </>
-            )}
-            <ProviderTools
-              kind="asr"
-              modelAccount="asr.model"
-              onModelSelected={() => setAsrModelRevision((v) => v + 1)}
-            />
-          </>
-        }
+              );
+            })()}
+          </SettingRow>
+          {committedAsrProvider === "volcengine" ?
+            <>
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedAsrProvider}:app_key`}
+                label={t("settings.providers.volcengineAppKeyLabel")}
+                account="volcengine.app_key"
+                mono
+                mask
+              />
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedAsrProvider}:access_key`}
+                label={t("settings.providers.volcengineAccessKeyLabel")}
+                account="volcengine.access_key"
+                mono
+                mask
+              />
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedAsrProvider}:resource_id`}
+                label={t("settings.providers.volcengineResourceIdLabel")}
+                account="volcengine.resource_id"
+                mono
+                placeholder={ASR_DEFAULT_RESOURCE_ID}
+                defaultValue={ASR_DEFAULT_RESOURCE_ID}
+              />
+              <div className="text-xs text-foreground-variant leading-relaxed">
+                {t("settings.providers.volcengineMappingNote")}
+              </div>
+            </>
+          : committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local" ?
+            null
+          : <>
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedAsrProvider}:api_key`}
+                label={t("settings.providers.apiKeyLabel")}
+                account="asr.api_key"
+                mono
+                mask
+              />
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedAsrProvider}:endpoint`}
+                label={t("settings.providers.baseUrlLabel")}
+                account="asr.endpoint"
+                placeholder={asrPreset?.baseUrl || "https://api.openai.com/v1"}
+                defaultValue={asrPreset?.baseUrl || undefined}
+              />
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedAsrProvider}:model:${asrModelRevision}`}
+                label={t("settings.providers.modelLabel")}
+                account="asr.model"
+                placeholder={asrPreset?.model || "whisper-1"}
+              />
+              {committedAsrProvider === "bailian" && (
+                <>
+                  <CredentialField
+                    contentClassName="justify-end"
+                    key={`${committedAsrProvider}:vocabulary_id`}
+                    label={t("settings.providers.bailianVocabularyIdLabel")}
+                    account="asr.vocabulary_id"
+                    mono
+                    placeholder="vocab-..."
+                  />
+                  <div className="text-xs text-foreground-variant leading-relaxed">
+                    {t("settings.providers.bailianVocabularyIdNote")}
+                  </div>
+                </>
+              )}
+              <ProviderTools
+                contentClassName="justify-end"
+                kind="asr"
+                modelAccount="asr.model"
+                onModelSelected={() => setAsrModelRevision((v) => v + 1)}
+              />
+            </>
+          }
+        </div>
       </div>
 
       <div className={STYLES.aiCard}>
         <div className="mb-2">
           <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         </div>
-        <SettingRow label={t("settings.providers.providerLabel")}>
-          <Select
-            value={llmProvider}
-            onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
-            options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-            className={`${STYLES.aiSelect} w-full max-w-[200px]`}
-            menuClassName="border border-border/20"
+        <div className="space-y-2">
+          <SettingRow label={t("settings.providers.providerLabel")} contentClassName="justify-end">
+            <Select
+              value={llmProvider}
+              onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
+              options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
+              className={`${STYLES.aiSelect} w-full max-w-[200px]`}
+              menuClassName="border border-border/20"
+            />
+          </SettingRow>
+          {codexOAuthSelected ?
+            <div className="text-xs text-foreground-variant leading-relaxed">
+              {t("settings.providers.codexOAuthNotice")}
+            </div>
+          : <>
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedLlmProvider}:api_key`}
+                label={t("settings.providers.apiKeyLabel")}
+                account="ark.api_key"
+                mono
+                mask
+              />
+              <CredentialField
+                contentClassName="justify-end"
+                key={`${committedLlmProvider}:endpoint`}
+                label={t("settings.providers.baseUrlLabel")}
+                account="ark.endpoint"
+                placeholder={preset.baseUrl || "https://your-endpoint/v1"}
+              />
+            </>
+          }
+          <CredentialField
+            contentClassName="justify-end"
+            key={`${committedLlmProvider}:model:${llmModelRevision}`}
+            label={t("settings.providers.modelLabel")}
+            account="ark.model_id"
+            placeholder={preset.modelPlaceholder || "model-name"}
+            mono
+            trailing={<LlmThinking enabled={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinking} />}
           />
-        </SettingRow>
-        {codexOAuthSelected ?
-          <div className="text-xs text-foreground-variant leading-relaxed mb-2">
-            {t("settings.providers.codexOAuthNotice")}
-          </div>
-        : <>
-            <CredentialField
-              key={`${committedLlmProvider}:api_key`}
-              label={t("settings.providers.apiKeyLabel")}
-              account="ark.api_key"
-              mono
-              mask
-            />
-            <CredentialField
-              key={`${committedLlmProvider}:endpoint`}
-              label={t("settings.providers.baseUrlLabel")}
-              account="ark.endpoint"
-              placeholder={preset.baseUrl || "https://your-endpoint/v1"}
-            />
-          </>
-        }
-        <CredentialField
-          key={`${committedLlmProvider}:model:${llmModelRevision}`}
-          label={t("settings.providers.modelLabel")}
-          account="ark.model_id"
-          placeholder={preset.modelPlaceholder || "model-name"}
-          mono
-          trailing={<LlmThinking enabled={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinking} />}
-        />
-        <ProviderTools
-          key={committedLlmProvider}
-          kind="llm"
-          modelAccount="ark.model_id"
-          onModelSelected={() => setLlmModelRevision((v) => v + 1)}
-        />
+          <ProviderTools
+            contentClassName="justify-end"
+            key={committedLlmProvider}
+            kind="llm"
+            modelAccount="ark.model_id"
+            onModelSelected={() => setLlmModelRevision((v) => v + 1)}
+          />
+        </div>
       </div>
     </>
   );

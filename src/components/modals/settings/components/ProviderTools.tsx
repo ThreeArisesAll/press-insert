@@ -31,10 +31,12 @@ export function ProviderTools({
   kind,
   modelAccount,
   onModelSelected,
+  contentClassName,
 }: {
   kind: "llm" | "asr";
   modelAccount: string;
   onModelSelected: () => void;
+  contentClassName?: string;
 }) {
   const { t } = useTranslation();
   const [models, setModels] = useState<string[]>([]);
@@ -101,9 +103,9 @@ export function ProviderTools({
   };
 
   return (
-    <SettingRow label={t("settings.providers.toolsLabel")}>
+    <SettingRow label={t("settings.providers.toolsLabel")} contentClassName={contentClassName}>
       <div className="flex flex-col gap-2 w-full max-w-[420px]">
-        <div className="flex gap-1.5 items-center flex-wrap">
+        <div className="flex gap-1.5 items-center justify-end flex-wrap">
           <button onClick={validate} className={STYLES.aiInlineButton} disabled={status === "loading"}>
             {t("settings.providers.validate")}
           </button>
