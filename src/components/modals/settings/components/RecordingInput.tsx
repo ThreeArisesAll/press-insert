@@ -102,7 +102,7 @@ export function RecordingInput() {
   const onPolishContextWindowChange = (raw: string) => {
     const parsed = raw === "" ? 0 : Number.parseInt(raw, 10);
     if (Number.isNaN(parsed)) return;
-    void savePrefs({ ...prefs, polishContextWindowMinutes: clamp(parsed, 0, 60) });
+    void savePrefs({ ...prefs, polishContextWindowMinutes: clamp(parsed, 0, 45) });
   };
 
   const modeOptions: Array<{ value: HotkeyMode; label: string }> = [
@@ -154,6 +154,16 @@ export function RecordingInput() {
           </p>
         )}
       </div>
+
+      {/* Trigger mode */}
+      <SegmentedControl
+        className="!bg-background"
+        label={t("settings.recording.modeLabel")}
+        description={t("settings.recording.modeDesc")}
+        options={modeOptions}
+        value={prefs.hotkey.mode}
+        onChange={onModeChange}
+      />
 
       {/* Shortcuts group */}
       <div className={`${STYLES.aiCardInner} space-y-2`}>
@@ -214,16 +224,6 @@ export function RecordingInput() {
         </div>
       </div>
 
-      {/* Trigger mode */}
-      <SegmentedControl
-        className="!bg-background"
-        label={t("settings.recording.modeLabel")}
-        description={t("settings.recording.modeDesc")}
-        options={modeOptions}
-        value={prefs.hotkey.mode}
-        onChange={onModeChange}
-      />
-
       {/* Capsule */}
       <SettingsSwitch
         className="!bg-background"
@@ -258,6 +258,22 @@ export function RecordingInput() {
             className="cursor-pointer"
           />
         </div>
+      </div>
+
+      <OutputLanguage />
+
+      <div className={STYLES.aiCardInner}>
+        <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
+          <input
+            type="number"
+            min={0}
+            max={45}
+            value={prefs.polishContextWindowMinutes}
+            onChange={(e) => onPolishContextWindowChange(e.target.value)}
+            className={`${STYLES.aiInput} w-20 text-right`}
+          />
+        </SettingRow>
+        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
       </div>
 
       {capability.adapter !== "macEventTap" && (
@@ -303,8 +319,6 @@ export function RecordingInput() {
         checked={!!prefs.streamingInsert}
         onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
       />
-      <OutputLanguage />
-
       <SettingsSwitch
         className="!bg-background"
         title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
@@ -312,20 +326,6 @@ export function RecordingInput() {
         checked={!!prefs.streamingInsertSaveClipboard}
         onToggle={() => void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })}
       />
-
-      <div className={STYLES.aiCardInner}>
-        <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
-          <input
-            type="number"
-            min={0}
-            max={60}
-            value={prefs.polishContextWindowMinutes}
-            onChange={(e) => onPolishContextWindowChange(e.target.value)}
-            className={`${STYLES.aiInput} w-20 text-right`}
-          />
-        </SettingRow>
-        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
-      </div>
     </div>
   );
 }
