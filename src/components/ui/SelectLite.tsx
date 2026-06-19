@@ -49,6 +49,7 @@ export function SelectLite({
   const [highlight, setHighlight] = useState<number>(-1);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const portalContainerRef = useRef<HTMLElement>(document.body);
   const [anchor, setAnchor] = useState<{ left: number; top: number; width: number } | null>(null);
   const [popoverMounted, setPopoverMounted] = useState(false);
   const selected = useMemo(() => options.find((opt) => opt.value === value), [options, value]);
@@ -117,6 +118,7 @@ export function SelectLite({
     const initial = options.findIndex((opt) => opt.value === value && !opt.disabled);
     setHighlight(initial >= 0 ? initial : options.findIndex((opt) => !opt.disabled));
     setLeaving(false);
+    portalContainerRef.current = triggerRef.current?.parentElement ?? document.body;
     setOpen(true);
     onOpenChange?.(true);
   };
@@ -221,6 +223,7 @@ export function SelectLite({
             ref={setPopoverRef}
             role="listbox"
             className="fixed mt-1 p-1 rounded-lg border border-border/20 bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto"
+            onClick={(event) => event.preventDefault()}
             style={{
               left: anchor.left,
               top: anchor.top,
@@ -245,8 +248,10 @@ export function SelectLite({
                   onMouseEnter={() => !option.disabled && setHighlight(index)}
                   onMouseDown={(event) => {
                     event.preventDefault();
+                    event.stopPropagation();
                     selectIndex(index);
                   }}
+                  onClick={(event) => event.preventDefault()}
                 >
                   <span className="flex-1 min-w-0 overflow-hidden text-xs">{option.label}</span>
                   {option.trailing}
@@ -255,7 +260,7 @@ export function SelectLite({
               );
             })}
           </div>,
-          document.body,
+          portalContainerRef.current,
         )}
     </>
   );
