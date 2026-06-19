@@ -244,7 +244,7 @@ export function RecordingInput() {
 
       {/* Audio cue */}
       <div className={`${STYLES.aiCardInner} flex items-center justify-between gap-2`}>
-        <div className="min-w-0 space-y-1">
+        <div className="min-w-0 space-y-2">
           <p className="text-sm text-foreground">{t("settings.recording.audioCueLabel")}</p>
           <p className="text-xs text-foreground-variant">{t("settings.recording.audioCueDesc")}</p>
         </div>

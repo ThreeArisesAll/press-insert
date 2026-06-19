@@ -29,7 +29,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", me
   );
 
   const renderSkeleton = () => (
-    <div className="space-y-4 p-3">
+    <div className="space-y-4 p-4">
       {/* Title skeleton */}
       <div className="h-6 bg-surface-variant rounded-lg w-1/3 animate-pulse" />
       {/* Content item skeleton */}

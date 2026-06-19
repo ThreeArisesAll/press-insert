@@ -68,7 +68,7 @@ export function Autostart() {
 
   return (
     <div className={`${STYLES.aiCard} flex items-center justify-between gap-2`}>
-      <div className="min-w-0 space-y-1">
+      <div className="min-w-0 space-y-2">
         <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
         <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>
         {error && (

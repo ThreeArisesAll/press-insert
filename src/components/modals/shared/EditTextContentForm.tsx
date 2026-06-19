@@ -26,7 +26,7 @@ export function EditTextContentForm({
   noteTruncationWarning,
 }: EditTextContentFormProps): React.JSX.Element {
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <TextareaWithExpandButton
         value={textContent}
         onChange={onTextContentChange}

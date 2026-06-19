@@ -107,7 +107,7 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
         return (
           <div key={functionType} className={`${STYLES.aiCardInner} space-y-2`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{title}</p>
                 <p className={STYLES.aiSubtitle}>{description}</p>
               </div>

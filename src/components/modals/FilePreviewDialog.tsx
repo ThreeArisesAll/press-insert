@@ -144,7 +144,7 @@ function GenericFileInfoDialog({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-semibold mb-4">{t("previewDialog.fileInfoTitle")}</h3>
-            <div className="space-y-3">
+            <div className="space-y-2">
               <p className="text-sm text-foreground">
                 <span className="text-foreground-variant">File: </span>
                 {fileName}

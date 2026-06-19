@@ -301,7 +301,7 @@ export function CreateContentModal(): React.JSX.Element {
   let contentFields: React.JSX.Element;
   if (contentType === CONTENT_TYPE.TEXT) {
     contentFields = (
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <TextareaWithExpandButton
           value={textContent}
           onChange={setTextContent}
@@ -326,7 +326,7 @@ export function CreateContentModal(): React.JSX.Element {
     );
   } else if (contentType === CONTENT_TYPE.URL) {
     contentFields = (
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <textarea
           value={urlValue}
           onChange={(e) => setUrlValue(e.target.value)}
