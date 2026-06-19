@@ -961,7 +961,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       {!embedded && (
         /* Performance/quality expectation warning — in embedded mode, AdvancedSection renders this itself to avoid duplication. */
         <Card className="mb-4 !bg-amber-200/20">
-          <div className="text-[13px] text-foreground leading-[1.6]">⚠️ {t("localAsr.performanceWarning")}</div>
+          <div className="text-xs text-foreground leading-[1.6]">⚠️ {t("localAsr.performanceWarning")}</div>
         </Card>
       )}
 
@@ -969,8 +969,8 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
         <div className="flex flex-col gap-3">
           <div className="flex justify-between gap-4 flex-wrap">
             <div className="min-w-0 flex-[1_1_360px]">
-              <div className="text-sm font-bold text-foreground mb-1.5">{t("localAsr.storageTitle")}</div>
-              <div className="text-[12.5px] text-foreground leading-[1.6]">
+              <div className="text-sm font-semibold text-foreground mb-1.5">{t("localAsr.storageTitle")}</div>
+              <div className="text-xs text-foreground leading-[1.6]">
                 <div>
                   <span className="text-foreground-variant">{t("localAsr.storageBaseDir")}: </span>
                   <code>{settings?.modelsBaseDir ?? t("localAsr.storageDefault")}</code>
@@ -1008,7 +1008,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
             <div className="flex justify-between gap-4 flex-wrap">
               <div className="min-w-0 flex-[1_1_360px]">
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                  <div className="text-sm font-bold text-foreground">{t("localAsr.foundryTitle")}</div>
+                  <div className="text-sm font-semibold text-foreground">{t("localAsr.foundryTitle")}</div>
                   {foundryDefault && (
                     <Pill tone="main" size="sm">
                       {t("localAsr.activeBadge")}
@@ -1023,10 +1023,10 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     : t("localAsr.foundryRuntimeMissing")}
                   </Pill>
                 </div>
-                <div className="text-[13px] text-foreground-variant leading-[1.55]">{t("localAsr.foundryDesc")}</div>
+                <div className="text-xs text-foreground-variant leading-[1.55]">{t("localAsr.foundryDesc")}</div>
               </div>
               <div className="flex gap-2.5 flex-wrap justify-end">
-                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
+                <label className="flex flex-col gap-1 text-xs text-foreground-variant">
                   {t("localAsr.foundrySelectedModel")}
                   <select
                     value={selectedFoundryAlias}
@@ -1039,7 +1039,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                       restoreScroll();
                     }}
                     disabled={foundryBusy !== null}
-                    className="text-[13px] px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[260px]"
+                    className="text-xs px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[260px]"
                   >
                     {FOUNDRY_LOCAL_ASR_MODELS.map((model) => {
                       const catalog = foundryCatalog.find((item) => item.alias === model.alias);
@@ -1053,7 +1053,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     })}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
+                <label className="flex flex-col gap-1 text-xs text-foreground-variant">
                   {t("localAsr.foundryRuntimeSourceLabel")}
                   <select
                     value={selectedFoundryRuntimeSource}
@@ -1062,14 +1062,14 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                       void handleFoundryRuntimeSourceChange(e.target.value as FoundryRuntimeSource, restoreScroll);
                     }}
                     disabled={foundryBusy !== null}
-                    className="text-[13px] px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[200px]"
+                    className="text-xs px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[200px]"
                   >
                     <option value="auto">{t("localAsr.foundryRuntimeSourceAuto")}</option>
                     <option value="nuget">{t("localAsr.foundryRuntimeSourceNuget")}</option>
                     <option value="ort-nightly">{t("localAsr.foundryRuntimeSourceOrtNightly")}</option>
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
+                <label className="flex flex-col gap-1 text-xs text-foreground-variant">
                   {t("localAsr.foundryLanguageLabel")}
                   <select
                     value={selectedFoundryLanguageHint}
@@ -1078,7 +1078,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                       void handleFoundryLanguageChange(e.target.value as FoundryLocalAsrLanguageHint, restoreScroll);
                     }}
                     disabled={foundryBusy !== null}
-                    className="text-[13px] px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[132px]"
+                    className="text-xs px-2.5 py-1.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[132px]"
                   >
                     <option value="">{t("localAsr.foundryLanguageAuto")}</option>
                     <option value="zh">{t("localAsr.foundryLanguageZh")}</option>
@@ -1088,7 +1088,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </div>
             </div>
 
-            <div className="text-[12.5px] text-foreground-variant leading-[1.6]">
+            <div className="text-xs text-foreground-variant leading-[1.6]">
               <div>
                 <span className="text-foreground-variant">{t("localAsr.foundrySelectedModel")}: </span>
                 <strong>{selectedFoundryDisplayName}</strong>
@@ -1210,7 +1210,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
             <div className="flex justify-between gap-4 flex-wrap">
               <div className="min-w-0 flex-[1_1_360px]">
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                  <div className="text-sm font-bold text-foreground">{t("localAsr.sherpaTitle")}</div>
+                  <div className="text-sm font-semibold text-foreground">{t("localAsr.sherpaTitle")}</div>
                   {sherpaDefault && (
                     <Pill tone="main" size="sm">
                       {t("localAsr.activeBadge")}
@@ -1223,10 +1223,10 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     {sherpaStatus?.runtimeReady ? t("localAsr.sherpaRuntimeReady") : t("localAsr.sherpaRuntimeMissing")}
                   </Pill>
                 </div>
-                <div className="text-[13px] text-foreground-variant leading-[1.55]">{t("localAsr.sherpaDesc")}</div>
+                <div className="text-xs text-foreground-variant leading-[1.55]">{t("localAsr.sherpaDesc")}</div>
               </div>
               <div className="flex gap-2.5 flex-wrap justify-end">
-                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
+                <label className="flex flex-col gap-1 text-xs text-foreground-variant">
                   {t("localAsr.foundrySelectedModel")}
                   <SelectLite
                     value={selectedSherpaAlias}
@@ -1236,10 +1236,10 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     disabled={sherpaBusy !== null}
                     options={sherpaModelOptions}
                     ariaLabel={t("localAsr.foundrySelectedModel")}
-                    triggerClassName="!bg-surface !text-[13px] !h-[31px] !min-w-[260px] !border-foreground/12"
+                    triggerClassName="!bg-surface !text-xs !h-[31px] !min-w-[260px] !border-foreground/12"
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
+                <label className="flex flex-col gap-1 text-xs text-foreground-variant">
                   {t("localAsr.foundryLanguageLabel")}
                   <SelectLite
                     value={selectedSherpaLanguageHint}
@@ -1250,16 +1250,16 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     disabled={sherpaBusy !== null}
                     options={sherpaLanguageOptions}
                     ariaLabel={t("localAsr.foundryLanguageLabel")}
-                    triggerClassName="!bg-surface !text-[13px] !h-[31px] !min-w-[132px] !border-foreground/12"
+                    triggerClassName="!bg-surface !text-xs !h-[31px] !min-w-[132px] !border-foreground/12"
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-foreground-variant">
+                <label className="flex flex-col gap-1 text-xs text-foreground-variant">
                   {t("localAsr.mirrorLabel")}
                   <select
                     value={selectedSherpaMirrorValue}
                     onChange={(e) => void handleMirrorChange(e.target.value)}
                     disabled={sherpaBusy !== null || selectedSherpaUsesReleaseArchive}
-                    className="text-[13px] h-[31px] px-2.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[200px]"
+                    className="text-xs h-[31px] px-2.5 rounded-lg border border-foreground/12 bg-surface text-foreground min-w-[200px]"
                   >
                     {selectedSherpaUsesReleaseArchive ?
                       <option value="github-release">{t("localAsr.mirrorGithubRelease")}</option>
@@ -1273,7 +1273,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </div>
             </div>
 
-            <div className="text-[12.5px] text-foreground-variant leading-[1.6]">
+            <div className="text-xs text-foreground-variant leading-[1.6]">
               <div>
                 <span className="text-foreground-variant">{t("localAsr.foundrySelectedModel")}: </span>
                 <strong>{selectedSherpaDisplayName}</strong>
@@ -1393,7 +1393,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
 
       {error && (
         <Card className="mb-4 !bg-destructive/20">
-          <div className="text-[13px] text-destructive">{error}</div>
+          <div className="text-xs text-destructive">{error}</div>
         </Card>
       )}
     </Wrapper>
@@ -1438,7 +1438,7 @@ function FoundryPrepareProgressBlock({
           <div key={stage.phase}>
             <div className="flex justify-between gap-3 mb-[5px]">
               <span className="text-xs text-foreground font-semibold">{stage.label}</span>
-              <span className="text-[11px] text-foreground-variant">
+              <span className="text-xs text-foreground-variant">
                 {failed ? t("localAsr.failed") : `${Math.round(percent)}%`}
               </span>
             </div>
@@ -1448,15 +1448,15 @@ function FoundryPrepareProgressBlock({
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <div className="text-[11px] text-foreground-variant mt-1">{detail}</div>
+            <div className="text-xs text-foreground-variant mt-1">{detail}</div>
           </div>
         );
       })}
       {cancelRequested && (
-        <div className="text-[11.5px] text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelBestEffort")}</div>
+        <div className="text-xs text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelBestEffort")}</div>
       )}
       {progress?.phase === "failed" && progress.error && (
-        <div className="text-[11.5px] text-destructive leading-[1.5]">{progress.error}</div>
+        <div className="text-xs text-destructive leading-[1.5]">{progress.error}</div>
       )}
     </div>
   );
@@ -1480,7 +1480,7 @@ function DownloadProgressBlock({
     <div className="px-3 py-2.5 rounded-lg bg-foreground/[0.035] flex flex-col gap-2">
       <div className="flex justify-between gap-3">
         <span className="text-xs text-foreground font-semibold">{t("localAsr.foundryPrepareModel")}</span>
-        <span className="text-[11px] text-foreground-variant">
+        <span className="text-xs text-foreground-variant">
           {failed ? t("localAsr.failed") : `${Math.round(ratio * 100)}%`}
         </span>
       </div>
@@ -1490,14 +1490,14 @@ function DownloadProgressBlock({
           style={{ width: `${ratio * 100}%` }}
         />
       </div>
-      <div className="text-[11px] text-foreground-variant">
+      <div className="text-xs text-foreground-variant">
         {failed ?
           `${t("localAsr.failed")}: ${progress?.error ?? ""}`
         : `${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes)}` + (progress?.file ? ` · ${progress.file}` : "")
         }
       </div>
       {cancelRequested && (
-        <div className="text-[11.5px] text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelRequested")}</div>
+        <div className="text-xs text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelRequested")}</div>
       )}
     </div>
   );
