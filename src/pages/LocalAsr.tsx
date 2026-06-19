@@ -942,7 +942,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
         <div className="flex flex-col gap-2">
           <div className="flex justify-between gap-2 flex-wrap">
             <div className="min-w-0 flex-[1_1_360px]">
-              <div className="text-sm font-semibold text-foreground mb-1">{t("localAsr.storageTitle")}</div>
+              <div className="text-sm font-semibold text-foreground mb-2">{t("localAsr.storageTitle")}</div>
               <div className="text-xs text-foreground">
                 <div>
                   <span className="text-foreground-variant">{t("localAsr.storageBaseDir")}: </span>
@@ -971,7 +971,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </Btn>
             </div>
           </div>
-          <div className="text-xs text-foreground-variant">{t("localAsr.storageDesc")}</div>
+          <div className="text-xs text-foreground">{t("localAsr.storageDesc")}</div>
         </div>
       </Card>
 
