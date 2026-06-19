@@ -1652,7 +1652,7 @@ enum ThinkingControl {
 fn openai_compatible_thinking_control(provider_id: &str) -> Option<ThinkingControl> {
     match provider_id.trim() {
         "deepseek" => Some(ThinkingControl::DeepSeekThinking),
-        // provider_id presets (see ProvidersSection.tsx::LLM_PRESETS).
+        // provider_id presets (see Providers.tsx::LLM_PRESETS).
         "minimax" => Some(ThinkingControl::MiniMaxThinking),
         "openrouterFree" => Some(ThinkingControl::OpenRouterReasoning),
         "alibabaCoding" => Some(ThinkingControl::EnableThinking),

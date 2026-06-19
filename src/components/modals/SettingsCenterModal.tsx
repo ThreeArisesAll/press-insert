@@ -10,7 +10,7 @@ import packageJson from "../../../package.json";
 import { isTauri } from "../../lib/ipc";
 import { RecordingInput } from "./settings/components/RecordingInput";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
-import { ProvidersSection } from "./settings/components/ProvidersSection";
+import { Providers } from "./settings/components/Providers";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
 import { DebugTools } from "./settings/components/DebugTools";
@@ -350,7 +350,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <ModalSection className={STYLES.section}>
             <MacosPermissions />
             <RecordingInput />
-            <ProvidersSection />
+            <Providers />
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
