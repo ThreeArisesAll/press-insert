@@ -7,15 +7,13 @@
 //!
 //! Only emits "edge" events, toggle vs hold is interpreted by Coordinator.
 
-use std::sync::atomic::AtomicBool;
-use std::sync::mpsc::{self, Sender};
-use std::sync::Arc;
-use std::time::Duration;
+mod shared;
 
-use parking_lot::RwLock;
+use std::sync::mpsc::Sender;
 
-use crate::types::HotkeyTrigger;
-use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyCapability, HotkeyInstallError};
+use crate::types::{
+    HotkeyAdapterKind, HotkeyBinding, HotkeyCapability, HotkeyInstallError, HotkeyTrigger,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HotkeyEvent {
@@ -28,74 +26,6 @@ pub enum HotkeyEvent {
     QaShortcutPressed,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::atomic::Ordering;
-
-    fn shared_with_held_latches() -> Shared {
-        Shared {
-            binding: RwLock::new(HotkeyBinding::default()),
-            trigger_held: AtomicBool::new(true),
-            qa_trigger: RwLock::new(None),
-            qa_trigger_held: AtomicBool::new(true),
-            translation_trigger: RwLock::new(None),
-            translation_trigger_held: AtomicBool::new(true),
-            translation_modifier_held: AtomicBool::new(true),
-        }
-    }
-
-    #[test]
-    fn reset_shared_held_state_clears_all_shortcut_latches() {
-        let shared = shared_with_held_latches();
-        reset_shared_held_state(&shared);
-
-        assert!(!shared.trigger_held.load(Ordering::SeqCst));
-        assert!(!shared.qa_trigger_held.load(Ordering::SeqCst));
-        assert!(!shared.translation_trigger_held.load(Ordering::SeqCst));
-        assert!(!shared.translation_modifier_held.load(Ordering::SeqCst));
-    }
-
-    #[test]
-    fn update_binding_resets_only_dictation_latch() {
-        let shared = shared_with_held_latches();
-        let next = HotkeyBinding {
-            trigger: HotkeyTrigger::LeftControl,
-            mode: crate::types::HotkeyMode::Hold,
-            keys: None,
-        };
-
-        update_shared_binding(&shared, next.clone());
-
-        assert_eq!(*shared.binding.read(), next);
-        assert!(!shared.trigger_held.load(Ordering::SeqCst));
-        assert!(shared.qa_trigger_held.load(Ordering::SeqCst));
-        assert!(shared.translation_trigger_held.load(Ordering::SeqCst));
-        assert!(shared.translation_modifier_held.load(Ordering::SeqCst));
-    }
-
-    #[test]
-    fn update_modifier_shortcuts_resets_only_modifier_latches() {
-        let shared = shared_with_held_latches();
-
-        update_shared_modifier_shortcuts(
-            &shared,
-            Some(HotkeyTrigger::RightCommand),
-            Some(HotkeyTrigger::LeftOption),
-        );
-
-        assert_eq!(*shared.qa_trigger.read(), Some(HotkeyTrigger::RightCommand));
-        assert_eq!(
-            *shared.translation_trigger.read(),
-            Some(HotkeyTrigger::LeftOption)
-        );
-        assert!(shared.trigger_held.load(Ordering::SeqCst));
-        assert!(!shared.qa_trigger_held.load(Ordering::SeqCst));
-        assert!(!shared.translation_trigger_held.load(Ordering::SeqCst));
-        assert!(shared.translation_modifier_held.load(Ordering::SeqCst));
-    }
-}
-
 pub trait HotkeyAdapter: Send + Sync {
     fn kind(&self) -> HotkeyAdapterKind;
     fn update_binding(&self, binding: HotkeyBinding);
@@ -106,19 +36,6 @@ pub trait HotkeyAdapter: Send + Sync {
     );
     fn reset_held_state(&self);
     fn shutdown(&self) {}
-}
-
-struct Shared {
-    binding: RwLock<HotkeyBinding>,
-    /// Whether the trigger key is currently in "held" state. OS auto-repeat events are deduplicated using this.
-    trigger_held: AtomicBool,
-    qa_trigger: RwLock<Option<HotkeyTrigger>>,
-    qa_trigger_held: AtomicBool,
-    translation_trigger: RwLock<Option<HotkeyTrigger>>,
-    translation_trigger_held: AtomicBool,
-    /// Shift (translation modifier key) currently held. Used to identify down edge on FLAGS_CHANGED
-    /// (only sends TranslationModifierPressed when false → true). See issue #4.
-    translation_modifier_held: AtomicBool,
 }
 
 pub struct HotkeyMonitor {
@@ -170,109 +87,6 @@ impl Drop for HotkeyMonitor {
     }
 }
 
-fn install_error(code: &str, message: impl Into<String>) -> HotkeyInstallError {
-    HotkeyInstallError {
-        code: code.into(),
-        message: message.into(),
-    }
-}
-
-fn send_or_log(tx: &Sender<HotkeyEvent>, evt: HotkeyEvent) {
-    if let Err(e) = tx.send(evt) {
-        log::warn!("[hotkey] event send failed: {e}");
-    }
-}
-
-type StartupTx<T> = mpsc::Sender<Result<T, HotkeyInstallError>>;
-
-struct ListenerThread<T> {
-    shared: Arc<Shared>,
-    startup: T,
-}
-
-fn start_listener_thread<T, F>(
-    binding: HotkeyBinding,
-    tx: Sender<HotkeyEvent>,
-    thread_name: &str,
-    startup_timeout_message: &'static str,
-    run_listen_loop: F,
-) -> Result<ListenerThread<T>, HotkeyInstallError>
-where
-    T: Send + 'static,
-    F: FnOnce(Arc<Shared>, Sender<HotkeyEvent>, StartupTx<T>) + Send + 'static,
-{
-    let shared = Arc::new(Shared {
-        binding: RwLock::new(binding),
-        trigger_held: AtomicBool::new(false),
-        qa_trigger: RwLock::new(None),
-        qa_trigger_held: AtomicBool::new(false),
-        translation_trigger: RwLock::new(None),
-        translation_trigger_held: AtomicBool::new(false),
-        translation_modifier_held: AtomicBool::new(false),
-    });
-
-    let thread_shared = Arc::clone(&shared);
-    let (status_tx, status_rx) = mpsc::channel::<Result<T, HotkeyInstallError>>();
-    std::thread::Builder::new()
-        .name(thread_name.into())
-        .spawn(move || run_listen_loop(thread_shared, tx, status_tx))
-        .map_err(|e| install_error("spawn_failed", format!("hotkey thread start failed: {e}")))?;
-
-    match status_rx.recv_timeout(Duration::from_secs(3)) {
-        Ok(Ok(startup)) => Ok(ListenerThread { shared, startup }),
-        Ok(Err(err)) => Err(err),
-        Err(_) => Err(install_error("startup_timeout", startup_timeout_message)),
-    }
-}
-
-fn update_shared_binding(shared: &Shared, binding: HotkeyBinding) {
-    {
-        let mut current = shared.binding.write();
-        if *current == binding {
-            // Binding unchanged (e.g. supervisor reapplies same binding every 5s periodically): don't touch held latch.
-            // Otherwise during long press it would clear "already held" to false, so on release `!is_active && was_held`
-            // doesn't hold, no Released sent — hold mode (PressInsert Computer Use hold-to-speak) recording won't stop,
-            // need to press again.
-            // Reproduction: long press >5s crossing one supervisor poll triggers it.
-            return;
-        }
-        *current = binding;
-    }
-    shared
-        .trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-}
-
-fn update_shared_modifier_shortcuts(
-    shared: &Shared,
-    qa_trigger: Option<HotkeyTrigger>,
-    translation_trigger: Option<HotkeyTrigger>,
-) {
-    *shared.qa_trigger.write() = qa_trigger;
-    *shared.translation_trigger.write() = translation_trigger;
-    shared
-        .qa_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-    shared
-        .translation_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-}
-
-fn reset_shared_held_state(shared: &Shared) {
-    shared
-        .trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-    shared
-        .qa_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-    shared
-        .translation_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-    shared
-        .translation_modifier_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-}
-
 // ─────────────────────────── macOS implementation ───────────────────────────
 
 #[cfg(target_os = "macos")]
@@ -282,11 +96,11 @@ mod platform {
     use std::sync::mpsc::Sender;
     use std::sync::Arc;
 
-    use super::{
+    use super::shared::{
         install_error, reset_shared_held_state, send_or_log, start_listener_thread,
-        update_shared_binding, update_shared_modifier_shortcuts, HotkeyAdapter, HotkeyEvent,
-        Shared, StartupTx,
+        update_shared_binding, update_shared_modifier_shortcuts, Shared, StartupTx,
     };
+    use super::{HotkeyAdapter, HotkeyEvent};
     use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
 
     pub fn start_adapter(
@@ -760,11 +574,11 @@ mod platform {
         WH_KEYBOARD_LL, WM_QUIT,
     };
 
-    use super::{
+    use super::shared::{
         install_error, reset_shared_held_state, send_or_log, start_listener_thread,
-        update_shared_binding, update_shared_modifier_shortcuts, HotkeyAdapter, HotkeyEvent,
-        Shared, StartupTx,
+        update_shared_binding, update_shared_modifier_shortcuts, Shared, StartupTx,
     };
+    use super::{HotkeyAdapter, HotkeyEvent};
     use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
 
     const WM_KEYDOWN: usize = 0x0100;
