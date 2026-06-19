@@ -6,8 +6,6 @@ import { useTranslation } from "react-i18next";
 import { outputPrefsForLocale, resolvedLocaleFromI18n } from "../../../../i18n";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
-import { STYLES } from "../constants";
-import { SectionTitle } from "./shared";
 
 type OutputLanguagePreference = "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
 
@@ -60,14 +58,11 @@ export function OutputLanguage() {
   };
 
   return (
-    <div className={STYLES.aiCard}>
-      <SectionTitle>{t("settings.outputLanguage.title")}</SectionTitle>
-      <SegmentedControl
-        label={t("settings.outputLanguage.label")}
-        options={options}
-        value={currentValue}
-        onChange={handleChange}
-      />
-    </div>
+    <SegmentedControl
+      label={t("settings.outputLanguage.title")}
+      options={options}
+      value={currentValue}
+      onChange={handleChange}
+    />
   );
 }
