@@ -149,62 +149,62 @@ export function RecordingInput() {
         )}
       </div>
 
-      <div className={STYLES.aiCardInner}>
-        <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
-        <div className="mt-2">
-          <ShortcutRecorder
-            value={prefs.dictationHotkey}
-            alignRecordButton
-            onSave={async (binding) => {
-              await setDictationHotkey(binding);
-              await savePrefs({ ...prefs, dictationHotkey: binding });
-            }}
-          />
+      {/* Shortcuts group */}
+      <div className={`${STYLES.aiCardInner} space-y-2`}>
+        <div>
+          <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
+          <div className="mt-2">
+            <ShortcutRecorder
+              value={prefs.dictationHotkey}
+              alignRecordButton
+              onSave={async (binding) => {
+                await setDictationHotkey(binding);
+                await savePrefs({ ...prefs, dictationHotkey: binding });
+              }}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* Translation shortcut */}
-      <div className={STYLES.aiCardInner}>
-        <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
-        <div className="mt-2">
-          <ShortcutRecorder
-            value={prefs.translationHotkey}
-            alignRecordButton
-            onSave={async (binding) => {
-              await setTranslationHotkey(binding);
-              await savePrefs({ ...prefs, translationHotkey: binding });
-            }}
-          />
+        <div>
+          <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
+          <div className="mt-2">
+            <ShortcutRecorder
+              value={prefs.translationHotkey}
+              alignRecordButton
+              onSave={async (binding) => {
+                await setTranslationHotkey(binding);
+                await savePrefs({ ...prefs, translationHotkey: binding });
+              }}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* QA shortcut */}
-      <div className={STYLES.aiCardInner}>
-        <p className="text-sm text-foreground">{t("selectionAsk.hotkey.title")}</p>
-        <div className="mt-2">
-          <ShortcutRecorder
-            value={prefs.qaHotkey}
-            alignRecordButton
-            onSave={async (binding) => {
-              await setQaHotkey(binding);
-              await savePrefs({ ...prefs, qaHotkey: binding });
-            }}
-          />
+        <div>
+          <p className="text-sm text-foreground">{t("selectionAsk.hotkey.title")}</p>
+          <div className="mt-2">
+            <ShortcutRecorder
+              value={prefs.qaHotkey}
+              alignRecordButton
+              onSave={async (binding) => {
+                await setQaHotkey(binding);
+                await savePrefs({ ...prefs, qaHotkey: binding });
+              }}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* Switch style shortcut */}
-      <div className={STYLES.aiCardInner}>
-        <p className="text-sm text-foreground">{t("settings.shortcuts.switchStyle")}</p>
-        <div className="mt-2">
-          <ShortcutRecorder
-            value={prefs.switchStyleHotkey}
-            alignRecordButton
-            onSave={async (binding) => {
-              await setSwitchStyleHotkey(binding);
-              await savePrefs({ ...prefs, switchStyleHotkey: binding });
-            }}
-          />
+        <div>
+          <p className="text-sm text-foreground">{t("settings.shortcuts.switchStyle")}</p>
+          <div className="mt-2">
+            <ShortcutRecorder
+              value={prefs.switchStyleHotkey}
+              alignRecordButton
+              onSave={async (binding) => {
+                await setSwitchStyleHotkey(binding);
+                await savePrefs({ ...prefs, switchStyleHotkey: binding });
+              }}
+            />
+          </div>
         </div>
       </div>
 
