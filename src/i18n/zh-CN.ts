@@ -76,8 +76,8 @@ export const zhCN = {
     userGuide: "用户指南",
     helpAndLicense: "帮助与许可",
     openUserGuide: "打开用户指南",
-    settings: "设置",
-    openSettings: "打开设置",
+    settings: "设置中心",
+    openSettings: "打开设置中心",
     licenseStatus: "许可证状态",
     switchLanguage: "切换语言",
     licenseFree: "免费版",
@@ -91,7 +91,7 @@ export const zhCN = {
     footer: {
       account: "账户",
       feedback: "反馈",
-      settings: "设置",
+      settings: "设置中心",
       help: "帮助",
       version: "版本 {{version}}",
       helpPopover: { tagline: "本地驱动的语音输入层", releaseNotes: "查看发布日志 ↗", docs: "帮助中心 ↗" },
@@ -409,7 +409,7 @@ export const zhCN = {
   },
   settings: {
     kicker: "SETTINGS",
-    title: "设置",
+    title: "设置中心",
     desc: "录音、提供商、快捷键与权限配置。",
     behavior: "通用设置",
     quickInsert: "快速插入",
