@@ -1,12 +1,3 @@
-//! Global hotkey listener: sends press / release / cancel three types of edge events.
-//!
-//! - macOS: native CGEventTap (core-foundation + core-graphics FFI), same origin as Swift
-//!   `PressInsertHotkey/HotkeyMonitor.swift`.
-//! - Windows: native `WH_KEYBOARD_LL` low-level keyboard hook, preserving modifier-only
-//!   trigger (e.g. right Control / right Alt) true semantics.
-//!
-//! Only emits "edge" events, toggle vs hold is interpreted by Coordinator.
-
 mod shared;
 
 use std::sync::mpsc::Sender;
@@ -20,8 +11,6 @@ pub enum HotkeyEvent {
     Pressed,
     Released,
     Cancelled,
-    /// Shift (or future configured modifier key) press edge. Can occur at any time during recording;
-    /// upper layer uses this to switch to translation output pipeline. See issue #4.
     TranslationModifierPressed,
     QaShortcutPressed,
 }
@@ -43,9 +32,6 @@ pub struct HotkeyMonitor {
 }
 
 impl HotkeyMonitor {
-    /// Spawn the listener thread and **wait synchronously** for it to confirm
-    /// the OS-level hook installed so the caller can surface an actual adapter
-    /// status instead of silently dropping events.
     pub fn start(
         binding: HotkeyBinding,
         tx: Sender<HotkeyEvent>,
@@ -87,14 +73,10 @@ impl Drop for HotkeyMonitor {
     }
 }
 
-// ─────────────────────────── macOS implementation ───────────────────────────
-
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
 use macos as platform;
-
-// ─────────────────────────── Windows implementation ───────────────────────────
 
 #[cfg(target_os = "windows")]
 mod windows;

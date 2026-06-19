@@ -314,11 +314,20 @@ export const Select: React.FC<SelectProps> = ({
         className={`
           w-full p-4 bg-surface rounded-xl transition-all duration-200 perfect-flat
           text-left flex items-center justify-between text-xs gap-2
-          disabled:opacity-40 disabled:cursor-not-allowed
+          ${isTriggerDisabled ? "bg-surface-variant cursor-not-allowed" : ""}
           ${className}
         `}
       >
-        <span className={selectedOption ? "text-foreground" : "text-foreground-variant"}>{displayLabel}</span>
+        <span
+          className={
+            isTriggerDisabled ? "text-foreground"
+            : selectedOption ?
+              "text-foreground"
+            : "text-foreground-variant"
+          }
+        >
+          {displayLabel}
+        </span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"

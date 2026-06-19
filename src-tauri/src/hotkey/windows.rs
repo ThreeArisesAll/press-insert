@@ -1,10 +1,3 @@
-//! Windows global hotkey listener via a low-level keyboard hook.
-//!
-//! Uses `WH_KEYBOARD_LL` to capture key events system-wide. Emits edge events
-//! (press / release / cancel / modifier) to the coordinator; toggle vs hold is
-//! interpreted upstream. Synthetic (injected) events are filtered by default
-//! unless `PRESSINSERT_ACCEPT_SYNTHETIC_HOTKEY_EVENTS=1` is set.
-
 use std::sync::atomic::Ordering;
 use std::sync::atomic::{AtomicPtr, Ordering as AtomicOrdering};
 use std::sync::mpsc::Sender;
@@ -193,7 +186,6 @@ fn dispatch_keyboard_event(ctx: &CallbackContext, vk_code: u32, message: usize) 
         return false;
     }
 
-    // Shift (either side) = translation mode modifier key. Effective whenever pressed during recording. See issue #4.
     if matches!(vk_code, VK_SHIFT | VK_LSHIFT | VK_RSHIFT) {
         match message {
             WM_KEYDOWN | WM_SYSKEYDOWN => {
@@ -289,9 +281,6 @@ fn handle_optional_modifier_trigger(
 }
 
 fn trigger_to_vk_code(trigger: HotkeyTrigger) -> u32 {
-    // Windows low-level hook can distinguish left/right Alt, LeftOption / RightOption must preserve physical side.
-    // Other minor cross-platform aliases still collapse to available physical keys on Windows:
-    // - Fn reuses RightControl / VK_RCONTROL
     match trigger {
         HotkeyTrigger::RightControl => VK_RCONTROL,
         HotkeyTrigger::LeftControl => VK_LCONTROL,

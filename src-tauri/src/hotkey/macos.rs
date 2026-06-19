@@ -1,10 +1,3 @@
-//! macOS global hotkey listener via a native CGEventTap.
-//!
-//! Uses core-foundation + core-graphics FFI directly, mirroring the Swift
-//! `PressInsertHotkey/HotkeyMonitor.swift` implementation. Emits edge events
-//! (press / release / cancel / modifier) to the coordinator; toggle vs hold is
-//! interpreted upstream.
-
 use std::ffi::c_void;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::Sender;
@@ -34,20 +27,11 @@ pub(super) fn start_adapter(
     }))
 }
 
-/// Refs needed to stop the Mac CFRunLoop / CGEventTap from outside the listener
-/// thread. Filled in by `run_listen_loop` once the tap is created and the runloop
-/// reference is captured; consumed by `MacHotkeyAdapter::shutdown` when the
-/// monitor is dropped (so a binding swap or app shutdown doesn't leak the
-/// listener thread + tap). Cf. audit 3.1.1.
 struct MacShutdownHandles {
     tap: std::sync::Mutex<Option<CfMachPortRef>>,
     runloop: std::sync::Mutex<Option<CfRunLoopRef>>,
 }
 
-// SAFETY: CfMachPortRef / CfRunLoopRef are CoreFoundation handles; the only
-// operations we perform on them across threads are CGEventTapEnable and
-// CFRunLoopStop, both of which Apple documents as safe to call from any
-// thread.
 unsafe impl Send for MacShutdownHandles {}
 unsafe impl Sync for MacShutdownHandles {}
 
@@ -78,8 +62,6 @@ impl HotkeyAdapter for MacHotkeyAdapter {
     }
 
     fn shutdown(&self) {
-        // Order: first disable tap so OS no longer dispatches events to us, then stop runloop
-        // so listener thread exits from CFRunLoopRun(). take() ensures idempotent.
         let tap = self.handles.tap.lock().ok().and_then(|mut g| g.take());
         if let Some(tap) = tap {
             unsafe { CGEventTapEnable(tap, false) };
@@ -90,8 +72,6 @@ impl HotkeyAdapter for MacHotkeyAdapter {
         }
     }
 }
-
-// ── Raw CG/CF FFI ──────────────────────────────────────────────────────
 
 #[repr(C)]
 struct OpaqueCgEvent(c_void);
@@ -180,8 +160,6 @@ extern "C" {
 struct CallbackContext {
     shared: Arc<Shared>,
     tx: Sender<HotkeyEvent>,
-    /// (tap, runloop) refs shared with MacHotkeyAdapter. Tap re-enable on
-    /// TAP_DISABLED_BY_TIMEOUT goes through handles.tap; adapter shutdown also uses these two locks.
     handles: Arc<MacShutdownHandles>,
 }
 
@@ -234,8 +212,6 @@ fn run_listen_loop(
 
         log::info!("[hotkey] CGEventTap started");
         let _ = status_tx.send(Ok(handles));
-        // CFRunLoopRun blocks until CFRunLoopStop is called (triggered by MacHotkeyAdapter::shutdown).
-        // After return, listener thread cleans up context and exits naturally.
         CFRunLoopRun();
         let _ = Box::from_raw(context);
     }
@@ -269,7 +245,6 @@ extern "C" fn tap_callback(
 fn handle_flags_changed(ctx: &CallbackContext, event: CgEventRef) {
     let flags = unsafe { CGEventGetFlags(event) };
 
-    // Shift is translation mode modifier key — independent from trigger key's keycode check, any moment Shift is pressed it takes effect.
     let shift_active = (flags & FLAG_MASK_SHIFT) != 0;
     let shift_was_held = ctx.shared.translation_modifier_held.load(Ordering::SeqCst);
     if shift_active && !shift_was_held {
