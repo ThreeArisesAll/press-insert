@@ -1,14 +1,3 @@
-//! Global hotkey listener for text selection QA (Question-Answer).
-//!
-//! Parallel to `hotkey.rs` (modifier-only dictation hotkey) — QA uses combo key
-//! `Cmd+Shift+;` / `Ctrl+Shift+;`, so it goes through the `global-hotkey` crate
-//! (macOS internally uses Carbon `RegisterEventHotKey`, Windows uses `RegisterHotKey`).
-//!
-//! Only emits `QaHotkeyEvent::Pressed` edge events; toggle / recording lifecycle is
-//! interpreted by the coordinator (first press → start QA; second press → end).
-//!
-//! Shares the process-level manager / event receiver via `global_hotkey_runtime`.
-
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 
@@ -21,7 +10,6 @@ use crate::types::ShortcutBinding;
 
 #[derive(Debug, Clone, Copy)]
 pub enum QaHotkeyEvent {
-    /// User pressed the configured QA combo key (toggle mode: first press starts, second press ends).
     Pressed,
 }
 
@@ -37,36 +25,19 @@ pub enum QaHotkeyError {
     ManagerInitFailed(String),
 }
 
-/// QA global hotkey listener. Unregisters on `Drop`.
-///
-/// Internally uses `global-hotkey` crate; event forwarding thread holds a shared `Sender`.
 pub struct QaHotkeyMonitor {
     inner: Arc<Inner>,
 }
 
 struct Inner {
-    /// The currently registered hotkey handle; used for unregister.
     registered: Mutex<Option<RegisteredHotkey>>,
     tx: Sender<QaHotkeyEvent>,
 }
 
-// global-hotkey 0.6's GlobalHotKeyManager internally holds HHOOK / window handle etc. `*mut c_void`,
-// which the crate doesn't mark as Send/Sync. But these handles are actually OS process-level
-// resources; cross-thread read/write is synchronized by the OS itself. coordinator.rs needs to
-// put `Arc<Inner>` (indirectly containing QaHotkeyMonitor) into async_runtime::spawn, which
-// requires Send. Manually marking it.
-// On macOS, GlobalHotKeyManager internally uses Carbon EventHotKey, same reasoning.
-// Same approach as existing unsafe impl Send/Sync in hotkey.rs::CallbackContext.
 unsafe impl Send for Inner {}
 unsafe impl Sync for Inner {}
 
 impl QaHotkeyMonitor {
-    /// Start listening and register a hotkey. `tx` receives `QaHotkeyEvent::Pressed` on each press edge.
-    ///
-    /// **Note**: `global-hotkey` crate on macOS requires manager to be constructed on main thread.
-    /// Caller must ensure triggering from main thread (coordinator's supervisor thread will
-    /// jump to main thread via `AppHandle::run_on_main_thread` before spawning this monitor).
-    /// This function does not forcibly assert main thread — unit/integration tests never reach manager creation line.
     pub fn start(
         binding: ShortcutBinding,
         tx: Sender<QaHotkeyEvent>,
@@ -79,8 +50,6 @@ impl QaHotkeyMonitor {
             .register(hotkey)
             .map_err(|e| QaHotkeyError::RegisterFailed(e.to_string()))?;
 
-        // Start forwarding thread: runtime already dispatches by hotkey id; keep id check here as a
-        // defense line to avoid future misconnection of process-level event stream to other hotkeys.
         let hotkey_id = registered.hotkey().id();
         let tx_for_thread = tx.clone();
         std::thread::Builder::new()
@@ -96,7 +65,6 @@ impl QaHotkeyMonitor {
         })
     }
 
-    /// Replace the currently registered hotkey (when user changed combo key in settings).
     pub fn update_binding(&self, binding: ShortcutBinding) -> Result<(), QaHotkeyError> {
         let next = parse_binding(&binding)?;
         let mut current = self.inner.registered.lock();
@@ -111,7 +79,6 @@ impl QaHotkeyMonitor {
             .register(next)
             .map_err(|e| QaHotkeyError::RegisterFailed(e.to_string()))?;
         let hotkey_id = registered.hotkey().id();
-        // Keep event forwarding alive for the replacement registration.
         std::thread::Builder::new()
             .name("press-insert-qa-hotkey-forward".into())
             .spawn({
