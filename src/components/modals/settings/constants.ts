@@ -80,7 +80,7 @@ export const STYLES = {
   aiInput:
     "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant perfect-flat",
 
-  aiSelect: "!rounded-sm bg-surface-variant !px-3 !py-2",
+  aiSelect: "!rounded-sm !bg-surface-variant !min-w-[192px] !px-3 !py-2",
 
   aiTextarea:
     "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant perfect-flat min-h-32 resize-none block",

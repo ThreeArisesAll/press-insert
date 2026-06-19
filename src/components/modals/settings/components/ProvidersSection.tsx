@@ -211,7 +211,7 @@ export function ProvidersSection() {
                 : anomalousLocal === "sherpa-onnx-local" ? "asrSherpaOnnxLocal"
                 : null;
               return (
-                <div className="flex flex-col gap-1.5 items-start min-w-0">
+                <div className="flex flex-col gap-2 items-start min-w-0">
                   <Select
                     value={selectedValue}
                     disabled={isLocked}
@@ -231,13 +231,11 @@ export function ProvidersSection() {
                         ]
                       : []),
                     ]}
-                    className={`${STYLES.aiSelect} w-full`}
+                    className={`${STYLES.aiSelect}`}
                     menuClassName="border border-border/20"
                   />
                   {isLocked && (
-                    <div className="text-xs text-foreground-variant">
-                      {t("settings.providers.asrProviderTakenOver")}
-                    </div>
+                    <div className="mt-4 text-xs text-foreground">{t("settings.providers.asrProviderTakenOver")}</div>
                   )}
                 </div>
               );
@@ -270,7 +268,7 @@ export function ProvidersSection() {
                 placeholder={ASR_DEFAULT_RESOURCE_ID}
                 defaultValue={ASR_DEFAULT_RESOURCE_ID}
               />
-              <div className="text-xs text-foreground-variant">{t("settings.providers.volcengineMappingNote")}</div>
+              <div className="mt-4 text-xs text-foreground">{t("settings.providers.volcengineMappingNote")}</div>
             </>
           : committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local" ?
             null
@@ -308,9 +306,7 @@ export function ProvidersSection() {
                     mono
                     placeholder="vocab-..."
                   />
-                  <div className="text-xs text-foreground-variant">
-                    {t("settings.providers.bailianVocabularyIdNote")}
-                  </div>
+                  <div className="mt-4 text-xs text-foreground">{t("settings.providers.bailianVocabularyIdNote")}</div>
                 </>
               )}
               <ProviderTools
@@ -334,7 +330,7 @@ export function ProvidersSection() {
               value={llmProvider}
               onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
               options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-              className={`${STYLES.aiSelect} w-full`}
+              className={`${STYLES.aiSelect}`}
               menuClassName="border border-border/20"
             />
           </SettingRow>
