@@ -3,7 +3,14 @@ import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../ShortcutRecorder";
 import { playRecordStartCue } from "../../../../lib/audioCue";
 import { isHotkeyModeMigrationNoticeActive } from "../../../../lib/hotkeyMigration";
-import { isTauri, listMicrophoneDevices, setDictationHotkey } from "../../../../lib/ipc";
+import {
+  isTauri,
+  listMicrophoneDevices,
+  setDictationHotkey,
+  setQaHotkey,
+  setSwitchStyleHotkey,
+  setTranslationHotkey,
+} from "../../../../lib/ipc";
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";
@@ -150,6 +157,51 @@ export function RecordingInput() {
             onSave={async (binding) => {
               await setDictationHotkey(binding);
               await savePrefs({ ...prefs, dictationHotkey: binding });
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Translation shortcut */}
+      <div className={STYLES.aiCardInner}>
+        <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
+        <div className="mt-2">
+          <ShortcutRecorder
+            value={prefs.translationHotkey}
+            alignRecordButton
+            onSave={async (binding) => {
+              await setTranslationHotkey(binding);
+              await savePrefs({ ...prefs, translationHotkey: binding });
+            }}
+          />
+        </div>
+      </div>
+
+      {/* QA shortcut */}
+      <div className={STYLES.aiCardInner}>
+        <p className="text-sm text-foreground">{t("selectionAsk.hotkey.title")}</p>
+        <div className="mt-2">
+          <ShortcutRecorder
+            value={prefs.qaHotkey}
+            alignRecordButton
+            onSave={async (binding) => {
+              await setQaHotkey(binding);
+              await savePrefs({ ...prefs, qaHotkey: binding });
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Switch style shortcut */}
+      <div className={STYLES.aiCardInner}>
+        <p className="text-sm text-foreground">{t("settings.shortcuts.switchStyle")}</p>
+        <div className="mt-2">
+          <ShortcutRecorder
+            value={prefs.switchStyleHotkey}
+            alignRecordButton
+            onSave={async (binding) => {
+              await setSwitchStyleHotkey(binding);
+              await savePrefs({ ...prefs, switchStyleHotkey: binding });
             }}
           />
         </div>

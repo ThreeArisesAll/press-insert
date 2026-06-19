@@ -55,7 +55,7 @@ vi.mock("../hooks/useAppNotice", () => ({ useAppNotice: () => vi.fn() }));
 
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
-// --- HotkeySettings mock for inline voice settings (RecordingInput, Shortcuts) ---
+// --- HotkeySettings mock for inline voice settings (RecordingInput) ---
 const mockedUpdatePrefs = vi.fn();
 
 vi.mock("../state/HotkeySettingsContext", () => ({
