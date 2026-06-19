@@ -275,7 +275,7 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
   const baseClasses =
     "flex items-center justify-center gap-2 p-3 text-foreground uppercase font-semibold rounded-sm transition-colors duration-200 perfect-flat cursor-pointer";
   const variantClasses = {
-    secondary: "bg-primary hover:bg-secondary",
+    secondary: "bg-secondary hover:bg-primary",
     surface: "bg-surface hover:bg-surface-variant",
     destructive: "bg-destructive/20 hover:bg-destructive/40",
   }[variant];
