@@ -515,7 +515,8 @@ export const ja: typeof zhCN = {
     voiceDesc: "ASR 音声認識、LLM 整文モデル、録音ショートカット、マイクを設定。",
     openVoiceSettings: "音声設定を開く",
     dataStorage: { title: "音声入力データ保存", desc: "この端末に保存される会話履歴とコンテキスト。" },
-    debug: { title: "デバッグツール", desc: "認識の問題を調査するときに使用。通常はオフのままで構いません。" },
+    debug: { title: "音声入力デバッグツール", desc: "認識の問題を調査するときに使用。通常はオフのままで構いません。" },
+    debugTab: "デバッグ",
     recording: {
       title: "録音と入力",
       desc: "グローバル録音のショートカットとトリガー方式を定義します。",
@@ -746,7 +747,6 @@ export const ja: typeof zhCN = {
       exportErrorLog: "エラーログをエクスポート",
       exportErrorLogDesc:
         "現在のセッションの実行ログをローカルに保存。問題の調査やフィードバック送付にお使いください。",
-      exportErrorLogBtn: "エクスポート",
       exporting: "エクスポート中…",
       exportSuccess: "保存しました",
       exportFailed: "エクスポート失敗",

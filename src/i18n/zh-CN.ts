@@ -485,7 +485,8 @@ export const zhCN = {
     voiceDesc: "配置 ASR 语音识别、LLM 润色模型、录音快捷键和麦克风。",
     openVoiceSettings: "打开语音设置",
     dataStorage: { title: "语音输入功能数据存储", desc: "本机保留的历史会话与对话上下文。" },
-    debug: { title: "调试工具", desc: "排查识别问题时使用，平时无需开启。" },
+    debug: { title: "语音输入功能调试工具", desc: "排查识别问题时使用，平时无需开启。" },
+    debugTab: "调试",
     recording: {
       title: "输入与输出",
       desc: "全局录音的快捷键与触发方式。",
@@ -717,7 +718,6 @@ export const zhCN = {
     about: {
       exportErrorLog: "导出错误日志",
       exportErrorLogDesc: "把当前会话的运行日志保存到本地，便于排查问题或反馈给我们。",
-      exportErrorLogBtn: "导出",
       exporting: "导出中…",
       exportSuccess: "已保存",
       exportFailed: "导出失败",

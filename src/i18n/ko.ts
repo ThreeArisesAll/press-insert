@@ -501,7 +501,8 @@ export const ko: typeof zhCN = {
     voiceDesc: "ASR 음성 인식, LLM 다듬기 모델, 녹음 단축키 및 마이크를 설정합니다.",
     openVoiceSettings: "음성 설정 열기",
     dataStorage: { title: "음성 입력 데이터 저장", desc: "이 기기에 보관되는 대화 기록과 컨텍스트." },
-    debug: { title: "디버그 도구", desc: "인식 문제를 진단할 때 사용합니다. 평소에는 꺼두어도 됩니다." },
+    debug: { title: "음성 입력 디버그 도구", desc: "인식 문제를 진단할 때 사용합니다. 평소에는 꺼두어도 됩니다." },
+    debugTab: "디버그",
     recording: {
       title: "녹음 및 입력",
       desc: "전역 녹음의 단축키와 트리거 방식을 정의합니다.",
@@ -742,7 +743,6 @@ export const ko: typeof zhCN = {
     about: {
       exportErrorLog: "오류 로그 내보내기",
       exportErrorLogDesc: "현재 세션의 실행 로그를 로컬에 저장합니다. 문제 조사나 피드백 전송에 사용하세요.",
-      exportErrorLogBtn: "내보내기",
       exporting: "내보내는 중…",
       exportSuccess: "저장됨",
       exportFailed: "내보내기 실패",

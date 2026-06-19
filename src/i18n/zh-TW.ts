@@ -490,7 +490,8 @@ export const zhTW: typeof zhCN = {
     voiceDesc: "配置 ASR 語音識別、LLM 潤色模型、錄音快捷鍵和麥克風。",
     openVoiceSettings: "開啟語音設置",
     dataStorage: { title: "語音輸入功能數據儲存", desc: "本機保留的歷史會話與對話上下文。" },
-    debug: { title: "除錯工具", desc: "排查辨識問題時使用，平時無需開啟。" },
+    debug: { title: "語音輸入功能除錯工具", desc: "排查辨識問題時使用，平時無需開啟。" },
+    debugTab: "除錯",
     recording: {
       title: "錄音與輸入",
       desc: "定義全局錄音的快捷鍵與觸發方式。",
@@ -723,7 +724,6 @@ export const zhTW: typeof zhCN = {
     about: {
       exportErrorLog: "匯出錯誤日誌",
       exportErrorLogDesc: "把當前會話的執行日誌儲存到本地，便於排查問題或反饋給我們。",
-      exportErrorLogBtn: "匯出",
       exporting: "匯出中…",
       exportSuccess: "已儲存",
       exportFailed: "匯出失敗",

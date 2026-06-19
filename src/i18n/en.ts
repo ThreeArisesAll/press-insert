@@ -529,7 +529,8 @@ export const en: typeof zhCN = {
     voiceDesc: "Configure ASR speech recognition, LLM polish, recording hotkeys, and microphone.",
     openVoiceSettings: "Open Voice Settings",
     dataStorage: { title: "Voice Input Data Storage", desc: "Conversation history and context kept on this device." },
-    debug: { title: "Debug tools", desc: "For troubleshooting recognition issues; off by default." },
+    debug: { title: "Voice Input Debug Tools", desc: "For troubleshooting recognition issues; off by default." },
+    debugTab: "Debug",
     recording: {
       title: "Recording & input",
       desc: "Global recording hotkey and trigger mode.",
@@ -761,7 +762,6 @@ export const en: typeof zhCN = {
     about: {
       exportErrorLog: "Export error log",
       exportErrorLogDesc: "Save the current session log to disk for debugging or sending us feedback.",
-      exportErrorLogBtn: "Export",
       exporting: "Exporting…",
       exportSuccess: "Saved",
       exportFailed: "Export failed",

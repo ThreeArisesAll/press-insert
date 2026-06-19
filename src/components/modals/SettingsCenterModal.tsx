@@ -6,18 +6,20 @@ import {
   KeyIcon,
   CrownIcon,
   Folder,
+  File,
   BehaviorIcon,
   QuickInsertIcon,
   VoiceIcon,
   AiActionsIcon,
   DatabaseIcon,
+  WrenchIcon,
 } from "../Icon";
 import ModalTemplate, { ModalButton, ModalSection } from "./common/ModalTemplate";
 import { detectOS } from "../WindowChrome";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
-import { isTauri } from "../../lib/ipc";
+import { isTauri, exportErrorLog } from "../../lib/ipc";
 import { RecordingInput } from "./settings/components/RecordingInput";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { Providers } from "./settings/components/Providers";
@@ -61,6 +63,7 @@ const SETTINGS_TABS = [
   { id: "voice", labelKey: "settings.voice", Icon: VoiceIcon },
   { id: "aiActions", labelKey: "settings.aiEngine", Icon: AiActionsIcon },
   { id: "data", labelKey: "settings.dataManagement", Icon: DatabaseIcon },
+  { id: "debug", labelKey: "settings.debugTab", Icon: WrenchIcon },
 ] as const;
 
 type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
@@ -157,6 +160,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   );
   const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
   const [activeTab, setActiveTab] = useState<SettingsTabId>("general");
+  const [logExportStatus, setLogExportStatus] = useState<"idle" | "busy" | "ok" | "err">("idle");
+  const logExportTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -202,6 +207,32 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     onOpenLicenseManager();
   };
 
+  useEffect(
+    () => () => {
+      if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
+    },
+    [],
+  );
+
+  const handleExportErrorLog = async () => {
+    setLogExportStatus("busy");
+    try {
+      const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      const target = await exportErrorLog(`press-insert-${ts}.log`);
+      if (target == null) {
+        setLogExportStatus("idle");
+        return;
+      }
+      setLogExportStatus("ok");
+      if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
+      logExportTimerRef.current = window.setTimeout(() => setLogExportStatus("idle"), 4000);
+    } catch {
+      setLogExportStatus("err");
+      if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
+      logExportTimerRef.current = window.setTimeout(() => setLogExportStatus("idle"), 4000);
+    }
+  };
+
   return (
     <ModalTemplate
       isOpen={isOpen}
@@ -216,8 +247,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       footer={
         <div className="border-t border-border/20 p-6">
           <h3 className="sr-only">{t("settings.helpAndLicense")}</h3>
-          <div className="flex flex-wrap items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col items-center space-y-4 md:flex-row md:items-center md:justify-between md:gap-2 md:space-y-0">
+            <div className="flex items-center gap-2">
               <ModalButton
                 type="button"
                 variant="secondary"
@@ -239,13 +270,30 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 : <KeyIcon className="h-4 w-4" />}
                 {isPro ? t("settings.viewLicense") : t("settings.activatePro")}
               </ModalButton>
+              <ModalButton
+                type="button"
+                variant="secondary"
+                fullWidth={false}
+                className="text-xs justify-start"
+                onClick={handleExportErrorLog}
+                disabled={logExportStatus === "busy"}
+              >
+                <File className="h-4 w-4" />
+                {logExportStatus === "busy" ?
+                  t("modal.about.exporting")
+                : logExportStatus === "ok" ?
+                  t("modal.about.exportSuccess")
+                : logExportStatus === "err" ?
+                  t("modal.about.exportFailed")
+                : t("modal.about.exportErrorLog")}
+              </ModalButton>
             </div>
             <p className="text-xs text-foreground">&copy;2026 ThreeAA LLC, {t("settings.allRightsReserved")}</p>
           </div>
         </div>
       }
     >
-      <div role="tablist" className="flex shrink-0 justify-center gap-6 border-b border-border/20 px-6">
+      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20 px-6">
         {SETTINGS_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -257,7 +305,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-0 py-2 text-md transition-colors duration-200 border-b-2 ${
+              className={`flex items-center gap-1.5 px-0 py-2 text-sm font-semibold transition-colors duration-200 border-b-2 ${
                 active ? "border-foreground text-foreground" : "border-transparent text-foreground hover:text-primary"
               }`}
             >
@@ -362,7 +410,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <MacosPermissions />
             <RecordingInput />
             <Providers />
-            <DebugTools />
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground mb-4">{t("nav.translation")}</p>
@@ -430,6 +477,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 {t("settings.importExport")}
               </ModalButton>
             </div>
+          </ModalSection>
+        )}
+
+        {activeTab === "debug" && (
+          <ModalSection className={STYLES.section}>
+            <DebugTools />
           </ModalSection>
         )}
       </div>
