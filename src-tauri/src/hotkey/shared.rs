@@ -208,4 +208,51 @@ mod tests {
         assert!(!shared.translation_trigger_held.load(Ordering::SeqCst));
         assert!(shared.translation_modifier_held.load(Ordering::SeqCst));
     }
+
+    /// Boundary: re-applying the same binding must early-return without touching
+    /// the dictation held latch. This protects long-press sessions crossing a
+    /// supervisor poll cycle (see comment in `update_shared_binding`).
+    #[test]
+    fn update_shared_binding_ignores_unchanged_binding_keeps_held_latch() {
+        let shared = shared_with_held_latches();
+        let current = shared.binding.read().clone();
+
+        update_shared_binding(&shared, current);
+
+        assert!(shared.trigger_held.load(Ordering::SeqCst));
+        assert!(shared.qa_trigger_held.load(Ordering::SeqCst));
+        assert!(shared.translation_trigger_held.load(Ordering::SeqCst));
+        assert!(shared.translation_modifier_held.load(Ordering::SeqCst));
+    }
+
+    /// Boundary: passing `None` for both modifier shortcuts must clear any
+    /// previously-configured triggers (not just overwrite held latches).
+    #[test]
+    fn update_shared_modifier_shortcuts_clears_existing_triggers() {
+        let shared = shared_with_held_latches();
+        *shared.qa_trigger.write() = Some(HotkeyTrigger::RightCommand);
+        *shared.translation_trigger.write() = Some(HotkeyTrigger::LeftOption);
+
+        update_shared_modifier_shortcuts(&shared, None, None);
+
+        assert!(shared.qa_trigger.read().is_none());
+        assert!(shared.translation_trigger.read().is_none());
+        assert!(!shared.qa_trigger_held.load(Ordering::SeqCst));
+        assert!(!shared.translation_trigger_held.load(Ordering::SeqCst));
+    }
+
+    /// Boundary: `reset_shared_held_state` must be idempotent — calling it on
+    /// already-cleared state must not panic or flip any latch back to true.
+    #[test]
+    fn reset_shared_held_state_is_idempotent() {
+        let shared = shared_with_held_latches();
+
+        reset_shared_held_state(&shared);
+        reset_shared_held_state(&shared);
+
+        assert!(!shared.trigger_held.load(Ordering::SeqCst));
+        assert!(!shared.qa_trigger_held.load(Ordering::SeqCst));
+        assert!(!shared.translation_trigger_held.load(Ordering::SeqCst));
+        assert!(!shared.translation_modifier_held.load(Ordering::SeqCst));
+    }
 }
