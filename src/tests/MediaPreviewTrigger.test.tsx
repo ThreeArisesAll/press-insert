@@ -19,7 +19,7 @@ describe("MediaPreviewTrigger", () => {
 
       const button = screen.getByRole("button", { name: "Preview image" });
       expect(button).toBeInTheDocument();
-      expect(button).toHaveAttribute("class", expect.stringContaining("rounded-[6px]"));
+      expect(button).toHaveAttribute("class", expect.stringContaining("rounded-sm"));
 
       const img = screen.getByRole("img");
       expect(img).toHaveAttribute("src", "https://example.com/image.jpg");

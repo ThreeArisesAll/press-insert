@@ -105,7 +105,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
             onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 perfect-flat"
             aria-label={t("contentItem.clickToPreviewFile")}
           >
             <video
@@ -160,7 +160,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
             contentType={CONTENT_TYPE.FILE}
-            className="h-full aspect-square rounded-[8px] flex-shrink-0"
+            className="h-full aspect-square rounded-sm flex-shrink-0"
             iconClassName="h-8 w-8"
           />
           <div className="min-w-0 flex-1">

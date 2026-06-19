@@ -200,7 +200,7 @@ export function QaPanel() {
   }, [messages, status]);
 
   return (
-    <div className="backdrop-blur-xl bg-background/55 flex h-screen w-full flex-col overflow-hidden rounded-[14px] border border-foreground/8 text-foreground">
+    <div className="backdrop-blur-xl bg-background/55 flex h-screen w-full flex-col overflow-hidden rounded-lg border border-foreground/8 text-foreground">
       <Toolbar pinned={pinned} onTogglePin={onTogglePin} onClose={onClose} />
       <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
         {messages.length === 0 && status === "idle" && <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />}
@@ -279,7 +279,7 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`inline-flex h-[22px] w-[22px] items-center justify-center rounded-md border-0 p-0 transition-colors duration-150 ${
+      className={`inline-flex h-[22px] w-[22px] items-center justify-center rounded-sm border-0 p-0 transition-colors duration-200 ${
         active ? "bg-primary/12 text-primary" : "bg-transparent text-foreground-variant"
       }`}
     >
@@ -326,12 +326,11 @@ function RecordingHeader({
   );
 }
 
-/** QA recording level bar. Backend qa:level pushes 0..1 every ~33ms per frame. See issue #162. */
 function LevelBar({ level }: { level: number }) {
   const pct = Math.min(100, Math.max(0, level * 100));
   return (
-    <div className="h-1 w-full overflow-hidden rounded-sm bg-foreground/[0.06]">
-      <div className="h-full bg-primary transition-[width] duration-75" style={{ width: `${pct}%` }} />
+    <div className="h-1 w-full overflow-hidden rounded-sm bg-foreground/10">
+      <div className="h-full bg-primary transition-colors duration-200" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -366,13 +365,13 @@ function MessageRow({ message }: { message: QaChatMessage }) {
     return (
       <div className="flex flex-col items-end gap-1">
         {selection && (
-          <div className="max-w-[80%] rounded-[10px] border border-foreground/[0.06] bg-foreground/[0.04] px-2.5 py-1.5 text-[11.5px] italic text-foreground-variant">
+          <div className="max-w-[80%] rounded-sm border border-foreground/[0.06] bg-foreground/[0.04] px-2.5 py-1.5 text-[11.5px] italic text-foreground-variant">
             <span className="mr-1 text-foreground-variant">{"\u201C"}</span>
             {truncate(selection, 120)}
             <span className="ml-1 text-foreground-variant">{"\u201D"}</span>
           </div>
         )}
-        <div className="max-w-[80%] rounded-[14px] rounded-br-1 bg-primary px-3 py-2 text-[13px] text-primary-foreground break-words">
+        <div className="max-w-[80%] rounded-lg rounded-br-1 bg-primary px-3 py-2 text-[13px] text-primary-foreground break-words">
           {question}
         </div>
       </div>
@@ -380,7 +379,7 @@ function MessageRow({ message }: { message: QaChatMessage }) {
   }
   return (
     <div
-      className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
+      className="qa-answer max-w-[92%] self-start rounded-lg rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
       // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: html }}
     />
@@ -402,7 +401,7 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <div
-        className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
+        className="qa-answer max-w-[92%] self-start rounded-lg rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: html }}
       />
@@ -469,7 +468,7 @@ function ErrorRow({
   recordHotkey: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[10px] border border-destructive/18 bg-destructive/6 px-3 py-2">
+    <div className="flex flex-col gap-1 rounded-sm border border-destructive/18 bg-destructive/6 px-3 py-2">
       <div className="text-[12.5px] text-destructive">{message}</div>
       <div className="text-[11.5px] text-foreground-variant">{t("qa.errorRetryHint", { recordHotkey })}</div>
     </div>

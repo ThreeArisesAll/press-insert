@@ -359,7 +359,7 @@ export const Select: React.FC<SelectProps> = ({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onKeyDown={handleSearchInputKeyDown}
                 placeholder={searchPlaceholder}
-                className="w-full px-3 py-2 rounded-md bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+                className="w-full px-3 py-2 rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
                 aria-label={searchPlaceholder}
               />
             </div>

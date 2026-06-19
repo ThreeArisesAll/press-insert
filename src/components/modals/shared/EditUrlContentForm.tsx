@@ -90,12 +90,12 @@ export function EditUrlContentForm({
               type="button"
               onClick={() => onOpenImagePreview(resolveImageSrc(thumbnailPath))}
               aria-label={thumbnailPreviewLabel}
-              className="rounded-[6px] perfect-flat"
+              className="rounded-sm perfect-flat"
             >
               <img
                 src={resolveImageSrc(thumbnailPath)}
                 alt={thumbnailPreviewLabel}
-                className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                className="max-h-24 max-w-96 object-contain rounded-sm"
                 onError={() => onThumbnailPathChange("")}
               />
             </button>

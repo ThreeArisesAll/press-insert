@@ -124,13 +124,13 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
             onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="h-full aspect-square rounded-[8px] flex-shrink-0 perfect-flat"
+            className="h-full aspect-square rounded-sm flex-shrink-0 perfect-flat"
             aria-label={t("contentItem.clickToPreviewFile")}
           >
             <img
               src={displayImageSrc}
               alt={t("contentItem.filePreview")}
-              className="h-full aspect-square object-cover rounded-[8px]"
+              className="h-full aspect-square object-cover rounded-sm"
               loading="lazy"
               onError={handleImageLoadError}
             />
@@ -151,7 +151,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
             contentType={CONTENT_TYPE.FILE}
-            className="h-full aspect-square rounded-[8px] flex-shrink-0"
+            className="h-full aspect-square rounded-sm flex-shrink-0"
             iconClassName="h-8 w-8"
           />
           <div className="min-w-0 flex-1">

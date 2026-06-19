@@ -72,11 +72,11 @@ export function MediaPreviewTrigger({
 
   if (category === "image") {
     return (
-      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-[6px] perfect-flat">
+      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-sm perfect-flat">
         <img
           src={src}
           alt={imgAlt ?? ariaLabel}
-          className="max-h-24 max-w-96 object-contain rounded-[6px]"
+          className="max-h-24 max-w-96 object-contain rounded-sm"
           onError={onMediaError}
         />
       </button>
@@ -89,14 +89,14 @@ export function MediaPreviewTrigger({
         type="button"
         onClick={onOpenPreview}
         aria-label={ariaLabel}
-        className="group relative rounded-[6px] perfect-flat"
+        className="group relative rounded-sm perfect-flat"
       >
         <video
           src={src}
           muted
           playsInline
           preload="metadata"
-          className="max-h-24 max-w-96 object-contain rounded-[6px]"
+          className="max-h-24 max-w-96 object-contain rounded-sm"
           onError={onMediaError}
         />
         <PlayIconOverlay testId={testId} />
@@ -110,7 +110,7 @@ export function MediaPreviewTrigger({
         type="button"
         onClick={onOpenPreview}
         aria-label={ariaLabel}
-        className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+        className="group relative h-24 w-24 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
       >
         <AudioVinylDisc />
         <PlayIconOverlay testId={testId} />
@@ -125,7 +125,7 @@ export function MediaPreviewTrigger({
       type="button"
       onClick={onOpenPreview}
       aria-label={ariaLabel}
-      className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-surface-variant text-secondary perfect-flat"
+      className="group relative h-24 w-24 rounded-sm overflow-hidden flex-shrink-0 bg-surface-variant text-secondary perfect-flat"
     >
       <span className="absolute inset-0 flex items-center justify-center">
         <FileIcon className="h-8 w-8" />

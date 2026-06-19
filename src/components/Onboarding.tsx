@@ -75,9 +75,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   return (
     <div className="flex-1 flex items-center justify-center p-10">
-      <div className="w-[520px] p-8 bg-surface rounded-[14px] border border-border/50">
+      <div className="w-[520px] p-8 bg-surface rounded-lg border border-border/50">
         <div className="flex items-center gap-3.5 mb-[18px]">
-          <div className="w-[52px] h-[52px] rounded-[13px] bg-gradient-to-br from-foreground to-primary text-primary-foreground text-[22px] font-bold flex items-center justify-center">
+          <div className="w-[52px] h-[52px] rounded-lg bg-gradient-to-br from-foreground to-primary text-primary-foreground text-[22px] font-bold flex items-center justify-center">
             OL
           </div>
           <div>
@@ -181,7 +181,7 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
       <button
         onClick={disabled ? undefined : onAction}
         disabled={disabled}
-        className={`shrink-0 px-3.5 py-[7px] text-[12.5px] rounded-lg border-0 transition-colors duration-150 ease-out ${
+        className={`shrink-0 px-3.5 py-[7px] text-[12.5px] rounded-lg border-0 transition-colors duration-200 ease-out ${
           granted ? "bg-surface-variant text-foreground-variant" : "bg-foreground text-background"
         } ${disabled && !granted ? "opacity-60" : ""} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
       >

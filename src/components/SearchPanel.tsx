@@ -276,7 +276,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 aria-checked={matchRapidId}
                 aria-label={t("search.matchRapidId")}
                 onClick={() => onMatchRapidIdChange(!matchRapidId)}
-                className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
+                className={`h-7 min-w-[64px] rounded-sm px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
                   matchRapidId ? "bg-secondary text-background" : "bg-surface-variant text-foreground hover:bg-primary"
                 }`}
               >

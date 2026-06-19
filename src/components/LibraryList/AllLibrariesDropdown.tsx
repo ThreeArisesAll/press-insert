@@ -166,7 +166,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
               placeholder={t("libraryList.searchPlaceholder")}
               aria-label={t("libraryList.searchPlaceholder")}
               autoFocus
-              className="w-full px-3 py-2 rounded-md bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+              className="w-full px-3 py-2 rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
             />
           </div>
 

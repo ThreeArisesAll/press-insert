@@ -158,7 +158,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             onClick={handleOpenUrl}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 perfect-flat"
             aria-label={t("contentItem.clickToOpenUrl")}
           >
             <img
@@ -191,7 +191,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             onClick={handleOpenUrl}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 perfect-flat"
             aria-label={t("contentItem.clickToOpenUrl")}
           >
             <div className="relative h-full w-full">

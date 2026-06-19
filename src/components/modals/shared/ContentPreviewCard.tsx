@@ -69,7 +69,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenPreview}
-              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] perfect-flat"
+              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm perfect-flat"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
               <img
@@ -83,7 +83,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenPreview}
-              className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-black perfect-flat"
+              className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-black perfect-flat"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
               <video
@@ -109,7 +109,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenPreview}
-              className="group relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+              className="group relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
               <span
@@ -141,7 +141,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
               </span>
             </button>
           : computedThumbnailPreviewSrc && !mediaLoadFailed ?
-            <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]">
+            <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm">
               <img
                 src={computedThumbnailPreviewSrc}
                 alt=""
@@ -151,7 +151,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             </div>
           : <DefaultThumbnail
               contentType={content.content_type}
-              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]"
+              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm"
               iconClassName="h-6 w-6"
             />)}
         <div className="min-w-0 flex-1">

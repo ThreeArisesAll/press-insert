@@ -296,7 +296,7 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
   const isAsr = kind === t("overview.asrKind");
   return (
     <Card padding={16} className="flex items-center gap-3.5">
-      <div className="w-[38px] h-[38px] rounded-[10px] bg-primary/15 text-primary flex items-center justify-center">
+      <div className="w-[38px] h-[38px] rounded-sm bg-primary/15 text-primary flex items-center justify-center">
         <Icon name={isAsr ? "mic" : "sparkle"} size={18} />
       </div>
       <div className="flex-1 min-w-0">

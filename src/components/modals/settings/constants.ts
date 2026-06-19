@@ -69,9 +69,9 @@ export const STYLES = {
 
   section: "rounded-2xl border border-border/20 p-4",
 
-  aiCard: "rounded-lg bg-surface p-4",
+  aiCard: "rounded-xl bg-surface p-4",
 
-  aiCardInner: "rounded-md bg-background p-4",
+  aiCardInner: "rounded-lg bg-background p-4",
 
   aiSubtitle: "text-xs text-foreground-variant",
 
@@ -83,7 +83,7 @@ export const STYLES = {
   aiTextarea:
     "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant perfect-flat min-h-32 resize-none block",
 
-  actionButton: "text-xs",
+  actionButton: "text-xs rounded-sm",
 
   aiInlineButton:
     "inline-flex items-center justify-center rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground transition-colors duration-200 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
@@ -92,7 +92,7 @@ export const STYLES = {
     "inline-flex items-center justify-center rounded-sm bg-destructive/40 px-3 py-2 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/20 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
 
   smallActionButton:
-    "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 cursor-pointer",
+    "inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 cursor-pointer",
 
   segmentButton: "rounded-sm p-2 text-xs uppercase transition-colors duration-200",
 

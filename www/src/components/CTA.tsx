@@ -8,7 +8,7 @@ const CTA = () => {
       <div className="container mx-auto max-w-7xl">
         <motion.div
           {...landingRevealProps(0)}
-          className="flex flex-col items-center rounded-3xl bg-background/70 p-16 text-center"
+          className="flex flex-col items-center rounded-2xl bg-background/70 p-16 text-center"
           style={{ borderWidth: 0 }}
         >
           <p className="section-eyebrow text-center">Ready to test workflow fit in your real tools</p>

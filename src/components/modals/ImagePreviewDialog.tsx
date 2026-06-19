@@ -67,7 +67,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
             <button
               type="button"
               className="
-                absolute right-6 top-6 rounded-lg p-2
+                absolute right-6 top-6 perfect-flat rounded-sm p-2
                 bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "

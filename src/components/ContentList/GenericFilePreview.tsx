@@ -64,7 +64,7 @@ export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content,
     <div className="flex items-center gap-3 h-full">
       <DefaultThumbnail
         contentType={CONTENT_TYPE.FILE}
-        className="h-full aspect-square rounded-[8px] flex-shrink-0"
+        className="h-full aspect-square rounded-sm flex-shrink-0"
         iconClassName="h-8 w-8"
       />
       <div className="min-w-0 flex-1">

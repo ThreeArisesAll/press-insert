@@ -50,7 +50,7 @@ const Workflow = () => {
             <motion.article
               key={step.title}
               {...landingRevealProps(index + 1)}
-              className="rounded-3xl bg-background/70 hover:bg-background/90 transition-colors duration-200 flex h-full flex-col p-6"
+              className="rounded-2xl bg-background/70 hover:bg-background/90 transition-colors duration-200 flex h-full flex-col p-6"
               style={{ borderWidth: 0 }}
             >
               <div className="mb-4 flex items-center justify-between">

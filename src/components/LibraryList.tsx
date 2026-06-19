@@ -229,7 +229,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           className="flex-1 overflow-x-auto overflow-y-hidden scrollbar-hide h-10 flex items-center"
           onWheel={handleListWheel}
         >
-          <div className="flex items-center min-w-max rounded-md overflow-hidden">
+          <div className="flex items-center min-w-max rounded-sm overflow-hidden">
             {clipboardLibrary && (
               <LibraryItem
                 key={clipboardLibrary.id}

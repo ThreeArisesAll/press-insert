@@ -85,7 +85,7 @@ const Navbar = () => {
             <a
               key={link.href}
               href={link.href}
-              className="inline-flex items-center rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-200 text-foreground hover:bg-primary perfect-flat"
+              className="inline-flex items-center rounded-sm px-3 py-2 text-sm font-semibold transition-colors duration-200 text-foreground hover:bg-primary perfect-flat"
             >
               {link.label}
             </a>

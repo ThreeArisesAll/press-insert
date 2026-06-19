@@ -14,7 +14,7 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
   return (
     <footer className="section-shell-compact section-divider-top bg-tertiary">
       <div className="container mx-auto max-w-7xl">
-        <div className="rounded-3xl bg-background/70 border-0 p-8" style={{ borderWidth: 0 }}>
+        <div className="rounded-2xl bg-background/70 border-0 p-8" style={{ borderWidth: 0 }}>
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <motion.div {...landingRevealProps(0)}>
               <a href="/" aria-label="PressInsert homepage" className="group inline-flex items-center gap-3">

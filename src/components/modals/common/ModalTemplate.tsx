@@ -273,7 +273,7 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    "flex items-center justify-center gap-2 p-3 text-foreground uppercase font-bold rounded-xl transition-colors duration-200 perfect-flat cursor-pointer";
+    "flex items-center justify-center gap-2 p-3 text-foreground uppercase font-semibold rounded-sm transition-colors duration-200 perfect-flat cursor-pointer";
   const variantClasses = {
     secondary: "bg-primary hover:bg-secondary",
     surface: "bg-surface hover:bg-surface-variant",

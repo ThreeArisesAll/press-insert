@@ -375,7 +375,7 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
               ref={inputRef}
               placeholder={t("vocab.placeholder")}
               onKeyDown={onKeyDown}
-              className="flex-1 h-9 px-3 border border-border rounded-lg text-[13px] font-inherit bg-surface-variant transition-colors duration-150"
+              className="flex-1 h-9 px-3 border border-border/20 rounded-sm text-xs font-inherit bg-surface-variant transition-colors duration-200"
             />
             <Btn variant="primary" icon="plus" onClick={onAdd}>
               {t("common.add")}
@@ -448,7 +448,7 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
   const enabled = entry.enabled;
   return (
     <span
-      className={`self-start inline-flex items-center gap-1.5 py-[5px] pl-3 pr-2.5 rounded-full border border-border font-mono text-xs text-foreground transition-colors duration-150 animate-[pi-chip-in_0.22s_cubic-bezier(.16,1,.3,1)] ${enabled ? (entry.hits > 0 ? "bg-primary/15" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-55"}`}
+      className={`self-start inline-flex items-center gap-1.5 py-[5px] pl-3 pr-2.5 rounded-full border border-border font-mono text-xs text-foreground transition-colors duration-200 animate-[pi-chip-in_0.22s_cubic-bezier(.16,1,.3,1)] ${enabled ? (entry.hits > 0 ? "bg-primary/15" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-55"}`}
     >
       <button
         onClick={onToggle}

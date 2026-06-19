@@ -24,7 +24,7 @@ const getDefaultContainerClassName = (isSelected: boolean, contentType: Content[
 };
 
 const getDefaultIdLabelClassName = (): string => {
-  const base = "flex-shrink-0 flex items-center justify-center rounded-md text-sm font-semibold px-2 py-1 perfect-flat";
+  const base = "flex-shrink-0 flex items-center justify-center rounded-sm text-sm font-semibold px-2 py-1 perfect-flat";
   return `${base} bg-background`;
 };
 
