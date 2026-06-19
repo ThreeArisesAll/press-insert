@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { detectOS } from "../../../../components/WindowChrome";
 import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import Select from "../../../ui/Select";
@@ -84,8 +83,6 @@ const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: st
     model: "openai/whisper-large-v3-turbo",
   },
   { id: "xiaomi-mimo-asr", nameKey: "asrXiaomiMimo", baseUrl: "https://api.xiaomimimo.com/v1", model: "mimo-v2.5-asr" },
-  { id: "foundry-local-whisper", nameKey: "asrFoundryLocalWhisper", baseUrl: "", model: "" },
-  { id: "sherpa-onnx-local", nameKey: "asrSherpaOnnxLocal", baseUrl: "", model: "" },
 ];
 
 export function ProvidersSection() {
@@ -99,8 +96,6 @@ export function ProvidersSection() {
   const asrSwitchSeqRef = useRef(0);
   const [llmModelRevision, setLlmModelRevision] = useState(0);
   const [asrModelRevision, setAsrModelRevision] = useState(0);
-  const os = detectOS();
-  const visibleAsrPresets = ASR_PRESETS.filter((p) => p.id !== "foundry-local-whisper" && p.id !== "sherpa-onnx-local");
 
   useEffect(() => {
     if (!prefs) return;
@@ -112,7 +107,7 @@ export function ProvidersSection() {
     const asrId = knownAsr ? knownAsr.id : "volcengine";
     setAsrProvider(asrId);
     setCommittedAsrProvider(asrId);
-  }, [prefs, os]);
+  }, [prefs]);
 
   const onLlmProviderChange = async (id: LlmPresetId) => {
     setLlmProvider(id);
@@ -191,7 +186,7 @@ export function ProvidersSection() {
 
   const preset = LLM_PRESETS.find((p) => p.id === committedLlmProvider) ?? LLM_PRESETS[LLM_PRESETS.length - 1];
   const codexOAuthSelected = committedLlmProvider === "codex_oauth";
-  const asrPreset = visibleAsrPresets.find((p) => p.id === committedAsrProvider);
+  const asrPreset = ASR_PRESETS.find((p) => p.id === committedAsrProvider);
   return (
     <>
       <div className={STYLES.aiCard}>
@@ -200,46 +195,13 @@ export function ProvidersSection() {
         </div>
         <div className="space-y-2">
           <SettingRow label={t("settings.providers.providerLabel")} contentClassName="justify-end">
-            {(() => {
-              const isLocked =
-                committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local";
-              const selectedValue: AsrPresetId = isLocked ? committedAsrProvider : asrProvider;
-              const anomalousLocal: AsrPresetId | null =
-                isLocked && !visibleAsrPresets.some((p) => p.id === committedAsrProvider) ? committedAsrProvider : null;
-              const anomalousNameKey =
-                anomalousLocal === "foundry-local-whisper" ? "asrFoundryLocalWhisper"
-                : anomalousLocal === "sherpa-onnx-local" ? "asrSherpaOnnxLocal"
-                : null;
-              return (
-                <div className="flex flex-col gap-2 items-start min-w-0">
-                  <Select
-                    value={selectedValue}
-                    disabled={isLocked}
-                    onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
-                    options={[
-                      ...visibleAsrPresets.map((p) => ({
-                        value: p.id,
-                        label: t(`settings.providers.presets.${p.nameKey}`),
-                      })),
-                      ...(anomalousLocal && anomalousNameKey ?
-                        [
-                          {
-                            value: anomalousLocal,
-                            label: t(`settings.providers.presets.${anomalousNameKey}`),
-                            disabled: true,
-                          },
-                        ]
-                      : []),
-                    ]}
-                    className={`${STYLES.aiSelect}`}
-                    menuClassName="border border-border/20"
-                  />
-                  {isLocked && (
-                    <div className="mt-4 text-xs text-foreground">{t("settings.providers.asrProviderTakenOver")}</div>
-                  )}
-                </div>
-              );
-            })()}
+            <Select
+              value={asrProvider}
+              onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
+              options={ASR_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
+              className={`${STYLES.aiSelect}`}
+              menuClassName="border border-border/20"
+            />
           </SettingRow>
           {committedAsrProvider === "volcengine" ?
             <>
@@ -270,8 +232,6 @@ export function ProvidersSection() {
               />
               <div className="mt-4 text-xs text-foreground">{t("settings.providers.volcengineMappingNote")}</div>
             </>
-          : committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local" ?
-            null
           : <>
               <CredentialField
                 contentClassName="justify-end"

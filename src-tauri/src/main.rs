@@ -10,7 +10,6 @@ use press_insert_lib::apply_windows_caption_color;
 use press_insert_lib::{
     ai_config,
     ai_engine,
-    asr,
     // PressInsert helper functions (pub in lib.rs)
     cli,
     clipboard,
@@ -124,29 +123,8 @@ fn main() {
     let shortcut_state = shortcut::init_shortcut_state();
     let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
 
-    // ── PressInsert: Initialize ASR runtime and Coordinator ──
-    #[cfg(target_os = "windows")]
-    let foundry_local_runtime = Arc::new(asr::local::FoundryLocalRuntime::new());
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    let sherpa_onnx_runtime = Arc::new(asr::local::SherpaOnnxRuntime::new());
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    let sherpa_download_manager =
-        Arc::new(asr::local::sherpa_download::SherpaDownloadManager::new());
-    #[cfg(target_os = "windows")]
-    let coordinator = Arc::new(coordinator::Coordinator::new_with_local_runtimes(
-        Arc::clone(&foundry_local_runtime),
-        Arc::clone(&sherpa_onnx_runtime),
-    ));
-    #[cfg(all(target_os = "macos", not(target_os = "windows")))]
-    let coordinator = Arc::new(coordinator::Coordinator::new_with_sherpa_runtime(
-        Arc::clone(&sherpa_onnx_runtime),
-    ));
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    // ── PressInsert: Initialize Coordinator ──
     let coordinator = Arc::new(coordinator::Coordinator::new());
-    #[cfg(target_os = "windows")]
-    if let Err(error) = coordinator.sync_active_asr_provider_from_preferences() {
-        log::warn!("[startup] sync active ASR provider from preferences failed: {error}");
-    }
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
@@ -213,14 +191,6 @@ fn main() {
         .manage(pressinsert_commands::TrayMicrophoneMenuState::new(
             Vec::new(),
         ));
-
-    #[cfg(target_os = "windows")]
-    let app = app.manage(foundry_local_runtime.clone());
-
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    let app = app
-        .manage(sherpa_download_manager.clone())
-        .manage(sherpa_onnx_runtime.clone());
 
     let app = app
         .setup(move |app| {
@@ -579,61 +549,6 @@ fn main() {
             pressinsert_commands::qa_window_pin,
             pressinsert_commands::validate_combo_hotkey,
             pressinsert_commands::set_combo_hotkey,
-            // ── PressInsert: Local ASR (storage configuration) ──
-            pressinsert_commands::local_asr_get_settings,
-            pressinsert_commands::local_asr_storage_settings,
-            pressinsert_commands::local_asr_set_models_base_dir,
-            pressinsert_commands::local_asr_reveal_models_root,
-            // ── PressInsert: Foundry Local ASR (Windows) ──
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_status,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_catalog,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_set_model,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_set_language_hint,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_set_runtime_source,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_prepare,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_cancel_prepare,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_release,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_model_dir,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_delete_model,
-            #[cfg(target_os = "windows")]
-            pressinsert_commands::foundry_local_asr_reveal_model_dir,
-            // ── PressInsert: Sherpa ONNX ASR (macOS + Windows) ──
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_status,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_catalog,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_fetch_remote_info,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_download_model,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_cancel_download,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_set_model,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_set_language_hint,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_prepare,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_cancel_prepare,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_release,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_model_dir,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_delete_model,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            pressinsert_commands::sherpa_onnx_asr_reveal_model_dir,
             // ── PressInsert: Misc ──
             pressinsert_commands::export_error_log,
         ])

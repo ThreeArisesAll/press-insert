@@ -1,5 +1,5 @@
-pub mod core;
 pub mod commands;
+pub mod core;
 
 #[cfg(test)]
 mod tests;

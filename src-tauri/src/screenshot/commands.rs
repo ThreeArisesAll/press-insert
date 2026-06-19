@@ -1,6 +1,6 @@
 use crate::database::content_repository;
 use crate::database::media_store;
-use crate::database::{self, ContentId, Content};
+use crate::database::{self, Content, ContentId};
 use crate::database::{SavePageThumbnailInput, UpdateContentThumbnailInput};
 use tauri::AppHandle;
 

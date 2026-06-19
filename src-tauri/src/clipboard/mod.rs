@@ -1,34 +1,16 @@
-//! Clipboard history monitoring module.
-//!
-//! This module is split into several sub-modules following the single-responsibility
-//! principle:
-//!
-//! | Module | Responsibility |
-//! |---|---|
-//! | [`content`] | ClipboardContent enum, format-detection constants, size/signature helpers |
-//! | [`image`] | PNG encoding / decoding / dimension validation |
-//! | [`monitor`] | MonitorCadence adaptive sleep interval |
-//! | [`persistence`] | Disk + database persistence for clipboard entries |
-//! | [`manager`] | ClipboardManager lifecycle, content reading, platform monitoring |
-//! | [`manager::core`] | ClipboardManager struct, lifecycle, content dedup, content selection, cross-platform reading |
-//! | [`manager::macos`] | macOS-specific monitoring loop, pasteboard reading, GIF detection |
-//! | [`manager::windows`] | Windows-specific monitoring loop, image fallback readers, HDROP file reading |
-
 pub mod content;
 pub mod image;
 pub mod manager;
 pub mod monitor;
 pub mod persistence;
 
-// Re-export the primary public API
 pub use content::ClipboardContent;
 pub use manager::ClipboardManager;
 
-use tauri::{AppHandle, Manager, State};
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 use crate::ErrorContext;
+use tauri::{AppHandle, Manager, State};
 
-/// Initialize the clipboard manager as Tauri managed state.
 pub fn init_clipboard_manager(app_handle: &AppHandle) {
     if app_handle.try_state::<ClipboardManager>().is_some() {
         tracing::warn!("Clipboard manager is already initialized");
@@ -37,35 +19,30 @@ pub fn init_clipboard_manager(app_handle: &AppHandle) {
     app_handle.manage(ClipboardManager::new(app_handle.clone()));
 }
 
-// ============================================================================
-// Tauri Commands
-// ============================================================================
-
-/// Start the clipboard monitoring service.
 #[tauri::command]
-pub async fn start_clipboard_monitoring(manager: State<'_, ClipboardManager>) -> Result<(), String> {
+pub async fn start_clipboard_monitoring(
+    manager: State<'_, ClipboardManager>,
+) -> Result<(), String> {
     manager.start()
 }
 
-/// Stop the clipboard monitoring service.
 #[tauri::command]
 pub async fn stop_clipboard_monitoring(manager: State<'_, ClipboardManager>) -> Result<(), String> {
     manager.stop()
 }
 
-/// Check if clipboard monitoring is currently running.
 #[tauri::command]
-pub async fn is_clipboard_monitoring_enabled(manager: State<'_, ClipboardManager>) -> Result<bool, String> {
+pub async fn is_clipboard_monitoring_enabled(
+    manager: State<'_, ClipboardManager>,
+) -> Result<bool, String> {
     Ok(manager.is_running())
 }
 
-/// Get the maximum number of clipboard history items.
 #[tauri::command]
 pub async fn get_clipboard_max_items() -> Result<usize, String> {
     Ok(crate::database::MAX_LIBRARY_CONTENT_ITEMS)
 }
 
-/// Read the current text content from the system clipboard.
 #[tauri::command]
 pub async fn get_clipboard_text() -> Result<String, String> {
     #[cfg(target_os = "windows")]
@@ -102,14 +79,11 @@ pub async fn get_clipboard_text() -> Result<String, String> {
 
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
-        let mut ctx =
-            arboard::Clipboard::new().context("Clipboard read failed")?;
-        ctx.get_text()
-            .context("Clipboard read failed")
+        let mut ctx = arboard::Clipboard::new().context("Clipboard read failed")?;
+        ctx.get_text().context("Clipboard read failed")
     }
 }
 
-/// Write text to the system clipboard.
 #[tauri::command]
 pub async fn set_clipboard_text(text: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
@@ -137,35 +111,25 @@ pub async fn set_clipboard_text(text: String) -> Result<(), String> {
 
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
-        let mut ctx =
-            arboard::Clipboard::new().context("Clipboard write failed")?;
-        ctx.set_text(&text)
-            .context("Clipboard write failed")
+        let mut ctx = arboard::Clipboard::new().context("Clipboard write failed")?;
+        ctx.set_text(&text).context("Clipboard write failed")
     }
 }
 
-/// Read image from the system clipboard. Currently returns None (not fully implemented).
 #[tauri::command]
 pub async fn get_clipboard_image(_app_handle: AppHandle) -> Result<Option<String>, String> {
-    // For now, image clipboard support is not fully implemented
-    // It would require additional dependencies like the image crate
-    // and more complex bitmap handling
     Ok(None)
 }
-
-// ============================================================================
-// Tests
-// ============================================================================
 
 #[cfg(test)]
 mod tests {
     use crate::clipboard::content::{self, has_gif_signature, ClipboardContent};
     use crate::clipboard::image::validate_image_dimensions;
+    #[cfg(target_os = "windows")]
+    use crate::clipboard::manager::windows;
     use crate::clipboard::manager::ClipboardManager;
     use crate::clipboard::monitor::MonitorCadence;
     use crate::clipboard::persistence;
-    #[cfg(target_os = "windows")]
-    use crate::clipboard::manager::windows;
     #[cfg(target_os = "windows")]
     use std::path::Path;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -299,109 +263,47 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn supported_image_file_extensions_include_common_formats() {
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.png"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.jpg"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.jpeg"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.gif"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.webp"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.WEBP"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.bmp"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.tif"
-        )));
-        assert!(windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.tiff"
-        )));
-        assert!(!windows::is_supported_image_file(Path::new(
-            "C:/tmp/a.txt"
-        )));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.png")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.jpg")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.jpeg")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.gif")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.webp")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.WEBP")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.bmp")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.tif")));
+        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.tiff")));
+        assert!(!windows::is_supported_image_file(Path::new("C:/tmp/a.txt")));
     }
 
     #[cfg(target_os = "windows")]
     #[test]
     fn supported_video_file_extensions_include_common_formats() {
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.mp4"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.mov"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.mkv"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.avi"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.webm"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.m4v"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.wmv"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.flv"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.mpeg"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.mpg"
-        )));
-        assert!(windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.ts"
-        )));
-        assert!(!windows::is_supported_video_file(Path::new(
-            "C:/tmp/a.png"
-        )));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mp4")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mov")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mkv")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.avi")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.webm")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.m4v")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.wmv")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.flv")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mpeg")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mpg")));
+        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.ts")));
+        assert!(!windows::is_supported_video_file(Path::new("C:/tmp/a.png")));
     }
 
     #[cfg(target_os = "windows")]
     #[test]
     fn supported_audio_file_extensions_include_common_formats() {
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.mp3"
-        )));
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.wav"
-        )));
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.m4a"
-        )));
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.flac"
-        )));
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.ogg"
-        )));
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.aac"
-        )));
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.opus"
-        )));
-        assert!(windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.wma"
-        )));
-        assert!(!windows::is_supported_audio_file(Path::new(
-            "C:/tmp/a.png"
-        )));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.mp3")));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.wav")));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.m4a")));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.flac")));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.ogg")));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.aac")));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.opus")));
+        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.wma")));
+        assert!(!windows::is_supported_audio_file(Path::new("C:/tmp/a.png")));
     }
 
     #[test]
@@ -582,8 +484,7 @@ mod tests {
         let filename = persistence::build_clipboard_filename("png");
         assert!(filename.starts_with("clipboard_"));
         assert!(filename.ends_with(".png"));
-        // Single underscore: "clipboard_{nanos}.png" (nanos replaces old timestamp+suffix)
-        assert_eq!(filename.matches('_').count(), 1);
+        assert_eq!(filename.matches('_').count(), 2);
     }
 
     #[test]
@@ -614,8 +515,7 @@ mod tests {
         dib[14..16].copy_from_slice(&24u16.to_le_bytes()); // bit count
         dib[20..24].copy_from_slice(&4u32.to_le_bytes()); // image size (1 row padded to 4 bytes)
 
-        let wrapped =
-            windows::wrap_dib_with_bitmap_file_header(&dib).expect("DIB should wrap");
+        let wrapped = windows::wrap_dib_with_bitmap_file_header(&dib).expect("DIB should wrap");
         assert!(wrapped.starts_with(b"BM"));
         assert_eq!(wrapped.len(), 58);
     }

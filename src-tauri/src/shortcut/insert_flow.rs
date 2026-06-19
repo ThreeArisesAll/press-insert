@@ -10,6 +10,8 @@
 //!
 //! The public entry point is [`execute_insert_sequence`].
 
+use super::focus_restore::build_focus_restore_plan;
+use super::insert_step::{plan_insert_sequence, InsertStep};
 use crate::insert_session::{
     begin_insert_session, derive_focus_target, end_main_window_input_flow,
     ensure_insert_session_available, set_main_window_visibility, ForegroundWindowInfo,
@@ -23,14 +25,12 @@ use crate::shortcut::foreground::{
 };
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
-    format_insert_sequence_part_error, get_insert_flow_thresholds,
-    ClipboardWriteMode, FocusPreparationOptions, FocusRestorePlan, InsertFlowKind,
-    InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
+    format_insert_sequence_part_error, get_insert_flow_thresholds, ClipboardWriteMode,
+    FocusPreparationOptions, FocusRestorePlan, InsertFlowKind, InsertFlowThresholds, InsertPart,
+    INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
 };
-use super::focus_restore::build_focus_restore_plan;
-use super::insert_step::{InsertStep, plan_insert_sequence};
-use tauri::{AppHandle, Manager};
 use crate::ErrorContext;
+use tauri::{AppHandle, Manager};
 
 // ---------------------------------------------------------------------------
 // Window transition helpers
@@ -53,22 +53,19 @@ pub(crate) fn apply_pre_insert_window_transition(
 
     match behavior_mode {
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
-            tracing::info!(context = log_prefix, "Always-on-top mode: temporarily hiding to switch focus");
-            window
-                .hide()
-                .context("Failed to hide window")?;
+            tracing::info!(
+                context = log_prefix,
+                "Always-on-top mode: temporarily hiding to switch focus"
+            );
+            window.hide().context("Failed to hide window")?;
             tracing::info!(context = log_prefix, "Window hidden");
         }
         crate::window::WindowBehaviorMode::Normal => {
-            window
-                .minimize()
-                .context("Failed to minimize window")?;
+            window.minimize().context("Failed to minimize window")?;
             tracing::info!(context = log_prefix, "Window minimized to taskbar");
         }
         crate::window::WindowBehaviorMode::Minimize => {
-            window
-                .hide()
-                .context("Failed to hide window")?;
+            window.hide().context("Failed to hide window")?;
             tracing::info!(context = log_prefix, "Window hidden to tray");
         }
     }
@@ -250,7 +247,10 @@ async fn restore_post_insert_window_if_needed(
         restore_wait_started_at,
     );
 
-    tracing::info!(context = log_prefix, "Showing window for AlwaysOnTop mode (focus stays on target app)");
+    tracing::info!(
+        context = log_prefix,
+        "Showing window for AlwaysOnTop mode (focus stays on target app)"
+    );
 
     #[cfg(windows)]
     {
@@ -290,7 +290,10 @@ async fn restore_post_insert_window_if_needed(
         *guard = true;
     }
 
-    tracing::info!(context = log_prefix, "Window kept visible with always-on-top");
+    tracing::info!(
+        context = log_prefix,
+        "Window kept visible with always-on-top"
+    );
 }
 
 fn resolve_insert_window_context(
@@ -371,7 +374,11 @@ async fn ensure_focus_on_previous_window_with_retry(
     while started_at.elapsed() < timeout {
         if has_previous_window_focus(state) {
             if attempt > 1 {
-                tracing::debug!(context = log_prefix, attempts = attempt, "Previous window focus confirmed");
+                tracing::debug!(
+                    context = log_prefix,
+                    attempts = attempt,
+                    "Previous window focus confirmed"
+                );
             }
             return true;
         }
@@ -384,7 +391,10 @@ async fn ensure_focus_on_previous_window_with_retry(
 
         let elapsed_ms = started_at.elapsed().as_millis() as u64;
         if allow_alt_tab_fallback && !alt_tab_attempted && elapsed_ms >= (focus_timeout_ms / 2) {
-            tracing::debug!(context = log_prefix, "Previous window focus still missing, trying Alt+Tab fallback");
+            tracing::debug!(
+                context = log_prefix,
+                "Previous window focus still missing, trying Alt+Tab fallback"
+            );
             if let Err(error) = simulate_alt_tab_internal() {
                 tracing::error!(context = log_prefix, error = %error, "Alt+Tab fallback failed");
             }
@@ -399,7 +409,10 @@ async fn ensure_focus_on_previous_window_with_retry(
     }
 
     if !has_previous_window_focus(state) {
-        tracing::warn!(context = log_prefix, "Previous window focus not confirmed before paste");
+        tracing::warn!(
+            context = log_prefix,
+            "Previous window focus not confirmed before paste"
+        );
         return false;
     }
 
@@ -594,9 +607,18 @@ pub async fn execute_insert_sequence(
     }
 
     if pasted_parts == 0 && skipped_parts > 0 {
-        tracing::warn!(context = log_prefix, skipped = skipped_parts, "All parts were skipped due to unavailable media payloads");
+        tracing::warn!(
+            context = log_prefix,
+            skipped = skipped_parts,
+            "All parts were skipped due to unavailable media payloads"
+        );
     } else if skipped_parts > 0 {
-        tracing::info!(context = log_prefix, pasted = pasted_parts, skipped = skipped_parts, "Completed sequence with skipped parts");
+        tracing::info!(
+            context = log_prefix,
+            pasted = pasted_parts,
+            skipped = skipped_parts,
+            "Completed sequence with skipped parts"
+        );
     }
 
     None
@@ -644,7 +666,11 @@ async fn paste_sequence_part(
     )
     .await;
     if !clipboard_ready {
-        tracing::warn!(context = log_prefix, part_index = part_index, "Clipboard readiness not fully confirmed");
+        tracing::warn!(
+            context = log_prefix,
+            part_index = part_index,
+            "Clipboard readiness not fully confirmed"
+        );
     }
 
     maybe_wait_for_focus_stability_for_part(
@@ -668,7 +694,11 @@ async fn paste_sequence_part(
     #[cfg(target_os = "macos")]
     {
         if !has_previous_window_focus(state) {
-            tracing::warn!(context = log_prefix, part_index = part_index, "macOS: focus not on target window before paste, restoring");
+            tracing::warn!(
+                context = log_prefix,
+                part_index = part_index,
+                "macOS: focus not on target window before paste, restoring"
+            );
             ensure_focus_on_previous_window(state, log_prefix);
             // Allow a brief moment for the target application to become active
             tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;

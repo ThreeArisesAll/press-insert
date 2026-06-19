@@ -14,8 +14,7 @@ use crate::error::PressInsertError;
 /// Returns `None` when the key does not exist.
 pub fn get_setting(app_handle: &AppHandle, key: &str) -> Result<Option<String>, String> {
     database::with_database_read(app_handle, |db| {
-        db.get_setting(key)
-            .map_err(PressInsertError::Database)
+        db.get_setting(key).map_err(PressInsertError::Database)
     })
     .map_err(|e| e.to_string())
 }

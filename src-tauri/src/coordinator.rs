@@ -1,10 +1,3 @@
-//! Dictation coordinator.
-//!
-//! Mirrors the Swift `DictationCoordinator` state machine. Single owner of
-//! session state. Receives hotkey edges, drives recorder + ASR + polish +
-//! insertion, persists history, emits `capsule:state` events to the capsule
-//! window.
-
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
@@ -16,10 +9,6 @@ use parking_lot::Mutex;
 use tauri::{async_runtime, AppHandle, Emitter, Manager};
 use uuid::Uuid;
 
-#[cfg(target_os = "windows")]
-use crate::asr::local::{foundry, FoundryLocalRuntime, FoundryLocalWhisperAsr};
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-use crate::asr::local::{sherpa, SherpaOnnxAsr, SherpaOnnxRuntime};
 use crate::asr::{
     BailianCredentials, BailianRealtimeASR, DictionaryHotword, MimoBatchASR, RawTranscript,
     VolcengineCredentials, VolcengineStreamingASR, WhisperBatchASR,
@@ -70,8 +59,6 @@ mod qa;
 mod qa_session;
 mod resources;
 
-// glob re-exports: enables `super::bare_name` references in dictation.rs/qa.rs/resources.rs/impl
-// to continue resolving through the parent module (contract from before the split).
 pub(crate) use asr_setup::*;
 pub(crate) use capsule::*;
 pub(crate) use dictation_end::*;
@@ -103,23 +90,10 @@ pub(crate) enum ActiveAsr {
     Whisper(Arc<WhisperBatchASR>),
     Mimo(Arc<MimoBatchASR>),
     Bailian(Arc<BailianRealtimeASR>),
-    #[cfg(target_os = "windows")]
-    FoundryLocalWhisper(Arc<FoundryLocalWhisperAsr>),
-    /// sherpa-onnx local ASR (offline batch + experimental online streaming).
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    SherpaOnnxLocal(Arc<SherpaOnnxAsr>),
 }
 
-fn asr_transcribe_uses_global_timeout(asr: &ActiveAsr) -> bool {
-    match asr {
-        #[cfg(target_os = "windows")]
-        ActiveAsr::FoundryLocalWhisper(_) => false,
-        // sherpa-onnx first load / download / inference time similar to Foundry, not subject to
-        // COORDINATOR_GLOBAL_TIMEOUT; each provider controls its own granular timeout internally.
-        #[cfg(any(target_os = "windows", target_os = "macos"))]
-        ActiveAsr::SherpaOnnxLocal(_) => false,
-        _ => true,
-    }
+fn asr_transcribe_uses_global_timeout(_asr: &ActiveAsr) -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,8 +118,6 @@ fn active_asr_provider_kind(id: &str) -> ActiveAsrProviderKind {
 
 fn batch_asr_chunk_limit_ms(provider_id: &str) -> Option<u64> {
     match provider_id {
-        // OpenRouter puts audio base64 into JSON body, ~33% larger than binary; long recordings
-        // easily hit body/duration limits, conservatively chunk at 30s (same as zhipu).
         "zhipu" | "openrouter" => Some(30_000),
         _ => None,
     }
@@ -169,69 +141,26 @@ pub(crate) struct Inner {
     prepared_windows_ime_session: Arc<Mutex<Vec<PreparedWindowsImeSessionSlot>>>,
     state: Mutex<SessionState>,
     asr: Mutex<Option<SessionResource<ActiveAsr>>>,
-    #[cfg(target_os = "windows")]
-    foundry_local_runtime: Arc<FoundryLocalRuntime>,
-    /// sherpa-onnx local ASR runtime. Same position and lifecycle semantics as Foundry;
-    /// upper layer only calls runtime via `ActiveAsr::SherpaOnnxLocal`, no cross-module calls.
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    sherpa_onnx_runtime: Arc<SherpaOnnxRuntime>,
     recorder: Mutex<Option<SessionResource<Recorder>>>,
-    /// Whether the current dictation / QA session wav archive was actually written to disk.
-    /// Written by Recorder::start return value (archive_active); read by history.append path,
-    /// determines DictationSession.has_audio_recording field. More accurate than simply reading
-    /// prefs.record_audio_for_debug: user enabled the switch but path couldn't be created
-    /// (permission / disk full) also counts as false.
     audio_archive_active: AtomicBool,
     recording_mute: Mutex<SharedRecordingMuteState>,
     hotkey: Mutex<Option<HotkeyMonitor>>,
     hotkey_status: Mutex<HotkeyStatus>,
     hotkey_trigger_held: AtomicBool,
-    /// Debounce timestamp: handle_pressed_edge entry checks distance against this field;
-    /// edges < 250ms apart are dropped (accidental double-click / micro switch bounce / user
-    /// clicking too fast causing spurious write errors).
-    /// Complements `hotkey_trigger_held` -- held prevents press-without-release, this field
-    /// prevents press-release-press triple too fast.
     last_hotkey_dispatch_at: Mutex<Option<std::time::Instant>>,
-    /// Timestamp recorded when end_session successfully finishes setting phase to Idle + POST_SESSION_COOLDOWN_MS.
-    /// handle_pressed checks this field in (Toggle, Idle) branch: if not expired, ignores that keypress,
-    /// preventing accidental activation of new dictation during capsule exit animation (issue #545).
     session_cooldown_until: Mutex<Option<std::time::Instant>>,
     shortcut_recording_active: AtomicBool,
-    /// Custom combo hotkey listener (global-hotkey crate). Used when `prefs.hotkey.trigger == Custom`
-    /// instead of modifier-only hotkey monitor. `None` means custom combo hotkey is not used or not yet installed.
     combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     translation_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     switch_style_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    /// Translation mode trigger flag. Reset to false at every begin_session; hotkey listener
-    /// sets it true when seeing Shift down edge during Listening / Starting phases.
-    /// end_session reads this flag + translation_target_language before calling polish/translate
-    /// to decide which pipeline to use. See issue #4.
     translation_modifier_seen: AtomicBool,
-    /// Voice QA on selected text (issue #118): global hotkey listener parallel to dictation hotkey
-    /// (global-hotkey crate). `None` means feature is disabled or not yet installed.
     qa_hotkey: Mutex<Option<QaHotkeyMonitor>>,
-    /// Last emit_capsule dispatched state, purely for introspection / testing (written before app handle
-    /// validation, so GUI-less test environments can also assert "hotkey pressed -> which capsule type
-    /// appeared"). Write is a single cheap lock acquisition, ignorable for ~30Hz recording callbacks.
     last_capsule_state: Mutex<Option<CapsuleState>>,
-    /// QA separate session state, does not conflict with dictation's SessionPhase.
     qa_state: Mutex<QaSessionState>,
-    /// Last layout state applied to capsule window. Avoids recording level tick from repeatedly
-    /// triggering resize / reposition.
     capsule_layout: Mutex<Option<CapsuleLayoutState>>,
-    /// QA ASR handle. Must stay consistent with active_asr_provider to avoid floating window
-    /// going through a different entry point.
     qa_asr: Mutex<Option<ActiveAsr>>,
-    /// QA Recorder handle.
     qa_recorder: Mutex<Option<Recorder>>,
-    /// QA SSE stream cancellation flag. Reset to false by begin_qa_session; set to true by cancel_qa_session;
-    /// checked every frame in polish::chat_completion_history_streaming loop; when true breaks loop
-    /// to prevent LLM from continuing to drain HTTP body and burn tokens after cancellation. See issue #161.
     qa_stream_cancelled: Arc<AtomicBool>,
-    /// Coordinator exit signal. Each hotkey supervisor loop checks this flag before every retry sleep;
-    /// when true the loop immediately returns. In production, process exit also reaps all supervisor
-    /// threads, but integration tests and future RunEvent::Exit hooks need this explicit exit path.
-    /// Audit 3.1.2.
     shutdown: AtomicBool,
 }
 
@@ -249,80 +178,6 @@ struct PreparedWindowsImeSessionSlot {
 
 impl Coordinator {
     pub fn new() -> Self {
-        #[cfg(target_os = "windows")]
-        {
-            Self::new_with_local_runtimes(
-                Arc::new(FoundryLocalRuntime::new()),
-                Arc::new(SherpaOnnxRuntime::new()),
-            )
-        }
-
-        #[cfg(all(target_os = "macos", not(target_os = "windows")))]
-        {
-            Self::new_with_sherpa_runtime(Arc::new(SherpaOnnxRuntime::new()))
-        }
-
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        {
-            let history = HistoryStore::new().unwrap_or_else(|e| {
-                log::error!("[coord] HistoryStore init failed: {e}; falling back to empty");
-                HistoryStore::new().expect("history store init")
-            });
-            let prefs = PreferencesStore::new().expect("preferences store init");
-            let style_packs = StylePackStore::new(&prefs).expect("style pack store init");
-            let vocab = DictionaryStore::new().expect("dictionary store init");
-            let correction_rules = CorrectionRuleStore::new().expect("correction rule store init");
-
-            Self {
-                inner: Arc::new(Inner {
-                    app: Mutex::new(None),
-                    history,
-                    prefs,
-                    style_packs,
-                    vocab,
-                    correction_rules,
-                    inserter: TextInserter::new(),
-                    state: Mutex::new(SessionState::default()),
-                    asr: Mutex::new(None),
-                    recorder: Mutex::new(None),
-                    audio_archive_active: AtomicBool::new(false),
-                    recording_mute: Mutex::new(SharedRecordingMuteState::new()),
-                    hotkey: Mutex::new(None),
-                    hotkey_status: Mutex::new(HotkeyStatus::default()),
-                    hotkey_trigger_held: AtomicBool::new(false),
-                    last_hotkey_dispatch_at: Mutex::new(None),
-                    session_cooldown_until: Mutex::new(None),
-                    shortcut_recording_active: AtomicBool::new(false),
-                    combo_hotkey: Mutex::new(None),
-                    translation_hotkey: Mutex::new(None),
-                    switch_style_hotkey: Mutex::new(None),
-                    translation_modifier_seen: AtomicBool::new(false),
-                    qa_hotkey: Mutex::new(None),
-                    last_capsule_state: Mutex::new(None),
-                    qa_state: Mutex::new(QaSessionState::default()),
-                    capsule_layout: Mutex::new(None),
-                    qa_asr: Mutex::new(None),
-                    qa_recorder: Mutex::new(None),
-                    qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
-                    shutdown: AtomicBool::new(false),
-                }),
-            }
-        }
-    }
-
-    /// Preserves old constructor: existing call sites (including unit tests) only pass Foundry runtime.
-    /// sherpa-onnx runtime creates default offline batch instance here; after shipping (lib.rs) use
-    /// `new_with_local_runtimes` to ensure Tauri State shares the same Arc.
-    #[cfg(target_os = "windows")]
-    pub fn new_with_foundry_runtime(foundry_local_runtime: Arc<FoundryLocalRuntime>) -> Self {
-        Self::new_with_local_runtimes(foundry_local_runtime, Arc::new(SherpaOnnxRuntime::new()))
-    }
-
-    #[cfg(target_os = "windows")]
-    pub fn new_with_local_runtimes(
-        foundry_local_runtime: Arc<FoundryLocalRuntime>,
-        sherpa_onnx_runtime: Arc<SherpaOnnxRuntime>,
-    ) -> Self {
         let history = HistoryStore::new().unwrap_or_else(|e| {
             log::error!("[coord] HistoryStore init failed: {e}; falling back to empty");
             HistoryStore::new().expect("history store init")
@@ -341,7 +196,9 @@ impl Coordinator {
                 vocab,
                 correction_rules,
                 inserter: TextInserter::new(),
+                #[cfg(target_os = "windows")]
                 windows_ime: WindowsImeSessionController::new(),
+                #[cfg(target_os = "windows")]
                 prepared_windows_ime_session: Arc::new(Mutex::new(Vec::new())),
                 state: Mutex::new(SessionState::default()),
                 asr: Mutex::new(None),
@@ -365,57 +222,6 @@ impl Coordinator {
                 qa_asr: Mutex::new(None),
                 qa_recorder: Mutex::new(None),
                 qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
-                foundry_local_runtime,
-                sherpa_onnx_runtime,
-                shutdown: AtomicBool::new(false),
-            }),
-        }
-    }
-
-    /// macOS sherpa-onnx local ASR constructor (no Foundry).
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    pub fn new_with_sherpa_runtime(sherpa_onnx_runtime: Arc<SherpaOnnxRuntime>) -> Self {
-        let history = HistoryStore::new().unwrap_or_else(|e| {
-            log::error!("[coord] HistoryStore init failed: {e}; falling back to empty");
-            HistoryStore::new().expect("history store init")
-        });
-        let prefs = PreferencesStore::new().expect("preferences store init");
-        let style_packs = StylePackStore::new(&prefs).expect("style pack store init");
-        let vocab = DictionaryStore::new().expect("dictionary store init");
-        let correction_rules = CorrectionRuleStore::new().expect("correction rule store init");
-
-        Self {
-            inner: Arc::new(Inner {
-                app: Mutex::new(None),
-                history,
-                prefs,
-                style_packs,
-                vocab,
-                correction_rules,
-                inserter: TextInserter::new(),
-                state: Mutex::new(SessionState::default()),
-                asr: Mutex::new(None),
-                recorder: Mutex::new(None),
-                audio_archive_active: AtomicBool::new(false),
-                recording_mute: Mutex::new(SharedRecordingMuteState::new()),
-                hotkey: Mutex::new(None),
-                hotkey_status: Mutex::new(HotkeyStatus::default()),
-                hotkey_trigger_held: AtomicBool::new(false),
-                last_hotkey_dispatch_at: Mutex::new(None),
-                session_cooldown_until: Mutex::new(None),
-                shortcut_recording_active: AtomicBool::new(false),
-                combo_hotkey: Mutex::new(None),
-                translation_hotkey: Mutex::new(None),
-                switch_style_hotkey: Mutex::new(None),
-                translation_modifier_seen: AtomicBool::new(false),
-                qa_hotkey: Mutex::new(None),
-                last_capsule_state: Mutex::new(None),
-                qa_state: Mutex::new(QaSessionState::default()),
-                capsule_layout: Mutex::new(None),
-                qa_asr: Mutex::new(None),
-                qa_recorder: Mutex::new(None),
-                qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
-                sherpa_onnx_runtime,
                 shutdown: AtomicBool::new(false),
             }),
         }
@@ -425,19 +231,12 @@ impl Coordinator {
         *self.inner.app.lock() = Some(handle);
     }
 
-    /// Signal all hotkey supervisor loops (dictation / qa / combo / translation /
-    /// switch_style / open_app) to exit on next sleep / poll iteration. In production, process
-    /// exit also reaps all threads, but integration tests and future RunEvent::Exit hooks need
-    /// explicit exit path. Audit 3.1.2.
     #[allow(dead_code)]
     pub fn request_shutdown(&self) {
         self.inner.shutdown.store(true, Ordering::SeqCst);
     }
 
     pub fn start_hotkey_listener(&self) {
-        // Start a daemon thread that repeatedly attempts to install the hotkey hook.
-        // Once Accessibility is granted it takes effect immediately; user does not need
-        // to manually restart PressInsert.
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
             .name("press-insert-hotkey-supervisor".into())
@@ -449,9 +248,6 @@ impl Coordinator {
         self.inner.hotkey.lock().take();
     }
 
-    /// Start QA hotkey supervisor (issue #118). Parallel to `start_hotkey_listener`:
-    /// daemon thread repeatedly attempts registration (user may have changed combo key),
-    /// retries after 3s on failure.
     pub fn start_qa_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
@@ -461,11 +257,6 @@ impl Coordinator {
     }
 
     pub fn stop_qa_hotkey_listener(&self) {
-        // QaHotkeyMonitor::drop on macOS is Carbon RemoveEventHotKey, requires main thread.
-        // RunEvent::Exit callbacks are not guaranteed to run on AppKit main thread; dropping on
-        // tokio worker triggers macOS dispatch_assert_queue_fail SIGTRAP. Wrap in run_on_main_thread
-        // so drop happens on main thread; if AppHandle is already None, drop directly (worst case
-        // crash is also at exit). See issue #169.
         let app = self.inner.app.lock().clone();
         if let Some(app) = app {
             let inner = Arc::clone(&self.inner);
@@ -477,8 +268,6 @@ impl Coordinator {
         }
     }
 
-    /// Start custom combo hotkey listener. Used when `prefs.hotkey.trigger == Custom`,
-    /// replacing modifier-only hotkey monitor.
     pub fn start_combo_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
@@ -515,19 +304,15 @@ impl Coordinator {
         take_action_hotkey_on_main_thread(&self.inner, ActionHotkeyKind::SwitchStyle);
     }
 
-    /// Called when user changes custom combo hotkey in settings.
     pub fn update_combo_hotkey_binding(&self) {
         let prefs = self.inner.prefs.get();
         if crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey).is_some() {
-            // Modifier-only keys are handled by HotkeyMonitor; combo key monitor needs to be released.
             take_combo_hotkey_on_main_thread(&self.inner);
             log::info!("[coord] combo hotkey disabled (modifier-only)");
             return;
         }
         let binding = prefs.dictation_hotkey.clone();
         if is_unconfigured_shortcut(&binding) {
-            // Custom but no valid primary key recorded: clear old monitor to prevent old hotkey
-            // from remaining active.
             take_combo_hotkey_on_main_thread(&self.inner);
             log::info!("[coord] combo hotkey disabled (no binding)");
             return;
@@ -566,9 +351,6 @@ impl Coordinator {
         });
     }
 
-    /// Called when user changes QA combo hotkey in settings. First persists (done by prefs.set),
-    /// then notifies living monitor to re-register; if monitor doesn't exist, supervisor will
-    /// naturally read new prefs on next loop iteration.
     pub fn update_qa_hotkey_binding(&self) {
         let prefs = self.inner.prefs.get();
         let binding = prefs.qa_hotkey.clone();
@@ -587,9 +369,6 @@ impl Coordinator {
             return;
         }
         self.update_modifier_shortcut_bindings();
-        // global-hotkey crate's manager.register/unregister must run on main thread.
-        // Running off main thread causes Carbon handle registration to appear successful but events
-        // don't dispatch.
         let app = self.inner.app.lock().clone();
         let Some(app) = app else {
             log::warn!("[coord] update QA hotkey binding: AppHandle not bound, skipping");
@@ -598,15 +377,12 @@ impl Coordinator {
         let inner_clone = Arc::clone(&self.inner);
         let binding_for_main = binding.clone();
         let _ = app.run_on_main_thread(move || {
-            // Path 1: monitor already exists -> change binding on main thread.
             if let Some(monitor) = inner_clone.qa_hotkey.lock().as_ref() {
                 if let Err(e) = monitor.update_binding(binding_for_main.clone()) {
                     log::warn!("[coord] update QA hotkey binding failed: {e}");
                 }
                 return;
             }
-            // Path 2: not yet installed -> reinstall on main thread (supervisor will also retry,
-            // but user feels faster: set_qa_hotkey command returns, hotkey takes effect immediately).
             let (tx, rx) = mpsc::channel::<QaHotkeyEvent>();
             match QaHotkeyMonitor::start(binding_for_main, tx) {
                 Ok(monitor) => {
@@ -701,19 +477,14 @@ impl Coordinator {
         });
     }
 
-    /// Returns current QA hotkey label for frontend Settings rendering (e.g. "Cmd+Shift+;").
     pub fn qa_hotkey_label(&self) -> String {
         self.inner.prefs.get().qa_hotkey.display_label()
     }
 
-    /// Called when user clicks ✕ or presses Esc to close QA floating window. Equivalent to:
-    /// cancel any in-progress recording + clear multi-turn conversation history + hide window.
-    /// See issue #118 v2.
     pub fn qa_window_dismiss(&self) {
         close_qa_panel(&self.inner);
     }
 
-    /// User clicks 📌 to toggle pinned state. When pinned=true, floating window does not auto-hide.
     pub fn qa_window_pin(&self, pinned: bool) {
         self.inner.qa_state.lock().pinned = pinned;
         log::info!("[coord] QA window pinned={pinned}");
@@ -827,16 +598,10 @@ impl Coordinator {
         cancel_session(&self.inner);
     }
 
-    /// Returns current dictation phase (read-only snapshot), used by CLI entry to decide on dispatch toggle.
-    /// Uses exactly the same decision logic as the original hotkey edge's `handle_pressed` branch:
-    /// Idle → start, Listening → stop. Can serve as a backup trigger path for desktop hotkey → CLI forwarding.
     pub fn dictation_phase_for_cli(&self) -> SessionPhase {
         self.inner.state.lock().phase
     }
 
-    /// CLI entry QA toggle: directly reuses modifier-only QA hotkey edge handler.
-    /// Same semantics as `handle_qa_hotkey_pressed` -- Idle → open floating window / Recording → finish /
-    /// Processing → ignore. Backup entry point for desktop hotkey → CLI forwarding.
     pub async fn cli_toggle_qa_panel(&self) {
         handle_qa_hotkey_pressed(&self.inner).await;
     }
@@ -902,12 +667,7 @@ impl Coordinator {
             );
             return Ok(raw_text);
         }
-        // repolish is manual re-polishing of history item; no longer bound to original session's foreground app;
-        // the app the user currently invoked is the relevant context (if available).
         let front_app = capture_frontmost_app();
-        // repolish is user's active "re-polish" of a single history item; should not be influenced by
-        // conversation-aware context -- user is editing this item specifically, don't bring in other sessions.
-        // Therefore always use single-turn path.
         polish_text(
             &raw_text,
             effective_mode,
@@ -974,12 +734,6 @@ impl Coordinator {
     }
 }
 
-// ─────────────────────────── hotkey bridging ───────────────────────────
-
-// ─────────────────────────── session lifecycle ───────────────────────────
-
-// ─────────────────────────── helpers ───────────────────────────
-
 #[cfg(any(debug_assertions, test))]
 fn hotkey_injection_dry_run_enabled() -> bool {
     std::env::var_os("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN").is_some()
@@ -1000,9 +754,6 @@ fn debug_transcript_override_text() -> Option<String> {
 #[cfg(test)]
 mod tests;
 
-/// Checks whether begin_session's await gap was interrupted by cancel_session.
-/// Must be read at the instant state lock is held; result expires immediately after,
-/// so helper name serves as reminder to only use it "right before preparing next side effect".
 fn startup_race_status_for_starting(
     inner: &Arc<Inner>,
     captured_session_id: SessionId,

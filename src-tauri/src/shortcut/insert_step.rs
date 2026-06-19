@@ -74,7 +74,8 @@ pub(crate) fn plan_insert_sequence(
             return;
         }
         let flush_index = pending_text_start_index.unwrap_or(0);
-        let merged = crate::pi_trigger::join_combo_text_parts(pending_text_parts, auto_append_space);
+        let merged =
+            crate::pi_trigger::join_combo_text_parts(pending_text_parts, auto_append_space);
         steps.push(InsertStep::Paste {
             part: InsertPart::Text(merged),
             part_index: flush_index,
@@ -296,9 +297,20 @@ mod tests {
             InsertPart::Text("after".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
-        assert!(steps.len() >= 2, "expected at least 2 steps, got {:?}", steps);
-        let skip_steps: Vec<&InsertStep> = steps.iter().filter(|s| matches!(s, InsertStep::Skip { .. })).collect();
-        assert!(!skip_steps.is_empty(), "expected at least one Skip step, got {:?}", steps);
+        assert!(
+            steps.len() >= 2,
+            "expected at least 2 steps, got {:?}",
+            steps
+        );
+        let skip_steps: Vec<&InsertStep> = steps
+            .iter()
+            .filter(|s| matches!(s, InsertStep::Skip { .. }))
+            .collect();
+        assert!(
+            !skip_steps.is_empty(),
+            "expected at least one Skip step, got {:?}",
+            steps
+        );
     }
 
     #[test]

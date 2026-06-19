@@ -7,9 +7,9 @@ use tauri::AppHandle;
 use crate::database::ContentType;
 
 use super::{
-    events::emit_progress, export::build_content_fingerprint,
-    ContentMediaPaths, ExistingFingerprintRecord, FileHashCache, ImportCounters, ImportMode,
-    InsertContentRowMeta, NormalizedContent, NormalizedImage, NormalizedPayload, PayloadStats,
+    events::emit_progress, export::build_content_fingerprint, ContentMediaPaths,
+    ExistingFingerprintRecord, FileHashCache, ImportCounters, ImportMode, InsertContentRowMeta,
+    NormalizedContent, NormalizedImage, NormalizedPayload, PayloadStats,
     IMPORT_IMAGE_FULL_SWEEP_THRESHOLD,
 };
 
@@ -22,11 +22,11 @@ mod media_fs;
 mod normalize;
 mod validate;
 
+use crate::ErrorContext;
 pub(in crate::data_exchange) use db_ops::*;
 pub(in crate::data_exchange) use media_fs::*;
 pub(in crate::data_exchange) use normalize::*;
 pub(in crate::data_exchange) use validate::*;
-use crate::ErrorContext;
 
 fn resolve_media_path_for_type(
     media: &NormalizedImage,

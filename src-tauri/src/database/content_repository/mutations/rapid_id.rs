@@ -129,7 +129,6 @@ impl Database {
     pub(in crate::database) fn repair_out_of_range_and_duplicate_rapid_ids(
         &self,
     ) -> SqliteResult<()> {
-
         let mut row_stmt = self.conn.prepare(
             "SELECT id, rapid_id
              FROM contents

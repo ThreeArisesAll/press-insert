@@ -12,11 +12,11 @@ use tauri::webview::PlatformWebview;
 use tokio::sync::oneshot;
 use webview2_com::CapturePreviewCompletedHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG, ICoreWebView2,
+    ICoreWebView2, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
 };
 use windows::Win32::Foundation::HGLOBAL;
 use windows::Win32::System::Com::{
-    StructuredStorage::CreateStreamOnHGlobal, IStream, STREAM_SEEK_SET,
+    IStream, StructuredStorage::CreateStreamOnHGlobal, STREAM_SEEK_SET,
 };
 
 pub(super) fn take_snapshot(
@@ -29,7 +29,8 @@ pub(super) fn take_snapshot(
     // ICoreWebView2) for Windows webviews. `with_webview` runs on the
     // UI thread, which is the only thread that may touch WebView2
     // interfaces.
-    let core_webview2: ICoreWebView2 = match unsafe { platform_webview.controller().CoreWebView2() } {
+    let core_webview2: ICoreWebView2 = match unsafe { platform_webview.controller().CoreWebView2() }
+    {
         Ok(c) => c,
         Err(e) => {
             if let Some(tx) = tx.lock().unwrap_or_else(|e| e.into_inner()).take() {
@@ -78,7 +79,10 @@ pub(super) fn take_snapshot(
     let handler = CapturePreviewCompletedHandler::create(Box::new(move |result| {
         // The closure is FnOnce + Send + 'static, so we can't move
         // `tx_for_callback` out. Take from the Option to consume.
-        let tx = tx_for_callback.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let tx = tx_for_callback
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
         let Some(tx) = tx else {
             return Ok(());
         };
@@ -136,11 +140,10 @@ fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>, String> {
     let mut new_pos: u64 = 0;
     // `IStream::Seek` returns `Result<(), Error>` in windows-rs 0.61, so
     // we can `?` after converting the error into a String.
-    unsafe { stream.Seek(0, STREAM_SEEK_SET, Some(&mut new_pos)) }
-        .map_err(|e| {
-            tracing::error!(error = %format_error(e), "Failed to seek stream to beginning");
-            format_error(e)
-        })?;
+    unsafe { stream.Seek(0, STREAM_SEEK_SET, Some(&mut new_pos)) }.map_err(|e| {
+        tracing::error!(error = %format_error(e), "Failed to seek stream to beginning");
+        format_error(e)
+    })?;
 
     let mut output = Vec::new();
     let mut buffer = vec![0u8; CHUNK_SIZE];

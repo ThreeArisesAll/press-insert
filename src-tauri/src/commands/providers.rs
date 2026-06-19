@@ -83,11 +83,6 @@ fn read_openai_provider_config(kind: &str) -> Result<ProviderConfig, String> {
     if base_url.trim().is_empty() {
         return Err("Endpoint 为空".to_string());
     }
-    // issue #609 F-01 twin gap (@claude review #617): ASR / provider custom endpoint
-    // is also attacker-controlled, and ASR requests also carry API Key. Reuse the existing SSRF configuration
-    // validation from the LLM path, reject addresses pointing to private network/loopback/link-local/CGNAT/IPv6 ULA/metadata service;
-    // localhost/127.0.0.1/::1 still allow http (local Whisper service).
-    // Covers validate_provider_credentials (asr/llm) connectivity test and list_provider_models model list two HTTP paths.
     crate::coordinator::validate_llm_endpoint(&base_url)
         .map_err(|_| "endpointInvalid".to_string())?;
     Ok(ProviderConfig { base_url, api_key })
@@ -211,9 +206,6 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
     if api_key.trim().is_empty() {
         return Err("API Key 为空".to_string());
     }
-    // Known residual (issue #609 F-01 twin gap): Bailian endpoint uses `wss://`, which is
-    // incompatible with http/https-only validate_llm_endpoint and cannot be reused directly;
-    // a separate ws/wss-aware SSRF validator is needed (out of scope for this change).
     let endpoint = CredentialsVault::get(CredentialAccount::AsrEndpoint)
         .map_err(|e| e.to_string())?
         .filter(|s| !s.trim().is_empty())
@@ -245,32 +237,8 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-pub(crate) fn active_asr_is_keyless_for_validation(provider: &str) -> bool {
-    active_foundry_asr_is_supported(provider) || active_sherpa_asr_is_supported(provider)
-}
-
-pub(crate) fn active_foundry_asr_is_supported(provider: &str) -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        provider == FOUNDRY_LOCAL_PROVIDER_ID
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = provider;
-        false
-    }
-}
-
-pub(crate) fn active_sherpa_asr_is_supported(provider: &str) -> bool {
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    {
-        provider == crate::asr::local::sherpa::PROVIDER_ID
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let _ = provider;
-        false
-    }
+pub(crate) fn active_asr_is_keyless_for_validation(_provider: &str) -> bool {
+    false
 }
 
 async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Result<(), String> {
@@ -281,9 +249,6 @@ async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Res
     let client = http_client_builder(&url, 20)
         .build()
         .map_err(|_| "providerClientInitFailed".to_string())?;
-    // Connection / request-not-sent failures use exponential backoff retry — these failed requests have not
-    // reached the server yet, retry is safe. Timeouts do not retry (server may already be processing). multipart
-    // is streaming body, rebuilt each time.
     let mut attempt: u32 = 0;
     let response = loop {
         attempt += 1;
@@ -340,7 +305,6 @@ async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Res
 pub(crate) fn asr_transcriptions_url(base_url: &str) -> Result<String, String> {
     let parsed = reqwest::Url::parse(base_url.trim()).map_err(|_| "endpointInvalid".to_string())?;
 
-    // Work on the URL path only so we don't corrupt query parameters.
     let mut url = parsed.clone();
     let path = parsed.path().trim_end_matches('/');
     let next_path = if path.ends_with("/audio/transcriptions") {
@@ -395,8 +359,6 @@ pub(crate) async fn fetch_provider_models(config: &ProviderConfig) -> Result<Vec
         .map_err(|e| format!("HTTP client 初始化失败: {e}"))?;
     let mut request = client.get(&url);
     if !config.api_key.trim().is_empty() {
-        // Google's native generativelanguage.googleapis.com doesn't recognize Bearer Authorization,
-        // must use x-goog-api-key header. Other OpenAI-compatible providers still use Bearer.
         if is_gemini {
             request = request.header("x-goog-api-key", config.api_key.as_str());
         } else {
@@ -459,18 +421,6 @@ pub(crate) fn parse_model_ids(body: &str) -> Result<Vec<String>, String> {
     Ok(models)
 }
 
-/// Google v1beta/models response shape: `{models: [{name: "models/gemini-2.5-flash",
-/// supportedGenerationMethods: ["generateContent", ...], ...}, ...]}`.
-/// Incompatible with OpenAI's `{data: [{id: "..."}]}` format, so parsed separately; the name field
-/// with "models/" prefix stripped is the string that ProviderTools' "Fetch Models" button can
-/// directly write to ark.model_id.
-///
-/// Filtering: only keep models that declare support for `generateContent` — Google's model list
-/// also exposes embedding (`gemini-embedding-2`), TTS, image and other families that don't
-/// support generateContent; if users select such an ID, polish will fail (PR #398 pr_agent
-/// advisory). When `supportedGenerationMethods` field is missing, conservatively include it —
-/// some preview models may not expose this field; better to display erroneously than to block
-/// new models unnecessarily.
 pub(crate) fn parse_gemini_model_ids(body: &str) -> Result<Vec<String>, String> {
     let json: Value =
         serde_json::from_str(body).map_err(|e| format!("模型列表不是有效 JSON: {e}"))?;
@@ -488,7 +438,7 @@ pub(crate) fn parse_gemini_model_ids(body: &str) -> Result<Vec<String>, String> 
                 Some(methods) => methods
                     .iter()
                     .any(|m| m.as_str() == Some("generateContent")),
-                None => true, // field missing: conservatively include
+                None => true,
             }
         })
         .filter_map(|item| item.get("name").and_then(|n| n.as_str()))
@@ -507,16 +457,10 @@ pub(crate) fn parse_gemini_model_ids(body: &str) -> Result<Vec<String>, String> 
 
 #[cfg(test)]
 mod tests {
-    // issue #609 F-01 twin gap (@claude review #617): ASR / provider custom endpoint also carries
-    // API Key in requests, read_openai_provider_config (connectivity test + model list chokepoint) now reuses
-    // LLM path's SSRF validation. read_openai_provider_config depends on credential library and cannot be pure unit tested,
-    // here we directly call the validator to lock down the ASR-shaped endpoint's reject/allow contract.
     use crate::coordinator::validate_llm_endpoint;
 
     #[test]
     fn asr_endpoint_rejects_metadata_cgnat_and_non_https_public() {
-        // Metadata / CGNAT / non-https public: reject to prevent ASR requests with API keys
-        // from being redirected to high-value targets or leaking in plaintext.
         assert!(validate_llm_endpoint("http://169.254.169.254/v1/audio/transcriptions").is_err());
         assert!(validate_llm_endpoint("http://100.64.0.1/v1/audio/transcriptions").is_err());
         assert!(validate_llm_endpoint("http://api.example.com/v1/audio/transcriptions").is_err());
@@ -524,16 +468,12 @@ mod tests {
 
     #[test]
     fn asr_endpoint_accepts_public_https_localhost_and_lan() {
-        // Public https (e.g., self-hosted Whisper gateway): allow.
         validate_llm_endpoint("https://api.example.com/v1/audio/transcriptions")
             .expect("public https ASR endpoint must pass");
-        // Local Whisper service: localhost / 127.0.0.1 http allowed.
         validate_llm_endpoint("http://localhost:9000/v1").expect("local Whisper http must pass");
         validate_llm_endpoint("http://127.0.0.1:9000/v1").expect("local Whisper http must pass");
-        // F-01 relaxation: LAN (RFC1918) http ASR gateway allowed (user LAN self-hosted Whisper).
         validate_llm_endpoint("http://192.168.1.50:9000/v1/audio/transcriptions")
             .expect("LAN http ASR endpoint must pass");
-        // Mimo official default endpoint (https): allow.
         validate_llm_endpoint(crate::asr::mimo::DEFAULT_ENDPOINT)
             .expect("Mimo official default endpoint must pass");
     }

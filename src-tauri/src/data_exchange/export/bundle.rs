@@ -15,11 +15,11 @@ use super::super::{
     ExportMediaAssetResolution, ExportPayload, MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE,
     EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_FILE_BYTES, MAX_THUMBNAIL_BYTES,
 };
-use crate::database::LibraryType;
 use super::io::{
     build_temp_export_path, ensure_export_parent_dir, resolve_export_output_file_name,
 };
 use super::media::{push_export_warning, resolve_export_media_asset};
+use crate::database::LibraryType;
 use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn build_bundle_media_entry_path(asset: &ExportMediaAsset) -> String {
@@ -233,11 +233,8 @@ fn collect_export_items(
                 None
             };
 
-            let thumbnail = resolve_media_for_collection(
-                resolved_thumbnail,
-                &mut file_count,
-                &mut media_map,
-            )?;
+            let thumbnail =
+                resolve_media_for_collection(resolved_thumbnail, &mut file_count, &mut media_map)?;
 
             contents.push(ExportContent {
                 rapid_id,

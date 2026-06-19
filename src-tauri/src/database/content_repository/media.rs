@@ -127,12 +127,10 @@ pub(super) fn relocate_moved_content_media_path(
     }
 
     // File is within app data directory (e.g., clipboard-pasted media), relocate it
-    let Some(source_dir_name) = media_dir_name_for_library_type(source_library_type)
-    else {
+    let Some(source_dir_name) = media_dir_name_for_library_type(source_library_type) else {
         return Ok(original_path.clone());
     };
-    let Some(target_dir_name) = media_dir_name_for_library_type(target_library_type)
-    else {
+    let Some(target_dir_name) = media_dir_name_for_library_type(target_library_type) else {
         return Ok(original_path.clone());
     };
     if source_dir_name == target_dir_name {
@@ -155,10 +153,7 @@ pub(super) fn relocate_moved_content_media_path(
 
     let destination_path = build_unique_destination_path(&target_dir, &canonical_source_path);
     let has_other_references = db
-        .has_references_to_file_path_except_content(
-            &canonical_source_path,
-            Some(moving_content_id),
-        )
+        .has_references_to_file_path_except_content(&canonical_source_path, Some(moving_content_id))
         .map_err(|e| e.to_string())?;
 
     if has_other_references {

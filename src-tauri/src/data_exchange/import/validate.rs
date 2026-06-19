@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 
 use super::super::{
-    NormalizedPayload, PayloadStats, MAX_FILE_BYTES, MAX_LIBRARY_NAME,
-    MAX_TEXT_LENGTH, MAX_TOTAL_CONTENTS, MAX_TOTAL_LIBRARIES,
+    NormalizedPayload, PayloadStats, MAX_FILE_BYTES, MAX_LIBRARY_NAME, MAX_TEXT_LENGTH,
+    MAX_TOTAL_CONTENTS, MAX_TOTAL_LIBRARIES,
 };
 
 pub(in crate::data_exchange) fn validate_payload(

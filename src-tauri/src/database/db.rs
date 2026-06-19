@@ -50,21 +50,24 @@ pub fn with_database_read<T, F>(app_handle: &AppHandle, operation: F) -> Result<
 where
     F: FnOnce(&Database) -> Result<T, PressInsertError>,
 {
-    let state = app_handle
-        .try_state::<DatabaseState>()
-        .ok_or_else(|| PressInsertError::Internal("Database state is not initialized".to_string()))?;
+    let state = app_handle.try_state::<DatabaseState>().ok_or_else(|| {
+        PressInsertError::Internal("Database state is not initialized".to_string())
+    })?;
     let database = state.lock()?;
     operation(&database)
 }
 
 /// Acquire a write lock and execute `operation`.
-pub fn with_database_write<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, PressInsertError>
+pub fn with_database_write<T, F>(
+    app_handle: &AppHandle,
+    operation: F,
+) -> Result<T, PressInsertError>
 where
     F: FnOnce(&Database) -> Result<T, PressInsertError>,
 {
-    let state = app_handle
-        .try_state::<DatabaseState>()
-        .ok_or_else(|| PressInsertError::Internal("Database state is not initialized".to_string()))?;
+    let state = app_handle.try_state::<DatabaseState>().ok_or_else(|| {
+        PressInsertError::Internal("Database state is not initialized".to_string())
+    })?;
     let database = state.lock()?;
     operation(&database)
 }
@@ -77,9 +80,13 @@ where
     with_database_write(app_handle, operation)
 }
 
-pub(crate) fn capped_library_item_limit(library_type: super::library_type::LibraryType) -> Option<usize> {
+pub(crate) fn capped_library_item_limit(
+    library_type: super::library_type::LibraryType,
+) -> Option<usize> {
     match library_type {
-        super::library_type::LibraryType::Clipboard | super::library_type::LibraryType::Custom => Some(MAX_LIBRARY_CONTENT_ITEMS),
+        super::library_type::LibraryType::Clipboard | super::library_type::LibraryType::Custom => {
+            Some(MAX_LIBRARY_CONTENT_ITEMS)
+        }
     }
 }
 
@@ -95,9 +102,9 @@ pub(crate) fn enforce_library_item_limit_with_cleanup(
         return Ok(());
     };
 
-    let content_count =
-        db.count_contents(library_id)
-            .map_err(PressInsertError::Database)? as usize;
+    let content_count = db
+        .count_contents(library_id)
+        .map_err(PressInsertError::Database)? as usize;
     if content_count <= limit {
         return Ok(());
     }

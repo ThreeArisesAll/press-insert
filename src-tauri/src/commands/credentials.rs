@@ -28,10 +28,6 @@ pub(crate) fn asr_configured_for_provider(provider: &str, snap: &CredentialsSnap
     if provider == "volcengine" {
         return volcengine_configured(snap);
     }
-    if active_foundry_asr_is_supported(provider) || active_sherpa_asr_is_supported(provider) {
-        // Local ASR does not depend on cloud credentials.
-        return true;
-    }
     if provider == crate::asr::bailian::PROVIDER_ID {
         return configured(&snap.asr_api_key);
     }
@@ -65,8 +61,6 @@ fn llm_provider_default_endpoint(provider: &str) -> Option<&'static str> {
         "deepseek" => Some("https://api.deepseek.com/v1"),
         "siliconflow" => Some("https://api.siliconflow.cn/v1"),
         "openai" => Some("https://api.openai.com/v1"),
-        // Google Gemini native API (v1beta). Backend llm_gemini.rs constructs
-        // `{baseUrl}/models/{model}:generateContent`, authenticating via x-goog-api-key header.
         "gemini" => Some("https://generativelanguage.googleapis.com/v1beta"),
         "mimo" => Some("https://api.xiaomimimo.com/v1"),
         "cometapi" => Some("https://api.cometapi.com/v1"),
@@ -95,43 +89,6 @@ fn configured(field: &Option<String>) -> bool {
         .unwrap_or(false)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct LocalAsrReleasePlan {
-    pub(crate) foundry: bool,
-    pub(crate) sherpa: bool,
-}
-
-pub(crate) fn local_asr_release_plan_for_provider(provider: &str) -> LocalAsrReleasePlan {
-    LocalAsrReleasePlan {
-        foundry: provider != FOUNDRY_LOCAL_PROVIDER_ID,
-        sherpa: provider != crate::asr::local::sherpa::PROVIDER_ID,
-    }
-}
-
-pub(crate) async fn release_foundry_runtime_if_inactive(
-    runtime: &Arc<FoundryLocalRuntime>,
-    release_foundry: bool,
-) {
-    if release_foundry {
-        runtime.request_cancel_prepare();
-        if let Err(error) = runtime.release_now().await {
-            log::warn!("[foundry-asr] release inactive runtime failed: {error:#}");
-        }
-    }
-}
-
-pub(crate) async fn release_sherpa_runtime_if_inactive(
-    runtime: &Arc<SherpaOnnxRuntime>,
-    release_sherpa: bool,
-) {
-    if release_sherpa {
-        runtime.request_cancel_prepare();
-        if let Err(error) = runtime.release_now().await {
-            log::warn!("[sherpa-asr] release inactive runtime failed: {error:#}");
-        }
-    }
-}
-
 #[tauri::command]
 pub fn set_credential(window: Window, account: String, value: String) -> Result<(), String> {
     ensure_main_window(&window)?;
@@ -141,37 +98,13 @@ pub fn set_credential(window: Window, account: String, value: String) -> Result<
     } else {
         CredentialsVault::set(acc, &value).map_err(|e| e.to_string())?;
     }
-    // Notify frontend that credentials have changed (e.g., Overview page needs to refresh asrConfigured status).
-    // issue #532 / #573: when user fills in credentials in Settings without switching providers,
-    // Overview does not refetch status, still showing "not configured". This fix was merged into
-    // main via #538 but was overwritten by beta→main merge, missing on beta.
     let _ = window.emit("credentials:changed", ());
     Ok(())
 }
 
 #[tauri::command]
-pub async fn set_active_asr_provider(
-    _coord: CoordinatorState<'_>,
-    runtime: State<'_, Arc<FoundryLocalRuntime>>,
-    sherpa_runtime: State<'_, Arc<SherpaOnnxRuntime>>,
-    provider: String,
-) -> Result<(), String> {
-    if provider == FOUNDRY_LOCAL_PROVIDER_ID && !active_foundry_asr_is_supported(&provider) {
-        return Err("Foundry Local Whisper is only available on Windows".to_string());
-    }
-    if provider == crate::asr::local::sherpa::PROVIDER_ID
-        && !active_sherpa_asr_is_supported(&provider)
-    {
-        return Err("sherpa-onnx local ASR is only available on Windows".to_string());
-    }
-    if CredentialsVault::get_active_asr() == provider {
-        return Ok(());
-    }
-    CredentialsVault::set_active_asr_provider(&provider).map_err(|e| e.to_string())?;
-    let release_plan = local_asr_release_plan_for_provider(&provider);
-    release_foundry_runtime_if_inactive(runtime.inner(), release_plan.foundry).await;
-    release_sherpa_runtime_if_inactive(sherpa_runtime.inner(), release_plan.sherpa).await;
-    Ok(())
+pub async fn set_active_asr_provider(provider: String) -> Result<(), String> {
+    CredentialsVault::set_active_asr_provider(&provider).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -179,9 +112,6 @@ pub fn set_active_llm_provider(provider: String) -> Result<(), String> {
     CredentialsVault::set_active_llm_provider(&provider).map_err(|e| e.to_string())
 }
 
-/// Read the actual value for an account (used for pre-filling forms in Settings page).
-/// Credentials come from the system credential store; only the main Settings window is allowed
-/// to read raw secrets, to avoid capsule / QA and other auxiliary windows exposing them by default.
 #[tauri::command]
 pub fn read_credential(window: Window, account: String) -> Result<Option<String>, String> {
     ensure_main_window(&window)?;

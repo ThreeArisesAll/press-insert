@@ -9,7 +9,10 @@ use std::sync::{Arc, Mutex};
 
 use tauri::AppHandle;
 
-use crate::clipboard::content::{self, has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent, MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC};
+use crate::clipboard::content::{
+    self, has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent,
+    MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
+};
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
 use crate::clipboard::persistence;
@@ -56,10 +59,11 @@ pub(crate) fn start_platform_monitoring(
                     extension: "gif".to_string(),
                 };
                 let content_hash = content.hash_content();
-                observed_change =
-                    super::core::ClipboardManager::save_if_content_changed(&last_hash, content_hash, || {
-                        persistence::save_content_static(&app_handle, content)
-                    });
+                observed_change = super::core::ClipboardManager::save_if_content_changed(
+                    &last_hash,
+                    content_hash,
+                    || persistence::save_content_static(&app_handle, content),
+                );
             } else {
                 // Standard clipboard reading via arboard
                 let mut ctx = match arboard::Clipboard::new() {
@@ -70,12 +74,15 @@ pub(crate) fn start_platform_monitoring(
                     }
                 };
 
-                if let Some(content) = super::core::ClipboardManager::read_clipboard_content(&mut ctx) {
+                if let Some(content) =
+                    super::core::ClipboardManager::read_clipboard_content(&mut ctx)
+                {
                     let content_hash = content.hash_content();
-                    observed_change =
-                        super::core::ClipboardManager::save_if_content_changed(&last_hash, content_hash, || {
-                            persistence::save_content_static(&app_handle, content)
-                        });
+                    observed_change = super::core::ClipboardManager::save_if_content_changed(
+                        &last_hash,
+                        content_hash,
+                        || persistence::save_content_static(&app_handle, content),
+                    );
                 }
             }
 
@@ -202,10 +209,7 @@ fn read_windows_webp_clipboard_content() -> Option<ClipboardContent> {
         if raw::get_vec(format_code, &mut bytes).is_err() {
             continue;
         }
-        if bytes.is_empty()
-            || bytes.len() > MAX_CLIPBOARD_READ_SIZE
-            || !is_webp_signature(&bytes)
-        {
+        if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_READ_SIZE || !is_webp_signature(&bytes) {
             continue;
         }
 
@@ -363,7 +367,10 @@ pub(crate) fn read_windows_hdrop_file_content() -> Option<ClipboardContent> {
             }
 
             // Image files: try to convert to PNG
-            if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "bmp" | "tif" | "tiff") {
+            if matches!(
+                ext.as_str(),
+                "png" | "jpg" | "jpeg" | "webp" | "bmp" | "tif" | "tiff"
+            ) {
                 if bytes.starts_with(PNG_MAGIC) {
                     return Some(ClipboardContent::BinaryFile {
                         data: bytes,

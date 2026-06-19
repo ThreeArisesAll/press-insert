@@ -2,9 +2,7 @@ use base64::{engine::general_purpose::STANDARD as BASE64_ENGINE, Engine as _};
 use std::collections::HashMap;
 
 use super::super::zip::normalize_bundle_entry_key;
-use super::super::{
-    hash_hex, ExportImage, NormalizedImage, MAX_FILE_BYTES,
-};
+use super::super::{hash_hex, ExportImage, NormalizedImage, MAX_FILE_BYTES};
 use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn decode_binary_bytes(
@@ -143,4 +141,3 @@ pub(in crate::data_exchange) fn decode_image_payload(
 ) -> Result<NormalizedImage, String> {
     decode_media_payload(media, MAX_FILE_BYTES, "Image", bundle_assets)
 }
-

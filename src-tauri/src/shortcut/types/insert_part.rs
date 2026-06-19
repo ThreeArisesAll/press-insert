@@ -6,11 +6,10 @@
 
 use std::collections::HashMap;
 
-use crate::database::{Content, ContentType};
 use super::core::{
-    is_media_path_unavailable_error, render_template_text,
-    InsertPart, InsertPartInput,
+    is_media_path_unavailable_error, render_template_text, InsertPart, InsertPartInput,
 };
+use crate::database::{Content, ContentType};
 
 /// Build an [`InsertPart`] from a database `Content` row.
 ///
@@ -27,9 +26,8 @@ pub(crate) fn prepare_insert_part_from_content(
             ContentType::Url => content.url_value.as_deref(),
             _ => content.text_value.as_deref(),
         };
-        let value = value.ok_or_else(|| {
-            format!("Content has no {} value", content.content_type.as_str())
-        })?;
+        let value = value
+            .ok_or_else(|| format!("Content has no {} value", content.content_type.as_str()))?;
         let rendered = render_template_text(value, template_values)?;
         return Ok(InsertPart::Text(rendered));
     }
@@ -41,12 +39,10 @@ pub(crate) fn prepare_insert_part_from_content(
             .clone()
             .map(InsertPart::FilePath)
             .ok_or_else(|| "Content has no file path".to_string()),
-        _ => {
-            Err(format!(
-                "Insert not yet implemented for content type '{}'",
-                content.content_type.as_str(),
-            ))
-        }
+        _ => Err(format!(
+            "Insert not yet implemented for content type '{}'",
+            content.content_type.as_str(),
+        )),
     }
 }
 
@@ -100,7 +96,8 @@ pub(crate) fn prepare_combo_insert_parts(
 
     if let Some(parts) = parts {
         for part in parts {
-            if let Some(insert_part) = prepare_insert_part_from_combo_input(part, template_values)? {
+            if let Some(insert_part) = prepare_insert_part_from_combo_input(part, template_values)?
+            {
                 sequence_parts.push(insert_part);
             }
         }
@@ -120,10 +117,7 @@ pub(crate) fn prepare_combo_insert_parts(
 
 /// Decide whether a `prepare_insert_part_from_content` error should be
 /// silently skipped rather than propagated.
-pub(crate) fn should_skip_media_prepare_error(
-    content_type: ContentType,
-    error: &str,
-) -> bool {
+pub(crate) fn should_skip_media_prepare_error(content_type: ContentType, error: &str) -> bool {
     content_type.is_media() && is_media_path_unavailable_error(error)
 }
 
@@ -211,11 +205,8 @@ mod tests {
 
     #[test]
     fn parse_combo_media_part_rejects_missing_path() {
-        let error = parse_combo_media_part(
-            None,
-            "File combo part is missing filePath payload",
-        )
-        .expect_err("missing path should fail");
+        let error = parse_combo_media_part(None, "File combo part is missing filePath payload")
+            .expect_err("missing path should fail");
         assert!(error.contains("missing filePath payload"));
     }
 
@@ -273,9 +264,8 @@ mod tests {
             thumbnail_path: None,
         };
         let template_values = HashMap::new();
-        let insert_part =
-            prepare_insert_part_from_content(&content, &template_values)
-                .expect("URL insert part should resolve");
+        let insert_part = prepare_insert_part_from_content(&content, &template_values)
+            .expect("URL insert part should resolve");
         assert_eq!(
             insert_part,
             InsertPart::Text("https://example.com".to_string())
@@ -302,9 +292,8 @@ mod tests {
         };
         let mut template_values = HashMap::new();
         template_values.insert("page".to_string(), "docs".to_string());
-        let insert_part =
-            prepare_insert_part_from_content(&content, &template_values)
-                .expect("URL template should render");
+        let insert_part = prepare_insert_part_from_content(&content, &template_values)
+            .expect("URL template should render");
         assert_eq!(
             insert_part,
             InsertPart::Text("https://example.com/docs".to_string())
@@ -330,9 +319,8 @@ mod tests {
             thumbnail_path: None,
         };
         let template_values = HashMap::new();
-        let error =
-            prepare_insert_part_from_content(&content, &template_values)
-                .expect_err("missing URL should fail");
+        let error = prepare_insert_part_from_content(&content, &template_values)
+            .expect_err("missing URL should fail");
         assert!(error.contains("no url value"), "got: {}", error);
     }
 
@@ -353,23 +341,18 @@ mod tests {
             },
         ];
         let template_values = HashMap::new();
-        let result =
-            prepare_combo_insert_parts(None, Some(parts), &template_values)
-                .expect("combo with parts should resolve");
+        let result = prepare_combo_insert_parts(None, Some(parts), &template_values)
+            .expect("combo with parts should resolve");
         assert_eq!(result.len(), 2);
         assert_eq!(result[0], InsertPart::Text("hello".to_string()));
-        assert_eq!(
-            result[1],
-            InsertPart::FilePath("/tmp/img.png".to_string())
-        );
+        assert_eq!(result[1], InsertPart::FilePath("/tmp/img.png".to_string()));
     }
 
     #[test]
     fn prepare_combo_insert_parts_rejects_no_content_at_all() {
         let template_values = HashMap::new();
-        let error =
-            prepare_combo_insert_parts(None, None, &template_values)
-                .expect_err("no content should fail");
+        let error = prepare_combo_insert_parts(None, None, &template_values)
+            .expect_err("no content should fail");
         assert!(error.contains("No combo content provided"));
     }
 }

@@ -141,11 +141,7 @@ pub fn set_window_behavior_mode(
 
     apply_window_behavior(app_handle, &mode)?;
 
-    crate::services::set_setting(
-        app_handle,
-        WINDOW_BEHAVIOR_SETTING_KEY,
-        mode.as_str(),
-    )?;
+    crate::services::set_setting(app_handle, WINDOW_BEHAVIOR_SETTING_KEY, mode.as_str())?;
 
     crate::tray::update_tray_tooltip(app_handle, &mode);
 

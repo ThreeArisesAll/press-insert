@@ -17,7 +17,10 @@ fn phase_transitions_through_full_pipeline() {
     assert_eq!(coordinator.current_phase(), InsertPhase::PreparingClipboard);
 
     coordinator.begin_clipboard_wait();
-    assert_eq!(coordinator.current_phase(), InsertPhase::WaitingClipboardReady);
+    assert_eq!(
+        coordinator.current_phase(),
+        InsertPhase::WaitingClipboardReady
+    );
 
     coordinator.begin_focus_prepare();
     assert_eq!(coordinator.current_phase(), InsertPhase::PreparingFocus);
@@ -191,7 +194,10 @@ fn happy_path_direct_insert() {
     assert_eq!(coordinator.current_phase(), InsertPhase::PreparingClipboard);
 
     coordinator.begin_clipboard_wait();
-    assert_eq!(coordinator.current_phase(), InsertPhase::WaitingClipboardReady);
+    assert_eq!(
+        coordinator.current_phase(),
+        InsertPhase::WaitingClipboardReady
+    );
 
     coordinator.begin_focus_prepare();
     assert_eq!(coordinator.current_phase(), InsertPhase::PreparingFocus);
@@ -219,7 +225,10 @@ fn clipboard_write_failure_recovery() {
     assert_eq!(coordinator.current_phase(), InsertPhase::PreparingClipboard);
 
     coordinator.begin_clipboard_wait();
-    assert_eq!(coordinator.current_phase(), InsertPhase::WaitingClipboardReady);
+    assert_eq!(
+        coordinator.current_phase(),
+        InsertPhase::WaitingClipboardReady
+    );
 
     // Clipboard write fails
     coordinator.error("Failed to copy to clipboard: permission denied");

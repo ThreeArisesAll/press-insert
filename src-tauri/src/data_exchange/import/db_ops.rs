@@ -54,8 +54,8 @@ pub(in crate::data_exchange) fn insert_content_row(
     meta: InsertContentRowMeta<'_>,
     paths: ContentMediaPaths,
 ) -> Result<(), String> {
-    let tags_json = serde_json::to_string(&content.tags)
-        .context("Failed to serialize content tags")?;
+    let tags_json =
+        serde_json::to_string(&content.tags).context("Failed to serialize content tags")?;
     tx.execute(
         "INSERT INTO contents (
             rapid_id, library_id, content_type, text_value, file_path, note_text, tags, content_fingerprint,
@@ -147,8 +147,8 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
         thumbnail_path,
     ) in rows
     {
-        let ct = ContentType::from_str(&content_type)
-            .context("Invalid content_type in database")?;
+        let ct =
+            ContentType::from_str(&content_type).context("Invalid content_type in database")?;
         let fingerprint = if let Some(value) = content_fingerprint {
             let trimmed = value.trim();
             if trimmed.is_empty() {

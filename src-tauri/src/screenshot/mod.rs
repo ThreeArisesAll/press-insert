@@ -11,12 +11,12 @@
 //! - ✅ macOS: Uses WKWebView's `takeSnapshotWithConfiguration:completionHandler:`
 //! - ✅ Windows: Uses WebView2's `ICoreWebView2.CapturePreview`
 
+use crate::ErrorContext;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::{oneshot, Semaphore};
-use crate::ErrorContext;
 
 #[cfg(target_os = "macos")]
 mod macos_impl;
@@ -109,8 +109,7 @@ fn is_private_ip(ip: IpAddr) -> bool {
 /// attacks via DNS names that resolve to internal addresses (including
 /// DNS rebinding within the resolution window).
 async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
-    let parsed =
-        tauri::Url::parse(url_str).context(format!("Invalid URL '{}'", url_str))?;
+    let parsed = tauri::Url::parse(url_str).context(format!("Invalid URL '{}'", url_str))?;
     let host = parsed
         .host_str()
         .ok_or_else(|| "URL has no host component".to_string())?;
@@ -223,9 +222,8 @@ pub async fn capture_page_screenshot(
     let width = input.width.unwrap_or(SCREENSHOT_WIDTH);
     let height = input.height.unwrap_or(SCREENSHOT_HEIGHT);
 
-    let webview_url = WebviewUrl::External(
-        tauri::Url::parse(&url).context(format!("Invalid URL '{}'", url))?,
-    );
+    let webview_url =
+        WebviewUrl::External(tauri::Url::parse(&url).context(format!("Invalid URL '{}'", url))?);
 
     // SSRF mitigation: resolve the hostname and verify that none of the
     // resulting IP addresses are private or reserved. This catches both

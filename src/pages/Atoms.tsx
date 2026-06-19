@@ -63,12 +63,12 @@ const PILL_TONE_CLASSES: Record<PillTone, string> = {
   dark: "bg-foreground text-background border-0",
 };
 
-const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-1 py-0.5 text-xs", md: "px-2 py-1 text-sm" };
+const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-sm" };
 
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
+      className={`inline-flex items-center gap-2 rounded-sm border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
       style={style}
     >
       {children}

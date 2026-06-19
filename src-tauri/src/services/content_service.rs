@@ -19,17 +19,10 @@ const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 ///
 /// This is a single `with_database` call that wraps both the lookup and the
 /// optional create+position steps.
-fn get_or_create_clipboard_library(
-    db: &database::Database,
-) -> Result<i64, PressInsertError> {
-    let libraries = db
-        .get_libraries()
-        .map_err(PressInsertError::Database)?;
+fn get_or_create_clipboard_library(db: &database::Database) -> Result<i64, PressInsertError> {
+    let libraries = db.get_libraries().map_err(PressInsertError::Database)?;
 
-    if let Some(lib) = libraries
-        .iter()
-        .find(|l| l.library_type.is_clipboard())
-    {
+    if let Some(lib) = libraries.iter().find(|l| l.library_type.is_clipboard()) {
         return Ok(lib.id);
     }
 
@@ -174,10 +167,7 @@ pub fn get_contents_by_rapid_ids(
 /// Get a single content by its ID.
 ///
 /// Used by the shortcut module to retrieve content for copy-and-paste operations.
-pub fn get_content(
-    app_handle: &AppHandle,
-    content_id: i64,
-) -> Result<Content, String> {
+pub fn get_content(app_handle: &AppHandle, content_id: i64) -> Result<Content, String> {
     database::with_database_read(app_handle, |db| {
         db.get_content(content_id)
             .map_err(PressInsertError::Database)
@@ -226,7 +216,23 @@ pub fn get_custom_libraries_for_export(
 pub fn get_contents_for_export(
     app_handle: &AppHandle,
     library_id: i64,
-) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>, String> {
+) -> Result<
+    Vec<(
+        i64,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        i32,
+        i64,
+        i64,
+        i64,
+        Option<String>,
+        Option<String>,
+    )>,
+    String,
+> {
     database::with_database_read(app_handle, |db| {
         db.get_contents_for_export(library_id)
             .map_err(PressInsertError::Database)
@@ -240,7 +246,23 @@ pub fn get_contents_for_export(
 pub fn get_contents_for_bundle_export(
     app_handle: &AppHandle,
     library_id: i64,
-) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>, String> {
+) -> Result<
+    Vec<(
+        i64,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        i32,
+        i64,
+        i64,
+        i64,
+        Option<String>,
+        Option<String>,
+    )>,
+    String,
+> {
     database::with_database_read(app_handle, |db| {
         db.get_contents_for_bundle_export(library_id)
             .map_err(PressInsertError::Database)

@@ -255,8 +255,7 @@ pub async fn get_license_info_command(app_handle: AppHandle) -> Result<core::Lic
             is_premium: license.is_active,
             license_key: license.license_key,
             machine_code: license.machine_code.unwrap_or_else(|| {
-                crate::machine_id::get_machine_code()
-                    .unwrap_or_else(|_| "unavailable".to_string())
+                crate::machine_id::get_machine_code().unwrap_or_else(|_| "unavailable".to_string())
             }),
             activated_at: license.activated_at,
             last_validated_at: Some(core::current_unix_timestamp()),

@@ -6,13 +6,12 @@
 
 | 文件                             | 说明                                                            |
 | -------------------------------- | --------------------------------------------------------------- |
-| `src/pages/LocalAsr.tsx`         | 语音识别主面板（ASR 模型选择、录音状态、转写结果）              |
+| `src/pages/Overview.tsx`         | 总览页（用量统计、周图表、Provider 卡片）                       |
 | `src/pages/QaPanel.tsx`          | 问答面板（AI 问答交互、状态栏、音量指示）                       |
 | `src/pages/ComputerUsePanel.tsx` | PressInsert Computer Use 面板（精简 UI、实时转写）              |
 | `src/pages/ComputerUseGlow.tsx`  | PressInsert Computer Use 全屏彩虹边缘光带（独立窗口，仅 macOS） |
 | `src/pages/Style.tsx`            | 提示词风格管理页（编辑器、列表、CRUD）                          |
 | `src/pages/History.tsx`          | 历史记录页（筛选、列表、详情）                                  |
-| `src/pages/Overview.tsx`         | 总览页（用量统计、周图表、Provider 卡片）                       |
 | `src/pages/Vocab.tsx`            | 词汇表管理页（热词增删、分类）                                  |
 | `src/pages/Translation.tsx`      | 翻译设置页（语言对选择、参数配置）                              |
 | `src/pages/SelectionAsk.tsx`     | 划词提问页（文本选择、AI 问答）                                 |
@@ -31,7 +30,6 @@
 | 文件                                                                 | 说明                                     |
 | -------------------------------------------------------------------- | ---------------------------------------- |
 | `src/components/modals/settings/components/Microphone.tsx`           | 麦克风选择器（设备列表、音量电平表）     |
-| `src/components/modals/settings/components/LocalModel.tsx`           | 本地模型配置区（模型选择、参数设置）     |
 | `src/components/modals/settings/components/ClaudeConsoleSection.tsx` | Claude 控制台配置区（API Key、模型参数） |
 
 ## 通用 UI 组件（语音功能使用）

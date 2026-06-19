@@ -59,20 +59,22 @@ pub(crate) fn start_platform_monitoring(
                     extension: "gif".to_string(),
                 };
                 let content_hash = content.hash_content();
-                observed_change =
-                    super::core::ClipboardManager::save_if_content_changed(&last_hash, content_hash, || {
-                        persistence::save_content_static(&app_handle, content)
-                    });
+                observed_change = super::core::ClipboardManager::save_if_content_changed(
+                    &last_hash,
+                    content_hash,
+                    || persistence::save_content_static(&app_handle, content),
+                );
             }
 
             // Try file content from pasteboard (media files)
             if !observed_change {
                 if let Some(file_content) = read_macos_pasteboard_file_content() {
                     let content_hash = file_content.hash_content();
-                    observed_change =
-                        super::core::ClipboardManager::save_if_content_changed(&last_hash, content_hash, || {
-                            persistence::save_content_static(&app_handle, file_content)
-                        });
+                    observed_change = super::core::ClipboardManager::save_if_content_changed(
+                        &last_hash,
+                        content_hash,
+                        || persistence::save_content_static(&app_handle, file_content),
+                    );
                 }
             }
 
@@ -86,12 +88,15 @@ pub(crate) fn start_platform_monitoring(
                     }
                 };
 
-                if let Some(content) = super::core::ClipboardManager::read_clipboard_content(&mut ctx) {
+                if let Some(content) =
+                    super::core::ClipboardManager::read_clipboard_content(&mut ctx)
+                {
                     let content_hash = content.hash_content();
-                    observed_change =
-                        super::core::ClipboardManager::save_if_content_changed(&last_hash, content_hash, || {
-                            persistence::save_content_static(&app_handle, content)
-                        });
+                    observed_change = super::core::ClipboardManager::save_if_content_changed(
+                        &last_hash,
+                        content_hash,
+                        || persistence::save_content_static(&app_handle, content),
+                    );
                 }
             }
 
@@ -193,7 +198,10 @@ pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
         // Known media files (image, video, audio)
         if file_utils::is_known_media_extension(Some(&ext)) {
             // Image files - try to convert to PNG
-            if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff") {
+            if matches!(
+                ext.as_str(),
+                "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff"
+            ) {
                 if bytes.starts_with(PNG_MAGIC) {
                     return Some(ClipboardContent::BinaryFile {
                         data: bytes,

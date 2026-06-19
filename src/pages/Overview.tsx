@@ -33,8 +33,6 @@ const ASR_NAME_KEY_BY_ID: Record<string, string> = {
   whisper: "asrWhisper",
   openrouter: "asrOpenrouter",
   "xiaomi-mimo-asr": "asrXiaomiMimo",
-  "foundry-local-whisper": "asrFoundryLocalWhisper",
-  "sherpa-onnx-local": "asrSherpaOnnxLocal",
 };
 
 const LLM_NAME_KEY_BY_ID: Record<string, string> = {

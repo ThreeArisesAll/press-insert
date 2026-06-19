@@ -589,8 +589,7 @@ mod tests {
 
     #[test]
     fn resolve_macos_handle_pid_without_window() {
-        let (pid, title) = resolve_macos_handle_to_pid_and_title("pid:42")
-            .expect("should resolve");
+        let (pid, title) = resolve_macos_handle_to_pid_and_title("pid:42").expect("should resolve");
         assert_eq!(pid, 42);
         assert_eq!(title, None);
     }

@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::clipboard::content::{
-    ClipboardContent, CLIPBOARD_FILES_DIR,
+use crate::clipboard::content::{ClipboardContent, CLIPBOARD_FILES_DIR};
+use crate::database::{
+    ContentType, CreateContentInput, SavePageThumbnailInput, UpdateContentThumbnailInput,
 };
-use crate::database::{ContentType, CreateContentInput, SavePageThumbnailInput, UpdateContentThumbnailInput};
 use crate::screenshot::{self, CapturePageScreenshotInput};
 use crate::ErrorContext;
 
@@ -37,8 +37,7 @@ pub fn build_clipboard_filename(extension: &str) -> String {
 /// Ensure that a media directory exists under app_data, creating it if necessary.
 pub fn ensure_media_dir(app_data_dir: &Path, sub_dir: &str) -> Result<PathBuf, String> {
     let dir = app_data_dir.join(sub_dir);
-    fs::create_dir_all(&dir)
-        .context(format!("Failed to create media directory {}", sub_dir))?;
+    fs::create_dir_all(&dir).context(format!("Failed to create media directory {}", sub_dir))?;
     Ok(dir)
 }
 
@@ -63,7 +62,8 @@ pub fn save_content_static(
             crate::services::create_clipboard_text_content(app_handle, &app_data_dir, text)?
         }
         ClipboardContent::Url(ref url) => {
-            let url = crate::database::truncate_at_char_boundary(url, crate::database::MAX_TEXT_LENGTH);
+            let url =
+                crate::database::truncate_at_char_boundary(url, crate::database::MAX_TEXT_LENGTH);
             let lib_id =
                 crate::services::create_clipboard_url_content(app_handle, &app_data_dir, &url)?;
 
@@ -133,9 +133,8 @@ async fn fetch_clipboard_url_thumbnail(
     // Re-query the latest content_id for this URL/library pair. The original
     // content_id may be stale if create_url_content_replacing_duplicates
     // replaced the content while we were waiting for the semaphore.
-    let content =
-        crate::services::find_url_content(&app_handle, library_id, &url)?
-            .ok_or_else(|| format!("URL content not found for: {}", url))?;
+    let content = crate::services::find_url_content(&app_handle, library_id, &url)?
+        .ok_or_else(|| format!("URL content not found for: {}", url))?;
 
     // Only hold the semaphore during the actual screenshot capture,
     // not during subsequent file I/O and database operations, to avoid

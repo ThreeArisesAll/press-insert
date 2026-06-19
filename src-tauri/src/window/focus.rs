@@ -72,7 +72,10 @@ pub fn restore_main_window_for_interaction(
             }
         }
 
-        tracing::warn!(context = log_prefix, "Main window focus not confirmed after restore retries");
+        tracing::warn!(
+            context = log_prefix,
+            "Main window focus not confirmed after restore retries"
+        );
         Ok(())
     }
 }

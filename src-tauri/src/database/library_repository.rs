@@ -1,5 +1,5 @@
-use super::*;
 use super::types::LibraryId;
+use super::*;
 use crate::error::PressInsertError;
 
 impl Database {
@@ -170,7 +170,8 @@ impl Database {
         let candidate_paths = self
             .collect_library_file_paths(id)
             .map_err(PressInsertError::Database)?;
-        self.delete_library(id).map_err(PressInsertError::Database)?;
+        self.delete_library(id)
+            .map_err(PressInsertError::Database)?;
         self.cleanup_candidate_file_paths(id, "delete_library", candidate_paths, app_data_dir);
         Ok(())
     }
@@ -192,7 +193,10 @@ pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, PressI
     })
 }
 
-pub async fn get_library(app_handle: AppHandle, id: LibraryId) -> Result<Library, PressInsertError> {
+pub async fn get_library(
+    app_handle: AppHandle,
+    id: LibraryId,
+) -> Result<Library, PressInsertError> {
     crate::database::with_database_read(&app_handle, |db| {
         db.get_library(id).map_err(PressInsertError::Database)
     })
@@ -212,15 +216,15 @@ pub async fn update_library_position(
     input: UpdateLibraryPositionInput,
 ) -> Result<(), PressInsertError> {
     crate::database::with_database(&app_handle, |db| {
-        db.update_library_position(input).map_err(PressInsertError::Database)
+        db.update_library_position(input)
+            .map_err(PressInsertError::Database)
     })
 }
 
 pub async fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), PressInsertError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })?;
     crate::database::with_database(&app_handle, |db| {
         db.delete_library_with_image_cleanup(id, &app_data_dir)
     })

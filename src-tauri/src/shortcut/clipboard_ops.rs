@@ -1,20 +1,9 @@
-//! Clipboard operations: writing text / images / file-lists and polling for
-//! clipboard readiness across platforms.
-//!
-//! The module provides synchronous write helpers ([`copy_to_clipboard_internal`],
-//! [`copy_image_to_clipboard_with_mode`], [`copy_media_file_to_clipboard_internal`])
-//! and readiness checkers ([`is_clipboard_ready_for_content`],
-//! [`wait_for_insert_part_clipboard_ready`]) used by the insert flow executor.
-//! [`ClipboardMonitoringPauseGuard`] is a RAII guard that pauses the clipboard
-//! watcher while the app owns the clipboard during an insert.
-
 use crate::shortcut::types::{ClipboardWriteMode, InsertPart};
 use crate::ErrorContext;
 use tauri::AppHandle;
 
 pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
-    let mut clipboard =
-        arboard::Clipboard::new().context("Failed to access clipboard")?;
+    let mut clipboard = arboard::Clipboard::new().context("Failed to access clipboard")?;
 
     clipboard
         .set_text(text)
@@ -106,8 +95,7 @@ fn copy_file_path_to_file_list_clipboard_arboard(
 ) -> Result<(), String> {
     let file_list = [canonical_path];
 
-    let mut clipboard =
-        arboard::Clipboard::new().context("Failed to access clipboard")?;
+    let mut clipboard = arboard::Clipboard::new().context("Failed to access clipboard")?;
     clipboard
         .set()
         .file_list(&file_list)
@@ -165,13 +153,13 @@ pub(crate) fn copy_file_path_to_file_list_clipboard_windows(file_path: &str) -> 
         return Err(format!("File not found: {}", file_path));
     }
 
-    let canonical_path = std::fs::canonicalize(source_path)
-        .context("Failed to resolve file path")?;
+    let canonical_path =
+        std::fs::canonicalize(source_path).context("Failed to resolve file path")?;
     let canonical = canonical_path.to_string_lossy().to_string();
     let file_list = [canonical.as_str()];
 
-    let _clipboard = clipboard_win::Clipboard::new_attempts(10)
-        .context("Failed to open Windows clipboard")?;
+    let _clipboard =
+        clipboard_win::Clipboard::new_attempts(10).context("Failed to open Windows clipboard")?;
 
     clipboard_win::raw::set_file_list_with(&file_list, clipboard_win::options::DoClear)
         .context("Failed to set CF_HDROP clipboard data")?;
@@ -333,7 +321,10 @@ impl ClipboardMonitoringPauseGuard {
                 }
             }
         } else {
-            tracing::warn!(context = log_prefix, "Clipboard manager unavailable while pausing monitor");
+            tracing::warn!(
+                context = log_prefix,
+                "Clipboard manager unavailable while pausing monitor"
+            );
         }
 
         Self {
@@ -351,7 +342,10 @@ impl Drop for ClipboardMonitoringPauseGuard {
             return;
         }
 
-        if let Some(manager) = self.app_handle.try_state::<crate::clipboard::ClipboardManager>() {
+        if let Some(manager) = self
+            .app_handle
+            .try_state::<crate::clipboard::ClipboardManager>()
+        {
             manager.sync_last_hash_with_clipboard();
 
             if let Err(error) = manager.start() {
@@ -375,8 +369,8 @@ mod tests {
 
     #[test]
     fn copy_media_file_rejects_empty_path() {
-        let error = copy_media_file_to_clipboard_internal("Video", "")
-            .expect_err("empty path should fail");
+        let error =
+            copy_media_file_to_clipboard_internal("Video", "").expect_err("empty path should fail");
         assert!(error.contains("Video path is empty"));
     }
 
@@ -409,8 +403,8 @@ mod tests {
     #[test]
     fn copy_insert_part_rejects_nonexistent_file() {
         let part = InsertPart::FilePath("/nonexistent/file.mp4".to_string());
-        let error = copy_insert_part_to_clipboard_with_mode(&part)
-            .expect_err("missing file should fail");
+        let error =
+            copy_insert_part_to_clipboard_with_mode(&part).expect_err("missing file should fail");
         assert!(error.contains("file not found"));
     }
 
@@ -463,16 +457,14 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn canonicalize_rejects_empty_path() {
-        let error = canonicalize_clipboard_file_path("")
-            .expect_err("empty path should fail");
+        let error = canonicalize_clipboard_file_path("").expect_err("empty path should fail");
         assert!(error.contains("File path is empty"));
     }
 
     #[cfg(not(windows))]
     #[test]
     fn canonicalize_rejects_blank_path() {
-        let error = canonicalize_clipboard_file_path("   ")
-            .expect_err("blank path should fail");
+        let error = canonicalize_clipboard_file_path("   ").expect_err("blank path should fail");
         assert!(error.contains("File path is empty"));
     }
 
@@ -494,8 +486,8 @@ mod tests {
         let _ = fs::write(temp.path(), b"test content");
         let path = temp.path().to_string_lossy().to_string();
 
-        let result = canonicalize_clipboard_file_path(&path)
-            .expect("existing file should canonicalize");
+        let result =
+            canonicalize_clipboard_file_path(&path).expect("existing file should canonicalize");
         assert!(result.exists(), "canonicalized path should exist");
     }
 }

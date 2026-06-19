@@ -119,8 +119,7 @@ pub(in crate::data_exchange) fn collect_custom_library_file_paths(
 
     let mut paths = HashSet::new();
     for row in rows {
-        let (file_path, thumbnail_path) =
-            row.context("Failed to read custom file path row")?;
+        let (file_path, thumbnail_path) = row.context("Failed to read custom file path row")?;
         if let Some(path) = file_path {
             paths.insert(path);
         }

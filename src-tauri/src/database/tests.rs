@@ -41,16 +41,22 @@ fn setup_file_test_db() -> (TempDir, PathBuf) {
 fn get_contents_bulk_returns_rows_for_multiple_libraries() {
     let db = setup_test_db();
     let library_a = db
-        .create_library(CreateLibraryInput {
-            name: "Library A".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Library A".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library A should be created");
     let library_b = db
-        .create_library(CreateLibraryInput {
-            name: "Library B".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Library B".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library B should be created");
 
     let a1 = db
@@ -137,10 +143,13 @@ fn create_tables_auto_creates_default_clipboard_library() {
 fn migrate_to_v6_invalidates_existing_content_fingerprints() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Migration Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Migration Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("custom library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -318,10 +327,13 @@ fn create_content_is_concurrency_safe_for_rapid_id_position_and_count() {
     let setup_db = open_file_test_db(&db_path);
 
     let library = setup_db
-        .create_library(CreateLibraryInput {
-            name: "Concurrent Content".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Concurrent Content".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("seed library should be created");
 
     let request_count: usize = 50;
@@ -397,10 +409,13 @@ fn create_content_is_concurrency_safe_for_rapid_id_position_and_count() {
 fn create_content_inserts_newest_non_starred_at_top() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Newest First".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Newest First".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let first = db
@@ -443,10 +458,13 @@ fn create_text_content_replacing_duplicates_keeps_only_latest_text() {
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     db.create_content(CreateContentInput {
@@ -496,10 +514,13 @@ fn create_text_content_replacing_duplicates_is_concurrency_safe() {
     let (temp_dir, db_path) = setup_file_test_db();
     let setup_db = open_file_test_db(&db_path);
     let library = setup_db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
     setup_db
         .create_content(CreateContentInput {
@@ -565,10 +586,13 @@ fn create_library_concurrency_respects_free_custom_library_limit() {
         handles.push(thread::spawn(move || {
             let db = open_file_test_db(&db_path);
             barrier.wait();
-            db.create_library(CreateLibraryInput {
-                name: format!("concurrent-library-{i}"),
-                library_type: LibraryType::Custom,
-            }, false)
+            db.create_library(
+                CreateLibraryInput {
+                    name: format!("concurrent-library-{i}"),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )
         }));
     }
 
@@ -617,17 +641,23 @@ fn create_library_concurrency_respects_free_custom_library_limit() {
 fn create_library_enforces_custom_limit() {
     let db = setup_test_db();
     let first = db
-        .create_library(CreateLibraryInput {
-            name: "Custom One".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Custom One".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("first custom library should be created");
     assert_eq!(first.library_type, LibraryType::Custom);
 
-    let second = db.create_library(CreateLibraryInput {
-        name: "Custom Two".to_string(),
-        library_type: LibraryType::Custom,
-    }, false);
+    let second = db.create_library(
+        CreateLibraryInput {
+            name: "Custom Two".to_string(),
+            library_type: LibraryType::Custom,
+        },
+        false,
+    );
     assert!(matches!(second, Err(LibraryError::LimitExceeded)));
 }
 
@@ -635,10 +665,13 @@ fn create_library_enforces_custom_limit() {
 fn create_content_rejects_invalid_type_or_payload() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     let invalid_type = db.create_content(CreateContentInput {
@@ -679,10 +712,13 @@ fn create_content_rejects_invalid_type_or_payload() {
 fn update_content_rejects_text_value_exceeding_max_length() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     let text_content = db
@@ -766,10 +802,13 @@ fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Capped Custom".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Capped Custom".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("custom library should be created");
 
     for idx in 0..=MAX_LIBRARY_CONTENT_ITEMS {
@@ -821,10 +860,13 @@ fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
 fn create_and_update_content_notes_follow_type_rules() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     let text_content = db
@@ -891,10 +933,13 @@ fn create_and_update_content_notes_follow_type_rules() {
 fn set_content_tags_normalizes_and_persists() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -930,10 +975,13 @@ fn set_content_tags_normalizes_and_persists() {
 fn set_content_tags_invalidates_content_fingerprint() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -975,10 +1023,13 @@ fn set_content_tags_invalidates_content_fingerprint() {
 fn update_content_invalidates_content_fingerprint() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -1024,10 +1075,13 @@ fn update_content_invalidates_content_fingerprint() {
 fn update_content_rejects_payload_mismatch_for_existing_type() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -1056,16 +1110,22 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
 fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
     let db = setup_test_db();
     let library_a = db
-        .create_library(CreateLibraryInput {
-            name: "A".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "A".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library A should be created");
     let library_b = db
-        .create_library(CreateLibraryInput {
-            name: "B".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "B".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library B should be created");
 
     let a1 = db
@@ -1117,10 +1177,13 @@ fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
 fn position_only_updates_preserve_content_updated_at() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Manual Order".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Manual Order".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -1169,10 +1232,13 @@ fn position_only_updates_preserve_content_updated_at() {
 fn create_content_position_shift_preserves_existing_updated_at() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Create Shift".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Create Shift".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
     let existing = db
         .create_content(CreateContentInput {
@@ -1268,10 +1334,13 @@ fn remove_content_file_if_unreferenced_deletes_file() {
     fs::write(&file_path, b"test-image").expect("test image file should be created");
 
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let content = db
@@ -1308,10 +1377,13 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
     let file_path_string = file_path.to_string_lossy().to_string();
 
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let first = db
@@ -1366,10 +1438,13 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
     fs::write(&new_file_path, b"new").expect("new image should be created");
 
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let content = db
@@ -1415,26 +1490,30 @@ fn move_content_to_custom_library_relocates_clipboard_media_files() {
     let app_data_dir = temp_dir.path();
 
     let clipboard = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
     let custom = db
-        .create_library(CreateLibraryInput {
-            name: "Custom".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Custom".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("custom library should be created");
 
-    for (content_type, source_dir_name, target_dir_name, file_name) in [
-        (
-            "file",
-            "clipboard_files",
-            CONTENT_FILES_DIR_NAME,
-            "source-image.png",
-        ),
-    ] {
+    for (content_type, source_dir_name, target_dir_name, file_name) in [(
+        "file",
+        "clipboard_files",
+        CONTENT_FILES_DIR_NAME,
+        "source-image.png",
+    )] {
         let source_dir = app_data_dir.join(source_dir_name);
         fs::create_dir_all(&source_dir).expect("source media directory should be created");
         let source_path = source_dir.join(file_name);
@@ -1502,26 +1581,30 @@ fn move_content_to_clipboard_library_relocates_custom_media_files() {
     let app_data_dir = temp_dir.path();
 
     let custom = db
-        .create_library(CreateLibraryInput {
-            name: "Custom".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Custom".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("custom library should be created");
     let clipboard = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
-    for (content_type, source_dir_name, target_dir_name, file_name) in [
-        (
-            "file",
-            CONTENT_FILES_DIR_NAME,
-            "clipboard_files",
-            "source-image.png",
-        ),
-    ] {
+    for (content_type, source_dir_name, target_dir_name, file_name) in [(
+        "file",
+        CONTENT_FILES_DIR_NAME,
+        "clipboard_files",
+        "source-image.png",
+    )] {
         let source_dir = app_data_dir.join(source_dir_name);
         fs::create_dir_all(&source_dir).expect("source media directory should be created");
         let source_path = source_dir.join(file_name);
@@ -1596,16 +1679,22 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     fs::write(&shared_path, b"shared").expect("shared image should be created");
 
     let library_a = db
-        .create_library(CreateLibraryInput {
-            name: "Library A".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Library A".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library A should be created");
     let library_b = db
-        .create_library(CreateLibraryInput {
-            name: "Library B".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Library B".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library B should be created");
 
     db.create_content(CreateContentInput {
@@ -1700,10 +1789,13 @@ fn normalize_tags_truncates_long_tags_by_char_count() {
 fn create_content_rejects_text_value_exceeding_max_length() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     let oversized_text = "a".repeat(MAX_TEXT_LENGTH + 1);
@@ -1741,10 +1833,13 @@ fn create_content_rejects_text_value_exceeding_max_length() {
 fn create_content_rejects_note_text_exceeding_max_length() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     let oversized_note = "a".repeat(MAX_TEXT_LENGTH + 1);
@@ -1782,10 +1877,13 @@ fn create_content_rejects_note_text_exceeding_max_length() {
 fn update_content_rejects_note_text_exceeding_max_length() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     let text_content = db
@@ -1833,10 +1931,13 @@ fn update_content_rejects_note_text_exceeding_max_length() {
 fn set_content_tags_rejects_exceeding_max_tags() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
 
     let content = db
@@ -1881,20 +1982,26 @@ fn create_library_rejects_name_exceeding_max_length() {
     let db = setup_test_db();
 
     let oversized_name = "a".repeat(MAX_LIBRARY_NAME + 1);
-    let result = db.create_library(CreateLibraryInput {
-        name: oversized_name,
-        library_type: LibraryType::Clipboard,
-    }, false);
+    let result = db.create_library(
+        CreateLibraryInput {
+            name: oversized_name,
+            library_type: LibraryType::Clipboard,
+        },
+        false,
+    );
     assert!(
         result.is_err(),
         "create_library should reject name exceeding MAX_LIBRARY_NAME"
     );
 
     let at_limit_name = "a".repeat(MAX_LIBRARY_NAME);
-    let result = db.create_library(CreateLibraryInput {
-        name: at_limit_name,
-        library_type: LibraryType::Clipboard,
-    }, false);
+    let result = db.create_library(
+        CreateLibraryInput {
+            name: at_limit_name,
+            library_type: LibraryType::Clipboard,
+        },
+        false,
+    );
     assert!(
         result.is_ok(),
         "create_library should accept name at exactly MAX_LIBRARY_NAME"
@@ -1907,10 +2014,13 @@ fn create_library_accepts_chinese_name_at_max_chars() {
 
     // 100 Chinese characters — each is 3 bytes in UTF-8, 1 char in .chars().count()
     let chinese_name_at_limit = "中".repeat(MAX_LIBRARY_NAME);
-    let result = db.create_library(CreateLibraryInput {
-        name: chinese_name_at_limit,
-        library_type: LibraryType::Clipboard,
-    }, false);
+    let result = db.create_library(
+        CreateLibraryInput {
+            name: chinese_name_at_limit,
+            library_type: LibraryType::Clipboard,
+        },
+        false,
+    );
     assert!(
         result.is_ok(),
         "create_library should accept 100 Chinese characters (chars().count() = MAX_LIBRARY_NAME)"
@@ -1923,10 +2033,13 @@ fn create_library_rejects_chinese_name_exceeding_max_chars() {
 
     // 101 Chinese characters — exceeds MAX_LIBRARY_NAME by char count
     let chinese_name_oversized = "中".repeat(MAX_LIBRARY_NAME + 1);
-    let result = db.create_library(CreateLibraryInput {
-        name: chinese_name_oversized,
-        library_type: LibraryType::Clipboard,
-    }, false);
+    let result = db.create_library(
+        CreateLibraryInput {
+            name: chinese_name_oversized,
+            library_type: LibraryType::Clipboard,
+        },
+        false,
+    );
     assert!(
         result.is_err(),
         "create_library should reject 101 Chinese characters (chars().count() > MAX_LIBRARY_NAME)"
@@ -1937,10 +2050,13 @@ fn create_library_rejects_chinese_name_exceeding_max_chars() {
 fn create_text_content_replacing_duplicates_rejects_text_exceeding_max_length() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Clipboard".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("clipboard library should be created");
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
 
@@ -1965,10 +2081,13 @@ fn create_text_content_replacing_duplicates_rejects_text_exceeding_max_length() 
 fn update_content_rapid_id_succeeds_with_valid_unique_id() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let content = db
@@ -1997,10 +2116,13 @@ fn update_content_rapid_id_succeeds_with_valid_unique_id() {
 fn update_content_rapid_id_rejects_duplicate() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let first = db
@@ -2052,10 +2174,13 @@ fn update_content_rapid_id_rejects_non_positive() {
 fn update_content_rapid_id_accepts_minimum_valid_value() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let content = db
@@ -2084,10 +2209,13 @@ fn update_content_rapid_id_accepts_minimum_valid_value() {
 fn update_content_rapid_id_accepts_max_boundary_value() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let content = db
@@ -2127,10 +2255,13 @@ fn update_content_rapid_id_rejects_value_exceeding_max() {
 fn update_content_rapid_id_allows_setting_same_rapid_id_for_same_content() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let content = db
@@ -2159,10 +2290,13 @@ fn update_content_rapid_id_allows_setting_same_rapid_id_for_same_content() {
 fn update_content_rapid_id_updates_updated_at_timestamp() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let content = db
@@ -2193,10 +2327,13 @@ fn update_content_rapid_id_updates_updated_at_timestamp() {
 fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2239,10 +2376,13 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
 fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2285,10 +2425,13 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
 fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2358,10 +2501,13 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
 fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2410,10 +2556,13 @@ fn ensure_content_rapid_ids_handles_empty_database() {
 fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2479,10 +2628,13 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
 fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2553,10 +2705,13 @@ fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
 fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Repair Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Repair Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2627,10 +2782,13 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
 fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Repair Dup Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Repair Dup Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2693,10 +2851,13 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
 fn create_content_wraps_rapid_id_when_exceeding_max() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Wrap Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Wrap Test".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let c1 = db
@@ -2736,7 +2897,6 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
     );
 }
 
-
 // ============================================================================
 // library_repository tests
 // ============================================================================
@@ -2745,16 +2905,22 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
 fn get_libraries_returns_libraries_ordered_by_position() {
     let db = setup_test_db();
     let _first = db
-        .create_library(CreateLibraryInput {
-            name: "Z-Library".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Z-Library".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("first library should be created");
     let _second = db
-        .create_library(CreateLibraryInput {
-            name: "A-Library".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "A-Library".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("second library should be created");
 
     let libraries = db.get_libraries().expect("libraries should be queryable");
@@ -2774,10 +2940,13 @@ fn get_libraries_returns_libraries_ordered_by_position() {
 fn get_library_returns_correct_library_by_id() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Target Library".to_string(),
-            library_type: LibraryType::Clipboard,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Target Library".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let fetched = db
@@ -2798,10 +2967,13 @@ fn get_library_returns_error_for_nonexistent_id() {
 fn update_library_succeeds_with_valid_name() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Original Name".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Original Name".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let updated = db
@@ -2818,10 +2990,13 @@ fn update_library_succeeds_with_valid_name() {
 fn update_library_normalizes_name_trim() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Original".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Original".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let updated = db
@@ -2837,10 +3012,13 @@ fn update_library_normalizes_name_trim() {
 fn update_library_rejects_empty_name() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Valid".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Valid".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let result = db.update_library(UpdateLibraryInput {
@@ -2854,10 +3032,13 @@ fn update_library_rejects_empty_name() {
 fn update_library_rejects_name_exceeding_max_length() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Valid".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Valid".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let oversized = "a".repeat(MAX_LIBRARY_NAME + 1);
@@ -2879,10 +3060,13 @@ fn update_library_rejects_name_exceeding_max_length() {
 fn update_library_position_succeeds() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "Movable".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "Movable".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     db.update_library_position(UpdateLibraryPositionInput {
@@ -2901,10 +3085,13 @@ fn update_library_position_succeeds() {
 fn delete_library_removes_library() {
     let db = setup_test_db();
     let library = db
-        .create_library(CreateLibraryInput {
-            name: "To Delete".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
+        .create_library(
+            CreateLibraryInput {
+                name: "To Delete".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
         .expect("library should be created");
 
     let id = library.id;
@@ -2930,10 +3117,8 @@ fn is_allowed_content_file_path_accepts_content_images_dir() {
     let content_image = app_data_dir.join("content_images").join("test.png");
     let canonical = content_image.canonicalize().unwrap_or(content_image);
     // Use a path that would be under content_images if canonicalizable
-    assert!(super::media_store::is_allowed_content_file_path(
-        &canonical,
-        &app_data_dir,
-    ) || true); // If canonicalize fails (path doesn't exist), skip assertion
+    assert!(super::media_store::is_allowed_content_file_path(&canonical, &app_data_dir,) || true);
+    // If canonicalize fails (path doesn't exist), skip assertion
 }
 
 #[test]
@@ -2982,7 +3167,10 @@ fn is_allowed_content_file_path_accepts_imported_media_dir() {
 fn is_allowed_content_file_path_accepts_thumbnails_dir() {
     let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
     let thumb = app_data_dir.join("page_thumbnails").join("thumb.jpg");
-    assert!(super::media_store::is_allowed_content_file_path(&thumb, &app_data_dir,));
+    assert!(super::media_store::is_allowed_content_file_path(
+        &thumb,
+        &app_data_dir,
+    ));
 }
 
 #[test]
@@ -2990,7 +3178,10 @@ fn build_content_media_filename_includes_kind_prefix() {
     let filename = super::media_store::build_content_media_filename("content_", "png");
     assert!(filename.starts_with("content_"));
     assert!(filename.ends_with(".png"));
-    assert!(filename.contains('_'), "filename should contain underscores");
+    assert!(
+        filename.contains('_'),
+        "filename should contain underscores"
+    );
 }
 
 #[test]
@@ -3152,7 +3343,10 @@ fn remove_content_file_if_unreferenced_only_deletes_within_app_data() {
     );
 
     assert!(result.is_ok(), "should succeed without error");
-    assert!(outside_file.exists(), "file outside app_data should NOT be deleted");
+    assert!(
+        outside_file.exists(),
+        "file outside app_data should NOT be deleted"
+    );
 }
 
 #[test]
@@ -3176,7 +3370,10 @@ fn remove_content_file_if_unreferenced_deletes_within_app_data() {
     );
 
     assert!(result.is_ok(), "should succeed without error");
-    assert!(!inside_file.exists(), "file inside app_data should be deleted when unreferenced");
+    assert!(
+        !inside_file.exists(),
+        "file inside app_data should be deleted when unreferenced"
+    );
 }
 
 #[test]
@@ -3193,10 +3390,15 @@ fn remove_content_file_if_unreferenced_keeps_referenced_file() {
     let db = setup_test_db();
 
     // Create a library and content that references this file
-    let library = db.create_library(CreateLibraryInput {
-        name: "Test Library".to_string(),
-        library_type: LibraryType::Custom,
-    }, false).expect("create library");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Test Library".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
+        .expect("create library");
 
     db.create_content(CreateContentInput {
         library_id: library.id,
@@ -3206,7 +3408,8 @@ fn remove_content_file_if_unreferenced_keeps_referenced_file() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
-    }).expect("create content");
+    })
+    .expect("create content");
 
     // Try to remove the file - it should NOT be deleted because it's referenced
     let result = crate::database::content_repository::remove_content_file_if_unreferenced(
@@ -3216,7 +3419,10 @@ fn remove_content_file_if_unreferenced_keeps_referenced_file() {
     );
 
     assert!(result.is_ok(), "should succeed without error");
-    assert!(inside_file.exists(), "referenced file should NOT be deleted");
+    assert!(
+        inside_file.exists(),
+        "referenced file should NOT be deleted"
+    );
 }
 
 // ── Tests for relocate_moved_content_media_path ────────────────────────────
@@ -3259,7 +3465,8 @@ fn read_content_file_data_url_accepts_file_outside_app_data() {
         0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, // 1x1 pixel
         0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xDE, // rest of IHDR
         0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, // IDAT chunk
-        0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01, // compressed data
+        0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00, 0x00, 0x00, 0x02, 0x00,
+        0x01, // compressed data
         0xE2, 0x21, 0xBC, 0x33, 0x00, 0x00, 0x00, 0x00, // IEND chunk
         0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
     ];
@@ -3272,4 +3479,3 @@ fn read_content_file_data_url_accepts_file_outside_app_data() {
     assert!(canonical_path.exists(), "file should exist");
     assert!(canonical_path.is_absolute(), "path should be absolute");
 }
-

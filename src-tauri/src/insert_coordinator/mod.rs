@@ -35,27 +35,28 @@ use serde::{Deserialize, Serialize};
 use tauri::Emitter;
 
 use crate::insert_session::{
-    build_insert_session, clear_insert_session, derive_focus_target, ensure_insert_session_available,
-    InsertSession, InsertSessionOwner, InsertTargetIdentity, ForegroundWindowInfo,
+    build_insert_session, clear_insert_session, derive_focus_target,
+    ensure_insert_session_available, ForegroundWindowInfo, InsertSession, InsertSessionOwner,
+    InsertTargetIdentity,
 };
 use crate::shortcut::clipboard_ops::{
     copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
     ClipboardMonitoringPauseGuard,
 };
+use crate::shortcut::foreground::is_foreground_terminal_app;
+use crate::shortcut::foreground::previous_window_snapshot;
 use crate::shortcut::insert_flow::{
     begin_main_window_insert_guard, log_stage_timing, prepare_main_window_insert,
 };
-use crate::shortcut::foreground::is_foreground_terminal_app;
 use crate::shortcut::paste::simulate_paste_internal;
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
     prepare_insert_part_from_content, should_skip_insert_part_copy_error,
-    should_skip_media_prepare_error, CopyPasteResult, FocusPreparationOptions,
-    InsertFlowKind, PasteHotkeyMode,
+    should_skip_media_prepare_error, CopyPasteResult, FocusPreparationOptions, InsertFlowKind,
+    PasteHotkeyMode,
 };
-use crate::shortcut::foreground::previous_window_snapshot;
-use tauri::AppHandle;
 use crate::ErrorContext;
+use tauri::AppHandle;
 
 /// Insert flow phase — explicit state machine for tracking where in the
 /// insert pipeline we currently are.
@@ -155,11 +156,20 @@ impl InsertCoordinator {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
-        let old_started = *self.phase_started_at.lock().unwrap_or_else(|e| e.into_inner());
+        let old_started = *self
+            .phase_started_at
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let elapsed = now_ms.saturating_sub(old_started);
-        *self.phase_started_at.lock().unwrap_or_else(|e| e.into_inner()) = now_ms;
+        *self
+            .phase_started_at
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = now_ms;
 
-        let owner = self.active_insert_session.lock().unwrap_or_else(|e| e.into_inner())
+        let owner = self
+            .active_insert_session
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
             .as_ref()
             .map(|s| s.owner);
 
@@ -173,7 +183,12 @@ impl InsertCoordinator {
         );
 
         // Emit phase change event to frontend listeners
-        if let Some(handle) = self.app_handle.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        if let Some(handle) = self
+            .app_handle
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
             let event = InsertPhaseEvent {
                 phase: new_phase,
                 owner,
@@ -279,17 +294,26 @@ impl InsertCoordinator {
     }
 
     pub fn is_window_visible(&self) -> bool {
-        *self.is_window_visible.lock().unwrap_or_else(|e| e.into_inner())
+        *self
+            .is_window_visible
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
     }
 
     // ── Previous window ───────────────────────────────────────────────
 
     pub fn set_previous_window(&self, window: Option<ForegroundWindowInfo>) {
-        *self.previous_window.lock().unwrap_or_else(|e| e.into_inner()) = window;
+        *self
+            .previous_window
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = window;
     }
 
     pub fn previous_window_snapshot(&self) -> Option<ForegroundWindowInfo> {
-        self.previous_window.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.previous_window
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     // ── Combined operations (convenience wrappers) ────────────────────
@@ -325,7 +349,10 @@ impl InsertCoordinator {
 
     /// Check if the previous window has a strong target identity.
     pub fn previous_window_has_strong_target(&self) -> bool {
-        let guard = self.previous_window.lock().unwrap_or_else(|e| e.into_inner());
+        let guard = self
+            .previous_window
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         guard
             .as_ref()
             .and_then(derive_focus_target)
@@ -360,8 +387,10 @@ impl InsertCoordinator {
         );
         timing.op_started_at = op_started_at;
 
-        let _clipboard_monitor_guard =
-            ClipboardMonitoringPauseGuard::pause(app_handle, "[coordinator::execute_single_insert]");
+        let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
+            app_handle,
+            "[coordinator::execute_single_insert]",
+        );
 
         let prev_snapshot = previous_window_snapshot(state)?;
         let _session_guard = begin_main_window_insert_guard(state, &prev_snapshot)?;
@@ -386,19 +415,22 @@ impl InsertCoordinator {
 
         // ── Clipboard write ───────────────────────────────────────────
         let clipboard_write_started_at = std::time::Instant::now();
-        let clipboard_mode =
-            match copy_insert_part_to_clipboard_with_mode(&insert_part) {
-                Ok(mode) => mode,
-                Err(error) => {
-                    if should_skip_insert_part_copy_error(&insert_part, &error) {
-                        self.reset_to_idle();
-                        return Ok(build_insert_success_result());
-                    }
-                    self.error(&format!("Failed to copy to clipboard: {}", error));
-                    return Err(format!("Failed to copy to clipboard: {}", error));
+        let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(&insert_part) {
+            Ok(mode) => mode,
+            Err(error) => {
+                if should_skip_insert_part_copy_error(&insert_part, &error) {
+                    self.reset_to_idle();
+                    return Ok(build_insert_success_result());
                 }
-            };
-        log_stage_timing("[coordinator]", "clipboard_write", clipboard_write_started_at);
+                self.error(&format!("Failed to copy to clipboard: {}", error));
+                return Err(format!("Failed to copy to clipboard: {}", error));
+            }
+        };
+        log_stage_timing(
+            "[coordinator]",
+            "clipboard_write",
+            clipboard_write_started_at,
+        );
         timing.record_clipboard_write(clipboard_write_started_at);
 
         // ── Clipboard wait ────────────────────────────────────────────
@@ -413,7 +445,11 @@ impl InsertCoordinator {
         if !clipboard_ready {
             tracing::warn!("Clipboard readiness not confirmed within timeout");
         }
-        log_stage_timing("[coordinator]", "clipboard_ready_wait", clipboard_ready_started_at);
+        log_stage_timing(
+            "[coordinator]",
+            "clipboard_ready_wait",
+            clipboard_ready_started_at,
+        );
         timing.record_clipboard_ready_wait(clipboard_ready_started_at);
 
         // ── Focus prepare ─────────────────────────────────────────────
@@ -487,7 +523,7 @@ impl InsertCoordinator {
                 } else {
                     PasteHotkeyMode::Standard
                 }
-                    .effective_paste_label();
+                .effective_paste_label();
                 Ok(build_manual_paste_result(format!(
                     "已复制到剪贴板，请手动使用 {} 粘贴。 ({})",
                     paste_hotkey_label, e

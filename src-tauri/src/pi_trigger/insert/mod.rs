@@ -321,7 +321,8 @@ where
         }
     };
 
-    let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
+    let _clipboard_guard =
+        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
     shortcut_state.begin_clipboard_wait();
 

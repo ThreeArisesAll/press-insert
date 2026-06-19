@@ -15,12 +15,12 @@
 /// one place.
 pub(super) const CONTENT_SELECT_COLUMNS: &str = "id, rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path";
 
-mod queries;
-mod mutations;
-mod media;
 mod content_move;
+mod media;
+mod mutations;
+mod queries;
 
-pub use queries::*;
-pub use mutations::*;
-pub use media::*;
 pub use content_move::*;
+pub use media::*;
+pub use mutations::*;
+pub use queries::*;

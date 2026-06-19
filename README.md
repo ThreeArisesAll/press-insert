@@ -76,8 +76,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 ### 5. 语音输入
 
 - 全局录音快捷键，支持**切换式**（按一次开始 / 再按结束）与**按住说话**两种模式
-- 多 ASR 提供商：云端 — 火山引擎、百炼、Mimo；本地 — sherpa-onnx（SenseVoice / Paraformer / Whisper / Qwen3-ASR / Zipformer 流式）、Foundry Local Whisper
-- **本地离线识别**：通过 sherpa-onnx 运行时在本地完成语音识别，无需联网；支持流式识别（边说边出字）与批量识别
+- 多 ASR 提供商：云端 — 火山引擎、百炼、Mimo、Whisper 兼容 API
 - **LLM 润色**：转写结果可通过 OpenAI 兼容 API 进行风格润色，支持多种润色模式
 - **录音胶囊**：独立透明浮窗，实时显示录音状态、音量波形与转写进度
 - **提示音**：Web Audio API 合成录音开始/结束提示音，Warm-up 策略确保快速响应
@@ -101,14 +100,14 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 │  ├─ hooks/               Quick Insert、Combo Insert、初始化、窗口行为等
 │  ├─ store/               Zustand 状态管理
 │  ├─ api/                 Tauri 命令封装
-│  ├─ pages/               语音输入页面（LocalAsr、QaPanel、History、Overview 等）
-│  ├─ lib/                 前端库（localAsr ASR 桥接、audioCue 提示音、types 类型）
+│  ├─ pages/               语音输入页面（QaPanel、History、Overview 等）
+│  ├─ lib/                 前端库（audioCue 提示音、types 类型）
 │  ├─ i18n/                多语言（中 / 英 / 日 / 韩 / 繁体）
 │  ├─ tests/               桌面端 Vitest 测试
 │  └─ utils/               前端工具函数
 ├─ src-tauri/              Tauri / Rust 后端
 │  ├─ src/
-│  │  ├─ asr/              ASR 引擎（火山引擎 / 百炼 / Mimo / sherpa-onnx 本地推理）
+│  │  ├─ asr/              ASR 引擎（火山引擎 / 百炼 / Mimo / Whisper 兼容 API）
 │  │  ├─ commands/         命令层（dictation 语音控制、insert 插入等）
 │  │  ├─ polish.rs         LLM 润色客户端
 │  │  └─ ...               数据库、剪贴板、快捷键、窗口、托盘、许可等模块
@@ -164,7 +163,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 - `arboard`
 - `reqwest`
 - `tokio`
-- `sherpa-onnx`（本地语音识别运行时）
+- `cpal`（录音与音频处理）
 - `tauri-plugin-dialog`
 - `tauri-plugin-shell`
 - `tauri-plugin-global-shortcut`

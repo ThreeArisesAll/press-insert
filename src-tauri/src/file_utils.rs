@@ -3,11 +3,11 @@
 //! This module provides common functionality for normalizing and validating
 //! file extensions, used by both clipboard and database modules.
 
+use crate::ErrorContext;
 use image::{imageops, GenericImageView, ImageReader};
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use crate::ErrorContext;
 
 // ============================================================================
 // Path Traversal Protection
@@ -62,7 +62,10 @@ pub fn validate_user_path(raw: &str, must_exist: bool) -> Result<PathBuf, String
                 .canonicalize()
                 .map_err(|e| format!("cannot resolve parent directory: {e}"))?
         } else {
-            return Err(format!("parent directory does not exist: {}", parent.display()));
+            return Err(format!(
+                "parent directory does not exist: {}",
+                parent.display()
+            ));
         };
         if !canonical_parent.starts_with(&home) {
             return Err(format!("path is outside home directory: {raw}"));
@@ -149,9 +152,7 @@ pub fn normalize_extension(file_name: Option<&str>) -> &'static str {
 ///
 /// Convenience function for Path-based APIs.
 pub fn normalize_extension_from_path(path: &Path) -> String {
-    normalize_extension(
-        path.file_name().and_then(|n| n.to_str())
-    ).to_string()
+    normalize_extension(path.file_name().and_then(|n| n.to_str())).to_string()
 }
 
 // ============================================================================
@@ -163,9 +164,33 @@ pub fn is_known_media_extension(extension: Option<&str>) -> bool {
     matches!(
         extension.map(|e| e.to_ascii_lowercase()).as_deref(),
         Some(
-            "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff"
-            | "mp4" | "mov" | "mkv" | "avi" | "webm" | "m4v" | "wmv" | "flv" | "mpeg" | "mpg" | "ts"
-            | "mp3" | "wav" | "m4a" | "flac" | "ogg" | "aac" | "opus" | "wma"
+            "png"
+                | "jpg"
+                | "jpeg"
+                | "gif"
+                | "webp"
+                | "bmp"
+                | "tif"
+                | "tiff"
+                | "mp4"
+                | "mov"
+                | "mkv"
+                | "avi"
+                | "webm"
+                | "m4v"
+                | "wmv"
+                | "flv"
+                | "mpeg"
+                | "mpg"
+                | "ts"
+                | "mp3"
+                | "wav"
+                | "m4a"
+                | "flac"
+                | "ogg"
+                | "aac"
+                | "opus"
+                | "wma"
         )
     )
 }
@@ -357,18 +382,9 @@ mod tests {
     #[test]
     fn normalize_extension_from_path_works() {
         use std::path::Path;
-        assert_eq!(
-            normalize_extension_from_path(Path::new("video.MP4")),
-            "mp4"
-        );
-        assert_eq!(
-            normalize_extension_from_path(Path::new("movie.mov")),
-            "mov"
-        );
-        assert_eq!(
-            normalize_extension_from_path(Path::new("audio.MP3")),
-            "mp3"
-        );
+        assert_eq!(normalize_extension_from_path(Path::new("video.MP4")), "mp4");
+        assert_eq!(normalize_extension_from_path(Path::new("movie.mov")), "mov");
+        assert_eq!(normalize_extension_from_path(Path::new("audio.MP3")), "mp3");
     }
 
     // MIME type mapping tests
@@ -384,7 +400,10 @@ mod tests {
         assert_eq!(infer_mime("img.TIF"), Some("image/tiff".to_string()));
         assert_eq!(infer_mime("video.mp4"), Some("video/mp4".to_string()));
         assert_eq!(infer_mime("audio.mp3"), Some("audio/mpeg".to_string()));
-        assert_eq!(infer_mime("document.pdf"), Some("application/pdf".to_string()));
+        assert_eq!(
+            infer_mime("document.pdf"),
+            Some("application/pdf".to_string())
+        );
     }
 
     #[test]
@@ -434,7 +453,11 @@ mod tests {
             .with_guessed_format()
             .unwrap();
         let img = reader.decode().unwrap();
-        assert_eq!(img.dimensions(), (50, 50), "Image within bounds should not be resized");
+        assert_eq!(
+            img.dimensions(),
+            (50, 50),
+            "Image within bounds should not be resized"
+        );
     }
 
     #[test]
@@ -511,7 +534,10 @@ mod tests {
         // Clean up
         let _ = fs::remove_file(&temp_file_path);
 
-        assert_eq!(key, expected, "Should return canonicalized path for existing file");
+        assert_eq!(
+            key, expected,
+            "Should return canonicalized path for existing file"
+        );
     }
 
     #[test]
@@ -553,9 +579,7 @@ pub fn compress_and_resize_image(
         .with_guessed_format()
         .context("Failed to detect image format")?;
 
-    let img = reader
-        .decode()
-        .context("Failed to decode image")?;
+    let img = reader.decode().context("Failed to decode image")?;
 
     let (original_width, original_height) = img.dimensions();
 
@@ -588,9 +612,7 @@ pub fn compress_png(bytes: &[u8], _quality: u8) -> Result<Vec<u8>, String> {
         .with_guessed_format()
         .context("Failed to detect image format")?;
 
-    let img = reader
-        .decode()
-        .context("Failed to decode image")?;
+    let img = reader.decode().context("Failed to decode image")?;
 
     let mut buffer = Vec::new();
     let mut cursor = Cursor::new(&mut buffer);

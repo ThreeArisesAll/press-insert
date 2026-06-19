@@ -159,39 +159,6 @@ fn window_key_matcher_mirrors_windows_trigger_aliases() {
 }
 
 #[test]
-fn windows_local_providers_are_keyless_and_not_whisper_compatible() {
-    #[cfg(target_os = "windows")]
-    assert!(is_keyless_local_asr_provider(
-        crate::asr::local::foundry::PROVIDER_ID
-    ));
-    #[cfg(target_os = "windows")]
-    assert!(is_keyless_local_asr_provider(
-        crate::asr::local::sherpa::PROVIDER_ID
-    ));
-    #[cfg(not(target_os = "windows"))]
-    assert!(!is_keyless_local_asr_provider(
-        crate::asr::local::foundry::PROVIDER_ID
-    ));
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    assert!(is_keyless_local_asr_provider(
-        crate::asr::local::sherpa::PROVIDER_ID
-    ));
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    assert!(!is_keyless_local_asr_provider(
-        crate::asr::local::sherpa::PROVIDER_ID
-    ));
-    assert!(!is_whisper_compatible_provider(
-        crate::asr::local::foundry::PROVIDER_ID
-    ));
-    assert!(!is_whisper_compatible_provider(
-        crate::asr::local::sherpa::PROVIDER_ID
-    ));
-    assert!(!is_whisper_compatible_provider(
-        crate::asr::mimo::PROVIDER_ID
-    ));
-}
-
-#[test]
 fn verbose_json_enabled_only_for_whisper_family() {
     // verbose_json + hallucination filtering only enabled for providers that return full Whisper metrics.
     assert!(whisper_supports_verbose_json("whisper"));
@@ -240,96 +207,6 @@ fn qa_asr_provider_kind_tracks_active_provider() {
         active_asr_provider_kind("volcengine"),
         ActiveAsrProviderKind::Volcengine
     );
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn coordinator_shares_app_foundry_runtime() {
-    let runtime = Arc::new(crate::asr::local::FoundryLocalRuntime::new());
-    let coordinator = Coordinator::new_with_foundry_runtime(Arc::clone(&runtime));
-
-    assert!(Arc::ptr_eq(
-        &runtime,
-        &coordinator.inner.foundry_local_runtime
-    ));
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn foundry_transcribe_skips_global_timeout_for_first_run_provisioning() {
-    let provider = Arc::new(crate::asr::local::FoundryLocalWhisperAsr::new(
-        Arc::new(crate::asr::local::FoundryLocalRuntime::new()),
-        crate::asr::local::foundry::DEFAULT_MODEL_ALIAS.to_string(),
-        "auto".to_string(),
-        None,
-    ));
-    let active_asr = ActiveAsr::FoundryLocalWhisper(provider);
-
-    assert!(!asr_transcribe_uses_global_timeout(&active_asr));
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn foundry_audio_transcribe_timeout_is_separate_from_prepare() {
-    let timeout = foundry_audio_transcribe_timeout_duration();
-
-    assert_eq!(
-        timeout,
-        std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
-    );
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn foundry_release_uses_foundry_keep_loaded_preference() {
-    let runtime = Arc::new(crate::asr::local::FoundryLocalRuntime::new());
-    let coordinator = Coordinator::new_with_foundry_runtime(runtime);
-    let mut prefs = coordinator.inner.prefs.get();
-    prefs.local_asr_keep_loaded_secs = 3;
-    prefs.foundry_local_asr_keep_loaded_secs = 7;
-    coordinator.inner.prefs.set(prefs).unwrap();
-
-    assert_eq!(foundry_local_asr_release_keep_secs(&coordinator.inner), 7);
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn foundry_release_guard_rejects_stale_dictation_session() {
-    let runtime = Arc::new(crate::asr::local::FoundryLocalRuntime::new());
-    let coordinator = Coordinator::new_with_foundry_runtime(runtime);
-    let old_session_id = coordinator.inner.state.lock().session_id;
-
-    assert!(asr_release_session_is_current(
-        &coordinator.inner,
-        AsrReleaseSession::Dictation(old_session_id)
-    ));
-
-    coordinator.inner.state.lock().session_id = new_session_id();
-
-    assert!(!asr_release_session_is_current(
-        &coordinator.inner,
-        AsrReleaseSession::Dictation(old_session_id)
-    ));
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn local_asr_release_guard_rejects_stale_qa_session() {
-    let runtime = Arc::new(crate::asr::local::FoundryLocalRuntime::new());
-    let coordinator = Coordinator::new_with_foundry_runtime(runtime);
-    let old_session_id = coordinator.inner.qa_state.lock().session_id;
-
-    assert!(asr_release_session_is_current(
-        &coordinator.inner,
-        AsrReleaseSession::Qa(old_session_id)
-    ));
-
-    coordinator.inner.qa_state.lock().session_id = new_session_id();
-
-    assert!(!asr_release_session_is_current(
-        &coordinator.inner,
-        AsrReleaseSession::Qa(old_session_id)
-    ));
 }
 
 #[test]

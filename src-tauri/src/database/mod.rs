@@ -35,7 +35,11 @@ pub trait ContentStore {
     fn get_contents_bulk(&self, library_ids: &[i64]) -> SqliteResult<Vec<Content>>;
     fn get_contents_by_rapid_ids(&self, rapid_ids: &[i64]) -> SqliteResult<Vec<Content>>;
     fn get_contents_by_library(&self, library_id: i64) -> SqliteResult<Vec<Content>>;
-    fn get_oldest_content_ids(&self, library_id: i64, count_to_delete: usize) -> SqliteResult<Vec<i64>>;
+    fn get_oldest_content_ids(
+        &self,
+        library_id: i64,
+        count_to_delete: usize,
+    ) -> SqliteResult<Vec<i64>>;
     fn count_contents(&self, library_id: i64) -> SqliteResult<i64>;
     fn find_url_content(&self, library_id: i64, url_value: &str) -> SqliteResult<Option<Content>>;
     fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content>;
@@ -57,13 +61,15 @@ pub trait ContentStore {
         input: UpdateContentInput,
         app_data_dir: &Path,
     ) -> Result<Content, String>;
-    fn set_content_tags(&self, input: UpdateContentTagsInput) -> SqliteResult<SetContentTagsResult>;
+    fn set_content_tags(&self, input: UpdateContentTagsInput)
+        -> SqliteResult<SetContentTagsResult>;
     fn update_content_position(&self, input: UpdateContentPositionInput) -> SqliteResult<()>;
     fn update_contents_positions(&self, input: UpdateContentPositionsInput) -> SqliteResult<()>;
     fn update_content_starred(&self, input: UpdateContentStarredInput) -> SqliteResult<Content>;
     fn update_content_rapid_id(&self, input: UpdateContentRapidIdInput) -> SqliteResult<Content>;
     fn delete_content(&self, id: i64) -> SqliteResult<()>;
-    fn delete_content_with_image_cleanup(&self, id: i64, app_data_dir: &Path) -> Result<(), String>;
+    fn delete_content_with_image_cleanup(&self, id: i64, app_data_dir: &Path)
+        -> Result<(), String>;
     fn move_content_to_library(
         &self,
         input: MoveContentInput,
@@ -81,25 +87,32 @@ pub trait ContentStore {
 
 /// Library CRUD, ordering, and deletion with media cleanup.
 pub trait LibraryStore {
-    fn create_library(&self, input: CreateLibraryInput, is_premium: bool) -> Result<Library, LibraryError>;
+    fn create_library(
+        &self,
+        input: CreateLibraryInput,
+        is_premium: bool,
+    ) -> Result<Library, LibraryError>;
     fn get_libraries(&self) -> SqliteResult<Vec<Library>>;
     fn get_library(&self, id: i64) -> SqliteResult<Library>;
     fn update_library(&self, input: UpdateLibraryInput) -> Result<Library, LibraryError>;
     fn update_library_position(&self, input: UpdateLibraryPositionInput) -> SqliteResult<()>;
     fn delete_library(&self, id: i64) -> SqliteResult<()>;
-    fn delete_library_with_image_cleanup(
-        &self,
-        id: i64,
-        app_data_dir: &Path,
-    ) -> Result<(), String>;
+    fn delete_library_with_image_cleanup(&self, id: i64, app_data_dir: &Path)
+        -> Result<(), String>;
 }
 
 /// License singleton row operations.
 pub trait LicenseStore {
     fn get_license(&self) -> SqliteResult<License>;
-    fn save_license_with_instance(&self, input: SaveLicenseWithInstanceInput) -> SqliteResult<License>;
+    fn save_license_with_instance(
+        &self,
+        input: SaveLicenseWithInstanceInput,
+    ) -> SqliteResult<License>;
     fn update_license_instance_id(&self, instance_id: Option<String>) -> SqliteResult<License>;
-    fn update_license_validation(&self, input: UpdateLicenseValidationInput) -> SqliteResult<License>;
+    fn update_license_validation(
+        &self,
+        input: UpdateLicenseValidationInput,
+    ) -> SqliteResult<License>;
     fn record_license_validation_failure(&self, last_failure_at: i64) -> SqliteResult<License>;
 }
 

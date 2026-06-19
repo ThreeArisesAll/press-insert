@@ -6,10 +6,9 @@ use std::path::PathBuf;
 
 impl Database {
     fn get_db_path(app_handle: &AppHandle) -> Result<PathBuf, PressInsertError> {
-        let app_data_dir = app_handle
-            .path()
-            .app_data_dir()
-            .map_err(|e| PressInsertError::Internal(format!("Failed to get app data directory: {}", e)))?;
+        let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
+            PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
+        })?;
         fs::create_dir_all(&app_data_dir)?;
         Ok(app_data_dir.join("press_insert.db"))
     }
@@ -131,8 +130,10 @@ impl Database {
     }
 
     pub(super) fn create_tables(&self) -> Result<(), PressInsertError> {
-        self.ensure_schema_tables().map_err(PressInsertError::Database)?;
-        self.ensure_license_singleton().map_err(PressInsertError::Database)?;
+        self.ensure_schema_tables()
+            .map_err(PressInsertError::Database)?;
+        self.ensure_license_singleton()
+            .map_err(PressInsertError::Database)?;
         self.ensure_default_clipboard_library()?;
         Ok(())
     }
@@ -157,18 +158,22 @@ impl Database {
         }
 
         let now = chrono::Utc::now().timestamp();
-        self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")
+        self.conn
+            .execute_batch("BEGIN IMMEDIATE TRANSACTION")
             .map_err(PressInsertError::Database)?;
 
-        let operation_result: Result<(), PressInsertError> = (|| {
-            self.conn.execute(
-                "UPDATE libraries
+        let operation_result: Result<(), PressInsertError> =
+            (|| {
+                self.conn
+                    .execute(
+                        "UPDATE libraries
                  SET position = position + 1,
                      updated_at = ?1",
-                params![now],
-            ).map_err(PressInsertError::Database)?;
+                        params![now],
+                    )
+                    .map_err(PressInsertError::Database)?;
 
-            self.conn.execute(
+                self.conn.execute(
                 "INSERT INTO libraries (name, library_type, position, created_at, updated_at)
                  VALUES (?1, ?2, 0, ?3, ?4)",
                 params![
@@ -179,12 +184,14 @@ impl Database {
                 ],
             ).map_err(PressInsertError::Database)?;
 
-            Ok(())
-        })();
+                Ok(())
+            })();
 
         match operation_result {
             Ok(()) => {
-                self.conn.execute_batch("COMMIT").map_err(PressInsertError::Database)?;
+                self.conn
+                    .execute_batch("COMMIT")
+                    .map_err(PressInsertError::Database)?;
                 Ok(())
             }
             Err(error) => {
@@ -218,77 +225,105 @@ impl Database {
     }
 
     pub(super) fn run_migrations(&self) -> Result<(), PressInsertError> {
-        let mut schema_version = self.get_schema_version().map_err(PressInsertError::Database)?;
+        let mut schema_version = self
+            .get_schema_version()
+            .map_err(PressInsertError::Database)?;
         if schema_version < 1 {
-            self.migrate_license_table().map_err(PressInsertError::Database)?;
-            self.migrate_contents_rapid_id_column().map_err(PressInsertError::Database)?;
-            self.ensure_content_rapid_ids().map_err(PressInsertError::Database)?;
-            self.set_schema_version(1).map_err(PressInsertError::Database)?;
+            self.migrate_license_table()
+                .map_err(PressInsertError::Database)?;
+            self.migrate_contents_rapid_id_column()
+                .map_err(PressInsertError::Database)?;
+            self.ensure_content_rapid_ids()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(1)
+                .map_err(PressInsertError::Database)?;
             schema_version = 1;
         }
 
         if schema_version < 2 {
-            self.migrate_contents_fingerprint_column().map_err(PressInsertError::Database)?;
-            self.set_schema_version(2).map_err(PressInsertError::Database)?;
+            self.migrate_contents_fingerprint_column()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(2)
+                .map_err(PressInsertError::Database)?;
             schema_version = 2;
         }
 
         if schema_version < 3 {
-            self.migrate_contents_note_columns().map_err(PressInsertError::Database)?;
-            self.set_schema_version(3).map_err(PressInsertError::Database)?;
+            self.migrate_contents_note_columns()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(3)
+                .map_err(PressInsertError::Database)?;
             schema_version = 3;
         }
 
         if schema_version < 4 {
-            self.migrate_contents_video_column().map_err(PressInsertError::Database)?;
-            self.set_schema_version(4).map_err(PressInsertError::Database)?;
+            self.migrate_contents_video_column()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(4)
+                .map_err(PressInsertError::Database)?;
             schema_version = 4;
         }
 
         if schema_version < 5 {
-            self.migrate_contents_audio_column().map_err(PressInsertError::Database)?;
-            self.set_schema_version(5).map_err(PressInsertError::Database)?;
+            self.migrate_contents_audio_column()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(5)
+                .map_err(PressInsertError::Database)?;
             schema_version = 5;
         }
 
         if schema_version < 6 {
-            self.migrate_contents_tags_column().map_err(PressInsertError::Database)?;
-            self.set_schema_version(6).map_err(PressInsertError::Database)?;
+            self.migrate_contents_tags_column()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(6)
+                .map_err(PressInsertError::Database)?;
             schema_version = 6;
         }
 
         if schema_version < 7 {
-            self.ensure_content_rapid_ids().map_err(PressInsertError::Database)?;
-            self.set_schema_version(7).map_err(PressInsertError::Database)?;
+            self.ensure_content_rapid_ids()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(7)
+                .map_err(PressInsertError::Database)?;
             schema_version = 7;
         }
 
         if schema_version < 8 {
-            self.migrate_contents_rapid_id_column().map_err(PressInsertError::Database)?;
-            self.ensure_content_rapid_ids().map_err(PressInsertError::Database)?;
-            self.set_schema_version(8).map_err(PressInsertError::Database)?;
+            self.migrate_contents_rapid_id_column()
+                .map_err(PressInsertError::Database)?;
+            self.ensure_content_rapid_ids()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(8)
+                .map_err(PressInsertError::Database)?;
             schema_version = 8;
         }
 
         if schema_version < 9 {
-            self.repair_out_of_range_and_duplicate_rapid_ids().map_err(PressInsertError::Database)?;
-            self.set_schema_version(9).map_err(PressInsertError::Database)?;
+            self.repair_out_of_range_and_duplicate_rapid_ids()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(9)
+                .map_err(PressInsertError::Database)?;
             schema_version = 9;
         }
 
         if schema_version < 10 {
-            self.migrate_contents_url_columns().map_err(PressInsertError::Database)?;
-            self.set_schema_version(10).map_err(PressInsertError::Database)?;
+            self.migrate_contents_url_columns()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(10)
+                .map_err(PressInsertError::Database)?;
             schema_version = 10;
         }
 
         if schema_version < 11 {
-            self.migrate_contents_unify_file_path().map_err(PressInsertError::Database)?;
-            self.set_schema_version(11).map_err(PressInsertError::Database)?;
+            self.migrate_contents_unify_file_path()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(11)
+                .map_err(PressInsertError::Database)?;
             schema_version = 11;
         }
 
-        self.create_content_indexes().map_err(PressInsertError::Database)?;
+        self.create_content_indexes()
+            .map_err(PressInsertError::Database)?;
 
         if schema_version > CURRENT_SCHEMA_VERSION {
             tracing::warn!(
@@ -680,7 +715,8 @@ impl Database {
 
         // Drop old table and rename new table
         self.conn.execute_batch("DROP TABLE contents")?;
-        self.conn.execute_batch("ALTER TABLE contents_new RENAME TO contents")?;
+        self.conn
+            .execute_batch("ALTER TABLE contents_new RENAME TO contents")?;
 
         Ok(())
     }

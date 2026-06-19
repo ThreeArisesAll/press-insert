@@ -59,14 +59,13 @@ impl From<crate::database::LibraryError> for PressInsertError {
     fn from(e: crate::database::LibraryError) -> Self {
         match e {
             crate::database::LibraryError::LimitExceeded => PressInsertError::PermissionDenied(
-                "Library limit exceeded. Free users can create only one custom library.".to_string(),
+                "Library limit exceeded. Free users can create only one custom library."
+                    .to_string(),
             ),
             crate::database::LibraryError::InvalidInput(message) => {
                 PressInsertError::Validation { message }
             }
-            crate::database::LibraryError::Database(db_err) => {
-                PressInsertError::Database(db_err)
-            }
+            crate::database::LibraryError::Database(db_err) => PressInsertError::Database(db_err),
         }
     }
 }

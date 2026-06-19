@@ -1,12 +1,3 @@
-//! ASR engine building and lifecycle: microphone/credential pre-validation, local model release scheduling (Foundry/sherpa),
-//! QA-ASR provider building (QaAsrStart), global timeout constants and per-provider timeouts,
-//! and audio-thread-driven DeferredAsrBridge.
-//!
-//! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted). schedule_*_release's
-//! session-staleness guard and DeferredAsrBridge's attach/flush interleaving are concurrency-sensitive paths,
-//! only moved, not changed.
-//! ActiveAsr/ActiveAsrProviderKind and its classifiers remain in the parent module (Inner field types).
-
 use super::*;
 
 pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), String> {
@@ -28,10 +19,6 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
         return Ok(());
     }
 
-    // Dictation path doesn't grab foreground focus: when mic permission is missing, directly request system authorization,
-    // no longer first show_main_window. When user manually clicks "request permission" in settings page,
-    // it still goes through request_microphone_from_foreground, that's an explicit action.
-    // If system doesn't show dialog here, capsule error will later guide user to proactively handle in permissions page. See #166.
     let requested = permissions::request_microphone();
     if matches!(
         requested,
@@ -45,28 +32,6 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
 
 pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
     let active_asr = CredentialsVault::get_active_asr();
-
-    if crate::asr::local::foundry::is_foundry_local_whisper(&active_asr) {
-        #[cfg(not(target_os = "windows"))]
-        {
-            return Err("Foundry Local Whisper 当前仅支持 Windows".to_string());
-        }
-        #[cfg(target_os = "windows")]
-        {
-            return Ok(());
-        }
-    }
-
-    if crate::asr::local::sherpa::is_sherpa_onnx_local(&active_asr) {
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        {
-            return Err("sherpa-onnx local ASR 仅支持 macOS 和 Windows".to_string());
-        }
-        #[cfg(any(target_os = "windows", target_os = "macos"))]
-        {
-            return Ok(());
-        }
-    }
 
     if is_whisper_compatible_provider(&active_asr) || is_bailian_provider(&active_asr) {
         let api_key = CredentialsVault::get(CredentialAccount::AsrApiKey)
@@ -85,90 +50,6 @@ pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
     } else {
         Ok(())
     }
-}
-
-#[cfg(test)]
-pub(crate) fn is_keyless_local_asr_provider(id: &str) -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        crate::asr::local::foundry::is_foundry_local_whisper(id)
-            || crate::asr::local::sherpa::is_sherpa_onnx_local(id)
-    }
-    #[cfg(all(target_os = "macos", not(target_os = "windows")))]
-    {
-        crate::asr::local::sherpa::is_sherpa_onnx_local(id)
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let _ = id;
-        false
-    }
-}
-
-#[cfg(target_os = "windows")]
-pub(crate) fn foundry_local_asr_release_keep_secs(inner: &Arc<Inner>) -> u32 {
-    inner.prefs.get().foundry_local_asr_keep_loaded_secs
-}
-
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-#[derive(Clone, Copy)]
-pub(crate) enum AsrReleaseSession {
-    Dictation(SessionId),
-    Qa(SessionId),
-}
-
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-pub(crate) fn asr_release_session_is_current(
-    inner: &Arc<Inner>,
-    session: AsrReleaseSession,
-) -> bool {
-    match session {
-        AsrReleaseSession::Dictation(session_id) => inner.state.lock().session_id == session_id,
-        AsrReleaseSession::Qa(session_id) => inner.qa_state.lock().session_id == session_id,
-    }
-}
-
-#[cfg(target_os = "windows")]
-pub(crate) fn schedule_foundry_local_asr_release(inner: &Arc<Inner>, session: AsrReleaseSession) {
-    let keep_secs = foundry_local_asr_release_keep_secs(inner);
-    let runtime = Arc::clone(&inner.foundry_local_runtime);
-    let inner = Arc::clone(inner);
-    tauri::async_runtime::spawn(async move {
-        if keep_secs > 0 {
-            tokio::time::sleep(std::time::Duration::from_secs(keep_secs as u64)).await;
-        }
-        if !asr_release_session_is_current(&inner, session) {
-            return;
-        }
-        if let Err(error) = runtime.release_now().await {
-            log::warn!("[foundry-asr] scheduled release failed: {error:#}");
-        }
-    });
-}
-
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-pub(crate) fn sherpa_onnx_release_keep_secs(inner: &Arc<Inner>) -> u32 {
-    inner.prefs.get().sherpa_onnx_keep_loaded_secs
-}
-
-/// Same shape as `schedule_foundry_local_asr_release`: if session_id is stale, don't release,
-/// to avoid next round session immediately reloading the same offline batch model.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-pub(crate) fn schedule_sherpa_onnx_release(inner: &Arc<Inner>, session: AsrReleaseSession) {
-    let keep_secs = sherpa_onnx_release_keep_secs(inner);
-    let runtime = Arc::clone(&inner.sherpa_onnx_runtime);
-    let inner = Arc::clone(inner);
-    tauri::async_runtime::spawn(async move {
-        if keep_secs > 0 {
-            tokio::time::sleep(std::time::Duration::from_secs(keep_secs as u64)).await;
-        }
-        if !asr_release_session_is_current(&inner, session) {
-            return;
-        }
-        if let Err(error) = runtime.release_now().await {
-            log::warn!("[sherpa-asr] scheduled release failed: {error:#}");
-        }
-    });
 }
 
 pub(crate) enum QaAsrStart {
@@ -230,66 +111,6 @@ pub(crate) async fn build_qa_asr_start(
     inner: &Arc<Inner>,
     active_asr: &str,
 ) -> Result<QaAsrStart, String> {
-    #[cfg(target_os = "windows")]
-    if foundry::is_foundry_local_whisper(active_asr) {
-        let prefs = inner.prefs.get();
-        let model_alias = if foundry::model_alias_is_known(&prefs.foundry_local_asr_model) {
-            prefs.foundry_local_asr_model.clone()
-        } else {
-            foundry::DEFAULT_MODEL_ALIAS.to_string()
-        };
-        let language_hint = prefs.foundry_local_asr_language_hint.trim().to_string();
-        let language_hint = if language_hint.is_empty() {
-            None
-        } else {
-            Some(language_hint)
-        };
-        let local = Arc::new(FoundryLocalWhisperAsr::new(
-            Arc::clone(&inner.foundry_local_runtime),
-            model_alias,
-            prefs.foundry_local_runtime_source.clone(),
-            language_hint,
-        ));
-        let active = ActiveAsr::FoundryLocalWhisper(Arc::clone(&local));
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = local;
-        return Ok(QaAsrStart::Ready { active, consumer });
-    }
-
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    if sherpa::is_sherpa_onnx_local(active_asr) {
-        let prefs = inner.prefs.get();
-        let model_alias = if sherpa::model_alias_is_known(&prefs.sherpa_onnx_model) {
-            prefs.sherpa_onnx_model.clone()
-        } else {
-            sherpa::DEFAULT_MODEL_ALIAS.to_string()
-        };
-        let language_hint = prefs.sherpa_onnx_language_hint.trim().to_string();
-        let language_hint = if language_hint.is_empty() {
-            None
-        } else {
-            Some(language_hint)
-        };
-        let token_handler = inner.app.lock().clone().map(|app| {
-            Arc::new(move |piece: String| {
-                if let Err(error) = app.emit("local-asr-token", piece) {
-                    log::warn!("[sherpa-asr] emit token failed: {error}");
-                }
-            }) as crate::asr::local::sherpa_provider::SherpaTokenHandler
-        });
-        let local = SherpaOnnxAsr::new_for_model(
-            Arc::clone(&inner.sherpa_onnx_runtime),
-            model_alias,
-            language_hint,
-            token_handler,
-        )
-        .await
-        .map_err(|e| format!("sherpa-onnx init failed: {e}"))?;
-        let local = Arc::new(local);
-        let active = ActiveAsr::SherpaOnnxLocal(Arc::clone(&local));
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = local;
-        return Ok(QaAsrStart::Ready { active, consumer });
-    }
-
     match active_asr_provider_kind(active_asr) {
         ActiveAsrProviderKind::Bailian => Ok(QaAsrStart::Bailian {
             asr: Arc::new(BailianRealtimeASR::new(read_bailian_credentials())),
@@ -331,24 +152,7 @@ pub(crate) async fn build_qa_asr_start(
     }
 }
 
-/// Coordinator global timeout protection: prevents ASR await_final_result() from hanging indefinitely.
-/// Set to 15 seconds (slightly longer than ASR's 12-second FINAL_RESULT_TIMEOUT),
-/// only triggers as the last line of defense when ASR timeout mechanism fails.
 pub(crate) const COORDINATOR_GLOBAL_TIMEOUT_SECS: u64 = 15;
-
-#[cfg(target_os = "windows")]
-pub(crate) fn foundry_audio_transcribe_timeout_duration() -> std::time::Duration {
-    std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
-}
-
-/// sherpa-onnx offline batch temporarily at same tier as Foundry; will adjust based on
-/// actual machine CPU/model benchmark results later.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-pub(crate) fn sherpa_audio_transcribe_timeout_duration() -> std::time::Duration {
-    std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS)
-}
-
-// ─────────────────────────── audio bridge ───────────────────────────
 
 pub(crate) struct DeferredAsrBridge {
     state: Mutex<DeferredAsrState>,

@@ -271,9 +271,7 @@ pub(crate) fn foreground_matches_previous_window(
         .unwrap_or(false)
 }
 
-pub(crate) fn previous_window_has_strong_target(
-    state: &InsertCoordinator,
-) -> Result<bool, String> {
+pub(crate) fn previous_window_has_strong_target(state: &InsertCoordinator) -> Result<bool, String> {
     let guard = state
         .previous_window
         .lock()

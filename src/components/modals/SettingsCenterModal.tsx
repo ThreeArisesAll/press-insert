@@ -13,7 +13,6 @@ import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { ProvidersSection } from "./settings/components/ProvidersSection";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
-import { LocalModel } from "./settings/components/LocalModel";
 import { DebugTools } from "./settings/components/DebugTools";
 import { Overview } from "../../pages/Overview";
 import { History } from "../../pages/History";
@@ -354,7 +353,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <RecordingInput />
             <ProvidersSection />
             <DataStorage />
-            <LocalModel />
             <DebugTools />
             <div className={STYLES.aiCard}>
               <div>

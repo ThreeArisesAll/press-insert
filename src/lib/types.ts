@@ -247,27 +247,6 @@ export interface UserPreferences {
   translationHotkey: ShortcutBinding;
   /** Global hotkey to switch to previous polish style. See issue #576. */
   switchStyleHotkey: ShortcutBinding;
-  /** Local ASR currently active model id. */
-  localAsrActiveModel: string;
-  /** Local model download source mirror ('huggingface' / 'hf-mirror'). */
-  localAsrMirror: string;
-  /** How long local ASR engine keeps loaded in memory (seconds). 0 = release immediately after speaking;
-   *  300 = default 5 minutes; 86400 ≈ never release (keep loaded). */
-  localAsrKeepLoadedSecs: number;
-  /** Windows Foundry Local Whisper currently active model alias. */
-  foundryLocalAsrModel: string;
-  /** Windows Foundry Local native runtime download source. */
-  foundryLocalRuntimeSource: string;
-  /** Windows Foundry Local Whisper language hint. Empty string means auto-detect. */
-  foundryLocalAsrLanguageHint: string;
-  /** Windows Foundry Local Whisper model keep-loaded seconds in runtime. */
-  foundryLocalAsrKeepLoadedSecs: number;
-  /** Windows sherpa-onnx local ASR currently active model alias. */
-  sherpaOnnxModel: string;
-  /** Windows sherpa-onnx language hint. Empty string means auto-detect. */
-  sherpaOnnxLanguageHint: string;
-  /** Windows sherpa-onnx model keep-loaded seconds in runtime. */
-  sherpaOnnxKeepLoadedSecs: number;
   /** History retention days. 0 = no time-based cleanup (still subject to 200 entry cap). Default 7. */
   historyRetentionDays: number;
   /** Context window for conversational polish (minutes). 0 = off. Default 5. See PR-A. */

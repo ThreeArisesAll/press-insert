@@ -137,153 +137,6 @@ pub fn default_models_root() -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// Converts user-selected parent directory to the actual models root.
-///
-/// UI lets user pick an ordinary directory; PressInsert always creates `PressInsert/models/`
-/// under it, avoiding scattering multiple engine model files at the root of user's chosen dir.
-pub fn models_root_for_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
-    let trimmed = base_dir.map(str::trim).filter(|value| !value.is_empty());
-    let dir = match trimmed {
-        Some(base) => PathBuf::from(base).join("PressInsert").join("models"),
-        None => return default_models_root(),
-    };
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
-fn configured_models_base_dir() -> Result<Option<String>> {
-    let path = data_dir()?.join(PREFERENCES_FILE);
-    if !path.exists() {
-        return Ok(None);
-    }
-    let bytes = fs::read(&path).with_context(|| format!("read failed: {}", path.display()))?;
-    if bytes.is_empty() {
-        return Ok(None);
-    }
-    let value = serde_json::from_slice::<serde_json::Value>(&bytes)
-        .with_context(|| format!("decode failed: {}", path.display()))?;
-    Ok(value
-        .get("localAsrModelsBaseDir")
-        .and_then(|value| value.as_str())
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_string))
-}
-
-/// Actual models root under current configuration.
-pub fn models_root() -> Result<PathBuf> {
-    models_root_for_base_dir(configured_models_base_dir()?.as_deref())
-}
-
-/// Validates user-selected parent directory and returns the actual models root.
-pub fn validate_models_base_dir(base_dir: Option<&str>) -> Result<PathBuf> {
-    let root = models_root_for_base_dir(base_dir)?;
-    let probe = root.join(format!(
-        ".pressinsert-write-test-{}",
-        Uuid::new_v4().simple()
-    ));
-    fs::write(&probe, b"ok").with_context(|| format!("write probe failed: {}", probe.display()))?;
-    fs::remove_file(&probe).with_context(|| format!("remove probe failed: {}", probe.display()))?;
-    Ok(root)
-}
-
-/// Migrate old models root to new models root. Target existing content takes priority, no overwrite.
-pub fn migrate_models_root(old_root: &Path, new_root: &Path) -> Result<()> {
-    ensure_dir(new_root)?;
-    if same_existing_path(old_root, new_root) || !old_root.exists() {
-        return Ok(());
-    }
-    for entry in fs::read_dir(old_root).with_context(|| format!("read {}", old_root.display()))? {
-        let entry = entry?;
-        merge_move_no_overwrite(&entry.path(), &new_root.join(entry.file_name()))?;
-    }
-    remove_dir_if_empty(old_root)?;
-    Ok(())
-}
-
-fn same_existing_path(left: &Path, right: &Path) -> bool {
-    match (left.canonicalize(), right.canonicalize()) {
-        (Ok(left), Ok(right)) => left == right,
-        _ => false,
-    }
-}
-
-fn merge_move_no_overwrite(src: &Path, dest: &Path) -> Result<()> {
-    if !src.exists() {
-        return Ok(());
-    }
-    if !dest.exists() {
-        if let Some(parent) = dest.parent() {
-            ensure_dir(parent)?;
-        }
-        return rename_or_copy_remove(src, dest);
-    }
-    if src.is_dir() && dest.is_dir() {
-        for entry in fs::read_dir(src).with_context(|| format!("read {}", src.display()))? {
-            let entry = entry?;
-            merge_move_no_overwrite(&entry.path(), &dest.join(entry.file_name()))?;
-        }
-        remove_dir_if_empty(src)?;
-    }
-    Ok(())
-}
-
-fn rename_or_copy_remove(src: &Path, dest: &Path) -> Result<()> {
-    match fs::rename(src, dest) {
-        Ok(()) => Ok(()),
-        Err(_) if src.is_dir() => {
-            copy_dir_no_overwrite(src, dest)?;
-            fs::remove_dir_all(src).with_context(|| format!("remove {}", src.display()))?;
-            Ok(())
-        }
-        Err(_) => {
-            fs::copy(src, dest)
-                .with_context(|| format!("copy {} to {}", src.display(), dest.display()))?;
-            fs::remove_file(src).with_context(|| format!("remove {}", src.display()))?;
-            Ok(())
-        }
-    }
-}
-
-fn copy_dir_no_overwrite(src: &Path, dest: &Path) -> Result<()> {
-    ensure_dir(dest)?;
-    for entry in fs::read_dir(src).with_context(|| format!("read {}", src.display()))? {
-        let entry = entry?;
-        let src_path = entry.path();
-        let dest_path = dest.join(entry.file_name());
-        if dest_path.exists() {
-            continue;
-        }
-        if src_path.is_dir() {
-            copy_dir_no_overwrite(&src_path, &dest_path)?;
-        } else {
-            fs::copy(&src_path, &dest_path).with_context(|| {
-                format!("copy {} to {}", src_path.display(), dest_path.display())
-            })?;
-        }
-    }
-    Ok(())
-}
-
-fn remove_dir_if_empty(path: &Path) -> Result<()> {
-    match fs::read_dir(path) {
-        Ok(entries) => {
-            if entries.count() == 0 {
-                fs::remove_dir(path).with_context(|| format!("remove {}", path.display()))?;
-            }
-        }
-        _ => {}
-    }
-    Ok(())
-}
-
-/// Local ASR models root: `<models_root>/local-asr/`.
-pub fn local_models_root() -> Result<PathBuf> {
-    let dir = models_root()?.join("local-asr");
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
 /// Recordings archive directory: `<data_dir>/recordings/`.
 /// Only has content when user enables `prefs.record_audio_for_debug` (one `<session_id>.wav` per session).
 /// Also subject to `history_retention_days` cleanup (old recordings pruned when new ones are written).
@@ -368,51 +221,6 @@ pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result
 /// Frontend uses `read_audio_recording` IPC to read the byte stream for HTMLAudio.
 pub fn recording_path_for_session(session_id: &str) -> Result<PathBuf> {
     Ok(recordings_root()?.join(format!("{session_id}.wav")))
-}
-
-/// Foundry Local download and cache root. DLL and models are not bundled into the installer
-/// package; like local ASR, they reside in PressInsert's models directory, allowing cleanup of
-/// user data during uninstallation to remove them together.
-#[cfg(target_os = "windows")]
-pub fn foundry_local_root() -> Result<PathBuf> {
-    let dir = models_root()?.join("foundry-local");
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
-#[cfg(target_os = "windows")]
-pub fn foundry_native_runtime_root() -> Result<PathBuf> {
-    let dir = foundry_local_root()?.join("runtime");
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-pub fn sherpa_onnx_models_root() -> Result<PathBuf> {
-    let dir = models_root()?.join("sherpa-onnx");
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
-#[cfg(target_os = "windows")]
-pub fn foundry_model_cache_root() -> Result<PathBuf> {
-    let dir = foundry_local_root()?;
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
-#[cfg(target_os = "windows")]
-pub fn foundry_app_data_root() -> Result<PathBuf> {
-    let dir = foundry_local_root()?.join("app-data");
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
-#[cfg(target_os = "windows")]
-pub fn foundry_logs_root() -> Result<PathBuf> {
-    let dir = foundry_local_root()?.join("logs");
-    ensure_dir(&dir)?;
-    Ok(dir)
 }
 
 /// Atomic write: write to a unique `*.tmp-<uuid>` first, then rename onto the
@@ -568,14 +376,7 @@ impl Default for CredsActive {
 }
 
 fn creds_default_asr() -> String {
-    #[cfg(target_os = "windows")]
-    {
-        return crate::asr::local::foundry::PROVIDER_ID.into();
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        "volcengine".into()
-    }
+    "volcengine".into()
 }
 fn creds_default_llm() -> String {
     "ark".into()
@@ -3026,53 +2827,6 @@ mod tests {
             vec!["PR".to_string(), "CI".to_string()]
         );
         assert_eq!(loaded.disabled_builtin_preset_ids, vec!["chef".to_string()]);
-        let _ = fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn custom_models_root_uses_pressinsert_models_suffix() {
-        let tmp: PathBuf =
-            std::env::temp_dir().join(format!("press-insert-model-root-{}", uuid::Uuid::new_v4()));
-        let root = super::models_root_for_base_dir(Some(tmp.to_string_lossy().as_ref()))
-            .expect("build custom models root");
-
-        assert_eq!(root, tmp.join("PressInsert").join("models"));
-        assert!(root.is_dir());
-
-        let _ = fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn migrate_models_root_merges_without_overwriting_target_files() {
-        let tmp: PathBuf = std::env::temp_dir().join(format!(
-            "press-insert-model-migrate-{}",
-            uuid::Uuid::new_v4()
-        ));
-        let old_root = tmp.join("old");
-        let new_root = tmp.join("new");
-        fs::create_dir_all(old_root.join("qwen3-asr")).expect("create old qwen dir");
-        fs::create_dir_all(new_root.join("qwen3-asr")).expect("create new qwen dir");
-        fs::write(old_root.join("qwen3-asr").join("moved.bin"), b"old").expect("write moved");
-        fs::write(old_root.join("qwen3-asr").join("conflict.bin"), b"old")
-            .expect("write old conflict");
-        fs::write(new_root.join("qwen3-asr").join("conflict.bin"), b"new")
-            .expect("write new conflict");
-
-        super::migrate_models_root(&old_root, &new_root).expect("migrate models root");
-
-        assert_eq!(
-            fs::read(new_root.join("qwen3-asr").join("moved.bin")).expect("read moved"),
-            b"old"
-        );
-        assert_eq!(
-            fs::read(new_root.join("qwen3-asr").join("conflict.bin")).expect("read new conflict"),
-            b"new"
-        );
-        assert_eq!(
-            fs::read(old_root.join("qwen3-asr").join("conflict.bin")).expect("read old conflict"),
-            b"old"
-        );
-
         let _ = fs::remove_dir_all(&tmp);
     }
 

@@ -2,9 +2,8 @@ use super::super::types::DirectInsertPart;
 use super::{
     build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
     derive_direct_insert_target, join_combo_text_parts,
-    resolve_direct_insert_lookup_or_clear_invalid_input,
-    should_clear_invalid_direct_insert_input, should_suppress_lookup_failed_event,
-    DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
+    resolve_direct_insert_lookup_or_clear_invalid_input, should_clear_invalid_direct_insert_input,
+    should_suppress_lookup_failed_event, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
 };
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 use std::cell::RefCell;
@@ -127,18 +126,8 @@ fn join_combo_text_parts_matches_frontend_spacing_rules() {
 #[test]
 fn build_direct_insert_parts_supports_mixed_sequence_order() {
     let contents = vec![
-        make_content(
-            1,
-            crate::database::ContentType::Text,
-            Some("Alpha"),
-            None,
-        ),
-        make_content(
-            2,
-            crate::database::ContentType::Text,
-            Some("Beta"),
-            None,
-        ),
+        make_content(1, crate::database::ContentType::Text, Some("Alpha"), None),
+        make_content(2, crate::database::ContentType::Text, Some("Beta"), None),
         make_content(
             3,
             crate::database::ContentType::File,
@@ -157,12 +146,7 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
             None,
             Some("C:/tmp/voice.mp3"),
         ),
-        make_content(
-            6,
-            crate::database::ContentType::Text,
-            Some("Gamma"),
-            None,
-        ),
+        make_content(6, crate::database::ContentType::Text, Some("Gamma"), None),
     ];
 
     let template_values = empty_template_values();
@@ -189,30 +173,15 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
 #[test]
 fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
     let contents = vec![
-        make_content(
-            20,
-            crate::database::ContentType::Text,
-            Some("Alpha"),
-            None,
-        ),
-        make_content(
-            84,
-            crate::database::ContentType::File,
-            None,
-            Some("   "),
-        ),
+        make_content(20, crate::database::ContentType::Text, Some("Alpha"), None),
+        make_content(84, crate::database::ContentType::File, None, Some("   ")),
         make_content(
             60,
             crate::database::ContentType::File,
             None,
             Some("C:/tmp/valid.png"),
         ),
-        make_content(
-            80,
-            crate::database::ContentType::File,
-            None,
-            Some(""),
-        ),
+        make_content(80, crate::database::ContentType::File, None, Some("")),
     ];
 
     let template_values = empty_template_values();
@@ -236,26 +205,14 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
 #[test]
 fn build_direct_insert_parts_all_unavailable_media_returns_empty_sequence() {
     let contents = vec![
-        make_content(
-            84,
-            crate::database::ContentType::File,
-            None,
-            Some("   "),
-        ),
-        make_content(
-            80,
-            crate::database::ContentType::File,
-            None,
-            Some(""),
-        ),
+        make_content(84, crate::database::ContentType::File, None, Some("   ")),
+        make_content(80, crate::database::ContentType::File, None, Some("")),
     ];
 
     let template_values = empty_template_values();
     let parts =
         build_direct_insert_parts_from_contents(&[84, 80], &contents, true, &template_values)
-            .expect(
-                "all unavailable media payloads should assemble as an empty no-op sequence",
-            );
+            .expect("all unavailable media payloads should assemble as an empty no-op sequence");
 
     assert!(parts.is_empty());
 }
@@ -263,18 +220,8 @@ fn build_direct_insert_parts_all_unavailable_media_returns_empty_sequence() {
 #[test]
 fn build_direct_insert_parts_respects_auto_space_toggle() {
     let contents = vec![
-        make_content(
-            11,
-            crate::database::ContentType::Text,
-            Some("A"),
-            None,
-        ),
-        make_content(
-            12,
-            crate::database::ContentType::Text,
-            Some("B"),
-            None,
-        ),
+        make_content(11, crate::database::ContentType::Text, Some("A"), None),
+        make_content(12, crate::database::ContentType::Text, Some("B"), None),
     ];
 
     let template_values = empty_template_values();
@@ -343,19 +290,9 @@ fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
 
 #[test]
 fn build_direct_insert_parts_can_resolve_ids_from_different_libraries() {
-    let mut first = make_content(
-        21,
-        crate::database::ContentType::Text,
-        Some("Alpha"),
-        None,
-    );
+    let mut first = make_content(21, crate::database::ContentType::Text, Some("Alpha"), None);
     first.library_id = 1;
-    let mut second = make_content(
-        22,
-        crate::database::ContentType::Text,
-        Some("Beta"),
-        None,
-    );
+    let mut second = make_content(22, crate::database::ContentType::Text, Some("Beta"), None);
     second.library_id = 2;
 
     let template_values = empty_template_values();

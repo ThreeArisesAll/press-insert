@@ -600,50 +600,6 @@ pub struct UserPreferences {
     /// Default Cmd+Shift+S (macOS) / Ctrl+Shift+S (Windows).
     #[serde(default = "default_switch_style_hotkey")]
     pub switch_style_hotkey: ShortcutBinding,
-    /// Currently active model id for local ASR.
-    #[serde(default = "default_local_asr_model")]
-    pub local_asr_active_model: String,
-    /// Local model download source mirror ("huggingface" / "hf-mirror").
-    #[serde(default = "default_local_asr_mirror")]
-    pub local_asr_mirror: String,
-    /// How long (seconds) local ASR engine keeps in memory. 0 = release
-    /// immediately after speaking; larger value = keep for N seconds after last
-    /// use; 86400 = one day ≈ never release.
-    /// Default 300 (5 minutes): balances continuous dictation without reload
-    /// and releasing 1.2GB+ RAM after long idle.
-    #[serde(default = "default_local_asr_keep_loaded_secs")]
-    pub local_asr_keep_loaded_secs: u32,
-    /// Custom parent directory for local models. Empty string = use system
-    /// default app data `models/`.
-    /// When non-empty, actual model root is
-    /// `<local_asr_models_base_dir>/PressInsert/models/`, letting user select
-    /// a normal disk directory to isolate PressInsert model files.
-    #[serde(default)]
-    pub local_asr_models_base_dir: String,
-    /// Windows Foundry Local Whisper currently active model alias.
-    #[serde(default = "default_foundry_local_asr_model")]
-    pub foundry_local_asr_model: String,
-    /// Windows Foundry Local native runtime download source: "auto" / "nuget" /
-    /// "ort-nightly".
-    #[serde(default = "default_foundry_local_runtime_source")]
-    pub foundry_local_runtime_source: String,
-    /// Windows Foundry Local Whisper language hint. Empty string = auto detect.
-    #[serde(default)]
-    pub foundry_local_asr_language_hint: String,
-    /// How long Windows Foundry Local Whisper model stays loaded in runtime.
-    #[serde(default = "default_local_asr_keep_loaded_secs")]
-    pub foundry_local_asr_keep_loaded_secs: u32,
-    /// Windows sherpa-onnx local ASR currently active model alias.
-    #[serde(default = "default_sherpa_onnx_model")]
-    pub sherpa_onnx_model: String,
-    /// Windows sherpa-onnx language hint (BCP-47 / ISO 639-1 lowercase).
-    /// Empty = auto.
-    #[serde(default)]
-    pub sherpa_onnx_language_hint: String,
-    /// How long Windows sherpa-onnx model stays loaded in runtime (seconds),
-    /// semantics consistent with foundry/qwen3.
-    #[serde(default = "default_local_asr_keep_loaded_secs")]
-    pub sherpa_onnx_keep_loaded_secs: u32,
     /// History retention days. 0 = don't clean by time (only subject to 200
     /// entry cap). Cleanup executes when new entry is written, avoiding
     /// background polling. Default 7 days.
@@ -721,10 +677,6 @@ pub struct UserPreferences {
     pub audio_recording_max_entries: Option<u32>,
 }
 
-fn default_local_asr_model() -> String {
-    "".into()
-}
-
 fn default_history_retention_days() -> u32 {
     7
 }
@@ -733,35 +685,8 @@ fn default_polish_context_window_minutes() -> u32 {
     5
 }
 
-fn default_local_asr_mirror() -> String {
-    "huggingface".into()
-}
-
-fn default_local_asr_keep_loaded_secs() -> u32 {
-    300
-}
-
-fn default_foundry_local_asr_model() -> String {
-    crate::asr::local::foundry::DEFAULT_MODEL_ALIAS.into()
-}
-
-fn default_foundry_local_runtime_source() -> String {
-    "auto".into()
-}
-
-fn default_sherpa_onnx_model() -> String {
-    crate::asr::local::sherpa::DEFAULT_MODEL_ALIAS.into()
-}
-
 fn default_active_asr_provider() -> String {
-    #[cfg(target_os = "windows")]
-    {
-        return crate::asr::local::foundry::PROVIDER_ID.into();
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        "volcengine".into()
-    }
+    "volcengine".into()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -806,28 +731,6 @@ struct UserPreferencesWire {
     translation_hotkey: Option<ShortcutBinding>,
     #[serde(default = "default_switch_style_hotkey")]
     switch_style_hotkey: ShortcutBinding,
-    #[serde(default = "default_local_asr_model")]
-    local_asr_active_model: String,
-    #[serde(default = "default_local_asr_mirror")]
-    local_asr_mirror: String,
-    #[serde(default = "default_local_asr_keep_loaded_secs")]
-    local_asr_keep_loaded_secs: u32,
-    #[serde(default)]
-    local_asr_models_base_dir: String,
-    #[serde(default = "default_foundry_local_asr_model")]
-    foundry_local_asr_model: String,
-    #[serde(default = "default_foundry_local_runtime_source")]
-    foundry_local_runtime_source: String,
-    #[serde(default)]
-    foundry_local_asr_language_hint: String,
-    #[serde(default = "default_local_asr_keep_loaded_secs")]
-    foundry_local_asr_keep_loaded_secs: u32,
-    #[serde(default = "default_sherpa_onnx_model")]
-    sherpa_onnx_model: String,
-    #[serde(default)]
-    sherpa_onnx_language_hint: String,
-    #[serde(default = "default_local_asr_keep_loaded_secs")]
-    sherpa_onnx_keep_loaded_secs: u32,
     #[serde(default = "default_history_retention_days")]
     history_retention_days: u32,
     #[serde(default = "default_polish_context_window_minutes")]
@@ -882,17 +785,6 @@ impl Default for UserPreferencesWire {
             // still result in enabled state; None specifically means "user
             // actively disabled".
             switch_style_hotkey: prefs.switch_style_hotkey,
-            local_asr_active_model: prefs.local_asr_active_model,
-            local_asr_mirror: prefs.local_asr_mirror,
-            local_asr_keep_loaded_secs: prefs.local_asr_keep_loaded_secs,
-            local_asr_models_base_dir: prefs.local_asr_models_base_dir,
-            foundry_local_asr_model: prefs.foundry_local_asr_model,
-            foundry_local_runtime_source: prefs.foundry_local_runtime_source,
-            foundry_local_asr_language_hint: prefs.foundry_local_asr_language_hint,
-            foundry_local_asr_keep_loaded_secs: prefs.foundry_local_asr_keep_loaded_secs,
-            sherpa_onnx_model: prefs.sherpa_onnx_model,
-            sherpa_onnx_language_hint: prefs.sherpa_onnx_language_hint,
-            sherpa_onnx_keep_loaded_secs: prefs.sherpa_onnx_keep_loaded_secs,
             history_retention_days: prefs.history_retention_days,
             polish_context_window_minutes: prefs.polish_context_window_minutes,
             start_minimized: prefs.start_minimized,
@@ -964,20 +856,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
             // struct-default lands at Some(default key), ensuring old/new users
             // still have it enabled.
             switch_style_hotkey: wire.switch_style_hotkey,
-            local_asr_active_model: wire.local_asr_active_model,
-            local_asr_mirror: wire.local_asr_mirror,
-            local_asr_keep_loaded_secs: wire.local_asr_keep_loaded_secs,
-            local_asr_models_base_dir: wire.local_asr_models_base_dir,
-            foundry_local_asr_model: wire.foundry_local_asr_model,
-            foundry_local_runtime_source:
-                crate::asr::local::foundry_native::normalize_runtime_source_str(
-                    &wire.foundry_local_runtime_source,
-                ),
-            foundry_local_asr_language_hint: wire.foundry_local_asr_language_hint,
-            foundry_local_asr_keep_loaded_secs: wire.foundry_local_asr_keep_loaded_secs,
-            sherpa_onnx_model: wire.sherpa_onnx_model,
-            sherpa_onnx_language_hint: wire.sherpa_onnx_language_hint,
-            sherpa_onnx_keep_loaded_secs: wire.sherpa_onnx_keep_loaded_secs,
             history_retention_days: wire.history_retention_days,
             polish_context_window_minutes: wire.polish_context_window_minutes,
             start_minimized: wire.start_minimized,
@@ -1669,17 +1547,6 @@ impl Default for UserPreferences {
             custom_combo_hotkey: None,
             translation_hotkey: default_translation_hotkey(),
             switch_style_hotkey: default_switch_style_hotkey(),
-            local_asr_active_model: default_local_asr_model(),
-            local_asr_mirror: default_local_asr_mirror(),
-            local_asr_keep_loaded_secs: default_local_asr_keep_loaded_secs(),
-            local_asr_models_base_dir: String::new(),
-            foundry_local_asr_model: default_foundry_local_asr_model(),
-            foundry_local_runtime_source: default_foundry_local_runtime_source(),
-            foundry_local_asr_language_hint: String::new(),
-            foundry_local_asr_keep_loaded_secs: default_local_asr_keep_loaded_secs(),
-            sherpa_onnx_model: default_sherpa_onnx_model(),
-            sherpa_onnx_language_hint: String::new(),
-            sherpa_onnx_keep_loaded_secs: default_local_asr_keep_loaded_secs(),
             history_retention_days: default_history_retention_days(),
             polish_context_window_minutes: default_polish_context_window_minutes(),
             start_minimized: false,

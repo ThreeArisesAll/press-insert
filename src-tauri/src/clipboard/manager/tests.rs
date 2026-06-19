@@ -49,9 +49,8 @@ fn save_if_content_changed_saves_when_hash_differs() {
 #[test]
 fn save_if_content_changed_does_not_update_hash_on_save_failure() {
     let last_hash = Arc::new(Mutex::new(Some(42)));
-    let saved = ClipboardManager::save_if_content_changed(&last_hash, 99, || {
-        Err("disk full".to_string())
-    });
+    let saved =
+        ClipboardManager::save_if_content_changed(&last_hash, 99, || Err("disk full".to_string()));
     assert!(!saved);
     // Hash must remain 42 so the next attempt re-tries
     assert_eq!(*last_hash.lock().unwrap(), Some(42));
@@ -107,10 +106,8 @@ fn choose_content_skips_whitespace_only_text() {
 
 #[test]
 fn choose_content_returns_image_when_no_text() {
-    let result = ClipboardManager::choose_content_from_candidates(
-        None,
-        Some(vec![0x89, 0x50, 0x4E, 0x47]),
-    );
+    let result =
+        ClipboardManager::choose_content_from_candidates(None, Some(vec![0x89, 0x50, 0x4E, 0x47]));
     assert!(matches!(result, Some(ClipboardContent::BinaryFile { .. })));
 }
 
@@ -158,8 +155,7 @@ fn wrap_dib_produces_valid_bmp_header() {
     dib[14..16].copy_from_slice(&32u32.to_le_bytes()); // bit_count (32-bit)
                                                        // clr_used stays 0, so no palette
 
-    let bmp =
-        super::windows::wrap_dib_with_bitmap_file_header(&dib).expect("wrap should succeed");
+    let bmp = super::windows::wrap_dib_with_bitmap_file_header(&dib).expect("wrap should succeed");
     assert_eq!(&bmp[0..2], b"BM");
     let file_size = u32::from_le_bytes(bmp[2..6].try_into().unwrap());
     assert_eq!(file_size as usize, bmp.len());

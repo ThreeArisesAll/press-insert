@@ -109,7 +109,10 @@ pub(super) fn shutdown() {
         Some(s) => s,
         None => return,
     };
-    state.hook_loop.shutdown_requested.store(true, Ordering::SeqCst);
+    state
+        .hook_loop
+        .shutdown_requested
+        .store(true, Ordering::SeqCst);
 
     let thread_id = state.hook_loop.thread_id.load(Ordering::SeqCst);
     if thread_id == 0 {
@@ -119,7 +122,10 @@ pub(super) fn shutdown() {
 
     let post_result = unsafe { PostThreadMessageW(thread_id, WM_QUIT, WPARAM(0), LPARAM(0)) };
     if post_result.is_ok() {
-        tracing::info!(thread_id = thread_id, "Shutdown requested for keyboard hook loop via WM_QUIT");
+        tracing::info!(
+            thread_id = thread_id,
+            "Shutdown requested for keyboard hook loop via WM_QUIT"
+        );
     } else if let Err(error) = post_result {
         tracing::error!(thread_id = thread_id, error = %error, "Failed to post WM_QUIT to keyboard hook loop");
     }
@@ -156,7 +162,9 @@ pub(super) fn init(app_handle: &AppHandle) {
     thread::spawn(install_keyboard_hook_loop);
 
     if allow_injected_direct_insert() {
-        tracing::info!("PI_ALLOW_INJECTED_DIRECT_INSERT enabled; accepting injected keyboard events");
+        tracing::info!(
+            "PI_ALLOW_INJECTED_DIRECT_INSERT enabled; accepting injected keyboard events"
+        );
     }
     tracing::info!("Global trigger listener initialized");
 }

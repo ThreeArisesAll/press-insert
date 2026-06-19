@@ -36,7 +36,6 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         let mut slots = inner.prepared_windows_ime_session.lock();
         store_prepared_windows_ime_session(&mut slots, current_session_id, prepared);
     }
-    // Translation mode flag reset; hotkey listener sets it to true again when Shift is pressed.
     inner
         .translation_modifier_seen
         .store(false, Ordering::SeqCst);
@@ -80,103 +79,6 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         inner.state.lock().phase = SessionPhase::Idle;
         schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
         return Err(message);
-    }
-
-    // Don't emit Recording capsule here — let start_recorder_for_starting emit it after
-    // Recorder::start succeeds, ensuring "when user sees recording bar, mic is already capturing".
-    // Previously emitting here caused user to start speaking immediately after seeing the recording bar,
-    // but mic was still in cpal init window (50-200ms) → first few words were physically not recorded.
-    // See issue notes for details.
-    #[cfg(target_os = "windows")]
-    if foundry::is_foundry_local_whisper(&active_asr) {
-        let prefs = inner.prefs.get();
-        let model_alias = if foundry::model_alias_is_known(&prefs.foundry_local_asr_model) {
-            prefs.foundry_local_asr_model.clone()
-        } else {
-            foundry::DEFAULT_MODEL_ALIAS.to_string()
-        };
-        let language_hint = prefs.foundry_local_asr_language_hint.trim().to_string();
-        let language_hint = if language_hint.is_empty() {
-            None
-        } else {
-            Some(language_hint)
-        };
-        let local = Arc::new(FoundryLocalWhisperAsr::new(
-            Arc::clone(&inner.foundry_local_runtime),
-            model_alias,
-            prefs.foundry_local_runtime_source.clone(),
-            language_hint,
-        ));
-        store_asr_for_session(
-            inner,
-            current_session_id,
-            ActiveAsr::FoundryLocalWhisper(Arc::clone(&local)),
-        );
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = local;
-        start_recorder_and_enter_listening(inner, current_session_id, &active_asr, consumer)
-            .await?;
-        return Ok(());
-    }
-
-    // sherpa-onnx-local: same shape as Foundry branch, reuses Recorder / ActiveAsr /
-    // start_recorder_and_enter_listening. Offline model uses batch; online model decodes
-    // while recording in provider internal worker, pushing partial via local-asr-token
-    // to frontend capsule.
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    if sherpa::is_sherpa_onnx_local(&active_asr) {
-        let prefs = inner.prefs.get();
-        let model_alias = if sherpa::model_alias_is_known(&prefs.sherpa_onnx_model) {
-            prefs.sherpa_onnx_model.clone()
-        } else {
-            sherpa::DEFAULT_MODEL_ALIAS.to_string()
-        };
-        let language_hint = prefs.sherpa_onnx_language_hint.trim().to_string();
-        let language_hint = if language_hint.is_empty() {
-            None
-        } else {
-            Some(language_hint)
-        };
-        let token_handler = inner.app.lock().clone().map(|app| {
-            Arc::new(move |piece: String| {
-                if let Err(error) = app.emit("local-asr-token", piece) {
-                    log::warn!("[sherpa-asr] emit token failed: {error}");
-                }
-            }) as crate::asr::local::sherpa_provider::SherpaTokenHandler
-        });
-        let local = match SherpaOnnxAsr::new_for_model(
-            Arc::clone(&inner.sherpa_onnx_runtime),
-            model_alias,
-            language_hint,
-            token_handler,
-        )
-        .await
-        {
-            Ok(local) => Arc::new(local),
-            Err(e) => {
-                log::error!("[coord] sherpa-onnx init failed: {e:#}");
-                emit_capsule(
-                    inner,
-                    CapsuleState::Error,
-                    0.0,
-                    0,
-                    Some(format!("Local model initialization failed: {e}")),
-                    None,
-                );
-                restore_prepared_windows_ime_session(inner, current_session_id);
-                inner.state.lock().phase = SessionPhase::Idle;
-                schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                return Err(format!("sherpa-onnx init failed: {e}"));
-            }
-        };
-        store_asr_for_session(
-            inner,
-            current_session_id,
-            ActiveAsr::SherpaOnnxLocal(Arc::clone(&local)),
-        );
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = local;
-        start_recorder_and_enter_listening(inner, current_session_id, &active_asr, consumer)
-            .await?;
-        return Ok(());
     }
 
     if is_bailian_provider(&active_asr) {
@@ -264,12 +166,6 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
             .await?;
     } else if is_whisper_compatible_provider(&active_asr) {
         let (api_key, base_url, model) = read_whisper_credentials();
-        // Inject user dictionary active phrases into Whisper `prompt`. Suppress homophonic/near-shape
-        // misrecognition of proper nouns and technical terms at the ASR stage. Already injected as
-        // system prompt on Polish LLM side, but if Whisper output deviates significantly, even Polish
-        // can't salvage it (especially for CJK). Volcengine ASR already accepts hotwords, and UI
-        // description explicitly states "passed to both ASR hotwords and post-processing model context",
-        // so aligning Whisper-compatible providers is the right approach.
         let whisper_prompt =
             crate::asr::whisper::build_prompt_from_phrases(&enabled_phrases(inner));
         let whisper = Arc::new(
@@ -339,9 +235,6 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
             schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
             return Err(e.to_string());
         }
-        // During open_session.await, user may have pressed Esc / changed mind. If cancel_session
-        // was triggered (cancelled=true or phase changed back to Idle), don't install ASR,
-        // proceed directly with cleanup. Audit HIGH #1.
         match startup_race_status_for_starting(inner, current_session_id) {
             StartupRaceStatus::ActiveStarting => {}
             StartupRaceStatus::CancelRaced => {
@@ -378,9 +271,6 @@ pub(crate) async fn start_recorder_for_starting(
     consumer: Arc<dyn crate::recorder::AudioConsumer>,
 ) -> Result<(), String> {
     let inner_for_level = Arc::clone(inner);
-    // Throttle: level callback itself is ~185 Hz (cpal default audio block), forwarding all to frontend
-    // causes CSS transitions to override each other, visually "averaged" to static. Limit to ~30 Hz
-    // (33ms minimum interval), paired with short CSS transitions so each emit is fully visible.
     let last_emit_at = Arc::new(Mutex::new(None::<Instant>));
     const LEVEL_EMIT_MIN_INTERVAL_MS: u64 = 33;
     let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
@@ -418,9 +308,6 @@ pub(crate) async fn start_recorder_for_starting(
     stop_microphone_preview_monitor(inner, "dictation recorder");
     acquire_recording_mute(inner, "dictation").await;
     let audio_archive_path = if inner.prefs.get().record_audio_for_debug {
-        // Use coordinator's SessionId as filename, aligned with history record id (see
-        // downstream polish wrap-up when `history_session_id = current_session_id.to_string()`).
-        // Also clean up expired/excess recordings to avoid disk bloat when debug flag is left on.
         let prefs = inner.prefs.get();
         let _ = crate::persistence::prune_recordings(
             prefs.history_retention_days,
@@ -437,33 +324,11 @@ pub(crate) async fn start_recorder_for_starting(
         audio_archive_path,
     ) {
         Ok((rec, runtime_errors, archive_active)) => {
-            // Store actual archive creation status in Inner, letting history write path (including
-            // empty-transcript failure branch) read the real situation, not the prefs flag.
-            // Fix pr_agent "Wrong Flag" feedback.
             inner
                 .audio_archive_active
                 .store(archive_active, std::sync::atomic::Ordering::Relaxed);
             store_recorder_for_session(inner, session_id, rec);
             spawn_recorder_error_monitor(inner, runtime_errors);
-            // Don't emit Recording capsule here.
-            // Recorder::start Ok only means cpal Stream::play completed, not that audio
-            // thread is already pushing PCM to consumer — macOS CoreAudio AudioUnit has a
-            // 50–200 ms gap between startup and first process_callback (similar on Windows).
-            // Previously emitting here immediately caused user to start speaking after seeing
-            // recording bar, but first few words fell into cpal init window and were swallowed,
-            // manifesting as short recordings missing the first words (user reported).
-            //
-            // Changed to: level_handler emits Recording capsule when first triggered.
-            // recorder.rs::process_callback order is consume_pcm_chunk → level_handler,
-            // so level_handler first execution == PCM is actually flowing to consumer. From this moment
-            // on, whatever user says is recorded. Capsule naturally appears 50–200 ms later, but
-            // when it appears == mic is truly recording, matching the expected "mic records first, UI pops".
-            //
-            // Original race protection delegated to two existing paths:
-            //   - stop_recorder_if_pending_start_stop: for short-press, switches capsule to
-            //     Transcribing; recorder already stopped, level_handler won't fire again.
-            //   - level_handler internal phase check: if cancel/error makes phase not in
-            //     {Starting, Listening}, returns directly, won't stamp Recording on wrong state.
             stop_recorder_if_pending_start_stop(inner);
             log::info!("[coord] recorder started (asr={active_asr}, phase=Starting)");
         }
@@ -490,8 +355,6 @@ pub(crate) async fn start_recorder_for_starting(
 }
 
 pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receiver<RecorderError>) {
-    // Capture current session_id: when err arrives, if id doesn't match, it was a late event from
-    // previous session, must not abort the current active new session (it's recording fine).
     let captured_session_id = inner.state.lock().session_id;
     let inner = Arc::clone(inner);
     std::thread::Builder::new()
@@ -553,9 +416,6 @@ pub(crate) async fn start_recorder_and_enter_listening(
 }
 
 pub(crate) async fn finish_starting_session(inner: &Arc<Inner>, session_id: SessionId) {
-    // audit HIGH #1: check cancel race within the same lock before transitioning to Listening.
-    // Previously unconditionally set phase=Listening, which would overwrite Idle set by cancel_session
-    // during await back to Listening → user's cancel edge was swallowed.
     let outcome = {
         let mut state = inner.state.lock();
         finish_starting_session_state(&mut state, session_id)
@@ -621,12 +481,9 @@ pub(crate) fn cancel_session(inner: &Arc<Inner>) {
     stop_recorder_for_session(inner, decision.session_id);
     cancel_asr_for_session(inner, decision.session_id);
     restore_prepared_windows_ime_session(inner, decision.session_id);
-    // Processing phase keeps phase=Processing so end_session completes its own checks + cleanup;
-    // other phases directly transition to Idle.
     if decision.phase != SessionPhase::Processing {
         let mut state = inner.state.lock();
         finish_cancel_session_state(&mut state, decision);
-        // Only set cooldown when actually transitioning phase to Idle (avoid mis-activation during exit animation).
         let now = std::time::Instant::now();
         *inner.session_cooldown_until.lock() =
             Some(now + std::time::Duration::from_millis(POST_SESSION_COOLDOWN_MS));
@@ -643,23 +500,8 @@ pub(crate) fn eligible_polish_context_turns(
 ) -> Vec<(String, String)> {
     sessions
         .into_iter()
-        // Only include sessions that actually successfully polished — failed sessions have raw text as
-        // fallback, feeding back to LLM would make the model think "I did nothing last round" — wasteful
-        // and occupies token budget.
-        // This also ensures that in the filter_map below, translation history's final_text is always the
-        // real translation (not passthrough raw text) — failed/fallback translation sessions have non-empty
-        // error_code, already filtered here.
         .filter(|s| s.error_code.is_none() && !s.final_text.trim().is_empty())
-        // Style pack switch = context boundary. Old history has no style_pack_id, can't prove same
-        // origin, conservatively exclude.
         .filter(|s| s.style_pack_id.as_deref() == Some(active_style_pack_id))
-        // For translation history, decide which segment to feed based on "is next round also translation":
-        // preserves conversational continuity without mixing in translation artifacts.
-        //   - Current is translation round → feed translation (final_text), keep target language consistent;
-        //   - Current is normal round → feed polished source text (polish_source), exclude translation;
-        //     if source is missing (parse failed / old history), skip entirely — better to have less
-        //     context than pollute normal polish with foreign translation.
-        //   - Normal history always feeds final_text regardless of current round (it's already source language polish result).
         .filter_map(|s| {
             if s.translation_active && !current_translation_active {
                 s.polish_source

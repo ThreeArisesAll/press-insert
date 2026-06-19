@@ -3,10 +3,10 @@
 //! This module contains all database query methods that only read content data,
 //! without modifying any records.
 
-use crate::database::*;
-use crate::error::PressInsertError;
 use super::CONTENT_SELECT_COLUMNS;
 use crate::database::types::{ContentId, LibraryId};
+use crate::database::*;
+use crate::error::PressInsertError;
 
 fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
     Ok(Content {
@@ -178,7 +178,9 @@ impl Database {
     }
 
     /// Get custom libraries with their metadata (for export).
-    pub fn get_custom_libraries_for_export(&self) -> SqliteResult<Vec<(i64, String, i64, i64, i64)>> {
+    pub fn get_custom_libraries_for_export(
+        &self,
+    ) -> SqliteResult<Vec<(i64, String, i64, i64, i64)>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, name, position, created_at, updated_at
              FROM libraries
@@ -200,7 +202,25 @@ impl Database {
     }
 
     /// Get contents for export by library ID (for export).
-    pub fn get_contents_for_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>> {
+    pub fn get_contents_for_export(
+        &self,
+        library_id: i64,
+    ) -> SqliteResult<
+        Vec<(
+            i64,
+            String,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            i32,
+            i64,
+            i64,
+            i64,
+            Option<String>,
+            Option<String>,
+        )>,
+    > {
         let mut stmt = self.conn.prepare(
             "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
@@ -229,7 +249,25 @@ impl Database {
     }
 
     /// Get contents for bundle export by library ID (for bundle export).
-    pub fn get_contents_for_bundle_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>> {
+    pub fn get_contents_for_bundle_export(
+        &self,
+        library_id: i64,
+    ) -> SqliteResult<
+        Vec<(
+            i64,
+            String,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            i32,
+            i64,
+            i64,
+            i64,
+            Option<String>,
+            Option<String>,
+        )>,
+    > {
         let mut stmt = self.conn.prepare(
             "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
@@ -258,9 +296,13 @@ impl Database {
     }
 }
 
-pub async fn get_contents(app_handle: AppHandle, library_id: LibraryId) -> Result<Vec<Content>, PressInsertError> {
+pub async fn get_contents(
+    app_handle: AppHandle,
+    library_id: LibraryId,
+) -> Result<Vec<Content>, PressInsertError> {
     crate::database::with_database_read(&app_handle, |db| {
-        db.get_contents(library_id).map_err(PressInsertError::Database)
+        db.get_contents(library_id)
+            .map_err(PressInsertError::Database)
     })
 }
 
@@ -274,7 +316,10 @@ pub async fn get_contents_bulk(
     })
 }
 
-pub async fn get_content(app_handle: AppHandle, id: ContentId) -> Result<Content, PressInsertError> {
+pub async fn get_content(
+    app_handle: AppHandle,
+    id: ContentId,
+) -> Result<Content, PressInsertError> {
     crate::database::with_database_read(&app_handle, |db| {
         db.get_content(id).map_err(PressInsertError::Database)
     })

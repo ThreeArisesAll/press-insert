@@ -31,9 +31,9 @@ pub enum CliIntent {
 }
 
 /// Scan argv for the first recognizable intent. Unknown args are silently ignored, never panic.
- ///
- /// `args` is typically `std::env::args().collect::<Vec<_>>()` or `Vec<String>` from single-instance
- /// callback; both paths reuse the same parsing logic.
+///
+/// `args` is typically `std::env::args().collect::<Vec<_>>()` or `Vec<String>` from single-instance
+/// callback; both paths reuse the same parsing logic.
 pub fn parse_cli_intent<S: AsRef<str>>(args: &[S]) -> Option<CliIntent> {
     // Skip argv[0] (own path), match items one by one. Return on first hit —
     // when multiple flags are present, take the first to avoid contradictory

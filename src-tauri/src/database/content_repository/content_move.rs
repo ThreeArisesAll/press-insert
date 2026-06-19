@@ -179,12 +179,12 @@ pub async fn move_content_to_library(
     app_handle: AppHandle,
     input: MoveContentInput,
 ) -> Result<Content, PressInsertError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })?;
     crate::database::with_database_write(&app_handle, |db| {
-        let moved_content = db.move_content_to_library(input, &app_data_dir)
+        let moved_content = db
+            .move_content_to_library(input, &app_data_dir)
             .map_err(PressInsertError::Internal)?;
         crate::database::enforce_library_item_limit_with_cleanup(
             db,
@@ -200,12 +200,12 @@ pub async fn update_content_thumbnail(
     app_handle: AppHandle,
     input: crate::database::UpdateContentThumbnailInput,
 ) -> Result<Content, PressInsertError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })?;
     crate::database::with_database_write(&app_handle, |db| {
-        let existing = db.get_content(input.id)
+        let existing = db
+            .get_content(input.id)
             .map_err(PressInsertError::Database)?;
         if existing.content_type != ContentType::Url {
             return Err(PressInsertError::Validation {

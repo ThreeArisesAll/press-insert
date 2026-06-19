@@ -7,7 +7,6 @@
 
 pub mod bailian;
 mod frame;
-pub mod local;
 pub mod mimo;
 pub mod pcm;
 pub mod volcengine;

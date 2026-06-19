@@ -46,8 +46,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_import_input(
         }
 
         return Err(
-            "Unsupported import file content. Please import a PressInsert .zip bundle."
-                .to_string(),
+            "Unsupported import file content. Please import a PressInsert .zip bundle.".to_string(),
         );
     }
 
@@ -70,8 +69,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
         ));
     }
 
-    let value: Value = serde_json::from_str(json_data)
-        .context("Invalid JSON file. Parse error")?;
+    let value: Value = serde_json::from_str(json_data).context("Invalid JSON file. Parse error")?;
     let object = value
         .as_object()
         .ok_or_else(|| "Invalid JSON format: expected top-level object".to_string())?;
@@ -87,8 +85,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
         .map(|v| v as u32);
 
     if format == EXPORT_FORMAT {
-        let parsed: ExportPayload = serde_json::from_value(value)
-            .context(format!("Invalid {} payload", EXPORT_FORMAT))?;
+        let parsed: ExportPayload =
+            serde_json::from_value(value).context(format!("Invalid {} payload", EXPORT_FORMAT))?;
         if parsed.version < MIN_SUPPORTED_EXPORT_VERSION || parsed.version > EXPORT_VERSION {
             return Err(format!(
                 "Unsupported JSON version: {}. Supported versions are {}-{}",
@@ -191,8 +189,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
     }
 
     if object.contains_key("libraries") {
-        let parsed: LegacyPayload = serde_json::from_value(value)
-            .context("Unsupported legacy import structure")?;
+        let parsed: LegacyPayload =
+            serde_json::from_value(value).context("Unsupported legacy import structure")?;
 
         let mut libraries = Vec::with_capacity(parsed.libraries.len());
         for (lib_idx, library) in parsed.libraries.into_iter().enumerate() {
@@ -224,22 +222,36 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                     }),
                     "image" | "video" | "audio" | "file" => {
                         // Try legacy fields first (image/video/audio), then fallback to base64
-                        let legacy = content.image.as_ref()
+                        let legacy = content
+                            .image
+                            .as_ref()
                             .or(content.video.as_ref())
                             .or(content.audio.as_ref());
                         let file = if let Some(legacy_file) = legacy {
                             legacy_file.clone()
                         } else {
                             ExportImage {
-                                base64: Some(content.image_base64.or(content.video_base64).or(content.audio_base64).ok_or_else(|| {
-                                    format!(
-                                        "Missing file payload at library {}, content {}",
-                                        lib_idx, content_idx
-                                    )
-                                })?),
+                                base64: Some(
+                                    content
+                                        .image_base64
+                                        .or(content.video_base64)
+                                        .or(content.audio_base64)
+                                        .ok_or_else(|| {
+                                            format!(
+                                                "Missing file payload at library {}, content {}",
+                                                lib_idx, content_idx
+                                            )
+                                        })?,
+                                ),
                                 file: None,
-                                mime: content.image_mime.or(content.video_mime).or(content.audio_mime),
-                                sha256: content.image_sha256.or(content.video_sha256).or(content.audio_sha256),
+                                mime: content
+                                    .image_mime
+                                    .or(content.video_mime)
+                                    .or(content.audio_mime),
+                                sha256: content
+                                    .image_sha256
+                                    .or(content.video_sha256)
+                                    .or(content.audio_sha256),
                                 original_path: None,
                             }
                         };

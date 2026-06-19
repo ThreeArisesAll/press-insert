@@ -1,37 +1,12 @@
-//! Tauri command surface — every IPC entry the React UI invokes lives here.
-//!
-//! Historically the entire IPC surface (127 `#[tauri::command]` + cross-domain helpers) was crammed
-//! into a single 4800-line `commands.rs`. Split into domain modules under `commands/` (settings /
-//! credentials / providers / history / …) following single responsibility. External paths unchanged:
-//! this module uses `pub use <domain>::*` glob re-exports, `commands::<name>` still resolves,
-//! and `lib.rs`'s `generate_handler!` list and type references unchanged. `#[tauri::command]` generates
-//! `__cmd__<name>` companion items that are also re-exported via glob — standard Tauri practice
-//! for splitting command files.
-
 use std::sync::Arc;
 
 use parking_lot::Mutex;
 use tauri::{Manager, State};
 
-// Cross-domain shared crate-level imports: re-exported via `pub(crate) use`, submodules
-// can access via `use super::*;` to avoid repeating the same imports across 16 files.
 pub(crate) use serde::Serialize;
 pub(crate) use serde_json::Value;
 pub(crate) use tauri::{AppHandle, Emitter, Window};
 
-pub(crate) use crate::asr::local::foundry::{
-    model_alias_is_known, FoundryCatalogModel, FoundryPrepareProgressPayload, FoundryRuntimeStatus,
-    DEFAULT_MODEL_ALIAS, PROVIDER_ID as FOUNDRY_LOCAL_PROVIDER_ID,
-};
-pub(crate) use crate::asr::local::sherpa::{
-    model_alias_is_known as sherpa_model_alias_is_known, SherpaCatalogModel,
-    SherpaPrepareProgressPayload, SherpaRuntimeStatus,
-    DEFAULT_MODEL_ALIAS as SHERPA_DEFAULT_MODEL_ALIAS,
-};
-pub(crate) use crate::asr::local::sherpa_download::{
-    fetch_remote_info as fetch_sherpa_remote_info, SherpaDownloadManager, SherpaRemoteInfo,
-};
-pub(crate) use crate::asr::local::{FoundryLocalRuntime, Mirror, SherpaOnnxRuntime};
 pub(crate) use crate::coordinator::Coordinator;
 pub(crate) use crate::net;
 pub(crate) use crate::permissions::{self, PermissionStatus};
@@ -56,35 +31,25 @@ pub(crate) use crate::types::{
 mod credentials;
 mod dictation;
 mod dictionary;
-mod foundry_asr;
 mod history;
 mod hotkeys;
-mod local_asr;
 mod misc;
 mod permissions_cmds;
 mod providers;
 mod qa;
 mod settings;
-mod sherpa_asr;
 mod style_packs;
 
 pub use credentials::*;
 pub use dictation::*;
 pub use dictionary::*;
-pub use foundry_asr::*;
 pub use history::*;
 pub use hotkeys::*;
-pub use local_asr::*;
 pub use misc::*;
 pub use permissions_cmds::*;
 pub use providers::*;
 pub use qa::*;
 pub use settings::*;
-// sherpa_onnx_asr_* commands are entirely `#[cfg(target_os = "windows")]` (see lib.rs's
-// generate_handler! list). On non-Windows platforms this glob re-export has no references
-// and triggers unused_imports; this is a normal result of platform cfg, not actual dead code.
-#[allow(unused_imports)]
-pub use sherpa_asr::*;
 pub use style_packs::*;
 
 pub(crate) type CoordinatorState<'a> = State<'a, Arc<Coordinator>>;
@@ -109,9 +74,6 @@ impl AudioConsumer for LevelProbeConsumer {
     fn consume_pcm_chunk(&self, _pcm: &[u8]) {}
 }
 
-// ─────────────────────────── Cross-domain shared validation helpers ───────────────────────────
-
-/// UUID-v4 literal validation: 36 chars + 5 `-`-separated segments (8-4-4-4-12) + ASCII hex only.
 pub(crate) fn is_valid_session_id(s: &str) -> bool {
     if s.len() != 36 {
         return false;
@@ -130,67 +92,15 @@ pub(crate) fn is_valid_session_id(s: &str) -> bool {
     true
 }
 
-// ─── Open path in system file manager (shared by three ASR modules, platform-split) ───
-
-#[cfg(target_os = "windows")]
-pub(crate) fn open_path_in_file_manager(path: &std::path::Path) -> Result<(), String> {
-    use windows::core::PCWSTR;
-    use windows::Win32::UI::Shell::ShellExecuteW;
-    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-
-    fn wide_null(value: &str) -> Vec<u16> {
-        value.encode_utf16().chain(std::iter::once(0)).collect()
-    }
-
-    let operation = wide_null("open");
-    let target = wide_null(&path.display().to_string());
-    let result = unsafe {
-        ShellExecuteW(
-            None,
-            PCWSTR(operation.as_ptr()),
-            PCWSTR(target.as_ptr()),
-            PCWSTR::null(),
-            PCWSTR::null(),
-            SW_SHOWNORMAL,
-        )
-    };
-    if result.0 as isize <= 32 {
-        Err(format!("ShellExecuteW failed: {}", result.0 as isize))
-    } else {
-        Ok(())
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn open_path_in_file_manager(path: &std::path::Path) -> Result<(), String> {
-    std::process::Command::new("open")
-        .arg(path)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::is_valid_session_id;
-    #[cfg(target_os = "windows")]
-    use crate::commands::credentials::release_foundry_runtime_if_inactive;
-    use crate::commands::credentials::{
-        asr_configured_for_provider, llm_configured_for_provider,
-        local_asr_release_plan_for_provider, release_sherpa_runtime_if_inactive,
-    };
-    use crate::commands::foundry_asr::{
-        active_foundry_model_from_prefs, normalize_foundry_language_hint,
-        validate_foundry_model_alias,
-    };
+    use crate::commands::credentials::{asr_configured_for_provider, llm_configured_for_provider};
     use crate::commands::providers::{
-        active_asr_is_keyless_for_validation, asr_transcriptions_url, fetch_provider_models,
-        is_gemini_base_url, models_url, parse_gemini_model_ids, parse_model_ids, ProviderConfig,
+        asr_transcriptions_url, fetch_provider_models, is_gemini_base_url, models_url,
+        parse_gemini_model_ids, parse_model_ids, ProviderConfig,
     };
     use crate::commands::settings::{persist_settings, SettingsWriter};
-    use crate::commands::sherpa_asr::{
-        active_sherpa_model_from_prefs, normalize_sherpa_language_hint, validate_sherpa_model_alias,
-    };
     use crate::persistence::CredentialsSnapshot;
     use crate::types::{
         ComboBinding, HotkeyBinding, HotkeyMode, HotkeyTrigger, ShortcutBinding, UserPreferences,
@@ -252,202 +162,6 @@ mod tests {
             crate::asr::bailian::PROVIDER_ID,
             &whisper_keyless_ready
         ));
-
-        // Local ASR provider removed — local providers use separate config paths
-        #[cfg(target_os = "windows")]
-        assert!(asr_configured_for_provider(
-            crate::asr::local::foundry::PROVIDER_ID,
-            &snapshot()
-        ));
-        #[cfg(target_os = "windows")]
-        assert!(asr_configured_for_provider(
-            crate::asr::local::sherpa::PROVIDER_ID,
-            &snapshot()
-        ));
-        #[cfg(not(target_os = "windows"))]
-        assert!(!asr_configured_for_provider(
-            crate::asr::local::foundry::PROVIDER_ID,
-            &snapshot()
-        ));
-        #[cfg(any(target_os = "windows", target_os = "macos"))]
-        assert!(asr_configured_for_provider(
-            crate::asr::local::sherpa::PROVIDER_ID,
-            &snapshot()
-        ));
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        assert!(!asr_configured_for_provider(
-            crate::asr::local::sherpa::PROVIDER_ID,
-            &snapshot()
-        ));
-    }
-
-    #[test]
-    fn credentials_status_treats_foundry_local_asr_as_configured() {
-        #[cfg(target_os = "windows")]
-        {
-            assert!(asr_configured_for_provider(
-                crate::asr::local::foundry::PROVIDER_ID,
-                &CredentialsSnapshot::default()
-            ));
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            assert!(!asr_configured_for_provider(
-                crate::asr::local::foundry::PROVIDER_ID,
-                &CredentialsSnapshot::default()
-            ));
-        }
-    }
-
-    #[test]
-    fn local_asr_providers_skip_external_validation() {
-        #[cfg(target_os = "windows")]
-        assert!(active_asr_is_keyless_for_validation(
-            crate::asr::local::foundry::PROVIDER_ID
-        ));
-        #[cfg(any(target_os = "windows", target_os = "macos"))]
-        assert!(active_asr_is_keyless_for_validation(
-            crate::asr::local::sherpa::PROVIDER_ID
-        ));
-        #[cfg(not(target_os = "windows"))]
-        assert!(!active_asr_is_keyless_for_validation(
-            crate::asr::local::foundry::PROVIDER_ID
-        ));
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        assert!(!active_asr_is_keyless_for_validation(
-            crate::asr::local::sherpa::PROVIDER_ID
-        ));
-        assert!(!active_asr_is_keyless_for_validation("volcengine"));
-        assert!(!active_asr_is_keyless_for_validation("whisper"));
-    }
-
-    #[test]
-    fn provider_switch_release_plan_covers_inactive_local_runtimes() {
-        let foundry = local_asr_release_plan_for_provider(crate::asr::local::foundry::PROVIDER_ID);
-        assert!(!foundry.foundry);
-        assert!(foundry.sherpa);
-
-        let sherpa = local_asr_release_plan_for_provider(crate::asr::local::sherpa::PROVIDER_ID);
-        assert!(sherpa.foundry);
-        assert!(!sherpa.sherpa);
-
-        let cloud = local_asr_release_plan_for_provider("volcengine");
-        assert!(cloud.foundry);
-        assert!(cloud.sherpa);
-    }
-
-    #[cfg(target_os = "windows")]
-    #[tokio::test]
-    async fn provider_switch_release_requests_foundry_prepare_cancel_first() {
-        let runtime = std::sync::Arc::new(crate::asr::local::FoundryLocalRuntime::new());
-
-        release_foundry_runtime_if_inactive(&runtime, true).await;
-
-        assert!(runtime.cancel_prepare_requested_for_tests());
-    }
-
-    #[tokio::test]
-    async fn provider_switch_release_requests_sherpa_prepare_cancel_first() {
-        let runtime = std::sync::Arc::new(crate::asr::local::SherpaOnnxRuntime::new());
-
-        release_sherpa_runtime_if_inactive(&runtime, true).await;
-
-        assert!(runtime.cancel_prepare_requested_for_tests());
-        let status = runtime.status_snapshot("sense-voice-small-zh").await;
-        assert!(!status.runtime_ready);
-    }
-
-    #[test]
-    fn foundry_language_hint_accepts_empty_and_lowercase_iso_639_1() {
-        assert_eq!(normalize_foundry_language_hint("").unwrap(), "");
-        assert_eq!(normalize_foundry_language_hint("   ").unwrap(), "");
-        assert_eq!(normalize_foundry_language_hint("zh").unwrap(), "zh");
-        assert_eq!(normalize_foundry_language_hint(" en ").unwrap(), "en");
-    }
-
-    #[test]
-    fn foundry_language_hint_rejects_non_lowercase_iso_639_1() {
-        assert!(normalize_foundry_language_hint("ZH").is_err());
-        assert!(normalize_foundry_language_hint("zho").is_err());
-        assert!(normalize_foundry_language_hint("z1").is_err());
-    }
-
-    #[test]
-    fn foundry_model_alias_validation_rejects_unknown_alias() {
-        assert!(
-            validate_foundry_model_alias(crate::asr::local::foundry::DEFAULT_MODEL_ALIAS).is_ok()
-        );
-        assert!(validate_foundry_model_alias("whisper-medium").is_ok());
-        assert!(validate_foundry_model_alias("whisper-large-v3-turbo").is_ok());
-        assert!(validate_foundry_model_alias("whisper-large").is_err());
-    }
-
-    #[test]
-    fn foundry_active_model_pref_falls_back_to_default_for_unknown_alias() {
-        let prefs = UserPreferences {
-            foundry_local_asr_model: "whisper-large".to_string(),
-            ..Default::default()
-        };
-
-        assert_eq!(
-            active_foundry_model_from_prefs(&prefs),
-            crate::asr::local::foundry::DEFAULT_MODEL_ALIAS
-        );
-    }
-
-    #[test]
-    fn foundry_active_model_pref_preserves_large_model_aliases() {
-        for alias in ["whisper-medium", "whisper-large-v3-turbo"] {
-            let prefs = UserPreferences {
-                foundry_local_asr_model: alias.to_string(),
-                ..Default::default()
-            };
-
-            assert_eq!(active_foundry_model_from_prefs(&prefs), alias);
-        }
-    }
-
-    #[test]
-    fn sherpa_language_hint_accepts_empty_and_supported_lowercase_tags() {
-        assert_eq!(normalize_sherpa_language_hint("").unwrap(), "");
-        assert_eq!(normalize_sherpa_language_hint("   ").unwrap(), "");
-        assert_eq!(normalize_sherpa_language_hint("zh").unwrap(), "zh");
-        assert_eq!(normalize_sherpa_language_hint(" en ").unwrap(), "en");
-        assert_eq!(normalize_sherpa_language_hint("zh-cn").unwrap(), "zh-cn");
-        assert_eq!(normalize_sherpa_language_hint("yue").unwrap(), "yue");
-    }
-
-    #[test]
-    fn sherpa_language_hint_normalizes_uppercase_and_rejects_digits() {
-        assert_eq!(normalize_sherpa_language_hint("ZH").unwrap(), "zh");
-        assert!(normalize_sherpa_language_hint("zh-1").is_err());
-        assert!(normalize_sherpa_language_hint("zh_CN").is_err());
-    }
-
-    #[test]
-    fn sherpa_model_alias_validation_matches_catalog() {
-        assert!(
-            validate_sherpa_model_alias(crate::asr::local::sherpa::DEFAULT_MODEL_ALIAS).is_ok()
-        );
-        assert!(validate_sherpa_model_alias("qwen3-asr-0.6b-int8").is_ok());
-        assert!(
-            validate_sherpa_model_alias(crate::asr::local::sherpa::DEFAULT_ONLINE_MODEL_ALIAS)
-                .is_ok()
-        );
-        assert!(validate_sherpa_model_alias("zipformer-zh-streaming").is_err());
-    }
-
-    #[test]
-    fn sherpa_active_model_pref_falls_back_to_default_for_unknown_alias() {
-        let prefs = UserPreferences {
-            sherpa_onnx_model: "zipformer-zh-streaming".to_string(),
-            ..Default::default()
-        };
-
-        assert_eq!(
-            active_sherpa_model_from_prefs(&prefs),
-            crate::asr::local::sherpa::DEFAULT_MODEL_ALIAS
-        );
     }
 
     #[test]
@@ -617,10 +331,6 @@ mod tests {
 
     #[test]
     fn parse_gemini_model_ids_strips_models_prefix_and_dedups() {
-        // Google v1beta/models real response subset — name field carries `models/` prefix,
-        // ProviderTools writes to ark.model_id without this prefix (generateContent
-        // URL construction already adds `models/`, not stripping would result in `models/models/...`).
-        // When field is missing, conservatively keep it (treat as generateContent supported).
         let body = r#"{"models":[
             {"name":"models/gemini-2.5-pro"},
             {"name":"models/gemini-2.5-flash"},
@@ -640,10 +350,6 @@ mod tests {
 
     #[test]
     fn parse_gemini_model_ids_filters_out_non_generate_content_families() {
-        // Real Google v1beta/models response contains multiple families: generateContent / embedContent /
-        // generateMessage etc. When user selects embedding/TTS/image model and writes to
-        // ark.model_id → polish will fail. This is PR #398 pr_agent advisory regression test:
-        // only filter out those with generateContent in supportedGenerationMethods.
         let body = r#"{"models":[
             {"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent","streamGenerateContent","countTokens"]},
             {"name":"models/gemini-embedding-2","supportedGenerationMethods":["embedContent"]},
@@ -652,7 +358,6 @@ mod tests {
             {"name":"models/gemini-2.5-flash-image","supportedGenerationMethods":["predict"]}
         ]}"#;
         let ids = parse_gemini_model_ids(body).unwrap();
-        // Only two entries declaring generateContent remain; embedding and image (predict-only) must be filtered out.
         assert_eq!(
             ids,
             vec![
@@ -1162,7 +867,6 @@ mod tests {
 
     #[test]
     fn is_valid_session_id_accepts_canonical_uuid_v4() {
-        // canonical UUID-v4 literal: 8-4-4-4-12, accepts all lowercase, all uppercase, mixed case.
         assert!(is_valid_session_id("550e8400-e29b-41d4-a716-446655440000"));
         assert!(is_valid_session_id("550E8400-E29B-41D4-A716-446655440000"));
         assert!(is_valid_session_id("Abc12345-6789-abcd-EF01-234567890abc"));
@@ -1173,21 +877,16 @@ mod tests {
         assert!(!is_valid_session_id(""));
         assert!(!is_valid_session_id("../../etc/passwd"));
         assert!(!is_valid_session_id("..\\..\\windows\\system32"));
-        // Correct length but contains `/`: dash position wrong or non-hex character fails
         assert!(!is_valid_session_id("550e8400-e29b-41d4-a716-44665544/000"));
-        assert!(!is_valid_session_id("550e8400_e29b_41d4_a716_446655440000")); // uses _ instead of -
-                                                                               // non-hex character
+        assert!(!is_valid_session_id("550e8400_e29b_41d4_a716_446655440000"));
         assert!(!is_valid_session_id("550e8400-e29b-41d4-a716-44665544000g"));
-        // Wrong length (35 / 37)
         assert!(!is_valid_session_id("550e8400-e29b-41d4-a716-44665544000"));
         assert!(!is_valid_session_id(
             "550e8400-e29b-41d4-a716-4466554400000"
         ));
-        // NUL byte
         assert!(!is_valid_session_id(
             "550e8400-e29b-41d4-a716-44665544\x00000"
         ));
-        // Percent encoding and absolute paths
         assert!(!is_valid_session_id("%2e%2e/recordings/x"));
         assert!(!is_valid_session_id("/Users/attacker/secret.wav"));
     }

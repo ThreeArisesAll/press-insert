@@ -67,8 +67,8 @@ mod tests {
             last_failure_at: None,
         };
 
-        let current_machine_code =
-            crate::machine_id::get_machine_code().expect("machine code should be available in tests");
+        let current_machine_code = crate::machine_id::get_machine_code()
+            .expect("machine code should be available in tests");
         let mismatched_machine_code = format!("{}-mismatch", current_machine_code);
 
         let result = core::validate_license_offline(
@@ -91,8 +91,8 @@ mod tests {
             last_failure_at: None,
         };
 
-        let current_machine_code =
-            crate::machine_id::get_machine_code().expect("machine code should be available in tests");
+        let current_machine_code = crate::machine_id::get_machine_code()
+            .expect("machine code should be available in tests");
 
         let result = core::validate_license_offline(
             Some(&current_machine_code),

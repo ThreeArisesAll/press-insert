@@ -223,7 +223,9 @@ pub fn restore_focus_to_previous_window(
     }
 }
 
-pub(crate) fn has_previous_window_focus(state: &crate::insert_session::ShortcutGlobalState) -> bool {
+pub(crate) fn has_previous_window_focus(
+    state: &crate::insert_session::ShortcutGlobalState,
+) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
     let previous_window = match state.previous_window.lock() {
@@ -254,12 +256,10 @@ pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {
     use std::os::windows::ffi::OsStringExt;
     use windows::Win32::System::ProcessStatus::GetModuleBaseNameW;
     use windows::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT,
-        PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT, PROCESS_QUERY_INFORMATION,
+        PROCESS_VM_READ,
     };
-    use windows::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowThreadProcessId,
-    };
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
     unsafe {
         let hwnd = GetForegroundWindow();

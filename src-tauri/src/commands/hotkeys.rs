@@ -158,10 +158,7 @@ fn reject_hotkey_overlap(
 pub(crate) fn reject_hotkey_collisions(prefs: &UserPreferences) -> Result<(), String> {
     reject_dictation_qa_hotkey_overlap(&prefs.dictation_hotkey, &prefs.qa_hotkey)?;
     reject_qa_translation_hotkey_overlap(&prefs.qa_hotkey, &prefs.translation_hotkey)?;
-    reject_qa_switch_style_hotkey_overlap(
-        &prefs.qa_hotkey,
-        &prefs.switch_style_hotkey,
-    )?;
+    reject_qa_switch_style_hotkey_overlap(&prefs.qa_hotkey, &prefs.switch_style_hotkey)?;
     reject_dictation_translation_hotkey_overlap(
         &prefs.dictation_hotkey,
         &prefs.translation_hotkey,

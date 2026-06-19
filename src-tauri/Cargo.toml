@@ -17,8 +17,6 @@ path = "src/lib.rs"
 
 [build-dependencies]
 tauri-build = { version = "2.0", features = [] }
-# Compile vendored C sources for the local ASR engine on macOS.
-cc = "1.1"
 
 [dependencies]
 tauri = { version = "2", features = ["macos-private-api", "protocol-asset", "tray-icon", "image-png", "unstable"] }
@@ -123,9 +121,6 @@ windows = { version = "0.61", features = [
 # WebView2 COM bindings for page screenshot capture
 # webview2-com provides high-level wrappers around ICoreWebView2 interfaces
 webview2-com = "0.38"
-# PressInsert: local ASR engines on Windows
-foundry-local-sdk = { version = "1.1.0", features = ["winml"] }
-# sherpa-onnx moved to shared [target.'cfg(any(target_os = "macos", windows))'.dependencies] below
 winreg = "0.52"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -144,8 +139,6 @@ objc2-app-kit = "0.2"
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 # Cross-platform vibrancy layer (macOS NSVisualEffectView / Windows Mica)
 window-vibrancy = "0.7"
-# PressInsert: sherpa-onnx local ASR (cross-platform Rust bindings, macOS + Windows)
-sherpa-onnx = { version = "1.13.2", default-features = false, features = ["static"] }
 
 [lints.rust]
 unexpected_cfgs = "allow"

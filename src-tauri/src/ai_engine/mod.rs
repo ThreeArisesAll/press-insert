@@ -564,7 +564,10 @@ mod tests {
                 "delta": { "content": "Hello" }
             }]
         });
-        assert_eq!(provider::extract_openai_delta(&value), Some("Hello".to_string()));
+        assert_eq!(
+            provider::extract_openai_delta(&value),
+            Some("Hello".to_string())
+        );
     }
 
     #[test]
@@ -579,7 +582,10 @@ mod tests {
                 }
             }]
         });
-        assert_eq!(provider::extract_openai_delta(&value), Some("Hello World".to_string()));
+        assert_eq!(
+            provider::extract_openai_delta(&value),
+            Some("Hello World".to_string())
+        );
     }
 
     #[test]
@@ -610,7 +616,10 @@ mod tests {
             "type": "content_block_delta",
             "delta": { "text": "Hello" }
         });
-        assert_eq!(provider::extract_anthropic_delta(&value), Some("Hello".to_string()));
+        assert_eq!(
+            provider::extract_anthropic_delta(&value),
+            Some("Hello".to_string())
+        );
     }
 
     #[test]
@@ -630,11 +639,8 @@ mod tests {
 
     #[test]
     fn classify_http_error_rate_limit_retryable_with_retry_after() {
-        let error = provider::classify_http_error(
-            StatusCode::TOO_MANY_REQUESTS,
-            String::new(),
-            Some(30),
-        );
+        let error =
+            provider::classify_http_error(StatusCode::TOO_MANY_REQUESTS, String::new(), Some(30));
         assert_eq!(error.code, "rate_limit");
         assert!(error.retryable);
         assert_eq!(error.retry_after_secs, Some(30));
@@ -668,11 +674,7 @@ mod tests {
 
     #[test]
     fn classify_http_error_forbidden_not_retryable() {
-        let error = provider::classify_http_error(
-            StatusCode::FORBIDDEN,
-            String::new(),
-            None,
-        );
+        let error = provider::classify_http_error(StatusCode::FORBIDDEN, String::new(), None);
         assert_eq!(error.code, "auth");
         assert!(!error.retryable);
     }
@@ -690,11 +692,8 @@ mod tests {
 
     #[test]
     fn classify_http_error_client_error_not_retryable() {
-        let error = provider::classify_http_error(
-            StatusCode::NOT_FOUND,
-            "not found".to_string(),
-            None,
-        );
+        let error =
+            provider::classify_http_error(StatusCode::NOT_FOUND, "not found".to_string(), None);
         assert_eq!(error.code, "provider_error");
         assert!(!error.retryable);
     }
@@ -702,11 +701,7 @@ mod tests {
     #[test]
     fn classify_http_error_truncates_long_body() {
         let long_body = "x".repeat(300);
-        let error = provider::classify_http_error(
-            StatusCode::BAD_REQUEST,
-            long_body.clone(),
-            None,
-        );
+        let error = provider::classify_http_error(StatusCode::BAD_REQUEST, long_body.clone(), None);
         let message = error.message;
         assert!(message.len() < long_body.len() + 100);
         assert!(message.contains("HTTP 400"));
@@ -714,30 +709,19 @@ mod tests {
 
     #[test]
     fn classify_http_error_timeout_retryable() {
-        let error = provider::classify_http_error(
-            StatusCode::REQUEST_TIMEOUT,
-            String::new(),
-            None,
-        );
+        let error = provider::classify_http_error(StatusCode::REQUEST_TIMEOUT, String::new(), None);
         assert_eq!(error.code, "timeout");
         assert!(error.retryable);
 
-        let error = provider::classify_http_error(
-            StatusCode::GATEWAY_TIMEOUT,
-            String::new(),
-            None,
-        );
+        let error = provider::classify_http_error(StatusCode::GATEWAY_TIMEOUT, String::new(), None);
         assert_eq!(error.code, "timeout");
         assert!(error.retryable);
     }
 
     #[test]
     fn classify_http_error_empty_body_uses_status_only() {
-        let error = provider::classify_http_error(
-            StatusCode::SERVICE_UNAVAILABLE,
-            String::new(),
-            None,
-        );
+        let error =
+            provider::classify_http_error(StatusCode::SERVICE_UNAVAILABLE, String::new(), None);
         assert!(error.message.contains("HTTP 503"));
         assert!(!error.message.contains(": "));
     }

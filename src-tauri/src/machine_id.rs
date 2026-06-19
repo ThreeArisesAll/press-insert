@@ -265,7 +265,12 @@ mod tests {
     #[test]
     fn build_machine_code_from_parts_multiple_parts_joined() {
         assert_eq!(
-            build_machine_code_from_parts(vec!["abc".to_string(), "def".to_string(), "ghi".to_string()]).unwrap(),
+            build_machine_code_from_parts(vec![
+                "abc".to_string(),
+                "def".to_string(),
+                "ghi".to_string()
+            ])
+            .unwrap(),
             "abc-def-ghi"
         );
     }

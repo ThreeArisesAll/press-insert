@@ -71,13 +71,13 @@ describe("SelectLite", () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 
-  it("selects an option inside a scroll-guard wrapper like LocalAsr", async () => {
+  it("selects an option inside a scroll-guard wrapper", async () => {
     const user = userEvent.setup();
     const onSelectChange = vi.fn();
 
     function ScrollGuardWrapper() {
       const activateScrollGuard = () => {
-        // mimics LocalAsr.tsx behavior: capture-phase mousedown on the wrapper
+        // capture-phase mousedown on the wrapper
       };
       return (
         <Dialog.Root open>

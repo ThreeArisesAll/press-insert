@@ -7,11 +7,11 @@ use super::foreground::{has_previous_window_focus, is_focus_confirmation_support
 use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
     build_insert_capability_diagnostics, detect_skippable_media_payload_error,
-    format_insert_sequence_part_error, get_insert_flow_thresholds,
-    is_media_path_unavailable_error, prepare_combo_insert_parts,
-    prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
-    should_skip_insert_part_copy_error, should_skip_media_prepare_error, ClipboardWriteMode,
-    InsertPart, InsertPartInput, PasteHotkeyMode,
+    format_insert_sequence_part_error, get_insert_flow_thresholds, is_media_path_unavailable_error,
+    prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
+    prepare_insert_part_from_content, should_skip_insert_part_copy_error,
+    should_skip_media_prepare_error, ClipboardWriteMode, InsertPart, InsertPartInput,
+    PasteHotkeyMode,
 };
 use crate::database::{Content, ContentType};
 use crate::insert_session::{
@@ -139,11 +139,7 @@ fn prepare_text_insert_part_from_content_keeps_empty_rendered_text() {
 
 #[test]
 fn prepare_file_insert_part_from_content() {
-    let content = make_content(
-        ContentType::File,
-        None,
-        Some("C:\\tmp\\image.png"),
-    );
+    let content = make_content(ContentType::File, None, Some("C:\\tmp\\image.png"));
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -157,11 +153,7 @@ fn prepare_file_insert_part_from_content() {
 
 #[test]
 fn prepare_video_file_insert_part_from_content() {
-    let content = make_content(
-        ContentType::File,
-        None,
-        Some("C:\\tmp\\clip.mp4"),
-    );
+    let content = make_content(ContentType::File, None, Some("C:\\tmp\\clip.mp4"));
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -202,11 +194,7 @@ fn reject_video_file_insert_part_without_path() {
 
 #[test]
 fn prepare_audio_file_insert_part_from_content() {
-    let content = make_content(
-        ContentType::File,
-        None,
-        Some("C:\\tmp\\clip.mp3"),
-    );
+    let content = make_content(ContentType::File, None, Some("C:\\tmp\\clip.mp3"));
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -236,11 +224,7 @@ fn insert_part_resolution_stays_target_app_agnostic_for_all_supported_types() {
             InsertPart::Text("hello world".to_string()),
         ),
         (
-            make_content(
-                ContentType::File,
-                None,
-                Some("C:\\tmp\\image.png"),
-            ),
+            make_content(ContentType::File, None, Some("C:\\tmp\\image.png")),
             InsertPart::FilePath("C:\\tmp\\image.png".to_string()),
         ),
     ];
@@ -289,8 +273,6 @@ fn prepare_combo_media_part_filters_blank_path() {
         kind: "image".to_string(),
         text: None,
         file_path: Some("   ".to_string()),
-
-
     };
     let template_values = HashMap::new();
 
@@ -472,8 +454,7 @@ fn insert_flow_thresholds_set_unconfirmable_focus_wait() {
         "text fallback wait should be configured"
     );
     assert!(
-        image_thresholds.focus_unconfirmable_wait_ms
-            > text_thresholds.focus_unconfirmable_wait_ms,
+        image_thresholds.focus_unconfirmable_wait_ms > text_thresholds.focus_unconfirmable_wait_ms,
         "image fallback wait should be longer than text"
     );
 }
@@ -509,11 +490,7 @@ fn media_file_parts_prefer_file_list_strategy() {
 #[test]
 fn image_clipboard_readiness_rejects_text_only_clipboard() {
     let _clipboard_guard = clipboard_test_lock();
-    let content = make_content(
-        ContentType::File,
-        None,
-        Some("C:\\tmp\\placeholder.png"),
-    );
+    let content = make_content(ContentType::File, None, Some("C:\\tmp\\placeholder.png"));
     let mut clipboard = match arboard::Clipboard::new() {
         Ok(clipboard) => clipboard,
         Err(_) => return,
@@ -671,8 +648,7 @@ fn macos_focus_handle_requires_app_handle_and_window_title() {
 }
 
 #[test]
-fn insert_capability_diagnostics_report_macos_application_scope_when_window_confirmation_missing(
-) {
+fn insert_capability_diagnostics_report_macos_application_scope_when_window_confirmation_missing() {
     let diagnostics = build_insert_capability_diagnostics(
         "macos",
         "macos",

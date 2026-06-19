@@ -234,8 +234,7 @@ impl Database {
 
             let mut duplicate_ids = Vec::new();
             for row in duplicate_rows {
-                let (id, file_path, thumbnail_path) =
-                    row.map_err(|e| e.to_string())?;
+                let (id, file_path, thumbnail_path) = row.map_err(|e| e.to_string())?;
                 duplicate_ids.push(id);
                 insert_non_empty_path(&mut duplicate_paths, &file_path);
                 insert_non_empty_path(&mut duplicate_paths, &thumbnail_path);
@@ -253,9 +252,7 @@ impl Database {
             self.shift_positions_for_insert(library_id, insertion_position)
                 .map_err(|e| e.to_string())?;
 
-            let next_rapid_id: i64 = self
-                .allocate_next_rapid_id()
-                .map_err(|e| e.to_string())?;
+            let next_rapid_id: i64 = self.allocate_next_rapid_id().map_err(|e| e.to_string())?;
 
             let text_value_for_insert: Option<&str> = match content_type {
                 ContentType::Text => Some(value_field),
@@ -336,7 +333,11 @@ impl Database {
     ///
     /// Increments `position` by 1 for all items in the library at or after the
     /// insertion position.
-    pub(super) fn shift_positions_for_insert(&self, library_id: i64, insertion_position: i64) -> SqliteResult<()> {
+    pub(super) fn shift_positions_for_insert(
+        &self,
+        library_id: i64,
+        insertion_position: i64,
+    ) -> SqliteResult<()> {
         self.conn.execute(
             "UPDATE contents
              SET position = position + 1

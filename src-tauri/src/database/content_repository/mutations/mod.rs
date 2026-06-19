@@ -21,10 +21,9 @@ pub async fn create_content(
     app_handle: AppHandle,
     input: CreateContentInput,
 ) -> Result<Content, PressInsertError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })?;
     super::media::validate_content_media_paths(&input, &app_data_dir)?;
     crate::database::with_database_write(&app_handle, |db| {
         let created_content = db
@@ -44,10 +43,9 @@ pub async fn update_content(
     app_handle: AppHandle,
     input: UpdateContentInput,
 ) -> Result<Content, PressInsertError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })?;
     crate::database::with_database_write(&app_handle, |db| {
         db.update_content_with_image_cleanup(input, &app_data_dir)
             .map_err(PressInsertError::Internal)
@@ -105,23 +103,25 @@ pub async fn update_content_rapid_id(
 }
 
 pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), PressInsertError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })?;
     crate::database::with_database_write(&app_handle, |db| {
         db.delete_content_with_image_cleanup(id, &app_data_dir)
             .map_err(PressInsertError::Internal)
     })
 }
 
-pub async fn clear_library_contents(app_handle: AppHandle, library_id: i64) -> Result<(), PressInsertError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
+pub async fn clear_library_contents(
+    app_handle: AppHandle,
+    library_id: i64,
+) -> Result<(), PressInsertError> {
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })?;
     crate::database::with_database_write(&app_handle, |db| {
-        let contents = db.get_contents_by_library(library_id)
+        let contents = db
+            .get_contents_by_library(library_id)
             .map_err(PressInsertError::Database)?;
         for content in contents {
             db.delete_content_with_image_cleanup(content.id, &app_data_dir)

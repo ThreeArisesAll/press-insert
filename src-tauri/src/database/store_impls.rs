@@ -5,8 +5,8 @@
 //! unchanged while giving the compiler the ability to enforce domain
 //! boundaries at call sites that use trait bounds.
 
-use super::*;
 use super::db::Database;
+use super::*;
 
 // ── ContentStore ─────────────────────────────────────────────────────────
 
@@ -31,7 +31,11 @@ impl ContentStore for Database {
         self.get_contents_by_library(library_id)
     }
 
-    fn get_oldest_content_ids(&self, library_id: i64, count_to_delete: usize) -> SqliteResult<Vec<i64>> {
+    fn get_oldest_content_ids(
+        &self,
+        library_id: i64,
+        count_to_delete: usize,
+    ) -> SqliteResult<Vec<i64>> {
         self.get_oldest_content_ids(library_id, count_to_delete)
     }
 
@@ -77,7 +81,10 @@ impl ContentStore for Database {
         self.update_content_with_image_cleanup(input, app_data_dir)
     }
 
-    fn set_content_tags(&self, input: UpdateContentTagsInput) -> SqliteResult<SetContentTagsResult> {
+    fn set_content_tags(
+        &self,
+        input: UpdateContentTagsInput,
+    ) -> SqliteResult<SetContentTagsResult> {
         self.set_content_tags(input)
     }
 
@@ -101,7 +108,11 @@ impl ContentStore for Database {
         self.delete_content(id)
     }
 
-    fn delete_content_with_image_cleanup(&self, id: i64, app_data_dir: &Path) -> Result<(), String> {
+    fn delete_content_with_image_cleanup(
+        &self,
+        id: i64,
+        app_data_dir: &Path,
+    ) -> Result<(), String> {
         self.delete_content_with_image_cleanup(id, app_data_dir)
     }
 
@@ -128,7 +139,11 @@ impl ContentStore for Database {
 // ── LibraryStore ─────────────────────────────────────────────────────────
 
 impl LibraryStore for Database {
-    fn create_library(&self, input: CreateLibraryInput, is_premium: bool) -> Result<Library, LibraryError> {
+    fn create_library(
+        &self,
+        input: CreateLibraryInput,
+        is_premium: bool,
+    ) -> Result<Library, LibraryError> {
         self.create_library(input, is_premium)
     }
 
@@ -169,7 +184,10 @@ impl LicenseStore for Database {
         self.get_license()
     }
 
-    fn save_license_with_instance(&self, input: SaveLicenseWithInstanceInput) -> SqliteResult<License> {
+    fn save_license_with_instance(
+        &self,
+        input: SaveLicenseWithInstanceInput,
+    ) -> SqliteResult<License> {
         self.save_license_with_instance(input)
     }
 
@@ -177,7 +195,10 @@ impl LicenseStore for Database {
         self.update_license_instance_id(instance_id)
     }
 
-    fn update_license_validation(&self, input: UpdateLicenseValidationInput) -> SqliteResult<License> {
+    fn update_license_validation(
+        &self,
+        input: UpdateLicenseValidationInput,
+    ) -> SqliteResult<License> {
         self.update_license_validation(input)
     }
 

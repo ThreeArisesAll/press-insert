@@ -3,7 +3,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
 use crate::window::behavior::{
     get_startup_window_presentation, parse_persisted_window_behavior, should_close_to_tray,
-    WINDOW_BEHAVIOR_SETTING_KEY, WindowState,
+    WindowState, WINDOW_BEHAVIOR_SETTING_KEY,
 };
 use crate::window::geometry::{
     get_monitor_bounds, get_saved_window_geometry, restore_window_geometry,
@@ -12,10 +12,7 @@ use crate::window::geometry::{
 use crate::window::{get_stored_window_behavior, WindowBehaviorMode};
 
 /// Initialize window state from settings
-pub fn init_window_state(
-    app_handle: &AppHandle,
-    launch_in_background: bool,
-) -> Result<(), String> {
+pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> Result<(), String> {
     // Initialize window state
     app_handle.manage(WindowState::default());
 

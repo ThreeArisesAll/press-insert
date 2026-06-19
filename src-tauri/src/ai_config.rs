@@ -779,7 +779,10 @@ mod tests {
         .to_string();
 
         let result = split_runtime_and_sanitized_config(&raw_json, &secret_store);
-        assert!(result.is_ok(), "Unique custom function names should succeed, got: {result:?}");
+        assert!(
+            result.is_ok(),
+            "Unique custom function names should succeed, got: {result:?}"
+        );
     }
 
     #[test]

@@ -212,8 +212,7 @@ pub(super) fn parse_zip_bundle_payload_with_limit(
     }
 
     let json_data = manifest_json.ok_or_else(|| {
-        "ZIP import missing manifest JSON file. Expected a PressInsert export manifest."
-            .to_string()
+        "ZIP import missing manifest JSON file. Expected a PressInsert export manifest.".to_string()
     })?;
     Ok((json_data, assets))
 }

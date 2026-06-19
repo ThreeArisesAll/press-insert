@@ -16,11 +16,7 @@ impl TextInserter {
     /// Windows path: write clipboard + simulate `paste_shortcut`.
     /// - `paste_shortcut`: paste shortcut to simulate (e.g. terminal may need Ctrl+Shift+V).
     #[cfg(target_os = "windows")]
-    pub fn insert(
-        &self,
-        text: &str,
-        paste_shortcut: PasteShortcut,
-    ) -> InsertStatus {
+    pub fn insert(&self, text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
         if text.is_empty() {
             return InsertStatus::CopiedFallback;
         }
@@ -55,11 +51,7 @@ impl TextInserter {
 
     /// macOS path: write clipboard + post Cmd+V.
     #[cfg(target_os = "macos")]
-    pub fn insert(
-        &self,
-        text: &str,
-        _paste_shortcut: PasteShortcut,
-    ) -> InsertStatus {
+    pub fn insert(&self, text: &str, _paste_shortcut: PasteShortcut) -> InsertStatus {
         if text.is_empty() {
             return InsertStatus::CopiedFallback;
         }

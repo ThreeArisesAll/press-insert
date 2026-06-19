@@ -22,9 +22,11 @@ pub(super) fn take_snapshot(
     unsafe {
         let inner = platform_webview.inner();
         if inner.is_null() {
-            let _ = tx.lock().unwrap_or_else(|e| e.into_inner()).take().map(|tx| {
-                tx.send(Err("Platform webview inner pointer is null".to_string()))
-            });
+            let _ = tx
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .take()
+                .map(|tx| tx.send(Err("Platform webview inner pointer is null".to_string())));
             return;
         }
         let wkwebview: id = inner.cast();

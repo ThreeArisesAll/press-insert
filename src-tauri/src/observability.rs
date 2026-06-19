@@ -7,9 +7,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use tracing_appender::rolling;
-use tracing_subscriber::{
-    fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter,
-};
+use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 /// Maximum number of database backups to retain.
 const MAX_BACKUPS: usize = 5;
@@ -231,13 +229,9 @@ mod tests {
             let path = dir.path().join(&name);
             fs::write(&path, format!("backup {}", i)).unwrap();
             // Make sure modification times differ
-            let time = std::time::SystemTime::now()
-                - std::time::Duration::from_secs((7 - i) * 3600);
-            filetime::set_file_mtime(
-                &path,
-                filetime::FileTime::from_system_time(time),
-            )
-            .ok();
+            let time =
+                std::time::SystemTime::now() - std::time::Duration::from_secs((7 - i) * 3600);
+            filetime::set_file_mtime(&path, filetime::FileTime::from_system_time(time)).ok();
         }
 
         prune_backups(dir.path());
