@@ -50,7 +50,7 @@ describe("Select", () => {
     expect(combobox).toHaveTextContent("Library A");
 
     fireEvent.click(combobox);
-    fireEvent.click(screen.getByRole("option", { name: "Library C" }));
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Library C" }));
 
     expect(combobox).toHaveTextContent("Library C");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
@@ -114,5 +114,42 @@ describe("Select", () => {
     fireEvent.keyDown(searchInput, { key: "Enter" });
 
     expect(combobox).toHaveTextContent("Library C");
+  });
+
+  it("keeps hover highlight stable when parent re-renders with new options reference", () => {
+    function UnstableOptionsHarness() {
+      const [value, setValue] = useState<number | null>(1);
+      const [tick, setTick] = useState(0);
+      const options = defaultOptions.map((option) => ({ ...option, label: `${option.label} ${tick}` }));
+
+      return (
+        <>
+          <button type="button" onClick={() => setTick((current) => current + 1)}>
+            Tick
+          </button>
+          <Select
+            id="test-unstable-select"
+            value={value}
+            options={options}
+            onChange={(nextValue) => setValue(Number(nextValue))}
+            emptyLabel="No options available"
+            noResultsLabel="No matching libraries."
+          />
+        </>
+      );
+    }
+
+    render(<UnstableOptionsHarness />);
+
+    const combobox = screen.getByRole("combobox");
+    fireEvent.click(combobox);
+
+    const optionB = screen.getByRole("option", { name: "Library B 0" });
+    fireEvent.mouseEnter(optionB);
+    expect(optionB).toHaveClass("bg-primary");
+
+    fireEvent.click(screen.getByRole("button", { name: "Tick" }));
+
+    expect(screen.getByRole("option", { name: "Library B 1" })).toHaveClass("bg-primary");
   });
 });

@@ -114,7 +114,15 @@ export const Select: React.FC<SelectProps> = ({
     }
 
     setActiveIndex(selectedEnabledIndex >= 0 ? selectedEnabledIndex : findFirstEnabledIndex(visibleOptions));
-  }, [isOpen, selectedEnabledIndex, visibleOptions]);
+  }, [isOpen, selectedEnabledIndex]);
+
+  useEffect(() => {
+    if (!isOpen || !searchable) {
+      return;
+    }
+
+    setActiveIndex(findFirstEnabledIndex(visibleOptions));
+  }, [searchQuery, searchable]);
 
   useEffect(() => {
     if (isOpen && searchable) {
@@ -333,14 +341,24 @@ export const Select: React.FC<SelectProps> = ({
                           setActiveIndex(index);
                         }
                       }}
-                      onClick={() => selectOption(option)}
+                      onMouseDown={(event) => {
+                        if (option.disabled) {
+                          return;
+                        }
+                        event.preventDefault();
+                        event.stopPropagation();
+                        selectOption(option);
+                      }}
+                      onClick={(event) => {
+                        event.preventDefault();
+                      }}
                       className={`
                         w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2
                         ${option.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
                         ${
                           isSelected ? "bg-secondary font-bold"
                           : isActive ? "bg-primary"
-                          : ""
+                          : "hover:bg-primary"
                         }
                       `}
                     >
