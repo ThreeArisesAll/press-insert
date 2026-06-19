@@ -1,15 +1,3 @@
-//! Microphone capture: cpal pull-stream → 16 kHz mono Int16 PCM → fed to `AudioConsumer`.
-//!
-//! Aligned with Swift `PressInsertRecorder/Recorder.swift` behavior:
-//! - Output format fixed to 16 kHz mono little-endian Int16 for direct ASR consumption.
-//! - Multi-channel input → arithmetic average downmix to mono; non-16 kHz → linear interpolation resampling.
-//! - Each buffer computes RMS normalized to 0..1 (multiplied by 4 and clamped) for capsule level animation.
-//! - Every ~50 callbacks logs one diagnostic line including peak RMS.
-//!
-//! Thread model:
-//! - cpal `Stream` is `!Send`, so a dedicated thread holds it.
-//! - Main thread signals "stop" via `AtomicBool` and `join`s the thread; the thread drops the Stream.
-
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -22,17 +10,11 @@ use parking_lot::Mutex;
 use serde::Serialize;
 use thiserror::Error;
 
-/// Target sample rate (matches Swift side constant; do not change).
 const TARGET_SAMPLE_RATE: u32 = 16_000;
-/// Log diagnostic once every N callbacks.
 const LOG_EVERY_N_CALLBACKS: usize = 50;
-/// RMS → UI level gain factor, matches Swift's `min(1.0, rms * 4)`.
 const LEVEL_RMS_GAIN: f32 = 4.0;
 
-/// Downstream consumer of resampled Int16 PCM byte stream (little-endian).
 pub trait AudioConsumer: Send + Sync {
-    /// Each invocation receives a sequence of Int16 samples as little-endian bytes.
-    /// Length is always a multiple of 2.
     fn consume_pcm_chunk(&self, pcm: &[u8]);
 }
 
@@ -43,7 +25,6 @@ pub struct MicrophoneDevice {
     pub is_default: bool,
 }
 
-/// Collector error.
 #[derive(Debug, Error)]
 pub enum RecorderError {
     #[error("microphone permission denied")]
@@ -52,42 +33,23 @@ pub enum RecorderError {
     EngineFailed(String),
 }
 
-/// Recorder handle. Does not auto-stop on Drop — must call `stop` explicitly.
 pub struct Recorder {
     stop_flag: Arc<AtomicBool>,
     join_handle: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl Recorder {
-    /// Start capture. `consumer` receives 16 kHz/Mono/Int16-LE PCM;
-    /// `level_handler` receives RMS level in 0..1.
-    /// When `audio_archive_path` is not None, the same 16 kHz/Mono/Int16-LE PCM is also
-    /// written to a WAV file for debugging microphone sensitivity / ASR misrecognition.
-    /// On Drop, RIFF / data length is automatically filled back.
-    ///
-    /// The third `bool` in the return value = "archive actually created successfully": the caller
-    /// should use this value when writing history to determine `has_audio_recording`, not the
-    /// prefs switch. When the switch is on but disk write fails (path doesn't exist /
-    /// insufficient permissions / disk full), still returns false to avoid the frontend rendering
-    /// a play button while the backend 404s.
-    ///
-    /// The actual cpal Stream is constructed, played, and finally dropped in a dedicated thread
-    /// — because it is `!Send`.
     pub fn start(
         microphone_device_name: Option<String>,
         consumer: Arc<dyn AudioConsumer>,
         level_handler: Arc<dyn Fn(f32) + Send + Sync>,
         audio_archive_path: Option<PathBuf>,
     ) -> Result<(Self, Receiver<RecorderError>, bool), RecorderError> {
-        // Startup signal: sub-thread reports result via startup_tx after Stream construction.
         let (startup_tx, startup_rx) = channel::<Result<(), RecorderError>>();
-        // Runtime error: after Stream starts successfully, cpal reports asynchronously via err_cb.
         let (runtime_error_tx, runtime_error_rx) = channel::<RecorderError>();
         let stop_flag = Arc::new(AtomicBool::new(false));
         let stop_for_thread = Arc::clone(&stop_flag);
 
-        // Sync path: try to create WavArchiver — success/failure known immediately, passed to caller
-        // to decide whether to mark has_audio_recording in history. Failure only log::warn, main path continues.
         let archiver = audio_archive_path.and_then(|path| match WavArchiver::create(&path) {
             Ok(arch) => Some(Arc::new(Mutex::new(arch))),
             Err(err) => {
@@ -112,8 +74,6 @@ impl Recorder {
             })
             .map_err(|e| RecorderError::EngineFailed(format!("spawn audio thread: {e}")))?;
 
-        // Wait for sub-thread to report startup result. Sub-thread either sends Ok then parks,
-        // or sends Err and exits immediately — both cases guarantee recv can unblock.
         let startup_result = startup_rx
             .recv()
             .map_err(|e| RecorderError::EngineFailed(format!("audio thread vanished: {e}")))?;
@@ -129,9 +89,6 @@ impl Recorder {
         ))
     }
 
-    /// Stop capture and wait for the audio thread to exit.
-    ///
-    /// Uses `self` (consume) signature, consistent with Swift API semantics — one-shot resource.
     pub fn stop(self) {
         self.stop_flag.store(true, Ordering::SeqCst);
         if let Some(handle) = self.join_handle.lock().take() {
@@ -168,9 +125,6 @@ pub fn list_input_devices() -> Result<Vec<MicrophoneDevice>, RecorderError> {
     Ok(result)
 }
 
-/// Audio thread body: construct Stream → report via startup_tx → loop until stop_flag.
-/// `archiver` already attempted creation by caller on sync path (success → Some / failure → None);
-/// here we only pass it through to build_input_stream for cpal callback use.
 fn run_audio_thread(
     microphone_device_name: Option<String>,
     consumer: Arc<dyn AudioConsumer>,
@@ -189,7 +143,6 @@ fn run_audio_thread(
     ) {
         Ok(s) => s,
         Err(err) => {
-            // Startup failed: notify main thread then exit.
             let _ = startup_tx.send(Err(err));
             return;
         }
@@ -200,13 +153,11 @@ fn run_audio_thread(
         return;
     }
 
-    // Startup success.
     let _ = startup_tx.send(Ok(()));
 
-    // Start liveness watchdog thread: detects if recording callbacks silently stopped
-    const WATCHDOG_CHECK_INTERVAL_MS: u64 = 1000; // Check every second
-    const CALLBACK_TIMEOUT_SECS: u64 = 3; // 3 seconds without callback is abnormal
-    const FIRST_CALLBACK_DEADLINE_SECS: u64 = 5; // Must receive first callback within 5 seconds
+    const WATCHDOG_CHECK_INTERVAL_MS: u64 = 1000;
+    const CALLBACK_TIMEOUT_SECS: u64 = 3;
+    const FIRST_CALLBACK_DEADLINE_SECS: u64 = 5;
 
     let stop_flag_for_watchdog = Arc::clone(&stop_flag);
     let state_for_watchdog = Arc::clone(&state);
@@ -215,25 +166,11 @@ fn run_audio_thread(
     let watchdog_handle = thread::Builder::new()
         .name("press-insert-recorder-watchdog".into())
         .spawn(move || {
-            // Record watchdog start time to ensure first callback deadline counts from when playback truly begins
             let watchdog_start_time = std::time::Instant::now();
 
             while !stop_flag_for_watchdog.load(Ordering::SeqCst) {
                 thread::sleep(std::time::Duration::from_millis(WATCHDOG_CHECK_INTERVAL_MS));
 
-                // Key: after waking from sleep must re-check stop_flag before checking elapsed.
-                //
-                // Otherwise races with hotkey-release stop path:
-                //   1. User releases hotkey → end_session calls rec.stop() → sets stop_flag
-                //      → audio thread paused cpal Stream → callbacks are truly silent
-                //   2. But watchdog is stuck in the 1-second sleep above
-                //   3. After sleep ends, without re-checking stop_flag,
-                //      last_callback_time appears "4 seconds old",
-                //      misreporting "actively stopped recording" as EngineFailed("recording callback silently stopped for N seconds"),
-                //      coordinator receives error and terminates session, capsule shows error.
-                //
-                // Fix: re-load stop_flag immediately after sleep. After entering stop flow, watchdog exits silently,
-                // does not affect watchdog capturing real faults like CoreAudio device disconnection during active period.
                 if stop_flag_for_watchdog.load(Ordering::SeqCst) {
                     break;
                 }
@@ -241,7 +178,6 @@ fn run_audio_thread(
                 let last_callback = *state_for_watchdog.last_callback_time.lock();
                 match last_callback {
                     Some(last_time) => {
-                        // Received first callback, check if stopped
                         let elapsed = last_time.elapsed();
                         if elapsed.as_secs() > CALLBACK_TIMEOUT_SECS {
                             log::error!(
@@ -252,11 +188,10 @@ fn run_audio_thread(
                                 runtime_error_tx_for_watchdog.send(RecorderError::EngineFailed(
                                     format!("recording callback silently stopped for {} seconds", elapsed.as_secs()),
                                 ));
-                            break; // Report only once
+                            break;
                         }
                     }
                     None => {
-                        // Haven't received first callback yet, check if past deadline
                         let elapsed = watchdog_start_time.elapsed();
                         if elapsed.as_secs() > FIRST_CALLBACK_DEADLINE_SECS {
                             log::error!(
@@ -267,7 +202,7 @@ fn run_audio_thread(
                                 runtime_error_tx_for_watchdog.send(RecorderError::EngineFailed(
                                     format!("no callback received within {} seconds after recording started", elapsed.as_secs()),
                                 ));
-                            break; // Report only once
+                            break;
                         }
                     }
                 }
@@ -275,31 +210,21 @@ fn run_audio_thread(
         })
         .ok();
 
-    // Spin-wait for stop signal — cpal has no wait API, sleep 50ms is more than enough.
     while !stop_flag.load(Ordering::SeqCst) {
         thread::sleep(std::time::Duration::from_millis(50));
     }
 
-    // Explicit pause then drop.
-    // On cpal 0.15 + macOS coreaudio, a plain drop(Stream) does not synchronously call
-    // AudioOutputUnitStop — the AudioUnit render callback continues being invoked by the system,
-    // process_callback still logs cb# at ~5 ms/frame, and macOS keeps thinking
-    // we're using the mic (orange dot stays on). pause() uses StreamTrait::pause — which
-    // directly calls AudioOutputUnitStop in the coreaudio backend, synchronously terminating the callback.
-    // Subsequent drop handles dispose/resource release. pause failure only warns, does not block drop.
     if let Err(err) = stream.pause() {
         log::warn!("[recorder] cpal Stream pause before drop failed: {err}");
     }
     drop(stream);
     log::info!("[recorder] cpal Stream dropped (mic released)");
 
-    // Wait for watchdog thread to exit
     if let Some(handle) = watchdog_handle {
         let _ = handle.join();
     }
 }
 
-/// Select default input device + default config + construct Stream.
 fn build_input_stream(
     microphone_device_name: Option<String>,
     consumer: Arc<dyn AudioConsumer>,
@@ -368,8 +293,6 @@ fn select_input_device(
         .ok_or_else(|| RecorderError::EngineFailed("no default input device".into()))
 }
 
-/// Startup default_input_config failure: relies on error string keywords to roughly identify permission issues.
-/// cpal on macOS typically returns `BackendSpecific` when mic authorization is not granted; we do our best to identify.
 fn classify_default_config_err(msg: String) -> RecorderError {
     let lower = msg.to_lowercase();
     if lower.contains("permission") || lower.contains("denied") || lower.contains("authoriz") {
@@ -379,7 +302,6 @@ fn classify_default_config_err(msg: String) -> RecorderError {
     }
 }
 
-/// Startup build_stream failure: same as above, possibly permission issues.
 fn classify_build_stream_err(err: cpal::BuildStreamError) -> RecorderError {
     let msg = err.to_string();
     let lower = msg.to_lowercase();
@@ -390,8 +312,6 @@ fn classify_build_stream_err(err: cpal::BuildStreamError) -> RecorderError {
     }
 }
 
-/// `SupportedStreamConfig` → concrete build call for corresponding SampleFormat.
-/// Only supports cpal common float and integer formats; other formats fallback to error.
 #[allow(clippy::too_many_arguments)]
 fn build_stream_for_format(
     device: &cpal::Device,
@@ -461,16 +381,12 @@ fn build_stream_for_format(
     }
 }
 
-/// State maintained across callbacks: previous frame residue (resampling), diagnostic counts and peak.
 struct StreamState {
-    /// Fractional position from previous callback not yet consumed. Linear interpolation resampling crosses buffers.
     resample_phase: Mutex<f64>,
-    /// Last frame from previous callback (after mono downmix), interpolation start point for next callback.
     last_sample: Mutex<f32>,
     callback_count: AtomicUsize,
     peak_input_rms_milli: AtomicUsize,
     peak_output_rms_milli: AtomicUsize,
-    /// Timestamp of last successful consumer call (for liveness detection)
     last_callback_time: Mutex<Option<std::time::Instant>>,
 }
 
@@ -482,13 +398,11 @@ impl StreamState {
             callback_count: AtomicUsize::new(0),
             peak_input_rms_milli: AtomicUsize::new(0),
             peak_output_rms_milli: AtomicUsize::new(0),
-            // Initialize to None; start timing only after first callback to avoid false alarms for slow-starting devices.
             last_callback_time: Mutex::new(None),
         }
     }
 }
 
-/// Single callback: downmix → resample → quantize to i16 → compute RMS → feed downstream.
 fn process_callback(
     interleaved: &[f32],
     channels: usize,
@@ -519,10 +433,8 @@ fn process_callback(
     }
     level_handler(level);
 
-    // Update last successful call timestamp (for liveness detection)
     *state.last_callback_time.lock() = Some(std::time::Instant::now());
 
-    // Diagnostics: peak + periodic logging.
     let count = state.callback_count.fetch_add(1, Ordering::Relaxed) + 1;
     update_peak(&state.peak_input_rms_milli, input_rms);
     update_peak(&state.peak_output_rms_milli, output_rms);
@@ -541,7 +453,6 @@ fn process_callback(
     }
 }
 
-/// Multi-channel interleaved samples → mono (arithmetic average).
 fn downmix_to_mono(interleaved: &[f32], channels: usize) -> Vec<f32> {
     if channels == 1 {
         return interleaved.to_vec();
@@ -559,17 +470,11 @@ fn downmix_to_mono(interleaved: &[f32], channels: usize) -> Vec<f32> {
     out
 }
 
-/// Linear interpolation resampling to target sample rate, state preserved across buffers.
-///
-/// Algorithm: use the tail sample of the previous callback as the start point for the current callback to avoid gaps;
-/// floating point `phase` records "how far we have traversed in the previous frame", advancing by
-/// `step = src_sr / dst_sr` for each output sample.
 fn resample_to_target(samples: &[f32], src_sr: u32, dst_sr: u32, state: &StreamState) -> Vec<f32> {
     if samples.is_empty() {
         return Vec::new();
     }
     if src_sr == dst_sr {
-        // Passthrough — but still update last_sample to avoid jitter when switching devices.
         if let Some(&last) = samples.last() {
             *state.last_sample.lock() = last;
         }
@@ -580,12 +485,9 @@ fn resample_to_target(samples: &[f32], src_sr: u32, dst_sr: u32, state: &StreamS
     let mut phase = *state.resample_phase.lock();
     let prev = *state.last_sample.lock();
 
-    // Estimate capacity: dst_len ≈ src_len / step.
     let estimated = ((samples.len() as f64) / step).ceil() as usize + 1;
     let mut out = Vec::with_capacity(estimated);
 
-    // Treat prev as virtual index -1 sample.
-    // phase represents "distance from current segment start", range [0, 1).
     while phase < samples.len() as f64 {
         let idx_floor = phase.floor() as isize;
         let frac = (phase - phase.floor()) as f32;
@@ -596,7 +498,6 @@ fn resample_to_target(samples: &[f32], src_sr: u32, dst_sr: u32, state: &StreamS
         };
         let b_index = (idx_floor + 1) as usize;
         if b_index >= samples.len() {
-            // No next frame to interpolate — fill current frame and exit, let next callback continue.
             out.push(a);
             phase += step;
             break;
@@ -606,7 +507,6 @@ fn resample_to_target(samples: &[f32], src_sr: u32, dst_sr: u32, state: &StreamS
         phase += step;
     }
 
-    // Fold phase back to "relative to next callback start" — subtract current buffer length.
     let new_phase = phase - samples.len() as f64;
     *state.resample_phase.lock() = new_phase.max(0.0);
     *state.last_sample.lock() = *samples.last().unwrap_or(&0.0);
@@ -614,7 +514,6 @@ fn resample_to_target(samples: &[f32], src_sr: u32, dst_sr: u32, state: &StreamS
     out
 }
 
-/// f32 → i16 little-endian byte stream, also computes RMS (normalized to 0..1).
 fn quantize_to_i16_le(samples: &[f32]) -> (Vec<u8>, f32) {
     let mut bytes = Vec::with_capacity(samples.len() * 2);
     let mut sum_sq = 0.0f64;
@@ -633,7 +532,6 @@ fn quantize_to_i16_le(samples: &[f32]) -> (Vec<u8>, f32) {
     (bytes, rms)
 }
 
-/// f32 slice RMS (normalized to 0..1, assuming input is already in [-1, 1]).
 fn rms(samples: &[f32]) -> f32 {
     if samples.is_empty() {
         return 0.0;
@@ -646,7 +544,6 @@ fn rms(samples: &[f32]) -> f32 {
     (sum_sq / samples.len() as f64).sqrt() as f32
 }
 
-/// Stores f32 peak using milli-unit integer atomic value (avoids introducing additional locks).
 fn update_peak(slot: &AtomicUsize, current: f32) {
     let scaled = (current * 1000.0).round().max(0.0) as usize;
     let mut prev = slot.load(Ordering::Relaxed);
@@ -658,9 +555,6 @@ fn update_peak(slot: &AtomicUsize, current: f32) {
     }
 }
 
-/// Simple append-write for 16 kHz / mono / 16-bit PCM WAV.
-/// Writes a data_size=0 header placeholder on construction; each append adds i16 PCM bytes to the file.
-/// On Drop, seeks back to 0 to fill RIFF / data length fields — avoids relying on external finalize call site.
 struct WavArchiver {
     file: std::fs::File,
     bytes_written: u32,
@@ -702,20 +596,19 @@ impl Drop for WavArchiver {
 }
 
 fn build_wav_header(data_size: u32) -> [u8; 44] {
-    // RIFF/WAVE PCM standard 44-byte header, 16 kHz / mono / 16-bit hardcoded.
     let total_size = data_size.saturating_add(36);
     let mut h = [0u8; 44];
     h[0..4].copy_from_slice(b"RIFF");
     h[4..8].copy_from_slice(&total_size.to_le_bytes());
     h[8..12].copy_from_slice(b"WAVE");
     h[12..16].copy_from_slice(b"fmt ");
-    h[16..20].copy_from_slice(&16u32.to_le_bytes()); // fmt chunk size
-    h[20..22].copy_from_slice(&1u16.to_le_bytes()); // PCM
-    h[22..24].copy_from_slice(&1u16.to_le_bytes()); // mono
+    h[16..20].copy_from_slice(&16u32.to_le_bytes());
+    h[20..22].copy_from_slice(&1u16.to_le_bytes());
+    h[22..24].copy_from_slice(&1u16.to_le_bytes());
     h[24..28].copy_from_slice(&(TARGET_SAMPLE_RATE).to_le_bytes());
-    h[28..32].copy_from_slice(&(TARGET_SAMPLE_RATE * 2).to_le_bytes()); // byte rate (sr * block_align)
-    h[32..34].copy_from_slice(&2u16.to_le_bytes()); // block align
-    h[34..36].copy_from_slice(&16u16.to_le_bytes()); // bits per sample
+    h[28..32].copy_from_slice(&(TARGET_SAMPLE_RATE * 2).to_le_bytes());
+    h[32..34].copy_from_slice(&2u16.to_le_bytes());
+    h[34..36].copy_from_slice(&16u16.to_le_bytes());
     h[36..40].copy_from_slice(b"data");
     h[40..44].copy_from_slice(&data_size.to_le_bytes());
     h
