@@ -150,7 +150,7 @@ export function LocalModel() {
         )}
 
         {platformSupported && (
-          <div className="mt-4">
+          <div className="mt-4 [&>*:last-child]:m-0">
             <LocalAsr embedded />
           </div>
         )}
