@@ -1,52 +1,36 @@
-// localAsr.ts — IPC + event types for local ASR engine and model management.
-//
-// Backend command definitions: src-tauri/src/commands/local_asr.rs `local_asr_*`
-// Events: local-asr-download-progress / local-asr-token
-//
-// Note: model file list and sizes are NOT hardcoded here — fetched in real-time from
-// HuggingFace tree API via `fetchLocalAsrRemoteInfo()`.
-
 import { invokeOrMock } from "./ipc";
 
 export type LocalAsrMirror = "huggingface" | "hf-mirror";
-
 export interface LocalAsrSettings {
   providerId: string;
   activeModel: string;
   mirror: string;
   modelsBaseDir: string | null;
   modelsRootDir: string;
-  /** Qwen3 vendored engine removed. non-Windows/macOS UI grays out the "Start" button accordingly. */
   engineAvailable: boolean;
 }
-
 export interface LocalAsrStorageSettings {
   modelsBaseDir: string | null;
   modelsRootDir: string;
   isDefault: boolean;
 }
-
 export interface LocalAsrModelStatus {
   id: string;
   hfRepo: string;
   downloadedBytes: number;
   isDownloaded: boolean;
 }
-
 export interface LocalAsrRemoteFile {
   path: string;
   size: number;
 }
-
 export interface LocalAsrRemoteInfo {
   modelId: string;
   mirror: string;
   files: LocalAsrRemoteFile[];
   totalBytes: number;
 }
-
 export type LocalAsrDownloadPhase = "started" | "progress" | "finished" | "cancelled" | "failed";
-
 export interface LocalAsrDownloadProgress {
   modelId: string;
   file: string;
@@ -57,7 +41,6 @@ export interface LocalAsrDownloadProgress {
   phase: LocalAsrDownloadPhase;
   error: string | null;
 }
-
 export interface FoundryLocalAsrStatus {
   providerId: string;
   available: boolean;
@@ -68,7 +51,6 @@ export interface FoundryLocalAsrStatus {
   endpoint: string | null;
   error: string | null;
 }
-
 export const FOUNDRY_LOCAL_ASR_MODEL_ALIASES = [
   "whisper-small",
   "whisper-medium",
@@ -76,20 +58,16 @@ export const FOUNDRY_LOCAL_ASR_MODEL_ALIASES = [
   "whisper-base",
   "whisper-tiny",
 ] as const;
-
 export type FoundryLocalAsrModelAlias = (typeof FOUNDRY_LOCAL_ASR_MODEL_ALIASES)[number];
 export type FoundryLocalAsrLanguageHint = "" | "zh" | "en";
 export type FoundryRuntimeSource = "auto" | "nuget" | "ort-nightly";
-
 export interface FoundryLocalAsrCatalogModel {
   alias: FoundryLocalAsrModelAlias;
   displayName: string;
   cached: boolean;
   fileSizeMb: number | null;
 }
-
 export type FoundryPreparePhase = "runtime" | "model" | "load" | "finished" | "failed";
-
 export interface FoundryPrepareProgress {
   phase: FoundryPreparePhase;
   modelAlias: string;
@@ -97,13 +75,11 @@ export interface FoundryPrepareProgress {
   percent: number | null;
   error: string | null;
 }
-
 export interface FoundryLocalAsrModelOption {
   alias: FoundryLocalAsrModelAlias;
   labelKey: `localAsr.foundryModel${"Small" | "Medium" | "Large" | "Base" | "Tiny"}`;
   descKey: `localAsr.foundryModel${"Small" | "Medium" | "Large" | "Base" | "Tiny"}Desc`;
 }
-
 export const FOUNDRY_LOCAL_ASR_MODELS: FoundryLocalAsrModelOption[] = [
   { alias: "whisper-small", labelKey: "localAsr.foundryModelSmall", descKey: "localAsr.foundryModelSmallDesc" },
   { alias: "whisper-medium", labelKey: "localAsr.foundryModelMedium", descKey: "localAsr.foundryModelMediumDesc" },
@@ -133,10 +109,6 @@ const MOCK_SETTINGS: LocalAsrSettings = {
   engineAvailable: false,
 };
 
-// Qwen3-ASR vendored engine has been removed. Local ASR models are managed via
-// sherpa-onnx (sherpaOnnxModel / sherpa_onnx_asr_* commands) on macOS + Windows,
-// and Foundry Local Whisper (foundryLocalAsrModel / foundry_local_asr_* commands)
-// on Windows only.
 const MOCK_MODELS: LocalAsrModelStatus[] = [];
 
 export function getLocalAsrSettings(): Promise<LocalAsrSettings> {
@@ -304,8 +276,6 @@ export function deleteFoundryLocalAsrModel(modelAlias: string): Promise<void> {
 export function revealFoundryLocalAsrModelDir(modelAlias: string): Promise<void> {
   return invokeOrMock("foundry_local_asr_reveal_model_dir", { modelAlias }, () => undefined);
 }
-
-// ─── Sherpa-Onnx Local ASR ───────────────────────────────────────────
 
 export type SherpaOnnxModelAlias =
   | "sense-voice-small-zh"

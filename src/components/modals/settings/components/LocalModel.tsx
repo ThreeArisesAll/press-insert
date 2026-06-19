@@ -1,7 +1,3 @@
-// Advanced → Local Models: enable/disable and model download management for local ASR inference engines.
-// Extracted from Settings.tsx AdvancedSection (streaming input moved to "Recording & Input").
-// Includes Foundry Local + sherpa-onnx two local engines.
-
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LocalAsr } from "../../../../pages/LocalAsr";
@@ -21,19 +17,14 @@ export function LocalModel() {
   const platformSupported = isMac || isWin;
   const switchSeqRef = useRef(0);
   const [busy, setBusy] = useState(false);
-  // Pending enable target. When !== null, shows centered modal + backdrop blur; user confirms → real switch;
-  // cancels → back to null. Only one modal allowed at a time.
   const [pendingTarget, setPendingTarget] = useState<AsrPresetId | null>(null);
-
   const activeAsrProvider = (prefs?.activeAsrProvider ?? "volcengine") as AsrPresetId;
   const isOnFoundry = activeAsrProvider === "foundry-local-whisper";
   const isOnSherpaOnnx = activeAsrProvider === "sherpa-onnx-local";
   const isOnAnyLocal = isOnFoundry || isOnSherpaOnnx;
-
   const requestEnable = (target: AsrPresetId) => {
     setPendingTarget(target);
   };
-
   const performSwitch = async (target: AsrPresetId) => {
     setBusy(true);
     const seq = ++switchSeqRef.current;
@@ -44,8 +35,6 @@ export function LocalModel() {
         await updatePrefs({ ...prefs, activeAsrProvider: target });
       }
     } catch (err) {
-      // Caller is fire-and-forget void performSwitch(...) — swallow and log here, otherwise IPC
-      // failure would become an unhandled promise rejection.
       console.error("[settings] switch local ASR provider failed", err);
     } finally {
       if (seq === switchSeqRef.current) {
@@ -62,8 +51,6 @@ export function LocalModel() {
 
   return (
     <>
-      {/* ─── Centered confirmation modal (backdrop blur) ────────────────────────────
-          Closes on backdrop click or cancel button; during switch (busy) all close paths are blocked to avoid half-switch failure. */}
       {pendingTarget && pendingNameKey && (
         <div
           role="dialog"
@@ -99,24 +86,18 @@ export function LocalModel() {
       )}
 
       <div className={STYLES.aiCard}>
-        {/* Title + inline warning text in top-right corner. */}
-        <div className="mb-2 flex items-start justify-between gap-3">
-          <div className={`min-w-0 ${isWin ? "opacity-45" : ""}`}>
+        <div className="flex items-start justify-between gap-2">
+          <div className={`min-w-0 ${isWin ? "opacity-40" : ""}`}>
             <div className="text-sm font-semibold text-foreground">{t("settings.advanced.localAsrTitle")}</div>
           </div>
-          <div
-            className={`shrink-0 max-w-[52%] pt-0.5 text-right text-xs font-medium leading-snug text-amber-700 dark:text-amber-500 ${isWin ? "opacity-45" : ""}`}
-          >
+          <div className={`shrink-0 max-w-[55%] text-right text-xs text-destructive ${isWin ? "opacity-40" : ""}`}>
             ⚠️ {t("settings.advanced.localAsrWarningShort")}
           </div>
         </div>
 
         {!platformSupported ?
-          <div className="py-2 text-xs leading-relaxed text-foreground-variant">
-            {t("settings.advanced.platformNotSupported")}
-          </div>
+          <div className="text-xs text-foreground-variant">{t("settings.advanced.platformNotSupported")}</div>
         : <>
-            {/* Foundry Local + sherpa-onnx rows — shown on Windows only. */}
             {isWin && (
               <>
                 <SettingRow label={t("settings.providers.presets.asrFoundryLocalWhisper")}>
@@ -154,8 +135,6 @@ export function LocalModel() {
           </>
         }
 
-        {/* "Disable local ASR" escape hatch — shown only when the inline Toggle can't be turned off
-            (cross-platform abnormal profile sync). Otherwise the platform-native Toggle itself can turn it off. */}
         {isOnAnyLocal && !(isWin && (isOnFoundry || isOnSherpaOnnx)) && (
           <SettingRow label={t("settings.advanced.disableLocalLabel")}>
             <div className="flex w-full justify-end">
@@ -170,10 +149,8 @@ export function LocalModel() {
           </SettingRow>
         )}
 
-        {/* Model download / loading (mirror source · model list · download · delete · set default · Foundry / sherpa)
-            — consolidated into the same box with the toggle above: "Local ASR" is a single unit. */}
         {platformSupported && (
-          <div className="mt-4 pt-4">
+          <div className="mt-4">
             <LocalAsr embedded />
           </div>
         )}
