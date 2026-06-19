@@ -56,9 +56,9 @@ export const ja: typeof zhCN = {
     statusError: "エラー",
   },
   nav: {
-    overview: "概要",
-    history: "履歴",
-    vocab: "語彙",
+    overview: "音声入力データ概要",
+    history: "音声入力履歴",
+    vocab: "音声入力語彙",
     style: "スタイル",
     translation: "翻訳",
     selectionAsk: "選択追問",
@@ -440,7 +440,7 @@ export const ja: typeof zhCN = {
     quickSettingsBarVisible: "クイック設定バー",
     quickSettingsBarVisibleDesc: "上部のクイック設定バーを表示。",
     dataManagement: "データ管理",
-    importExport: "データのインポート / エクスポート",
+    importExport: "カスタムライブラリデータのインポート / エクスポート",
     language: {
       title: "表示言語",
       desc: "UI の表示言語を切り替えます。現在のセッションに即時反映され、次回起動時も維持されます。",
@@ -514,7 +514,7 @@ export const ja: typeof zhCN = {
     voice: "音声入力",
     voiceDesc: "ASR 音声認識、LLM 整文モデル、録音ショートカット、マイクを設定。",
     openVoiceSettings: "音声設定を開く",
-    dataStorage: { title: "データ保存", desc: "この端末に保存される会話履歴とコンテキスト。" },
+    dataStorage: { title: "音声入力データ保存", desc: "この端末に保存される会話履歴とコンテキスト。" },
     debug: { title: "デバッグツール", desc: "認識の問題を調査するときに使用。通常はオフのままで構いません。" },
     recording: {
       title: "録音と入力",

@@ -63,9 +63,9 @@ export const en: typeof zhCN = {
   },
 
   nav: {
-    overview: "Overview",
-    history: "History",
-    vocab: "Vocabulary",
+    overview: "Voice Input Data Overview",
+    history: "Voice Input History",
+    vocab: "Voice Input Vocabulary",
     style: "Style",
     translation: "Translation",
     selectionAsk: "Ask",
@@ -453,7 +453,7 @@ export const en: typeof zhCN = {
     quickSettingsBarVisible: "Quick Settings Bar",
     quickSettingsBarVisibleDesc: "Show the top quick settings bar.",
     dataManagement: "Data Management",
-    importExport: "Import / Export Data",
+    importExport: "Import / Export Custom Library Data",
     language: {
       title: "Interface language",
       desc: "Switch the UI language. Applies to the current session immediately and persists across launches.",
@@ -528,7 +528,7 @@ export const en: typeof zhCN = {
     voice: "Voice Input",
     voiceDesc: "Configure ASR speech recognition, LLM polish, recording hotkeys, and microphone.",
     openVoiceSettings: "Open Voice Settings",
-    dataStorage: { title: "Data storage", desc: "Conversation history and context kept on this device." },
+    dataStorage: { title: "Voice Input Data Storage", desc: "Conversation history and context kept on this device." },
     debug: { title: "Debug tools", desc: "For troubleshooting recognition issues; off by default." },
     recording: {
       title: "Recording & input",

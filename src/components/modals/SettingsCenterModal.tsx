@@ -1,7 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
-import { UserGuide, KeyIcon, CrownIcon, Folder } from "../Icon";
+import {
+  UserGuide,
+  KeyIcon,
+  CrownIcon,
+  Folder,
+  BehaviorIcon,
+  QuickInsertIcon,
+  VoiceIcon,
+  AiActionsIcon,
+  DatabaseIcon,
+} from "../Icon";
 import ModalTemplate, { ModalButton, ModalSection } from "./common/ModalTemplate";
 import { detectOS } from "../WindowChrome";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
@@ -46,11 +56,11 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 const APP_VERSION = packageJson.version;
 
 const SETTINGS_TABS = [
-  { id: "general", labelKey: "settings.behavior" },
-  { id: "quickInsert", labelKey: "settings.quickInsert" },
-  { id: "voice", labelKey: "settings.voice" },
-  { id: "aiActions", labelKey: "settings.aiEngine" },
-  { id: "data", labelKey: "settings.dataManagement" },
+  { id: "general", labelKey: "settings.behavior", Icon: BehaviorIcon },
+  { id: "quickInsert", labelKey: "settings.quickInsert", Icon: QuickInsertIcon },
+  { id: "voice", labelKey: "settings.voice", Icon: VoiceIcon },
+  { id: "aiActions", labelKey: "settings.aiEngine", Icon: AiActionsIcon },
+  { id: "data", labelKey: "settings.dataManagement", Icon: DatabaseIcon },
 ] as const;
 
 type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
@@ -247,10 +257,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-0 py-2 text-md transition-colors duration-200 border-b-2 ${
+              className={`flex items-center gap-1.5 px-0 py-2 text-md transition-colors duration-200 border-b-2 ${
                 active ? "border-foreground text-foreground" : "border-transparent text-foreground hover:text-primary"
               }`}
             >
+              <tab.Icon className="h-4 w-4" />
               {t(tab.labelKey)}
             </button>
           );
@@ -351,28 +362,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <MacosPermissions />
             <RecordingInput />
             <Providers />
-            <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
-                <p className="mt-1 text-xs text-foreground-variant">{t("vocab.title")}</p>
-              </div>
-              <Vocab hideHeader />
-            </div>
-            <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{t("nav.overview")}</p>
-                <p className="mt-1 text-xs text-foreground-variant">{t("overview.title")}</p>
-              </div>
-              <Overview hideHeader />
-            </div>
-            <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{t("nav.history")}</p>
-                <p className="mt-1 text-xs text-foreground-variant">{t("history.title")}</p>
-              </div>
-              <History hideHeader />
-            </div>
-            <DataStorage />
             <DebugTools />
             <div className={STYLES.aiCard}>
               <div>
@@ -407,6 +396,28 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "data" && (
           <ModalSection className={STYLES.section}>
+            <div className={STYLES.aiCard}>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{t("nav.overview")}</p>
+                <p className="mt-1 text-xs text-foreground-variant">{t("overview.title")}</p>
+              </div>
+              <Overview hideHeader />
+            </div>
+            <div className={STYLES.aiCard}>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{t("nav.history")}</p>
+                <p className="mt-1 text-xs text-foreground-variant">{t("history.title")}</p>
+              </div>
+              <History hideHeader />
+            </div>
+            <div className={STYLES.aiCard}>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
+                <p className="mt-1 text-xs text-foreground-variant">{t("vocab.title")}</p>
+              </div>
+              <Vocab hideHeader />
+            </div>
+            <DataStorage />
             <div className="grid grid-cols-1 gap-2">
               <ModalButton
                 type="button"

@@ -366,7 +366,7 @@ describe("SettingsCenterModal sync event", () => {
     try {
       render(<SettingsCenterModal {...props} />);
       switchToTab("Data Management");
-      fireEvent.click(screen.getByRole("button", { name: /import\s*\/\s*export\s*data/i }));
+      fireEvent.click(screen.getByRole("button", { name: /import\s*\/\s*export/i }));
 
       expect(props.onClose).not.toHaveBeenCalled();
       expect(props.onOpenImportExportWizard).toHaveBeenCalledTimes(1);
