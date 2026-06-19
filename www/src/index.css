@@ -144,7 +144,7 @@
 }
 
 .section-eyebrow {
-  @apply mb-6 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-4 py-2 font-space-grotesk text-xs font-semibold uppercase tracking-[0.15em] text-foreground;
+  @apply mb-6 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-4 py-2 font-space-grotesk text-xs font-semibold uppercase text-foreground;
 }
 
 .section-title {
@@ -156,7 +156,7 @@
 }
 
 .section-lead {
-  @apply mt-6 leading-relaxed text-foreground/60;
+  @apply mt-6 text-foreground/60;
 }
 
 .section-intro {
@@ -215,15 +215,15 @@
 }
 
 .metric-chip {
-  @apply rounded-full border border-border/20 bg-background/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground;
+  @apply rounded-full border border-border/20 bg-background/70 px-4 py-2 text-xs font-semibold uppercase text-foreground;
 }
 
 .data-pill {
-  @apply inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground;
+  @apply inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold uppercase text-foreground;
 }
 
 .data-flag {
-  @apply inline-flex items-center px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground;
+  @apply inline-flex items-center px-4 py-2 text-xs font-semibold uppercase text-foreground;
   padding-right: 1.7rem;
   border: 1px solid hsl(var(--primary) / 0.55);
   background: linear-gradient(
@@ -236,12 +236,12 @@
 }
 
 .kpi-value {
-  @apply font-space-grotesk text-2xl font-bold leading-none text-foreground;
+  @apply font-space-grotesk text-2xl font-bold text-foreground;
   letter-spacing: -0.025em;
 }
 
 .kpi-label {
-  @apply mt-1 text-xs font-semibold uppercase tracking-[0.1em] text-foreground/60;
+  @apply mt-1 text-xs font-semibold uppercase text-foreground/60;
 }
 
 .card-meta-line {
@@ -311,7 +311,7 @@
 }
 
 .hero-trust-item {
-  @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground/80;
+  @apply inline-flex items-center gap-2 text-xs font-semibold uppercase text-foreground/80;
 }
 
 .hero-trust-item::before {

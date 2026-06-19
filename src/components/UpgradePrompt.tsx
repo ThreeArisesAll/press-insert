@@ -80,7 +80,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
                 <CheckIcon className="w-5 h-5" />
               </div>
               <div className="flex-1">
-                <div className="font-medium text-foreground">{item.title}</div>
+                <div className="text-foreground">{item.title}</div>
                 <div className="text-sm text-foreground-variant">{item.description}</div>
               </div>
             </div>

@@ -177,9 +177,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           `}
           >
             <div className="rounded-lg bg-surface p-4">
-              <p className="mb-4 text-xs uppercase tracking-wider text-foreground-variant">
-                {t("inputIndicator.contentPreview")}
-              </p>
+              <p className="mb-4 text-xs uppercase text-foreground-variant">{t("inputIndicator.contentPreview")}</p>
 
               {contentType === CONTENT_TYPE.FILE ?
                 <div className="space-y-2">

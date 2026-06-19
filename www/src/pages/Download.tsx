@@ -78,9 +78,7 @@ const Download = () => {
                     <span className="block font-semibold text-foreground">{item.label}</span>
                     <span className="block text-sm text-foreground-variant">Installer link not configured yet.</span>
                   </span>
-                  <span className="text-xs font-medium uppercase tracking-wide text-foreground-variant">
-                    Unavailable
-                  </span>
+                  <span className="text-xs uppercase text-foreground-variant">Unavailable</span>
                 </button>,
             )}
           </div>

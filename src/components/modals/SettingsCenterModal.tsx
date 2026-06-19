@@ -249,7 +249,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-0 py-2 text-md font-medium transition-colors duration-200 border-b-2 ${
+              className={`px-0 py-2 text-md transition-colors duration-200 border-b-2 ${
                 active ? "border-foreground text-foreground" : "border-transparent text-foreground hover:text-primary"
               }`}
             >

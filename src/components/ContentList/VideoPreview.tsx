@@ -20,9 +20,7 @@ interface VideoPreviewProps {
 export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected, filePath: filePathProp }) => {
   const { t } = useI18n();
 
-  const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
-    isSelected ? "text-foreground" : "text-secondary"
-  }`.trim();
+  const noteTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
 
   const noteTextPreview = useMemo(
     () =>
@@ -147,7 +145,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
             </span>
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium truncate">{fileName}</p>
+            <p className="text-sm truncate">{fileName}</p>
             <div className="flex items-center gap-2 text-xs text-foreground-variant">
               {extension && <span className="uppercase">{extension}</span>}
               {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
@@ -166,7 +164,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
             iconClassName="h-8 w-8"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium truncate">{fileName}</p>
+            <p className="text-sm truncate">{fileName}</p>
             <div className="flex items-center gap-2 text-xs text-foreground-variant">
               {extension && <span className="uppercase">{extension}</span>}
               {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}

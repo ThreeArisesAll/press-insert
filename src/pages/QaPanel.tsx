@@ -292,7 +292,7 @@ function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["
   return (
     <div className="my-auto text-center px-2">
       <div className="mb-1.5 text-[13px] font-semibold text-foreground">{t("qa.emptyTitle", { recordHotkey })}</div>
-      <div className="text-xs leading-relaxed text-foreground-variant">{t("qa.emptyDesc", { recordHotkey })}</div>
+      <div className="text-xs text-foreground-variant">{t("qa.emptyDesc", { recordHotkey })}</div>
     </div>
   );
 }
@@ -312,7 +312,7 @@ function RecordingHeader({
   return (
     <div className="flex flex-col gap-2">
       {truncated && (
-        <div className="rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px] leading-normal">
+        <div className="rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
           <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
           <span className="text-foreground">{truncated}</span>
         </div>
@@ -366,13 +366,13 @@ function MessageRow({ message }: { message: QaChatMessage }) {
     return (
       <div className="flex flex-col items-end gap-1">
         {selection && (
-          <div className="max-w-[80%] rounded-[10px] border border-foreground/[0.06] bg-foreground/[0.04] px-2.5 py-1.5 text-[11.5px] italic leading-normal text-foreground-variant">
+          <div className="max-w-[80%] rounded-[10px] border border-foreground/[0.06] bg-foreground/[0.04] px-2.5 py-1.5 text-[11.5px] italic text-foreground-variant">
             <span className="mr-1 text-foreground-variant">{"\u201C"}</span>
             {truncate(selection, 120)}
             <span className="ml-1 text-foreground-variant">{"\u201D"}</span>
           </div>
         )}
-        <div className="max-w-[80%] rounded-[14px] rounded-br-1 bg-primary px-3 py-2 text-[13px] leading-snug text-primary-foreground break-words">
+        <div className="max-w-[80%] rounded-[14px] rounded-br-1 bg-primary px-3 py-2 text-[13px] text-primary-foreground break-words">
           {question}
         </div>
       </div>
@@ -380,7 +380,7 @@ function MessageRow({ message }: { message: QaChatMessage }) {
   }
   return (
     <div
-      className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] leading-relaxed text-foreground break-words"
+      className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
       // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: html }}
     />
@@ -402,7 +402,7 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <div
-        className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] leading-relaxed text-foreground break-words"
+        className="qa-answer max-w-[92%] self-start rounded-[14px] rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: html }}
       />
@@ -436,7 +436,7 @@ function TurnIndicator({
     return (
       <div className="flex flex-col gap-1.5">
         {truncated && (
-          <div className="mb-1 rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px] leading-normal">
+          <div className="mb-1 rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
             <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
             <span className="text-foreground">{truncated}</span>
           </div>
@@ -454,7 +454,7 @@ function TurnIndicator({
       <div className="flex items-center gap-2 text-xs text-foreground-variant">
         <SkeletonLine width="60%" />
       </div>
-      <div className="text-xs font-medium text-foreground-variant">{t("qa.thinking")}</div>
+      <div className="text-xs text-foreground-variant">{t("qa.thinking")}</div>
     </div>
   );
 }
@@ -470,7 +470,7 @@ function ErrorRow({
 }) {
   return (
     <div className="flex flex-col gap-1 rounded-[10px] border border-destructive/18 bg-destructive/6 px-3 py-2">
-      <div className="text-[12.5px] leading-snug text-destructive">{message}</div>
+      <div className="text-[12.5px] text-destructive">{message}</div>
       <div className="text-[11.5px] text-foreground-variant">{t("qa.errorRetryHint", { recordHotkey })}</div>
     </div>
   );
@@ -508,7 +508,7 @@ function StatusBar({
   return (
     <div className="flex h-7 shrink-0 items-center gap-2 border-t border-foreground/[0.06] bg-background/40 px-4">
       <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${dotClassName}`} />
-      <span className="text-[11.5px] font-medium text-foreground-variant">{label}</span>
+      <span className="text-[11.5px] text-foreground-variant">{label}</span>
     </div>
   );
 }

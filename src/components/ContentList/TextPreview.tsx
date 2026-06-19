@@ -13,7 +13,7 @@ interface TextPreviewProps {
 export const TextPreview: React.FC<TextPreviewProps> = ({ content, isSelected }) => {
   const { t } = useI18n();
 
-  const previewTextClassName = `text-xs font-medium truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
+  const previewTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
 
   const contentPreview = useMemo(() => {
     return contentTypeRegistry.getDisplayValue(content);
@@ -33,7 +33,7 @@ export const TextPreview: React.FC<TextPreviewProps> = ({ content, isSelected })
       </p>
       {content.note_text && noteDisplay.text ?
         <span
-          className={`text-xs font-medium shrink-0 text-right ${isSelected ? "text-foreground" : "text-secondary"}`}
+          className={`text-xs shrink-0 text-right ${isSelected ? "text-foreground" : "text-secondary"}`}
           style={
             noteDisplay.truncated ?
               {

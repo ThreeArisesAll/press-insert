@@ -65,12 +65,12 @@ const Hero = () => {
         <motion.div {...landingRevealProps(0)} className="grid items-start gap-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <div className="space-y-8">
-              <div className="mx-auto flex w-fit items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-foreground md:mx-0">
+              <div className="mx-auto flex w-fit items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold uppercase text-foreground md:mx-0">
                 <SparklesIcon aria-hidden="true" className="h-4 w-4 text-primary" />
                 What is PressInsert for
               </div>
 
-              <h1 className="mx-auto max-w-3xl font-space-grotesk font-bold leading-[1.15] text-center text-foreground text-7xl uppercase md:mx-0 md:text-left">
+              <h1 className="mx-auto max-w-3xl font-space-grotesk font-bold text-center text-foreground text-7xl uppercase md:mx-0 md:text-left">
                 <span className="hero-highlight">ID-First</span> text expander and snippet manager for{" "}
                 <span className="hero-highlight">FAST</span>, <span className="hero-highlight">FLEXIBLE</span> input
               </h1>
@@ -86,8 +86,8 @@ const Hero = () => {
                     key={item.role}
                     className="rounded-xl border border-border/20 bg-background/70 p-4 hover:border-secondary/40 transition-colors duration-200"
                   >
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-primary">{item.role}</p>
-                    <p className="mt-2 text-xs leading-relaxed text-foreground/80">{item.metric}</p>
+                    <p className="text-xs font-semibold uppercase text-primary">{item.role}</p>
+                    <p className="mt-2 text-xs text-foreground/80">{item.metric}</p>
                   </div>
                 ))}
               </div>
@@ -119,7 +119,7 @@ const Hero = () => {
                   <div key={item.title} className="card-soft card-soft-hover flex h-full flex-col justify-between p-4">
                     <div>
                       <Icon aria-hidden="true" className="mb-4 h-5 w-5 text-primary" />
-                      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{item.title}</h3>
+                      <h3 className="text-sm font-semibold uppercase text-foreground">{item.title}</h3>
                       <p className="mt-2 text-sm text-foreground/80">{item.description}</p>
                     </div>
                   </div>
@@ -132,7 +132,7 @@ const Hero = () => {
             <div className="card-soft relative overflow-hidden">
               <div className="pointer-events-none absolute right-4 top-8 h-24 w-24 rounded-full bg-primary/20 blur-3xl" />
               <div className="flex items-center justify-between border-b border-border/20 p-6">
-                <p className="font-space-grotesk text-sm font-semibold uppercase tracking-[0.15em] text-foreground">
+                <p className="font-space-grotesk text-sm font-semibold uppercase text-foreground">
                   Rapid ID Workflow Preview
                 </p>
               </div>
@@ -142,10 +142,10 @@ const Hero = () => {
                     {index === heroCommands.length - 1 ?
                       <div className="-mx-6 my-6 border-t border-border/20" />
                     : null}
-                    <div className="rounded-xl border border-border/20 bg-background/70 p-4 font-mono leading-relaxed text-foreground/80 transition-colors duration-200 hover:border-primary/40">
+                    <div className="rounded-xl border border-border/20 bg-background/70 p-4 font-mono text-foreground/80 transition-colors duration-200 hover:border-primary/40">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="inline-flex items-center gap-2">
-                          <span className="rounded-sm bg-primary/40 px-2 py-1 text-sm font-semibold tracking-[0.1em] text-foreground">
+                          <span className="rounded-sm bg-primary/40 px-2 py-1 text-sm font-semibold text-foreground">
                             {command.input}
                           </span>
                         </div>

@@ -152,7 +152,7 @@ describe("SettingsCenterModal license status action", () => {
     expect(activateButton).toHaveClass("min-w-[128px]");
     expect(activateButton).toHaveClass("shrink-0");
     expect(activateButton).toHaveClass("whitespace-nowrap");
-    expect(activateButton).toHaveClass("leading-none");
+    expect(activateButton).toHaveClass("");
   });
 
   it("renders the sound effects toggle switch reflecting the current state", () => {

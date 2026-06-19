@@ -19,7 +19,7 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
             <motion.div {...landingRevealProps(0)}>
               <a href="/" aria-label="PressInsert homepage" className="group inline-flex items-center gap-3">
                 <img src="/icon.png" alt="PressInsert icon" width={40} height={40} className="h-8 w-8" />
-                <span className="flex flex-col leading-tight font-space-grotesk text-xl font-semibold uppercase tracking-[0.1em] text-foreground">
+                <span className="flex flex-col font-space-grotesk text-xl font-semibold uppercase text-foreground">
                   PressInsert
                 </span>
               </a>

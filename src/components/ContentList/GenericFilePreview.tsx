@@ -16,9 +16,7 @@ interface GenericFilePreviewProps {
 export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content, isSelected }) => {
   const { t } = useI18n();
 
-  const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
-    isSelected ? "text-foreground" : "text-secondary"
-  }`.trim();
+  const noteTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
 
   const noteTextPreview = React.useMemo(
     () =>
@@ -77,9 +75,7 @@ export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content,
           onPointerDown={(e) => e.stopPropagation()}
           className="text-left w-full"
         >
-          <p className={`text-sm font-medium truncate ${isSelected ? "text-foreground" : "text-foreground"}`}>
-            {fileName}
-          </p>
+          <p className={`text-sm truncate ${isSelected ? "text-foreground" : "text-foreground"}`}>{fileName}</p>
           <div className="flex items-center gap-2 text-xs text-foreground-variant">
             {extension && <span className="uppercase">{extension}</span>}
             {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}

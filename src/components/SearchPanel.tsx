@@ -217,12 +217,12 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             }`}
             aria-hidden={!isFilterOpen}
           >
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t("search.scope")}</p>
+            <p className="text-xs font-semibold text-foreground uppercase">{t("search.scope")}</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onScopeChange("global")}
-                className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+                className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
                   scope === "global" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
@@ -231,7 +231,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onScopeChange("current")}
-                className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+                className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
                   scope === "current" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
@@ -239,14 +239,12 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               </button>
             </div>
 
-            <p className="mt-4 text-xs font-semibold text-foreground uppercase tracking-wide">
-              {t("search.contentType")}
-            </p>
+            <p className="mt-4 text-xs font-semibold text-foreground uppercase">{t("search.contentType")}</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => onContentTypesChange([])}
-                className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+                className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
                   contentTypes.length === 0 ?
                     "bg-secondary text-background"
                   : "bg-surface text-foreground hover:bg-primary"
@@ -259,7 +257,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                   key={option.value}
                   type="button"
                   onClick={() => handleToggleContentType(option.value)}
-                  className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+                  className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
                     contentTypes.includes(option.value) ? "bg-secondary text-background" : (
                       "bg-surface text-foreground hover:bg-primary"
                     )
@@ -271,9 +269,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             </div>
 
             <div className="mt-4 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
-              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-                {t("search.matchRapidId")}
-              </p>
+              <p className="text-xs font-semibold text-foreground uppercase">{t("search.matchRapidId")}</p>
               <button
                 type="button"
                 role="switch"
@@ -289,7 +285,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             </div>
 
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t("search.tags")}</p>
+              <p className="text-xs font-semibold text-foreground uppercase">{t("search.tags")}</p>
               {selectedTags.length > 0 && (
                 <button
                   type="button"

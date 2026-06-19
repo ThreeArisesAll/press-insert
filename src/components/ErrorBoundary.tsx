@@ -69,14 +69,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
           <h2 className="text-2xl font-bold text-foreground mb-3">Something went wrong...</h2>
 
-          <p className="text-foreground-variant mb-8 max-w-md leading-relaxed">
+          <p className="text-foreground-variant mb-8 max-w-md">
             {this.state.error.message || "An unexpected error occurred"}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={this.handleRetry}
-              className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold shadow-sm hover:shadow-md"
+              className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="23 4 23 10 17 10" />
@@ -89,7 +89,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             {onGoHome && (
               <button
                 onClick={onGoHome}
-                className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold shadow-sm hover:shadow-md"
+                className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold"
               >
                 <Folder className="w-4 h-4" />
                 Go Home
@@ -99,7 +99,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             {onOpenSettings && (
               <button
                 onClick={onOpenSettings}
-                className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold shadow-sm hover:shadow-md"
+                className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold"
               >
                 <Settings className="w-4 h-4" />
                 Settings

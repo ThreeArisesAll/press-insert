@@ -1,11 +1,3 @@
-// LocalAsr.tsx — Local ASR model management page.
-//
-// Features:
-//  - Storage path management
-//  - Foundry Local Whisper model management (Windows only)
-//  - sherpa-onnx model management (Windows only)
-//  - Listens to `sherpa-onnx-asr-download-progress` events to refresh download progress in real-time
-
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri, setActiveAsrProvider } from "../lib/ipc";
@@ -59,9 +51,6 @@ import { detectOS } from "../components/WindowChrome";
 import { SelectLite } from "../components/ui/SelectLite";
 import { Btn, Card, PageHeader, Pill } from "./Atoms";
 
-// Foundry Local Whisper backend is only compiled on Windows (foundry_local_sdk is Windows only).
-// On non-Windows platforms the runtime is a stub that is always unavailable. The cards, status fetching,
-// and event subscriptions on this page must be OS-isolated to avoid macOS users seeing Windows-only UI.
 const IS_WINDOWS = detectOS() === "win";
 
 interface RemoteSize {
@@ -72,11 +61,6 @@ interface RemoteSize {
 }
 
 interface LocalAsrProps {
-  /// `embedded=true` means embedded as a sub-component in the "Advanced" settings page (Settings → Advanced);
-  /// in this case skip outer page padding/height, PageHeader and standalone warning Card — these are determined
-  /// by the host AdvancedSection (including unifying warnings into a floating popup at the top of the page).
-  /// `embedded=false` (default) preserves the original full-screen page style, used by the standalone "Model Settings"
-  /// page entry for v old version — but this entry has been deleted in current code, this branch will be removed together.
   embedded?: boolean;
 }
 
@@ -322,18 +306,14 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
     return () => {
       if (scrollGuardCleanup.current) scrollGuardCleanup.current();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // After mirror change, re-fetch remote sizes once (different mirrors return the same size values
-  // but with different request paths — force refresh on mirror switch so user can verify the new source is accessible).
   useEffect(() => {
     if (!settings) return;
     setSherpaRemoteSizes({});
     if (IS_WINDOWS) {
       void Promise.all(SHERPA_ONNX_ASR_MODELS.map((m) => ensureSherpaRemoteSize(m.alias, settings.mirror)));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.mirror]);
 
   useEffect(() => {
@@ -364,7 +344,6 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       if (unlisten) unlisten();
       if (foundryRefreshTimer.current) window.clearTimeout(foundryRefreshTimer.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -395,7 +374,6 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       if (unlisten) unlisten();
       if (sherpaRefreshTimer.current) window.clearTimeout(sherpaRefreshTimer.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -431,7 +409,6 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       if (unlisten) unlisten();
       if (sherpaDownloadRefreshTimer.current) window.clearTimeout(sherpaDownloadRefreshTimer.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const applyModelsBaseDir = async (modelsBaseDir: string | null) => {
@@ -946,9 +923,6 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
     : sherpaProgress?.phase === "failed" ? t("localAsr.foundryRetryPrepare")
     : t("localAsr.sherpaPrepare");
 
-  // embedded=true embedded in "Advanced" settings: skip outer page padding/height, PageHeader,
-  // and standalone warning Card — AdvancedSection handles its own title, short warning + enabled popup.
-  // LocalAsr only outputs the actual function Cards (Foundry / sherpa-onnx model status / model list).
   const Wrapper =
     embedded ?
       (props: { children: ReactNode }) => <>{props.children}</>
@@ -959,18 +933,17 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
       {!embedded && <PageHeader kicker={t("localAsr.kicker")} title={t("localAsr.title")} desc={t("localAsr.desc")} />}
 
       {!embedded && (
-        /* Performance/quality expectation warning — in embedded mode, AdvancedSection renders this itself to avoid duplication. */
-        <Card className="mb-4 !bg-amber-200/20">
-          <div className="text-xs text-foreground leading-[1.6]">⚠️ {t("localAsr.performanceWarning")}</div>
+        <Card className="!bg-destructive/10 !border-0">
+          <div className="text-xs text-destructive">⚠️ {t("localAsr.performanceWarning")}</div>
         </Card>
       )}
 
-      <Card className="mb-4">
-        <div className="flex flex-col gap-3">
-          <div className="flex justify-between gap-4 flex-wrap">
+      <Card className="!bg-background !border-0">
+        <div className="flex flex-col gap-2">
+          <div className="flex justify-between gap-2 flex-wrap">
             <div className="min-w-0 flex-[1_1_360px]">
-              <div className="text-sm font-semibold text-foreground mb-1.5">{t("localAsr.storageTitle")}</div>
-              <div className="text-xs text-foreground leading-[1.6]">
+              <div className="text-sm font-semibold text-foreground mb-1">{t("localAsr.storageTitle")}</div>
+              <div className="text-xs text-foreground">
                 <div>
                   <span className="text-foreground-variant">{t("localAsr.storageBaseDir")}: </span>
                   <code>{settings?.modelsBaseDir ?? t("localAsr.storageDefault")}</code>
@@ -998,7 +971,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </Btn>
             </div>
           </div>
-          <div className="text-xs text-foreground-variant leading-[1.55]">{t("localAsr.storageDesc")}</div>
+          <div className="text-xs text-foreground-variant">{t("localAsr.storageDesc")}</div>
         </div>
       </Card>
 
@@ -1023,7 +996,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     : t("localAsr.foundryRuntimeMissing")}
                   </Pill>
                 </div>
-                <div className="text-xs text-foreground-variant leading-[1.55]">{t("localAsr.foundryDesc")}</div>
+                <div className="text-xs text-foreground-variant">{t("localAsr.foundryDesc")}</div>
               </div>
               <div className="flex gap-2.5 flex-wrap justify-end">
                 <label className="flex flex-col gap-1 text-xs text-foreground-variant">
@@ -1088,7 +1061,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </div>
             </div>
 
-            <div className="text-xs text-foreground-variant leading-[1.6]">
+            <div className="text-xs text-foreground-variant">
               <div>
                 <span className="text-foreground-variant">{t("localAsr.foundrySelectedModel")}: </span>
                 <strong>{selectedFoundryDisplayName}</strong>
@@ -1223,7 +1196,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
                     {sherpaStatus?.runtimeReady ? t("localAsr.sherpaRuntimeReady") : t("localAsr.sherpaRuntimeMissing")}
                   </Pill>
                 </div>
-                <div className="text-xs text-foreground-variant leading-[1.55]">{t("localAsr.sherpaDesc")}</div>
+                <div className="text-xs text-foreground-variant">{t("localAsr.sherpaDesc")}</div>
               </div>
               <div className="flex gap-2.5 flex-wrap justify-end">
                 <label className="flex flex-col gap-1 text-xs text-foreground-variant">
@@ -1273,7 +1246,7 @@ export function LocalAsr({ embedded = false }: LocalAsrProps = {}) {
               </div>
             </div>
 
-            <div className="text-xs text-foreground-variant leading-[1.6]">
+            <div className="text-xs text-foreground-variant">
               <div>
                 <span className="text-foreground-variant">{t("localAsr.foundrySelectedModel")}: </span>
                 <strong>{selectedSherpaDisplayName}</strong>
@@ -1452,11 +1425,9 @@ function FoundryPrepareProgressBlock({
           </div>
         );
       })}
-      {cancelRequested && (
-        <div className="text-xs text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelBestEffort")}</div>
-      )}
+      {cancelRequested && <div className="text-xs text-amber-600">{t("localAsr.foundryCancelBestEffort")}</div>}
       {progress?.phase === "failed" && progress.error && (
-        <div className="text-xs text-destructive leading-[1.5]">{progress.error}</div>
+        <div className="text-xs text-destructive">{progress.error}</div>
       )}
     </div>
   );
@@ -1496,9 +1467,7 @@ function DownloadProgressBlock({
         : `${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes)}` + (progress?.file ? ` · ${progress.file}` : "")
         }
       </div>
-      {cancelRequested && (
-        <div className="text-xs text-amber-600 leading-[1.5]">{t("localAsr.foundryCancelRequested")}</div>
-      )}
+      {cancelRequested && <div className="text-xs text-amber-600">{t("localAsr.foundryCancelRequested")}</div>}
     </div>
   );
 }

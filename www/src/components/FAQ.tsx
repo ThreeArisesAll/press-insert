@@ -13,8 +13,8 @@ const FAQ = () => {
             Rapid ID FAQ: Download, Platforms, Pricing, Offline, and Licensing.
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
-            Straight answers to the most common blockers before installation or purchase, including
-            how Rapid ID retrieval fits the workflow.
+            Straight answers to the most common blockers before installation or purchase, including how Rapid ID
+            retrieval fits the workflow.
           </p>
         </motion.div>
 
@@ -25,13 +25,11 @@ const FAQ = () => {
               {...landingRevealProps(index + 1)}
               className="card-soft card-soft-hover h-full p-6"
             >
-              <span className="mb-4 inline-flex rounded-full border border-border/20 bg-background/70 px-2 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
+              <span className="mb-4 inline-flex rounded-full border border-border/20 bg-background/70 px-2 py-1 text-xs font-semibold uppercase text-foreground">
                 Q{String(index + 1).padStart(2, "0")}
               </span>
               <h3 className="text-xl font-bold text-foreground">{item.question}</h3>
-              <p className="mt-4 border-t border-border/20 pt-4 text-foreground/80">
-                {item.answer}
-              </p>
+              <p className="mt-4 border-t border-border/20 pt-4 text-foreground/80">{item.answer}</p>
             </motion.article>
           ))}
         </div>
@@ -40,9 +38,7 @@ const FAQ = () => {
           {...landingRevealProps(7)}
           className="card-soft card-soft-hover mt-12 flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between"
         >
-          <p className="text-sm text-foreground">
-            Still evaluating fit for your workflow and platform?
-          </p>
+          <p className="text-sm text-foreground">Still evaluating fit for your workflow and platform?</p>
           <a
             href="/download"
             className="button-outline text-center"

@@ -164,7 +164,7 @@ export function CredentialField({
           )}
         </div>
         {showInsecureAsrEndpointWarning && (
-          <span className="text-xs text-destructive leading-snug">{t("settings.providers.endpointMustUseHttps")}</span>
+          <span className="text-xs text-destructive">{t("settings.providers.endpointMustUseHttps")}</span>
         )}
       </div>
     </SettingRow>

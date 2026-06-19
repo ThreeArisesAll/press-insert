@@ -235,7 +235,7 @@ export function ProvidersSection() {
                     menuClassName="border border-border/20"
                   />
                   {isLocked && (
-                    <div className="text-xs text-foreground-variant leading-snug">
+                    <div className="text-xs text-foreground-variant">
                       {t("settings.providers.asrProviderTakenOver")}
                     </div>
                   )}
@@ -270,9 +270,7 @@ export function ProvidersSection() {
                 placeholder={ASR_DEFAULT_RESOURCE_ID}
                 defaultValue={ASR_DEFAULT_RESOURCE_ID}
               />
-              <div className="text-xs text-foreground-variant leading-relaxed">
-                {t("settings.providers.volcengineMappingNote")}
-              </div>
+              <div className="text-xs text-foreground-variant">{t("settings.providers.volcengineMappingNote")}</div>
             </>
           : committedAsrProvider === "foundry-local-whisper" || committedAsrProvider === "sherpa-onnx-local" ?
             null
@@ -310,7 +308,7 @@ export function ProvidersSection() {
                     mono
                     placeholder="vocab-..."
                   />
-                  <div className="text-xs text-foreground-variant leading-relaxed">
+                  <div className="text-xs text-foreground-variant">
                     {t("settings.providers.bailianVocabularyIdNote")}
                   </div>
                 </>
@@ -341,9 +339,7 @@ export function ProvidersSection() {
             />
           </SettingRow>
           {codexOAuthSelected ?
-            <div className="text-xs text-foreground-variant leading-relaxed">
-              {t("settings.providers.codexOAuthNotice")}
-            </div>
+            <div className="text-xs text-foreground-variant">{t("settings.providers.codexOAuthNotice")}</div>
           : <>
               <CredentialField
                 contentClassName="justify-end"

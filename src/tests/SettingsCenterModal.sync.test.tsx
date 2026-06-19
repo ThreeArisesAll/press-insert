@@ -363,24 +363,9 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     switchToTab("AI Engine");
-    expect(screen.getByRole("button", { name: "Edit" })).toHaveClass(
-      "inline-flex",
-      "items-center",
-      "justify-center",
-      "leading-none",
-    );
-    expect(screen.getByRole("button", { name: "Test" })).toHaveClass(
-      "inline-flex",
-      "items-center",
-      "justify-center",
-      "leading-none",
-    );
-    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
-      "inline-flex",
-      "items-center",
-      "justify-center",
-      "leading-none",
-    );
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveClass("inline-flex", "items-center", "justify-center");
+    expect(screen.getByRole("button", { name: "Test" })).toHaveClass("inline-flex", "items-center", "justify-center");
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("inline-flex", "items-center", "justify-center");
   });
 
   it("keeps settings open when opening JSON import/export from settings", () => {

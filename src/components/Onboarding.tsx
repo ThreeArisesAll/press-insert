@@ -133,7 +133,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           disabled={busy || microphone === "granted"}
         />
 
-        <div className="mt-[18px] px-3.5 py-3 rounded-lg bg-surface-variant text-[11.5px] text-foreground-variant leading-relaxed">
+        <div className="mt-[18px] px-3.5 py-3 rounded-lg bg-surface-variant text-[11.5px] text-foreground-variant">
           {t("onboarding.footerHint")}
         </div>
       </div>
@@ -165,9 +165,9 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
       </div>
       <div className="flex-1 min-w-0">
         <div className="text-[13.5px] font-semibold">{title}</div>
-        <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{desc}</div>
+        <div className="text-xs text-foreground-variant mt-[3px]">{desc}</div>
         {hint && (
-          <div className="text-[11px] text-foreground-variant mt-1 leading-relaxed">
+          <div className="text-[11px] text-foreground-variant mt-1">
             {hint.split("**").map((seg, i) =>
               i % 2 === 0 ?
                 seg
@@ -181,7 +181,7 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
       <button
         onClick={disabled ? undefined : onAction}
         disabled={disabled}
-        className={`shrink-0 px-3.5 py-[7px] text-[12.5px] font-medium rounded-lg border-0 transition-colors duration-150 ease-out ${
+        className={`shrink-0 px-3.5 py-[7px] text-[12.5px] rounded-lg border-0 transition-colors duration-150 ease-out ${
           granted ? "bg-surface-variant text-foreground-variant" : "bg-foreground text-background"
         } ${disabled && !granted ? "opacity-60" : ""} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
       >

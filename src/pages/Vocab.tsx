@@ -274,7 +274,7 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
         <section className="border-b border-border px-[18px] py-[18px]">
           <div className="mb-3">
             <div className="text-sm font-semibold">{t("vocab.presets.title")}</div>
-            <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{t("vocab.presets.tip")}</div>
+            <div className="text-xs text-foreground-variant mt-[3px]">{t("vocab.presets.tip")}</div>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
             {presets.map((p) => (
@@ -329,7 +329,7 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
         <section className="border-b border-border px-[18px] py-[18px]">
           <div className="mb-3">
             <div className="text-sm font-semibold">{t("vocab.corrections.title")}</div>
-            <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{t("vocab.corrections.tip")}</div>
+            <div className="text-xs text-foreground-variant mt-[3px]">{t("vocab.corrections.tip")}</div>
           </div>
           <div className="grid gap-2.5">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
@@ -368,7 +368,7 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
         <section className="px-[18px] py-[18px]">
           <div className="mb-3">
             <div className="text-sm font-semibold">{t("vocab.sectionTitle")}</div>
-            <div className="text-xs text-foreground-variant mt-[3px] leading-relaxed">{t("vocab.tip")}</div>
+            <div className="text-xs text-foreground-variant mt-[3px]">{t("vocab.tip")}</div>
           </div>
           <div className="flex gap-2">
             <input
@@ -384,7 +384,7 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
           <div className="mt-3 flex flex-wrap gap-2 min-h-20">
             {loading && <div className="text-xs text-foreground-variant">{t("common.loading")}</div>}
             {!loading && error && (
-              <div className="text-xs text-destructive leading-relaxed">{t("vocab.loadFailed", { err: error })}</div>
+              <div className="text-xs text-destructive">{t("vocab.loadFailed", { err: error })}</div>
             )}
             {!loading && !error && entries.length === 0 && (
               <div className="text-xs text-foreground-variant">{t("vocab.empty")}</div>

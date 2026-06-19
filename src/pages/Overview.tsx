@@ -303,7 +303,7 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-0.5">
-          <span className="text-[11px] text-foreground-variant font-semibold tracking-[.06em] uppercase">{kind}</span>
+          <span className="text-[11px] text-foreground-variant font-semibold uppercase">{kind}</span>
           {status === "configured" && (
             <Pill tone="ok" size="sm">
               <span className="w-[5px] h-[5px] rounded-full bg-green-500" />
@@ -351,11 +351,7 @@ function Metric({ icon, label, value, trend, accent }: MetricProps) {
         <Icon name={icon} size={13} />
         <span className="text-[11.5px]">{label}</span>
       </div>
-      <div
-        className={`text-[26px] font-semibold tracking-tight leading-tight ${accent ? "text-primary" : "text-foreground"}`}
-      >
-        {value}
-      </div>
+      <div className={`text-[26px] font-semibold ${accent ? "text-primary" : "text-foreground"}`}>{value}</div>
       <div className="text-[11px] text-foreground-variant mt-1.5">{trend || "\u00A0"}</div>
     </Card>
   );
@@ -399,7 +395,7 @@ function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabe
           {modeLabel[session.mode]}
         </Pill>
       </div>
-      <div className="flex-1 text-[12.5px] text-foreground whitespace-pre-line leading-[1.55] overflow-hidden text-ellipsis line-clamp-2">
+      <div className="flex-1 text-[12.5px] text-foreground whitespace-pre-line overflow-hidden text-ellipsis line-clamp-2">
         {session.finalText.split("\n")[0]}
       </div>
       <span className="text-[10.5px] text-foreground-variant font-mono">

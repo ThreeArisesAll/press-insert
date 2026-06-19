@@ -126,7 +126,7 @@ export function ProviderTools({
         </div>
         {message && (
           <span
-            className={`text-xs leading-snug ${
+            className={`text-xs ${
               status === "error" ? "text-destructive"
               : status === "empty" ? "text-foreground-variant"
               : "text-secondary"

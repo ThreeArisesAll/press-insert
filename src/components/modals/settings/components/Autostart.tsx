@@ -72,9 +72,7 @@ export function Autostart() {
         <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
         <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>
         {error && (
-          <p className="text-xs text-destructive leading-normal">
-            {t("settings.recording.startupAtBootError", { message: error })}
-          </p>
+          <p className="text-xs text-destructive">{t("settings.recording.startupAtBootError", { message: error })}</p>
         )}
       </div>
       {loaded && <Toggle on={enabled} onToggle={() => void onToggle(!enabled)} className="cursor-pointer" />}

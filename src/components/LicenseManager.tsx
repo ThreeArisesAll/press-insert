@@ -186,10 +186,10 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           <div className={`rounded-xl p-4 perfect-flat ${lifecycleUI[lifecycleStatus].containerClass}`}>
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <div className="font-medium text-foreground mb-2">{t("license.statusSection")}</div>
+                <div className="text-foreground mb-2">{t("license.statusSection")}</div>
                 <div className="text-sm text-foreground-variant">{lifecycleUI[lifecycleStatus].description}</div>
               </div>
-              <div className={`text-sm font-medium ${lifecycleUI[lifecycleStatus].badgeClass}`}>
+              <div className={`text-sm ${lifecycleUI[lifecycleStatus].badgeClass}`}>
                 {lifecycleUI[lifecycleStatus].label}
               </div>
             </div>

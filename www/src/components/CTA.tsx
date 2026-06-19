@@ -39,7 +39,7 @@ const CTA = () => {
             </a>
           </div>
 
-          <p className="mt-3 text-center text-xs font-semibold uppercase tracking-[0.1em] text-foreground/60">
+          <p className="mt-3 text-center text-xs font-semibold uppercase text-foreground/60">
             Try free first, upgrade once when you are ready.
           </p>
         </motion.div>

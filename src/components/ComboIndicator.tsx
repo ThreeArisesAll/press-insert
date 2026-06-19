@@ -200,9 +200,7 @@ export function ComboIndicator({
             `}
           >
             <div className="rounded-lg bg-surface p-4">
-              <p className="mb-4 text-xs uppercase tracking-wider text-foreground-variant">
-                {t("comboIndicator.contentPreview")}
-              </p>
+              <p className="mb-4 text-xs uppercase text-foreground-variant">{t("comboIndicator.contentPreview")}</p>
               <pre
                 ref={previewRef}
                 className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground"

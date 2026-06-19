@@ -64,7 +64,7 @@ export function LocalModel() {
             <div className="mb-2 text-sm font-semibold text-amber-700 dark:text-amber-500">
               ⚠️ {t("settings.advanced.confirmEnableLocalTitle")}
             </div>
-            <div className="mb-2 text-xs leading-relaxed text-foreground-variant">
+            <div className="mb-2 text-xs text-foreground-variant">
               {t("settings.advanced.confirmEnableLocalBody", {
                 target: t(`settings.providers.presets.${pendingNameKey}`),
               })}

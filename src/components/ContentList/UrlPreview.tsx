@@ -24,10 +24,8 @@ interface UrlPreviewProps {
 export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) => {
   const { t } = useI18n();
 
-  const previewTextClassName = `text-xs font-medium truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
-  const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
-    isSelected ? "text-foreground" : "text-secondary"
-  }`.trim();
+  const previewTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
+  const noteTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
 
   const noteTextPreview = useMemo(
     () =>

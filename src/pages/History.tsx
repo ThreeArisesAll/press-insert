@@ -189,7 +189,7 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
                   key={f.id}
                   onClick={() => setFilter(f.id)}
                   className={
-                    "px-2 py-0.5 text-[11px] rounded-full cursor-default font-medium transition-colors duration-150 " +
+                    "px-2 py-0.5 text-[11px] rounded-full cursor-default transition-colors duration-150 " +
                     (filter === f.id ?
                       "bg-foreground text-background border border-foreground"
                     : "bg-transparent text-foreground-variant border border-border")
@@ -202,9 +202,7 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
           </div>
           <div className="pi-thinscroll flex-1 overflow-auto p-1.5">
             {actionError && (
-              <div className="m-2 px-2.5 py-2 rounded-lg bg-destructive/8 text-destructive text-xs leading-relaxed">
-                {actionError}
-              </div>
+              <div className="m-2 px-2.5 py-2 rounded-lg bg-destructive/8 text-destructive text-xs">{actionError}</div>
             )}
             {loading && <div className="p-4 text-xs text-foreground-variant">{t("common.loading")}</div>}
             {!loading && loadError && (
@@ -236,9 +234,7 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
                       {formatDuration(s.durationMs, t)}
                     </span>
                   </div>
-                  <div className="text-xs text-foreground leading-relaxed line-clamp-2">
-                    {s.finalText.split("\n")[0]}
-                  </div>
+                  <div className="text-xs text-foreground line-clamp-2">{s.finalText.split("\n")[0]}</div>
                   <div>
                     <Pill size="sm" tone={s.mode === "raw" ? "outline" : "default"}>
                       {MODE_LABEL[s.mode]}
@@ -284,7 +280,7 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
                       {t("history.rawLabel")}
                     </Pill>
                   </div>
-                  <p className="m-0 text-[13px] leading-[1.7] text-foreground whitespace-pre-wrap">
+                  <p className="m-0 text-[13px] text-foreground whitespace-pre-wrap">
                     {item.rawTranscript || t("history.rawEmpty")}
                   </p>
                 </div>
@@ -294,7 +290,7 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
                       {MODE_LABEL[item.mode]}
                     </Pill>
                   </div>
-                  <p className="m-0 text-[13px] leading-[1.7] text-foreground whitespace-pre-line">{item.finalText}</p>
+                  <p className="m-0 text-[13px] text-foreground whitespace-pre-line">{item.finalText}</p>
                 </div>
               </div>
               <div className="mt-[18px] pt-3.5 border-t border-border/20 flex gap-[18px] text-[11px] text-foreground-variant flex-wrap">

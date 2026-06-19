@@ -34,10 +34,7 @@ const useCases = [
 
 const UseCases = () => {
   return (
-    <section
-      id="use-cases"
-      className="section-shell section-divider-top relative overflow-hidden bg-background"
-    >
+    <section id="use-cases" className="section-shell section-divider-top relative overflow-hidden bg-background">
       <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-secondary/20 blur-3xl" />
       <div className="relative z-10 mx-auto max-w-7xl">
         <motion.div {...landingRevealProps(0)} className="section-intro section-intro-center">
@@ -46,8 +43,8 @@ const UseCases = () => {
             Snippet manager workflows where precise retrieval actually matters.
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
-            Start with teams that reuse approved responses all day. Rapid IDs pay off most when
-            people need the right block quickly, not just any saved template.
+            Start with teams that reuse approved responses all day. Rapid IDs pay off most when people need the right
+            block quickly, not just any saved template.
           </p>
         </motion.div>
 
@@ -58,9 +55,7 @@ const UseCases = () => {
               {...landingRevealProps(index + 1)}
               className="card-soft card-soft-hover flex h-full flex-col p-6"
             >
-              <div className="text-sm font-bold uppercase tracking-[0.15em] text-primary">
-                Use Case {index + 1}
-              </div>
+              <div className="text-sm font-bold uppercase text-primary">Use Case {index + 1}</div>
               <h3 className="mt-6 text-xl font-bold text-foreground">{item.title}</h3>
               <p className="mt-2 text-foreground/80">{item.description}</p>
               <div className="mt-6 flex flex-row items-start justify-between gap-2">
@@ -71,10 +66,7 @@ const UseCases = () => {
           ))}
         </div>
 
-        <motion.div
-          {...landingRevealProps(5)}
-          className="mt-12 flex flex-wrap items-center justify-center gap-2"
-        >
+        <motion.div {...landingRevealProps(5)} className="mt-12 flex flex-wrap items-center justify-center gap-2">
           {["Rapid retrieval", "Approved wording", "Cross-app workflow"].map((item) => (
             <span key={item} className="metric-chip">
               {item}
