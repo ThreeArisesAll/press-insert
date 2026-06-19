@@ -149,8 +149,6 @@ export function RecordingInput() {
         )}
       </div>
 
-      <OutputLanguage />
-
       <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
         <div className="mt-2">
@@ -299,6 +297,8 @@ export function RecordingInput() {
         checked={!!prefs.streamingInsert}
         onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
       />
+      <OutputLanguage />
+
       <SettingsSwitch
         className="!bg-background"
         title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
