@@ -21,11 +21,6 @@ export function DataStorage() {
     if (Number.isNaN(parsed)) return;
     void savePrefs({ ...prefs, historyRetentionDays: clamp(parsed, 0, 365) });
   };
-  const onPolishContextWindowChange = (raw: string) => {
-    const parsed = raw === "" ? 0 : Number.parseInt(raw, 10);
-    if (Number.isNaN(parsed)) return;
-    void savePrefs({ ...prefs, polishContextWindowMinutes: clamp(parsed, 0, 60) });
-  };
   const onHistoryMaxEntriesChange = (raw: string) => {
     const trimmed = raw.trim();
     if (trimmed === "") {
@@ -59,16 +54,6 @@ export function DataStorage() {
             placeholder="200"
             value={prefs.historyMaxEntries ?? ""}
             onChange={(e) => onHistoryMaxEntriesChange(e.target.value)}
-            className={`${STYLES.aiInput} w-20 text-right`}
-          />
-        </SettingRow>
-        <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
-          <input
-            type="number"
-            min={0}
-            max={60}
-            value={prefs.polishContextWindowMinutes}
-            onChange={(e) => onPolishContextWindowChange(e.target.value)}
             className={`${STYLES.aiInput} w-20 text-right`}
           />
         </SettingRow>

@@ -19,7 +19,8 @@ import { SettingsSwitch } from "../../../ui/SettingsSwitch";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Toggle } from "../../../ui/Toggle";
 import { STYLES } from "../constants";
-import { SectionTitle } from "./shared";
+import { clamp } from "../utils";
+import { SectionTitle, SettingRow } from "./shared";
 
 export function RecordingInput() {
   const { t } = useTranslation();
@@ -98,6 +99,11 @@ export function RecordingInput() {
   const onPasteShortcutChange = (pasteShortcut: PasteShortcut) => savePrefs({ ...prefs, pasteShortcut });
   const onAllowNonTsfFallbackChange = (allowNonTsfInsertionFallback: boolean) =>
     savePrefs({ ...prefs, allowNonTsfInsertionFallback });
+  const onPolishContextWindowChange = (raw: string) => {
+    const parsed = raw === "" ? 0 : Number.parseInt(raw, 10);
+    if (Number.isNaN(parsed)) return;
+    void savePrefs({ ...prefs, polishContextWindowMinutes: clamp(parsed, 0, 60) });
+  };
 
   const modeOptions: Array<{ value: HotkeyMode; label: string }> = [
     { value: "toggle", label: t("settings.recording.modeToggle") },
@@ -306,6 +312,20 @@ export function RecordingInput() {
         checked={!!prefs.streamingInsertSaveClipboard}
         onToggle={() => void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })}
       />
+
+      <div className={STYLES.aiCardInner}>
+        <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
+          <input
+            type="number"
+            min={0}
+            max={60}
+            value={prefs.polishContextWindowMinutes}
+            onChange={(e) => onPolishContextWindowChange(e.target.value)}
+            className={`${STYLES.aiInput} w-20 text-right`}
+          />
+        </SettingRow>
+        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
+      </div>
     </div>
   );
 }
