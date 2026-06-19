@@ -231,7 +231,9 @@ export function Providers() {
                 placeholder={ASR_DEFAULT_RESOURCE_ID}
                 defaultValue={ASR_DEFAULT_RESOURCE_ID}
               />
-              <div className="mt-4 text-xs text-foreground">{t("settings.providers.volcengineMappingNote")}</div>
+              <div className="!mt-4 text-xs text-foreground-variant">
+                {t("settings.providers.volcengineMappingNote")}
+              </div>
             </>
           : <>
               <CredentialField
@@ -267,7 +269,9 @@ export function Providers() {
                     mono
                     placeholder="vocab-..."
                   />
-                  <div className="mt-4 text-xs text-foreground">{t("settings.providers.bailianVocabularyIdNote")}</div>
+                  <div className="!mt-4 text-xs text-foreground-variant">
+                    {t("settings.providers.bailianVocabularyIdNote")}
+                  </div>
                 </>
               )}
               <ProviderTools
