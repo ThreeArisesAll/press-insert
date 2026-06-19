@@ -532,15 +532,11 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                       >
                         {t("style.pack.exportShort")}
                       </Btn>
-                      <Btn
-                        size="sm"
-                        variant="ghost"
-                        icon="expand"
-                        disabled={isBuiltin}
-                        onClick={() => openEditorForPack(pack)}
-                      >
-                        {t("style.pack.edit")}
-                      </Btn>
+                      {!isBuiltin && (
+                        <Btn size="sm" variant="ghost" icon="expand" onClick={() => openEditorForPack(pack)}>
+                          {t("style.pack.edit")}
+                        </Btn>
+                      )}
                     </div>
                   </motion.div>
                 );
