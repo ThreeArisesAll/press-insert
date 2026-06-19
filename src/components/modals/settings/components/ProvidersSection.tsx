@@ -231,7 +231,7 @@ export function ProvidersSection() {
                         ]
                       : []),
                     ]}
-                    className={`${STYLES.aiSelect} w-full max-w-[200px]`}
+                    className={`${STYLES.aiSelect} w-full`}
                     menuClassName="border border-border/20"
                   />
                   {isLocked && (
@@ -336,7 +336,7 @@ export function ProvidersSection() {
               value={llmProvider}
               onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
               options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-              className={`${STYLES.aiSelect} w-full max-w-[200px]`}
+              className={`${STYLES.aiSelect} w-full`}
               menuClassName="border border-border/20"
             />
           </SettingRow>

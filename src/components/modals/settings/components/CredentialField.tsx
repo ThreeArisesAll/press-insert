@@ -123,7 +123,7 @@ export function CredentialField({
 
   return (
     <SettingRow label={label} contentClassName={contentClassName}>
-      <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
+      <div className="flex flex-col gap-1.5 w-full">
         <div className="flex gap-1.5 items-center w-full">
           <input
             type={inputType}
