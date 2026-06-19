@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import * as Dialog from "@radix-ui/react-dialog";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
-import { SelectLite } from "../components/ui/SelectLite";
+import { SelectLite } from "../components/ui/Select";
 
 const OPTIONS = [
   { value: "a", label: "Option A" },

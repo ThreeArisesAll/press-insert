@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../../../lib/ipc";
 import type { MicrophoneDevice } from "../../../../lib/types";
-import { SelectLite, type SelectOption } from "../../../ui/SelectLite";
+import { SelectLite, type SelectLiteOption } from "../../../ui/Select";
 
 interface MicrophoneProps {
   devices: MicrophoneDevice[];
@@ -87,7 +87,7 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
   }, [enqueueMonitorTask, open, selectedName]);
 
   // Selected item (default mic or specific device) has volume bar on right; SelectLite appends checkmark after it.
-  const options = useMemo<SelectOption[]>(() => {
+  const options = useMemo<SelectLiteOption[]>(() => {
     const meter = <LevelMeter level={level} />;
     return [
       {
