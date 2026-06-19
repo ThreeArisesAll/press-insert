@@ -407,7 +407,10 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
         />
       )}
 
-      <Card padding={0} className="overflow-hidden flex-1 min-h-0 flex flex-col">
+      <Card
+        padding={0}
+        className={`overflow-hidden flex flex-col ${hideHeader ? "!bg-background !border !border-border/20" : "!flex-1 !min-h-0"}`}
+      >
         <div className="p-4 border-b border-border/20 shrink-0">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -416,7 +419,28 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                 <div className="text-xs text-foreground-variant mt-1 max-w-[720px]">{t("style.pack.listDesc")}</div>
               </div>
             </div>
-            <Pill tone="outline">{t("style.pack.listCount", { count: packs.length })}</Pill>
+            {hideHeader && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <Btn
+                  variant="ghost"
+                  size="sm"
+                  icon="refresh"
+                  onClick={() => void loadPacks(selectedId)}
+                  disabled={busy === "loading"}
+                >
+                  {t("common.refresh")}
+                </Btn>
+                <Btn
+                  variant="main"
+                  size="sm"
+                  icon="archive"
+                  onClick={() => void handleImportZip()}
+                  disabled={busy === "importing"}
+                >
+                  {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
+                </Btn>
+              </div>
+            )}
           </div>
         </div>
         <div className="pi-thinscroll p-4 overflow-auto flex-1 min-h-0">
@@ -437,9 +461,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                       scale: { duration: 0.2 },
                     }}
                     className={`flex flex-col text-left relative rounded-sm p-4 min-h-[200px] ${
-                      pack.active ? "bg-secondary/20"
-                      : isBuiltin ? "bg-surface-variant"
-                      : "bg-surface-variant"
+                      pack.active ? "bg-secondary/20" : "bg-surface"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">

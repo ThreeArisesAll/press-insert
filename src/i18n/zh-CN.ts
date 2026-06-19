@@ -277,7 +277,6 @@ export const zhCN = {
       unsaved: "未保存",
       listTitle: "本地风格包",
       listDesc: "浏览和切换风格包。",
-      listCount: "共 {{count}} 个风格包",
       addPackTileTitle: "新建风格包",
       addPackTileHint: "从空白模板开始。",
       createSuccess: "已创建新风格包",
@@ -551,7 +550,7 @@ export const zhCN = {
       startupAtBootError: "开机自启切换失败：{{message}}",
     },
     providers: {
-      llmTitle: "LLM 模型（润色）",
+      llmTitle: "LLM（润色）",
       llmDesc: "OpenAI 兼容协议，支持多家供应商切换。",
       providerLabel: "供应商",
       llmProviderDesc: "选择后将自动填入 Base URL 默认值。",

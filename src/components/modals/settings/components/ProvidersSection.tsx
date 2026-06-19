@@ -8,6 +8,7 @@ import { SettingRow, SectionTitle } from "./shared";
 import { CredentialField } from "./CredentialField";
 import { ProviderTools } from "./ProviderTools";
 import { LlmThinking } from "./LlmThinking";
+import { Style } from "../../../../pages/Style";
 
 const LLM_PRESETS = [
   { id: "ark", nameKey: "ark", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", modelPlaceholder: "deepseek-v3-2" },
@@ -189,8 +190,8 @@ export function ProvidersSection() {
   const asrPreset = ASR_PRESETS.find((p) => p.id === committedAsrProvider);
   return (
     <>
-      <div className={STYLES.aiCard}>
-        <div className="mb-2">
+      <div className={`${STYLES.aiCard} space-y-4`}>
+        <div>
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         </div>
         <div className="space-y-2">
@@ -280,8 +281,8 @@ export function ProvidersSection() {
         </div>
       </div>
 
-      <div className={STYLES.aiCard}>
-        <div className="mb-2">
+      <div className={`${STYLES.aiCard} space-y-4`}>
+        <div>
           <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         </div>
         <div className="space-y-2">
@@ -331,6 +332,7 @@ export function ProvidersSection() {
             onModelSelected={() => setLlmModelRevision((v) => v + 1)}
           />
         </div>
+        <Style hideHeader />
       </div>
     </>
   );

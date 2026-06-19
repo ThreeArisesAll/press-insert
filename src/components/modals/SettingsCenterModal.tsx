@@ -17,7 +17,6 @@ import { DebugTools } from "./settings/components/DebugTools";
 import { Overview } from "../../pages/Overview";
 import { History } from "../../pages/History";
 import { Vocab } from "../../pages/Vocab";
-import { Style } from "../../pages/Style";
 import { Translation } from "../../pages/Translation";
 import { SelectionAsk } from "../../pages/SelectionAsk";
 import { isAnyShortcutRecording } from "../ShortcutRecorder";
@@ -352,8 +351,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <MacosPermissions />
             <RecordingInput />
             <ProvidersSection />
-            <DataStorage />
-            <DebugTools />
+            <div className={STYLES.aiCard}>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
+                <p className="mt-1 text-xs text-foreground-variant">{t("vocab.title")}</p>
+              </div>
+              <Vocab hideHeader />
+            </div>
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("nav.overview")}</p>
@@ -368,19 +372,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </div>
               <History hideHeader />
             </div>
-            <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
-                <p className="mt-1 text-xs text-foreground-variant">{t("vocab.title")}</p>
-              </div>
-              <Vocab hideHeader />
-            </div>
-            <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.style")}</p>
-              </div>
-              <Style hideHeader />
-            </div>
+            <DataStorage />
+            <DebugTools />
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground mb-4">{t("nav.translation")}</p>

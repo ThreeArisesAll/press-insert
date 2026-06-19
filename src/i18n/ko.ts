@@ -289,7 +289,6 @@ export const ko: typeof zhCN = {
       unsaved: "저장 안 됨",
       listTitle: "로컬 팩",
       listDesc: "팩 둘러보기·전환.",
-      listCount: "{{count}}개",
       addPackTileTitle: "새 팩",
       addPackTileHint: "빈 템플릿으로 시작.",
       createSuccess: "새 팩이 생성되었습니다",

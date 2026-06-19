@@ -282,7 +282,6 @@ export const zhTW: typeof zhCN = {
       unsaved: "未儲存",
       listTitle: "本機風格包",
       listDesc: "瀏覽和切換風格包。",
-      listCount: "{{count}} 個風格包",
       addPackTileTitle: "新建風格包",
       addPackTileHint: "從空白範本開始。",
       createSuccess: "已建立新風格包",

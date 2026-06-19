@@ -296,7 +296,6 @@ export const en: typeof zhCN = {
       unsaved: "Unsaved",
       listTitle: "Local Packs",
       listDesc: "Browse and switch packs.",
-      listCount: "{{count}} packs",
       addPackTileTitle: "New Pack",
       addPackTileHint: "Start from a blank template.",
       createSuccess: "New pack created.",

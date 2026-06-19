@@ -289,7 +289,6 @@ export const ja: typeof zhCN = {
       unsaved: "未保存",
       listTitle: "ローカルパック",
       listDesc: "パックを閲覧・切替。",
-      listCount: "{{count}} 個",
       addPackTileTitle: "新規パック",
       addPackTileHint: "空のテンプレートから開始。",
       createSuccess: "新規パックを作成しました",
