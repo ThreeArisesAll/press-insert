@@ -48,8 +48,8 @@ const NEW_PACK_PROMPT_TEMPLATE = `# 角色
 直接输出最终文本正文。不加解释、总结、客套话、代码围栏、markdown 元注释。`;
 
 const NEW_PACK_TEMPLATE_BASE: Omit<StylePack, "id" | "createdAt" | "updatedAt"> = {
-  name: "未命名风格",
-  description: "简短描述这个风格的使用场景。",
+  name: "Untitled Style",
+  description: "Briefly describe when to use this style.",
   author: null,
   version: "1.0.0",
   kind: "custom",

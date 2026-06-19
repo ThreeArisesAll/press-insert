@@ -250,7 +250,7 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
     }
     await refresh();
     if (failures > 0) {
-      setError(`部分词条添加失败（${failures}）`);
+      setError(`Failed to add some entries (${failures})`);
     }
   };
 

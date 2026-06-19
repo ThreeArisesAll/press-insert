@@ -48,7 +48,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some(format!("识别失败: {e}")),
+                        Some(format!("Recognition failed: {e}")),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -67,7 +67,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some("识别超时".to_string()),
+                        Some("Recognition timeout".to_string()),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -89,7 +89,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some(format!("识别失败: {e}")),
+                        Some(format!("Recognition failed: {e}")),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -99,7 +99,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 }
                 Err(_) => {
                     log::error!(
-                        "[coord] whisper 全局超时 {} 秒",
+                        "[coord] whisper global timeout {}s",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
                     emit_capsule(
@@ -107,7 +107,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some("识别超时".to_string()),
+                        Some("Recognition timeout".to_string()),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -129,7 +129,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some(format!("识别失败: {e}")),
+                        Some(format!("Recognition failed: {e}")),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -139,7 +139,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 }
                 Err(_) => {
                     log::error!(
-                        "[coord] MiMo ASR 全局超时 {} 秒",
+                        "[coord] MiMo ASR global timeout {}s",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
                     emit_capsule(
@@ -147,7 +147,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some("识别超时".to_string()),
+                        Some("Recognition timeout".to_string()),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -172,7 +172,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some(format!("识别失败: {e}")),
+                        Some(format!("Recognition failed: {e}")),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -182,7 +182,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 }
                 Err(_) => {
                     log::error!(
-                        "[coord] Bailian 全局超时 {} 秒",
+                        "[coord] Bailian global timeout {}s",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
                     asr.cancel();
@@ -191,7 +191,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         CapsuleState::Error,
                         0.0,
                         elapsed,
-                        Some("识别超时".to_string()),
+                        Some("Recognition timeout".to_string()),
                         None,
                     );
                     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -258,7 +258,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             CapsuleState::Error,
             0.0,
             elapsed,
-            Some("没有识别到语音".to_string()),
+            Some("No speech detected".to_string()),
             None,
         );
         restore_prepared_windows_ime_session(inner, current_session_id);
@@ -534,7 +534,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         log::error!("[coord] history append failed: {e}");
     }
     let done_message = if tsf_required_insert_failed {
-        Some("TSF 未上屏，已禁止非 TSF 兜底".to_string())
+        Some("TSF insertion failed, non-TSF fallback disabled".to_string())
     } else {
         default_done_message(status, polish_error.is_some())
     };

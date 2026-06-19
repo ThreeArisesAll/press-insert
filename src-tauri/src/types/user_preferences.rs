@@ -427,7 +427,7 @@ mod tests {
         let json = serde_json::to_string(&disabled).unwrap();
         assert!(
             json.contains("\"audioCueOnRecord\":false"),
-            "序列化应输出 camelCase 字段，实际: {json}"
+            "serialization should output camelCase fields, actual: {json}"
         );
 
         let restored: UserPreferences = serde_json::from_str(&json).unwrap();

@@ -138,45 +138,45 @@ impl CodexOAuthCredentials {
 
     pub fn load_from_path(path: &Path) -> Result<Self, LLMError> {
         let body = std::fs::read_to_string(path).map_err(|e| {
-            LLMError::CodexAuth(format!("无法读取 Codex 登录文件 {}: {}", path.display(), e))
+            LLMError::CodexAuth(format!("Failed to read Codex login file {}: {}", path.display(), e))
         })?;
         let json: Value = serde_json::from_str(&body)
-            .map_err(|e| LLMError::CodexAuth(format!("Codex 登录文件不是合法 JSON: {}", e)))?;
+            .map_err(|e| LLMError::CodexAuth(format!("Codex login file is not valid JSON: {}", e)))?;
         let tokens = json
             .get("tokens")
             .and_then(|v| v.as_object())
-            .ok_or_else(|| LLMError::CodexAuth("Codex 登录文件缺少 tokens 对象".into()))?;
+            .ok_or_else(|| LLMError::CodexAuth("Codex login file missing tokens object".into()))?;
         let access_token = tokens
             .get("access_token")
             .and_then(|v| v.as_str())
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| LLMError::CodexAuth("Codex 登录文件缺少 access_token".into()))?;
+            .ok_or_else(|| LLMError::CodexAuth("Codex login file missing access_token".into()))?;
         let account_id = tokens
             .get("account_id")
             .and_then(|v| v.as_str())
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| LLMError::CodexAuth("Codex 登录文件缺少 account_id".into()))?;
+            .ok_or_else(|| LLMError::CodexAuth("Codex login file missing account_id".into()))?;
 
         let payload = decode_jwt_payload(access_token)?;
         let expires_at_unix_secs = payload
             .get("exp")
             .and_then(|v| v.as_u64())
-            .ok_or_else(|| LLMError::CodexAuth("Codex access token 缺少 exp".into()))?;
+            .ok_or_else(|| LLMError::CodexAuth("Codex access token missing exp".into()))?;
         let claim_account_id = payload
             .get("https://api.openai.com/auth.chatgpt_account_id")
             .and_then(|v| v.as_str())
             .map(str::trim);
         if claim_account_id.is_some_and(|claim| claim != account_id) {
             return Err(LLMError::CodexAuth(
-                "Codex access token 的 account id 与 auth.json 不一致".into(),
+                "Codex access token account id does not match auth.json".into(),
             ));
         }
         let now = unix_now_secs();
         if expires_at_unix_secs <= now + CODEX_MIN_TOKEN_TTL_SECS {
             return Err(LLMError::CodexAuth(
-                "Codex access token 已过期或即将过期，请先在 Codex CLI/App 重新登录".into(),
+                "Codex access token expired or about to expire, please re-login in Codex CLI/App first".into(),
             ));
         }
 

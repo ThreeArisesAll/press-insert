@@ -39,7 +39,7 @@ pub fn set_translation_hotkey(
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
     if let Err(e) = coord.try_update_translation_hotkey_binding() {
         if let Err(rollback_err) = coord.prefs().set(previous) {
-            log::warn!("[commands] 回滚翻译快捷键失败: {rollback_err}");
+            log::warn!("[commands] Failed to roll back translation hotkey: {rollback_err}");
         }
         coord.update_translation_hotkey_binding();
         return Err(e);
@@ -70,7 +70,7 @@ fn reject_modifier_only_action_shortcut(binding: &ShortcutBinding) -> Result<(),
         && (binding.primary.eq_ignore_ascii_case("shift")
             || crate::shortcut_binding::legacy_modifier_trigger(binding).is_some())
     {
-        return Err("该快捷键需要使用组合键或非修饰主键".into());
+        return Err("This hotkey requires a combo or non-modifier key".into());
     }
     Ok(())
 }
@@ -111,7 +111,7 @@ pub(crate) fn reject_bare_shift_dictation_shortcut(
     binding: &ShortcutBinding,
 ) -> Result<(), String> {
     if binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift") {
-        return Err("Shift 单键目前只能用于翻译快捷键".into());
+        return Err("Shift single key can currently only be used for the translation hotkey".into());
     }
     Ok(())
 }
@@ -139,7 +139,7 @@ pub(crate) fn reject_dictation_qa_hotkey_overlap(
     qa: &ShortcutBinding,
 ) -> Result<(), String> {
     if shortcut_bindings_overlap(dictation, qa) {
-        return Err("QA 快捷键不能和听写快捷键相同".into());
+        return Err("QA hotkey cannot be the same as the dictation hotkey".into());
     }
     Ok(())
 }
@@ -178,7 +178,7 @@ pub(crate) fn reject_dictation_translation_hotkey_overlap(
     dictation: &ShortcutBinding,
     translation: &ShortcutBinding,
 ) -> Result<(), String> {
-    reject_hotkey_overlap(dictation, translation, "翻译快捷键不能和听写快捷键相同")
+    reject_hotkey_overlap(dictation, translation, "Translation hotkey cannot be the same as the dictation hotkey")
 }
 
 fn reject_dictation_switch_style_hotkey_overlap(
@@ -188,7 +188,7 @@ fn reject_dictation_switch_style_hotkey_overlap(
     reject_hotkey_overlap(
         dictation,
         switch_style,
-        "切换风格快捷键不能和听写快捷键相同",
+        "Style switch hotkey cannot be the same as the dictation hotkey",
     )
 }
 
@@ -196,14 +196,14 @@ pub(crate) fn reject_qa_translation_hotkey_overlap(
     qa: &ShortcutBinding,
     translation: &ShortcutBinding,
 ) -> Result<(), String> {
-    reject_hotkey_overlap(qa, translation, "翻译快捷键不能和 QA 快捷键相同")
+    reject_hotkey_overlap(qa, translation, "Translation hotkey cannot be the same as the QA hotkey")
 }
 
 pub(crate) fn reject_qa_switch_style_hotkey_overlap(
     qa: &ShortcutBinding,
     switch_style: &ShortcutBinding,
 ) -> Result<(), String> {
-    reject_hotkey_overlap(qa, switch_style, "切换风格快捷键不能和 QA 快捷键相同")
+    reject_hotkey_overlap(qa, switch_style, "Style switch hotkey cannot be the same as the QA hotkey")
 }
 
 fn reject_translation_switch_style_hotkey_overlap(
@@ -213,7 +213,7 @@ fn reject_translation_switch_style_hotkey_overlap(
     reject_hotkey_overlap(
         translation,
         switch_style,
-        "切换风格快捷键不能和翻译快捷键相同",
+        "Style switch hotkey cannot be the same as the translation hotkey",
     )
 }
 

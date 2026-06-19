@@ -78,10 +78,10 @@ fn read_openai_provider_config(kind: &str) -> Result<ProviderConfig, String> {
         .map_err(|e| e.to_string())?
         .unwrap_or_default();
     if api_key_required && api_key.trim().is_empty() {
-        return Err("API Key 为空".to_string());
+        return Err("API Key is empty".to_string());
     }
     if base_url.trim().is_empty() {
-        return Err("Endpoint 为空".to_string());
+        return Err("Endpoint is empty".to_string());
     }
     crate::coordinator::validate_llm_endpoint(&base_url)
         .map_err(|_| "endpointInvalid".to_string())?;
@@ -204,7 +204,7 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
         .map_err(|e| e.to_string())?
         .unwrap_or_default();
     if api_key.trim().is_empty() {
-        return Err("API Key 为空".to_string());
+        return Err("API Key is empty".to_string());
     }
     let endpoint = CredentialsVault::get(CredentialAccount::AsrEndpoint)
         .map_err(|e| e.to_string())?
@@ -255,7 +255,7 @@ async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Res
         let wav_part = reqwest::multipart::Part::bytes(wav.clone())
             .file_name("press-insert-asr-check.wav")
             .mime_str("audio/wav")
-            .map_err(|e| format!("请求体构建失败: {e}"))?;
+            .map_err(|e| format!("Failed to build request body: {e}"))?;
         let form = reqwest::multipart::Form::new()
             .part("file", wav_part)
             .text("model", model.to_string());
@@ -356,7 +356,7 @@ pub(crate) async fn fetch_provider_models(config: &ProviderConfig) -> Result<Vec
     log::info!("[provider-check] GET {url} (gemini={is_gemini})");
     let client = http_client_builder(&config.base_url, 15)
         .build()
-        .map_err(|e| format!("HTTP client 初始化失败: {e}"))?;
+        .map_err(|e| format!("HTTP client initialization failed: {e}"))?;
     let mut request = client.get(&url);
     if !config.api_key.trim().is_empty() {
         if is_gemini {
@@ -367,16 +367,16 @@ pub(crate) async fn fetch_provider_models(config: &ProviderConfig) -> Result<Vec
     }
     let response = request.send().await.map_err(|e| {
         if e.is_timeout() {
-            "请求超时".to_string()
+            "Request timeout".to_string()
         } else {
-            format!("网络错误: {e}")
+            format!("Network error: {e}")
         }
     })?;
     let status = response.status();
     let body = response
         .text()
         .await
-        .map_err(|e| format!("读取响应失败: {e}"))?;
+        .map_err(|e| format!("Failed to read response: {e}"))?;
     if !status.is_success() {
         return Err(format!("providerHttpStatus:{}", status.as_u16()));
     }
@@ -404,11 +404,11 @@ pub(crate) fn models_url(base_url: &str) -> String {
 
 pub(crate) fn parse_model_ids(body: &str) -> Result<Vec<String>, String> {
     let json: Value =
-        serde_json::from_str(body).map_err(|e| format!("模型列表不是有效 JSON: {e}"))?;
+        serde_json::from_str(body).map_err(|e| format!("Model list is not valid JSON: {e}"))?;
     let data = json
         .get("data")
         .and_then(|v| v.as_array())
-        .ok_or_else(|| "模型列表缺少 data 数组".to_string())?;
+        .ok_or_else(|| "Model list missing data array".to_string())?;
     let mut models = data
         .iter()
         .filter_map(|item| item.get("id").and_then(|id| id.as_str()))
@@ -423,11 +423,11 @@ pub(crate) fn parse_model_ids(body: &str) -> Result<Vec<String>, String> {
 
 pub(crate) fn parse_gemini_model_ids(body: &str) -> Result<Vec<String>, String> {
     let json: Value =
-        serde_json::from_str(body).map_err(|e| format!("模型列表不是有效 JSON: {e}"))?;
+        serde_json::from_str(body).map_err(|e| format!("Model list is not valid JSON: {e}"))?;
     let models = json
         .get("models")
         .and_then(|v| v.as_array())
-        .ok_or_else(|| "Gemini 模型列表缺少 models 数组".to_string())?;
+        .ok_or_else(|| "Gemini model list missing models array".to_string())?;
     let mut ids = models
         .iter()
         .filter(|item| {

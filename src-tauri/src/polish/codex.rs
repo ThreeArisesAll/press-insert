@@ -177,11 +177,11 @@ pub(crate) fn decode_jwt_payload(token: &str) -> Result<Value, LLMError> {
     let payload = token
         .split('.')
         .nth(1)
-        .ok_or_else(|| LLMError::CodexAuth("Codex access token 不是 JWT 格式".into()))?;
+        .ok_or_else(|| LLMError::CodexAuth("Codex access token is not in JWT format".into()))?;
     let bytes = decode_base64_url(payload)
-        .map_err(|e| LLMError::CodexAuth(format!("Codex access token payload 解码失败: {e}")))?;
+        .map_err(|e| LLMError::CodexAuth(format!("Codex access token payload decode failed: {e}")))?;
     serde_json::from_slice(&bytes)
-        .map_err(|e| LLMError::CodexAuth(format!("Codex access token payload 不是合法 JSON: {e}")))
+        .map_err(|e| LLMError::CodexAuth(format!("Codex access token payload is not valid JSON: {e}")))
 }
 pub(crate) fn decode_base64_url(input: &str) -> Result<Vec<u8>, String> {
     let mut buffer = 0u32;

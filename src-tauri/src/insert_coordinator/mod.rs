@@ -525,7 +525,7 @@ impl InsertCoordinator {
                 }
                 .effective_paste_label();
                 Ok(build_manual_paste_result(format!(
-                    "已复制到剪贴板，请手动使用 {} 粘贴。 ({})",
+                    "Copied to clipboard, please use {} to paste manually. ({})",
                     paste_hotkey_label, e
                 )))
             }

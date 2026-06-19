@@ -40,7 +40,7 @@ pub(crate) fn spawn_qa_recorder_error_monitor(
                     return;
                 }
                 log::error!("[coord] QA recorder runtime error: {err}");
-                finish_qa_with_error(&inner, format!("录音设备异常: {err}"));
+                finish_qa_with_error(&inner, format!("Recording device error: {err}"));
             }
         })
         .ok();
@@ -98,7 +98,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     let active_asr = CredentialsVault::get_active_asr();
     if let Err(message) = ensure_asr_credentials() {
         log::warn!("[coord] QA: active ASR credentials missing: {message}");
-        finish_qa_with_error(inner, format!("缺少 ASR 凭据：{message}"));
+        finish_qa_with_error(inner, format!("Missing ASR credentials: {message}"));
         return Err(message);
     }
 
@@ -112,7 +112,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         Ok(qa_asr) => qa_asr,
         Err(message) => {
             log::error!("[coord] QA active ASR init failed: {message}");
-            finish_qa_with_error(inner, format!("ASR 初始化失败: {message}"));
+            finish_qa_with_error(inner, format!("ASR initialization failed: {message}"));
             return Err(message);
         }
     };
@@ -167,7 +167,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
                 cancel_active_asr(asr);
             }
             release_recording_mute(inner, "qa");
-            finish_qa_with_error(inner, format!("录音启动失败: {e}"));
+            finish_qa_with_error(inner, format!("Failed to start recording: {e}"));
             return Err(e.to_string());
         }
     }
@@ -178,7 +178,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         if let Some(asr) = inner.qa_asr.lock().take() {
             cancel_active_asr(asr);
         }
-        finish_qa_with_error(inner, format!("ASR 连接失败: {e}"));
+        finish_qa_with_error(inner, format!("ASR connection failed: {e}"));
         return Err(e);
     }
 
@@ -234,16 +234,16 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
                 Ok(Ok(r)) => r,
                 Ok(Err(e)) => {
                     log::error!("[coord] QA: await final failed: {e}");
-                    finish_qa_with_error(inner, format!("识别失败: {e}"));
+                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
                     return Err(e.to_string());
                 }
                 Err(_) => {
                     log::error!(
-                        "[coord] QA: 全局超时 {} 秒 - 强制恢复",
+                        "[coord] QA: global timeout {}s - force recovery",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
                     asr.cancel();
-                    finish_qa_with_error(inner, "识别超时".to_string());
+                    finish_qa_with_error(inner, "Recognition timeout".to_string());
                     return Err("global timeout".to_string());
                 }
             }
@@ -258,16 +258,16 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
                 Ok(Ok(r)) => r,
                 Ok(Err(e)) => {
                     log::error!("[coord] QA: Bailian await final failed: {e}");
-                    finish_qa_with_error(inner, format!("识别失败: {e}"));
+                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
                     return Err(e.to_string());
                 }
                 Err(_) => {
                     log::error!(
-                        "[coord] QA: Bailian 全局超时 {} 秒",
+                        "[coord] QA: Bailian global timeout {}s",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
                     asr.cancel();
-                    finish_qa_with_error(inner, "识别超时".to_string());
+                    finish_qa_with_error(inner, "Recognition timeout".to_string());
                     return Err("bailian global timeout".to_string());
                 }
             }
@@ -279,15 +279,15 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
                 Ok(Ok(r)) => r,
                 Ok(Err(e)) => {
                     log::error!("[coord] QA: whisper transcribe failed: {e}");
-                    finish_qa_with_error(inner, format!("识别失败: {e}"));
+                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
                     return Err(e.to_string());
                 }
                 Err(_) => {
                     log::error!(
-                        "[coord] QA: whisper 全局超时 {} 秒",
+                        "[coord] QA: whisper global timeout {}s",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
-                    finish_qa_with_error(inner, "识别超时".to_string());
+                    finish_qa_with_error(inner, "Recognition timeout".to_string());
                     return Err("whisper global timeout".to_string());
                 }
             }
@@ -299,15 +299,15 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
                 Ok(Ok(r)) => r,
                 Ok(Err(e)) => {
                     log::error!("[coord] QA: MiMo ASR transcribe failed: {e}");
-                    finish_qa_with_error(inner, format!("识别失败: {e}"));
+                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
                     return Err(e.to_string());
                 }
                 Err(_) => {
                     log::error!(
-                        "[coord] QA: MiMo ASR 全局超时 {} 秒",
+                        "[coord] QA: MiMo ASR global timeout {}s",
                         COORDINATOR_GLOBAL_TIMEOUT_SECS
                     );
-                    finish_qa_with_error(inner, "识别超时".to_string());
+                    finish_qa_with_error(inner, "Recognition timeout".to_string());
                     return Err("mimo global timeout".to_string());
                 }
             }
@@ -409,7 +409,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         Err(e) => {
             log::error!("[coord] QA: LLM answer failed: {e}");
             inner.qa_state.lock().messages.pop();
-            finish_qa_with_error(inner, format!("回答失败: {e}"));
+            finish_qa_with_error(inner, format!("Failed to answer: {e}"));
             return Err(e.to_string());
         }
     };

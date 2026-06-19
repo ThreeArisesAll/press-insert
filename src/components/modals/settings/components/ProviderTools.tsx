@@ -23,7 +23,7 @@ function providerErrorMessage(error: unknown, t: ReturnType<typeof useTranslatio
   if (message === "providerRequestTimeout") return t("settings.providers.requestTimeout");
   if (message.includes("API Key")) return t("settings.providers.apiKeyMissing");
   if (message.includes("Endpoint")) return t("settings.providers.endpointMissing");
-  if (message.includes("timeout") || message.includes("超时")) return t("settings.providers.requestTimeout");
+  if (message.toLowerCase().includes("timeout")) return t("settings.providers.requestTimeout");
   return t("common.operationFailed");
 }
 

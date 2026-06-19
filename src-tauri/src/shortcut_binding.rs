@@ -6,9 +6,9 @@ use crate::types::{HotkeyTrigger, ShortcutBinding};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ShortcutBindingError {
-    #[error("不支持的修饰键: {0}")]
+    #[error("Unsupported modifier: {0}")]
     UnsupportedModifier(String),
-    #[error("不支持的主键: {0}")]
+    #[error("Unsupported key: {0}")]
     UnsupportedKey(String),
 }
 
@@ -100,7 +100,7 @@ fn normalize_primary(raw: &str) -> String {
 fn parse_primary(raw: &str) -> Result<Code, ShortcutBindingError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err(ShortcutBindingError::UnsupportedKey("(空)".into()));
+        return Err(ShortcutBindingError::UnsupportedKey("(empty)".into()));
     }
     if trimmed.chars().count() == 1 {
         let ch = trimmed.chars().next().unwrap();

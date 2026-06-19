@@ -55,7 +55,7 @@ pub enum VolcengineASRError {
     /// usually means App ID / Access Token / Resource ID is wrong, or account hasn't
     /// enabled bigmodel; the latter is network disconnect / firewall / DNS.
     /// Copy is brief, full reason is in docs; capsule avoids long guidance.
-    #[error("凭据被拒（{0}）")]
+    #[error("Credentials rejected ({0})")]
     AuthRejected(u16),
     #[error("authentication failed")]
     AuthenticationFailed,
@@ -278,7 +278,7 @@ impl VolcengineStreamingASR {
             let remaining = drain_deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
                 log::warn!(
-                    "[asr] send_last_frame: pending {} 帧未发送完，超时强制继续",
+                    "[asr] send_last_frame: {} pending frames not sent, timeout forced continue",
                     self.pending_sends.load(Ordering::SeqCst)
                 );
                 break;
@@ -548,7 +548,7 @@ impl VolcengineStreamingASR {
         };
         if !partial.is_empty() {
             log::warn!(
-                "[asr] {}; 使用 partial 兜底（{} 字）",
+                "[asr] {}; using partial fallback ({} chars)",
                 err,
                 partial.chars().count()
             );

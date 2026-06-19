@@ -29,13 +29,13 @@ pub enum ComboHotkeyEvent {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ComboHotkeyError {
-    #[error("不支持的修饰键: {0}")]
+    #[error("Unsupported modifier: {0}")]
     UnsupportedModifier(String),
-    #[error("不支持的主键: {0}")]
+    #[error("Unsupported key: {0}")]
     UnsupportedKey(String),
-    #[error("注册全局快捷键失败: {0}")]
+    #[error("Failed to register global hotkey: {0}")]
     RegisterFailed(String),
-    #[error("初始化全局快捷键管理器失败: {0}")]
+    #[error("Failed to initialize global hotkey manager: {0}")]
     ManagerInitFailed(String),
 }
 
@@ -134,11 +134,11 @@ fn forward_loop(hotkey_id: u32, rx: Receiver<GlobalHotKeyEvent>, tx: Sender<Comb
             HotKeyState::Released => ComboHotkeyEvent::Released,
         };
         if let Err(e) = tx.send(combo_event) {
-            log::warn!("[combo-hotkey] 事件投递失败: {e}");
+            log::warn!("[combo-hotkey] event dispatch failed: {e}");
             break;
         }
     }
-    log::info!("[combo-hotkey] 转发线程退出");
+    log::info!("[combo-hotkey] forward thread exited");
 }
 
 /// Test if a combo key can be registered (does not actually register, only validates format).

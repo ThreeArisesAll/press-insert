@@ -81,7 +81,7 @@ impl GlobalHotkeyRuntime {
     fn unregister(&self, hotkey: HotKey) {
         self.routes.lock().remove(&hotkey.id());
         if let Err(e) = self.manager.unregister(hotkey) {
-            log::warn!("[global-hotkey] unregister 失败: {e}");
+            log::warn!("[global-hotkey] unregister failed: {e}");
         }
     }
 

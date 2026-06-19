@@ -6,7 +6,7 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
     #[cfg(target_os = "windows")]
     {
         if permissions::windows_microphone_access_explicitly_denied() {
-            return Err("需要麦克风权限，当前状态: Denied".to_string());
+            return Err("Microphone permission required, current status: Denied".to_string());
         }
         return Ok(());
     }
@@ -26,7 +26,7 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
     ) {
         Ok(())
     } else {
-        Err(format!("需要麦克风权限，当前状态: {requested:?}"))
+        Err(format!("Microphone permission required, current status: {requested:?}"))
     }
 }
 
@@ -39,14 +39,14 @@ pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
             .flatten()
             .unwrap_or_default();
         if api_key.trim().is_empty() {
-            return Err("请先在设置中填写 ASR 服务商 API Key".to_string());
+            return Err("Please fill in the ASR provider API Key in settings first".to_string());
         }
         return Ok(());
     }
 
     let creds = read_volc_credentials();
     if creds.app_id.trim().is_empty() || creds.access_token.trim().is_empty() {
-        Err("请先在设置中填写火山引擎 ASR App Key 和 Access Key".to_string())
+        Err("Please fill in the Volcengine ASR App Key and Access Key in settings first".to_string())
     } else {
         Ok(())
     }

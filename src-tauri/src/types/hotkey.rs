@@ -162,16 +162,16 @@ pub enum HotkeyTrigger {
 impl HotkeyTrigger {
     pub fn display_name(&self) -> &'static str {
         match self {
-            HotkeyTrigger::RightOption => "右 Option",
-            HotkeyTrigger::LeftOption => "左 Option",
-            HotkeyTrigger::RightControl => "右 Control",
-            HotkeyTrigger::LeftControl => "左 Control",
-            HotkeyTrigger::RightCommand => "右 Command",
-            HotkeyTrigger::LeftCommand => "左 Command",
-            HotkeyTrigger::Fn => "Fn (地球键)",
-            HotkeyTrigger::RightAlt => "右 Alt",
-            HotkeyTrigger::MediaPlayPause => "⏯ Media 播放/暂停",
-            HotkeyTrigger::Custom => "自定义组合键",
+            HotkeyTrigger::RightOption => "Right Option",
+            HotkeyTrigger::LeftOption => "Left Option",
+            HotkeyTrigger::RightControl => "Right Control",
+            HotkeyTrigger::LeftControl => "Left Control",
+            HotkeyTrigger::RightCommand => "Right Command",
+            HotkeyTrigger::LeftCommand => "Left Command",
+            HotkeyTrigger::Fn => "Fn (Globe Key)",
+            HotkeyTrigger::RightAlt => "Right Alt",
+            HotkeyTrigger::MediaPlayPause => "⏯ Media Play/Pause",
+            HotkeyTrigger::Custom => "Custom Combo",
         }
     }
 }
@@ -195,7 +195,7 @@ impl HotkeyAdapterKind {
     pub fn display_name(&self) -> &'static str {
         match self {
             HotkeyAdapterKind::MacEventTap => "macOS Event Tap",
-            HotkeyAdapterKind::WindowsLowLevel => "Windows 低层键盘 hook",
+            HotkeyAdapterKind::WindowsLowLevel => "Windows Low-Level Keyboard Hook",
         }
     }
 }
@@ -239,7 +239,7 @@ impl HotkeyBinding {
     pub fn display_label(&self) -> String {
         let codes = self.effective_codes();
         if codes.is_empty() {
-            return "未设置".to_string();
+            return "Not Set".to_string();
         }
         codes
             .iter()
@@ -268,14 +268,14 @@ fn legacy_trigger_code(trigger: HotkeyTrigger) -> &'static str {
 
 fn display_hotkey_code(code: &str) -> String {
     let label = match code {
-        "ControlLeft" => "左Ctrl",
-        "ControlRight" => "右 Control",
-        "AltLeft" => "左Alt",
-        "AltRight" => "右Alt",
-        "ShiftLeft" => "左Shift",
-        "ShiftRight" => "右Shift",
-        "MetaLeft" | "OSLeft" => "左Win",
-        "MetaRight" | "OSRight" => "右Win",
+        "ControlLeft" => "Left Ctrl",
+        "ControlRight" => "Right Control",
+        "AltLeft" => "Left Alt",
+        "AltRight" => "Right Alt",
+        "ShiftLeft" => "Left Shift",
+        "ShiftRight" => "Right Shift",
+        "MetaLeft" | "OSLeft" => "Left Win",
+        "MetaRight" | "OSRight" => "Right Win",
         "Fn" => "Fn",
         "FnLock" => "FnLock",
         "CapsLock" => "CapsLock",
@@ -371,7 +371,7 @@ impl HotkeyCapability {
                 supports_side_specific_modifiers: true,
                 explicit_fallback_available: false,
                 status_hint: Some(
-                    "授权辅助功能后，通常需要完全退出并重新打开 PressInsert。".into(),
+                    "After granting Accessibility permission, you usually need to fully quit and reopen PressInsert.".into(),
                 ),
             }
         }
@@ -394,7 +394,7 @@ impl HotkeyCapability {
                 supports_side_specific_modifiers: true,
                 explicit_fallback_available: false,
                 status_hint: Some(
-                    "默认建议使用“右Ctrl + 单击”；若更习惯按住说话，可在录音设置里切回“按住”。若无响应，可在权限页查看 hook 安装状态。"
+                    "By default, \"Right Ctrl + Click\" is recommended. If you prefer push-to-talk, switch to \"Hold\" in recording settings. If unresponsive, check the hook installation status on the permissions page."
                         .into(),
                 ),
             };
@@ -455,7 +455,7 @@ impl Default for HotkeyStatus {
         Self {
             adapter: HotkeyCapability::current().adapter,
             state: HotkeyStatusState::Starting,
-            message: Some("正在安装全局快捷键监听".into()),
+            message: Some("Installing global hotkey listener".into()),
             last_error: None,
         }
     }
@@ -493,7 +493,7 @@ mod tests {
             serde_json::from_str(r#"{"trigger":"rightControl","mode":"toggle"}"#).unwrap();
 
         assert_eq!(binding.effective_codes(), vec!["ControlRight".to_string()]);
-        assert_eq!(binding.display_label(), "右 Control");
+        assert_eq!(binding.display_label(), "Right Control");
     }
 
     #[cfg(target_os = "windows")]
@@ -525,7 +525,7 @@ mod tests {
                 "Mouse4".to_string()
             ]
         );
-        assert_eq!(binding.display_label(), "左Ctrl+左Alt+Mouse4");
+        assert_eq!(binding.display_label(), "Left Ctrl+Left Alt+Mouse4");
 
         let json = serde_json::to_value(&binding).unwrap();
         assert_eq!(json["mode"], "doubleClick");

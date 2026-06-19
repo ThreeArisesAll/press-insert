@@ -689,7 +689,7 @@ mod tests {
 
         assert_eq!(
             super::reject_bare_shift_dictation_shortcut(&binding),
-            Err("Shift 单键目前只能用于翻译快捷键".into())
+            Err("Shift single key can currently only be used for the translation hotkey".into())
         );
     }
 
@@ -702,7 +702,7 @@ mod tests {
 
         assert_eq!(
             super::reject_dictation_qa_hotkey_overlap(&binding, &binding),
-            Err("QA 快捷键不能和听写快捷键相同".into())
+            Err("QA hotkey cannot be the same as the dictation hotkey".into())
         );
     }
 
@@ -719,7 +719,7 @@ mod tests {
 
         assert_eq!(
             super::reject_dictation_qa_hotkey_overlap(&dictation, &qa),
-            Err("QA 快捷键不能和听写快捷键相同".into())
+            Err("QA hotkey cannot be the same as the dictation hotkey".into())
         );
     }
 
@@ -746,7 +746,7 @@ mod tests {
 
         assert_eq!(
             super::reject_dictation_translation_hotkey_overlap(&binding, &binding),
-            Err("翻译快捷键不能和听写快捷键相同".into())
+            Err("Translation hotkey cannot be the same as the dictation hotkey".into())
         );
     }
 
@@ -763,7 +763,7 @@ mod tests {
 
         assert_eq!(
             super::reject_dictation_translation_hotkey_overlap(&dictation, &translation),
-            Err("翻译快捷键不能和听写快捷键相同".into())
+            Err("Translation hotkey cannot be the same as the dictation hotkey".into())
         );
     }
 
@@ -798,7 +798,7 @@ mod tests {
 
         assert_eq!(
             persist_settings(&writer, prefs),
-            Err("翻译快捷键不能和听写快捷键相同".into())
+            Err("Translation hotkey cannot be the same as the dictation hotkey".into())
         );
         assert!(writer.saved.lock().unwrap().is_none());
     }
@@ -818,7 +818,7 @@ mod tests {
 
         assert_eq!(
             persist_settings(&writer, prefs),
-            Err("切换风格快捷键不能和翻译快捷键相同".into())
+            Err("Style switch hotkey cannot be the same as the translation hotkey".into())
         );
         assert!(writer.saved.lock().unwrap().is_none());
     }

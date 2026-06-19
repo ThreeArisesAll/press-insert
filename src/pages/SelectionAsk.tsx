@@ -8,7 +8,7 @@ import type { UserPreferences } from "../lib/types";
 export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, refresh, updatePrefs: savePrefs } = useHotkeySettings();
-  const recordHotkeyLabel = prefs ? formatComboLabel(prefs.dictationHotkey) : "快捷键";
+  const recordHotkeyLabel = prefs ? formatComboLabel(prefs.dictationHotkey) : "Hotkey";
 
   const persistPrefs = async (resolveNext: (current: UserPreferences) => UserPreferences, failureMessage: string) => {
     try {

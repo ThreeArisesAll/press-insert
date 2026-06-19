@@ -107,11 +107,11 @@ pub fn export_error_log(target_path: String) -> Result<(), String> {
     crate::file_utils::require_extension(&safe_path, &["log", "txt"])?;
     let src = crate::log_dir_path().join("press-insert.log");
     if !src.exists() {
-        return Err(format!("日志文件不存在：{}", src.display()));
+        return Err(format!("Log file does not exist: {}", src.display()));
     }
     std::fs::copy(&src, &safe_path)
         .map(|_| ())
-        .map_err(|e| format!("复制日志失败：{}", e))
+        .map_err(|e| format!("Failed to copy log: {}", e))
 }
 
 // ─────────────────────────── unused but exported (silences dead_code) ───────────────────────────

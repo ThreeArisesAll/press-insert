@@ -704,9 +704,9 @@ pub fn build_tray_menu(
     app: &tauri::AppHandle,
     coordinator: &Arc<coordinator::Coordinator>,
 ) -> tauri::Result<TrayMenu> {
-    let toggle = MenuItemBuilder::with_id("toggle", "显示主窗口").build(app)?;
+    let toggle = MenuItemBuilder::with_id("toggle", "Show Main Window").build(app)?;
     let microphone_menu = build_microphone_tray_menu(app, coordinator)?;
-    let quit = MenuItemBuilder::with_id("quit", "退出 PressInsert").build(app)?;
+    let quit = MenuItemBuilder::with_id("quit", "Quit PressInsert").build(app)?;
     let mut builder = MenuBuilder::new(app);
     let style_menu = if tray_style_menu_enabled() {
         Some(build_style_tray_menu(app, coordinator)?)
@@ -735,7 +735,7 @@ fn build_style_tray_menu(
         .get_or_default_active(&prefs.active_style_pack_id)
         .map(|pack| pack.base_mode)
         .unwrap_or(prefs.default_mode);
-    let mut submenu = SubmenuBuilder::with_id(app, "style", "输出风格");
+    let mut submenu = SubmenuBuilder::with_id(app, "style", "Output Style");
     for entry in tray_polish_mode_menu_entries(selected) {
         let item = CheckMenuItemBuilder::with_id(&entry.id, entry.label)
             .checked(entry.checked)
@@ -753,7 +753,7 @@ fn build_microphone_tray_menu(
 ) -> tauri::Result<MicrophoneTrayMenu> {
     let selected = coordinator.prefs().get().microphone_device_name;
     let mut items = Vec::new();
-    let mut submenu = SubmenuBuilder::with_id(app, "microphone", "选择麦克风");
+    let mut submenu = SubmenuBuilder::with_id(app, "microphone", "Select Microphone");
     let devices = match recorder::list_input_devices() {
         Ok(devices) => devices,
         Err(err) => {
@@ -764,7 +764,7 @@ fn build_microphone_tray_menu(
     let selected_available =
         selected.trim().is_empty() || devices.iter().any(|device| device.name == selected);
 
-    let default_item = CheckMenuItemBuilder::with_id("mic-default", "系统默认麦克风")
+    let default_item = CheckMenuItemBuilder::with_id("mic-default", "System Default Microphone")
         .checked(selected.trim().is_empty() || !selected_available)
         .build(app)?;
     submenu = submenu.item(&default_item);
@@ -775,7 +775,7 @@ fn build_microphone_tray_menu(
     });
 
     if devices.is_empty() {
-        let empty = MenuItemBuilder::with_id("mic-empty", "未发现麦克风")
+        let empty = MenuItemBuilder::with_id("mic-empty", "No Microphone Found")
             .enabled(false)
             .build(app)?;
         submenu = submenu.item(&empty);
@@ -783,7 +783,7 @@ fn build_microphone_tray_menu(
         for (index, device) in devices.into_iter().enumerate() {
             let id = format!("mic-device-{index}");
             let label = if device.is_default {
-                format!("{}（系统默认）", device.name)
+                format!("{} (System Default)", device.name)
             } else {
                 device.name.clone()
             };
