@@ -489,7 +489,7 @@ export const zhCN = {
     dataStorage: { title: "数据存储", desc: "本机保留的历史会话与对话上下文。" },
     debug: { title: "调试工具", desc: "排查识别问题时使用，平时无需开启。" },
     recording: {
-      title: "录音与输入",
+      title: "输入与输出",
       desc: "全局录音的快捷键与触发方式。",
       hotkeyLabel: "录音快捷键",
       hotkeyDescAcc: "按下开始捕获语音，全局生效（需辅助功能权限）。",

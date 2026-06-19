@@ -1,6 +1,3 @@
-// Voice output language preference panel: controls output language for speech transcription/AI assist features.
-// In "follow system" mode, output language follows the application interface language setting.
-
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { outputPrefsForLocale, resolvedLocaleFromI18n } from "../../../../i18n";
@@ -14,7 +11,6 @@ export function OutputLanguage() {
   const { prefs, updatePrefs } = useHotkeySettings();
 
   const followSystem = prefs?.outputLanguageFollowSystem ?? true;
-  // When followSystem is true, display "auto" as selected; otherwise show the concrete value.
   const currentValue: OutputLanguagePreference = followSystem ? "auto" : (prefs?.outputLanguagePreference ?? "auto");
 
   const options = useMemo(() => {
@@ -34,7 +30,6 @@ export function OutputLanguage() {
 
   const handleChange = async (next: OutputLanguagePreference) => {
     if (next === "auto") {
-      // User chose "follow system": resolve output language from current interface language.
       const resolved = outputPrefsForLocale(resolvedLocaleFromI18n());
       await updatePrefs((current) => ({
         ...current,
@@ -43,7 +38,6 @@ export function OutputLanguage() {
         chineseScriptPreference: resolved.chineseScriptPreference,
       }));
     } else {
-      // User chose a specific language: stop following system.
       const chineseScriptPreference: "simplified" | "traditional" | "auto" =
         next === "zhCn" ? "simplified"
         : next === "zhTw" ? "traditional"
@@ -59,6 +53,7 @@ export function OutputLanguage() {
 
   return (
     <SegmentedControl
+      className="!bg-background"
       label={t("settings.outputLanguage.title")}
       options={options}
       value={currentValue}
