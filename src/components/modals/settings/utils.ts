@@ -28,7 +28,7 @@ export function buildProviderOptions(
 ): Array<{ value: string; label: string }> {
   return [
     { value: "__none__", label: notConfiguredLabel },
-    ...providers.map((provider) => ({ value: provider.id, label: `${provider.name} (${provider.model})` })),
+    ...providers.map((provider) => ({ value: provider.id, label: provider.name })),
   ];
 }
 
