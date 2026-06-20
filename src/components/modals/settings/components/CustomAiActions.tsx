@@ -171,7 +171,11 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
             <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-4`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-foreground">
+                  <p
+                    className={`text-sm font-semibold ${
+                      customFunction.name ? "text-foreground" : "text-foreground-variant"
+                    }`}
+                  >
                     {customFunction.name || t("customFunction.untitledFunction")}
                   </p>
                   <p className={STYLES.aiSubtitle}>{customFunction.description || t("customFunction.noDescription")}</p>
