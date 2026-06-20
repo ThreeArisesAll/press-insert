@@ -443,7 +443,7 @@ export const zhCN = {
     providerType: "提供商",
     noProviders: "请添加提供商。",
     providerBindings: "提供商绑定",
-    notConfigured: "未绑定",
+    notConfigured: "不绑定",
     parameters: "AI 动作参数设置",
     translationLanguages: "翻译：目标语言",
     toneOutput: "翻译：语气",

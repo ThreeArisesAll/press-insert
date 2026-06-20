@@ -4,7 +4,6 @@ import { useI18n } from "../../../../i18n";
 import {
   createProviderDraft,
   generateProviderDefaultName,
-  bindUnboundBuiltinsToProvider,
   unbindProviderFromBuiltins,
   clearCustomFunctionProviderReferences,
   updateProviderById,
@@ -45,11 +44,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
     if (addingRef.current) return;
     addingRef.current = true;
     const provider = createProviderDraft();
-    updateConfig((prev) => ({
-      ...prev,
-      providers: [...prev.providers, provider],
-      bindings: prev.providers.length === 0 ? bindUnboundBuiltinsToProvider(prev.bindings, provider.id) : prev.bindings,
-    }));
+    updateConfig((prev) => ({ ...prev, providers: [...prev.providers, provider] }));
     addingRef.current = false;
   };
 
