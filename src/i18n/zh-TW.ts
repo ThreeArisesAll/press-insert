@@ -1184,6 +1184,7 @@ export const zhTW: typeof zhCN = {
 
   customFunction: {
     name: "名稱",
+    namePlaceholder: "例如：Summarize for Chat",
     duplicateName: "此自定義函數名稱已存在",
     description: "描述",
     provider: "提供商",

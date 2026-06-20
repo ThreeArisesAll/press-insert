@@ -1230,6 +1230,7 @@ export const en: typeof zhCN = {
 
   customFunction: {
     name: "Name",
+    namePlaceholder: "e.g., Summarize for Chat",
     duplicateName: "This custom function name already exists",
     description: "Description",
     provider: "Provider",

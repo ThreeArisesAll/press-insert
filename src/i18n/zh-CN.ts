@@ -1176,6 +1176,7 @@ export const zhCN = {
 
   customFunction: {
     name: "名称",
+    namePlaceholder: "例如：Summarize for Chat",
     duplicateName: "此名称已存在",
     description: "描述",
     provider: "提供商",

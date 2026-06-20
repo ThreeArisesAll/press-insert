@@ -1216,6 +1216,7 @@ export const ja: typeof zhCN = {
 
   customFunction: {
     name: "名前",
+    namePlaceholder: "例：Summarize for Chat",
     duplicateName: "このカスタム関数名は既に存在します",
     description: "説明",
     provider: "プロバイダー",

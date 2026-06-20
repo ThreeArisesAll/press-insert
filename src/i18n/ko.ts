@@ -1213,6 +1213,7 @@ export const ko: typeof zhCN = {
 
   customFunction: {
     name: "이름",
+    namePlaceholder: "예: Summarize for Chat",
     duplicateName: "이 사용자 정의 함수 이름이 이미 존재합니다",
     description: "설명",
     provider: "제공자",

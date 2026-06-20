@@ -148,7 +148,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
           type="button"
           variant="secondary"
           fullWidth={false}
-          className="px-3 py-2 text-xs !rounded-sm"
+          className="!px-3 !py-2 !text-xs"
           onClick={handleAddCustomFunction}
         >
           {t("settings.addCustomFunction")}
@@ -172,7 +172,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
             <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-4`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-2">
-                  <p className="text-sm text-foreground">
+                  <p className="text-sm font-semibold text-foreground">
                     {customFunction.name || t("customFunction.untitledFunction")}
                   </p>
                   <p className={STYLES.aiSubtitle}>{customFunction.description || t("customFunction.noDescription")}</p>
@@ -202,14 +202,14 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2">
-                <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-4">
                   <p className="text-sm text-foreground">{t("customFunction.name")}</p>
                   <input
                     className={STYLES.aiInput}
                     value={customFunction.name}
                     onChange={(event) => handleCustomFunctionFieldChange(customFunction.id, "name", event.target.value)}
-                    placeholder="Summarize for Chat"
+                    placeholder={t("customFunction.namePlaceholder")}
                   />
                   {nameErrors[customFunction.id] && (
                     <p className="text-xs text-destructive">{nameErrors[customFunction.id]}</p>
