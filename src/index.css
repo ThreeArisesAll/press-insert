@@ -99,6 +99,12 @@
   }
 }
 
+.perfect-flat:focus {
+  border: 0;
+  outline: 0;
+  box-shadow: 0 0 0 0 transparent;
+}
+
 .glass {
   background-color: hsl(var(--background) / 0.8);
 }

@@ -19,9 +19,7 @@ export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
   className,
 }) => {
   return (
-    <div
-      className={`flex items-center justify-between gap-2 rounded-lg bg-surface p-4${className ? ` ${className}` : ""}`}
-    >
+    <div className={`flex items-center justify-between rounded-xl bg-surface p-4 ${className ? ` ${className}` : ""}`}>
       <div className="min-w-0 space-y-2">
         <p className="text-sm text-foreground">{title}</p>
         <p className="text-xs text-foreground-variant">{description}</p>

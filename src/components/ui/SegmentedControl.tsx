@@ -27,13 +27,13 @@ export const SegmentedControl = <T extends string>({
   value,
   onChange,
 }: SegmentedControlProps<T>): React.JSX.Element => {
-  const gridClassName = options.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-3 gap-2";
+  const gridClassName = options.length === 2 ? "mt-4 grid grid-cols-2 gap-2" : "mt-4 grid grid-cols-3 gap-2";
 
   return (
-    <div className={`rounded-lg bg-surface p-4${className ? ` ${className}` : ""}`}>
+    <div className={`rounded-xl bg-surface p-4 ${className ? ` ${className}` : ""}`}>
       <p className={labelClassName}>{label}</p>
       {description ?
-        <p className="mt-1 text-xs text-foreground-variant">{description}</p>
+        <p className="mt-2 text-xs text-foreground-variant">{description}</p>
       : null}
       <div className={gridClassName} role="radiogroup" aria-label={label}>
         {options.map((option) => (

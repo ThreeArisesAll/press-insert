@@ -432,7 +432,7 @@ export const zhCN = {
     test: "测试",
     delete: "删除",
     providerName: "名称",
-    providerNameDuplicate: "此提供商名称已存在",
+    providerNameDuplicate: "此提供商名称已存在。",
     endpoint: "端点",
     apiKey: "API 密钥",
     model: "模型",

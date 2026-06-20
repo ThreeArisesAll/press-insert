@@ -307,8 +307,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-0 py-2 text-sm font-semibold transition-colors duration-200 border-b-2 ${
-                active ? "border-foreground text-foreground" : "border-transparent text-foreground hover:text-primary"
+              className={`flex items-center gap-1 px-0 py-2 text-sm font-semibold transition-colors duration-200 border-b-2 ${
+                active ?
+                  "border-primary text-foreground"
+                : "border-transparent text-foreground-variant hover:text-primary"
               }`}
             >
               <tab.Icon className="h-4 w-4" />
@@ -351,8 +353,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             />
             <div className={STYLES.aiCard}>
               <p className="text-sm text-foreground">{t("settings.language.title")}</p>
-              <p className="mt-1 text-xs text-foreground-variant">{t("settings.language.desc")}</p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <p className="mt-2 text-xs text-foreground-variant">{t("settings.language.desc")}</p>
+              <div className="mt-4 grid grid-cols-3 gap-2">
                 {SUPPORTED_LOCALES.map((loc) => ({
                   loc,
                   labelKey: `settings.language.${

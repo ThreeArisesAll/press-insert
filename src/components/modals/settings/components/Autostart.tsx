@@ -1,7 +1,3 @@
-// Autostart toggle row: OS-level startup-at-boot setting.
-// Not persisted in prefs: autostart state is owned by the OS (mac LaunchAgent plist /
-// windows HKCU\Run), prefs cache would become inconsistent with OS truth. issue #194.
-
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri } from "../../../../lib/ipc";
@@ -67,7 +63,7 @@ export function Autostart() {
   };
 
   return (
-    <div className={`${STYLES.aiCard} flex items-center justify-between gap-2`}>
+    <div className={`${STYLES.aiCard} flex items-center justify-between`}>
       <div className="min-w-0 space-y-2">
         <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
         <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>

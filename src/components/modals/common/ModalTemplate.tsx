@@ -31,16 +31,8 @@ export interface ModalTemplateProps {
   isConfirmShortcutDisabled?: boolean;
   onSuccess?: () => void;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
-  /** Override the dismiss sound. Defaults to "/sounds/cancel-1.mp3". */
   closeSound?: string;
-  /** When true, render as a fullscreen layout (inset-0, flex column, inner body scrolls). Other modals are unaffected. */
   fullscreen?: boolean;
-  /**
-   * Custom handler for the close (X) button click. When provided, the X renders
-   * as a regular button calling this handler (consumer controls sound + close)
-   * instead of Radix's Dialog.Close. Used by the settings modal to play the
-   * success sound on intentional close while keeping Escape/overlay as dismiss.
-   */
   onCloseButtonClick?: () => void;
 }
 
@@ -84,15 +76,12 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
-  // Track whether the modal was opened during its lifetime
   useEffect(() => {
     if (isOpen) {
       wasOpenRef.current = true;
     }
   }, [isOpen]);
 
-  // Play close sound on unmount, unless handleOpenChange already did or
-  // a success sound was just played by a confirm action.
   useEffect(() => {
     return () => {
       if (cancelJustPlayedRef.current) return;
@@ -180,7 +169,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
           >
             <Dialog.Title
               className={`text-lg font-bold uppercase text-foreground ${titleAlignClass} ${
-                fullscreen ? "shrink-0 px-4 pt-4 pb-4 mb-0" : "mb-4"
+                fullscreen ? "shrink-0 p-4 mb-0" : "mb-4"
               }`}
             >
               {title}

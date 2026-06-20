@@ -6,6 +6,18 @@ import type { AiEngineConfig, AiFunctionType, AiProviderConfig, CustomAiFunction
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 /**
+ * Sanitize a numeric input string into a valid clamped number.
+ * Empty or invalid input falls back to 0 then clamped to [min, max];
+ * valid input is clamped to [min, max]. Integers are enforced when isInteger is true.
+ */
+export const sanitizeNumberInput = (raw: string, min: number, max: number, isInteger = true): number => {
+  if (raw.trim() === "") return clamp(0, min, max);
+  const parsed = isInteger ? Number.parseInt(raw, 10) : Number.parseFloat(raw);
+  if (Number.isNaN(parsed)) return clamp(0, min, max);
+  return clamp(parsed, min, max);
+};
+
+/**
  * Build provider options list for Select dropdowns
  * @param providers Provider list from config
  * @param notConfiguredLabel Label for the "not configured" option
