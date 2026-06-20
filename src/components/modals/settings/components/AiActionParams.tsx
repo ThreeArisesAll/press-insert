@@ -79,11 +79,11 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
       {/* Translation language priority */}
-      <div className={STYLES.aiCardInner}>
+      <div className={`${STYLES.aiCardInner} space-y-2`}>
         <p className="text-sm text-foreground">{t("settings.translationLanguages")}</p>
-        <p className="mt-1 text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
+        <p className="text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
         <input
-          className={`${STYLES.aiInput} mt-2`}
+          className={`${STYLES.aiInput} !mt-4`}
           value={translationPriorityInput}
           onChange={(event) => setTranslationPriorityInput(event.target.value)}
           onBlur={handleTranslationPriorityChange}
@@ -92,7 +92,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
               event.currentTarget.blur();
             }
           }}
-          placeholder="en, ja, ko, zh-CN, zh-TW"
+          placeholder={t("settings.translationLanguagesPlaceholder")}
         />
       </div>
       {/* Writing tone */}

@@ -480,6 +480,7 @@ export const ko: typeof zhCN = {
     helpAndLicense: "도움말 및 라이선스",
     allRightsReserved: "All rights reserved.",
     translationLanguagesDesc: "여러 언어로 동시 번역을 지원하며, 왼쪽에서 오른쪽 순서로 번역 결과를 출력합니다.",
+    translationLanguagesPlaceholder: "예: en, ja, ko, zh-CN, zh-TW",
     optimizePromptOutputFormat: "프롬프트 최적화: 출력 형식",
     tikTokScriptTone: "TikTok 스크립트: 어조",
     xPostTone: "X 게시물: 어조",

@@ -508,6 +508,7 @@ export const en: typeof zhCN = {
     allRightsReserved: "All rights reserved.",
     translationLanguagesDesc:
       "Translate into multiple languages simultaneously. Results appear in left-to-right order.",
+    translationLanguagesPlaceholder: "e.g., en, ja, ko, zh-CN, zh-TW",
     optimizePromptOutputFormat: "Optimize Prompt: Output Format",
     tikTokScriptTone: "TikTok Script: Tone",
     xPostTone: "X Post: Tone",

@@ -464,6 +464,7 @@ export const zhCN = {
     helpAndLicense: "帮助与许可",
     allRightsReserved: "保留所有权利。",
     translationLanguagesDesc: "支持同时翻译成多种语言，按从左到右的顺序输出翻译结果。",
+    translationLanguagesPlaceholder: "例如：en, ja, ko, zh-CN, zh-TW",
     optimizePromptOutputFormat: "提示词优化：输出格式",
     tikTokScriptTone: "TikTok 脚本：语气",
     xPostTone: "X 推文：语气",

@@ -494,6 +494,7 @@ export const ja: typeof zhCN = {
     helpAndLicense: "ヘルプとライセンス",
     allRightsReserved: "All rights reserved.",
     translationLanguagesDesc: "複数言語に同時翻訳できます。左から右の順に出力されます。",
+    translationLanguagesPlaceholder: "例：en, ja, ko, zh-CN, zh-TW",
     optimizePromptOutputFormat: "プロンプト最適化：出力形式",
     tikTokScriptTone: "TikTok スクリプト：トーン",
     xPostTone: "X 投稿：トーン",
