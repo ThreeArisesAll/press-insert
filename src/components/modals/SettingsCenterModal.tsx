@@ -247,7 +247,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       footer={
         <div className="border-t border-border/20 p-4 perfect-flat">
           <h3 className="sr-only">{t("settings.helpAndLicense")}</h3>
-          <div className="flex flex-col items-center space-y-4 md:flex-row md:items-center md:justify-between md:gap-2 md:space-y-0">
+          <div className="flex flex-col items-center space-y-2 md:flex-row md:items-center md:justify-between md:gap-2 md:space-y-0">
             <div className="flex items-center gap-2">
               <ModalButton
                 type="button"
@@ -288,7 +288,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 : t("modal.about.exportErrorLog")}
               </ModalButton>
             </div>
-            <p className="text-xs text-foreground">&copy;2026 ThreeAA LLC, {t("settings.allRightsReserved")}</p>
+            <p className="text-xs text-foreground-variant">
+              &copy; {new Date().getFullYear()} ThreeAA LLC. {t("settings.allRightsReserved")}
+            </p>
           </div>
         </div>
       }

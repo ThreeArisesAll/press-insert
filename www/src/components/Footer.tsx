@@ -131,7 +131,7 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
               Dev Teams
             </a>
             <span className="w-full text-left text-foreground md:ml-auto md:w-auto md:text-right">
-              Copyright &copy; {new Date().getFullYear()} ThreeAA. All rights reserved.
+              Copyright &copy; {new Date().getFullYear()} ThreeAA LLC. All rights reserved.
             </span>
           </motion.nav>
         </div>

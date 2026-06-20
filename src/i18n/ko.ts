@@ -477,7 +477,7 @@ export const ko: typeof zhCN = {
     activatePro: "프로 버전 활성화",
     userGuide: "사용자 가이드",
     helpAndLicense: "도움말 및 라이선스",
-    allRightsReserved: "All Rights Reserved.",
+    allRightsReserved: "All rights reserved.",
     translationLanguagesDesc: "여러 언어로 동시 번역을 지원하며, 왼쪽에서 오른쪽 순서로 번역 결과를 출력합니다.",
     optimizePromptOutputFormat: "프롬프트 최적화: 출력 형식",
     tikTokScriptTone: "TikTok 스크립트: 어조",

@@ -504,7 +504,7 @@ export const en: typeof zhCN = {
     activatePro: "Activate Pro",
     userGuide: "User Guide",
     helpAndLicense: "Help & License",
-    allRightsReserved: "All Rights Reserved.",
+    allRightsReserved: "All rights reserved.",
     translationLanguagesDesc:
       "Translate into multiple languages simultaneously. Results appear in left-to-right order.",
     optimizePromptOutputFormat: "Optimize Prompt: Output Format",
