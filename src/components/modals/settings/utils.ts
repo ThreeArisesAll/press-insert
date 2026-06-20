@@ -50,7 +50,10 @@ const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "x_post",
 ];
 
-const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Rewrite Assistant";
+const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Custom Action";
+
+export const generateCustomFunctionDefaultName = (): string =>
+  `${DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX} - ${crypto.randomUUID()}`;
 
 export const DEFAULT_CUSTOM_FUNCTION_DESCRIPTION =
   "Rewrite the current content with clearer wording while preserving meaning.";
@@ -91,7 +94,7 @@ export function createCustomFunctionDraft(providerInstanceId: string | null): Cu
   const now = Date.now();
   return {
     id: `custom-fn-${now}`,
-    name: `${DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX} ${now}`,
+    name: generateCustomFunctionDefaultName(),
     description: DEFAULT_CUSTOM_FUNCTION_DESCRIPTION,
     enabled: true,
     provider_instance_id: providerInstanceId,

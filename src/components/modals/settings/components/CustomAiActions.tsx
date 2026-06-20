@@ -3,6 +3,7 @@ import type { AiEngineConfig, CustomAiFunctionConfig } from "../../../../types";
 import { useI18n } from "../../../../i18n";
 import {
   createCustomFunctionDraft,
+  generateCustomFunctionDefaultName,
   updateCustomFunctionById,
   normalizeVariableDefaults,
   extractTemplateVariables,
@@ -105,7 +106,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
     value: CustomAiFunctionConfig[K],
   ) => {
     const resolvedValue =
-      key === "name" && value === "" ? (`Custom Action - ${crypto.randomUUID()}` as CustomAiFunctionConfig[K]) : value;
+      key === "name" && value === "" ? (generateCustomFunctionDefaultName() as CustomAiFunctionConfig[K]) : value;
 
     updateConfig((prev) => {
       const nextFunctions = updateCustomFunctionById(prev.custom_functions, functionId, (customFunction) => {
