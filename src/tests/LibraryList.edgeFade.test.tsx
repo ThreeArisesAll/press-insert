@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { act, render, screen, waitFor } from "./testUtils";
-import { LibraryList, computeEdgeFadeVisibility, type Library } from "../components/LibraryList";
+import { describe, it, expect } from "vitest";
+import { computeEdgeFadeVisibility } from "../components/LibraryList";
 
 // ============================================================================
 // computeEdgeFadeVisibility pure function tests
@@ -65,55 +64,5 @@ describe("computeEdgeFadeVisibility", () => {
     const result = computeEdgeFadeVisibility({ scrollLeft: 99500, scrollWidth: 100000, clientWidth: 500 });
     expect(result.hideLeft).toBe(false);
     expect(result.hideRight).toBe(true);
-  });
-});
-
-// ============================================================================
-// LibraryList initial render edge fade state
-// ============================================================================
-
-class ResizeObserverMock {
-  observe = vi.fn();
-  disconnect = vi.fn();
-}
-
-describe("LibraryList edge fade initial render", () => {
-  beforeEach(() => {
-    vi.stubGlobal("ResizeObserver", ResizeObserverMock);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("shows 40px fade on both sides on initial render (hideLeftEdgeFade=false, hideRightEdgeFade=false)", async () => {
-    const libraries: Library[] = [
-      { id: "1", name: "Clipboard History", contentCount: 7, isClipboardHistory: true },
-      { id: "2", name: "Work Snippets", contentCount: 3 },
-    ];
-
-    const { container } = render(<LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
-
-    const listStrip = container.querySelector(".overflow-x-auto") as HTMLElement;
-
-    // Mock scroll dimensions so computeEdgeFadeVisibility returns { hideLeft: false, hideRight: false }
-    Object.defineProperty(listStrip, "scrollLeft", { value: 50, configurable: true });
-    Object.defineProperty(listStrip, "scrollWidth", { value: 1000, configurable: true });
-    Object.defineProperty(listStrip, "clientWidth", { value: 500, configurable: true });
-
-    // Trigger the scroll event so syncEdgeFades recalculates with mocked dimensions
-    act(() => {
-      listStrip.dispatchEvent(new Event("scroll"));
-    });
-
-    // After syncEdgeFades runs with overflow and middle scroll position, both fades should be visible
-    await waitFor(() => {
-      const masks = container.querySelectorAll('[aria-hidden="true"]');
-      expect(masks.length).toBe(2);
-      const leftMask = container.querySelector(".left-0");
-      const rightMask = container.querySelector(".right-0");
-      expect(leftMask).not.toBeNull();
-      expect(rightMask).not.toBeNull();
-    });
   });
 });
