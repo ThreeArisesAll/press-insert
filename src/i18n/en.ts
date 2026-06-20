@@ -476,6 +476,7 @@ export const en: typeof zhCN = {
     delete: "Delete",
     providerName: "Name",
     providerNameDuplicate: "This provider name already exists.",
+    providerNamePlaceholder: "Provider Name",
     endpoint: "Endpoint",
     apiKey: "API Key",
     model: "Model",

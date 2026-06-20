@@ -438,6 +438,7 @@ export const zhTW: typeof zhCN = {
     delete: "刪除",
     providerName: "名稱",
     providerNameDuplicate: "此提供者名稱已存在",
+    providerNamePlaceholder: "提供者名稱",
     endpoint: "端點",
     apiKey: "API 密鑰",
     model: "模型",

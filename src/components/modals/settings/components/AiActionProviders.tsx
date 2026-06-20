@@ -171,9 +171,15 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
           <div key={provider.id} className={`${STYLES.aiCardInner} space-y-4`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-2">
-                <p className="text-sm font-semibold text-foreground">{provider.name}</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {provider.name.trim() ?
+                    provider.name
+                  : <span className="text-foreground-variant">{t("settings.providerNamePlaceholder")}</span>}
+                </p>
                 <p className={STYLES.aiSubtitle}>
-                  {provider.provider_type} · {provider.model}
+                  {PROVIDER_TYPE_OPTIONS.find((option) => option.value === provider.provider_type)?.label ??
+                    provider.provider_type}{" "}
+                  {provider.model}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -214,7 +220,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   className={STYLES.aiInput}
                   value={provider.name}
                   onChange={(event) => handleProviderFieldChange(provider.id, "name", event.target.value)}
-                  placeholder="Provider name"
+                  placeholder={t("settings.providerNamePlaceholder")}
                 />
                 {nameErrors[provider.id] && (
                   <div className="bg-secondary p-4 rounded-sm">
