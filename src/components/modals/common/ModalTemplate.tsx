@@ -180,7 +180,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
           >
             <Dialog.Title
               className={`text-lg font-bold uppercase text-foreground ${titleAlignClass} ${
-                fullscreen ? "shrink-0 px-6 pt-6 pb-4 mb-0" : "mb-4"
+                fullscreen ? "shrink-0 px-4 pt-4 pb-4 mb-0" : "mb-4"
               }`}
             >
               {title}

@@ -91,8 +91,8 @@ describe("FilePreviewDialog", () => {
       const xButton = screen.getByLabelText("Close preview");
       expect(xButton).toBeInTheDocument();
       expect(xButton.className).toContain("absolute");
-      expect(xButton.className).toContain("right-6");
-      expect(xButton.className).toContain("top-6");
+      expect(xButton.className).toContain("right-4");
+      expect(xButton.className).toContain("top-4");
     });
 
     it("renders close preview text button", () => {

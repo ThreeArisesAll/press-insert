@@ -14,11 +14,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
   const { t } = useI18n();
   const renderNoLibraries = () => (
     <div className="flex flex-col items-center justify-center p-12 text-center">
-      <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
+      <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
         <Folder className="w-12 h-12 text-foreground" />
       </div>
       <h3 className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noLibrariesTitle")}</h3>
-      <p className="text-foreground-variant mb-6 max-w-sm">{t("emptyState.noLibrariesDesc")}</p>
+      <p className="text-foreground-variant mb-4 max-w-sm">{t("emptyState.noLibrariesDesc")}</p>
       {onCreateLibrary && (
         <button
           onClick={onCreateLibrary}
@@ -33,11 +33,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
 
   const renderNoContents = () => (
     <div className="flex flex-col items-center justify-center p-12 text-center">
-      <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
+      <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
         <Clipboard className="w-12 h-12 text-foreground" />
       </div>
       <h3 className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noContentsTitle")}</h3>
-      <p className="text-foreground-variant mb-6 max-w-sm">{t("emptyState.noContentsDesc")}</p>
+      <p className="text-foreground-variant mb-4 max-w-sm">{t("emptyState.noContentsDesc")}</p>
       {onCreateContent && (
         <button
           onClick={onCreateContent}

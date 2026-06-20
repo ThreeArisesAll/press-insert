@@ -11,7 +11,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-6 perfect-flat mb-6">
+    <div className="flex items-start justify-between gap-4 perfect-flat mb-4">
       <div className="min-w-0">
         {kicker && <div className="text-xs uppercase text-foreground-variant mb-2">{kicker}</div>}
         <div className="flex items-center gap-2 flex-wrap">

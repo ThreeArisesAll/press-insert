@@ -20,7 +20,7 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
       <button
         type="button"
         onClick={onCreateContent}
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center w-14 h-14 bg-surface-variant text-foreground rounded-full hover:bg-primary transition-colors duration-200 perfect-flat"
+        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center w-14 h-14 bg-surface-variant text-foreground rounded-full hover:bg-primary transition-colors duration-200 perfect-flat"
         aria-label={t("tooltip.createContent")}
       >
         <Plus className="w-6 h-6" />

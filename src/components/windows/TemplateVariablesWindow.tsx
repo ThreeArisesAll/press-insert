@@ -252,7 +252,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   return (
     <div
       ref={rootRef}
-      className="w-full overflow-hidden bg-background/80 text-foreground perfect-flat p-6 rounded-2xl border-0 flex flex-col"
+      className="w-full overflow-hidden bg-background/80 text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col"
     >
       <div
         data-tauri-drag-region

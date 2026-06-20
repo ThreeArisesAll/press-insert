@@ -13,7 +13,7 @@ export const MODAL_CENTERED_WRAPPER_CLASS = `
 export const MODAL_CONTENT_BASE_CLASS = `
   bg-background rounded-2xl
   transition-colors duration-200
-  p-6 max-h-[90vh] overflow-y-auto scrollbar-hide
+  p-4 max-h-[90vh] overflow-y-auto scrollbar-hide
   perfect-flat
 `;
 

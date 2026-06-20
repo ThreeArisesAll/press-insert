@@ -258,7 +258,7 @@ export function Overview({ onOpenHistory, hideHeader }: OverviewProps) {
           </div>
           <div className="pi-thinscroll flex-1 min-h-0 overflow-auto">
             {historyError ?
-              <div className="p-6 text-center text-xs text-foreground-variant flex flex-col items-center gap-2.5">
+              <div className="p-4 text-center text-xs text-foreground-variant flex flex-col items-center gap-2.5">
                 <span>{t("overview.recentLoadFailed")}</span>
                 <Btn size="sm" variant="ghost" onClick={refreshHistory}>
                   {t("overview.historyRetry")}
@@ -266,7 +266,7 @@ export function Overview({ onOpenHistory, hideHeader }: OverviewProps) {
               </div>
             : <>
                 {history.length === 0 && (
-                  <div className="p-6 text-center text-xs text-foreground-variant">
+                  <div className="p-4 text-center text-xs text-foreground-variant">
                     {t("overview.recentEmpty", { trigger: prefs ? formatComboLabel(prefs.dictationHotkey) : "" })}
                   </div>
                 )}

@@ -44,7 +44,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
         />
         <Dialog.Content
           className="
-            fixed inset-0 z-[70] flex items-center justify-center p-6 perfect-flat
+            fixed inset-0 z-[70] flex items-center justify-center p-4 perfect-flat
           "
           onOpenAutoFocus={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -64,7 +64,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
             <button
               type="button"
               className="
-                absolute right-6 top-6 perfect-flat rounded-sm p-2
+                absolute right-4 top-4 perfect-flat rounded-sm p-2
                 bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "

@@ -109,7 +109,7 @@ function GenericFileInfoDialog({
         />
         <Dialog.Content
           className="
-            fixed inset-0 z-[70] flex items-center justify-center p-6 perfect-flat
+            fixed inset-0 z-[70] flex items-center justify-center p-4 perfect-flat
           "
           onOpenAutoFocus={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -129,7 +129,7 @@ function GenericFileInfoDialog({
             <button
               type="button"
               className="
-                absolute right-6 top-6 perfect-flat rounded-sm p-2
+                absolute right-4 top-4 perfect-flat rounded-sm p-2
                 bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "
@@ -140,7 +140,7 @@ function GenericFileInfoDialog({
           </Dialog.Close>
 
           <div
-            className="bg-background rounded-2xl p-6 max-w-md w-full mx-4 perfect-flat"
+            className="bg-background rounded-2xl p-4 max-w-md w-full mx-4 perfect-flat"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-semibold mb-4">{t("previewDialog.fileInfoTitle")}</h3>
@@ -155,7 +155,7 @@ function GenericFileInfoDialog({
               </div>
               <p className="text-sm text-foreground-variant break-all">{filePath}</p>
             </div>
-            <div className="mt-6">
+            <div className="mt-4">
               <ModalActions>
                 <ModalButton variant="surface" onClick={() => handleOpenChange(false)}>
                   {t("previewDialog.closePreview")}

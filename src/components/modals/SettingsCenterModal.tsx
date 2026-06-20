@@ -245,7 +245,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         if (isAnyShortcutRecording()) e.preventDefault();
       }}
       footer={
-        <div className="border-t border-border/20 p-6 perfect-flat">
+        <div className="border-t border-border/20 p-4 perfect-flat">
           <h3 className="sr-only">{t("settings.helpAndLicense")}</h3>
           <div className="flex flex-col items-center space-y-4 md:flex-row md:items-center md:justify-between md:gap-2 md:space-y-0">
             <div className="flex items-center gap-2">
@@ -293,7 +293,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </div>
       }
     >
-      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20 px-6">
+      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20 px-4">
         {SETTINGS_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -320,7 +320,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         role="tabpanel"
         id={`tabpanel-${activeTab}`}
         aria-labelledby={`tab-${activeTab}`}
-        className="flex-1 overflow-y-auto p-6 perfect-flat space-y-4"
+        className="flex-1 overflow-y-auto p-4 perfect-flat space-y-4"
       >
         {activeTab === "general" && (
           <ModalSection className={STYLES.section}>

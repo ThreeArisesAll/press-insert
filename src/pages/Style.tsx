@@ -577,7 +577,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
             role="dialog"
             aria-modal="true"
             aria-label={t("style.pack.editorTitle")}
-            className="fixed top-6 bottom-6 left-1/2 -translate-x-1/2 w-[min(680px,calc(100vw-48px))] z-[45]"
+            className="fixed top-4 bottom-4 left-1/2 -translate-x-1/2 w-[min(680px,calc(100vw-48px))] z-[45]"
           >
             <Card padding={0} className="h-full grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
               <div className="p-4 border-b border-border/20">
