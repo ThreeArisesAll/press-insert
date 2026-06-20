@@ -34,8 +34,8 @@ interface CardProps {
 }
 
 export function Card({ children, style, padding, glassy = false, className }: CardProps) {
-  const baseClasses = "rounded-lg border border-border/20 bg-surface p-4";
-  const glassyClasses = glassy ? " backdrop-blur-lg saturate-150 bg-background/40" : "";
+  const baseClasses = "rounded-xl border border-border/20 bg-surface p-4";
+  const glassyClasses = glassy ? " backdrop-blur-lg saturate-150 bg-surface/40" : "";
   const combinedClasses = `${baseClasses}${glassyClasses}${className ? ` ${className}` : ""}`.trim();
 
   return (
