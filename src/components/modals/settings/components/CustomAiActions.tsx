@@ -104,9 +104,12 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
     key: K,
     value: CustomAiFunctionConfig[K],
   ) => {
+    const resolvedValue =
+      key === "name" && value === "" ? (`Custom Action - ${crypto.randomUUID()}` as CustomAiFunctionConfig[K]) : value;
+
     updateConfig((prev) => {
       const nextFunctions = updateCustomFunctionById(prev.custom_functions, functionId, (customFunction) => {
-        const nextCustomFunction = { ...customFunction, [key]: value };
+        const nextCustomFunction = { ...customFunction, [key]: resolvedValue };
 
         if (key === "system_prompt_template" || key === "user_prompt_template") {
           return normalizeUpdatedCustomFunction(nextCustomFunction);
@@ -171,11 +174,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
             <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-4`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-2">
-                  <p
-                    className={`text-sm font-semibold ${
-                      customFunction.name ? "text-foreground" : "text-foreground-variant"
-                    }`}
-                  >
+                  <p className="text-sm font-semibold text-foreground">
                     {customFunction.name || t("customFunction.untitledFunction")}
                   </p>
                   <p className={STYLES.aiSubtitle}>{customFunction.description || t("customFunction.noDescription")}</p>
