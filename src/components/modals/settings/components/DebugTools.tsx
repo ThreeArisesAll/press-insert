@@ -1,7 +1,3 @@
-// Debug Tools: raw audio recording retention for troubleshooting ASR issues.
-// recordAudioForDebug extracted from Settings.tsx RecordingSection.
-// Error log export moved to settings modal footer as a global support entry.
-
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../constants";
@@ -22,7 +18,6 @@ export function DebugTools() {
   }
 
   const onRecordAudioForDebugChange = (recordAudioForDebug: boolean) => savePrefs({ ...prefs, recordAudioForDebug });
-  // Empty means unlimited, falls back to null → backend uses 200 default.
   const onAudioRecordingMaxEntriesChange = (raw: string) => {
     const trimmed = raw.trim();
     if (trimmed === "") {
@@ -36,8 +31,8 @@ export function DebugTools() {
 
   return (
     <div className={STYLES.aiCard}>
-      <SectionTitle>{t("settings.debug.title")}</SectionTitle>
-      <div className="space-y-2">
+      <SectionTitle className="mb-4">{t("settings.debug.title")}</SectionTitle>
+      <div className="space-y-4">
         <SettingRow label={t("settings.recording.recordAudioForDebugLabel")} contentClassName="justify-end">
           <Toggle on={prefs.recordAudioForDebug} onToggle={onRecordAudioForDebugChange} />
         </SettingRow>
@@ -49,7 +44,7 @@ export function DebugTools() {
             placeholder="200"
             value={prefs.audioRecordingMaxEntries ?? ""}
             onChange={(e) => onAudioRecordingMaxEntriesChange(e.target.value)}
-            className={`${STYLES.aiInput} w-20 text-right`}
+            className={`${STYLES.aiInput} !w-full`}
             disabled={!prefs.recordAudioForDebug}
           />
         </SettingRow>
