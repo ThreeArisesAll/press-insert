@@ -81,10 +81,9 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
   const handleAddCustomFunction = () => {
     if (addingRef.current) return;
     addingRef.current = true;
-    const providerInstanceId = config.providers.length === 1 ? config.providers[0].id : null;
     updateConfig((prev) => ({
       ...prev,
-      custom_functions: [...(prev.custom_functions ?? []), createCustomFunctionDraft(providerInstanceId)],
+      custom_functions: [...(prev.custom_functions ?? []), createCustomFunctionDraft(null)],
     }));
     addingRef.current = false;
   };
@@ -272,7 +271,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     {t("customFunction.inputHintSuffix")}
                   </p>
                   {!hasInputPlaceholder && (
-                    <div className="bg-secondary p-4 rounded-sm">
+                    <div className="bg-secondary p-4 rounded-sm space-y-2">
                       <p className="text-xs !text-background">{t("customFunction.noInputRef")}</p>
                       <p className="text-xs !text-background">{t("customFunction.disabledUntilInputRef")}</p>
                     </div>
