@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import type { AiEngineConfig, AiFunctionType } from "../../../../types";
-import { getDefaultAiSystemPrompt, getEffectiveAiSystemPrompt } from "../../../../types";
+import { getDefaultAiSystemPrompt } from "../../../../types";
 import { useI18n } from "../../../../i18n";
 import { hasCustomSystemPrompt } from "../utils";
 import { STYLES } from "../constants";
@@ -143,7 +143,6 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
         const functionParams = config.function_params[functionType];
         const overrideValue = functionParams.system_prompt_override;
         const isCustom = hasCustomSystemPrompt(overrideValue);
-        const effectivePrompt = getEffectiveAiSystemPrompt(functionType, config.function_params);
         const defaultPrompt = getDefaultAiSystemPrompt(functionType, config.function_params);
 
         return (
@@ -165,7 +164,7 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
             <textarea
               aria-label={`${title} system prompt`}
               className={`${STYLES.aiTextarea} scrollbar-hide`}
-              value={effectivePrompt}
+              value={overrideValue ?? ""}
               onChange={(event) => handleSystemPromptChange(functionType, event.target.value)}
               placeholder={defaultPrompt}
             />
