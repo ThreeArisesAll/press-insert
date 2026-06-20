@@ -3,6 +3,7 @@ import type { AiEngineConfig, AiProviderConfig, AiProviderType, AiValidateProvid
 import { useI18n } from "../../../../i18n";
 import {
   createProviderDraft,
+  generateProviderDefaultName,
   bindUnboundBuiltinsToProvider,
   unbindProviderFromBuiltins,
   clearCustomFunctionProviderReferences,
@@ -220,6 +221,11 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   className={STYLES.aiInput}
                   value={provider.name}
                   onChange={(event) => handleProviderFieldChange(provider.id, "name", event.target.value)}
+                  onBlur={() => {
+                    if (!provider.name) {
+                      handleProviderFieldChange(provider.id, "name", generateProviderDefaultName());
+                    }
+                  }}
                   placeholder={t("settings.providerNamePlaceholder")}
                 />
                 {nameErrors[provider.id] && (

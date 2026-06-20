@@ -105,12 +105,9 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
     key: K,
     value: CustomAiFunctionConfig[K],
   ) => {
-    const resolvedValue =
-      key === "name" && value === "" ? (generateCustomFunctionDefaultName() as CustomAiFunctionConfig[K]) : value;
-
     updateConfig((prev) => {
       const nextFunctions = updateCustomFunctionById(prev.custom_functions, functionId, (customFunction) => {
-        const nextCustomFunction = { ...customFunction, [key]: resolvedValue };
+        const nextCustomFunction = { ...customFunction, [key]: value };
 
         if (key === "system_prompt_template" || key === "user_prompt_template") {
           return normalizeUpdatedCustomFunction(nextCustomFunction);
@@ -212,6 +209,11 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     className={STYLES.aiInput}
                     value={customFunction.name}
                     onChange={(event) => handleCustomFunctionFieldChange(customFunction.id, "name", event.target.value)}
+                    onBlur={() => {
+                      if (!customFunction.name) {
+                        handleCustomFunctionFieldChange(customFunction.id, "name", generateCustomFunctionDefaultName());
+                      }
+                    }}
                     placeholder={t("customFunction.namePlaceholder")}
                   />
                   {nameErrors[customFunction.id] && (

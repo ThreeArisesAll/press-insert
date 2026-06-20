@@ -55,6 +55,10 @@ const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Custom Action";
 export const generateCustomFunctionDefaultName = (): string =>
   `${DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX} - ${crypto.randomUUID()}`;
 
+const DEFAULT_PROVIDER_NAME_PREFIX = "Provider";
+
+export const generateProviderDefaultName = (): string => `${DEFAULT_PROVIDER_NAME_PREFIX} - ${crypto.randomUUID()}`;
+
 export const DEFAULT_CUSTOM_FUNCTION_DESCRIPTION =
   "Rewrite the current content with clearer wording while preserving meaning.";
 
@@ -74,7 +78,7 @@ export function createProviderDraft(): AiProviderConfig {
   const now = Date.now();
   return {
     id: `provider-${now}`,
-    name: `Provider ${now}`,
+    name: generateProviderDefaultName(),
     provider_type: "openai",
     api_base_url: "https://api.openai.com/v1",
     api_key: "",
