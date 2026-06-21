@@ -128,16 +128,16 @@ export function RecordingInputOutput() {
       <SectionTitle>{t("settings.recording.title")}</SectionTitle>
 
       {isHotkeyModeMigrationNoticeActive() && (
-        <div className="p-3 rounded-lg bg-secondary/10">
-          <p className="text-sm text-secondary mb-2">{t("settings.recording.migrationNoticeTitle")}</p>
+        <div className="bg-secondary p-3 rounded-sm">
+          <p className="text-sm text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
           <p className="text-xs text-foreground-variant">{t("settings.recording.migrationNoticeDesc")}</p>
         </div>
       )}
 
-      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-4 items-center`}>
+      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
         <div>
-          <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
-          <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
+          <p className="text-sm text-foreground mb-1">{t("settings.recording.microphoneLabel")}</p>
+          <p className="text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
         </div>
         <div className="flex flex-col justify-center items-end">
           <Microphone
