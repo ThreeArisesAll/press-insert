@@ -115,15 +115,24 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
         </Card>
 
         <Card className={cardClasses.plain}>
-          <div className={sectionTitleClass}>{t("translation.target.title")}</div>
-          <SelectLite
-            value={prefs.translationTargetLanguage}
-            onChange={onTargetChange}
-            options={targetOptions}
-            placeholder={t("translation.target.disabled", { shortcut: translationHotkeyLabel })}
-            ariaLabel={t("translation.target.title")}
-            triggerClassName="rounded-sm"
-          />
+          <div className="grid grid-cols-2 gap-2 items-center">
+            <div>
+              <p className="text-sm text-foreground">{t("translation.target.title")}</p>
+              <p className="mt-1 text-xs text-foreground-variant">
+                {t("translation.target.desc", { shortcut: translationHotkeyLabel })}
+              </p>
+            </div>
+            <div className="flex justify-end">
+              <SelectLite
+                value={prefs.translationTargetLanguage}
+                onChange={onTargetChange}
+                options={targetOptions}
+                placeholder={t("translation.target.disabled", { shortcut: translationHotkeyLabel })}
+                ariaLabel={t("translation.target.title")}
+                triggerClassName="rounded-sm"
+              />
+            </div>
+          </div>
         </Card>
 
         <Card className={cardClasses.note}>
