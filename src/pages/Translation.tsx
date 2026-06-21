@@ -10,7 +10,7 @@ import { usePersistPrefs } from "../hooks/usePersistPrefs";
 const cardClasses = { plain: "!bg-background !border-0", note: "!bg-surface-variant !border-0" };
 
 const loadingClasses = "cursor-not-allowed opacity-40";
-const secondaryButtonBase = "rounded-sm bg-secondary px-3 py-2 text-foreground";
+const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
 const sectionTitleClass = "mb-2 text-sm text-foreground";
 
 export function Translation({ hideHeader }: { hideHeader?: boolean }) {
@@ -34,12 +34,12 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
                   void refresh();
                 }}
                 disabled={loading}
-                className={`self-start ${secondaryButtonBase} text-xs ${loading ? loadingClasses : ""}`}
+                className={`self-start ${secondaryButtonBase} text-sm ${loading ? loadingClasses : ""}`}
               >
                 {loading ? t("common.loading") : t("common.retry")}
               </button>
             </div>
-          : <div className="text-xs text-foreground-variant">{t("common.loading")}</div>}
+          : <div className="text-sm text-foreground">{t("common.loading")}</div>}
         </Card>
       </>
     );
@@ -89,7 +89,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
                 void refresh();
               }}
               disabled={loading}
-              className={`shrink-0 ${secondaryButtonBase} hover:bg-primary uppercase text-sm ${loading ? loadingClasses : ""}`}
+              className={`shrink-0 ${secondaryButtonBase} text-sm ${loading ? loadingClasses : ""}`}
             >
               {loading ? t("common.loading") : t("common.retry")}
             </button>
