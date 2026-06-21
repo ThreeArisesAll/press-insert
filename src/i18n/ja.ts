@@ -273,9 +273,7 @@ export const ja: typeof zhCN = {
       },
     },
     pack: {
-      kicker: "STYLE PACKS",
       title: "スタイルパック",
-      desc: "ローカルスタイルパックを管理。",
       loadFailed: "スタイルパックの読み込みに失敗：{{err}}",
       importZip: "ZIP をインポート",
       exportZip: "ZIP をエクスポート",

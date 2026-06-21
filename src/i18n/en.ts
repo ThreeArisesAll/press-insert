@@ -280,9 +280,7 @@ export const en: typeof zhCN = {
       },
     },
     pack: {
-      kicker: "STYLE PACKS",
       title: "Style Packs",
-      desc: "Manage local style packs.",
       loadFailed: "Failed to load style packs: {{err}}",
       importZip: "Import ZIP",
       exportZip: "Export ZIP",

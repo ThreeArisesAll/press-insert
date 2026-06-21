@@ -273,9 +273,7 @@ export const ko: typeof zhCN = {
       },
     },
     pack: {
-      kicker: "STYLE PACKS",
       title: "스타일 팩",
-      desc: "로컬 스타일 팩 관리.",
       loadFailed: "스타일 팩 불러오기 실패: {{err}}",
       importZip: "ZIP 가져오기",
       exportZip: "ZIP 내보내기",

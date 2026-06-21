@@ -13,7 +13,7 @@ import {
   setActiveStylePack,
 } from "../lib/ipc";
 import type { PolishMode, StylePack } from "../lib/types";
-import { Btn, Card, PageHeader, Pill } from "./Atoms";
+import { Btn, Card, Pill } from "./Atoms";
 import { Icon } from "../components/Icon";
 
 type BusyAction =
@@ -385,26 +385,26 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
   return (
     <>
       {!hideHeader && (
-        <PageHeader
-          kicker={t("style.pack.kicker")}
-          title={t("style.pack.title")}
-          desc={t("style.pack.desc")}
-          right={
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              <Btn
-                variant="ghost"
-                icon="refresh"
-                onClick={() => void loadPacks(selectedId)}
-                disabled={busy === "loading"}
-              >
-                {t("common.refresh")}
-              </Btn>
-              <Btn variant="main" icon="archive" onClick={() => void handleImportZip()} disabled={busy === "importing"}>
-                {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
-              </Btn>
+        <div className="flex items-start justify-between perfect-flat">
+          <div className="min-w-0">
+            <div className="flex items-center flex-wrap">
+              <h1 className="text-sm font-semibold text-foreground">{t("style.pack.title")}</h1>
             </div>
-          }
-        />
+          </div>
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <Btn
+              variant="ghost"
+              icon="refresh"
+              onClick={() => void loadPacks(selectedId)}
+              disabled={busy === "loading"}
+            >
+              {t("common.refresh")}
+            </Btn>
+            <Btn variant="main" icon="archive" onClick={() => void handleImportZip()} disabled={busy === "importing"}>
+              {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
+            </Btn>
+          </div>
+        </div>
       )}
 
       <Card

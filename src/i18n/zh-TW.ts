@@ -266,9 +266,7 @@ export const zhTW: typeof zhCN = {
       },
     },
     pack: {
-      kicker: "STYLE PACKS",
       title: "風格包",
-      desc: "管理本機風格包。",
       loadFailed: "載入風格包失敗：{{err}}",
       importZip: "匯入 ZIP",
       exportZip: "匯出 ZIP",

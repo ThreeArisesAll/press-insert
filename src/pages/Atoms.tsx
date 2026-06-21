@@ -11,14 +11,14 @@ interface PageHeaderProps {
 
 export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4 perfect-flat mb-4">
+    <div className="flex items-start justify-between perfect-flat">
       <div className="min-w-0">
-        {kicker && <div className="text-xs uppercase text-foreground-variant mb-2">{kicker}</div>}
-        <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="m-0 text-sm font-semibold text-foreground">{title}</h1>
+        {kicker && <div className="text-xs uppercase text-foreground-variant">{kicker}</div>}
+        <div className="flex items-center flex-wrap">
+          <h1 className="text-sm font-semibold text-foreground">{title}</h1>
           {titleRight}
         </div>
-        {desc && <p className="mt-1 mb-0 text-xs text-foreground-variant max-w-[640px]">{desc}</p>}
+        {desc && <p className="text-xs text-foreground-variant">{desc}</p>}
       </div>
       {right}
     </div>
@@ -29,14 +29,12 @@ interface CardProps {
   children: ReactNode;
   style?: CSSProperties;
   padding?: number;
-  glassy?: boolean;
   className?: string;
 }
 
-export function Card({ children, style, padding, glassy = false, className }: CardProps) {
+export function Card({ children, style, padding, className }: CardProps) {
   const baseClasses = "rounded-xl border border-border/20 bg-surface p-4";
-  const glassyClasses = glassy ? " backdrop-blur-lg saturate-150 bg-surface/40" : "";
-  const combinedClasses = `${baseClasses}${glassyClasses}${className ? ` ${className}` : ""}`.trim();
+  const combinedClasses = `${baseClasses}${className ? ` ${className}` : ""}`.trim();
 
   return (
     <div className={combinedClasses} style={{ ...(padding !== undefined ? { padding } : {}), ...style }}>

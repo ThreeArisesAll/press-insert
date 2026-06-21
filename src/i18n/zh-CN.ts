@@ -261,9 +261,7 @@ export const zhCN = {
       },
     },
     pack: {
-      kicker: "STYLE PACKS",
       title: "风格包",
-      desc: "管理本地风格包。",
       loadFailed: "加载风格包失败：{{err}}",
       importZip: "导入",
       exportZip: "导出",
