@@ -451,15 +451,10 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                 return (
                   <motion.div
                     key={pack.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.85 }}
-                    transition={{
-                      layout: { type: "spring", damping: 25, stiffness: 220 },
-                      opacity: { duration: 0.2 },
-                      scale: { duration: 0.2 },
-                    }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ opacity: { duration: 0.2 } }}
                     className={`flex flex-col text-left relative rounded-sm p-4 min-h-[200px] ${
                       pack.active ? "bg-secondary/20" : "bg-surface"
                     }`}
@@ -543,14 +538,9 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
               })}
               <motion.button
                 key="add-new-pack-btn"
-                layout
-                initial={{ opacity: 0, scale: 0.85 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{
-                  layout: { type: "spring", damping: 25, stiffness: 220 },
-                  opacity: { duration: 0.2 },
-                  scale: { duration: 0.2 },
-                }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ opacity: { duration: 0.2 } }}
                 type="button"
                 disabled={busy === "creating"}
                 aria-label={t("style.pack.addPackTileTitle")}
