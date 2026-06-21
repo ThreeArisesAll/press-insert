@@ -429,7 +429,7 @@ export const zhTW: typeof zhCN = {
     quickSettingsBarVisibleDesc: "顯示頂部快速設置欄。",
     dataManagement: "資料管理",
     importExport: "匯入 / 匯出自訂內容庫資料",
-    aiEngine: "AI 引擎",
+    aiEngine: "AI 动作",
     addProvider: "添加提供商",
     aiProviders: "提供商",
     edit: "編輯",

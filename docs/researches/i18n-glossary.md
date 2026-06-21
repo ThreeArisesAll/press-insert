@@ -66,7 +66,7 @@
 
 | 英文                   | 中文           | 说明                  |
 | ---------------------- | -------------- | --------------------- |
-| AI Engine              | AI 引擎        | 设置页 AI 分组        |
+| AI Engine              | AI 动作        | 设置页 AI 分组        |
 | Provider / AI Provider | 提供商         | AI 服务提供商         |
 | Provider Binding       | 提供商绑定     | AI 功能到提供商的映射 |
 | Provider Type          | 提供商类型     | OpenAI-compatible 等  |

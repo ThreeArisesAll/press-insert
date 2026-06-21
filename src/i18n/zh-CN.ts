@@ -424,7 +424,7 @@ export const zhCN = {
     quickSettingsBarVisibleDesc: "显示顶部快速设置栏。",
     dataManagement: "数据管理",
     importExport: "导入 / 导出自定义内容库数据",
-    aiEngine: "AI 引擎",
+    aiEngine: "AI 动作",
     addProvider: "添加提供商",
     aiProviders: "提供商",
     edit: "编辑",
