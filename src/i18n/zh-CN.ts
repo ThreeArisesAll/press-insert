@@ -352,8 +352,6 @@ export const zhCN = {
     kicker: "TRANSLATION",
     title: "翻译",
     desc: "录音后自动翻译为目标语言再插入。",
-    statusEnabled: "已启用",
-    statusDisabled: "未启用",
     working: { title: "工作语言", desc: "勾选日常使用的语言，影响润色与翻译效果。" },
     target: {
       title: "翻译目标语言",

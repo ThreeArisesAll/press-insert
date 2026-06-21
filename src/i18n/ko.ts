@@ -364,8 +364,6 @@ export const ko: typeof zhCN = {
     kicker: "TRANSLATION",
     title: "번역",
     desc: "녹음 후 대상 언어로 자동 번역하여 삽입.",
-    statusEnabled: "활성화됨",
-    statusDisabled: "비활성화됨",
     working: { title: "작업 언어", desc: "일상적으로 사용하는 언어를 선택하여 정리와 번역에 반영." },
     target: {
       title: "번역 대상 언어",

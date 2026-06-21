@@ -372,8 +372,6 @@ export const en: typeof zhCN = {
     kicker: "TRANSLATION",
     title: "Translation",
     desc: "Auto-translate recordings into a target language before insertion.",
-    statusEnabled: "Enabled",
-    statusDisabled: "Disabled",
     working: {
       title: "Working languages",
       desc: "Select languages you use regularly to improve polish and translation.",

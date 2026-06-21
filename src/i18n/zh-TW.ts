@@ -357,8 +357,6 @@ export const zhTW: typeof zhCN = {
     kicker: "TRANSLATION",
     title: "翻譯",
     desc: "錄音後自動翻譯為目標語言再插入。",
-    statusEnabled: "已啓用",
-    statusDisabled: "未啓用",
     working: { title: "工作語言", desc: "勾選日常使用的語言，影響潤色與翻譯效果。" },
     target: {
       title: "翻譯目標語言",

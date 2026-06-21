@@ -66,7 +66,6 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
 
   const triggerLabel = formatComboLabel(prefs.dictationHotkey);
   const translationHotkeyLabel = formatComboLabel(prefs.translationHotkey);
-  const enabled = prefs.translationTargetLanguage.trim() !== "";
 
   const targetOptions = useMemo(
     () => [
@@ -121,14 +120,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
         </Card>
 
         <Card className="!bg-background !border-0">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-sm text-foreground">{t("translation.target.title")}</div>
-            <span
-              className={`rounded-full px-2 py-1 text-xs uppercase ${enabled ? "bg-primary/10 text-primary" : "bg-foreground-variant/10 text-foreground-variant"}`}
-            >
-              {enabled ? t("translation.statusEnabled") : t("translation.statusDisabled")}
-            </span>
-          </div>
+          <div className="mb-2 text-sm text-foreground">{t("translation.target.title")}</div>
           <SelectLite
             value={prefs.translationTargetLanguage}
             onChange={onTargetChange}

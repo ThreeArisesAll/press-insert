@@ -364,8 +364,6 @@ export const ja: typeof zhCN = {
     kicker: "TRANSLATION",
     title: "翻訳",
     desc: "録音後に自動翻訳してから入力。",
-    statusEnabled: "有効",
-    statusDisabled: "無効",
     working: { title: "作業言語", desc: "日常使用する言語を選択し、整文と翻訳に反映。" },
     target: {
       title: "翻訳ターゲット言語",
