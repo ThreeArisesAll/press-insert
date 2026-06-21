@@ -416,7 +416,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               <div>
                 <div className="text-sm text-foreground">{t("style.pack.listTitle")}</div>
-                <div className="text-xs text-foreground-variant mt-1 max-w-[720px]">{t("style.pack.listDesc")}</div>
+                <div className="text-xs text-foreground-variant mt-2 max-w-[720px]">{t("style.pack.listDesc")}</div>
               </div>
             </div>
             {hideHeader && (

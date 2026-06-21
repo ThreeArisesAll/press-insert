@@ -611,7 +611,7 @@ export function SelectLite({
           <div
             ref={setPopoverRef}
             role="listbox"
-            className="fixed mt-1 p-1 rounded-lg border border-border/20 bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto"
+            className="fixed mt-2 p-1 rounded-lg border border-border/20 bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto"
             onClick={(event) => event.preventDefault()}
             style={{
               left: anchor.left,

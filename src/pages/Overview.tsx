@@ -350,7 +350,7 @@ function Metric({ icon, label, value, trend, accent }: MetricProps) {
         <span className="text-[11.5px]">{label}</span>
       </div>
       <div className={`text-[26px] font-semibold ${accent ? "text-primary" : "text-foreground"}`}>{value}</div>
-      <div className="text-[11px] text-foreground-variant mt-1.5">{trend || "\u00A0"}</div>
+      <div className="text-[11px] text-foreground-variant mt-2">{trend || "\u00A0"}</div>
     </Card>
   );
 }

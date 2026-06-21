@@ -156,7 +156,7 @@ export function ShortcutRecorder({
           ref={(el) => el?.focus()}
         >
           <span className="font-bold text-sm text-secondary">{t("settings.recording.comboRecordHint")}</span>
-          <div className="text-xs text-foreground-variant mt-1">{t("settings.recording.comboRecordCancel")}</div>
+          <div className="text-xs text-foreground-variant mt-2">{t("settings.recording.comboRecordCancel")}</div>
         </div>
       )}
       {error && <div className="text-xs text-destructive">{error}</div>}

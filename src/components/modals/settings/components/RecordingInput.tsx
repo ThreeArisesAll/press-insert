@@ -275,13 +275,13 @@ export function RecordingInput() {
             className={`${STYLES.aiInput} w-20 text-right`}
           />
         </SettingRow>
-        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
+        <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
       </div>
 
       {capability.adapter !== "macEventTap" && (
         <div className={STYLES.aiCardInner}>
           <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
-          <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
+          <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
           <div className="mt-2 grid grid-cols-1 gap-2">
             {(
               [

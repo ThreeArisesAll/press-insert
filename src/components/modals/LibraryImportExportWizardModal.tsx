@@ -366,7 +366,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
                 <Folder className="w-5 h-5" />
                 {t("libraryImportExport.exportZip")}
               </div>
-              <p className="mt-1 text-sm text-foreground-variant">{t("libraryImportExport.exportZipDesc")}</p>
+              <p className="mt-2 text-sm text-foreground-variant">{t("libraryImportExport.exportZipDesc")}</p>
             </button>
             <button
               type="button"
@@ -382,7 +382,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
                 <Upload className="w-5 h-5" />
                 {t("libraryImportExport.importFile")}
               </div>
-              <p className="mt-1 text-sm text-foreground-variant">{t("libraryImportExport.importFileDesc")}</p>
+              <p className="mt-2 text-sm text-foreground-variant">{t("libraryImportExport.importFileDesc")}</p>
             </button>
           </div>
         </ModalSection>

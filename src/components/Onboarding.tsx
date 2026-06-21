@@ -167,7 +167,7 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
         <div className="text-[13.5px] font-semibold">{title}</div>
         <div className="text-xs text-foreground-variant mt-[3px]">{desc}</div>
         {hint && (
-          <div className="text-[11px] text-foreground-variant mt-1">
+          <div className="text-[11px] text-foreground-variant mt-2">
             {hint.split("**").map((seg, i) =>
               i % 2 === 0 ?
                 seg

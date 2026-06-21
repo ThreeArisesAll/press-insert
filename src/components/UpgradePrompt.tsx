@@ -91,7 +91,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
       {feature && (
         <div className="p-3 bg-surface-variant/50 rounded-xl">
           <div className="text-sm text-foreground-variant">{t("upgradePrompt.freeLimit", { feature })}</div>
-          <div className="text-sm text-foreground mt-1">{t("upgradePrompt.freeLimitDesc")}</div>
+          <div className="text-sm text-foreground mt-2">{t("upgradePrompt.freeLimitDesc")}</div>
         </div>
       )}
 
