@@ -285,26 +285,25 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                 </div>
 
                 <div className={`${STYLES.aiCardInner} !bg-surface space-y-2`}>
-                  <p className="text-sm text-foreground mb-2">{t("customFunction.templateVariableChecks")}</p>
-                  <p className={STYLES.aiSubtitle}>
-                    {t("customFunction.detectedVariables")}{" "}
+                  <p className={`${STYLES.aiSubtitle} !text-foreground`}>
+                    - {t("customFunction.detectedVariables")}{" "}
                     {allTemplateVariables.length > 0 ? allTemplateVariables.join(", ") : t("common.none")}
                   </p>
-                  <p className={STYLES.aiSubtitle}>
-                    {t("customFunction.runtimeInputRequired")}{" "}
+                  <p className={`${STYLES.aiSubtitle} !text-foreground`}>
+                    - {t("customFunction.runtimeInputRequired")}{" "}
                     {unresolvedVariableNames.length > 0 ? unresolvedVariableNames.join(", ") : t("common.none")}
                   </p>
-                  <p className={STYLES.aiSubtitle}>
-                    {t("customFunction.resolvedByDefaults")}{" "}
+                  <p className={`${STYLES.aiSubtitle} !text-foreground`}>
+                    - {t("customFunction.resolvedByDefaults")}{" "}
                     {resolvedVariableNames.length > 0 ? resolvedVariableNames.join(", ") : t("common.none")}
                   </p>
                 </div>
 
                 {runtimeVariableNames.length > 0 && (
                   <div className={`${STYLES.aiCardInner} !bg-surface space-y-2`}>
-                    <p className="text-sm text-foreground mb-2">{t("customFunction.variableDefaults")}</p>
+                    <p className="text-sm text-foreground">{t("customFunction.variableDefaults")}</p>
                     {runtimeVariableNames.map((variableName) => (
-                      <div key={`${customFunction.id}-${variableName}`} className="space-y-2">
+                      <div key={`${customFunction.id}-${variableName}`} className="p-4 bg-surface-variant space-y-2">
                         <p className="text-xs text-foreground-variant">{variableName}</p>
                         <input
                           className={STYLES.aiInput}
