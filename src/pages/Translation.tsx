@@ -5,7 +5,7 @@ import { SelectLite } from "../components/ui/Select";
 import { SUPPORTED_LANGUAGES } from "../lib/types";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { formatComboLabel } from "../lib/hotkey";
-import type { UserPreferences } from "../lib/types";
+import { usePersistPrefs } from "../hooks/usePersistPrefs";
 
 const cardClasses = { plain: "!bg-background !border-0", note: "!bg-surface-variant !border-0" };
 
@@ -15,19 +15,8 @@ const sectionTitleClass = "mb-2 text-sm text-foreground";
 
 export function Translation({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
-  const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
-
-  const persistPrefs = async (resolveNext: (current: UserPreferences) => UserPreferences, failureMessage: string) => {
-    try {
-      await savePrefs(resolveNext);
-    } catch (error) {
-      console.error("[translation] failed to save preferences", error);
-      console.error("[translation]", failureMessage);
-      await refresh().catch((refreshError) => {
-        console.warn("[translation] failed to refresh preferences after save error", refreshError);
-      });
-    }
-  };
+  const { prefs, loading, error, refresh } = useHotkeySettings();
+  const persistPrefs = usePersistPrefs("translation");
 
   if (!prefs) {
     return (

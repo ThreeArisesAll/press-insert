@@ -3,26 +3,12 @@ import { Card, PageHeader } from "./Atoms";
 import { SettingsSwitch } from "../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { formatComboLabel } from "../lib/hotkey";
-import type { UserPreferences } from "../lib/types";
+import { usePersistPrefs } from "../hooks/usePersistPrefs";
 
 export function SelectionQA({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
-  const { prefs, refresh, updatePrefs: savePrefs } = useHotkeySettings();
-  const recordHotkeyLabel = prefs ? formatComboLabel(prefs.dictationHotkey) : "Hotkey";
-
-  const persistPrefs = async (resolveNext: (current: UserPreferences) => UserPreferences, failureMessage: string) => {
-    try {
-      await savePrefs(resolveNext);
-      return true;
-    } catch (error) {
-      console.error("[selection-ask] failed to save preferences", error);
-      console.error("[selection-ask]", failureMessage);
-      await refresh().catch((refreshError) => {
-        console.warn("[selection-ask] failed to refresh preferences after save error", refreshError);
-      });
-      return false;
-    }
-  };
+  const { prefs } = useHotkeySettings();
+  const persistPrefs = usePersistPrefs("selection-ask");
 
   if (!prefs) {
     return (
@@ -35,15 +21,13 @@ export function SelectionQA({ hideHeader }: { hideHeader?: boolean }) {
     );
   }
 
-  const onSaveHistoryChange = (qaSaveHistory: boolean) => {
-    void persistPrefs((current) => ({ ...current, qaSaveHistory }), t("SelectionQA.save.historySaveFailed"));
-  };
-
-  const currentLabel = formatComboLabel(prefs.qaHotkey);
+  const header = !hideHeader && <PageHeader title={t("SelectionQA.title")} />;
+  const hotkeyLabel = formatComboLabel(prefs.qaHotkey);
+  const recordHotkeyLabel = formatComboLabel(prefs.dictationHotkey);
 
   return (
     <>
-      {!hideHeader && <PageHeader title={t("SelectionQA.title")} />}
+      {header}
 
       <div className="flex flex-col gap-4">
         <SettingsSwitch
@@ -51,12 +35,17 @@ export function SelectionQA({ hideHeader }: { hideHeader?: boolean }) {
           title={t("SelectionQA.history.title")}
           description={t("SelectionQA.history.desc")}
           checked={prefs.qaSaveHistory}
-          onToggle={() => onSaveHistoryChange(!prefs.qaSaveHistory)}
+          onToggle={() => {
+            void persistPrefs(
+              (current) => ({ ...current, qaSaveHistory: !prefs.qaSaveHistory }),
+              t("SelectionQA.save.historySaveFailed"),
+            );
+          }}
         />
 
         <Card className="!bg-surface-variant !border-0">
           <ol className="text-xs space-y-2 text-foreground">
-            <li>- {t("SelectionQA.howto.step1", { hotkey: currentLabel })}</li>
+            <li>- {t("SelectionQA.howto.step1", { hotkey: hotkeyLabel })}</li>
             <li>- {t("SelectionQA.howto.step2")}</li>
             <li>- {t("SelectionQA.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
             <li>- {t("SelectionQA.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
