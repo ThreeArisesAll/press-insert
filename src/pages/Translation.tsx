@@ -131,8 +131,8 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
           />
         </Card>
 
-        <Card className="!bg-background !border-0">
-          <div className="mb-2 text-sm text-foreground">{t("translation.howto.title")}</div>
+        <Card className="!bg-surface-variant !border-0">
+          <div className="mb-4 text-sm text-foreground">{t("translation.howto.title")}</div>
           <ol className="text-xs space-y-2 text-foreground-variant">
             <li>- {t("translation.howto.step1", { trigger: triggerLabel })}</li>
             <li>- {t("translation.howto.step2", { trigger: triggerLabel })}</li>

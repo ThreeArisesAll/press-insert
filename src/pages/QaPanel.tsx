@@ -291,7 +291,7 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
 function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["t"]; recordHotkey: string }) {
   return (
     <div className="my-auto text-center px-2">
-      <div className="mb-1.5 text-[13px] font-semibold text-foreground">{t("qa.emptyTitle", { recordHotkey })}</div>
+      <div className="mb-2 text-[13px] font-semibold text-foreground">{t("qa.emptyTitle", { recordHotkey })}</div>
       <div className="text-xs text-foreground-variant">{t("qa.emptyDesc", { recordHotkey })}</div>
     </div>
   );
@@ -435,7 +435,7 @@ function TurnIndicator({
     return (
       <div className="flex flex-col gap-1.5">
         {truncated && (
-          <div className="mb-1 rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
+          <div className="mb-2 rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
             <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
             <span className="text-foreground">{truncated}</span>
           </div>

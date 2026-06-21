@@ -54,8 +54,8 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
           onToggle={() => onSaveHistoryChange(!prefs.qaSaveHistory)}
         />
 
-        <Card className="!bg-background !border-0">
-          <div className="mb-2 text-sm text-foreground">{t("selectionAsk.howto.title")}</div>
+        <Card className="!bg-surface-variant !border-0">
+          <div className="mb-4 text-sm text-foreground">{t("selectionAsk.howto.title")}</div>
           <ol className="text-xs space-y-2 text-foreground-variant">
             <li>- {t("selectionAsk.howto.step1", { hotkey: currentLabel })}</li>
             <li>- {t("selectionAsk.howto.step2")}</li>

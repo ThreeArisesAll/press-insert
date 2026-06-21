@@ -82,14 +82,14 @@ export function AiResultPanel({
 
       <div className="space-y-2">
         <div className="rounded-xl border border-border/20 bg-background p-3">
-          <p className="mb-1 text-xs text-foreground-variant">{t("aiActions.context")}</p>
+          <p className="mb-2 text-xs text-foreground-variant">{t("aiActions.context")}</p>
           <p className="max-h-24 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
             {sourceText || "-"}
           </p>
         </div>
 
         <div className="rounded-xl border border-border/20 bg-background p-3">
-          <p className="mb-1 text-xs text-foreground-variant">{t("aiActions.result")}</p>
+          <p className="mb-2 text-xs text-foreground-variant">{t("aiActions.result")}</p>
           {isStreaming && streamResult.length === 0 ?
             <p className="text-xs text-foreground-variant">{t("aiActions.processing")}</p>
           : <p className="max-h-32 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">

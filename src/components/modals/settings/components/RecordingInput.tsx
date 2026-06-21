@@ -129,7 +129,7 @@ export function RecordingInput() {
 
       {isHotkeyModeMigrationNoticeActive() && (
         <div className="p-3 rounded-lg bg-secondary/10">
-          <p className="text-sm text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
+          <p className="text-sm text-secondary mb-2">{t("settings.recording.migrationNoticeTitle")}</p>
           <p className="text-xs text-foreground-variant">{t("settings.recording.migrationNoticeDesc")}</p>
         </div>
       )}

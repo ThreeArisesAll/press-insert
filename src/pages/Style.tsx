@@ -688,7 +688,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                   </div>
 
                   <label className="flex flex-col">
-                    <div className="flex items-center justify-between flex-wrap mb-1">
+                    <div className="flex items-center justify-between flex-wrap mb-2">
                       <span className="text-sm text-foreground">{t("style.pack.fullPromptTitle")}</span>
                       <Pill tone="default" size="sm">
                         {t("style.pack.promptChars", { count: draft.prompt.length })}
