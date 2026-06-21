@@ -257,7 +257,7 @@ export function RecordingInputOutput() {
             max={45}
             value={prefs.polishContextWindowMinutes}
             onChange={(e) => onPolishContextWindowChange(e.target.value)}
-            className={`${STYLES.aiInput} w-20`}
+            className={`${STYLES.aiInput} w-160`}
           />
         </div>
       </div>

@@ -43,7 +43,7 @@ export function DataStorage() {
             max={365}
             value={prefs.historyRetentionDays}
             onChange={(e) => onHistoryRetentionChange(e.target.value)}
-            className={`${STYLES.aiInput} w-20`}
+            className={`${STYLES.aiInput} w-160`}
           />
         </SettingRow>
         <SettingRow label={t("settings.recording.historyMaxEntriesLabel")}>
@@ -54,7 +54,7 @@ export function DataStorage() {
             placeholder="200"
             value={prefs.historyMaxEntries ?? ""}
             onChange={(e) => onHistoryMaxEntriesChange(e.target.value)}
-            className={`${STYLES.aiInput} w-20`}
+            className={`${STYLES.aiInput} w-160`}
           />
         </SettingRow>
       </div>

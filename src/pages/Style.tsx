@@ -390,7 +390,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
           title={t("style.pack.title")}
           desc={t("style.pack.desc")}
           right={
-            <div className="flex items-center gap-2 flex-wrap justify-end mt-4">
+            <div className="flex items-center gap-2 flex-wrap justify-end">
               <Btn
                 variant="ghost"
                 icon="refresh"
