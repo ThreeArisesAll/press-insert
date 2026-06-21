@@ -14,7 +14,7 @@
 | `src/pages/History.tsx`          | 历史记录页（筛选、列表、详情）                                  |
 | `src/pages/Vocab.tsx`            | 词汇表管理页（热词增删、分类）                                  |
 | `src/pages/Translation.tsx`      | 翻译设置页（语言对选择、参数配置）                              |
-| `src/pages/SelectionAsk.tsx`     | 划词提问页（文本选择、AI 问答）                                 |
+| `src/pages/SelectionQA.tsx`      | 划词提问页（文本选择、AI 问答）                                 |
 | `src/pages/Atoms.tsx`            | 共享原子组件（PageHeader、Card、Pill、Btn、Collapsible）        |
 
 ## 组件

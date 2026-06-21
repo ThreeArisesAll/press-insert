@@ -30,7 +30,7 @@ import { Overview } from "../../pages/Overview";
 import { History } from "../../pages/History";
 import { Vocab } from "../../pages/Vocab";
 import { Translation } from "../../pages/Translation";
-import { SelectionAsk } from "../../pages/SelectionAsk";
+import { SelectionQA } from "../../pages/SelectionQA";
 import { isAnyShortcutRecording } from "../ShortcutRecorder";
 import {
   useTheme,
@@ -421,9 +421,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             </div>
             <div className={STYLES.aiCard}>
               <div>
-                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.selectionAsk")}</p>
+                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.SelectionQA")}</p>
               </div>
-              <SelectionAsk hideHeader />
+              <SelectionQA hideHeader />
             </div>
           </ModalSection>
         )}

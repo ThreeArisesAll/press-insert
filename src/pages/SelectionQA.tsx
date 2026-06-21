@@ -5,7 +5,7 @@ import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { formatComboLabel } from "../lib/hotkey";
 import type { UserPreferences } from "../lib/types";
 
-export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
+export function SelectionQA({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, refresh, updatePrefs: savePrefs } = useHotkeySettings();
   const recordHotkeyLabel = prefs ? formatComboLabel(prefs.dictationHotkey) : "Hotkey";
@@ -27,7 +27,7 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
   if (!prefs) {
     return (
       <>
-        {!hideHeader && <PageHeader title={t("selectionAsk.title")} />}
+        {!hideHeader && <PageHeader title={t("SelectionQA.title")} />}
         <Card>
           <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
         </Card>
@@ -36,31 +36,31 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
   }
 
   const onSaveHistoryChange = (qaSaveHistory: boolean) => {
-    void persistPrefs((current) => ({ ...current, qaSaveHistory }), t("selectionAsk.save.historySaveFailed"));
+    void persistPrefs((current) => ({ ...current, qaSaveHistory }), t("SelectionQA.save.historySaveFailed"));
   };
 
   const currentLabel = formatComboLabel(prefs.qaHotkey);
 
   return (
     <>
-      {!hideHeader && <PageHeader title={t("selectionAsk.title")} />}
+      {!hideHeader && <PageHeader title={t("SelectionQA.title")} />}
 
       <div className="flex flex-col gap-4">
         <SettingsSwitch
           className="!bg-background !border-0"
-          title={t("selectionAsk.history.title")}
-          description={t("selectionAsk.history.desc")}
+          title={t("SelectionQA.history.title")}
+          description={t("SelectionQA.history.desc")}
           checked={prefs.qaSaveHistory}
           onToggle={() => onSaveHistoryChange(!prefs.qaSaveHistory)}
         />
 
         <Card className="!bg-surface-variant !border-0">
           <ol className="text-xs space-y-2 text-foreground">
-            <li>- {t("selectionAsk.howto.step1", { hotkey: currentLabel })}</li>
-            <li>- {t("selectionAsk.howto.step2")}</li>
-            <li>- {t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>- {t("selectionAsk.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>- {t("selectionAsk.howto.step5", { escape: "Esc" })}</li>
+            <li>- {t("SelectionQA.howto.step1", { hotkey: currentLabel })}</li>
+            <li>- {t("SelectionQA.howto.step2")}</li>
+            <li>- {t("SelectionQA.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
+            <li>- {t("SelectionQA.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
+            <li>- {t("SelectionQA.howto.step5", { escape: "Esc" })}</li>
           </ol>
         </Card>
       </div>

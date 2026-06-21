@@ -57,7 +57,7 @@ export const zhCN = {
     vocab: "语音输入功能词汇表",
     style: "风格",
     translation: "翻译",
-    selectionAsk: "划词追问",
+    SelectionQA: "划词追问",
     autoSpaceOn: "组合插入模式自动添加空格：开",
     autoSpaceOff: "组合插入模式自动添加空格：关",
     toggleAutoSpace: "切换自动添加空格",
@@ -378,7 +378,7 @@ export const zhCN = {
       fallbackDesc: "翻译失败时回退为插入原始转写，不会丢字。",
     },
   },
-  selectionAsk: {
+  SelectionQA: {
     kicker: "SELECTION ASK",
     title: "划词追问",
     desc: "选中文字后语音提问，支持多轮追问。",

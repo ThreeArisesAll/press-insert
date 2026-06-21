@@ -197,7 +197,7 @@ export function RecordingInputOutput() {
         </div>
 
         <div>
-          <p className="text-sm text-foreground">{t("selectionAsk.hotkey.title")}</p>
+          <p className="text-sm text-foreground">{t("SelectionQA.hotkey.title")}</p>
           <div className="mt-2">
             <ShortcutRecorder
               value={prefs.qaHotkey}

@@ -68,7 +68,7 @@ export const en: typeof zhCN = {
     vocab: "Voice Input Vocabulary",
     style: "Style",
     translation: "Translation",
-    selectionAsk: "Ask",
+    SelectionQA: "Ask",
     autoSpaceOn: "Auto-Space: On",
     autoSpaceOff: "Auto-Space: Off",
     toggleAutoSpace: "Toggle Auto-Space",
@@ -403,7 +403,7 @@ export const en: typeof zhCN = {
     },
   },
 
-  selectionAsk: {
+  SelectionQA: {
     kicker: "SELECTION ASK",
     title: "Selection Ask",
     desc: "Select text and ask questions by voice, with multi-turn follow-ups.",

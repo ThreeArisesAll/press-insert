@@ -61,7 +61,7 @@ export const ja: typeof zhCN = {
     vocab: "音声入力語彙",
     style: "スタイル",
     translation: "翻訳",
-    selectionAsk: "選択追問",
+    SelectionQA: "選択追問",
     autoSpaceOn: "組み合わせ挿入の自動スペース：オン",
     autoSpaceOff: "組み合わせ挿入の自動スペース：オフ",
     toggleAutoSpace: "自動スペースを切り替え",
@@ -390,7 +390,7 @@ export const ja: typeof zhCN = {
       fallbackDesc: "翻訳失敗時は原文がそのまま挿入されます。",
     },
   },
-  selectionAsk: {
+  SelectionQA: {
     kicker: "SELECTION ASK",
     title: "選択追問",
     desc: "テキストを選択して音声で質問。複数ターンの追問対応。",
