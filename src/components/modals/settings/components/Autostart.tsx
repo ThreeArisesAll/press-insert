@@ -64,14 +64,16 @@ export function Autostart() {
 
   return (
     <div className={`${STYLES.aiCard} flex items-center justify-between`}>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0">
         <p className="text-sm text-foreground">{t("settings.recording.startupAtBoot")}</p>
-        <p className="text-xs text-foreground-variant">{t("settings.recording.startupAtBootDesc")}</p>
+        <p className="text-xs text-foreground-variant mt-1">{t("settings.recording.startupAtBootDesc")}</p>
         {error && (
-          <p className="text-xs text-destructive">{t("settings.recording.startupAtBootError", { message: error })}</p>
+          <p className="text-xs text-destructive mt-2">
+            {t("settings.recording.startupAtBootError", { message: error })}
+          </p>
         )}
       </div>
-      {loaded && <Toggle on={enabled} onToggle={() => void onToggle(!enabled)} className="cursor-pointer" />}
+      {loaded && <Toggle on={enabled} onToggle={() => void onToggle(!enabled)} />}
     </div>
   );
 }

@@ -246,14 +246,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       }}
       footer={
         <div className="border-t border-border/20 p-4 perfect-flat">
-          <h3 className="sr-only">{t("settings.helpAndLicense")}</h3>
           <div className="flex flex-col items-center space-y-2 md:flex-row md:items-center md:justify-between md:gap-2 md:space-y-0">
             <div className="flex items-center gap-2">
               <ModalButton
                 type="button"
                 variant="secondary"
                 fullWidth={false}
-                className="text-xs justify-start"
+                className="text-xs"
                 onClick={handleOpenUserGuideFromSettings}
               >
                 <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
@@ -262,7 +261,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 type="button"
                 variant="secondary"
                 fullWidth={false}
-                className="text-xs justify-start"
+                className="text-xs"
                 onClick={handleOpenLicenseManagerFromSettings}
               >
                 {isPro ?
@@ -274,7 +273,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 type="button"
                 variant="secondary"
                 fullWidth={false}
-                className="text-xs justify-start"
+                className="text-xs"
                 onClick={handleExportErrorLog}
                 disabled={logExportStatus === "busy"}
               >
@@ -295,7 +294,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </div>
       }
     >
-      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20 px-4">
+      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20">
         {SETTINGS_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -307,7 +306,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1 px-0 py-2 text-sm font-semibold transition-colors duration-200 border-b-2 ${
+              className={`flex items-center gap-1 pb-2 text-sm font-semibold transition-colors duration-200 border-b-2 ${
                 active ?
                   "border-primary text-foreground"
                 : "border-transparent text-foreground-variant hover:text-primary"
@@ -353,8 +352,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             />
             <div className={STYLES.aiCard}>
               <p className="text-sm text-foreground">{t("settings.language.title")}</p>
-              <p className="mt-2 text-xs text-foreground-variant">{t("settings.language.desc")}</p>
-              <div className="mt-4 grid grid-cols-3 gap-2">
+              <p className="mt-1 text-xs text-foreground-variant">{t("settings.language.desc")}</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
                 {SUPPORTED_LOCALES.map((loc) => ({
                   loc,
                   labelKey: `settings.language.${

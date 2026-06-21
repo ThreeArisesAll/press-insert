@@ -20,16 +20,16 @@ export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
 }) => {
   return (
     <div className={`flex items-center justify-between rounded-xl bg-surface p-4 ${className ? ` ${className}` : ""}`}>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0">
         <p className="text-sm text-foreground">{title}</p>
-        <p className="text-xs text-foreground-variant">{description}</p>
+        <p className="text-xs text-foreground-variant mt-1">{description}</p>
       </div>
       <Toggle
         on={checked}
         onToggle={onToggle}
         aria-label={title}
         disabled={disabled}
-        className={disabled ? "" : "cursor-pointer"}
+        className={disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
       />
     </div>
   );
