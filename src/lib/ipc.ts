@@ -25,7 +25,7 @@ import type {
   WindowsImeStatus,
 } from "./types";
 import { OL_DATA } from "./mockData";
-import { defaultAppShortcutModifiers, defaultQaShortcut, formatComboLabel } from "./hotkey";
+import { defaultQaShortcut, formatComboLabel } from "./hotkey";
 
 declare global {
   interface Window {
@@ -80,7 +80,6 @@ let mockSettings: UserPreferences = {
   qaSaveHistory: false,
   customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },
-  switchStyleHotkey: { primary: "S", modifiers: defaultAppShortcutModifiers() },
   historyRetentionDays: 7,
   polishContextWindowMinutes: 5,
   startMinimized: false,
@@ -856,10 +855,6 @@ export function setDictationHotkey(binding: ShortcutBinding): Promise<void> {
 
 export function setTranslationHotkey(binding: ShortcutBinding): Promise<void> {
   return invokeOrMock("set_translation_hotkey", { binding }, () => undefined);
-}
-
-export function setSwitchStyleHotkey(binding: ShortcutBinding): Promise<void> {
-  return invokeOrMock("set_switch_style_hotkey", { binding }, () => undefined);
 }
 
 export function setShortcutRecordingActive(active: boolean): Promise<void> {

@@ -544,7 +544,6 @@ fn main() {
             pressinsert_commands::validate_shortcut_binding,
             pressinsert_commands::set_dictation_hotkey,
             pressinsert_commands::set_translation_hotkey,
-            pressinsert_commands::set_switch_style_hotkey,
             pressinsert_commands::qa_window_dismiss,
             pressinsert_commands::qa_window_pin,
             pressinsert_commands::validate_combo_hotkey,
@@ -565,7 +564,6 @@ fn main() {
             coordinator.start_qa_hotkey_listener();
             coordinator.start_combo_hotkey_listener();
             coordinator.start_translation_hotkey_listener();
-            coordinator.start_switch_style_hotkey_listener();
         }
         // ── PressInsert + PressInsert: Exit ──
         tauri::RunEvent::ExitRequested { .. } => {
@@ -579,7 +577,6 @@ fn main() {
             coordinator.stop_qa_hotkey_listener();
             coordinator.stop_combo_hotkey_listener();
             coordinator.stop_translation_hotkey_listener();
-            coordinator.stop_switch_style_hotkey_listener();
             cleanup_on_exit(app_handle, "Exit", "during exit");
         }
         tauri::RunEvent::Reopen {

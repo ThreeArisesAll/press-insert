@@ -61,7 +61,7 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
             <li>- {t("selectionAsk.howto.step2")}</li>
             <li>- {t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
             <li>- {t("selectionAsk.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>- {t("selectionAsk.howto.step5", { hotkey: currentLabel })}</li>
+            <li>- {t("selectionAsk.howto.step5", { escape: "Esc" })}</li>
           </ol>
         </Card>
       </div>

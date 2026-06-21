@@ -8,7 +8,6 @@ import {
   listMicrophoneDevices,
   setDictationHotkey,
   setQaHotkey,
-  setSwitchStyleHotkey,
   setTranslationHotkey,
 } from "../../../../lib/ipc";
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
@@ -184,7 +183,7 @@ export function RecordingInput() {
         </div>
 
         <div>
-          <p className="text-sm text-foreground">{t("translation.hotkey.title", "Translation shortcut")}</p>
+          <p className="text-sm text-foreground">{t("translation.hotkey.title")}</p>
           <div className="mt-2">
             <ShortcutRecorder
               value={prefs.translationHotkey}
@@ -206,20 +205,6 @@ export function RecordingInput() {
               onSave={async (binding) => {
                 await setQaHotkey(binding);
                 await savePrefs({ ...prefs, qaHotkey: binding });
-              }}
-            />
-          </div>
-        </div>
-
-        <div>
-          <p className="text-sm text-foreground">{t("settings.shortcuts.switchStyle")}</p>
-          <div className="mt-2">
-            <ShortcutRecorder
-              value={prefs.switchStyleHotkey}
-              alignRecordButton
-              onSave={async (binding) => {
-                await setSwitchStyleHotkey(binding);
-                await savePrefs({ ...prefs, switchStyleHotkey: binding });
               }}
             />
           </div>

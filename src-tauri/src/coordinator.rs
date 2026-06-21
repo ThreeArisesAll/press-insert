@@ -23,8 +23,8 @@ use crate::coordinator_state::{
 use crate::hotkey::{HotkeyEvent, HotkeyMonitor};
 use crate::insertion::TextInserter;
 use crate::persistence::{
-    sync_style_pack_preferences, CorrectionRuleStore, CredentialAccount, CredentialsVault,
-    DictionaryStore, HistoryStore, PreferencesStore, StylePackStore,
+    CorrectionRuleStore, CredentialAccount, CredentialsVault, DictionaryStore, HistoryStore,
+    PreferencesStore, StylePackStore,
 };
 
 use crate::llm_gemini::{GeminiConfig, GeminiProvider};
@@ -152,7 +152,6 @@ pub(crate) struct Inner {
     shortcut_recording_active: AtomicBool,
     combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     translation_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    switch_style_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     translation_modifier_seen: AtomicBool,
     qa_hotkey: Mutex<Option<QaHotkeyMonitor>>,
     last_capsule_state: Mutex<Option<CapsuleState>>,
@@ -162,11 +161,6 @@ pub(crate) struct Inner {
     qa_recorder: Mutex<Option<Recorder>>,
     qa_stream_cancelled: Arc<AtomicBool>,
     shutdown: AtomicBool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ActionHotkeyKind {
-    SwitchStyle,
 }
 
 #[cfg(target_os = "windows")]
@@ -213,7 +207,6 @@ impl Coordinator {
                 shortcut_recording_active: AtomicBool::new(false),
                 combo_hotkey: Mutex::new(None),
                 translation_hotkey: Mutex::new(None),
-                switch_style_hotkey: Mutex::new(None),
                 translation_modifier_seen: AtomicBool::new(false),
                 qa_hotkey: Mutex::new(None),
                 last_capsule_state: Mutex::new(None),
@@ -290,18 +283,6 @@ impl Coordinator {
 
     pub fn stop_translation_hotkey_listener(&self) {
         take_translation_hotkey_on_main_thread(&self.inner);
-    }
-
-    pub fn start_switch_style_hotkey_listener(&self) {
-        let inner = Arc::clone(&self.inner);
-        std::thread::Builder::new()
-            .name("press-insert-switch-style-hotkey-supervisor".into())
-            .spawn(move || action_hotkey_supervisor_loop(inner, ActionHotkeyKind::SwitchStyle))
-            .ok();
-    }
-
-    pub fn stop_switch_style_hotkey_listener(&self) {
-        take_action_hotkey_on_main_thread(&self.inner, ActionHotkeyKind::SwitchStyle);
     }
 
     pub fn update_combo_hotkey_binding(&self) {
@@ -433,48 +414,6 @@ impl Coordinator {
             Ok(result) => result,
             Err(_) => Err("Translation hotkey registration timed out".into()),
         }
-    }
-
-    pub fn update_switch_style_hotkey_binding(&self) {
-        self.update_action_hotkey_binding(ActionHotkeyKind::SwitchStyle);
-    }
-
-    fn update_action_hotkey_binding(&self, kind: ActionHotkeyKind) {
-        let binding = action_hotkey_binding(&self.inner, kind);
-        if is_modifier_only_shortcut(&binding) {
-            take_action_hotkey_on_main_thread(&self.inner, kind);
-            log::warn!(
-                "[coord] action hotkey {kind:?} uses unsupported modifier-only binding, disabled"
-            );
-            return;
-        }
-
-        let app = self.inner.app.lock().clone();
-        let Some(app) = app else {
-            log::warn!("[coord] update action hotkey binding: AppHandle not bound, skipping");
-            return;
-        };
-        let inner_clone = Arc::clone(&self.inner);
-        let _ = app.run_on_main_thread(move || {
-            if let Some(monitor) = action_hotkey_slot(&inner_clone, kind).lock().as_ref() {
-                if let Err(e) = monitor.update_binding(binding.clone()) {
-                    log::warn!("[coord] update action hotkey {kind:?} binding failed: {e}");
-                }
-                return;
-            }
-            let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
-            match ComboHotkeyMonitor::start(binding, tx) {
-                Ok(monitor) => {
-                    *action_hotkey_slot(&inner_clone, kind).lock() = Some(monitor);
-                    let bridge_inner = Arc::clone(&inner_clone);
-                    std::thread::Builder::new()
-                        .name(action_hotkey_bridge_thread_name(kind).into())
-                        .spawn(move || action_hotkey_bridge_loop(bridge_inner, rx, kind))
-                        .ok();
-                }
-                Err(e) => log::warn!("[coord] update action hotkey {kind:?} binding failed: {e}"),
-            }
-        });
     }
 
     pub fn qa_hotkey_label(&self) -> String {

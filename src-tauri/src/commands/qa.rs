@@ -15,7 +15,6 @@ pub fn set_qa_hotkey(coord: CoordinatorState<'_>, binding: ShortcutBinding) -> R
     let mut prefs = coord.prefs().get();
     reject_dictation_qa_hotkey_overlap(&prefs.dictation_hotkey, &binding)?;
     reject_qa_translation_hotkey_overlap(&binding, &prefs.translation_hotkey)?;
-    reject_qa_switch_style_hotkey_overlap(&binding, &prefs.switch_style_hotkey)?;
     prefs.qa_hotkey = binding;
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
     coord.update_qa_hotkey_binding();

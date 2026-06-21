@@ -245,8 +245,6 @@ export interface UserPreferences {
   customComboHotkey: ComboBinding | null;
   /** Global hotkey to trigger translation during recording. Default Shift. */
   translationHotkey: ShortcutBinding;
-  /** Global hotkey to switch to previous polish style. See issue #576. */
-  switchStyleHotkey: ShortcutBinding;
   /** History retention days. 0 = no time-based cleanup (still subject to 200 entry cap). Default 7. */
   historyRetentionDays: number;
   /** Context window for conversational polish (minutes). 0 = off. Default 5. See PR-A. */

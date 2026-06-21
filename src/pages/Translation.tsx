@@ -69,10 +69,10 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
 
   const targetOptions = useMemo(
     () => [
-      { value: "", label: t("translation.target.disabled") },
+      { value: "", label: t("translation.target.disabled", { shortcut: translationHotkeyLabel }) },
       ...SUPPORTED_LANGUAGES.map((lang) => ({ value: lang, label: lang })),
     ],
-    [t],
+    [t, translationHotkeyLabel],
   );
 
   return (
@@ -125,7 +125,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
             value={prefs.translationTargetLanguage}
             onChange={onTargetChange}
             options={targetOptions}
-            placeholder={t("translation.target.disabled")}
+            placeholder={t("translation.target.disabled", { shortcut: translationHotkeyLabel })}
             ariaLabel={t("translation.target.title")}
             triggerClassName="min-w-[280px] text-xs rounded-sm !bg-surface-variant"
           />

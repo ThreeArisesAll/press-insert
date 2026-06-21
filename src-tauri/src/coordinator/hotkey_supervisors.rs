@@ -1,4 +1,4 @@
-//! Dictation / QA / combo / translation / action / window hotkey supervisor / bridge / event
+//! Dictation / QA / combo / translation / window hotkey supervisor / bridge / event
 //! handling loop.
 //!
 //! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted).
@@ -400,157 +400,12 @@ pub(crate) fn translation_hotkey_bridge_loop(
     }
 }
 
-pub(crate) fn action_hotkey_supervisor_loop(inner: Arc<Inner>, kind: ActionHotkeyKind) {
-    let mut attempts: u32 = 0;
-    loop {
-        if inner.shutdown.load(Ordering::SeqCst) {
-            return;
-        }
-        let binding = action_hotkey_binding(&inner, kind);
-        if is_modifier_only_shortcut(&binding) {
-            take_action_hotkey_on_main_thread(&inner, kind);
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            continue;
-        }
-
-        if action_hotkey_slot(&inner, kind).lock().is_some() {
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            continue;
-        }
-
-        let app = match inner.app.lock().clone() {
-            Some(a) => a,
-            None => {
-                std::thread::sleep(std::time::Duration::from_secs(1));
-                continue;
-            }
-        };
-
-        let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
-        let (init_tx, init_rx) =
-            mpsc::sync_channel::<Result<ComboHotkeyMonitor, ComboHotkeyError>>(1);
-        let binding_for_main = binding.clone();
-        let _ = app.run_on_main_thread(move || {
-            let result = ComboHotkeyMonitor::start(binding_for_main, tx);
-            let _ = init_tx.send(result);
-        });
-
-        let init_result = match init_rx.recv_timeout(std::time::Duration::from_secs(5)) {
-            Ok(r) => r,
-            Err(_) => {
-                attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
-                    log::warn!(
-                        "[coord] action hotkey {kind:?} registration attempt #{attempts} timed out; retrying in 3s"
-                    );
-                }
-                std::thread::sleep(std::time::Duration::from_secs(3));
-                continue;
-            }
-        };
-
-        match init_result {
-            Ok(monitor) => {
-                *action_hotkey_slot(&inner, kind).lock() = Some(monitor);
-                log::info!(
-                    "[coord] action hotkey {kind:?} listener installed after {} attempt(s)",
-                    attempts + 1
-                );
-                let inner_clone = Arc::clone(&inner);
-                std::thread::Builder::new()
-                    .name(action_hotkey_bridge_thread_name(kind).into())
-                    .spawn(move || action_hotkey_bridge_loop(inner_clone, rx, kind))
-                    .ok();
-                attempts = 0;
-            }
-            Err(e) => {
-                attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
-                    log::warn!(
-                        "[coord] action hotkey {kind:?} registration attempt #{attempts} failed: {e}; retrying in 3s"
-                    );
-                }
-                std::thread::sleep(std::time::Duration::from_secs(3));
-            }
-        }
-    }
-}
-
-pub(crate) fn action_hotkey_bridge_loop(
-    inner: Arc<Inner>,
-    rx: mpsc::Receiver<ComboHotkeyEvent>,
-    kind: ActionHotkeyKind,
-) {
-    while let Ok(evt) = rx.recv() {
-        if inner.shortcut_recording_active.load(Ordering::SeqCst) {
-            continue;
-        }
-        if matches!(evt, ComboHotkeyEvent::Pressed) {
-            handle_action_hotkey_pressed(&inner, kind);
-        }
-    }
-}
-
-pub(crate) fn handle_action_hotkey_pressed(inner: &Arc<Inner>, kind: ActionHotkeyKind) {
-    match kind {
-        ActionHotkeyKind::SwitchStyle => switch_to_previous_style(inner),
-    }
-}
-
-pub(crate) fn switch_to_previous_style(inner: &Arc<Inner>) {
-    let mut prefs = inner.prefs.get();
-    let packs = match inner.style_packs.list() {
-        Ok(packs) => packs,
-        Err(error) => {
-            log::warn!("[coord] switch style hotkey failed to load style packs: {error}");
-            return;
-        }
-    };
-    let enabled: Vec<crate::types::StylePack> =
-        packs.into_iter().filter(|pack| pack.enabled).collect();
-    if enabled.len() <= 1 {
-        log::info!("[coord] switch style hotkey ignored: enabled style count <= 1");
-        return;
-    }
-    let current_index = enabled
-        .iter()
-        .position(|pack| pack.id == prefs.active_style_pack_id)
-        .unwrap_or(0);
-    let next_index = if current_index == 0 {
-        enabled.len() - 1
-    } else {
-        current_index - 1
-    };
-    prefs.active_style_pack_id = enabled[next_index].id.clone();
-    sync_style_pack_preferences(&mut prefs, &enabled);
-    if let Err(e) = inner.prefs.set(prefs.clone()) {
-        log::warn!("[coord] switch style hotkey save failed: {e}");
-    } else {
-        log::info!(
-            "[coord] switch style hotkey changed active style pack to {}",
-            prefs.active_style_pack_id
-        );
-        if let Some(app) = inner.app.lock().clone() {
-            let _ = app.emit("prefs:changed", &prefs);
-            let _ = app.emit_to("main", "prefs:changed", &prefs);
-            let app_for_main = app.clone();
-            let _ = app.run_on_main_thread(move || {
-                if let Err(err) = crate::refresh_tray_microphone_menu(&app_for_main) {
-                    log::warn!("[tray] refresh style menu after switch style hotkey failed: {err}");
-                }
-            });
-        }
-    }
-}
-
 /// Takes a combo monitor slot on the main thread via `.take()`.
 ///
-/// For the three types of combo hotkeys (combo / translation / coding-agent), the "take app →
-/// run_on_main_thread if present, otherwise take directly" marshaling semantics are identical;
-/// only the field being taken differs (issue #118: listeners must be released on the main thread).
-/// The `slot` closure retrieves the corresponding field by `&Arc<Inner>`, eliminating duplication
-/// across three call sites. The `action_hotkey` type has been separately generalized via
-/// `action_hotkey_slot`.
+/// For combo hotkeys, the "take app → run_on_main_thread if present, otherwise take directly"
+/// marshaling semantics are identical; only the field being taken differs (issue #118: listeners
+/// must be released on the main thread). The `slot` closure retrieves the corresponding field by
+/// `&Arc<Inner>`, eliminating duplication across call sites.
 pub(crate) fn take_combo_monitor_on_main_thread(
     inner: &Arc<Inner>,
     slot: impl Fn(&Arc<Inner>) -> &Mutex<Option<ComboHotkeyMonitor>> + Send + 'static,
@@ -574,51 +429,8 @@ pub(crate) fn take_translation_hotkey_on_main_thread(inner: &Arc<Inner>) {
     take_combo_monitor_on_main_thread(inner, |inner| &inner.translation_hotkey);
 }
 
-pub(crate) fn take_action_hotkey_on_main_thread(inner: &Arc<Inner>, kind: ActionHotkeyKind) {
-    let app = inner.app.lock().clone();
-    if let Some(app) = app {
-        let inner = Arc::clone(inner);
-        let _ = app.run_on_main_thread(move || {
-            action_hotkey_slot(&inner, kind).lock().take();
-        });
-    } else {
-        action_hotkey_slot(inner, kind).lock().take();
-    }
-}
-
-pub(crate) fn action_hotkey_slot(
-    inner: &Arc<Inner>,
-    kind: ActionHotkeyKind,
-) -> &Mutex<Option<ComboHotkeyMonitor>> {
-    match kind {
-        ActionHotkeyKind::SwitchStyle => &inner.switch_style_hotkey,
-    }
-}
-
-pub(crate) fn action_hotkey_binding(
-    inner: &Arc<Inner>,
-    kind: ActionHotkeyKind,
-) -> crate::types::ShortcutBinding {
-    let prefs = inner.prefs.get();
-    match kind {
-        ActionHotkeyKind::SwitchStyle => prefs.switch_style_hotkey,
-    }
-}
-
-pub(crate) fn is_modifier_only_shortcut(binding: &crate::types::ShortcutBinding) -> bool {
-    binding.modifiers.is_empty()
-        && (binding.primary.eq_ignore_ascii_case("shift")
-            || crate::shortcut_binding::legacy_modifier_trigger(binding).is_some())
-}
-
 pub(crate) fn is_unconfigured_shortcut(binding: &crate::types::ShortcutBinding) -> bool {
     binding.primary.trim().is_empty()
-}
-
-pub(crate) fn action_hotkey_bridge_thread_name(kind: ActionHotkeyKind) -> &'static str {
-    match kind {
-        ActionHotkeyKind::SwitchStyle => "pressinsert-switch-style-hotkey-bridge",
-    }
 }
 
 pub(crate) fn is_builtin_translation_shift(binding: &crate::types::ShortcutBinding) -> bool {
@@ -718,13 +530,6 @@ pub(crate) fn reset_shortcut_held_state(inner: &Arc<Inner>) {
         if let Some(monitor) = inner.translation_hotkey.lock().as_ref() {
             if let Err(e) = monitor.update_binding(prefs.translation_hotkey.clone()) {
                 log::warn!("[coord] reset translation hotkey latch failed: {e}");
-            }
-        }
-    }
-    if !is_modifier_only_shortcut(&prefs.switch_style_hotkey) {
-        if let Some(monitor) = inner.switch_style_hotkey.lock().as_ref() {
-            if let Err(e) = monitor.update_binding(prefs.switch_style_hotkey.clone()) {
-                log::warn!("[coord] reset switch-style hotkey latch failed: {e}");
             }
         }
     }

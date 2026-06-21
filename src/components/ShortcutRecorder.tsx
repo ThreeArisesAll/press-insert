@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { currentPlatform, formatComboLabel } from "../lib/hotkey";
+import { currentPlatform, formatComboLabelParts } from "../lib/hotkey";
 import { setShortcutRecordingActive, validateShortcutBinding } from "../lib/ipc";
 import type { ShortcutBinding } from "../lib/types";
 
@@ -129,8 +129,10 @@ export function ShortcutRecorder({
   return (
     <div className={rootClasses}>
       <div className={recorderRowClasses}>
-        <span className="py-2 px-3 rounded-sm text-xs font-mono font-semibold text-foreground bg-surface-variant">
-          {formatComboLabel(value)}
+        <span className="inline-flex items-center gap-1 py-2 px-3 rounded-sm text-xs font-mono font-semibold text-foreground bg-surface-variant">
+          {formatComboLabelParts(value).map((part, index) => (
+            <span key={index}>{part}</span>
+          ))}
         </span>
         <div className={controlsGroupClasses}>
           <button

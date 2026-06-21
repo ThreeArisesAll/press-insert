@@ -29,24 +29,6 @@ fn default_translation_hotkey() -> ShortcutBinding {
     }
 }
 
-fn default_switch_style_hotkey() -> ShortcutBinding {
-    ShortcutBinding {
-        primary: "S".into(),
-        modifiers: default_app_shortcut_modifiers(),
-    }
-}
-
-fn default_app_shortcut_modifiers() -> Vec<String> {
-    #[cfg(target_os = "macos")]
-    {
-        vec!["cmd".into(), "shift".into()]
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        vec!["ctrl".into(), "shift".into()]
-    }
-}
-
 fn default_working_languages() -> Vec<String> {
     vec!["简体中文".into()]
 }
@@ -133,9 +115,6 @@ pub struct UserPreferences {
     #[serde(default = "default_translation_hotkey")]
     pub translation_hotkey: ShortcutBinding,
 
-    #[serde(default = "default_switch_style_hotkey")]
-    pub switch_style_hotkey: ShortcutBinding,
-
     #[serde(default = "default_history_retention_days")]
     pub history_retention_days: u32,
 
@@ -204,8 +183,6 @@ struct UserPreferencesWire {
     qa_save_history: bool,
     custom_combo_hotkey: Option<ComboBinding>,
     translation_hotkey: Option<ShortcutBinding>,
-    #[serde(default = "default_switch_style_hotkey")]
-    switch_style_hotkey: ShortcutBinding,
     #[serde(default = "default_history_retention_days")]
     history_retention_days: u32,
     #[serde(default = "default_polish_context_window_minutes")]
@@ -256,8 +233,6 @@ impl Default for UserPreferencesWire {
             qa_save_history: prefs.qa_save_history,
             custom_combo_hotkey: prefs.custom_combo_hotkey,
             translation_hotkey: None,
-
-            switch_style_hotkey: prefs.switch_style_hotkey,
             history_retention_days: prefs.history_retention_days,
             polish_context_window_minutes: prefs.polish_context_window_minutes,
             start_minimized: prefs.start_minimized,
@@ -323,7 +298,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
             translation_hotkey: wire
                 .translation_hotkey
                 .unwrap_or_else(default_translation_hotkey),
-            switch_style_hotkey: wire.switch_style_hotkey,
             history_retention_days: wire.history_retention_days,
             polish_context_window_minutes: wire.polish_context_window_minutes,
             start_minimized: wire.start_minimized,
@@ -375,7 +349,6 @@ impl Default for UserPreferences {
             qa_save_history: false,
             custom_combo_hotkey: None,
             translation_hotkey: default_translation_hotkey(),
-            switch_style_hotkey: default_switch_style_hotkey(),
             history_retention_days: default_history_retention_days(),
             polish_context_window_minutes: default_polish_context_window_minutes(),
             start_minimized: false,
@@ -432,32 +405,6 @@ mod tests {
 
         let restored: UserPreferences = serde_json::from_str(&json).unwrap();
         assert!(!restored.audio_cue_on_record);
-    }
-
-    #[test]
-    fn action_hotkeys_default_to_enabled() {
-        let prefs = UserPreferences::default();
-        assert_eq!(prefs.switch_style_hotkey, default_switch_style_hotkey());
-    }
-
-    #[test]
-    fn missing_action_hotkeys_default_to_enabled() {
-        let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
-        assert_eq!(prefs.switch_style_hotkey, default_switch_style_hotkey());
-    }
-
-    #[test]
-    fn explicit_action_hotkey_binding_round_trips() {
-        let prefs: UserPreferences = serde_json::from_str(
-            r#"{"switchStyleHotkey":{"primary":"S","modifiers":["cmd","shift"]}}"#,
-        )
-        .unwrap();
-        let binding = prefs.switch_style_hotkey;
-        assert_eq!(binding.primary, "S");
-        assert_eq!(
-            binding.modifiers,
-            vec!["cmd".to_string(), "shift".to_string()]
-        );
     }
 
     #[test]

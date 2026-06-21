@@ -9,12 +9,6 @@ export function defaultAppShortcutModifiers(): string[] {
   return currentPlatform().isMac ? ["cmd", "shift"] : ["ctrl", "shift"];
 }
 
-// Default shortcut for switching to the previous polish style, consistent with
-// backend default_switch_style_hotkey (issue #576).
-export function defaultSwitchStyleShortcut(): ShortcutBinding {
-  return { primary: "S", modifiers: defaultAppShortcutModifiers() };
-}
-
 export function getHotkeyTriggerLabel(trigger: HotkeyTrigger | null | undefined): string {
   if (!trigger) return i18n.t("hotkey.fallback");
   if (trigger === "custom") return i18n.t("hotkey.triggers.custom");
@@ -208,6 +202,11 @@ function legacyTriggerCode(trigger: HotkeyTrigger | null | undefined): string | 
 
 /** Format a ComboBinding, QaHotkeyBinding, or ShortcutBinding into a readable label, e.g. "⌘⇧D" / "Ctrl+Shift+D". */
 export function formatComboLabel(binding: ComboBinding | QaHotkeyBinding | ShortcutBinding): string {
+  return formatComboLabelParts(binding).join(currentPlatform().isMac ? "" : "+");
+}
+
+/** Return the individual readable parts of a shortcut label (e.g. ["⌘", "⇧", "D"]). */
+export function formatComboLabelParts(binding: ComboBinding | QaHotkeyBinding | ShortcutBinding): string[] {
   const parts: string[] = [];
   const platform = currentPlatform();
 
@@ -220,7 +219,7 @@ export function formatComboLabel(binding: ComboBinding | QaHotkeyBinding | Short
   }
 
   parts.push(formatPrimary(binding.primary));
-  return parts.join(platform.isMac ? "" : "+");
+  return parts;
 }
 
 export function currentPlatform(): { isMac: boolean; isWindows: boolean } {

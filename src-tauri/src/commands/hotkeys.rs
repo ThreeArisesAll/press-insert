@@ -15,7 +15,6 @@ pub fn set_dictation_hotkey(
     let mut prefs = coord.prefs().get();
     reject_dictation_qa_hotkey_overlap(&binding, &prefs.qa_hotkey)?;
     reject_dictation_translation_hotkey_overlap(&binding, &prefs.translation_hotkey)?;
-    reject_dictation_switch_style_hotkey_overlap(&binding, &prefs.switch_style_hotkey)?;
     prefs.dictation_hotkey = binding;
     sync_dictation_hotkey_legacy_fields(&mut prefs);
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
@@ -33,7 +32,6 @@ pub fn set_translation_hotkey(
     let previous = coord.prefs().get();
     reject_dictation_translation_hotkey_overlap(&previous.dictation_hotkey, &binding)?;
     reject_qa_translation_hotkey_overlap(&previous.qa_hotkey, &binding)?;
-    reject_translation_switch_style_hotkey_overlap(&binding, &previous.switch_style_hotkey)?;
     let mut prefs = previous.clone();
     prefs.translation_hotkey = binding;
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
@@ -43,34 +41,6 @@ pub fn set_translation_hotkey(
         }
         coord.update_translation_hotkey_binding();
         return Err(e);
-    }
-    Ok(())
-}
-
-/// Set "Switch Style" global hotkey and hot-reload the monitor.
-#[tauri::command]
-pub fn set_switch_style_hotkey(
-    coord: CoordinatorState<'_>,
-    binding: ShortcutBinding,
-) -> Result<(), String> {
-    crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())?;
-    reject_modifier_only_action_shortcut(&binding)?;
-    let mut prefs = coord.prefs().get();
-    reject_dictation_switch_style_hotkey_overlap(&prefs.dictation_hotkey, &binding)?;
-    reject_translation_switch_style_hotkey_overlap(&prefs.translation_hotkey, &binding)?;
-    reject_qa_switch_style_hotkey_overlap(&prefs.qa_hotkey, &binding)?;
-    prefs.switch_style_hotkey = binding;
-    coord.prefs().set(prefs).map_err(|e| e.to_string())?;
-    coord.update_switch_style_hotkey_binding();
-    Ok(())
-}
-
-fn reject_modifier_only_action_shortcut(binding: &ShortcutBinding) -> Result<(), String> {
-    if binding.modifiers.is_empty()
-        && (binding.primary.eq_ignore_ascii_case("shift")
-            || crate::shortcut_binding::legacy_modifier_trigger(binding).is_some())
-    {
-        return Err("This hotkey requires a combo or non-modifier key".into());
     }
     Ok(())
 }
@@ -97,7 +67,6 @@ pub fn set_combo_hotkey(coord: CoordinatorState<'_>, binding: ComboBinding) -> R
     crate::combo_hotkey::validate_binding(&shortcut).map_err(|e| e.to_string())?;
     reject_dictation_qa_hotkey_overlap(&shortcut, &prefs.qa_hotkey)?;
     reject_dictation_translation_hotkey_overlap(&shortcut, &prefs.translation_hotkey)?;
-    reject_dictation_switch_style_hotkey_overlap(&shortcut, &prefs.switch_style_hotkey)?;
     prefs.custom_combo_hotkey = Some(binding);
     prefs.dictation_hotkey = shortcut;
     sync_dictation_hotkey_legacy_fields(&mut prefs);
@@ -158,18 +127,9 @@ fn reject_hotkey_overlap(
 pub(crate) fn reject_hotkey_collisions(prefs: &UserPreferences) -> Result<(), String> {
     reject_dictation_qa_hotkey_overlap(&prefs.dictation_hotkey, &prefs.qa_hotkey)?;
     reject_qa_translation_hotkey_overlap(&prefs.qa_hotkey, &prefs.translation_hotkey)?;
-    reject_qa_switch_style_hotkey_overlap(&prefs.qa_hotkey, &prefs.switch_style_hotkey)?;
     reject_dictation_translation_hotkey_overlap(
         &prefs.dictation_hotkey,
         &prefs.translation_hotkey,
-    )?;
-    reject_dictation_switch_style_hotkey_overlap(
-        &prefs.dictation_hotkey,
-        &prefs.switch_style_hotkey,
-    )?;
-    reject_translation_switch_style_hotkey_overlap(
-        &prefs.translation_hotkey,
-        &prefs.switch_style_hotkey,
     )?;
     Ok(())
 }
@@ -181,40 +141,11 @@ pub(crate) fn reject_dictation_translation_hotkey_overlap(
     reject_hotkey_overlap(dictation, translation, "Translation hotkey cannot be the same as the dictation hotkey")
 }
 
-fn reject_dictation_switch_style_hotkey_overlap(
-    dictation: &ShortcutBinding,
-    switch_style: &ShortcutBinding,
-) -> Result<(), String> {
-    reject_hotkey_overlap(
-        dictation,
-        switch_style,
-        "Style switch hotkey cannot be the same as the dictation hotkey",
-    )
-}
-
 pub(crate) fn reject_qa_translation_hotkey_overlap(
     qa: &ShortcutBinding,
     translation: &ShortcutBinding,
 ) -> Result<(), String> {
     reject_hotkey_overlap(qa, translation, "Translation hotkey cannot be the same as the QA hotkey")
-}
-
-pub(crate) fn reject_qa_switch_style_hotkey_overlap(
-    qa: &ShortcutBinding,
-    switch_style: &ShortcutBinding,
-) -> Result<(), String> {
-    reject_hotkey_overlap(qa, switch_style, "Style switch hotkey cannot be the same as the QA hotkey")
-}
-
-fn reject_translation_switch_style_hotkey_overlap(
-    translation: &ShortcutBinding,
-    switch_style: &ShortcutBinding,
-) -> Result<(), String> {
-    reject_hotkey_overlap(
-        translation,
-        switch_style,
-        "Style switch hotkey cannot be the same as the translation hotkey",
-    )
 }
 
 fn shortcut_bindings_overlap(left: &ShortcutBinding, right: &ShortcutBinding) -> bool {

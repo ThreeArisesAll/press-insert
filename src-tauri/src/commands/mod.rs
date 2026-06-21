@@ -122,7 +122,6 @@ mod tests {
         qa_refreshes: Mutex<u32>,
         combo_refreshes: Mutex<u32>,
         translation_refreshes: Mutex<u32>,
-        switch_style_refreshes: Mutex<u32>,
     }
 
     fn snapshot() -> CredentialsSnapshot {
@@ -275,10 +274,6 @@ mod tests {
         fn refresh_translation_hotkey(&self) {
             *self.translation_refreshes.lock().unwrap() += 1;
         }
-
-        fn refresh_switch_style_hotkey(&self) {
-            *self.switch_style_refreshes.lock().unwrap() += 1;
-        }
     }
 
     #[test]
@@ -399,10 +394,6 @@ mod tests {
                 primary: "T".to_string(),
                 modifiers: vec!["ctrl".to_string(), "alt".to_string()],
             },
-            switch_style_hotkey: ShortcutBinding {
-                primary: "S".to_string(),
-                modifiers: vec!["ctrl".to_string(), "alt".to_string()],
-            },
             hotkey: HotkeyBinding {
                 trigger: HotkeyTrigger::Custom,
                 mode: HotkeyMode::Hold,
@@ -430,7 +421,6 @@ mod tests {
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 1);
-        assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 1);
     }
 
     #[test]
@@ -445,7 +435,6 @@ mod tests {
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
-            switch_style_hotkey: previous.switch_style_hotkey,
             ..Default::default()
         };
 
@@ -467,7 +456,6 @@ mod tests {
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -483,7 +471,6 @@ mod tests {
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
-            switch_style_hotkey: previous.switch_style_hotkey,
             ..Default::default()
         };
 
@@ -509,7 +496,6 @@ mod tests {
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -525,7 +511,6 @@ mod tests {
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
-            switch_style_hotkey: previous.switch_style_hotkey,
             ..Default::default()
         };
 
@@ -551,7 +536,6 @@ mod tests {
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -569,7 +553,6 @@ mod tests {
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
-            switch_style_hotkey: previous.switch_style_hotkey,
             ..Default::default()
         };
 
@@ -591,7 +574,6 @@ mod tests {
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.switch_style_refreshes.lock().unwrap(), 0);
     }
 
     #[test]
@@ -799,26 +781,6 @@ mod tests {
         assert_eq!(
             persist_settings(&writer, prefs),
             Err("Translation hotkey cannot be the same as the dictation hotkey".into())
-        );
-        assert!(writer.saved.lock().unwrap().is_none());
-    }
-
-    #[test]
-    fn persist_settings_rejects_translation_switch_style_overlap() {
-        let writer = FakeSettingsWriter::default();
-        let binding = ShortcutBinding {
-            primary: "T".into(),
-            modifiers: vec!["cmd".into(), "shift".into()],
-        };
-        let prefs = UserPreferences {
-            translation_hotkey: binding.clone(),
-            switch_style_hotkey: binding,
-            ..Default::default()
-        };
-
-        assert_eq!(
-            persist_settings(&writer, prefs),
-            Err("Style switch hotkey cannot be the same as the translation hotkey".into())
         );
         assert!(writer.saved.lock().unwrap().is_none());
     }

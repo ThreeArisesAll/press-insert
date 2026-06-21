@@ -45,7 +45,6 @@ const previousPrefs: UserPreferences = {
   qaSaveHistory: false,
   customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },
-  switchStyleHotkey: { primary: "S", modifiers: ["alt"] },
   historyRetentionDays: 7,
   polishContextWindowMinutes: 5,
   startMinimized: false,
