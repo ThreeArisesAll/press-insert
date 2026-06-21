@@ -142,7 +142,7 @@ export function CredentialField({
               className={ICON_BTN_CLASS}
               disabled={!loaded}
             >
-              <Icon name="check" size={13} />
+              <Icon name="check" size={12} />
             </button>
           )}
           {trailing}
@@ -153,11 +153,11 @@ export function CredentialField({
               className={ICON_BTN_CLASS}
               disabled={disabled}
             >
-              <Icon name="eye" size={14} />
+              <Icon name="eye" size={12} />
             </button>
           )}
           <button onClick={onCopy} title={t("common.copy")} className={ICON_BTN_CLASS} disabled={!value || disabled}>
-            <Icon name="copy" size={14} />
+            <Icon name="copy" size={12} />
           </button>
           {readError && (
             <span className="text-xs text-destructive whitespace-nowrap">{t("settings.providers.readFailed")}</span>

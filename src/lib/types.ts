@@ -304,21 +304,21 @@ export interface QaStatePayload {
 /** Built-in language list — used by frontend Settings UI, backend only receives native name strings concatenated into prompt.
  *  When adding a new language, just add an entry here (native name), no backend changes needed. */
 export const SUPPORTED_LANGUAGES: readonly string[] = [
+  "English",
+  "한국어",
+  "日本語",
   "简体中文",
   "繁体中文",
-  "English",
-  "日本語",
-  "한국어",
-  "Français",
   "Deutsch",
   "Español",
+  "Français",
   "Italiano",
   "Português",
+  "Tiếng Việt",
   "Русский",
   "العربية",
-  "Tiếng Việt",
-  "ไทย",
   "हिन्दी",
+  "ไทย",
 ] as const;
 
 export type CapsuleState = "idle" | "recording" | "transcribing" | "polishing" | "done" | "cancelled" | "error";

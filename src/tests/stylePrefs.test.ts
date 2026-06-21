@@ -37,7 +37,7 @@ const previousPrefs: UserPreferences = {
   pasteShortcut: "ctrlV",
   allowNonTsfInsertionFallback: true,
   workingLanguages: ["简体中文"],
-  translationTargetLanguage: "",
+  translationTargetLanguage: "English",
   chineseScriptPreference: "auto",
   outputLanguagePreference: "auto",
   outputLanguageFollowSystem: true,

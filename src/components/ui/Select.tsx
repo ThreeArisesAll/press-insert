@@ -450,7 +450,7 @@ export function SelectLite({
     const popoverHeight = popoverRef.current?.getBoundingClientRect().height ?? 280;
     const spaceBelow = window.innerHeight - rect.bottom;
     const flipUp = spaceBelow < popoverHeight + 8 && rect.top > popoverHeight + 8;
-    const visualTop = flipUp ? rect.top - popoverHeight - 4 : rect.bottom + 4;
+    const visualTop = flipUp ? rect.top - popoverHeight - 8 : rect.bottom + 8;
     const minLeft = 8;
     const maxLeft = Math.max(minLeft, window.innerWidth - rect.width - 8);
     const visualLeft = Math.min(Math.max(rect.left, minLeft), maxLeft);
@@ -607,7 +607,7 @@ export function SelectLite({
           <div
             ref={setPopoverRef}
             role="listbox"
-            className="fixed mt-2 p-1 rounded-sm border border-border/20 bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto"
+            className="fixed overflow-hidden rounded-sm bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto border border-border/20"
             onClick={(event) => event.preventDefault()}
             style={{
               left: anchor.left,
@@ -629,7 +629,11 @@ export function SelectLite({
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={option.disabled}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-sm ${option.disabled ? "opacity-40 cursor-not-allowed" : ""} ${isHighlighted && !option.disabled ? "bg-secondary" : "bg-transparent"} ${isSelected ? "text-foreground font-bold" : "text-foreground"} whitespace-nowrap overflow-hidden text-xs transition-colors duration-200`}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors duration-200 perfect-flat ${option.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"} ${
+                    isSelected ? "bg-secondary text-foreground font-semibold"
+                    : isHighlighted ? "bg-primary text-foreground"
+                    : "bg-transparent text-foreground hover:bg-primary"
+                  }`}
                   onMouseEnter={() => !option.disabled && setHighlight(index)}
                   onMouseDown={(event) => {
                     event.preventDefault();

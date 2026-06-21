@@ -30,7 +30,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
         <Card>
           {error ?
             <div role="alert" className="flex flex-col gap-2">
-              <div className="text-xs text-destructive">
+              <div className="text-sm text-destructive">
                 {t("common.settingsLoadFailed")}：{error}
               </div>
               <button
@@ -39,7 +39,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
                   void refresh();
                 }}
                 disabled={loading}
-                className={`self-start rounded-lg bg-secondary px-3 py-2 text-xs text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
+                className={`self-start rounded-sm bg-secondary px-3 py-2 text-xs text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
               >
                 {loading ? t("common.loading") : t("common.retry")}
               </button>
@@ -83,7 +83,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
         {error && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            className="flex items-center justify-between gap-2 rounded-sm bg-destructive/20 border border-destructive/40 p-3 text-sm text-destructive"
           >
             <span>
               {t("common.settingsLoadFailed")}：{error}
@@ -94,7 +94,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
                 void refresh();
               }}
               disabled={loading}
-              className={`shrink-0 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive ${loading ? "cursor-not-allowed opacity-40" : ""}`}
+              className={`shrink-0 rounded-sm bg-secondary hover:bg-primary px-3 py-2 uppercase text-sm text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
             >
               {loading ? t("common.loading") : t("common.retry")}
             </button>
@@ -110,7 +110,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
                 <button
                   key={lang}
                   onClick={() => toggleWorkingLanguage(lang)}
-                  className={`rounded-sm px-3 py-2 text-xs transition-colors duration-200 ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary hover:text-foreground text-foreground-variant"}`}
+                  className={`rounded-sm px-3 py-2 text-xs transition-colors duration-200 ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary text-foreground-variant hover:text-foreground"}`}
                 >
                   {lang}
                 </button>

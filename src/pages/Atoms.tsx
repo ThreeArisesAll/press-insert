@@ -18,7 +18,7 @@ export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeade
           <h1 className="m-0 text-sm font-semibold text-foreground">{title}</h1>
           {titleRight}
         </div>
-        {desc && <p className="mt-2 mb-0 text-xs text-foreground-variant max-w-[640px]">{desc}</p>}
+        {desc && <p className="mt-1 mb-0 text-xs text-foreground-variant max-w-[640px]">{desc}</p>}
       </div>
       {right}
     </div>
@@ -68,7 +68,7 @@ const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-1 text-xs", m
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-sm border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
+      className={`inline-flex items-center gap-1 rounded-sm border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
       style={style}
     >
       {children}
@@ -103,8 +103,8 @@ export function Btn({ children, variant = "ghost", size = "md", icon, style, onC
     <button
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-2 rounded-sm transition-colors duration-200 ${
-        disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+      className={`inline-flex items-center gap-1 rounded-sm transition-colors duration-200 ${
+        disabled ? "cursor-not-allowed opacity-40" : ""
       } ${BTN_VARIANT_CLASSES[variant]} ${BTN_SIZE_CLASSES[size]}`}
       style={style}
     >

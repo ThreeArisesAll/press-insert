@@ -30,7 +30,7 @@ fn default_translation_hotkey() -> ShortcutBinding {
 }
 
 fn default_working_languages() -> Vec<String> {
-    vec!["简体中文".into()]
+    vec!["English".into(), "简体中文".into()]
 }
 
 fn default_dictation_hotkey_from_legacy(
@@ -341,7 +341,7 @@ impl Default for UserPreferences {
             paste_shortcut: PasteShortcut::default(),
             allow_non_tsf_insertion_fallback: true,
             working_languages: default_working_languages(),
-            translation_target_language: String::new(),
+            translation_target_language: "English".into(),
             chinese_script_preference: ChineseScriptPreference::Auto,
             output_language_preference: OutputLanguagePreference::En,
             output_language_follow_system: true,
@@ -382,6 +382,20 @@ mod tests {
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
 
         assert!(prefs.allow_non_tsf_insertion_fallback);
+    }
+
+    #[test]
+    fn working_languages_defaults_to_english_and_simplified_chinese() {
+        let prefs = UserPreferences::default();
+
+        assert_eq!(prefs.working_languages, vec!["English".to_string(), "简体中文".to_string()]);
+    }
+
+    #[test]
+    fn missing_working_languages_pref_defaults_to_english_and_simplified_chinese() {
+        let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
+
+        assert_eq!(prefs.working_languages, vec!["English".to_string(), "简体中文".to_string()]);
     }
 
     #[test]

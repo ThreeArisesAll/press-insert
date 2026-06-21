@@ -164,7 +164,7 @@ function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
   if (status === "granted") {
     return (
       <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={11} />
+        <Icon name="check" size={12} />
         {t("settings.permissions.granted")}
       </span>
     );
@@ -198,7 +198,7 @@ function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
   if (status.state === "installed") {
     return (
       <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={11} />
+        <Icon name="check" size={12} />
         {t("settings.permissions.hotkeyInstalled")}
       </span>
     );
@@ -227,7 +227,7 @@ function WindowsImeStatusPill({ status }: { status: WindowsImeStatus | null }) {
   if (status.state === "installed") {
     return (
       <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={11} />
+        <Icon name="check" size={12} />
         {t("settings.permissions.windowsImeInstalled")}
       </span>
     );
@@ -251,7 +251,7 @@ function NetworkStatusPill({ status }: { status: NetworkCheckResult | null }) {
   if (status.online) {
     return (
       <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={11} />
+        <Icon name="check" size={12} />
         {t("settings.permissions.networkOk")}
       </span>
     );

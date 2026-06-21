@@ -346,7 +346,7 @@ function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
     <Card padding={16}>
       <div className="flex items-center gap-1.5 mb-2 text-foreground-variant">
-        <Icon name={icon} size={13} />
+        <Icon name={icon} size={12} />
         <span className="text-[11.5px]">{label}</span>
       </div>
       <div className={`text-[26px] font-semibold ${accent ? "text-primary" : "text-foreground"}`}>{value}</div>
