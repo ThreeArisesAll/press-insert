@@ -55,8 +55,7 @@ export function SelectionAsk({ hideHeader }: { hideHeader?: boolean }) {
         />
 
         <Card className="!bg-surface-variant !border-0">
-          <div className="mb-4 text-sm text-foreground">{t("selectionAsk.howto.title")}</div>
-          <ol className="text-xs space-y-2 text-foreground-variant">
+          <ol className="text-xs space-y-2 text-foreground">
             <li>- {t("selectionAsk.howto.step1", { hotkey: currentLabel })}</li>
             <li>- {t("selectionAsk.howto.step2")}</li>
             <li>- {t("selectionAsk.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
