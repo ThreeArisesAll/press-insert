@@ -135,7 +135,7 @@ export function RecordingInput() {
         </div>
       )}
 
-      <div className={`${STYLES.aiCardInner} grid grid-cols-1 md:grid-cols-2 gap-2 items-center`}>
+      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
         <div>
           <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
           <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
