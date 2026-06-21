@@ -135,10 +135,12 @@ export function RecordingInput() {
         </div>
       )}
 
-      <div className={STYLES.aiCardInner}>
-        <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
-        <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
-        <div className="mt-2">
+      <div className={`${STYLES.aiCardInner} grid grid-cols-1 md:grid-cols-2 gap-2 items-center`}>
+        <div>
+          <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
+          <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
+        </div>
+        <div className="flex flex-col justify-center items-end">
           <Microphone
             devices={microphoneDevices}
             selectedName={effectiveMicrophoneDeviceName}
@@ -147,12 +149,12 @@ export function RecordingInput() {
               void loadMicrophoneDevices(undefined, { showLoading: false });
             }}
           />
+          {microphoneDevicesError && (
+            <p className="mt-2 text-xs text-destructive">
+              {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
+            </p>
+          )}
         </div>
-        {microphoneDevicesError && (
-          <p className="mt-2 text-xs text-destructive">
-            {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
-          </p>
-        )}
       </div>
 
       {/* Trigger mode */}
@@ -166,7 +168,7 @@ export function RecordingInput() {
       />
 
       {/* Shortcuts group */}
-      <div className={`${STYLES.aiCardInner} space-y-2`}>
+      <div className={`${STYLES.aiCardInner} space-y-4`}>
         <div>
           <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
           <div className="mt-2">
