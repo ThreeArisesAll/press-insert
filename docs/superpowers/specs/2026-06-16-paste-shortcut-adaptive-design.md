@@ -130,7 +130,7 @@ pub fn simulate_paste_for_app(_app_handle: &AppHandle) -> Result<(), String> {
 
 ### 6. 无需变更的部分
 
-- `RecordingInput.tsx` 中的 `PasteShortcut` — 独立的插入流程配置
+- `RecordingInputOutput.tsx` 中的 `PasteShortcut` — 独立的插入流程配置
 - `insertion.rs` — 使用 `UserPreferences.paste_shortcut`，独立系统
 - `shortcut/types/core.rs` 中的 `PasteHotkeyMode` 枚举 — 后端仍需使用
 - `shortcut/paste.rs` 中的 `simulate_paste_internal()` — 平台粘贴实现不变

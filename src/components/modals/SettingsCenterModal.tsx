@@ -20,7 +20,7 @@ import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
 import { isTauri, exportErrorLog } from "../../lib/ipc";
-import { RecordingInput } from "./settings/components/RecordingInput";
+import { RecordingInputOutput } from "./settings/components/RecordingInputOutput";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { Providers } from "./settings/components/Providers";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
@@ -411,7 +411,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         {activeTab === "voice" && (
           <ModalSection className={STYLES.section}>
             <MacosPermissions />
-            <RecordingInput />
+            <RecordingInputOutput />
             <Providers />
             <div className={STYLES.aiCard}>
               <div>

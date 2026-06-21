@@ -21,7 +21,7 @@ import { STYLES } from "../constants";
 import { clamp } from "../utils";
 import { SectionTitle } from "./shared";
 
-export function RecordingInput() {
+export function RecordingInputOutput() {
   const { t } = useTranslation();
   const { prefs, capability, hotkey, updatePrefs: savePrefs } = useHotkeySettings();
   const [microphoneDevices, setMicrophoneDevices] = useState<MicrophoneDevice[]>([]);
