@@ -150,7 +150,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
           type="button"
           variant="secondary"
           fullWidth={false}
-          className="!px-3 !py-2 !text-xs"
+          className="text-xs"
           onClick={handleAddProvider}
         >
           {t("settings.addProvider")}

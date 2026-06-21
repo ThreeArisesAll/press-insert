@@ -148,7 +148,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
           type="button"
           variant="secondary"
           fullWidth={false}
-          className="!px-3 !py-2 !text-xs"
+          className="!text-xs"
           onClick={handleAddCustomFunction}
         >
           {t("settings.addCustomFunction")}
@@ -169,10 +169,10 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
           const hasInputPlaceholder = userTemplateVariables.includes("input");
 
           return (
-            <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-4`}>
+            <div key={customFunction.id} className={`${STYLES.aiCardInner} space-y-2`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-2">
-                  <p className="text-sm font-semibold text-foreground">
+                <div>
+                  <p className="text-sm font-semibold text-foreground mb-1">
                     {customFunction.name || t("customFunction.untitledFunction")}
                   </p>
                   <p className={STYLES.aiSubtitle}>{customFunction.description || t("customFunction.noDescription")}</p>
@@ -202,8 +202,8 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-2">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.name")}</p>
                   <input
                     className={STYLES.aiInput}
@@ -217,12 +217,12 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     placeholder={t("customFunction.namePlaceholder")}
                   />
                   {nameErrors[customFunction.id] && (
-                    <div className="bg-secondary p-4 rounded-sm">
+                    <div className="bg-secondary p-3 rounded-sm">
                       <p className="text-xs !text-background">{nameErrors[customFunction.id]}</p>
                     </div>
                   )}
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.description")}</p>
                   <input
                     className={STYLES.aiInput}
@@ -233,7 +233,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     placeholder={DEFAULT_CUSTOM_FUNCTION_DESCRIPTION}
                   />
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.provider")}</p>
                   <Select
                     value={customFunction.provider_instance_id}
@@ -250,7 +250,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     menuClassName="border border-border/20"
                   />
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.systemPrompt")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
@@ -261,7 +261,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     placeholder={DEFAULT_CUSTOM_FUNCTION_SYSTEM_PROMPT}
                   />
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("customFunction.userPromptTemplate")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
@@ -277,7 +277,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     {t("customFunction.inputHintSuffix")}
                   </p>
                   {!hasInputPlaceholder && (
-                    <div className="bg-secondary p-4 rounded-sm space-y-2">
+                    <div className="bg-secondary p-3 rounded-sm space-y-2">
                       <p className="text-xs !text-background">{t("customFunction.noInputRef")}</p>
                       <p className="text-xs !text-background">{t("customFunction.disabledUntilInputRef")}</p>
                     </div>
@@ -285,7 +285,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                 </div>
 
                 <div className={`${STYLES.aiCardInner} !bg-surface space-y-2`}>
-                  <p className="text-sm text-foreground mb-4">{t("customFunction.templateVariableChecks")}</p>
+                  <p className="text-sm text-foreground mb-2">{t("customFunction.templateVariableChecks")}</p>
                   <p className={STYLES.aiSubtitle}>
                     {t("customFunction.detectedVariables")}{" "}
                     {allTemplateVariables.length > 0 ? allTemplateVariables.join(", ") : t("common.none")}
@@ -302,9 +302,9 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
 
                 {runtimeVariableNames.length > 0 && (
                   <div className={`${STYLES.aiCardInner} !bg-surface space-y-2`}>
-                    <p className="text-sm text-foreground mb-4">{t("customFunction.variableDefaults")}</p>
+                    <p className="text-sm text-foreground mb-2">{t("customFunction.variableDefaults")}</p>
                     {runtimeVariableNames.map((variableName) => (
-                      <div key={`${customFunction.id}-${variableName}`} className="space-y-4">
+                      <div key={`${customFunction.id}-${variableName}`} className="space-y-2">
                         <p className="text-xs text-foreground-variant">{variableName}</p>
                         <input
                           className={STYLES.aiInput}
