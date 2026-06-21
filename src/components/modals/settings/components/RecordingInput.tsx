@@ -19,7 +19,7 @@ import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Toggle } from "../../../ui/Toggle";
 import { STYLES } from "../constants";
 import { clamp } from "../utils";
-import { SectionTitle, SettingRow } from "./shared";
+import { SectionTitle } from "./shared";
 
 export function RecordingInput() {
   const { t } = useTranslation();
@@ -134,7 +134,7 @@ export function RecordingInput() {
         </div>
       )}
 
-      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
+      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-4 items-center`}>
         <div>
           <p className="text-sm text-foreground">{t("settings.recording.microphoneLabel")}</p>
           <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
@@ -249,18 +249,21 @@ export function RecordingInput() {
 
       <OutputLanguage />
 
-      <div className={STYLES.aiCardInner}>
-        <SettingRow label={t("settings.recording.polishContextWindowLabel")}>
+      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-4 items-center`}>
+        <div>
+          <p className="text-sm text-foreground">{t("settings.recording.polishContextWindowLabel")}</p>
+          <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
+        </div>
+        <div className="flex justify-end">
           <input
             type="number"
             min={0}
             max={45}
             value={prefs.polishContextWindowMinutes}
             onChange={(e) => onPolishContextWindowChange(e.target.value)}
-            className={`${STYLES.aiInput} w-20 text-right`}
+            className={`${STYLES.aiInput} w-20`}
           />
-        </SettingRow>
-        <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
+        </div>
       </div>
 
       {capability.adapter !== "macEventTap" && (
