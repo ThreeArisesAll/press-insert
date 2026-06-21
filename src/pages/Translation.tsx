@@ -11,7 +11,6 @@ const cardClasses = { plain: "!bg-background !border-0", note: "!bg-surface-vari
 
 const loadingClasses = "cursor-not-allowed opacity-40";
 const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
-const sectionTitleClass = "mb-2 text-sm text-foreground";
 
 export function Translation({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
@@ -96,9 +95,10 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
           </div>
         )}
 
-        <Card className={cardClasses.plain}>
-          <div className={sectionTitleClass}>{t("translation.working.title")}</div>
-          <div className="flex flex-wrap gap-2">
+        <div className="rounded-xl bg-surface p-4 !bg-background">
+          <p className="text-sm text-foreground">{t("translation.working.title")}</p>
+          <p className="mt-1 text-xs text-foreground-variant">{t("translation.working.desc")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const checked = prefs.workingLanguages.includes(lang);
               return (
@@ -112,7 +112,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
               );
             })}
           </div>
-        </Card>
+        </div>
 
         <Card className={cardClasses.plain}>
           <div className="grid grid-cols-2 gap-2 items-center">

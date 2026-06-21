@@ -695,7 +695,11 @@ export const zhCN = {
       ko: "한국어",
       restartHint: "部分原生菜单（系统托盘等）可能需要重启 App 才会切换。",
     },
-    outputLanguage: { title: "输出语言", label: "输出语言" },
+    outputLanguage: {
+      title: "输出语言",
+      label: "输出语言",
+      desc: "选择润色和插入文本的语言；跟随系统将使用应用语言。",
+    },
   },
   modal: {
     sections: {

@@ -55,6 +55,7 @@ export function OutputLanguage() {
     <SegmentedControl
       className="!bg-background"
       label={t("settings.outputLanguage.title")}
+      description={t("settings.outputLanguage.desc")}
       options={options}
       value={currentValue}
       onChange={handleChange}

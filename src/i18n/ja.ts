@@ -453,7 +453,11 @@ export const ja: typeof zhCN = {
       ko: "한국어",
       restartHint: "一部のネイティブメニュー（トレイ等）は再起動後に反映されます。",
     },
-    outputLanguage: { title: "出力言語", label: "出力言語" },
+    outputLanguage: {
+      title: "出力言語",
+      label: "出力言語",
+      desc: "整文・挿入テキストの言語を選択。システムに従うはアプリ言語を使用します。",
+    },
     aiEngine: "AI エンジン",
     addProvider: "プロバイダーを追加",
     aiProviders: "プロバイダー",

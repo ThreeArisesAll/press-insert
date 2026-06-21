@@ -720,7 +720,11 @@ export const ko: typeof zhCN = {
       ko: "한국어",
       restartHint: "일부 네이티브 메뉴(트레이 등)는 앱 재시작 후 반영될 수 있습니다.",
     },
-    outputLanguage: { title: "출력 언어", label: "출력 언어" },
+    outputLanguage: {
+      title: "출력 언어",
+      label: "출력 언어",
+      desc: "정리 및 삽입할 텍스트의 언어를 선택하세요. 시스템 따르기는 앱 언어를 사용합니다.",
+    },
   },
   modal: {
     sections: {
