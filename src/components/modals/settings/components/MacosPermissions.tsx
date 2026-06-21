@@ -91,9 +91,9 @@ export function MacosPermissions() {
   };
 
   return (
-    <div className={`${STYLES.aiCard} gap-4 space-y-4`}>
+    <div className={`${STYLES.aiCard} gap-2 space-y-4`}>
       <SectionTitle>{t("settings.permissions.title")}</SectionTitle>
-      <div className={`${STYLES.aiCardInner} gap-4 space-y-2`}>
+      <div className={`${STYLES.aiCardInner} gap-2 space-y-2`}>
         <SettingRow label={t("settings.permissions.micLabel")}>
           <div className="flex gap-2 items-center justify-end w-full">
             <PermissionPill status={microphone} />
