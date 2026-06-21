@@ -93,7 +93,7 @@ export const STYLES = {
     "inline-flex items-center justify-center uppercase rounded-sm bg-destructive/20 px-3 py-2 gap-1 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
 
   smallActionButton:
-    "inline-flex items-center gap-1 rounded-sm uppercase px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "inline-flex items-center gap-1 rounded-full uppercase px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
 
   segmentButton:
     "rounded-sm p-2 text-xs uppercase transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",

@@ -96,7 +96,6 @@ export function MacosPermissions() {
       <div className={`${STYLES.aiCardInner} gap-2 space-y-2`}>
         <SettingRow label={t("settings.permissions.micLabel")}>
           <div className="flex gap-2 items-center justify-end w-full">
-            <PermissionPill status={microphone} />
             {microphone !== "granted" && microphone !== "notApplicable" && microphone !== "loading" && (
               <button className={STYLES.smallActionButton} onClick={reRequestMicrophone}>
                 {microphone === "denied" || microphone === "restricted" ?
@@ -104,46 +103,48 @@ export function MacosPermissions() {
                 : t("settings.permissions.grant")}
               </button>
             )}
+            <PermissionPill status={microphone} />
           </div>
         </SettingRow>
 
         {capability?.requiresAccessibilityPermission && (
           <SettingRow label={t("settings.permissions.accLabel")}>
             <div className="flex gap-2 items-center justify-end w-full">
-              <PermissionPill status={accessibility} />
               {accessibility !== "granted" && accessibility !== "notApplicable" && (
                 <button className={STYLES.smallActionButton} onClick={reRequestAccessibility}>
                   {t("settings.permissions.grant")}
                 </button>
               )}
+              <PermissionPill status={accessibility} />
             </div>
           </SettingRow>
         )}
+
         <SettingRow label={t("settings.permissions.hotkeyLabel")}>
           <div className="flex gap-2 items-center justify-end w-full">
             <HotkeyStatusPill status={hotkey} />
           </div>
         </SettingRow>
+
         {windowsIme?.state !== "notWindows" && (
-          <SettingRow label={t("settings.permissions.windowsImeLabel")}>
+          <SettingRow
+            label={t("settings.permissions.windowsImeLabel")}
+            description={windowsIme && t(`settings.permissions.windowsIme.${windowsIme.state}`)}
+          >
             <div className="flex gap-2 items-center justify-end w-full">
-              {windowsIme && (
-                <span className="text-xs text-foreground-variant whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-[0_1_auto]">
-                  {t(`settings.permissions.windowsIme.${windowsIme.state}`)}
-                </span>
-              )}
               <WindowsImeStatusPill status={windowsIme} />
             </div>
           </SettingRow>
         )}
+
         <SettingRow label={t("settings.permissions.networkLabel")}>
           <div className="flex gap-2 items-center justify-end w-full">
-            <NetworkStatusPill status={network} />
             {network && !network.online && (
               <button className={STYLES.smallActionButton} onClick={refreshNetwork}>
                 {t("common.retry")}
               </button>
             )}
+            <NetworkStatusPill status={network} />
           </div>
         </SettingRow>
       </div>
