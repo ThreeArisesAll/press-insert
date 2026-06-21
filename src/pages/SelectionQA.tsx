@@ -7,15 +7,34 @@ import { usePersistPrefs } from "../hooks/usePersistPrefs";
 
 export function SelectionQA({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
-  const { prefs } = useHotkeySettings();
+  const { prefs, loading, error, refresh } = useHotkeySettings();
   const persistPrefs = usePersistPrefs("selection-ask");
+
+  const loadingClasses = "cursor-not-allowed opacity-40";
+  const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
 
   if (!prefs) {
     return (
       <>
         {!hideHeader && <PageHeader title={t("SelectionQA.title")} />}
         <Card>
-          <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
+          {error ?
+            <div role="alert" className="flex flex-col gap-2">
+              <div className="text-sm text-destructive">
+                {t("common.settingsLoadFailed")}：{error}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  void refresh();
+                }}
+                disabled={loading}
+                className={`self-start ${secondaryButtonBase} text-sm ${loading ? loadingClasses : ""}`}
+              >
+                {loading ? t("common.loading") : t("common.retry")}
+              </button>
+            </div>
+          : <div className="text-sm text-foreground">{t("common.loading")}</div>}
         </Card>
       </>
     );
