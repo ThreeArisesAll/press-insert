@@ -67,7 +67,7 @@ export const ko: typeof zhCN = {
     vocab: "음성 입력 어휘",
     style: "스타일",
     translation: "번역",
-    SelectionQA: "선택 질문",
+    SelectionQa: "선택 질문",
     autoSpaceOn: "조합 삽입 모드 자동 공백: 켜짐",
     autoSpaceOff: "조합 삽입 모드 자동 공백: 꺼짐",
     toggleAutoSpace: "자동 공백 전환",
@@ -390,7 +390,7 @@ export const ko: typeof zhCN = {
       fallbackDesc: "번역 실패 시 원본 전사가 삽입됩니다.",
     },
   },
-  SelectionQA: {
+  SelectionQa: {
     kicker: "SELECTION ASK",
     title: "선택 질문",
     desc: "텍스트 선택 후 음성으로 질문. 다중 라운드 후속 질문 지원.",

@@ -62,7 +62,7 @@ export const zhTW: typeof zhCN = {
     vocab: "語音輸入功能詞彙表",
     style: "風格",
     translation: "翻譯",
-    SelectionQA: "劃詞追問",
+    SelectionQa: "劃詞追問",
     autoSpaceOn: "組合插入模式自動添加空格：開",
     autoSpaceOff: "組合插入模式自動添加空格：關",
     toggleAutoSpace: "切換自動添加空格",
@@ -383,7 +383,7 @@ export const zhTW: typeof zhCN = {
       fallbackDesc: "翻譯失敗時回退為插入原始轉寫，不會丟字。",
     },
   },
-  SelectionQA: {
+  SelectionQa: {
     kicker: "SELECTION ASK",
     title: "劃詞追問",
     desc: "選中文字後語音提問，支援多輪追問。",
