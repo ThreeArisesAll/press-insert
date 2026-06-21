@@ -168,7 +168,11 @@ export function ShortcutRecorder({
 
 function modifiersFromKeyboardEvent(e: KeyboardEvent): string[] {
   const modifiers: string[] = [];
-  if (e.metaKey && e.key !== "Meta") modifiers.push(currentPlatform().isMac ? "cmd" : "super");
+  if (e.metaKey && e.key !== "Meta") {
+    const { isMac, isWindows } = currentPlatform();
+    if (isMac) modifiers.push("cmd");
+    else if (isWindows) modifiers.push("super");
+  }
   if (e.ctrlKey && e.key !== "Control") modifiers.push("ctrl");
   if (e.altKey && e.key !== "Alt") modifiers.push("alt");
   if (e.shiftKey && e.key !== "Shift") modifiers.push("shift");
