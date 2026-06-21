@@ -19,7 +19,9 @@ export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
   className,
 }) => {
   return (
-    <div className={`flex items-center justify-between rounded-xl bg-surface p-4 ${className ? ` ${className}` : ""}`}>
+    <div
+      className={`flex items-center justify-between rounded-xl bg-surface p-4 gap-2 ${className ? ` ${className}` : ""}`}
+    >
       <div className="min-w-0">
         <p className="text-sm text-foreground">{title}</p>
         <p className="text-xs text-foreground-variant mt-1">{description}</p>
@@ -29,7 +31,7 @@ export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
         onToggle={onToggle}
         aria-label={title}
         disabled={disabled}
-        className={disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
+        className={disabled ? "opacity-40 cursor-not-allowed" : ""}
       />
     </div>
   );
