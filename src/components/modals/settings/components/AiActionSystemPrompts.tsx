@@ -146,10 +146,10 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
         const defaultPrompt = getDefaultAiSystemPrompt(functionType, config.function_params);
 
         return (
-          <div key={functionType} className={`${STYLES.aiCardInner} space-y-4`}>
+          <div key={functionType} className={`${STYLES.aiCardInner} space-y-2`}>
             <div className="flex flex-wrap items-start justify-between">
-              <div className="space-y-2">
-                <p className="text-sm text-foreground">{title}</p>
+              <div>
+                <p className="text-sm text-foreground mb-1">{title}</p>
                 <p className={STYLES.aiSubtitle}>{description}</p>
               </div>
               <button
