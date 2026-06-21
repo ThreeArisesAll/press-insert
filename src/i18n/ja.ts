@@ -716,6 +716,8 @@ export const ja: typeof zhCN = {
         "ストリーミング中は一時的に ABC 入力ソースへ切替（CJK IME による傍受を回避）。セッション終了時に自動で元へ戻ります。",
       streamingInsertHintWindows: "SendInput Unicode で TSF / IME を迂回。入力ソースの切替は不要です。",
       streamingInsertSaveClipboardLabel: "クリップボードに保存",
+      streamingInsertSaveClipboardDesc:
+        "挿入完了後に最終テキストをクリップボードへ書き込み、再貼付けできるようにします。",
       streamingInsertSaveClipboardHint:
         "挿入成功後に最終テキストをクリップボードへ書き込み、Cmd+V で再貼付け可能にします。OFF ではクリップボードに触れません。",
       enable: "有効化",

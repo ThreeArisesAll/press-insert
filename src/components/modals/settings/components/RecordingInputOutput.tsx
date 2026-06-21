@@ -245,10 +245,10 @@ export function RecordingInputOutput() {
 
       <OutputLanguage />
 
-      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-4 items-center`}>
+      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
         <div>
           <p className="text-sm text-foreground">{t("settings.recording.polishContextWindowLabel")}</p>
-          <p className="mt-2 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
+          <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
         </div>
         <div className="flex justify-end">
           <input
@@ -301,14 +301,14 @@ export function RecordingInputOutput() {
       <SettingsSwitch
         className="!bg-background"
         title={t("settings.advanced.streamingInsertLabel")}
-        description=""
+        description={t("settings.advanced.streamingInsertDesc")}
         checked={!!prefs.streamingInsert}
         onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
       />
       <SettingsSwitch
         className="!bg-background"
         title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
-        description=""
+        description={t("settings.advanced.streamingInsertSaveClipboardDesc")}
         checked={!!prefs.streamingInsertSaveClipboard}
         onToggle={() => void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })}
       />

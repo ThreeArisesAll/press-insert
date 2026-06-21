@@ -680,6 +680,7 @@ export const zhTW: typeof zhCN = {
       streamingInsertHintMac: "臨時切到 ABC 輸入源，避免 CJK IME 攔截，會話結束後自動切回。",
       streamingInsertHintWindows: "SendInput Unicode 直接送字元，繞過 TSF / IME，不切輸入法。",
       streamingInsertSaveClipboardLabel: "同步到剪貼簿",
+      streamingInsertSaveClipboardDesc: "插入完成後將最終文字寫入剪貼簿，方便再次貼上。",
       streamingInsertSaveClipboardHint:
         "插入成功後把最終文字寫入剪貼簿，方便 Cmd+V 再次貼上；關閉後流式過程不動剪貼簿。",
       enable: "啓用",

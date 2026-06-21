@@ -699,6 +699,7 @@ export const ko: typeof zhCN = {
         "스트리밍 중 입력 소스를 ABC 로 임시 전환 (CJK IME 가로채기 방지). 세션 종료 시 자동 복원.",
       streamingInsertHintWindows: "SendInput Unicode 로 TSF / IME 를 우회. 입력 소스 전환 불필요.",
       streamingInsertSaveClipboardLabel: "클립보드에 저장",
+      streamingInsertSaveClipboardDesc: "삽입 완료 후 최종 텍스트를 클립보드에 기록하여 다시 붙여넣을 수 있게 합니다.",
       streamingInsertSaveClipboardHint:
         "삽입 성공 후 최종 텍스트를 클립보드에 기록하여 Cmd+V 로 다시 붙여넣을 수 있게 합니다. 끄면 클립보드를 건드리지 않습니다.",
       enable: "활성화",

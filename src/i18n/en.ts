@@ -731,6 +731,8 @@ export const en: typeof zhCN = {
       streamingInsertHintWindows:
         "SendInput Unicode types directly, bypassing TSF / IME — no input-method switching needed.",
       streamingInsertSaveClipboardLabel: "Copy to clipboard",
+      streamingInsertSaveClipboardDesc:
+        "Write the final text to the clipboard after insertion so it can be pasted again.",
       streamingInsertSaveClipboardHint:
         "After a successful insert, write the final text to the clipboard so Cmd+V can paste it again. Off = clipboard is never touched.",
       enable: "Enable",
