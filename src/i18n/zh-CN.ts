@@ -352,7 +352,7 @@ export const zhCN = {
     kicker: "TRANSLATION",
     title: "翻译",
     desc: "录音后自动翻译为目标语言再插入。",
-    working: { title: "工作语言", desc: "勾选日常使用的语言，影响润色与翻译效果。" },
+    working: { title: "惯用语言", desc: "勾选日常使用的语言，影响润色与翻译效果。" },
     target: {
       title: "目标语言",
       desc: "录音时按 {{shortcut}} 触发翻译。选「不启用」则 {{shortcut}} 无效。",
@@ -360,7 +360,7 @@ export const zhCN = {
     },
     hotkey: { title: "翻译" },
     save: {
-      workingFailed: "工作语言保存失败，请重试。",
+      workingFailed: "惯用语言保存失败，请重试。",
       targetFailed: "目标语言保存失败，请重试。",
       hotkeyRegisterFailed: "快捷键注册失败，请重试。",
       hotkeySaveFailed: "快捷键保存失败，请重试。",

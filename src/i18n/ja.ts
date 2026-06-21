@@ -364,7 +364,7 @@ export const ja: typeof zhCN = {
     kicker: "TRANSLATION",
     title: "翻訳",
     desc: "録音後に自動翻訳してから入力。",
-    working: { title: "作業言語", desc: "日常使用する言語を選択し、整文と翻訳に反映。" },
+    working: { title: "慣用言語", desc: "日常使用する言語を選択し、整文と翻訳に反映。" },
     target: {
       title: "翻訳ターゲット言語",
       desc: "録音中に {{shortcut}} で翻訳を起動。「無効」で {{shortcut}} 無効化。",
@@ -372,7 +372,7 @@ export const ja: typeof zhCN = {
     },
     hotkey: { title: "翻訳ショートカット" },
     save: {
-      workingFailed: "作業言語の保存に失敗しました。もう一度お試しください。",
+      workingFailed: "慣用言語の保存に失敗しました。もう一度お試しください。",
       targetFailed: "翻訳ターゲット言語の保存に失敗しました。もう一度お試しください。",
       hotkeyRegisterFailed: "翻訳ショートカットの登録に失敗しました。設定は保存されていません。",
       hotkeySaveFailed: "翻訳ショートカットの保存に失敗しました。もう一度お試しください。",

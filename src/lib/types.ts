@@ -227,7 +227,7 @@ export interface UserPreferences {
   /** Windows: whether to allow shortcut paste / clipboard fallback after TSF failure. Only retried via SendInput when clipboard write fails.
    *  Turning off verifies whether it's truly TSF on-screen. */
   allowNonTsfInsertionFallback: boolean;
-  /** User's working languages (multiple choice, native names); injected as premise into LLM polish/translate prompt header. */
+  /** User's preferred languages (multiple choice, native names); injected as premise into LLM polish/translate prompt header. */
   workingLanguages: string[];
   /** Translation mode target language (single choice, native name); empty string = not enabled. See issue #4. */
   translationTargetLanguage: string;

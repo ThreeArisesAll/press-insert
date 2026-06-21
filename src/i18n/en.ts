@@ -373,7 +373,7 @@ export const en: typeof zhCN = {
     title: "Translation",
     desc: "Auto-translate recordings into a target language before insertion.",
     working: {
-      title: "Working languages",
+      title: "Preferred languages",
       desc: "Select languages you use regularly to improve polish and translation.",
     },
     target: {
@@ -383,7 +383,7 @@ export const en: typeof zhCN = {
     },
     hotkey: { title: "Translation shortcut" },
     save: {
-      workingFailed: "Failed to save working languages. Please try again.",
+      workingFailed: "Failed to save preferred languages. Please try again.",
       targetFailed: "Failed to save translation target. Please try again.",
       hotkeyRegisterFailed: "Failed to register the translation shortcut. The preference was not saved.",
       hotkeySaveFailed: "Failed to save the translation shortcut. Please try again.",

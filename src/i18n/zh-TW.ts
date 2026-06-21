@@ -357,7 +357,7 @@ export const zhTW: typeof zhCN = {
     kicker: "TRANSLATION",
     title: "翻譯",
     desc: "錄音後自動翻譯為目標語言再插入。",
-    working: { title: "工作語言", desc: "勾選日常使用的語言，影響潤色與翻譯效果。" },
+    working: { title: "慣用語言", desc: "勾選日常使用的語言，影響潤色與翻譯效果。" },
     target: {
       title: "翻譯目標語言",
       desc: "錄音時按 {{shortcut}} 觸發翻譯。選「不啟用」則 {{shortcut}} 無效。",
@@ -365,7 +365,7 @@ export const zhTW: typeof zhCN = {
     },
     hotkey: { title: "翻譯快捷鍵" },
     save: {
-      workingFailed: "工作語言保存失敗，請重試。",
+      workingFailed: "慣用語言保存失敗，請重試。",
       targetFailed: "翻譯目標語言保存失敗，請重試。",
       hotkeyRegisterFailed: "翻譯快捷鍵註冊失敗，未繼續保存。",
       hotkeySaveFailed: "翻譯快捷鍵保存失敗，請重試。",

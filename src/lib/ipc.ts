@@ -275,7 +275,7 @@ function composeMockStylePackRuntimeDiagnostics(stylePack: StylePack): StylePack
   const trimmedPrompt = stylePack.prompt.trimEnd();
   const contextPremise =
     mockSettings.workingLanguages.length ?
-      ["# Context", `Working languages: ${mockSettings.workingLanguages.join(", ")}`].join("\n")
+      ["# Context", `Preferred languages: ${mockSettings.workingLanguages.join(", ")}`].join("\n")
     : "";
   const hotwordLines = [`GitHub`, `PressInsert`];
   const hotwordBlock =

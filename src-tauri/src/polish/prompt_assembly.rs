@@ -5,9 +5,9 @@
 
 use serde_json::json;
 
-use crate::types::{ChineseScriptPreference, OutputLanguagePreference, PolishMode};
 use crate::polish::prompts;
 use crate::polish::types::PolishSystemPromptAssembly;
+use crate::types::{ChineseScriptPreference, OutputLanguagePreference, PolishMode};
 
 pub(crate) fn build_polish_history_messages(
     system_prompt: &str,
@@ -79,7 +79,7 @@ pub(crate) fn context_premise(
     let mut lines = vec!["# 上下文".to_string()];
     if !langs.is_empty() {
         lines.push(format!(
-            "用户的工作语言：{}。处理任何文本时请把这一前提带进考虑（识别专名、判定语气、决定写法）。",
+            "用户的惯用语言：{}。处理任何文本时请把这一前提带进考虑（识别专名、判定语气、决定写法）。",
             langs.join("、")
         ));
     }

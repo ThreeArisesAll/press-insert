@@ -364,7 +364,7 @@ export const ko: typeof zhCN = {
     kicker: "TRANSLATION",
     title: "번역",
     desc: "녹음 후 대상 언어로 자동 번역하여 삽입.",
-    working: { title: "작업 언어", desc: "일상적으로 사용하는 언어를 선택하여 정리와 번역에 반영." },
+    working: { title: "선호 언어", desc: "일상적으로 사용하는 언어를 선택하여 정리와 번역에 반영." },
     target: {
       title: "번역 대상 언어",
       desc: '녹음 중 {{shortcut}} 로 번역 실행. "비활성화" 시 {{shortcut}} 무효.',
@@ -372,7 +372,7 @@ export const ko: typeof zhCN = {
     },
     hotkey: { title: "번역 단축키" },
     save: {
-      workingFailed: "작업 언어 저장에 실패했습니다. 다시 시도하세요.",
+      workingFailed: "선호 언어 저장에 실패했습니다. 다시 시도하세요.",
       targetFailed: "번역 대상 언어 저장에 실패했습니다. 다시 시도하세요.",
       hotkeyRegisterFailed: "번역 단축키 등록에 실패했습니다. 설정은 저장되지 않았습니다.",
       hotkeySaveFailed: "번역 단축키 저장에 실패했습니다. 다시 시도하세요.",
