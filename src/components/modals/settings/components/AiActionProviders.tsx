@@ -107,14 +107,10 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
 
   const handleProviderValidation = async (provider: AiProviderConfig) => {
     setValidationLoadingId(provider.id);
-    // 前端兜底超时：后端 HTTP 超时（timeout_ms 或默认 30s）+ 5s 缓冲，避免 IPC 卡住时按钮永久禁用
     const frontendTimeoutMs = (provider.timeout_ms > 0 ? provider.timeout_ms : 30000) + 5000;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(
-        () => reject(new Error("Validation timed out. Please retry or increase timeout setting.")),
-        frontendTimeoutMs,
-      );
+      timeoutId = setTimeout(() => reject(new Error("Validation timed out. Please retry.")), frontendTimeoutMs);
     });
     try {
       const result = await Promise.race([onValidateProvider(provider), timeoutPromise]);
@@ -122,8 +118,8 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
         ...prev,
         [provider.id]:
           result.ok ?
-            `Connection successful${result.latency_ms ? ` (${result.latency_ms}ms)` : ""}`
-          : result.error || "Validation failed",
+            `Connection successful${result.latency_ms ? ` (${result.latency_ms}ms).` : ""}`
+          : result.error || "Validation failed.",
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -164,9 +160,9 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       {config.providers.length === 0 ?
         <div className={`${STYLES.aiCardInner} text-xs text-foreground-variant`}>{t("settings.noProviders")}</div>
       : config.providers.map((provider) => (
-          <div key={provider.id} className={`${STYLES.aiCardInner} space-y-4`}>
+          <div key={provider.id} className={`${STYLES.aiCardInner} space-y-2`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-2">
+              <div className="space-y-1">
                 <p className="text-sm font-semibold text-foreground">
                   {provider.name.trim() ?
                     provider.name
@@ -202,15 +198,15 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
             </div>
 
             {validationMessages[provider.id] && (
-              <div className="bg-secondary p-4 rounded-sm">
+              <div className="bg-secondary p-3 rounded-sm">
                 <p className={`text-xs !text-background ${getValidationMessageClass(validationMessages[provider.id])}`}>
                   {validationMessages[provider.id]}
                 </p>
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-4">
-              <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-2">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.providerName")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -224,12 +220,12 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder={t("settings.providerNamePlaceholder")}
                 />
                 {nameErrors[provider.id] && (
-                  <div className="bg-secondary p-4 rounded-sm">
+                  <div className="bg-secondary p-3 rounded-sm">
                     <p className="text-xs !text-background">{nameErrors[provider.id]}</p>
                   </div>
                 )}
               </div>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.providerType")}</p>
                 <Select
                   value={provider.provider_type}
@@ -239,7 +235,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   menuClassName="border border-border/20"
                 />
               </div>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.endpoint")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -248,7 +244,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="https://api.openai.com/v1"
                 />
               </div>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.apiKey")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -258,7 +254,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="sk-..."
                 />
               </div>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.model")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -267,7 +263,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="gpt-5.5"
                 />
               </div>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.maxTokens")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -285,7 +281,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="12800"
                 />
               </div>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.temperature")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -304,7 +300,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   placeholder="0.3"
                 />
               </div>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <p className="text-sm text-foreground">{t("settings.timeout")}</p>
                 <input
                   className={STYLES.aiInput}
@@ -330,7 +326,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
       <div className="grid grid-cols-1 gap-4">
         {bindingConfigs.map(({ key, label }) => (
-          <div key={key} className={`${STYLES.aiCardInner} space-y-4`}>
+          <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
             <p className="text-sm text-foreground">{label}</p>
             <Select
               value={config.bindings[key].instance_id}
