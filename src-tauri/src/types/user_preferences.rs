@@ -69,7 +69,7 @@ pub struct UserPreferences {
     pub launch_at_login: bool,
     pub show_capsule: bool,
 
-    #[serde(default)]
+    #[serde(default = "super::default_true")]
     pub mute_during_recording: bool,
 
     #[serde(default = "super::default_true")]
@@ -158,7 +158,7 @@ struct UserPreferencesWire {
     custom_style_prompts: CustomStylePrompts,
     launch_at_login: bool,
     show_capsule: bool,
-    #[serde(default)]
+    #[serde(default = "super::default_true")]
     mute_during_recording: bool,
     #[serde(default = "super::default_true")]
     audio_cue_on_record: bool,
@@ -332,7 +332,7 @@ impl Default for UserPreferences {
             custom_style_prompts: CustomStylePrompts::default(),
             launch_at_login: false,
             show_capsule: true,
-            mute_during_recording: false,
+            mute_during_recording: true,
             audio_cue_on_record: true,
             microphone_device_name: String::new(),
             active_asr_provider: default_active_asr_provider(),
@@ -389,6 +389,36 @@ mod tests {
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
 
         assert!(prefs.audio_cue_on_record);
+    }
+
+    #[test]
+    fn mute_during_recording_defaults_to_enabled() {
+        let prefs = UserPreferences::default();
+
+        assert!(prefs.mute_during_recording);
+    }
+
+    #[test]
+    fn missing_mute_during_recording_pref_defaults_to_enabled() {
+        let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
+
+        assert!(prefs.mute_during_recording);
+    }
+
+    #[test]
+    fn mute_during_recording_pref_round_trips_explicit_false() {
+        let disabled = UserPreferences {
+            mute_during_recording: false,
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&disabled).unwrap();
+        assert!(
+            json.contains("\"muteDuringRecording\":false"),
+            "serialization should output camelCase fields, actual: {json}"
+        );
+
+        let restored: UserPreferences = serde_json::from_str(&json).unwrap();
+        assert!(!restored.mute_during_recording);
     }
 
     #[test]

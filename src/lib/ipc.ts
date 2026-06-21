@@ -63,7 +63,7 @@ let mockSettings: UserPreferences = {
   customStylePrompts: { raw: "", light: "", structured: "", formal: "" },
   launchAtLogin: false,
   showCapsule: true,
-  muteDuringRecording: false,
+  muteDuringRecording: true,
   audioCueOnRecord: true,
   microphoneDeviceName: "",
   activeAsrProvider: "volcengine",
