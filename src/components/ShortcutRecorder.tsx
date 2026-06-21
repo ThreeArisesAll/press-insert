@@ -121,7 +121,7 @@ export function ShortcutRecorder({
 
   const rootClasses = `flex flex-col gap-2 ${alignRecordButton ? "w-full" : ""}`;
   const recorderRowClasses = `flex items-center gap-2 flex-wrap ${alignRecordButton ? "w-full" : ""}`;
-  const recordButtonClasses = `text-xs bg-secondary text-foreground py-2 px-3 rounded-sm font-semibold uppercase transition-colors duration-200 ${
+  const recordButtonClasses = `text-xs bg-secondary text-foreground py-2 px-3 rounded-sm uppercase transition-colors duration-200 ${
     recording ? "" : "hover:bg-primary"
   } ${disabled ? "opacity-40 cursor-not-allowed" : "opacity-100"}`;
   const controlsGroupClasses = `inline-flex items-center gap-2 ${alignRecordButton ? "ml-auto" : ""}`;
