@@ -129,7 +129,7 @@ export function ShortcutRecorder({
   return (
     <div className={rootClasses}>
       <div className={recorderRowClasses}>
-        <span className="inline-flex items-center gap-1 py-2 px-3 rounded-sm text-xs font-mono font-semibold text-foreground bg-surface-variant">
+        <span className="inline-flex items-center gap-1 py-2 px-3 rounded-sm text-xs font-mono text-foreground bg-surface-variant">
           {formatComboLabelParts(value).map((part, index) => (
             <span key={index}>{part}</span>
           ))}
@@ -157,11 +157,11 @@ export function ShortcutRecorder({
           className="p-3 rounded-sm bg-secondary/20 border border-secondary/40"
           ref={(el) => el?.focus()}
         >
-          <span className="font-bold text-sm text-secondary">{t("settings.recording.comboRecordHint")}</span>
-          <div className="text-xs text-foreground-variant mt-2">{t("settings.recording.comboRecordCancel")}</div>
+          <span className="font-semibold text-sm text-secondary">{t("settings.recording.comboRecordHint")}</span>
+          <div className="text-xs text-foreground-variant mt-1">{t("settings.recording.comboRecordCancel")}</div>
         </div>
       )}
-      {error && <div className="text-xs text-destructive">{error}</div>}
+      {error && <div className="text-xs text-destructive mt-1">{error}</div>}
     </div>
   );
 }

@@ -306,6 +306,7 @@ export function RecordingInputOutput() {
         checked={!!prefs.streamingInsert}
         onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
       />
+
       <SettingsSwitch
         className="!bg-background"
         title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
