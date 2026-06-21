@@ -354,15 +354,15 @@ export const zhCN = {
     desc: "录音后自动翻译为目标语言再插入。",
     working: { title: "工作语言", desc: "勾选日常使用的语言，影响润色与翻译效果。" },
     target: {
-      title: "翻译目标语言",
+      title: "目标语言",
       desc: "录音时按 Shift 触发翻译。选「不启用」则 Shift 无效。",
-      disabled: "不启用（Shift 按下不触发翻译）",
+      disabled: "不启用（按 Shift 键不触发翻译）",
     },
     save: {
       workingFailed: "工作语言保存失败，请重试。",
-      targetFailed: "翻译目标语言保存失败，请重试。",
-      hotkeyRegisterFailed: "翻译快捷键注册失败，未继续保存。",
-      hotkeySaveFailed: "翻译快捷键保存失败，请重试。",
+      targetFailed: "目标语言保存失败，请重试。",
+      hotkeyRegisterFailed: "快捷键注册失败，请重试。",
+      hotkeySaveFailed: "快捷键保存失败，请重试。",
     },
     howto: {
       title: "使用方法",
