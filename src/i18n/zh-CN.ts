@@ -553,14 +553,14 @@ export const zhCN = {
       startupAtBootError: "开机自启切换失败：{{message}}",
     },
     providers: {
-      llmTitle: "LLM（润色）",
+      llmTitle: "润色",
       llmDesc: "OpenAI 兼容协议，支持多家供应商切换。",
       providerLabel: "供应商",
       llmProviderDesc: "选择后将自动填入 Base URL 默认值。",
       codexOAuthNotice:
         "Codex OAuth 使用本机 Codex 登录状态（~/.codex/auth.json），无需在 PressInsert 中保存 API Key 或 Base URL。",
       asrProviderDesc: "切换后将自动选用对应凭据。",
-      asrTitle: "ASR 语音（转写）",
+      asrTitle: "转写",
       asrDesc: "用于将口述实时转写为文本。",
       presets: {
         ark: "ARK（火山方舟）",
