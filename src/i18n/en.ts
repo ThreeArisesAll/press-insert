@@ -593,7 +593,7 @@ export const en: typeof zhCN = {
       recordAudioForDebugDesc: "Save raw microphone audio as wav for diagnosing recognition issues.",
       audioRecordingMaxEntriesLabel: "Max raw recordings",
       audioRecordingMaxEntriesDesc: "Max wav files retained locally. Blank = 200.",
-      audioRecordingMaxEntriesPlaceholder: "200",
+      audioRecordingMaxEntriesPlaceholder: "e.g. 200",
       startupGroupTitle: "Startup",
       startMinimizedLabel: "Start minimized (no main window)",
       startMinimizedDesc: "No main window on any launch path — menu bar / tray only.",
