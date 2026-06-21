@@ -53,7 +53,7 @@ const previousPrefs: UserPreferences = {
   streamingInsertSaveClipboard: true,
   historyMaxEntries: null,
   recordAudioForDebug: false,
-  audioRecordingMaxEntries: null,
+  audioRecordingMaxEntries: 200,
 };
 
 const nextPrefs: UserPreferences = { ...previousPrefs, enabledModes: [] };

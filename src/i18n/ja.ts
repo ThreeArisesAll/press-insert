@@ -579,6 +579,7 @@ export const ja: typeof zhCN = {
       recordAudioForDebugDesc: "生のマイク音声を wav で保存し、認識問題の診断に利用。",
       audioRecordingMaxEntriesLabel: "元音声の保持件数",
       audioRecordingMaxEntriesDesc: "ローカル保持 wav ファイル上限。空欄 = 200。",
+      audioRecordingMaxEntriesPlaceholder: "例：200",
       startupGroupTitle: "起動",
       startMinimizedLabel: "起動時にメインウィンドウを表示しない",
       startMinimizedDesc: "どの起動経路でもメインウィンドウを開かず、メニューバー / トレイのみで動作。",

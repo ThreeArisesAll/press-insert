@@ -357,7 +357,7 @@ impl Default for UserPreferences {
             streaming_insert_save_clipboard: true,
             history_max_entries: None,
             record_audio_for_debug: false,
-            audio_recording_max_entries: None,
+            audio_recording_max_entries: Some(200),
         }
     }
 }

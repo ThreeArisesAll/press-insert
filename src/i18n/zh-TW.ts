@@ -550,6 +550,7 @@ export const zhTW: typeof zhCN = {
       recordAudioForDebugDesc: "保存原始麥克風音訊為 wav，便於排查識別問題。",
       audioRecordingMaxEntriesLabel: "原始錄音保留條數",
       audioRecordingMaxEntriesDesc: "本地保留 wav 檔案數上限，留空 = 200。",
+      audioRecordingMaxEntriesPlaceholder: "例如：200",
       startupGroupTitle: "啟動",
       startMinimizedLabel: "啓動時靜默運行",
       startMinimizedDesc: "所有啓動路徑都不彈主窗口，僅選單欄 / 托盤運行。",

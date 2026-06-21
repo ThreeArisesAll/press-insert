@@ -544,6 +544,7 @@ export const zhCN = {
       recordAudioForDebugDesc: "保存原始麦克风音频为 wav，便于排查识别问题。",
       audioRecordingMaxEntriesLabel: "原始录音保留条数",
       audioRecordingMaxEntriesDesc: "本地保留 wav 文件数上限，留空 = 200。",
+      audioRecordingMaxEntriesPlaceholder: "例如：200",
       startupGroupTitle: "启动",
       startMinimizedLabel: "启动时静默运行",
       startMinimizedDesc: "所有启动路径都不弹主窗口，仅菜单栏 / 托盘运行。",

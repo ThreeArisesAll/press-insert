@@ -564,6 +564,7 @@ export const ko: typeof zhCN = {
       recordAudioForDebugDesc: "원시 마이크 오디오를 wav 로 저장하여 인식 문제 진단.",
       audioRecordingMaxEntriesLabel: "원본 녹음 보관 개수",
       audioRecordingMaxEntriesDesc: "로컬 보관 wav 파일 상한. 빈칸 = 200.",
+      audioRecordingMaxEntriesPlaceholder: "예: 200",
       startupGroupTitle: "시작",
       startMinimizedLabel: "시작 시 메인 창 숨기기",
       startMinimizedDesc: "모든 시작 경로에서 메인 창을 열지 않고 메뉴 막대 / 트레이에서만 실행합니다.",

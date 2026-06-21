@@ -88,7 +88,7 @@ let mockSettings: UserPreferences = {
   streamingInsertSaveClipboard: true,
   historyMaxEntries: null,
   recordAudioForDebug: false,
-  audioRecordingMaxEntries: null,
+  audioRecordingMaxEntries: 200,
 };
 
 const mockFullStylePrompts: StyleSystemPrompts = {
