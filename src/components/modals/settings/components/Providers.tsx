@@ -194,7 +194,7 @@ export function Providers() {
         <div>
           <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         </div>
-        <div className="space-y-2">
+        <div className={`${STYLES.aiCard} !bg-background space-y-2`}>
           <SettingRow label={t("settings.providers.providerLabel")} contentClassName="justify-end">
             <Select
               value={asrProvider}
@@ -231,9 +231,7 @@ export function Providers() {
                 placeholder={ASR_DEFAULT_RESOURCE_ID}
                 defaultValue={ASR_DEFAULT_RESOURCE_ID}
               />
-              <div className="!mt-4 text-xs text-foreground-variant">
-                {t("settings.providers.volcengineMappingNote")}
-              </div>
+              <div className="text-xs text-foreground-variant">{t("settings.providers.volcengineMappingNote")}</div>
             </>
           : <>
               <CredentialField
@@ -269,7 +267,7 @@ export function Providers() {
                     mono
                     placeholder="vocab-..."
                   />
-                  <div className="!mt-4 text-xs text-foreground-variant">
+                  <div className="text-xs text-foreground-variant">
                     {t("settings.providers.bailianVocabularyIdNote")}
                   </div>
                 </>
@@ -289,7 +287,7 @@ export function Providers() {
         <div>
           <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         </div>
-        <div className="space-y-2">
+        <div className={`${STYLES.aiCard} !bg-background space-y-2`}>
           <SettingRow label={t("settings.providers.providerLabel")} contentClassName="justify-end">
             <Select
               value={llmProvider}
