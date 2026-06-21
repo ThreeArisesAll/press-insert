@@ -231,7 +231,7 @@ export function RecordingInputOutput() {
 
       {/* Audio cue */}
       <div className={`${STYLES.aiCardInner} flex items-center justify-between gap-2`}>
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0 space-y-1">
           <p className="text-sm text-foreground">{t("settings.recording.audioCueLabel")}</p>
           <p className="text-xs text-foreground-variant">{t("settings.recording.audioCueDesc")}</p>
         </div>
@@ -239,11 +239,7 @@ export function RecordingInputOutput() {
           <button type="button" onClick={() => playRecordStartCue()} className={STYLES.aiInlineButton}>
             {t("settings.recording.audioCuePreview")}
           </button>
-          <Toggle
-            on={prefs.audioCueOnRecord}
-            onToggle={() => onAudioCueChange(!prefs.audioCueOnRecord)}
-            className="cursor-pointer"
-          />
+          <Toggle on={prefs.audioCueOnRecord} onToggle={() => onAudioCueChange(!prefs.audioCueOnRecord)} />
         </div>
       </div>
 
