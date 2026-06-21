@@ -7,6 +7,12 @@ import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { formatComboLabel } from "../lib/hotkey";
 import type { UserPreferences } from "../lib/types";
 
+const cardClasses = { plain: "!bg-background !border-0", note: "!bg-surface-variant !border-0" };
+
+const loadingClasses = "cursor-not-allowed opacity-40";
+const secondaryButtonBase = "rounded-sm bg-secondary px-3 py-2 text-foreground";
+const sectionTitleClass = "mb-2 text-sm text-foreground";
+
 export function Translation({ hideHeader }: { hideHeader?: boolean }) {
   const { t } = useTranslation();
   const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
@@ -39,7 +45,7 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
                   void refresh();
                 }}
                 disabled={loading}
-                className={`self-start rounded-sm bg-secondary px-3 py-2 text-xs text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
+                className={`self-start ${secondaryButtonBase} text-xs ${loading ? loadingClasses : ""}`}
               >
                 {loading ? t("common.loading") : t("common.retry")}
               </button>
@@ -94,15 +100,15 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
                 void refresh();
               }}
               disabled={loading}
-              className={`shrink-0 rounded-sm bg-secondary hover:bg-primary px-3 py-2 uppercase text-sm text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
+              className={`shrink-0 ${secondaryButtonBase} hover:bg-primary uppercase text-sm ${loading ? loadingClasses : ""}`}
             >
               {loading ? t("common.loading") : t("common.retry")}
             </button>
           </div>
         )}
 
-        <Card className="!bg-background !border-0">
-          <div className="mb-2 text-sm text-foreground">{t("translation.working.title")}</div>
+        <Card className={cardClasses.plain}>
+          <div className={sectionTitleClass}>{t("translation.working.title")}</div>
           <div className="flex flex-wrap gap-2">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const checked = prefs.workingLanguages.includes(lang);
@@ -119,19 +125,19 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
           </div>
         </Card>
 
-        <Card className="!bg-background !border-0">
-          <div className="mb-2 text-sm text-foreground">{t("translation.target.title")}</div>
+        <Card className={cardClasses.plain}>
+          <div className={sectionTitleClass}>{t("translation.target.title")}</div>
           <SelectLite
             value={prefs.translationTargetLanguage}
             onChange={onTargetChange}
             options={targetOptions}
             placeholder={t("translation.target.disabled", { shortcut: translationHotkeyLabel })}
             ariaLabel={t("translation.target.title")}
-            triggerClassName="min-w-[280px] text-xs rounded-sm !bg-surface-variant"
+            triggerClassName="rounded-sm"
           />
         </Card>
 
-        <Card className="!bg-surface-variant !border-0">
+        <Card className={cardClasses.note}>
           <ol className="text-xs space-y-2 text-foreground">
             <li>- {t("translation.howto.step1", { trigger: triggerLabel })}</li>
             <li>- {t("translation.howto.step2", { trigger: triggerLabel })}</li>
