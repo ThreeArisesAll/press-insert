@@ -346,7 +346,7 @@ export const Select: React.FC<SelectProps> = ({
       {isOpen && canInteract && (
         <div
           className={`
-            absolute left-0 right-0 mt-2 z-20 rounded-xl bg-surface-variant overflow-hidden perfect-flat
+            absolute left-0 right-0 mt-2 z-20 rounded-sm bg-surface-variant overflow-hidden perfect-flat
             ${menuClassName}
           `}
         >
@@ -586,11 +586,7 @@ export function SelectLite({
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={handleKeyDown}
       >
-        <span
-          className={`flex-1 min-w-0 overflow-hidden text-xs whitespace-nowrap ${selected ? "text-foreground" : "text-foreground-variant"}`}
-        >
-          {displayLabel}
-        </span>
+        <span className="flex-1 min-w-0 overflow-hidden text-xs whitespace-nowrap text-foreground">{displayLabel}</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -611,7 +607,7 @@ export function SelectLite({
           <div
             ref={setPopoverRef}
             role="listbox"
-            className="fixed mt-2 p-1 rounded-lg border border-border/20 bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto"
+            className="fixed mt-2 p-1 rounded-sm border border-border/20 bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto"
             onClick={(event) => event.preventDefault()}
             style={{
               left: anchor.left,
