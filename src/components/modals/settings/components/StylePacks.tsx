@@ -385,13 +385,8 @@ export function StylePacks() {
     <>
       <Card padding={0} className="overflow-hidden flex flex-col !bg-background !border-0">
         <div className="px-4 pt-4 shrink-0">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <div>
-                <div className="text-sm text-foreground">{t("style.pack.listTitle")}</div>
-                <div className="text-xs text-foreground-variant mt-2 max-w-[720px]">{t("style.pack.listDesc")}</div>
-              </div>
-            </div>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="text-sm text-foreground">{t("style.pack.listTitle")}</div>
             <div className="flex items-center gap-2 flex-wrap">
               <Btn
                 variant="ghost"
@@ -414,8 +409,8 @@ export function StylePacks() {
             </div>
           </div>
         </div>
-        <div className="pi-thinscroll p-4 overflow-auto flex-1 min-h-0">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3">
+        <div className="p-4 overflow-auto flex-1 min-h-0">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-2">
             <AnimatePresence mode="sync">
               {bodyPacks.map((pack) => {
                 const isBuiltin = pack.kind === "builtin";
@@ -430,28 +425,23 @@ export function StylePacks() {
                       pack.active ? "bg-secondary/20" : "bg-surface"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-start justify-between gap-2 mb-4">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1 mb-4 flex-wrap">
-                          <div className="text-sm mr-1 font-semibold text-foreground">{pack.name}</div>
-                          <Pill tone={isBuiltin ? "outline" : "main"} size="sm">
+                        <div className="flex items-center gap-2 mb-4 flex-wrap">
+                          <div className="text-sm font-semibold text-foreground">{pack.name}</div>
+                          <Pill tone="outline" size="sm">
                             {isBuiltin ? t("style.pack.builtin") : t("style.pack.custom")}
                           </Pill>
                           {pack.active && (
-                            <Pill tone="dark" size="sm">
+                            <Pill tone="main" size="sm">
                               {t("style.pack.active")}
                             </Pill>
                           )}
                         </div>
-                        <div className="text-xs text-foreground-variant mt-2">{pack.description}</div>
+                        <div className="text-xs text-foreground-variant">{pack.description}</div>
                       </div>
                       {isBuiltin ?
-                        <div
-                          aria-hidden
-                          className={`w-8 h-8 rounded-full grid place-items-center shrink-0 ${
-                            pack.active ? "bg-secondary/10 text-secondary" : "bg-foreground/10 text-foreground-variant"
-                          }`}
-                        >
+                        <div aria-hidden className="grid place-items-center shrink-0 text-foreground">
                           <Icon name="sparkle" size={12} />
                         </div>
                       : <button
@@ -460,24 +450,13 @@ export function StylePacks() {
                           disabled={busy === "deleting"}
                           aria-label={t("style.pack.deleteCustom")}
                           title={t("style.pack.deleteCustom")}
-                          className={`w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-destructive/10 text-foreground hover:text-destructive transition-colors duration-200 ${
-                            busy === "deleting" ? "cursor-wait opacity-40" : "cursor-pointer opacity-100"
+                          className={`inline-flex items-center justify-center shrink-0 text-foreground hover:text-destructive transition-colors duration-200 ${
+                            busy === "deleting" ? "cursor-not-allowed opacity-40" : "opacity-100"
                           }`}
                         >
                           <Icon name="trash" size={12} />
                         </button>
                       }
-                    </div>
-
-                    <div className="flex items-center gap-1 flex-wrap mb-4">
-                      <Pill tone={modeTone(pack.baseMode)} size="sm">
-                        {t(`style.modes.${pack.baseMode}.name`)}
-                      </Pill>
-                      {pack.tags.slice(0, 1).map((tag) => (
-                        <Pill key={`${pack.id}-${tag}`} tone="default" size="sm">
-                          {tag}
-                        </Pill>
-                      ))}
                     </div>
 
                     <div className="flex gap-2 flex-wrap mt-auto">
@@ -499,7 +478,7 @@ export function StylePacks() {
                         {t("style.pack.exportShort")}
                       </Btn>
                       {!isBuiltin && (
-                        <Btn size="sm" variant="ghost" icon="expand" onClick={() => openEditorForPack(pack)}>
+                        <Btn size="sm" variant="ghost" icon="pencil" onClick={() => openEditorForPack(pack)}>
                           {t("style.pack.edit")}
                         </Btn>
                       )}
@@ -516,15 +495,15 @@ export function StylePacks() {
                 disabled={busy === "creating"}
                 aria-label={t("style.pack.addPackTileTitle")}
                 onClick={() => void handleCreateFromTemplate()}
-                className={`flex flex-col items-center justify-center gap-2 text-center border border-dashed border-border/40 rounded-sm p-4 bg-transparent hover:bg-primary/20 text-foreground-variant transition-colors duration-200 min-h-[200px] ${
-                  busy === "creating" ? "cursor-wait opacity-40" : "cursor-pointer opacity-100"
+                className={`flex flex-col items-center justify-center gap-2 text-center border border-dashed border-border/40 rounded-sm p-4 bg-transparent hover:bg-secondary/20 text-foreground-variant transition-colors duration-200 min-h-[200px] ${
+                  busy === "creating" ? "cursor-not-allowed opacity-40" : "opacity-100"
                 }`}
               >
-                <div className="w-12 h-12 rounded-full inline-flex items-center justify-center bg-foreground/10 text-foreground">
+                <div className="w-12 h-12 rounded-full inline-flex items-center justify-center bg-secondary text-foreground">
                   <Icon name="plus" size={24} />
                 </div>
                 <div className="text-sm font-semibold text-foreground">{t("style.pack.addPackTileTitle")}</div>
-                <div className="text-xs text-foreground-variant max-w-[224px]">{t("style.pack.addPackTileHint")}</div>
+                <div className="text-xs text-foreground-variant">{t("style.pack.addPackTileHint")}</div>
               </motion.button>
             </AnimatePresence>
           </div>

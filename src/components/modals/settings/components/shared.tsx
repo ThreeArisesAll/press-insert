@@ -3,7 +3,7 @@ import { Icon } from "../../../../components/Icon";
 import { STYLES } from "../constants";
 
 export function SectionTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`${STYLES.sectionTitle} mb-2 ${className}`}>{children}</div>;
+  return <div className={`${STYLES.sectionTitle} mb-1 ${className}`}>{children}</div>;
 }
 
 interface SettingRowProps {
@@ -59,7 +59,7 @@ interface PillProps {
 
 const PILL_TONE_CLASSES: Record<PillTone, string> = {
   default: "bg-foreground text-background border-0",
-  main: "bg-primary text-foreground border-0",
+  main: "bg-secondary text-foreground border-0",
   ok: "bg-green-600/10 text-green-600 border-0",
   outline: "bg-transparent text-foreground border border-border/20",
   dark: "bg-foreground text-background border-0",
@@ -70,7 +70,7 @@ const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-1 text-xs", m
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-sm border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
       style={style}
     >
       {children}
@@ -92,10 +92,10 @@ interface BtnProps {
 }
 
 const BTN_VARIANT_CLASSES: Record<BtnVariant, string> = {
-  primary: "bg-foreground text-background border-0",
-  main: "bg-primary text-foreground border-0",
-  ghost: "bg-transparent text-foreground border border-border/20",
-  soft: "bg-foreground-variant text-foreground border-0",
+  primary: "bg-foreground hover:bg-primary text-background border-0",
+  main: "bg-secondary hover:bg-primary text-foreground border-0",
+  ghost: "bg-transparent hover:bg-primary text-foreground border border-border/20",
+  soft: "bg-foreground-variant text-background border-0",
 };
 
 const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-sm" };
@@ -105,7 +105,7 @@ export function Btn({ children, variant = "ghost", size = "md", icon, style, onC
     <button
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-1 rounded-sm transition-colors duration-200 ${
+      className={`inline-flex items-center gap-1 rounded-[4px] transition-colors duration-200 ${
         disabled ? "cursor-not-allowed opacity-40" : ""
       } ${BTN_VARIANT_CLASSES[variant]} ${BTN_SIZE_CLASSES[size]}`}
       style={style}

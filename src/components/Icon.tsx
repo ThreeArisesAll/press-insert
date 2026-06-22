@@ -37,6 +37,7 @@ export const ICONS: Record<string, string> = {
   enter: "M9 10L4 15l5 5M20 4v7a4 4 0 0 1-4 4H4",
   inserted: "M20 6L9 17l-5-5",
   cloud: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z",
+  pencil: "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z",
   mac: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm8 14v2m-4 0h8",
   win: "M4 14.5V20l16-2v-3.5H4zm16-4V2l-16 2v4.5h16z",
   doc: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6",
