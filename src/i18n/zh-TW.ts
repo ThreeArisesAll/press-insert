@@ -131,9 +131,7 @@ export const zhTW: typeof zhCN = {
     footerHint: "授權全部完成後此引導自動關閉。如果一直不消失，從菜單欄 PressInsert → 退出，重新打開 App。",
   },
   overview: {
-    kicker: "DASHBOARD",
     title: "今日概覽",
-    desc: "今日口述統計與系統狀態。",
     pressPrefix: "按",
     pressSuffix: "開始錄音",
     asrKind: "ASR 語音",
@@ -166,15 +164,12 @@ export const zhTW: typeof zhCN = {
     weekDays: ["日", "一", "二", "三", "四", "五", "六"],
   },
   history: {
-    kicker: "HISTORY",
     title: "歷史記錄",
-    desc: "本機保存的識別記錄。",
     filterAll: "全部",
     summary: "共 {{total}} 條 · 顯示 {{shown}}",
     empty: "還沒有歷史記錄。按 {{trigger}} 錄一段試試。",
     loadFailed: "加載歷史失敗：{{err}}",
     retry: "重試",
-    clearFailed: "清空失敗：{{err}}",
     deleteFailed: "刪除失敗：{{err}}",
     copyFailed: "複製失敗：{{err}}",
     playRecording: "播放錄音",
@@ -191,12 +186,9 @@ export const zhTW: typeof zhCN = {
     pasteSent: "已嘗試粘貼",
     copiedFallback: "已複製(需 {{shortcut}})",
     insertFailed: "插入失敗",
-    confirmClear: "確定清空全部 {{count}} 條記錄？此操作不可恢復。",
   },
   vocab: {
-    kicker: "VOCABULARY",
     title: "詞彙表",
-    desc: "添加生詞或專業術語，提高識別準確率。",
     sectionTitle: "詞條",
     placeholder: "輸入詞語，按 Enter 或點添加…",
     tip: "支持中英混合 · 數字開頭按字面識別 · 命中次數自動計數",
@@ -266,7 +258,6 @@ export const zhTW: typeof zhCN = {
       },
     },
     pack: {
-      title: "風格包",
       loadFailed: "載入風格包失敗：{{err}}",
       importZip: "匯入 ZIP",
       exportZip: "匯出 ZIP",
@@ -352,9 +343,6 @@ export const zhTW: typeof zhCN = {
     },
   },
   translation: {
-    kicker: "TRANSLATION",
-    title: "翻譯",
-    desc: "錄音後自動翻譯為目標語言再插入。",
     working: { title: "慣用語言", desc: "勾選日常使用的語言，影響潤色與翻譯效果。" },
     target: {
       title: "翻譯目標語言",
@@ -382,9 +370,6 @@ export const zhTW: typeof zhCN = {
     },
   },
   SelectionQa: {
-    kicker: "SELECTION ASK",
-    title: "劃詞追問",
-    desc: "選中文字後語音提問，支援多輪追問。",
     statusEnabled: "已啓用",
     statusDisabled: "未啓用",
     hotkey: { title: "彈出浮窗的快捷鍵", desc: "控制浮窗開關。浮窗內錄音用 {{recordHotkey}}。", chordWarning: "" },

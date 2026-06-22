@@ -126,9 +126,7 @@ export const zhCN = {
     footerHint: "授权全部完成后此引导自动关闭。如果一直不消失，从菜单栏 PressInsert → 退出，重新打开 App。",
   },
   overview: {
-    kicker: "DASHBOARD",
     title: "今日概览",
-    desc: "今日口述统计与系统状态。",
     pressPrefix: "按",
     pressSuffix: "开始录音",
     asrKind: "ASR 语音",
@@ -161,15 +159,12 @@ export const zhCN = {
     weekDays: ["日", "一", "二", "三", "四", "五", "六"],
   },
   history: {
-    kicker: "HISTORY",
     title: "历史记录",
-    desc: "本机保存的识别记录。",
     filterAll: "全部",
     summary: "共 {{total}} 条 · 显示 {{shown}}",
     empty: "还没有历史记录。按 {{trigger}} 录一段试试。",
     loadFailed: "加载历史失败：{{err}}",
     retry: "重试",
-    clearFailed: "清空失败：{{err}}",
     deleteFailed: "删除失败：{{err}}",
     copyFailed: "复制失败：{{err}}",
     playRecording: "播放录音",
@@ -186,12 +181,9 @@ export const zhCN = {
     pasteSent: "已尝试粘贴",
     copiedFallback: "已复制(需 {{shortcut}})",
     insertFailed: "插入失败",
-    confirmClear: "确定清空全部 {{count}} 条记录？此操作不可恢复。",
   },
   vocab: {
-    kicker: "VOCABULARY",
     title: "词汇表",
-    desc: "添加生词或专业术语，提高识别准确率。",
     sectionTitle: "词条",
     placeholder: "输入词语，按 Enter 或点添加…",
     tip: "支持中英混合 · 数字开头按字面识别 · 命中次数自动计数",
@@ -261,7 +253,6 @@ export const zhCN = {
       },
     },
     pack: {
-      title: "风格包",
       loadFailed: "加载风格包失败：{{err}}",
       importZip: "导入",
       exportZip: "导出",
@@ -347,9 +338,6 @@ export const zhCN = {
     },
   },
   translation: {
-    kicker: "TRANSLATION",
-    title: "翻译",
-    desc: "录音后自动翻译为目标语言再插入。",
     working: { title: "惯用语言", desc: "勾选日常使用的语言，影响润色与翻译效果。" },
     target: {
       title: "目标语言",
@@ -377,9 +365,6 @@ export const zhCN = {
     },
   },
   SelectionQa: {
-    kicker: "SELECTION ASK",
-    title: "划词追问",
-    desc: "选中文字后语音提问，支持多轮追问。",
     statusEnabled: "已启用",
     statusDisabled: "未启用",
     hotkey: { title: "弹出浮窗", desc: "控制浮窗开关。浮窗内录音用 {{recordHotkey}}。", chordWarning: "" },

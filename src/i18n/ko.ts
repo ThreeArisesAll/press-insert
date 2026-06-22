@@ -137,9 +137,7 @@ export const ko: typeof zhCN = {
       "모든 권한이 부여되면 이 가이드는 자동으로 닫힙니다. 닫히지 않으면 메뉴 막대의 PressInsert → 종료 후 앱을 다시 실행해 주세요.",
   },
   overview: {
-    kicker: "DASHBOARD",
     title: "오늘 개요",
-    desc: "오늘의 받아쓰기 통계와 시스템 상태.",
     pressPrefix: "누르기",
     pressSuffix: "녹음 시작",
     asrKind: "ASR 음성",
@@ -172,15 +170,12 @@ export const ko: typeof zhCN = {
     weekDays: ["일", "월", "화", "수", "목", "금", "토"],
   },
   history: {
-    kicker: "HISTORY",
     title: "기록",
-    desc: "로컬에 저장된 인식 기록.",
     filterAll: "전체",
     summary: "총 {{total}}건 · 표시 {{shown}}",
     empty: "기록이 없습니다. {{trigger}} 를 눌러 한 번 녹음해 보세요.",
     loadFailed: "기록 로드 실패: {{err}}",
     retry: "다시 시도",
-    clearFailed: "기록 비우기 실패: {{err}}",
     deleteFailed: "항목 삭제 실패: {{err}}",
     copyFailed: "복사 실패: {{err}}",
     playRecording: "녹음 재생",
@@ -197,12 +192,9 @@ export const ko: typeof zhCN = {
     pasteSent: "붙여넣기 시도됨",
     copiedFallback: "복사됨({{shortcut}} 필요)",
     insertFailed: "입력 실패",
-    confirmClear: "전체 {{count}}건의 기록을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
   },
   vocab: {
-    kicker: "VOCABULARY",
     title: "어휘",
-    desc: "새 단어나 전문 용어를 추가하여 인식 정확도 향상.",
     sectionTitle: "항목",
     placeholder: "단어를 입력하고 Enter 또는 추가 클릭…",
     tip: "한영 혼용 지원 · 숫자로 시작하면 그대로 인식 · 적중 횟수 자동 카운트",
@@ -273,7 +265,6 @@ export const ko: typeof zhCN = {
       },
     },
     pack: {
-      title: "스타일 팩",
       loadFailed: "스타일 팩 불러오기 실패: {{err}}",
       importZip: "ZIP 가져오기",
       exportZip: "ZIP 내보내기",
@@ -359,9 +350,6 @@ export const ko: typeof zhCN = {
     },
   },
   translation: {
-    kicker: "TRANSLATION",
-    title: "번역",
-    desc: "녹음 후 대상 언어로 자동 번역하여 삽입.",
     working: { title: "선호 언어", desc: "일상적으로 사용하는 언어를 선택하여 정리와 번역에 반영." },
     target: {
       title: "번역 대상 언어",
@@ -389,9 +377,6 @@ export const ko: typeof zhCN = {
     },
   },
   SelectionQa: {
-    kicker: "SELECTION ASK",
-    title: "선택 질문",
-    desc: "텍스트 선택 후 음성으로 질문. 다중 라운드 후속 질문 지원.",
     statusEnabled: "활성화됨",
     statusDisabled: "비활성화됨",
     hotkey: {

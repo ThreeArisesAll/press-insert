@@ -136,9 +136,7 @@ export const ja: typeof zhCN = {
       "すべての権限が揃うとこのガイドは自動で閉じます。閉じない場合はメニューバーの PressInsert → 終了 から再起動してください。",
   },
   overview: {
-    kicker: "DASHBOARD",
     title: "本日の概要",
-    desc: "本日のディクテーション統計とシステム状態。",
     pressPrefix: "押す",
     pressSuffix: "で録音開始",
     asrKind: "ASR 音声",
@@ -171,15 +169,12 @@ export const ja: typeof zhCN = {
     weekDays: ["日", "月", "火", "水", "木", "金", "土"],
   },
   history: {
-    kicker: "HISTORY",
     title: "履歴",
-    desc: "ローカルに保存された認識記録。",
     filterAll: "すべて",
     summary: "合計 {{total}} 件 · 表示 {{shown}}",
     empty: "履歴がありません。{{trigger}} を押して録音してみましょう。",
     loadFailed: "履歴の読み込みに失敗：{{err}}",
     retry: "再試行",
-    clearFailed: "履歴の消去に失敗：{{err}}",
     deleteFailed: "記録の削除に失敗：{{err}}",
     copyFailed: "コピーに失敗：{{err}}",
     playRecording: "録音を再生",
@@ -196,12 +191,9 @@ export const ja: typeof zhCN = {
     pasteSent: "貼り付けを試行",
     copiedFallback: "コピー済み（要 {{shortcut}}）",
     insertFailed: "入力失敗",
-    confirmClear: "全 {{count}} 件の記録を削除しますか？この操作は取り消せません。",
   },
   vocab: {
-    kicker: "VOCABULARY",
     title: "語彙",
-    desc: "新語や専門用語を追加して認識精度を向上。",
     sectionTitle: "項目",
     placeholder: "単語を入力し、Enter または追加をクリック…",
     tip: "日本語と英数の混在対応 · 数字始まりは字面通り認識 · ヒット回数を自動カウント",
@@ -273,7 +265,6 @@ export const ja: typeof zhCN = {
       },
     },
     pack: {
-      title: "スタイルパック",
       loadFailed: "スタイルパックの読み込みに失敗：{{err}}",
       importZip: "ZIP をインポート",
       exportZip: "ZIP をエクスポート",
@@ -359,9 +350,6 @@ export const ja: typeof zhCN = {
     },
   },
   translation: {
-    kicker: "TRANSLATION",
-    title: "翻訳",
-    desc: "録音後に自動翻訳してから入力。",
     working: { title: "慣用言語", desc: "日常使用する言語を選択し、整文と翻訳に反映。" },
     target: {
       title: "翻訳ターゲット言語",
@@ -389,9 +377,6 @@ export const ja: typeof zhCN = {
     },
   },
   SelectionQa: {
-    kicker: "SELECTION ASK",
-    title: "選択追問",
-    desc: "テキストを選択して音声で質問。複数ターンの追問対応。",
     statusEnabled: "有効",
     statusDisabled: "無効",
     hotkey: {

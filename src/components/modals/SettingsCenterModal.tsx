@@ -26,11 +26,11 @@ import { Providers } from "./settings/components/Providers";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
 import { DebugTools } from "./settings/components/DebugTools";
-import { Overview } from "../../pages/Overview";
-import { History } from "../../pages/History";
-import { Vocab } from "../../pages/Vocab";
-import { Translation } from "../../pages/Translation";
-import { SelectionQa } from "../../pages/SelectionQa";
+import { Overview } from "./settings/components/Overview";
+import { History } from "./settings/components/History";
+import { Vocab } from "./settings/components/Vocab";
+import { Translation } from "./settings/components/Translation";
+import { SelectionQa } from "./settings/components/SelectionQa";
 import { isAnyShortcutRecording } from "../ShortcutRecorder";
 import {
   useTheme,
@@ -417,13 +417,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               <div>
                 <p className="text-sm font-semibold text-foreground mb-4">{t("nav.translation")}</p>
               </div>
-              <Translation hideHeader />
+              <Translation />
             </div>
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground mb-4">{t("nav.SelectionQa")}</p>
               </div>
-              <SelectionQa hideHeader />
+              <SelectionQa />
             </div>
           </ModalSection>
         )}
@@ -451,21 +451,21 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 <p className="text-sm font-semibold text-foreground">{t("nav.overview")}</p>
                 <p className="mt-2 text-xs text-foreground-variant">{t("overview.title")}</p>
               </div>
-              <Overview hideHeader />
+              <Overview />
             </div>
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("nav.history")}</p>
                 <p className="mt-2 text-xs text-foreground-variant">{t("history.title")}</p>
               </div>
-              <History hideHeader />
+              <History />
             </div>
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
                 <p className="mt-2 text-xs text-foreground-variant">{t("vocab.title")}</p>
               </div>
-              <Vocab hideHeader />
+              <Vocab />
             </div>
             <DataStorage />
             <div className="grid grid-cols-1 gap-2">

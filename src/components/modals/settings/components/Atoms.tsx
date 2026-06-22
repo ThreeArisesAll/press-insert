@@ -1,29 +1,5 @@
 import { type CSSProperties, type ReactNode } from "react";
-import { Icon } from "../components/Icon";
-
-interface PageHeaderProps {
-  kicker?: string;
-  title: string;
-  desc?: string;
-  right?: ReactNode;
-  titleRight?: ReactNode;
-}
-
-export function PageHeader({ kicker, title, desc, right, titleRight }: PageHeaderProps) {
-  return (
-    <div className="flex items-start justify-between perfect-flat">
-      <div className="min-w-0">
-        {kicker && <div className="text-xs uppercase text-foreground-variant">{kicker}</div>}
-        <div className="flex items-center flex-wrap">
-          <h1 className="text-sm font-semibold text-foreground">{title}</h1>
-          {titleRight}
-        </div>
-        {desc && <p className="text-xs text-foreground-variant">{desc}</p>}
-      </div>
-      {right}
-    </div>
-  );
-}
+import { Icon } from "../../../../components/Icon";
 
 interface CardProps {
   children: ReactNode;

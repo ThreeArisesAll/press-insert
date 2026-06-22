@@ -1,18 +1,18 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Card, PageHeader } from "./Atoms";
-import { SelectLite } from "../components/ui/Select";
-import { SUPPORTED_LANGUAGES } from "../lib/types";
-import { useHotkeySettings } from "../state/HotkeySettingsContext";
-import { formatComboLabel } from "../lib/hotkey";
-import { usePersistPrefs } from "../hooks/usePersistPrefs";
+import { Card } from "./Atoms";
+import { SelectLite } from "../../../../components/ui/Select";
+import { SUPPORTED_LANGUAGES } from "../../../../lib/types";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { formatComboLabel } from "../../../../lib/hotkey";
+import { usePersistPrefs } from "../../../../hooks/usePersistPrefs";
 
 const cardClasses = { plain: "!bg-background !border-0", note: "!bg-surface-variant !border-0" };
 
 const loadingClasses = "cursor-not-allowed opacity-40";
 const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
 
-export function Translation({ hideHeader }: { hideHeader?: boolean }) {
+export function Translation() {
   const { t } = useTranslation();
   const { prefs, loading, error, refresh } = useHotkeySettings();
   const persistPrefs = usePersistPrefs("translation");
@@ -20,7 +20,6 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
   if (!prefs) {
     return (
       <>
-        {!hideHeader && <PageHeader title={t("translation.title")} />}
         <Card>
           {error ?
             <div role="alert" className="flex flex-col gap-2">
@@ -71,8 +70,6 @@ export function Translation({ hideHeader }: { hideHeader?: boolean }) {
 
   return (
     <>
-      {!hideHeader && <PageHeader title={t("translation.title")} />}
-
       <div className="flex flex-col gap-4">
         {error && (
           <div

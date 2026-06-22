@@ -11,10 +11,10 @@ import {
   resetBuiltinStylePack,
   saveStylePack,
   setActiveStylePack,
-} from "../lib/ipc";
-import type { PolishMode, StylePack } from "../lib/types";
+} from "../../../../lib/ipc";
+import type { PolishMode, StylePack } from "../../../../lib/types";
 import { Btn, Card, Pill } from "./Atoms";
-import { Icon } from "../components/Icon";
+import { Icon } from "../../../../components/Icon";
 
 type BusyAction =
   | "loading"
@@ -98,7 +98,7 @@ function sanitizeZipFileName(name: string) {
     .toLowerCase();
 }
 
-export function Style({ hideHeader }: { hideHeader?: boolean }) {
+export function Style() {
   const { t } = useTranslation();
 
   const [packs, setPacks] = useState<StylePack[]>([]);
@@ -384,33 +384,7 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
 
   return (
     <>
-      {!hideHeader && (
-        <div className="flex items-start justify-between perfect-flat">
-          <div className="min-w-0">
-            <div className="flex items-center flex-wrap">
-              <h1 className="text-sm font-semibold text-foreground">{t("style.pack.title")}</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap justify-end">
-            <Btn
-              variant="ghost"
-              icon="refresh"
-              onClick={() => void loadPacks(selectedId)}
-              disabled={busy === "loading"}
-            >
-              {t("common.refresh")}
-            </Btn>
-            <Btn variant="main" icon="archive" onClick={() => void handleImportZip()} disabled={busy === "importing"}>
-              {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
-            </Btn>
-          </div>
-        </div>
-      )}
-
-      <Card
-        padding={0}
-        className={`overflow-hidden flex flex-col ${hideHeader ? "!bg-background !border-0" : "!flex-1 !min-h-0"}`}
-      >
+      <Card padding={0} className="overflow-hidden flex flex-col !bg-background !border-0">
         <div className="px-4 pt-4 shrink-0">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -419,28 +393,26 @@ export function Style({ hideHeader }: { hideHeader?: boolean }) {
                 <div className="text-xs text-foreground-variant mt-2 max-w-[720px]">{t("style.pack.listDesc")}</div>
               </div>
             </div>
-            {hideHeader && (
-              <div className="flex items-center gap-2 flex-wrap">
-                <Btn
-                  variant="ghost"
-                  size="sm"
-                  icon="refresh"
-                  onClick={() => void loadPacks(selectedId)}
-                  disabled={busy === "loading"}
-                >
-                  {t("common.refresh")}
-                </Btn>
-                <Btn
-                  variant="main"
-                  size="sm"
-                  icon="archive"
-                  onClick={() => void handleImportZip()}
-                  disabled={busy === "importing"}
-                >
-                  {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
-                </Btn>
-              </div>
-            )}
+            <div className="flex items-center gap-2 flex-wrap">
+              <Btn
+                variant="ghost"
+                size="sm"
+                icon="refresh"
+                onClick={() => void loadPacks(selectedId)}
+                disabled={busy === "loading"}
+              >
+                {t("common.refresh")}
+              </Btn>
+              <Btn
+                variant="main"
+                size="sm"
+                icon="archive"
+                onClick={() => void handleImportZip()}
+                disabled={busy === "importing"}
+              >
+                {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
+              </Btn>
+            </div>
           </div>
         </div>
         <div className="pi-thinscroll p-4 overflow-auto flex-1 min-h-0">

@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../components/Icon";
-import { formatComboLabel } from "../lib/hotkey";
-import { getCredentials, listHistory } from "../lib/ipc";
-import type { CredentialsStatus, DictationSession, PolishMode } from "../lib/types";
-import { useHotkeySettings } from "../state/HotkeySettingsContext";
-import { Btn, Card, PageHeader, Pill } from "./Atoms";
+import { Icon } from "../../../../components/Icon";
+import { formatComboLabel } from "../../../../lib/hotkey";
+import { getCredentials, listHistory } from "../../../../lib/ipc";
+import type { CredentialsStatus, DictationSession, PolishMode } from "../../../../lib/types";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Btn, Card, Pill } from "./Atoms";
 
 function useModeLabels(): Record<PolishMode, string> {
   const { t } = useTranslation();
@@ -21,7 +21,6 @@ function useModeLabels(): Record<PolishMode, string> {
 
 interface OverviewProps {
   onOpenHistory?: () => void;
-  hideHeader?: boolean;
 }
 
 const ASR_NAME_KEY_BY_ID: Record<string, string> = {
@@ -49,7 +48,7 @@ const LLM_NAME_KEY_BY_ID: Record<string, string> = {
   custom: "custom",
 };
 
-export function Overview({ onOpenHistory, hideHeader }: OverviewProps) {
+export function Overview({ onOpenHistory }: OverviewProps) {
   const { t } = useTranslation();
   const modeLabel = useModeLabels();
   const [history, setHistory] = useState<DictationSession[]>([]);
@@ -164,8 +163,6 @@ export function Overview({ onOpenHistory, hideHeader }: OverviewProps) {
 
   return (
     <>
-      {!hideHeader && <PageHeader title={t("overview.title")} />}
-
       <div className="grid grid-cols-2 gap-3 mb-[18px]">
         <ProviderCard
           kind={t("overview.asrKind")}

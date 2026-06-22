@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { Card, PageHeader } from "./Atoms";
-import { SettingsSwitch } from "../components/ui/SettingsSwitch";
-import { useHotkeySettings } from "../state/HotkeySettingsContext";
-import { formatComboLabel } from "../lib/hotkey";
-import { usePersistPrefs } from "../hooks/usePersistPrefs";
+import { Card } from "./Atoms";
+import { SettingsSwitch } from "../../../../components/ui/SettingsSwitch";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { formatComboLabel } from "../../../../lib/hotkey";
+import { usePersistPrefs } from "../../../../hooks/usePersistPrefs";
 
-export function SelectionQa({ hideHeader }: { hideHeader?: boolean }) {
+export function SelectionQa() {
   const { t } = useTranslation();
   const { prefs, loading, error, refresh } = useHotkeySettings();
   const persistPrefs = usePersistPrefs("selection-ask");
@@ -16,7 +16,6 @@ export function SelectionQa({ hideHeader }: { hideHeader?: boolean }) {
   if (!prefs) {
     return (
       <>
-        {!hideHeader && <PageHeader title={t("SelectionQa.title")} />}
         <Card>
           {error ?
             <div role="alert" className="flex flex-col gap-2">
@@ -40,14 +39,11 @@ export function SelectionQa({ hideHeader }: { hideHeader?: boolean }) {
     );
   }
 
-  const header = !hideHeader && <PageHeader title={t("SelectionQa.title")} />;
   const hotkeyLabel = formatComboLabel(prefs.qaHotkey);
   const recordHotkeyLabel = formatComboLabel(prefs.dictationHotkey);
 
   return (
     <>
-      {header}
-
       <div className="flex flex-col gap-4">
         <SettingsSwitch
           className="!bg-background !border-0"

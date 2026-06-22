@@ -13,10 +13,10 @@ import {
   removeVocab,
   setCorrectionRuleEnabled,
   setVocabEnabled,
-} from "../lib/ipc";
-import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../lib/types";
-import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../lib/vocabPresets";
-import { Btn, Card, PageHeader } from "./Atoms";
+} from "../../../../lib/ipc";
+import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../../../../lib/types";
+import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../../../../lib/vocabPresets";
+import { Btn, Card } from "./Atoms";
 
 const NEW_PRESET_DRAFT_ID = "__new__";
 const NUM_TOKEN = "{num}";
@@ -33,7 +33,7 @@ function isSupportedCorrectionRule(pattern: string, replacement: string) {
   return true;
 }
 
-export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
+export function Vocab() {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<DictionaryEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -256,20 +256,6 @@ export function Vocab({ hideHeader }: { hideHeader?: boolean }) {
 
   return (
     <>
-      {!hideHeader && (
-        <PageHeader
-          kicker={t("vocab.kicker")}
-          title={t("vocab.title")}
-          desc={t("vocab.desc")}
-          right={
-            <div className="flex gap-2">
-              <Btn icon="refresh" variant="ghost" size="sm" onClick={refreshAll}>
-                {t("common.refresh")}
-              </Btn>
-            </div>
-          }
-        />
-      )}
       <Card padding={0}>
         <section className="border-b border-border px-[18px] py-[18px]">
           <div className="mb-3">

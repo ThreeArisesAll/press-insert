@@ -141,9 +141,7 @@ export const en: typeof zhCN = {
   },
 
   overview: {
-    kicker: "DASHBOARD",
     title: "Today's overview",
-    desc: "Today's dictation stats and system status.",
     pressPrefix: "Press",
     pressSuffix: "to start",
     asrKind: "ASR",
@@ -177,15 +175,12 @@ export const en: typeof zhCN = {
   },
 
   history: {
-    kicker: "HISTORY",
     title: "History",
-    desc: "Locally stored transcripts.",
     filterAll: "All",
     summary: "{{total}} total · showing {{shown}}",
     empty: "No history yet. Press {{trigger}} to record one.",
     loadFailed: "Failed to load history: {{err}}",
     retry: "Retry",
-    clearFailed: "Failed to clear history: {{err}}",
     deleteFailed: "Failed to delete entry: {{err}}",
     copyFailed: "Failed to copy: {{err}}",
     playRecording: "Play recording",
@@ -202,13 +197,10 @@ export const en: typeof zhCN = {
     pasteSent: "Paste sent",
     copiedFallback: "Copied (use {{shortcut}})",
     insertFailed: "Insert failed",
-    confirmClear: "Delete all {{count}} history entries? This cannot be undone.",
   },
 
   vocab: {
-    kicker: "VOCABULARY",
     title: "Vocabulary",
-    desc: "Add terms or jargon to improve recognition accuracy.",
     sectionTitle: "Entries",
     placeholder: "Type a word, press Enter or click Add…",
     tip: "Mixed Chinese/English supported · numeric prefixes are matched literally · hits counted automatically",
@@ -280,7 +272,6 @@ export const en: typeof zhCN = {
       },
     },
     pack: {
-      title: "Style Packs",
       loadFailed: "Failed to load style packs: {{err}}",
       importZip: "Import ZIP",
       exportZip: "Export ZIP",
@@ -367,9 +358,6 @@ export const en: typeof zhCN = {
   },
 
   translation: {
-    kicker: "TRANSLATION",
-    title: "Translation",
-    desc: "Auto-translate recordings into a target language before insertion.",
     working: {
       title: "Preferred languages",
       desc: "Select languages you use regularly to improve polish and translation.",
@@ -402,9 +390,6 @@ export const en: typeof zhCN = {
   },
 
   SelectionQa: {
-    kicker: "SELECTION ASK",
-    title: "Selection Ask",
-    desc: "Select text and ask questions by voice, with multi-turn follow-ups.",
     statusEnabled: "Enabled",
     statusDisabled: "Disabled",
     hotkey: {

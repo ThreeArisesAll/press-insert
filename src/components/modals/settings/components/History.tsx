@@ -3,13 +3,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../components/Icon";
-import { detectOS } from "../components/WindowChrome";
-import { formatComboLabel } from "../lib/hotkey";
-import { clearHistory, deleteHistoryEntry, listHistory, readAudioRecording } from "../lib/ipc";
-import type { DictationSession, PolishMode } from "../lib/types";
-import { useHotkeySettings } from "../state/HotkeySettingsContext";
-import { Btn, Card, PageHeader, Pill } from "./Atoms";
+import { Icon } from "../../../../components/Icon";
+import { detectOS } from "../../../../components/WindowChrome";
+import { formatComboLabel } from "../../../../lib/hotkey";
+import { deleteHistoryEntry, listHistory, readAudioRecording } from "../../../../lib/ipc";
+import type { DictationSession, PolishMode } from "../../../../lib/types";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Btn, Card, Pill } from "./Atoms";
 
 function useFilters(): Array<{ id: "all" | PolishMode; label: string }> {
   const { t } = useTranslation();
@@ -32,7 +32,7 @@ function useModeLabel(): Record<PolishMode, string> {
   };
 }
 
-export function History({ hideHeader }: { hideHeader?: boolean }) {
+export function History() {
   const { t } = useTranslation();
   const os = detectOS();
   const FILTERS = useFilters();
@@ -82,20 +82,6 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
 
   const filtered = useMemo(() => (filter === "all" ? items : items.filter((s) => s.mode === filter)), [items, filter]);
   const item = useMemo(() => filtered.find((s) => s.id === selectedId) || filtered[0], [filtered, selectedId]);
-
-  const onClear = async () => {
-    if (items.length === 0) return;
-    if (!confirm(t("history.confirmClear", { count: items.length }))) return;
-    setActionError(null);
-    try {
-      await clearHistory();
-      setItems([]);
-      setSelectedId(null);
-    } catch (error) {
-      console.error("[history] failed to clear history", error);
-      setActionError(t("history.clearFailed", { err: errorMessage(error) }));
-    }
-  };
 
   const onDelete = async () => {
     if (!item) return;
@@ -159,23 +145,6 @@ export function History({ hideHeader }: { hideHeader?: boolean }) {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {!hideHeader && (
-        <PageHeader
-          kicker={t("history.kicker")}
-          title={t("history.title")}
-          desc={t("history.desc")}
-          right={
-            <div className="flex gap-2">
-              <Btn icon="refresh" variant="ghost" size="sm" onClick={() => void refresh()}>
-                {t("common.refresh")}
-              </Btn>
-              <Btn icon="trash" variant="ghost" size="sm" onClick={onClear}>
-                {t("common.clear")}
-              </Btn>
-            </div>
-          }
-        />
-      )}
       <div className="grid grid-cols-2 gap-3.5 flex-1 min-h-0">
         <Card padding={0} className="flex flex-col overflow-hidden">
           <div className="px-3.5 py-3 border-b border-border">
