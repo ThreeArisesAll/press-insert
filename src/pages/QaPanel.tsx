@@ -1,15 +1,3 @@
-// QaPanel.tsx — Selection ask floating window v2 (issue #118 v2).
-//
-// Trigger chain (v2 dual hotkey):
-//   1) User presses Cmd+Shift+; (default) → backend toggles floating window visibility.
-//      When shown, emits `qa:state { kind: "idle", messages: [] }`.
-//   2) When window is visible, user presses rightOption (main dictation key reuse) → starts recording;
-//      press again → ASR + LLM; backend pushes `qa:state { kind: "answer", messages: [...] }`.
-//   3) After answer, user can continue pressing Option for multi-turn questions, messages accumulate.
-//
-// Closing: Esc / Close button / press Cmd+Shift+; again → qa_window_dismiss → backend clears history + hides window.
-// **No longer auto-close** (v1's blur / 30s timeout removed): window stays while user thinks through multiple turns.
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../lib/ipc";
@@ -28,18 +16,12 @@ export function QaPanel() {
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [selectionPreview, setSelectionPreview] = useState<string>("");
   const [pinned, setPinned] = useState(false);
-  /** Streaming LLM answer: answer_delta accumulates, cleared when answer event arrives (final content already in messages). */
   const [streamingAnswer, setStreamingAnswer] = useState<string>("");
-  /** Recording level: 0..1. Backend emits qa:level every ~33ms per frame. See issue #162. */
   const [level, setLevel] = useState<number>(0);
-  /** User's current recording hotkey label (e.g. "Right Option" / "Right Alt"). issue #205:
-   *  Original hardcoded "Option", Windows users don't have this key, text was misleading.
-   *  Read prefs and dynamically display via i18n interpolation, so both platform and user config are reflected. */
   const [recordHotkeyLabel, setRecordHotkeyLabel] = useState<string>(() => i18n.t("hotkey.fallback"));
   const tRef = useRef(t);
   tRef.current = t;
 
-  // ── Backend event subscription (subscribed once on mount, never resubscribed) ───────────────────
   useEffect(() => {
     if (!isTauri) return;
     let unlistenState: (() => void) | undefined;
@@ -70,9 +52,6 @@ export function QaPanel() {
               setStreamingAnswer("");
               break;
             case "loading":
-              // ASR is finalizing, user message not yet pushed — transition frame.
-              // Switch to thinking view early to avoid hundreds of ms of missing feedback while UI is stuck on recording.
-              // See issue #161.
               setStatus("thinking");
               setSelectionPreview("");
               setErrorMsg("");
@@ -87,7 +66,6 @@ export function QaPanel() {
               setLevel(0);
               break;
             case "answer_delta":
-              // Streaming delta. Remains in thinking state until the answer event is finalized, then returns to idle.
               if (payload.chunk) {
                 setStreamingAnswer((prev) => prev + payload.chunk);
               }
@@ -96,7 +74,6 @@ export function QaPanel() {
               setStatus("idle");
               setSelectionPreview("");
               setErrorMsg("");
-              // messages already finalized via setMessages above, clear streaming buffer to avoid ghosting with final bubble.
               setStreamingAnswer("");
               setLevel(0);
               break;
@@ -112,13 +89,9 @@ export function QaPanel() {
           setPinned(false);
           void qaWindowDismiss();
         });
-        // qa:level — recording level, throttled ~33ms per frame. See issue #162.
         const levelHandle = await listen<{ level: number }>("qa:level", (event) => {
           setLevel(event.payload.level ?? 0);
         });
-        // prefs:changed — broadcast by backend after set_settings. issue #205: QA floating window runs in
-        // a separate webview without HotkeySettingsContext; if user changes recording key in main window,
-        // the "{recordHotkey}" text in the floating window must update immediately, otherwise it stays stale.
         const prefsHandle = await listen<UserPreferences>("prefs:changed", (event) => {
           setRecordHotkeyLabel(getHotkeyBindingLabel(event.payload?.hotkey));
         });
@@ -146,7 +119,6 @@ export function QaPanel() {
     };
   }, []);
 
-  // ── Esc to close ────────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -158,10 +130,6 @@ export function QaPanel() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  // ── Read user's current recording hotkey label for i18n interpolation (issue #205).
-  // QaPanel runs in a standalone webview (label="qa") without HotkeySettingsContext,
-  // so fetch prefs directly via IPC. When language changes, i18n.t('hotkey.fallback')
-  // needs to recalculate, so i18n.language is in the dependency array.
   useEffect(() => {
     if (!isTauri) {
       setRecordHotkeyLabel(i18n.t("hotkey.fallback"));
@@ -191,7 +159,6 @@ export function QaPanel() {
     void qaWindowDismiss();
   };
 
-  // ── Auto scroll to bottom (when new messages arrive) ─────────────────────────────────────
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scrollRef.current;
@@ -226,8 +193,6 @@ export function QaPanel() {
   );
 }
 
-// ── Subcomponents ────────────────────────────────────────────────────────────
-
 interface ToolbarProps {
   pinned: boolean;
   onTogglePin: () => void;
@@ -236,13 +201,6 @@ interface ToolbarProps {
 
 function Toolbar({ pinned, onTogglePin, onClose }: ToolbarProps) {
   const { t } = useTranslation();
-  // Dragging (issue #205):
-  // - macOS: lib.rs::make_qa_window_draggable_macos sets the entire window movableByWindowBackground=YES at the NSWindow level,
-  //   so on macOS the entire background area is draggable.
-  // - Windows: NSWindow path doesn't work; use Tauri standard data-tauri-drag-region — mousedown
-  //   goes through startDragging() → WM_NCLBUTTONDOWN(HTCAPTION), which also works on focus:false floating windows.
-  // Both paths coexist without conflict; data-tauri-drag-region is placed on toolbar's blank spacer,
-  // so IconBtn as button child elements still receive normal clicks.
   return (
     <div className="flex h-8 shrink-0 cursor-grab items-center gap-1 border-b border-foreground/[0.06] px-2">
       <div data-tauri-drag-region className="h-full flex-1" />
@@ -346,8 +304,6 @@ function MessageList({ messages }: { messages: QaChatMessage[] }) {
 }
 
 function MessageRow({ message }: { message: QaChatMessage }) {
-  // Hook order is independent of message.role: useMemo runs unconditionally first
-  // (html is not rendered for user messages, but the computation is harmless).
   const html = useMemo(() => {
     if (message.role !== "assistant") return "";
     try {
@@ -359,8 +315,6 @@ function MessageRow({ message }: { message: QaChatMessage }) {
   }, [message.content, message.role]);
 
   if (message.role === "user") {
-    // First turn may contain "# Selected text ... # My question ..." → extract question part to display separately,
-    // with selection shown as a faded quote block above.
     const { selection, question } = splitFirstTurnUser(message.content);
     return (
       <div className="flex flex-col items-end gap-1">
@@ -380,15 +334,11 @@ function MessageRow({ message }: { message: QaChatMessage }) {
   return (
     <div
       className="qa-answer max-w-[92%] self-start rounded-lg rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
-      // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
 }
 
-/** In-progress bubble for streaming LLM answer. Same style as assistant final bubble, with a
- *  blinking caret at the end to indicate generation is ongoing. Markdown renders edge-to-edge; unclosed code blocks won't break —
- *  marked is forgiving on incomplete input (opening token without closing token is treated as inline). */
 function StreamingAssistantBubble({ markdown }: { markdown: string }) {
   const html = useMemo(() => {
     try {
@@ -402,7 +352,6 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
     <div className="flex flex-col items-start gap-1">
       <div
         className="qa-answer max-w-[92%] self-start rounded-lg rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
-        // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: html }}
       />
       <span className="ml-3 inline-block h-3 w-1.5 animate-[qa-pulse_0.9s_cubic-bezier(.16,1,.3,1)_infinite] rounded-sm bg-primary" />
@@ -411,7 +360,6 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
 }
 
 function splitFirstTurnUser(content: string): { selection: string; question: string } {
-  // Backend format: `# Selected text\n{sel}\n\n# My question\n{q}`. Simple split, aligned with coordinator.rs.
   const m = content.match(/^# 选区原文\n([\s\S]*?)\n\n# 我的问题\n([\s\S]+)$/);
   if (!m) return { selection: "", question: content };
   return { selection: m[1].trim(), question: m[2].trim() };
@@ -530,8 +478,6 @@ function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   return `${text.slice(0, max)}…`;
 }
-
-// ── Styles ──────────────────────────────────────────────────────────────
 
 const globalCss = `
 @keyframes qa-skeleton {
