@@ -5,6 +5,7 @@ import {
   createStylePackFromTemplate,
   deleteStylePack,
   exportStylePackToZip,
+  getDefaultStyleSystemPrompts,
   importStylePackFromZip,
   isTauri,
   listStylePacks,
@@ -13,7 +14,7 @@ import {
   setActiveStylePack,
 } from "../../../../lib/ipc";
 import { STYLES } from "../../settings";
-import type { PolishMode, StylePack } from "../../../../lib/types";
+import type { PolishMode, StylePack, StyleSystemPrompts } from "../../../../lib/types";
 import { Btn, Pill } from "./shared";
 import { X, Icon } from "../../../Icon";
 
@@ -126,6 +127,7 @@ export function StylePacks() {
   const [busy, setBusy] = useState<BusyAction>("loading");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorClosing, setEditorClosing] = useState(false);
+  const [defaultPrompts, setDefaultPrompts] = useState<StyleSystemPrompts | null>(null);
   const editorCloseTimer = useRef<number | null>(null);
 
   useEffect(
@@ -195,7 +197,17 @@ export function StylePacks() {
     setDraft(clonePack(selectedPack));
   }, [selectedPack?.id, selectedPack?.updatedAt, selectedPack?.active, selectedPack?.enabled]);
 
+  useEffect(() => {
+    if (!editorOpen || !selectedPack) {
+      setDefaultPrompts(null);
+      return;
+    }
+    void getDefaultStyleSystemPrompts().then(setDefaultPrompts);
+  }, [editorOpen, selectedPack?.id]);
+
   const dirty = editableFingerprint(selectedPack) !== editableFingerprint(draft);
+  const defaultPrompt = selectedPack && defaultPrompts ? defaultPrompts[selectedPack.baseMode] : null;
+  const promptDirty = draft != null && defaultPrompt != null && draft.prompt !== defaultPrompt;
 
   const focusPack = (packId: string) => {
     setSelectedId(packId);
@@ -262,11 +274,11 @@ export function StylePacks() {
     setDraft((current) => (current ? { ...current, ...patch } : current));
   };
 
-  const handleSave = async () => {
-    if (!draft) return;
+  const handleSave = async (packToSave = draft) => {
+    if (!packToSave) return;
     setBusy("saving");
     try {
-      const saved = await saveStylePack({ ...draft, tags: draft.tags.filter(Boolean) });
+      const saved = await saveStylePack({ ...packToSave, tags: packToSave.tags.filter(Boolean) });
       await loadPacks(saved.id);
     } catch (saveError) {
       console.error("[style] failed to save style pack", saveError);
@@ -606,7 +618,7 @@ export function StylePacks() {
                       <textarea
                         value={draft.description}
                         onChange={(event) => patchDraft({ description: event.target.value })}
-                        className={`${textareaClasses} min-h-[400px] !resize-none`}
+                        className={`${textareaClasses} min-h-[80px] !resize-none`}
                       />
                     </label>
 
@@ -632,51 +644,43 @@ export function StylePacks() {
                       </label>
                     </div>
 
-                    <label className="flex flex-col">
+                    <div className="flex flex-col">
                       <div className="flex items-center justify-between flex-wrap mb-2">
-                        <span className="text-sm text-foreground">{t("style.pack.fullPromptTitle")}</span>
-                        <Pill tone="default" size="sm">
-                          {t("style.pack.promptChars", { count: draft.prompt.length })}
-                        </Pill>
+                        <label htmlFor="prompt-textarea" className="text-sm text-foreground">
+                          {t("style.pack.fullPromptTitle")}
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <Pill tone="default" size="sm">
+                            {t("style.pack.promptChars", { count: draft.prompt.length })}
+                          </Pill>
+                          <Btn
+                            variant="ghost"
+                            icon="refresh"
+                            onClick={() => {
+                              if (draft && defaultPrompt != null) {
+                                const reverted = { ...draft, prompt: defaultPrompt };
+                                setDraft(reverted);
+                                void handleSave(reverted);
+                              }
+                            }}
+                            disabled={!promptDirty || busy === "saving"}
+                          >
+                            {t("style.pack.revert")}
+                          </Btn>
+                        </div>
                       </div>
                       <span className="text-xs text-foreground-variant mb-2">{t("style.pack.fullPromptHint")}</span>
                       <textarea
+                        id="prompt-textarea"
                         value={draft.prompt}
                         onChange={(event) => patchDraft({ prompt: event.target.value })}
-                        className={`${textareaClasses} min-h-[200px] !resize-none`}
+                        onBlur={() => {
+                          if (dirty && busy !== "saving") {
+                            void handleSave();
+                          }
+                        }}
+                        className={`${textareaClasses} min-h-[256px] !resize-none`}
                       />
-                    </label>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Btn
-                        variant={dirty ? "main" : "ghost"}
-                        icon="check"
-                        onClick={() => void handleSave()}
-                        disabled={!dirty || busy === "saving"}
-                      >
-                        {busy === "saving" ? t("common.saving") : t("style.pack.save")}
-                      </Btn>
-                      <Btn variant="ghost" icon="refresh" onClick={discardDraftChanges} disabled={!dirty}>
-                        {t("style.pack.revert")}
-                      </Btn>
-                      {draft.kind === "builtin" ?
-                        <Btn
-                          variant="soft"
-                          icon="refresh"
-                          onClick={() => void handleResetBuiltin()}
-                          disabled={busy === "resetting"}
-                        >
-                          {t("style.pack.resetBuiltin")}
-                        </Btn>
-                      : <Btn
-                          variant="soft"
-                          icon="trash"
-                          onClick={() => void handleDeleteCustom()}
-                          disabled={busy === "deleting"}
-                        >
-                          {t("style.pack.deleteCustom")}
-                        </Btn>
-                      }
                     </div>
                   </div>
                 </div>
