@@ -294,7 +294,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </div>
       }
     >
-      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20">
+      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20 perfect-flat">
         {SETTINGS_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (

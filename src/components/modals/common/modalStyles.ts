@@ -35,6 +35,6 @@ export const MODAL_CLOSE_BUTTON_BASE_CLASS = `
 `;
 
 export const MODAL_CLOSE_BUTTON_CLASS = `
-  absolute right-4 top-4
+  absolute right-4 top-3
   ${MODAL_CLOSE_BUTTON_BASE_CLASS}
 `;
