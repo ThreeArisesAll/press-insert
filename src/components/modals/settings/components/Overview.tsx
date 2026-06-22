@@ -98,9 +98,6 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     refreshCredentials();
   }, [refreshCredentials, prefs?.activeAsrProvider, prefs?.activeLlmProvider]);
 
-  // Re-fetch state after credentials are saved (issue #532 / #573: filling/updating credentials in Settings
-  // without switching providers doesn't trigger the useEffect above, leaving the overview page status still at "not configured").
-  // Reuses refreshCredentials() to include credentialsRequestSeq to prevent race conditions.
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
@@ -116,9 +113,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         } else {
           unlisten = handle;
         }
-      } catch {
-        // browser dev mock — no Tauri event bridge
-      }
+      } catch {}
     })();
     return () => {
       cancelled = true;
@@ -137,7 +132,6 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     return { charsToday, segmentsToday, totalDurationMs, avgLatencyMs };
   }, [history]);
 
-  // Weekly: count per day for the past 7 days
   const weekly = useMemo(() => {
     const buckets = Array(7).fill(0);
     const today = new Date();
@@ -161,7 +155,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 mb-[18px]">
+      <div className="grid grid-cols-2 gap-2 mb-2">
         <ProviderCard
           kind={t("overview.asrKind")}
           name={asrProviderName}
@@ -186,7 +180,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         />
       </div>
 
-      <div className="grid grid-cols-4 gap-3 mb-[18px]">
+      <div className="grid grid-cols-4 gap-2 mb-2">
         <Metric
           icon="hash"
           label={t("overview.metricChars")}
@@ -223,12 +217,9 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         />
       </div>
 
-      {/* Bottom row = flex:1 to fill remaining height (parent wrapper is display:flex/column).
-          Only "Recent Recognitions" allows internal scrolling; other cards use natural height without breaking bottom rounded corners.
-          issue #243 follow-up: removed outer overflow, fixed visual issue of bottom corners being cropped. */}
-      <div className="grid grid-cols-[1fr_1.4fr] gap-3 flex-1 min-h-0">
-        <Card padding={18} className="flex flex-col min-h-0">
-          <div className="flex items-center justify-between mb-3.5">
+      <div className="grid grid-cols-[1fr_1fr] gap-2 flex-1 min-h-0">
+        <Card className="flex flex-col min-h-0 p-4">
+          <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-semibold text-foreground">{t("overview.weekTitle")}</span>
             <span className="text-[11px] text-foreground-variant">{t("overview.weekUnit")}</span>
           </div>
@@ -286,8 +277,6 @@ interface ProviderCardProps {
 
 function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
   const { t } = useTranslation();
-  // ASR cards use mic icon, others use sparkle — comparing translations would change with language,
-  // so we use a locale-independent literal comparison instead.
   const isAsr = kind === t("overview.asrKind");
   return (
     <Card padding={16} className="flex items-center gap-4">
@@ -339,10 +328,10 @@ interface MetricProps {
 
 function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
-    <Card padding={16}>
+    <Card className="p-4">
       <div className="flex items-center gap-2 mb-2 text-foreground-variant">
         <Icon name={icon} size={12} />
-        <span className="text-[11.5px]">{label}</span>
+        <span className="text-xs">{label}</span>
       </div>
       <div className={`text-[26px] font-semibold ${accent ? "text-primary" : "text-foreground"}`}>{value}</div>
       <div className="text-[11px] text-foreground-variant mt-2">{trend || "\u00A0"}</div>
@@ -353,22 +342,14 @@ function Metric({ icon, label, value, trend, accent }: MetricProps) {
 function WeekChart({ data }: { data: number[] }) {
   const max = Math.max(...data, 1);
   return (
-    <div className="flex items-end gap-2 h-25">
+    <div className="flex items-end gap-2">
       {data.map((v, i) => {
         const isToday = i === 6;
         return (
           <div key={i} className="flex-1 flex flex-col items-center gap-1">
+            <div className={`text-xs ${isToday ? "text-secondary" : "text-foreground-variant"}`}>{v}</div>
             <div
-              className={`text-[9.5px] ${isToday ? "text-primary font-semibold" : "text-foreground-variant font-normal"}`}
-            >
-              {v}
-            </div>
-            <div
-              className={`w-full min-h-0.5 rounded transition-[height,opacity] duration-[180ms] ease-out ${isToday ? "bg-primary" : "bg-foreground"} ${
-                v === 0 ? "opacity-15"
-                : isToday ? "opacity-100"
-                : "opacity-85"
-              }`}
+              className={`w-full min-h-0.5 ${isToday ? "bg-secondary" : "bg-foreground/40"}`}
               style={{ height: `${(v / max) * 80}px` }}
             />
           </div>
@@ -381,19 +362,17 @@ function WeekChart({ data }: { data: number[] }) {
 function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabel: Record<PolishMode, string> }) {
   const { t } = useTranslation();
   return (
-    <div className="px-[18px] py-3 border-b border-border/20 flex gap-3 items-start">
-      <div className="flex flex-col items-start gap-1 min-w-[60px]">
-        <span className="text-[11px] font-mono text-foreground-variant">{formatTime(session.createdAt)}</span>
+    <div className="p-4 border-b border-border/20 flex gap-2 items-start">
+      <div className="flex flex-col items-start gap-1 min-w-[64px]">
+        <span className="text-xs text-foreground-variant">{formatTime(session.createdAt)}</span>
         <Pill size="sm" tone="default">
           {modeLabel[session.mode]}
         </Pill>
       </div>
-      <div className="flex-1 text-[12.5px] text-foreground whitespace-pre-line overflow-hidden text-ellipsis line-clamp-2">
+      <div className="flex-1 text-xs text-foreground whitespace-pre-line overflow-hidden">
         {session.finalText.split("\n")[0]}
       </div>
-      <span className="text-[10.5px] text-foreground-variant font-mono">
-        {formatDuration(session.durationMs ?? 0, t)}
-      </span>
+      <span className="text-xs text-foreground-variant font-mono">{formatDuration(session.durationMs ?? 0, t)}</span>
     </div>
   );
 }

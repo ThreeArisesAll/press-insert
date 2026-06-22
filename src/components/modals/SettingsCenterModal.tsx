@@ -449,21 +449,21 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("nav.overview")}</p>
-                <p className="mt-2 text-xs text-foreground-variant">{t("overview.title")}</p>
+                <p className="mt-1 mb-2 text-xs text-foreground-variant">{t("overview.title")}</p>
               </div>
               <Overview />
             </div>
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("nav.history")}</p>
-                <p className="mt-2 text-xs text-foreground-variant">{t("history.title")}</p>
+                <p className="mt-1 mb-2 text-xs text-foreground-variant">{t("history.title")}</p>
               </div>
               <History />
             </div>
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("nav.vocab")}</p>
-                <p className="mt-2 text-xs text-foreground-variant">{t("vocab.title")}</p>
+                <p className="mt-1 mb-2 text-xs text-foreground-variant">{t("vocab.title")}</p>
               </div>
               <Vocab />
             </div>
