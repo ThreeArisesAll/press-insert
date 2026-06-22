@@ -253,7 +253,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
           </div>
           <div className="pi-thinscroll flex-1 min-h-0 overflow-auto">
             {historyError ?
-              <div className="p-4 text-center text-xs text-foreground-variant flex flex-col items-center gap-2.5">
+              <div className="p-4 text-center text-xs text-foreground-variant flex flex-col items-center gap-2">
                 <span>{t("overview.recentLoadFailed")}</span>
                 <Btn size="sm" variant="ghost" onClick={refreshHistory}>
                   {t("overview.historyRetry")}
@@ -290,7 +290,7 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
   // so we use a locale-independent literal comparison instead.
   const isAsr = kind === t("overview.asrKind");
   return (
-    <Card padding={16} className="flex items-center gap-3.5">
+    <Card padding={16} className="flex items-center gap-4">
       <div className="w-[38px] h-[38px] rounded-sm bg-primary/15 text-primary flex items-center justify-center">
         <Icon name={isAsr ? "mic" : "sparkle"} size={18} />
       </div>
@@ -340,7 +340,7 @@ interface MetricProps {
 function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
     <Card padding={16}>
-      <div className="flex items-center gap-1.5 mb-2 text-foreground-variant">
+      <div className="flex items-center gap-2 mb-2 text-foreground-variant">
         <Icon name={icon} size={12} />
         <span className="text-[11.5px]">{label}</span>
       </div>

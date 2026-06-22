@@ -150,10 +150,10 @@ export function EditContentModal(): React.JSX.Element | null {
           </ModalActions>
         }
       >
-        <div className="flex items-center gap-1.5 p-4 bg-surface rounded-xl">
+        <div className="flex items-center gap-2 p-4 bg-surface rounded-xl">
           <ContentTypeIcon className="w-5 h-5 text-primary" />
           <span className="text-sm font-semibold">{editContentTypeLabels[contentType]}</span>
-          <span className="ml-auto text-sm text-foreground-variant flex items-center gap-1.5">
+          <span className="ml-auto text-sm text-foreground-variant flex items-center gap-2">
             {t("editContent.rapidId")}:
             {isPro ?
               <input

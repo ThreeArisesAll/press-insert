@@ -22,7 +22,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
       {onCreateLibrary && (
         <button
           onClick={onCreateLibrary}
-          className="flex items-center gap-1.5 px-4 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-colors duration-200 perfect-flat font-semibold"
+          className="flex items-center gap-1 px-4 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-colors duration-200 perfect-flat font-semibold"
         >
           <Plus className="w-4 h-4" />
           {t("emptyState.createLibrary")}
@@ -41,7 +41,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
       {onCreateContent && (
         <button
           onClick={onCreateContent}
-          className="flex items-center gap-1.5 px-4 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-colors duration-200 perfect-flat font-semibold"
+          className="flex items-center gap-1 px-4 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-colors duration-200 perfect-flat font-semibold"
         >
           <Plus className="w-4 h-4" />
           {t("emptyState.createContent")}

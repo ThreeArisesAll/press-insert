@@ -381,7 +381,7 @@ function TurnIndicator({
   if (kind === "recording") {
     const truncated = preview ? truncate(preview, SELECTION_PREVIEW_MAX) : "";
     return (
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         {truncated && (
           <div className="mb-2 rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
             <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
@@ -397,7 +397,7 @@ function TurnIndicator({
     );
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2 text-xs text-foreground-variant">
         <SkeletonLine width="60%" />
       </div>

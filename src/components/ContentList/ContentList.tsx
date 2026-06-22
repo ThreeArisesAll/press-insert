@@ -564,7 +564,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         >
           <div
             data-content-scroll
-            className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-0.5"
+            className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-1"
             style={{ height: height }}
           >
             {isLoading && (

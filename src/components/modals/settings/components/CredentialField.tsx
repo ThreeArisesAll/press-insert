@@ -6,7 +6,7 @@ import { STYLES } from "../constants";
 import { SettingRow } from "./shared";
 
 const ICON_BTN_CLASS =
-  "inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-variant text-foreground-variant shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat";
+  "inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-variant text-foreground shrink-0 transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat";
 
 export interface CredentialFieldProps {
   label: string;
@@ -123,8 +123,8 @@ export function CredentialField({
 
   return (
     <SettingRow label={label} contentClassName={contentClassName}>
-      <div className="flex flex-col gap-1.5 w-full">
-        <div className="flex gap-1.5 items-center w-full">
+      <div className="flex flex-col gap-2 w-full">
+        <div className="flex gap-2 items-center w-full">
           <input
             type={inputType}
             value={value}

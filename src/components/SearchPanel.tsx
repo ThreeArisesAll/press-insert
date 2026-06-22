@@ -198,7 +198,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               onClick={() => setIsFilterOpen((prev) => !prev)}
               aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
-              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
+              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1 whitespace-nowrap perfect-flat border border-border/20 ${
                 isFilterOpen || hasActiveFilters ? "bg-secondary text-background" : (
                   "bg-surface text-foreground hover:bg-surface-variant"
                 )

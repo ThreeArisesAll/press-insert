@@ -314,7 +314,7 @@ export function Vocab() {
             <div className="text-sm font-semibold">{t("vocab.corrections.title")}</div>
             <div className="text-xs text-foreground-variant mt-[3px]">{t("vocab.corrections.tip")}</div>
           </div>
-          <div className="grid gap-2.5">
+          <div className="grid gap-2">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
               <input
                 value={rulePatternDraft}
@@ -400,7 +400,7 @@ function CorrectionRuleChip({ rule, onToggle, onRemove }: CorrectionRuleChipProp
   const enabled = rule.enabled;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 py-[5px] pl-2.5 pr-2 rounded-full border border-border font-mono text-xs ${enabled ? "bg-surface opacity-100" : "bg-surface-variant opacity-55"}`}
+      className={`inline-flex items-center gap-2 py-1 px-2 rounded-full border border-border/20 font-mono text-xs ${enabled ? "bg-surface opacity-100" : "bg-surface-variant opacity-40"}`}
     >
       <button
         onClick={onToggle}
@@ -431,7 +431,7 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
   const enabled = entry.enabled;
   return (
     <span
-      className={`self-start inline-flex items-center gap-1.5 py-[5px] pl-3 pr-2.5 rounded-full border border-border font-mono text-xs text-foreground transition-colors duration-200 animate-[pi-chip-in_0.22s_cubic-bezier(.16,1,.3,1)] ${enabled ? (entry.hits > 0 ? "bg-primary/15" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-55"}`}
+      className={`self-start inline-flex items-center gap-2 py-2 px-3 rounded-full border border-border/20 font-mono text-xs text-foreground transition-colors duration-200 animate-[pi-chip-in_0.22s_cubic-bezier(.16,1,.3,1)] ${enabled ? (entry.hits > 0 ? "bg-primary/20" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-40"}`}
     >
       <button
         onClick={onToggle}

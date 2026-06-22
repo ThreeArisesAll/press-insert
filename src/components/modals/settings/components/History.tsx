@@ -142,10 +142,10 @@ export function History() {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="grid grid-cols-2 gap-3.5 flex-1 min-h-0">
+      <div className="grid grid-cols-2 gap-4 flex-1 min-h-0">
         <Card padding={0} className="flex flex-col overflow-hidden">
           <div className="px-3.5 py-3 border-b border-border">
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-border rounded-lg bg-surface-variant text-foreground-variant">
+            <div className="flex items-center gap-2 px-2.5 py-1.5 text-xs border border-border rounded-lg bg-surface-variant text-foreground-variant">
               <Icon name="search" size={12} />
               <span className="flex-1">{t("history.summary", { total: items.length, shown: filtered.length })}</span>
             </div>
@@ -172,7 +172,7 @@ export function History() {
             )}
             {loading && <div className="p-4 text-xs text-foreground-variant">{t("common.loading")}</div>}
             {!loading && loadError && (
-              <div className="p-4 text-xs text-foreground-variant flex flex-col items-start gap-2.5">
+              <div className="p-4 text-xs text-foreground-variant flex flex-col items-start gap-2">
                 <span>{t("history.loadFailed", { err: loadError })}</span>
                 <Btn size="sm" variant="ghost" onClick={() => void refresh()}>
                   {t("history.retry")}
@@ -215,14 +215,14 @@ export function History() {
           {item ?
             <>
               <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <span className="text-[13px] font-mono text-foreground-variant">{formatTime(item.createdAt)}</span>
                   <Pill size="sm" tone="default">
                     {MODE_LABEL[item.mode]}
                   </Pill>
                   <span className="text-[11px] text-foreground-variant">{formatDuration(item.durationMs, t)}</span>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <Btn icon={justCopied ? "check" : "copy"} variant="ghost" size="sm" onClick={() => void onCopy()}>
                     {justCopied ? t("common.copied") : t("common.copy")}
                   </Btn>
@@ -350,7 +350,7 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
     );
   }
   return (
-    <div className="mb-3.5 flex items-center gap-2.5">
+    <div className="mb-3.5 flex items-center gap-2">
       <Btn icon="play" variant="ghost" size="sm" onClick={() => void load()} disabled={status === "loading"}>
         {status === "loading" ? t("history.audioLoading") : t("history.playRecording")}
       </Btn>

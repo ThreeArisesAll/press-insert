@@ -76,7 +76,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   return (
     <div className="flex-1 flex items-center justify-center p-10">
       <div className="w-[520px] p-8 bg-surface rounded-lg border border-border/50">
-        <div className="flex items-center gap-3.5 mb-[18px]">
+        <div className="flex items-center gap-4 mb-[18px]">
           <div className="w-[52px] h-[52px] rounded-lg bg-gradient-to-br from-foreground to-primary text-primary-foreground text-[22px] font-bold flex items-center justify-center">
             OL
           </div>
@@ -155,7 +155,7 @@ interface StepProps {
 function PermissionStep({ index, title, desc, status, actionLabel, onAction, disabled, hint }: StepProps) {
   const granted = status === "granted" || status === "notApplicable";
   return (
-    <div className="py-3.5 border-t border-border/20 flex gap-3.5 items-start">
+    <div className="py-3.5 border-t border-border/20 flex gap-4 items-start">
       <div
         className={`w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center text-[11px] font-semibold ${
           granted ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06] text-foreground-variant"

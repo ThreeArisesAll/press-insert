@@ -105,7 +105,7 @@ export function ProviderTools({
   return (
     <SettingRow label={t("settings.providers.toolsLabel")} contentClassName={contentClassName}>
       <div className="flex flex-col gap-2 w-full">
-        <div className="flex gap-1.5 items-center justify-end flex-wrap">
+        <div className="flex gap-2 items-center justify-end flex-wrap">
           <button onClick={validate} className={STYLES.aiInlineButton} disabled={status === "loading"}>
             {t("settings.providers.validate")}
           </button>
@@ -119,19 +119,13 @@ export function ProviderTools({
               disabled={status === "loading"}
               options={models.map((model) => ({ value: model, label: model }))}
               placeholder={t("settings.providers.selectModel")}
-              className={`${STYLES.aiSelect} max-w-[220px]`}
+              className={`${STYLES.aiSelect} max-w-[224px]`}
               menuClassName="border border-border/20"
             />
           )}
         </div>
         {message && (
-          <span
-            className={`text-xs ${
-              status === "error" ? "text-destructive"
-              : status === "empty" ? "text-foreground-variant"
-              : "text-secondary"
-            }`}
-          >
+          <span className={`text-xs ${status === "error" ? "text-destructive" : "text-foreground-variant"}`}>
             {message}
           </span>
         )}
