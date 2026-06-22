@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+
 import { useTranslation } from "react-i18next";
 import {
   createStylePackFromTemplate,
@@ -444,101 +444,92 @@ export function StylePacks() {
       </div>
       <div className="p-4">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-2">
-          <AnimatePresence mode="sync">
-            {bodyPacks.map((pack) => {
-              const isBuiltin = pack.kind === "builtin";
-              return (
-                <motion.div
-                  key={pack.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ opacity: { duration: 0.2 } }}
-                  className={`flex flex-col text-left relative rounded-sm p-4 min-h-[200px] ${
-                    pack.active ? "bg-secondary/20" : "bg-surface"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-4">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-4 flex-wrap">
-                        <div className="text-sm font-semibold text-foreground">{pack.name}</div>
-                        <Pill tone="outline" size="sm">
-                          {isBuiltin ? t("style.pack.builtin") : t("style.pack.custom")}
+          {bodyPacks.map((pack) => {
+            const isBuiltin = pack.kind === "builtin";
+            return (
+              <div
+                key={pack.id}
+                className={`flex flex-col text-left relative rounded-sm p-4 min-h-[200px] ${
+                  pack.active ? "bg-secondary/20" : "bg-surface"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2 mb-4">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-4 flex-wrap">
+                      <div className="text-sm font-semibold text-foreground">{pack.name}</div>
+                      <Pill tone="outline" size="sm">
+                        {isBuiltin ? t("style.pack.builtin") : t("style.pack.custom")}
+                      </Pill>
+                      {pack.active && (
+                        <Pill tone="main" size="sm">
+                          {t("style.pack.active")}
                         </Pill>
-                        {pack.active && (
-                          <Pill tone="main" size="sm">
-                            {t("style.pack.active")}
-                          </Pill>
-                        )}
-                      </div>
-                      <div className="text-xs text-foreground-variant">{pack.description}</div>
+                      )}
                     </div>
-                    {isBuiltin ?
-                      <div aria-hidden className="grid place-items-center shrink-0 text-foreground">
-                        <Icon name="sparkle" size={12} />
-                      </div>
-                    : <button
-                        type="button"
-                        onClick={() => void handleDeleteCustomPack(pack)}
-                        disabled={busy === "deleting"}
-                        aria-label={t("style.pack.deleteCustom")}
-                        title={t("style.pack.deleteCustom")}
-                        className={`inline-flex items-center justify-center shrink-0 text-foreground hover:text-destructive transition-colors duration-200 ${
-                          busy === "deleting" ? "cursor-not-allowed opacity-40" : "opacity-100"
-                        }`}
-                      >
-                        <Icon name="trash" size={12} />
-                      </button>
-                    }
+                    <div className="text-xs text-foreground-variant">{pack.description}</div>
                   </div>
+                  {isBuiltin ?
+                    <div aria-hidden className="grid place-items-center shrink-0 text-foreground">
+                      <Icon name="sparkle" size={12} />
+                    </div>
+                  : <button
+                      type="button"
+                      onClick={() => void handleDeleteCustomPack(pack)}
+                      disabled={busy === "deleting"}
+                      aria-label={t("style.pack.deleteCustom")}
+                      title={t("style.pack.deleteCustom")}
+                      className={`inline-flex items-center justify-center shrink-0 text-foreground hover:text-destructive transition-colors duration-200 ${
+                        busy === "deleting" ? "cursor-not-allowed opacity-40" : "opacity-100"
+                      }`}
+                    >
+                      <Icon name="trash" size={12} />
+                    </button>
+                  }
+                </div>
 
-                  <div className="flex gap-2 flex-wrap mt-auto">
-                    <Btn
-                      size="sm"
-                      variant={pack.active ? "soft" : "ghost"}
-                      disabled={pack.active || busy === "activating"}
-                      onClick={() => void handleActivate(pack)}
-                    >
-                      {pack.active ? t("style.pack.active") : t("style.pack.activate")}
+                <div className="flex gap-2 flex-wrap mt-auto">
+                  <Btn
+                    size="sm"
+                    variant={pack.active ? "soft" : "ghost"}
+                    disabled={pack.active || busy === "activating"}
+                    onClick={() => void handleActivate(pack)}
+                  >
+                    {pack.active ? t("style.pack.active") : t("style.pack.activate")}
+                  </Btn>
+                  <Btn
+                    size="sm"
+                    variant="ghost"
+                    icon="archive"
+                    disabled={busy === "exporting"}
+                    onClick={() => void handleExportZip(pack)}
+                  >
+                    {t("style.pack.exportShort")}
+                  </Btn>
+                  {!isBuiltin && (
+                    <Btn size="sm" variant="ghost" icon="pencil" onClick={() => openEditorForPack(pack)}>
+                      {t("style.pack.edit")}
                     </Btn>
-                    <Btn
-                      size="sm"
-                      variant="ghost"
-                      icon="archive"
-                      disabled={busy === "exporting"}
-                      onClick={() => void handleExportZip(pack)}
-                    >
-                      {t("style.pack.exportShort")}
-                    </Btn>
-                    {!isBuiltin && (
-                      <Btn size="sm" variant="ghost" icon="pencil" onClick={() => openEditorForPack(pack)}>
-                        {t("style.pack.edit")}
-                      </Btn>
-                    )}
-                  </div>
-                </motion.div>
-              );
-            })}
-            <motion.button
-              key="add-new-pack-btn"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ opacity: { duration: 0.2 } }}
-              type="button"
-              disabled={busy === "creating"}
-              aria-label={t("style.pack.addPackTileTitle")}
-              onClick={() => void handleCreateFromTemplate()}
-              className={`flex flex-col items-center justify-center gap-2 text-center border border-dashed border-border/40 rounded-sm p-4 bg-transparent hover:bg-secondary/20 text-foreground-variant transition-colors duration-200 min-h-[200px] ${
-                busy === "creating" ? "cursor-not-allowed opacity-40" : "opacity-100"
-              }`}
-            >
-              <div className="w-12 h-12 rounded-full inline-flex items-center justify-center bg-secondary text-foreground">
-                <Icon name="plus" size={24} />
+                  )}
+                </div>
               </div>
-              <div className="text-sm font-semibold text-foreground">{t("style.pack.addPackTileTitle")}</div>
-              <div className="text-xs text-foreground-variant">{t("style.pack.addPackTileHint")}</div>
-            </motion.button>
-          </AnimatePresence>
+            );
+          })}
+          <button
+            key="add-new-pack-btn"
+            type="button"
+            disabled={busy === "creating"}
+            aria-label={t("style.pack.addPackTileTitle")}
+            onClick={() => void handleCreateFromTemplate()}
+            className={`flex flex-col items-center justify-center gap-2 text-center border border-dashed border-border/40 rounded-sm p-4 bg-transparent hover:bg-secondary/20 text-foreground-variant transition-colors duration-200 min-h-[200px] ${
+              busy === "creating" ? "cursor-not-allowed opacity-40" : "opacity-100"
+            }`}
+          >
+            <div className="w-12 h-12 rounded-full inline-flex items-center justify-center bg-secondary text-foreground">
+              <Icon name="plus" size={24} />
+            </div>
+            <div className="text-sm font-semibold text-foreground">{t("style.pack.addPackTileTitle")}</div>
+            <div className="text-xs text-foreground-variant">{t("style.pack.addPackTileHint")}</div>
+          </button>
         </div>
       </div>
 
