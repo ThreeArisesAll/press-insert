@@ -416,7 +416,7 @@ export function StylePacks() {
   };
 
   return (
-    <div className="bg-background">
+    <div className="bg-background rounded-xl">
       <div className="px-4 pt-4 shrink-0">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="text-sm text-foreground">{t("style.pack.listTitle")}</div>
