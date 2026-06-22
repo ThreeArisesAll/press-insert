@@ -14,7 +14,7 @@ import {
 } from "../../../../lib/ipc";
 import type { PolishMode, StylePack } from "../../../../lib/types";
 import { Btn, Card, Pill } from "./shared";
-import { Icon } from "../../../../components/Icon";
+import { Icon } from "../../../Icon";
 
 type BusyAction =
   | "loading"
@@ -98,7 +98,7 @@ function sanitizeZipFileName(name: string) {
     .toLowerCase();
 }
 
-export function Style() {
+export function StylePacks() {
   const { t } = useTranslation();
 
   const [packs, setPacks] = useState<StylePack[]>([]);

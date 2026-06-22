@@ -10,7 +10,7 @@
 | `src/pages/QaPanel.tsx`          | 问答面板（AI 问答交互、状态栏、音量指示）                       |
 | `src/pages/ComputerUsePanel.tsx` | PressInsert Computer Use 面板（精简 UI、实时转写）              |
 | `src/pages/ComputerUseGlow.tsx`  | PressInsert Computer Use 全屏彩虹边缘光带（独立窗口，仅 macOS） |
-| `src/pages/Style.tsx`            | 提示词风格管理页（编辑器、列表、CRUD）                          |
+| `src/pages/StylePacks.tsx`       | 提示词风格管理页（编辑器、列表、CRUD）                          |
 | `src/pages/History.tsx`          | 历史记录页（筛选、列表、详情）                                  |
 | `src/pages/Vocab.tsx`            | 词汇表管理页（热词增删、分类）                                  |
 | `src/pages/Translation.tsx`      | 翻译设置页（语言对选择、参数配置）                              |

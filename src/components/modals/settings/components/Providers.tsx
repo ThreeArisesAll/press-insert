@@ -8,7 +8,7 @@ import { SettingRow, SectionTitle } from "./shared";
 import { CredentialField } from "./CredentialField";
 import { ProviderTools } from "./ProviderTools";
 import { LlmThinking } from "./LlmThinking";
-import { Style } from "./Style";
+import { StylePacks } from "./StylePacks";
 
 const LLM_PRESETS = [
   { id: "ark", nameKey: "ark", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", modelPlaceholder: "deepseek-v3-2" },
@@ -334,7 +334,7 @@ export function Providers() {
             onModelSelected={() => setLlmModelRevision((v) => v + 1)}
           />
         </div>
-        <Style />
+        <StylePacks />
       </div>
     </>
   );
