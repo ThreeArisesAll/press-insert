@@ -13,7 +13,7 @@ import {
   setActiveStylePack,
 } from "../../../../lib/ipc";
 import type { PolishMode, StylePack } from "../../../../lib/types";
-import { Btn, Card, Pill } from "./Atoms";
+import { Btn, Card, Pill } from "./shared";
 import { Icon } from "../../../../components/Icon";
 
 type BusyAction =

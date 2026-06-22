@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "./Atoms";
+import { Card } from "./shared";
 import { SettingsSwitch } from "../../../../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";

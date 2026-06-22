@@ -1,6 +1,3 @@
-// Vocab.tsx — interfaces with Tauri backend list_vocab / add_vocab / remove_vocab / set_vocab_enabled.
-// Data is persisted to the backend dictionary.json.
-
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,7 +13,7 @@ import {
 } from "../../../../lib/ipc";
 import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../../../../lib/types";
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../../../../lib/vocabPresets";
-import { Btn, Card } from "./Atoms";
+import { Btn, Card } from "./shared";
 
 const NEW_PRESET_DRAFT_ID = "__new__";
 const NUM_TOKEN = "{num}";

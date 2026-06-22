@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Card } from "./Atoms";
+import { Card } from "./shared";
 import { SelectLite } from "../../../../components/ui/Select";
 import { SUPPORTED_LANGUAGES } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";

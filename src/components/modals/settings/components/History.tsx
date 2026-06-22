@@ -1,6 +1,3 @@
-// History.tsx — connects to Tauri backend list_history / delete_history_entry / clear_history.
-// Real data comes from backend history.json.
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
@@ -9,7 +6,7 @@ import { formatComboLabel } from "../../../../lib/hotkey";
 import { deleteHistoryEntry, listHistory, readAudioRecording } from "../../../../lib/ipc";
 import type { DictationSession, PolishMode } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Btn, Card, Pill } from "./Atoms";
+import { Btn, Card, Pill } from "./shared";
 
 function useFilters(): Array<{ id: "all" | PolishMode; label: string }> {
   const { t } = useTranslation();

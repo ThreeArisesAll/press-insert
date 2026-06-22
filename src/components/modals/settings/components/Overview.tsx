@@ -1,5 +1,3 @@
-// Overview.tsx — Real metrics, derived from listHistory + getCredentials.
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
@@ -7,7 +5,7 @@ import { formatComboLabel } from "../../../../lib/hotkey";
 import { getCredentials, listHistory } from "../../../../lib/ipc";
 import type { CredentialsStatus, DictationSession, PolishMode } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Btn, Card, Pill } from "./Atoms";
+import { Btn, Card, Pill } from "./shared";
 
 function useModeLabels(): Record<PolishMode, string> {
   const { t } = useTranslation();
