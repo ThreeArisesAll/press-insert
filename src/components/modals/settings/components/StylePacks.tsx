@@ -650,11 +650,12 @@ export function StylePacks() {
                           {t("style.pack.fullPromptTitle")}
                         </label>
                         <div className="flex items-center gap-2">
-                          <Pill tone="default" size="sm">
+                          <Pill tone="outline" size="sm">
                             {t("style.pack.promptChars", { count: draft.prompt.length })}
                           </Pill>
                           <Btn
-                            variant="ghost"
+                            variant="primary"
+                            size="sm"
                             icon="refresh"
                             onClick={() => {
                               if (draft && defaultPrompt != null) {
