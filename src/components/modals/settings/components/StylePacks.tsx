@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-
 import { useTranslation } from "react-i18next";
 import {
   createStylePackFromTemplate,
@@ -48,7 +47,6 @@ Polish the transcription according to the role above. Keep the tone for short se
 
 # Output
 Output only the final polished text. No explanations, summaries, pleasantries, code fences, or markdown meta comments.`;
-
 const NEW_PACK_TEMPLATE_BASE: Omit<StylePack, "id" | "createdAt" | "updatedAt"> = {
   name: "Untitled Style",
   description: "Briefly describe when to use this style.",
@@ -100,12 +98,6 @@ function sanitizeZipFileName(name: string) {
     .toLowerCase();
 }
 
-/**
- * Generate a UUID v4 string used as a unique suffix for new style pack names.
- * Prefers the native `crypto.randomUUID()` when available (Tauri webview and
- * modern browsers both support it). Falls back to a Math.random-based
- * implementation that still produces a valid RFC 4122 v4 formatted string.
- */
 export function generateStylePackNameSuffix(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -119,9 +111,7 @@ export function generateStylePackNameSuffix(): string {
 
 export function StylePacks() {
   const { t } = useTranslation();
-
   const [packs, setPacks] = useState<StylePack[]>([]);
-
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<StylePack | null>(null);
   const [busy, setBusy] = useState<BusyAction>("loading");
@@ -208,17 +198,14 @@ export function StylePacks() {
   const dirty = editableFingerprint(selectedPack) !== editableFingerprint(draft);
   const defaultPrompt = selectedPack && defaultPrompts ? defaultPrompts[selectedPack.baseMode] : null;
   const promptDirty = draft != null && defaultPrompt != null && draft.prompt !== defaultPrompt;
-
   const focusPack = (packId: string) => {
     setSelectedId(packId);
   };
-
   const discardDraftChanges = () => {
     if (selectedPack) {
       setDraft(clonePack(selectedPack));
     }
   };
-
   const startEditorClose = () => {
     if (editorClosing) return;
     setEditorClosing(true);
@@ -229,7 +216,6 @@ export function StylePacks() {
       editorCloseTimer.current = null;
     }, 200);
   };
-
   const closeEditor = () => {
     if (editorClosing) return;
     if (dirty) {
@@ -240,7 +226,6 @@ export function StylePacks() {
     }
     startEditorClose();
   };
-
   const openEditorForPack = (pack: StylePack) => {
     if (editorOpen && dirty && selectedPack && selectedPack.id !== pack.id) {
       if (!window.confirm(t("style.pack.discardSwitchConfirm", { name: pack.name }))) {
