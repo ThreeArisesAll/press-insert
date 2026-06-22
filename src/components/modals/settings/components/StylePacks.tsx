@@ -98,6 +98,23 @@ function sanitizeZipFileName(name: string) {
     .toLowerCase();
 }
 
+/**
+ * Generate a UUID v4 string used as a unique suffix for new style pack names.
+ * Prefers the native `crypto.randomUUID()` when available (Tauri webview and
+ * modern browsers both support it). Falls back to a Math.random-based
+ * implementation that still produces a valid RFC 4122 v4 formatted string.
+ */
+export function generateStylePackNameSuffix(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+    const random = (Math.random() * 16) | 0;
+    const value = ch === "x" ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
+
 export function StylePacks() {
   const { t } = useTranslation();
 
@@ -309,7 +326,11 @@ export function StylePacks() {
   const handleCreateFromTemplate = async () => {
     setBusy("creating");
     try {
-      const template: StylePack = { ...NEW_PACK_TEMPLATE_BASE, id: "" };
+      const template: StylePack = {
+        ...NEW_PACK_TEMPLATE_BASE,
+        id: "",
+        name: `Style - ${generateStylePackNameSuffix()}`,
+      };
       const created = await createStylePackFromTemplate(template);
       await loadPacks(created.id);
       if (editorCloseTimer.current !== null) {
