@@ -214,7 +214,6 @@ export const zhTW: typeof zhCN = {
       create: "新建預設",
       apply: "啓用所選",
       save: "保存預設",
-      edit: "編輯 {{name}}",
       newPreset: "新預設",
       namePlaceholder: "預設名稱",
       wordsPlaceholder: "詞條（用逗號或換行分隔）",

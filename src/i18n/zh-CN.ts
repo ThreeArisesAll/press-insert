@@ -209,7 +209,6 @@ export const zhCN = {
       create: "新建预设",
       apply: "启用所选",
       save: "保存预设",
-      edit: "编辑 {{name}}",
       newPreset: "新预设",
       namePlaceholder: "预设名称",
       wordsPlaceholder: "词条（用逗号或换行分隔）",

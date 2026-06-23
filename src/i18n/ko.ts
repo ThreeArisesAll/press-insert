@@ -220,7 +220,6 @@ export const ko: typeof zhCN = {
       create: "프리셋 새로 만들기",
       apply: "선택 활성화",
       save: "프리셋 저장",
-      edit: "{{name}} 편집",
       newPreset: "새 프리셋",
       namePlaceholder: "프리셋 이름",
       wordsPlaceholder: "어휘(쉼표 또는 줄바꿈으로 구분)",

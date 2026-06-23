@@ -226,7 +226,6 @@ export const en: typeof zhCN = {
       create: "New preset",
       apply: "Apply selected",
       save: "Save preset",
-      edit: "Edit {{name}}",
       newPreset: "New preset",
       namePlaceholder: "Preset name",
       wordsPlaceholder: "Terms (comma or newline separated)",

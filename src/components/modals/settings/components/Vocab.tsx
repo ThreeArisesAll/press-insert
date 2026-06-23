@@ -52,7 +52,6 @@ export function Vocab() {
       const data = await listVocab();
       setEntries(data);
     } catch (e) {
-      // Previously no try/catch, backend decode failure caused spinner to permanently freeze.
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
@@ -78,8 +77,6 @@ export function Vocab() {
     void loadVocabPresets()
       .then(setPresets)
       .catch((err) => setError(err instanceof Error ? err.message : String(err)));
-    // Subscribe to backend vocab:updated: pushed by coordinator after each dictation ends and record_hits triggers.
-    // While Vocab page is open, users can see hit counts accumulate in real time without switching tabs.
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;
     let cancelled = false;
@@ -157,8 +154,6 @@ export function Vocab() {
 
   const onToggle = async (entry: DictionaryEntry) => {
     const next = !entry.enabled;
-    // Optimistically update UI; rollback on backend failure and show error to user,
-    // avoiding the confusing state where UI shows "disabled" but ASR/polish is still injecting this entry. issue #60.
     setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, enabled: next } : e)));
     try {
       await setVocabEnabled(entry.id, next);
@@ -166,10 +161,6 @@ export function Vocab() {
       setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, enabled: entry.enabled } : e)));
       setError(err instanceof Error ? err.message : String(err));
     }
-  };
-
-  const togglePreset = (id: string) => {
-    setSelectedPresetIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const startEditPreset = (preset: VocabPreset) => {
@@ -254,27 +245,30 @@ export function Vocab() {
   return (
     <>
       <Card padding={0}>
-        <section className="border-b border-border px-[18px] py-[18px]">
-          <div className="mb-3">
-            <div className="text-sm font-semibold">{t("vocab.presets.title")}</div>
-            <div className="text-xs text-foreground-variant mt-[3px]">{t("vocab.presets.tip")}</div>
-          </div>
-          <div className="flex gap-2 items-center flex-wrap">
-            {presets.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => togglePreset(p.id)}
-                className={`border border-border rounded-full px-2.5 py-1 text-xs ${selectedPresetIds.includes(p.id) ? "bg-primary/15" : "bg-surface-variant"}`}
-              >
-                {p.name}
-              </button>
-            ))}
-            <Btn size="sm" variant="ghost" onClick={createPreset}>
-              {t("vocab.presets.create")}
-            </Btn>
-            <Btn size="sm" variant="primary" onClick={applySelectedPresets}>
-              {t("vocab.presets.apply")}
-            </Btn>
+        <section className="border-b border-border/20 p-4">
+          <div className="grid grid-cols-[1fr_auto] gap-4">
+            <div>
+              <div className="text-sm text-foreground font-semibold">{t("vocab.presets.title")}</div>
+              <div className="flex gap-2 items-center flex-wrap mt-2">
+                {presets.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => startEditPreset(p)}
+                    className={`border border-border rounded-full px-2.5 py-1 text-xs ${selectedPresetIds.includes(p.id) ? "bg-primary/15" : "bg-surface-variant"}`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex gap-2 items-start">
+              <Btn size="sm" variant="ghost" onClick={createPreset}>
+                {t("vocab.presets.create")}
+              </Btn>
+              <Btn size="sm" variant="primary" onClick={applySelectedPresets}>
+                {t("vocab.presets.apply")}
+              </Btn>
+            </div>
           </div>
           {editingPresetId && (
             <div className="mt-2.5 grid gap-2">
@@ -297,15 +291,6 @@ export function Vocab() {
                   {t("common.cancel")}
                 </Btn>
               </div>
-            </div>
-          )}
-          {!editingPresetId && presets.length > 0 && (
-            <div className="mt-2.5 flex gap-2 flex-wrap">
-              {presets.map((p) => (
-                <Btn key={`${p.id}-edit`} size="sm" variant="ghost" onClick={() => startEditPreset(p)}>
-                  {t("vocab.presets.edit", { name: p.name })}
-                </Btn>
-              ))}
             </div>
           )}
         </section>

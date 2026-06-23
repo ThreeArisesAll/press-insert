@@ -220,7 +220,6 @@ export const ja: typeof zhCN = {
       create: "プリセット新規作成",
       apply: "選択中を有効化",
       save: "プリセットを保存",
-      edit: "{{name}} を編集",
       newPreset: "新しいプリセット",
       namePlaceholder: "プリセット名",
       wordsPlaceholder: "語彙（カンマまたは改行区切り）",
