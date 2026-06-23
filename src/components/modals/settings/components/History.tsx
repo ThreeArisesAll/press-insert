@@ -41,11 +41,6 @@ export function History() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [justCopied, setJustCopied] = useState(false);
-  // Lazily-detected "recording file missing" state: after retention / entry count cap cleanup,
-  // the wav file may have been deleted, but the history entry's hasAudioRecording may still be true.
-  // When either component (play / export) first IPC gets 'recording not found', add the id here.
-  // After that, rendering logic for the button changes to false, avoiding repeated clicks that
-  // yield the same error. Fix per pr_agent "Missing file check" feedback.
   const [audioMissingIds, setAudioMissingIds] = useState<Set<string>>(() => new Set());
   const markAudioMissing = useCallback((id: string) => {
     setAudioMissingIds((prev) => {
@@ -125,13 +120,11 @@ export function History() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      // Browser triggers download asynchronously; revoking immediately may be interrupted occasionally. Delay 60s as backup.
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setActionError(null);
     } catch (error) {
       console.error("[history] failed to export recording", error);
       const msg = errorMessage(error);
-      // wav was cleaned up by retention / entry count cap: hide the button, don't show error (user did nothing wrong).
       if (msg.includes("recording not found") || msg.includes("not found")) {
         markAudioMissing(item.id);
         return;
@@ -142,14 +135,14 @@ export function History() {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="grid grid-cols-2 gap-4 flex-1 min-h-0">
-        <Card padding={0} className="flex flex-col overflow-hidden">
-          <div className="px-3.5 py-3 border-b border-border">
-            <div className="flex items-center gap-2 px-2.5 py-1.5 text-xs border border-border rounded-lg bg-surface-variant text-foreground-variant">
+      <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
+        <Card padding={0} className="flex flex-col overflow-hidden !bg-background">
+          <div className="p-4 border-b border-border/20">
+            <div className="flex items-center gap-2 px-3 py-2 text-xs border border-border/20 rounded-sm bg-surface-variant text-foreground-variant">
               <Icon name="search" size={12} />
               <span className="flex-1">{t("history.summary", { total: items.length, shown: filtered.length })}</span>
             </div>
-            <div className="flex gap-1 flex-wrap mt-2.5">
+            <div className="flex gap-1 flex-wrap mt-2">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
@@ -157,8 +150,8 @@ export function History() {
                   className={
                     "px-2 py-1 text-xs rounded-full transition-colors duration-200 " +
                     (filter === f.id ?
-                      "bg-foreground text-background border border-foreground"
-                    : "bg-transparent text-foreground-variant border border-border/20")
+                      "bg-foreground text-background hover:bg-primary"
+                    : "bg-transparent text-foreground-variant border border-border/20 hover:bg-primary hover:text-foreground")
                   }
                 >
                   {f.label}
@@ -166,10 +159,8 @@ export function History() {
               ))}
             </div>
           </div>
-          <div className="pi-thinscroll flex-1 overflow-auto p-1.5">
-            {actionError && (
-              <div className="m-2 px-2.5 py-2 rounded-lg bg-destructive/8 text-destructive text-xs">{actionError}</div>
-            )}
+          <div className="pi-thinscroll flex-1 overflow-auto">
+            {actionError && <div className="p-4 text-destructive text-xs">{actionError}</div>}
             {loading && <div className="p-4 text-xs text-foreground-variant">{t("common.loading")}</div>}
             {!loading && loadError && (
               <div className="p-4 text-xs text-foreground-variant flex flex-col items-start gap-2">
@@ -190,17 +181,15 @@ export function History() {
                   key={s.id}
                   onClick={() => setSelectedId(s.id)}
                   className={
-                    "w-full px-3 py-2.5 text-left flex flex-col gap-1 border-0 rounded-lg cursor-default mb-px transition-colors duration-200 " +
-                    (selectedId === s.id ? "bg-primary/6" : "bg-transparent")
+                    "w-full p-4 text-left flex flex-col gap-2 border-0 rounded-sm transition-colors duration-200 " +
+                    (selectedId === s.id ? "bg-destructive/20" : "bg-transparent")
                   }
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono text-foreground-variant">{formatTime(s.createdAt)}</span>
-                    <span className="text-[10px] text-foreground-variant font-mono">
-                      {formatDuration(s.durationMs, t)}
-                    </span>
+                    <span className="text-xs text-foreground-variant">{formatTime(s.createdAt)}</span>
+                    <span className="text-xs text-foreground-variant">{formatDuration(s.durationMs, t)}</span>
                   </div>
-                  <div className="text-xs text-foreground line-clamp-2">{s.finalText.split("\n")[0]}</div>
+                  <div className="text-xs text-foreground">{s.finalText.split("\n")[0]}</div>
                   <div>
                     <Pill size="sm" tone={s.mode === "raw" ? "outline" : "default"}>
                       {MODE_LABEL[s.mode]}
@@ -211,18 +200,18 @@ export function History() {
           </div>
         </Card>
 
-        <Card padding={20} className="pi-thinscroll overflow-auto">
+        <Card padding={20} className="pi-thinscroll overflow-auto !bg-background">
           {item ?
             <>
-              <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-mono text-foreground-variant">{formatTime(item.createdAt)}</span>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-1">
+                  <span className="text-xs text-foreground-variant">{formatTime(item.createdAt)}</span>
                   <Pill size="sm" tone="default">
                     {MODE_LABEL[item.mode]}
                   </Pill>
-                  <span className="text-[11px] text-foreground-variant">{formatDuration(item.durationMs, t)}</span>
+                  <span className="text-xs text-foreground-variant">{formatDuration(item.durationMs, t)}</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-1">
                   <Btn icon={justCopied ? "check" : "copy"} variant="ghost" size="sm" onClick={() => void onCopy()}>
                     {justCopied ? t("common.copied") : t("common.copy")}
                   </Btn>
@@ -239,27 +228,27 @@ export function History() {
               {item.hasAudioRecording && !audioMissingIds.has(item.id) && (
                 <AudioRecordingPlayer sessionId={item.id} onMissing={() => markAudioMissing(item.id)} key={item.id} />
               )}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 border border-border rounded-sm bg-surface-variant">
-                  <div className="mb-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="p-4 border border-border/20 rounded-sm bg-surface-variant">
+                  <div className="mb-2">
                     <Pill size="sm" tone="outline">
                       {t("history.rawLabel")}
                     </Pill>
                   </div>
-                  <p className="m-0 text-[13px] text-foreground whitespace-pre-wrap">
+                  <p className="m-0 text-xs text-foreground whitespace-pre-wrap">
                     {item.rawTranscript || t("history.rawEmpty")}
                   </p>
                 </div>
-                <div className="p-3.5 border border-primary rounded-sm bg-primary/15">
-                  <div className="mb-2.5">
+                <div className="p-4 border border-secondary/40 rounded-sm bg-secondary/20">
+                  <div className="mb-2">
                     <Pill size="sm" tone="main">
                       {MODE_LABEL[item.mode]}
                     </Pill>
                   </div>
-                  <p className="m-0 text-[13px] text-foreground whitespace-pre-line">{item.finalText}</p>
+                  <p className="m-0 text-xs text-foreground whitespace-pre-line">{item.finalText}</p>
                 </div>
               </div>
-              <div className="mt-[18px] pt-3.5 border-t border-border/20 flex gap-[18px] text-[11px] text-foreground-variant flex-wrap">
+              <div className="mt-4 pt-4 border-t border-border/20 flex gap-4 text-xs text-foreground-variant flex-wrap">
                 {item.appName && (
                   <span>
                     {t("history.insertedTo")} <b className="text-foreground">{item.appName}</b>
@@ -280,7 +269,7 @@ export function History() {
                 </span>
               </div>
             </>
-          : <div className="p-10 text-center text-[13px] text-foreground-variant">
+          : <div className="flex items-center text-xs text-foreground-variant">
               {loading ?
                 t("common.loading")
               : loadError ?
@@ -300,10 +289,6 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
-/** Renders when session.hasAudioRecording is true: a load button that switches to native audio controls
- * once bytes are received. Blob URL is revoked on component unmount to avoid leaks.
- * `onMissing` is triggered when backend returns 'recording not found' (wav was pruned), letting
- * the parent permanently hide the button so the user doesn't keep clicking and getting the same error. */
 function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onMissing?: () => void }) {
   const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
@@ -322,7 +307,6 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
     try {
       const bytes = await readAudioRecording(sessionId);
       if (bytes.byteLength === 0) throw new Error("empty recording");
-      // typed array is not directly BlobPart under strict TS lib; construct a separate ArrayBuffer then cast.
       const buffer = new ArrayBuffer(bytes.byteLength);
       new Uint8Array(buffer).set(bytes);
       const blob = new Blob([buffer], { type: "audio/wav" });
@@ -332,7 +316,6 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
     } catch (error) {
       console.error("[history] load recording failed", error);
       const msg = errorMessage(error);
-      // File cleaned up: notify parent to hide button group, don't show error UI (user did nothing wrong).
       if (msg.includes("recording not found") || msg.includes("not found")) {
         onMissing?.();
         return;
@@ -344,17 +327,17 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
 
   if (status === "ready" && url) {
     return (
-      <div className="mb-3.5">
+      <div className="mb-4">
         <audio src={url} controls preload="auto" autoPlay className="w-full" />
       </div>
     );
   }
   return (
-    <div className="mb-3.5 flex items-center gap-2">
+    <div className="mb-4 flex items-center gap-1">
       <Btn icon="play" variant="ghost" size="sm" onClick={() => void load()} disabled={status === "loading"}>
         {status === "loading" ? t("history.audioLoading") : t("history.playRecording")}
       </Btn>
-      {status === "error" && <span className="text-[11px] text-destructive">{errorText}</span>}
+      {status === "error" && <span className="text-xs text-destructive">{errorText}</span>}
     </div>
   );
 }

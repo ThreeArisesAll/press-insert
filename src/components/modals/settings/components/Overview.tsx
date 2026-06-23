@@ -218,7 +218,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
       </div>
 
       <div className="grid grid-cols-[1fr_1fr] gap-2 flex-1 min-h-0">
-        <Card className="flex flex-col min-h-0 p-4">
+        <Card className="flex flex-col min-h-0 p-4 !bg-background">
           <div className="flex items-center justify-between mb-4 text-xs font-semibold text-foreground">
             {t("overview.weekTitle")}
           </div>
@@ -236,7 +236,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
           </div>
         </Card>
 
-        <Card padding={0} className="flex flex-col min-h-0 overflow-hidden">
+        <Card padding={0} className="flex flex-col min-h-0 overflow-hidden !bg-background">
           <div className="px-4 py-2.5 border-b border-border/20 flex items-center justify-between shrink-0">
             <span className="text-xs font-semibold text-foreground">{t("overview.recentTitle")}</span>
             <Btn size="sm" variant="ghost" onClick={onOpenHistory}>
@@ -280,7 +280,7 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
   const { t } = useTranslation();
   const isAsr = kind === t("overview.asrKind");
   return (
-    <Card padding={16} className="flex items-center gap-4">
+    <Card padding={16} className="flex items-center gap-4 !bg-background">
       <div className="w-10 h-10 rounded-full bg-secondary text-background flex items-center justify-center">
         <Icon name={isAsr ? "mic" : "sparkle"} size={16} />
       </div>
@@ -327,7 +327,7 @@ interface MetricProps {
 
 function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
-    <Card className="p-4">
+    <Card className="p-4 !bg-background">
       <div className="flex items-center gap-1 mb-1 text-foreground-variant">
         <Icon name={icon} size={12} />
         <span className="text-xs">{label}</span>
