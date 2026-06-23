@@ -248,7 +248,7 @@ export function Vocab() {
         <section className="border-b border-border/20 p-4">
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <div>
-              <div className="text-sm text-foreground font-semibold">{t("vocab.presets.title")}</div>
+              <div className="text-sm text-foreground">{t("vocab.presets.title")}</div>
               <div className="flex gap-2 items-center flex-wrap mt-2">
                 {presets.map((p) => (
                   <button
@@ -297,7 +297,7 @@ export function Vocab() {
           )}
         </section>
         <section className="border-b border-border/20 p-4">
-          <div className="mb-2 text-sm text-foreground font-semibold">{t("vocab.corrections.title")}</div>
+          <div className="mb-2 text-sm text-foreground">{t("vocab.corrections.title")}</div>
           <div className="grid gap-2">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
               <input
@@ -333,7 +333,7 @@ export function Vocab() {
           </div>
         </section>
         <section className="p-4">
-          <div className="mb-2 text-sm font-semibold">{t("vocab.sectionTitle")}</div>
+          <div className="mb-2 text-sm text-foreground">{t("vocab.sectionTitle")}</div>
           <div className="flex gap-2">
             <input
               ref={inputRef}
