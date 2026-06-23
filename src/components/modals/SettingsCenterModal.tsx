@@ -25,6 +25,7 @@ import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { Providers } from "./settings/components/Providers";
 import { MacosPermissions } from "./settings/components/MacosPermissions";
 import { DataStorage } from "./settings/components/DataStorage";
+import { LibraryContentOverview } from "./settings/components/LibraryContentOverview";
 import { DebugTools } from "./settings/components/DebugTools";
 import { Overview } from "./settings/components/Overview";
 import { History } from "./settings/components/History";
@@ -465,6 +466,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               <Vocab />
             </div>
             <DataStorage />
+            <LibraryContentOverview />
             <div className="grid grid-cols-1 gap-2">
               <ModalButton
                 type="button"

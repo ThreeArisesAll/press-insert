@@ -517,6 +517,17 @@ export const en: typeof zhCN = {
     voiceDesc: "Configure ASR speech recognition, LLM polish, recording hotkeys, and microphone.",
     openVoiceSettings: "Open Voice Settings",
     dataStorage: { title: "Voice Input Data Storage", desc: "Conversation history and context kept on this device." },
+    libraryOverview: {
+      title: "Library & Content Data Overview",
+      libraries: "Libraries",
+      contents: "Contents",
+      clipboardLibraries: "Clipboard History Library",
+      customLibraries: "{{count}} Custom Libraries",
+      textContents: "{{count}} Text Contents",
+      urlContents: "{{count}} URL Contents",
+      fileContents: "{{count}} File Contents",
+      loadFailed: "Failed to load library and content data.",
+    },
     debug: { title: "Voice Input Debug Tools", desc: "For troubleshooting recognition issues; off by default." },
     debugTab: "Debug",
     recording: {

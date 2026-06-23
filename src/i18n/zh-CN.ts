@@ -468,6 +468,17 @@ export const zhCN = {
     voiceDesc: "配置 ASR 语音识别、LLM 润色模型、录音快捷键和麦克风。",
     openVoiceSettings: "打开语音设置",
     dataStorage: { title: "语音输入功能数据存储", desc: "本机保留的历史会话与对话上下文。" },
+    libraryOverview: {
+      title: "库与内容数据总览",
+      libraries: "库",
+      contents: "内容",
+      clipboardLibraries: "剪贴板历史库",
+      customLibraries: "{{count}} 用户自定义库",
+      textContents: "{{count}} 文本",
+      urlContents: "{{count}} URL",
+      fileContents: "{{count}} 文件",
+      loadFailed: "加载库与内容数据失败。",
+    },
     debug: { title: "语音输入功能调试工具", desc: "排查识别问题时使用，平时无需开启。" },
     debugTab: "调试",
     recording: {

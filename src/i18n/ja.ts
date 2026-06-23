@@ -502,6 +502,17 @@ export const ja: typeof zhCN = {
     voiceDesc: "ASR 音声認識、LLM 整文モデル、録音ショートカット、マイクを設定。",
     openVoiceSettings: "音声設定を開く",
     dataStorage: { title: "音声入力データ保存", desc: "この端末に保存される会話履歴とコンテキスト。" },
+    libraryOverview: {
+      title: "ライブラリとコンテンツデータの概要",
+      libraries: "ライブラリ",
+      contents: "コンテンツ",
+      clipboardLibraries: "クリップボード履歴ライブラリ",
+      customLibraries: "{{count}} 件のカスタムライブラリ",
+      textContents: "{{count}} 件のテキスト",
+      urlContents: "{{count}} 件の URL",
+      fileContents: "{{count}} 件のファイル",
+      loadFailed: "ライブラリとコンテンツデータの読み込みに失敗しました。",
+    },
     debug: { title: "音声入力デバッグツール", desc: "認識の問題を調査するときに使用。通常はオフのままで構いません。" },
     debugTab: "デバッグ",
     recording: {

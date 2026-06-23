@@ -484,6 +484,17 @@ export const ko: typeof zhCN = {
     voiceDesc: "ASR 음성 인식, LLM 다듬기 모델, 녹음 단축키 및 마이크를 설정합니다.",
     openVoiceSettings: "음성 설정 열기",
     dataStorage: { title: "음성 입력 데이터 저장", desc: "이 기기에 보관되는 대화 기록과 컨텍스트." },
+    libraryOverview: {
+      title: "라이브러리 및 콘텐츠 데이터 개요",
+      libraries: "라이브러리",
+      contents: "콘텐츠",
+      clipboardLibraries: "클립보드 기록 라이브러리",
+      customLibraries: "{{count}}개 사용자 정의 라이브러리",
+      textContents: "{{count}}개 텍스트",
+      urlContents: "{{count}}개 URL",
+      fileContents: "{{count}}개 파일",
+      loadFailed: "라이브러리 및 콘텐츠 데이터를 불러오지 못했습니다.",
+    },
     debug: { title: "음성 입력 디버그 도구", desc: "인식 문제를 진단할 때 사용합니다. 평소에는 꺼두어도 됩니다." },
     debugTab: "디버그",
     recording: {

@@ -473,6 +473,17 @@ export const zhTW: typeof zhCN = {
     voiceDesc: "配置 ASR 語音識別、LLM 潤色模型、錄音快捷鍵和麥克風。",
     openVoiceSettings: "開啟語音設置",
     dataStorage: { title: "語音輸入功能數據儲存", desc: "本機保留的歷史會話與對話上下文。" },
+    libraryOverview: {
+      title: "庫與內容數據總覽",
+      libraries: "庫",
+      contents: "內容",
+      clipboardLibraries: "剪貼簿歷史庫",
+      customLibraries: "{{count}} 使用者自訂庫",
+      textContents: "{{count}} 文字",
+      urlContents: "{{count}} URL",
+      fileContents: "{{count}} 檔案",
+      loadFailed: "載入庫與內容數據失敗。",
+    },
     debug: { title: "語音輸入功能除錯工具", desc: "排查辨識問題時使用，平時無需開啟。" },
     debugTab: "除錯",
     recording: {
