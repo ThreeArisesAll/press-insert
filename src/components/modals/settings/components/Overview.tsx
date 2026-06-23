@@ -228,9 +228,11 @@ export function Overview({ onOpenHistory }: OverviewProps) {
               {t("overview.historyLoadError")}
             </div>
           : <WeekChart data={weekly} />}
-          <div className="flex justify-between text-[10px] text-foreground-variant mt-2">
+          <div className="flex gap-2 text-xs text-foreground-variant mt-2">
             {weekDayLabels(t("overview.weekDays", { returnObjects: true }) as string[]).map((d, i) => (
-              <span key={i}>{d}</span>
+              <span key={i} className="flex-1 text-center">
+                {d}
+              </span>
             ))}
           </div>
         </Card>
