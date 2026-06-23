@@ -280,15 +280,15 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
   const isAsr = kind === t("overview.asrKind");
   return (
     <Card padding={16} className="flex items-center gap-4">
-      <div className="w-[38px] h-[38px] rounded-sm bg-primary/15 text-primary flex items-center justify-center">
-        <Icon name={isAsr ? "mic" : "sparkle"} size={18} />
+      <div className="w-10 h-10 rounded-full bg-secondary text-background flex items-center justify-center">
+        <Icon name={isAsr ? "mic" : "sparkle"} size={16} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-0.5">
-          <span className="text-[11px] text-foreground-variant font-semibold uppercase">{kind}</span>
+        <div className="flex items-center gap-2 mb-1">
+          <span className="text-xs text-foreground-variant font-semibold uppercase">{kind}</span>
           {status === "configured" && (
             <Pill tone="ok" size="sm">
-              <span className="w-[5px] h-[5px] rounded-full bg-green-500" />
+              <span className="w-2 h-2 rounded-full bg-green-600" />
               {t("overview.statusConfigured")}
             </Pill>
           )}
@@ -301,16 +301,14 @@ function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
             <Pill
               tone="outline"
               size="sm"
-              style={{ color: "hsl(var(--destructive))", borderColor: "hsl(var(--destructive) / 0.24)" }}
+              style={{ color: "hsl(var(--destructive) / 0.1)", borderColor: "hsl(var(--destructive) / 0.2)" }}
             >
               {t("overview.statusUnknown")}
             </Pill>
           )}
         </div>
-        <div className="text-sm font-semibold text-foreground">{name}</div>
-        <div
-          className={`text-[11.5px] mt-px ${status === "error" ? "text-destructive" : "text-foreground-variant font-mono"}`}
-        >
+        <div className="text-sm font-semibold text-foreground font-mono">{name}</div>
+        <div className={`text-xs mt-1 ${status === "error" ? "text-destructive" : "text-foreground-variant"}`}>
           {status === "error" ? t("overview.credentialsLoadError") : subname}
         </div>
       </div>
@@ -329,12 +327,12 @@ interface MetricProps {
 function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
     <Card className="p-4">
-      <div className="flex items-center gap-2 mb-2 text-foreground-variant">
+      <div className="flex items-center gap-1 mb-1 text-foreground-variant">
         <Icon name={icon} size={12} />
         <span className="text-xs">{label}</span>
       </div>
-      <div className={`text-[26px] font-semibold ${accent ? "text-primary" : "text-foreground"}`}>{value}</div>
-      <div className="text-[11px] text-foreground-variant mt-2">{trend || "\u00A0"}</div>
+      <div className={`text-xl font-semibold ${accent ? "text-secondary" : "text-foreground"}`}>{value}</div>
+      <div className="text-xs text-foreground-variant mt-1">{trend || "\u00A0"}</div>
     </Card>
   );
 }
@@ -362,8 +360,8 @@ function WeekChart({ data }: { data: number[] }) {
 function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabel: Record<PolishMode, string> }) {
   const { t } = useTranslation();
   return (
-    <div className="p-4 border-b border-border/20 flex gap-2 items-start">
-      <div className="flex flex-col items-start gap-1 min-w-[64px]">
+    <div className="p-4 flex gap-2 items-start">
+      <div className="flex flex-col items-start gap-2 min-w-[64px]">
         <span className="text-xs text-foreground-variant">{formatTime(session.createdAt)}</span>
         <Pill size="sm" tone="default">
           {modeLabel[session.mode]}
@@ -372,7 +370,7 @@ function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabe
       <div className="flex-1 text-xs text-foreground whitespace-pre-line overflow-hidden">
         {session.finalText.split("\n")[0]}
       </div>
-      <span className="text-xs text-foreground-variant font-mono">{formatDuration(session.durationMs ?? 0, t)}</span>
+      <span className="text-xs text-foreground-variant">{formatDuration(session.durationMs ?? 0, t)}</span>
     </div>
   );
 }
