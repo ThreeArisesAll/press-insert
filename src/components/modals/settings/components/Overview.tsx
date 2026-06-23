@@ -219,11 +219,11 @@ export function Overview({ onOpenHistory }: OverviewProps) {
 
       <div className="grid grid-cols-[1fr_1fr] gap-2 flex-1 min-h-0">
         <Card className="flex flex-col min-h-0 p-4">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold text-foreground">{t("overview.weekTitle")}</span>
+          <div className="flex items-center justify-between mb-4 text-xs font-semibold text-foreground">
+            {t("overview.weekTitle")}
           </div>
           {historyError ?
-            <div className="flex items-center justify-center p-4 mb-4 bg-destructive/20 border border-destructive/40 text-xs text-destructive">
+            <div className="flex items-center justify-between mb-4 text-xs font-semibold text-destructive">
               {t("overview.historyLoadError")}
             </div>
           : <WeekChart data={weekly} />}
@@ -237,7 +237,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         </Card>
 
         <Card padding={0} className="flex flex-col min-h-0 overflow-hidden">
-          <div className="px-[18px] py-3.5 border-b border-border flex items-center justify-between shrink-0">
+          <div className="px-4 py-2.5 border-b border-border/20 flex items-center justify-between shrink-0">
             <span className="text-xs font-semibold text-foreground">{t("overview.recentTitle")}</span>
             <Btn size="sm" variant="ghost" onClick={onOpenHistory}>
               {t("overview.recentAll")}
@@ -245,7 +245,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
           </div>
           <div className="pi-thinscroll flex-1 min-h-0 overflow-auto">
             {historyError ?
-              <div className="p-4 text-center text-xs text-foreground-variant flex flex-col items-center gap-2">
+              <div className="p-4 text-xs text-destructive flex flex-col items-center gap-2">
                 <span>{t("overview.recentLoadFailed")}</span>
                 <Btn size="sm" variant="ghost" onClick={refreshHistory}>
                   {t("overview.historyRetry")}
@@ -253,7 +253,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
               </div>
             : <>
                 {history.length === 0 && (
-                  <div className="p-4 text-center text-xs text-foreground-variant">
+                  <div className="p-4 text-xs text-foreground-variant gap-2">
                     {t("overview.recentEmpty", { trigger: prefs ? formatComboLabel(prefs.dictationHotkey) : "" })}
                   </div>
                 )}
