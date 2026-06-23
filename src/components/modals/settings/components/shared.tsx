@@ -98,14 +98,14 @@ const BTN_VARIANT_CLASSES: Record<BtnVariant, string> = {
   soft: "bg-foreground-variant text-background border-0",
 };
 
-const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-sm" };
+const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-xs" };
 
 export function Btn({ children, variant = "ghost", size = "md", icon, style, onClick, disabled = false }: BtnProps) {
   return (
     <button
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className={`inline-flex shrink-0 grow-0 items-center gap-1 rounded-sm transition-colors duration-200 ${
+      className={`inline-flex shrink-0 grow-0 items-center gap-1 rounded-sm uppercase transition-colors duration-200 ${
         disabled ? "cursor-not-allowed opacity-40" : ""
       } ${BTN_VARIANT_CLASSES[variant]} ${BTN_SIZE_CLASSES[size]}`}
       style={style}

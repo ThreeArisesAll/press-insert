@@ -244,9 +244,9 @@ export function Vocab() {
 
   return (
     <>
-      <Card padding={0}>
+      <Card padding={0} className="!bg-background">
         <section className="border-b border-border/20 p-4">
-          <div className="grid grid-cols-[1fr_auto] gap-4">
+          <div className="grid grid-cols-[1fr_auto] gap-2">
             <div>
               <div className="text-sm text-foreground font-semibold">{t("vocab.presets.title")}</div>
               <div className="flex gap-2 items-center flex-wrap mt-2">
@@ -254,7 +254,7 @@ export function Vocab() {
                   <button
                     key={p.id}
                     onClick={() => startEditPreset(p)}
-                    className={`border border-border rounded-full px-2.5 py-1 text-xs ${selectedPresetIds.includes(p.id) ? "bg-primary/15" : "bg-surface-variant"}`}
+                    className={`border border-border/20 rounded-full px-2 py-1 text-xs text-foreground hover:bg-primary transition-colors duration-200 ${selectedPresetIds.includes(p.id) ? "bg-secondary" : "bg-transparent"}`}
                   >
                     {p.name}
                   </button>
@@ -271,17 +271,19 @@ export function Vocab() {
             </div>
           </div>
           {editingPresetId && (
-            <div className="mt-2.5 grid gap-2">
+            <div className="mt-2 grid gap-2">
               <input
                 value={presetNameDraft}
                 onChange={(e) => setPresetNameDraft(e.target.value)}
                 placeholder={t("vocab.presets.namePlaceholder")}
+                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
               />
               <textarea
                 value={presetPhrasesDraft}
                 onChange={(e) => setPresetPhrasesDraft(e.target.value)}
                 placeholder={t("vocab.presets.wordsPlaceholder")}
-                rows={3}
+                rows={6}
+                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
               />
               <div className="flex gap-2">
                 <Btn size="sm" variant="primary" onClick={() => void savePreset()}>
@@ -294,31 +296,28 @@ export function Vocab() {
             </div>
           )}
         </section>
-        <section className="border-b border-border px-[18px] py-[18px]">
-          <div className="mb-3">
-            <div className="text-sm font-semibold">{t("vocab.corrections.title")}</div>
-            <div className="text-xs text-foreground-variant mt-[3px]">{t("vocab.corrections.tip")}</div>
-          </div>
+        <section className="border-b border-border/20 p-4">
+          <div className="mb-2 text-sm text-foreground font-semibold">{t("vocab.corrections.title")}</div>
           <div className="grid gap-2">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
               <input
                 value={rulePatternDraft}
                 onChange={(e) => setRulePatternDraft(e.target.value)}
                 placeholder={t("vocab.corrections.patternPlaceholder")}
-                className="h-8 px-2.5 border border-border rounded-lg bg-surface-variant"
+                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
               />
-              <span className="text-foreground-variant text-xs">→</span>
+              <span className="text-foreground text-sm">→</span>
               <input
                 value={ruleReplacementDraft}
                 onChange={(e) => setRuleReplacementDraft(e.target.value)}
                 placeholder={t("vocab.corrections.replacementPlaceholder")}
-                className="h-8 px-2.5 border border-border rounded-lg bg-surface-variant"
+                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
               />
-              <Btn size="sm" variant="primary" onClick={() => void onAddCorrectionRule()}>
+              <Btn size="md" variant="primary" onClick={() => void onAddCorrectionRule()}>
                 {t("common.add")}
               </Btn>
             </div>
-            <div className={`flex flex-wrap gap-2 ${correctionRules.length ? "" : "min-h-5"}`}>
+            <div className={`flex flex-wrap gap-2 ${correctionRules.length ? "" : ""}`}>
               {correctionRules.length === 0 && (
                 <span className="text-xs text-foreground-variant">{t("vocab.corrections.empty")}</span>
               )}
@@ -333,23 +332,20 @@ export function Vocab() {
             </div>
           </div>
         </section>
-        <section className="px-[18px] py-[18px]">
-          <div className="mb-3">
-            <div className="text-sm font-semibold">{t("vocab.sectionTitle")}</div>
-            <div className="text-xs text-foreground-variant mt-[3px]">{t("vocab.tip")}</div>
-          </div>
+        <section className="p-4">
+          <div className="mb-2 text-sm font-semibold">{t("vocab.sectionTitle")}</div>
           <div className="flex gap-2">
             <input
               ref={inputRef}
               placeholder={t("vocab.placeholder")}
               onKeyDown={onKeyDown}
-              className="flex-1 h-9 px-3 border border-border/20 rounded-sm text-xs font-inherit bg-surface-variant transition-colors duration-200"
+              className="px-3 py-2 w-full rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
             />
             <Btn variant="primary" icon="plus" onClick={onAdd}>
               {t("common.add")}
             </Btn>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2 min-h-20">
+          <div className="mt-2 flex flex-wrap gap-2">
             {loading && <div className="text-xs text-foreground-variant">{t("common.loading")}</div>}
             {!loading && error && (
               <div className="text-xs text-destructive">{t("vocab.loadFailed", { err: error })}</div>
@@ -364,12 +360,6 @@ export function Vocab() {
           </div>
         </section>
       </Card>
-      <style>{`
-        @keyframes pi-chip-in {
-          from { opacity: 0; transform: scale(.92); filter: blur(5px); }
-          to   { opacity: 1; transform: scale(1); filter: blur(0); }
-        }
-      `}</style>
     </>
   );
 }
@@ -385,19 +375,19 @@ function CorrectionRuleChip({ rule, onToggle, onRemove }: CorrectionRuleChipProp
   const enabled = rule.enabled;
   return (
     <span
-      className={`inline-flex items-center gap-2 py-1 px-2 rounded-full border border-border/20 font-mono text-xs ${enabled ? "bg-surface opacity-100" : "bg-surface-variant opacity-40"}`}
+      className={`inline-flex items-center gap-1 py-1 px-2 rounded-full border border-border/20 text-xs ${enabled ? "bg-surface opacity-100" : "bg-surface-variant opacity-40"}`}
     >
       <button
         onClick={onToggle}
         title={enabled ? t("vocab.corrections.tipDisabled") : t("vocab.corrections.tipEnabled")}
-        className="bg-transparent border-0 p-0 text-inherit font-inherit cursor-default"
+        className="bg-transparent border-0 p-0 text-xs text-foreground"
       >
         {rule.pattern} → {rule.replacement}
       </button>
       <button
         onClick={onRemove}
         aria-label={t("vocab.corrections.removeAria")}
-        className="w-[18px] h-[18px] rounded-full border-0 bg-foreground/[0.06] text-foreground-variant cursor-default"
+        className="p-2 rounded-full border-0 bg-foreground text-background hover:bg-primary transition-colors duration-200 perfect-flat"
       >
         ×
       </button>
@@ -416,27 +406,27 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
   const enabled = entry.enabled;
   return (
     <span
-      className={`self-start inline-flex items-center gap-2 py-2 px-3 rounded-full border border-border/20 font-mono text-xs text-foreground transition-colors duration-200 animate-[pi-chip-in_0.22s_cubic-bezier(.16,1,.3,1)] ${enabled ? (entry.hits > 0 ? "bg-primary/20" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-40"}`}
+      className={`self-start inline-flex items-center gap-1 py-1 px-2 rounded-full border border-border/20 text-xs text-foreground transition-colors duration-200 ${enabled ? (entry.hits > 0 ? "bg-secondary/40" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-40"}`}
     >
       <button
         onClick={onToggle}
         title={enabled ? t("vocab.tipDisabled") : t("vocab.tipEnabled")}
-        className="bg-transparent border-0 p-0 text-inherit font-inherit cursor-default"
+        className="bg-transparent border-0 p-0 text-xs text-foreground"
       >
         {entry.phrase}
       </button>
       <span
-        className={`min-w-[18px] h-[18px] px-[5px] rounded-full text-[10px] font-semibold inline-flex items-center justify-center ${entry.hits > 0 && enabled ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06] text-foreground-variant"}`}
+        className={`min-w-[18px] max-h-[18px] p-1 rounded-full text-[10px] inline-flex items-center justify-center ${entry.hits > 0 && enabled ? "bg-secondary/40 text-foreground" : "bg-foreground/10 text-foreground-variant"}`}
       >
         {entry.hits}
       </span>
       <button
         onClick={onRemove}
         aria-label={t("vocab.removeAria")}
-        className="w-3.5 h-3.5 p-0 border-0 rounded-full bg-transparent text-foreground-variant inline-flex items-center justify-center cursor-default"
+        className="w-4 h-4 p-0 border-0 bg-transparent text-foreground hover:text-primary transition-colors duration-200 inline-flex items-center justify-center"
       >
         <svg width="8" height="8" viewBox="0 0 8 8">
-          <path d="M1 1l6 6M7 1l-6 6" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M1 1l6 6M7 1l-6 6" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       </button>
     </span>
