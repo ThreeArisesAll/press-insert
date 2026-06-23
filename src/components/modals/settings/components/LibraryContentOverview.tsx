@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../../../components/Icon";
+import { Icon, Folder } from "../../../../components/Icon";
 import { getLibraries } from "../../../../api/libraries";
 import { getContentsBulk } from "../../../../api/contents";
 import type { Content, Library } from "../../../../types";
@@ -8,7 +8,11 @@ import { CONTENT_TYPE } from "../../../../constants/contentType";
 import { STYLES } from "../constants";
 import { Card, Pill, SectionTitle } from "./shared";
 
-export function LibraryContentOverview() {
+export interface LibraryContentOverviewProps {
+  onOpenImportExportWizard: () => void;
+}
+
+export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryContentOverviewProps) {
   const { t } = useTranslation();
   const [libraries, setLibraries] = useState<Library[]>([]);
   const [contents, setContents] = useState<Content[]>([]);
@@ -119,6 +123,15 @@ export function LibraryContentOverview() {
           </SummaryCard>
         </div>
       }
+
+      <button
+        type="button"
+        onClick={onOpenImportExportWizard}
+        className={`px-3 py-2 mt-4 w-full inline-flex items-center justify-center gap-1 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
+      >
+        <Folder className="h-4 w-4" />
+        {t("settings.importExport")}
+      </button>
     </div>
   );
 }

@@ -5,7 +5,6 @@ import {
   UserGuide,
   KeyIcon,
   CrownIcon,
-  Folder,
   File,
   BehaviorIcon,
   QuickInsertIcon,
@@ -447,6 +446,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "data" && (
           <ModalSection className={STYLES.section}>
+            <LibraryContentOverview onOpenImportExportWizard={handleOpenJsonWizard} />
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground mb-4">{t("nav.overview")}</p>
@@ -466,19 +466,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               <Vocab />
             </div>
             <DataStorage />
-            <LibraryContentOverview />
-            <div className="grid grid-cols-1 gap-2">
-              <ModalButton
-                type="button"
-                variant="surface"
-                fullWidth
-                className={STYLES.actionButton}
-                onClick={handleOpenJsonWizard}
-              >
-                <Folder className="h-4 w-4" />
-                {t("settings.importExport")}
-              </ModalButton>
-            </div>
           </ModalSection>
         )}
 
