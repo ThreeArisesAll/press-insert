@@ -35,7 +35,7 @@ export function DataStorage() {
   return (
     <div className={STYLES.aiCard}>
       <SectionTitle>{t("settings.dataStorage.title")}</SectionTitle>
-      <div className="space-y-2">
+      <div className="rounded-lg bg-background p-4 perfect-flat mt-4 space-y-2 gap-2">
         <SettingRow label={t("settings.recording.historyRetentionLabel")}>
           <input
             type="number"
@@ -43,7 +43,7 @@ export function DataStorage() {
             max={365}
             value={prefs.historyRetentionDays}
             onChange={(e) => onHistoryRetentionChange(e.target.value)}
-            className={`${STYLES.aiInput} w-160`}
+            className={`${STYLES.aiInput} !w-full`}
           />
         </SettingRow>
         <SettingRow label={t("settings.recording.historyMaxEntriesLabel")}>
@@ -54,7 +54,7 @@ export function DataStorage() {
             placeholder="200"
             value={prefs.historyMaxEntries ?? ""}
             onChange={(e) => onHistoryMaxEntriesChange(e.target.value)}
-            className={`${STYLES.aiInput} w-160`}
+            className={`${STYLES.aiInput} !w-full`}
           />
         </SettingRow>
       </div>
