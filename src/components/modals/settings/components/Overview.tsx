@@ -221,10 +221,9 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         <Card className="flex flex-col min-h-0 p-4">
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-semibold text-foreground">{t("overview.weekTitle")}</span>
-            <span className="text-[11px] text-foreground-variant">{t("overview.weekUnit")}</span>
           </div>
           {historyError ?
-            <div className="h-25 flex items-center justify-center text-center text-xs text-foreground-variant">
+            <div className="flex items-center justify-center p-4 mb-4 bg-destructive/20 border border-destructive/40 text-xs text-destructive">
               {t("overview.historyLoadError")}
             </div>
           : <WeekChart data={weekly} />}
