@@ -47,7 +47,6 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
       onConfirmShortcut={handleClear}
       isConfirmShortcutDisabled={isClearing}
       title={<span className="text-destructive">{t("clearLibrary.title")}</span>}
-      maxWidth="md"
       footer={
         <ModalActions>
           <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose} disabled={isClearing}>
