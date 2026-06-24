@@ -439,10 +439,9 @@ export const ja: typeof zhCN = {
       ko: "한국어",
       restartHint: "一部のネイティブメニュー（トレイ等）は再起動後に反映されます。",
     },
-    outputLanguage: {
-      title: "出力言語",
-      label: "出力言語",
-      desc: "整文・挿入テキストの言語を選択。システムに従うはアプリ言語を使用します。",
+    languageVariants: {
+      title: "言語バリアント",
+      desc: "ディクテーションで使用する各言語の優先バリアント（例：アメリカ英語またはイギリス英語）を選択して、最適な体験を得られます。",
     },
     aiEngine: "AI エンジン",
     addProvider: "プロバイダーを追加",

@@ -6,7 +6,9 @@
 
 use serde_json::{json, Value};
 
-use crate::types::{ChineseScriptPreference, OutputLanguagePreference, PolishMode, QaChatMessage};
+use std::collections::HashMap;
+
+use crate::types::{PolishMode, QaChatMessage};
 use crate::polish::codex::{
     codex_input_from_chat_messages, codex_responses_url, default_codex_auth_path, handle_codex_sse_event,
     normalize_codex_model,
@@ -45,8 +47,7 @@ impl ActiveLLMProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -65,8 +66,7 @@ impl ActiveLLMProvider {
                         hotwords,
                         style_system_prompt,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
+                        language_variants,
                         front_app,
                         prior_turns,
                         on_delta,
@@ -82,8 +82,7 @@ impl ActiveLLMProvider {
                         hotwords,
                         style_system_prompt,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
+                        language_variants,
                         front_app,
                         prior_turns,
                         on_delta,
@@ -101,8 +100,7 @@ impl ActiveLLMProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -115,8 +113,7 @@ impl ActiveLLMProvider {
                         hotwords,
                         style_system_prompt,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
+                        language_variants,
                         front_app,
                         prior_turns,
                     )
@@ -130,8 +127,7 @@ impl ActiveLLMProvider {
                         hotwords,
                         style_system_prompt,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
+                        language_variants,
                         front_app,
                         prior_turns,
                     )
@@ -145,8 +141,6 @@ impl ActiveLLMProvider {
         raw_text: &str,
         target_language: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         match self {
@@ -156,8 +150,6 @@ impl ActiveLLMProvider {
                         raw_text,
                         target_language,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
                         front_app,
                     )
                     .await
@@ -168,8 +160,6 @@ impl ActiveLLMProvider {
                         raw_text,
                         target_language,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
                         front_app,
                     )
                     .await
@@ -181,8 +171,7 @@ impl ActiveLLMProvider {
         &self,
         messages: &[QaChatMessage],
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -197,8 +186,7 @@ impl ActiveLLMProvider {
                     .answer_chat_streaming(
                         messages,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
+                        language_variants,
                         front_app,
                         on_delta,
                         should_cancel,
@@ -210,8 +198,7 @@ impl ActiveLLMProvider {
                     .answer_chat_streaming(
                         messages,
                         working_languages,
-                        chinese_script_preference,
-                        output_language_preference,
+                        language_variants,
                         front_app,
                         on_delta,
                         should_cancel,
@@ -248,8 +235,7 @@ impl OpenAICompatibleLLMProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -259,8 +245,7 @@ impl OpenAICompatibleLLMProvider {
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -296,8 +281,7 @@ impl OpenAICompatibleLLMProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -313,8 +297,7 @@ impl OpenAICompatibleLLMProvider {
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -340,8 +323,7 @@ impl OpenAICompatibleLLMProvider {
         &self,
         messages: &[QaChatMessage],
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -352,8 +334,7 @@ impl OpenAICompatibleLLMProvider {
     {
         let system_prompt = compose_qa_system_prompt(
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
         );
         self.chat_completion_history_streaming(&system_prompt, messages, on_delta, should_cancel)
@@ -368,15 +349,12 @@ impl OpenAICompatibleLLMProvider {
         raw_text: &str,
         target_language: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        _output_language_preference: OutputLanguagePreference,
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         let (system_prompt, user_prompt) = compose_translate_prompts(
             raw_text,
             target_language,
             working_languages,
-            chinese_script_preference,
             front_app,
         );
         self.chat_completion(&system_prompt, &user_prompt).await
@@ -775,8 +753,7 @@ impl CodexOAuthLLMProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -786,8 +763,7 @@ impl CodexOAuthLLMProvider {
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -816,8 +792,7 @@ impl CodexOAuthLLMProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -833,8 +808,7 @@ impl CodexOAuthLLMProvider {
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -854,15 +828,13 @@ impl CodexOAuthLLMProvider {
         raw_text: &str,
         target_language: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        _output_language_preference: OutputLanguagePreference,
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         let mut system_prompt = prompts::translate_system_prompt(target_language);
+        let empty_variants: HashMap<String, String> = HashMap::new();
         if let Some(premise) = context_premise(
             working_languages,
-            chinese_script_preference,
-            OutputLanguagePreference::Auto,
+            &empty_variants,
             front_app,
         ) {
             system_prompt = format!("{}\n\n{}", premise, system_prompt);
@@ -878,8 +850,7 @@ impl CodexOAuthLLMProvider {
         &self,
         messages: &[QaChatMessage],
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -891,8 +862,7 @@ impl CodexOAuthLLMProvider {
         let mut system_prompt = prompts::qa_system_prompt();
         if let Some(premise) = context_premise(
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
         ) {
             system_prompt = format!("{}\n\n{}", premise, system_prompt);

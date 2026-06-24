@@ -698,10 +698,9 @@ export const zhTW: typeof zhCN = {
       ko: "한국어",
       restartHint: "部分原生菜單（系統托盤等）可能需要重啓 App 纔會切換。",
     },
-    outputLanguage: {
-      title: "輸出語言",
-      label: "輸出語言",
-      desc: "選擇潤色和插入文字的語言；跟隨系統將使用應用語言。",
+    languageVariants: {
+      title: "語言變體",
+      desc: "為你在聽寫中使用的每種語言選擇首選變體（例如美式或英式英語），以獲得最佳體驗。",
     },
   },
   modal: {

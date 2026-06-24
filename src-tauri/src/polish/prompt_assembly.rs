@@ -3,11 +3,14 @@
 //! 本模块被 OpenAI-compatible 客户端与 Gemini 客户端共同使用，确保两条 LLM 路径
 //! 的 prompt 结构、注入顺序、安全防御措辞保持一致。
 
+use std::collections::HashMap;
+
 use serde_json::json;
 
 use crate::polish::prompts;
 use crate::polish::types::PolishSystemPromptAssembly;
-use crate::types::{ChineseScriptPreference, OutputLanguagePreference, PolishMode};
+use crate::types::variant_guidance;
+use crate::types::PolishMode;
 
 pub(crate) fn build_polish_history_messages(
     system_prompt: &str,
@@ -27,8 +30,7 @@ pub(crate) fn build_polish_history_messages(
 }
 pub(crate) fn context_premise(
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
 ) -> Option<String> {
     let langs: Vec<&str> = working_languages
@@ -38,41 +40,27 @@ pub(crate) fn context_premise(
         .collect();
     let app = front_app.map(str::trim).filter(|s| !s.is_empty());
 
-    let script_line = match chinese_script_preference {
-        ChineseScriptPreference::Simplified => Some(
-            "中文输出偏好：简体中文。若最终输出包含中文，请统一使用简体字形（不要混用繁体）。"
-                .to_string(),
-        ),
-        ChineseScriptPreference::Traditional => Some(
-            "中文输出偏好：繁体中文。若最终输出包含中文，请统一使用繁体字形（不要混用简体）。"
-                .to_string(),
-        ),
-        ChineseScriptPreference::Auto => None,
-    };
+    // Simple-Traditional co-selection: if working_languages contains both
+    // "简体中文" and "繁体中文", skip ALL Chinese variant clauses to avoid
+    // injecting contradictory script instructions.
+    let both_chinese = langs.iter().any(|&l| l == "简体中文")
+        && langs.iter().any(|&l| l == "繁体中文");
 
-    let output_language_line = match output_language_preference {
-        OutputLanguagePreference::ZhCn => {
-            Some("最终输出语言偏好：简体中文。若回答可用中文表达，请优先使用简体中文。".to_string())
-        }
-        OutputLanguagePreference::ZhTw => {
-            Some("最終輸出語言偏好：繁體中文。若回答可用中文表達，請優先使用繁體中文。".to_string())
-        }
-        OutputLanguagePreference::En => Some(
-            "Output language preference: English. Prefer English when producing the final answer."
-                .to_string(),
-        ),
-        OutputLanguagePreference::Ja => Some(
-            "出力言語の優先設定：日本語。最終回答は可能な限り日本語で出力してください。"
-                .to_string(),
-        ),
-        OutputLanguagePreference::Ko => {
-            Some("출력 언어 선호: 한국어. 최종 답변은 가능하면 한국어로 작성해 주세요.".to_string())
-        }
-        OutputLanguagePreference::Auto => None,
-    };
+    // Collect variant guidance sub-clauses for matched working languages.
+    let variant_lines: Vec<String> = langs
+        .iter()
+        .filter_map(|&lang| {
+            // Skip Chinese variants when both scripts are selected.
+            if both_chinese && (lang == "简体中文" || lang == "繁体中文") {
+                return None;
+            }
+            let variant_key = language_variants.get(lang)?;
+            let guidance = variant_guidance(variant_key)?;
+            Some(format!("  - {guidance}"))
+        })
+        .collect();
 
-    if langs.is_empty() && app.is_none() && script_line.is_none() && output_language_line.is_none()
-    {
+    if langs.is_empty() && app.is_none() && variant_lines.is_empty() {
         return None;
     }
 
@@ -83,16 +71,14 @@ pub(crate) fn context_premise(
             langs.join("、")
         ));
     }
+    // Variant sub-clauses go BETWEEN workingLanguages line and front_app line.
+    for line in &variant_lines {
+        lines.push(line.clone());
+    }
     if let Some(name) = app {
         lines.push(format!(
             "当前前台应用：{name}。请按这个应用的常见沟通风格调整语气——例如邮件类 app 偏正式、聊天类 app 偏口语、IDE / 文档类 app 偏技术或结构化。\u{4E0D}主动加入与用户原意无关的客套话。"
         ));
-    }
-    if let Some(line) = script_line {
-        lines.push(line);
-    }
-    if let Some(line) = output_language_line {
-        lines.push(line);
     }
     Some(lines.join("\n"))
 }
@@ -102,16 +88,14 @@ pub(crate) fn compose_polish_prompts(
     hotwords: &[String],
     style_system_prompt: &str,
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
     has_prior_turns: bool,
 ) -> (String, String) {
     let mut system_prompt = compose_system_prompt(style_system_prompt, hotwords);
     if let Some(premise) = context_premise(
         working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        language_variants,
         front_app,
     ) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
@@ -141,8 +125,7 @@ pub(crate) fn assemble_polish_system_prompt(
     style_system_prompt: &str,
     hotwords: &[String],
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
     has_prior_turns: bool,
 ) -> PolishSystemPromptAssembly {
@@ -152,15 +135,13 @@ pub(crate) fn assemble_polish_system_prompt(
         hotwords,
         style_system_prompt,
         working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        language_variants,
         front_app,
         has_prior_turns,
     );
     let context_premise = context_premise(
         working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        language_variants,
         front_app,
     )
     .unwrap_or_default();
@@ -186,14 +167,14 @@ pub(crate) fn compose_translate_prompts(
     raw_text: &str,
     target_language: &str,
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
     front_app: Option<&str>,
 ) -> (String, String) {
     let mut system_prompt = prompts::translate_system_prompt(target_language);
+    // Translation mode: pass empty HashMap to exempt variant injection.
+    let empty_variants: HashMap<String, String> = HashMap::new();
     if let Some(premise) = context_premise(
         working_languages,
-        chinese_script_preference,
-        OutputLanguagePreference::Auto,
+        &empty_variants,
         front_app,
     ) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
@@ -203,15 +184,13 @@ pub(crate) fn compose_translate_prompts(
 }
 pub(crate) fn compose_qa_system_prompt(
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
 ) -> String {
     let mut system_prompt = prompts::qa_system_prompt();
     if let Some(premise) = context_premise(
         working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        language_variants,
         front_app,
     ) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);

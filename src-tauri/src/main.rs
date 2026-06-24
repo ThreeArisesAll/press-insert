@@ -477,6 +477,7 @@ fn main() {
             pressinsert_commands::get_settings,
             pressinsert_commands::get_default_style_system_prompts,
             pressinsert_commands::set_settings,
+            pressinsert_commands::get_supported_language_variants,
             pressinsert_commands::check_network,
             // ── PressInsert: Hotkey & IME status ──
             pressinsert_commands::get_hotkey_status,

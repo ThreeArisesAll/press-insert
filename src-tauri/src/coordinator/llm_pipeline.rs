@@ -5,6 +5,8 @@
 //! provider classifiers and Chinese script preference, vocabulary phrases/hotwords reading.
 //! polish-translate marker constants preserved as-is (parent module tests reference via super::).
 
+use std::collections::HashMap;
+
 use super::*;
 
 pub(crate) fn raw_style_pack_uses_llm(pack: &crate::types::StylePack) -> bool {
@@ -61,14 +63,14 @@ pub(crate) fn is_mimo_provider(id: &str) -> bool {
     id == crate::asr::mimo::PROVIDER_ID
 }
 
-pub(crate) fn apply_chinese_script_preference(text: &str, pref: ChineseScriptPreference) -> String {
+pub(crate) fn apply_chinese_script_preference(text: &str, variant_key: Option<&str>) -> String {
     if text.is_empty() {
         return String::new();
     }
-    let config = match pref {
-        ChineseScriptPreference::Simplified => Some(BuiltinConfig::T2s),
-        ChineseScriptPreference::Traditional => Some(BuiltinConfig::S2t),
-        ChineseScriptPreference::Auto => None,
+    let config = match variant_key {
+        Some(k) if k.starts_with("zh-Hans") => Some(BuiltinConfig::T2s),
+        Some(k) if k.starts_with("zh-Hant") => Some(BuiltinConfig::S2t),
+        _ => None,
     };
     let Some(config) = config else {
         return text.to_string();
@@ -80,6 +82,30 @@ pub(crate) fn apply_chinese_script_preference(text: &str, pref: ChineseScriptPre
             text.to_string()
         }
     }
+}
+
+/// Determine the Chinese variant key for OpenCC post-processing from the user's
+/// working languages and language variant preferences.
+///
+/// Returns `None` (no-op) when:
+/// - No Chinese language is in `working_languages`
+/// - Both "简体中文" and "繁体中文" are selected (per design: keep input script unchanged)
+pub(crate) fn chinese_variant_key_for_opencc(
+    working_languages: &[String],
+    language_variants: &HashMap<String, String>,
+) -> Option<String> {
+    let has_simplified = working_languages.iter().any(|l| l.trim() == "简体中文");
+    let has_traditional = working_languages.iter().any(|l| l.trim() == "繁体中文");
+    if has_simplified && has_traditional {
+        return None;
+    }
+    if has_simplified {
+        return language_variants.get("简体中文").cloned();
+    }
+    if has_traditional {
+        return language_variants.get("繁体中文").cloned();
+    }
+    None
 }
 
 /// Polish text; on failure returns original text + reason, caller uses this to show error capsule + write history error_code.
@@ -112,8 +138,7 @@ pub(crate) async fn polish_or_passthrough_streaming<F, C>(
     hotwords: &[String],
     style_system_prompt: &str,
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
@@ -137,8 +162,7 @@ where
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             prior_turns,
             llm_thinking_enabled,
@@ -181,8 +205,7 @@ where
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             prior_turns,
             on_delta,
@@ -211,8 +234,7 @@ pub(crate) async fn polish_or_passthrough(
     hotwords: &[String],
     style_system_prompt: &str,
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
@@ -226,8 +248,7 @@ pub(crate) async fn polish_or_passthrough(
         hotwords,
         style_system_prompt,
         working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        language_variants,
         llm_thinking_enabled,
         front_app,
         prior_turns,
@@ -249,8 +270,7 @@ pub(crate) async fn polish_text(
     hotwords: &[String],
     style_system_prompt: &str,
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
@@ -271,8 +291,7 @@ pub(crate) async fn polish_text(
                 hotwords,
                 style_system_prompt,
                 working_languages,
-                chinese_script_preference,
-                output_language_preference,
+                language_variants,
                 front_app,
                 prior_turns,
             )
@@ -287,8 +306,7 @@ pub(crate) async fn polish_text(
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             prior_turns,
         )
@@ -302,8 +320,6 @@ pub(crate) async fn translate_text(
     raw: &str,
     target_language: &str,
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
 ) -> anyhow::Result<String> {
@@ -319,8 +335,6 @@ pub(crate) async fn translate_text(
                 raw,
                 target_language,
                 working_languages,
-                chinese_script_preference,
-                output_language_preference,
                 front_app,
             )
             .await?);
@@ -332,8 +346,6 @@ pub(crate) async fn translate_text(
             raw,
             target_language,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
             front_app,
         )
         .await?)
@@ -405,8 +417,7 @@ pub(crate) async fn polish_and_translate_or_passthrough(
     mode: PolishMode,
     hotwords: &[String],
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
@@ -418,8 +429,7 @@ pub(crate) async fn polish_and_translate_or_passthrough(
         hotwords,
         &system_prompt,
         working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        language_variants,
         llm_thinking_enabled,
         front_app,
         prior_turns,
@@ -440,8 +450,6 @@ pub(crate) async fn polish_and_translate_or_passthrough(
                     &raw.text,
                     target_language,
                     working_languages,
-                    chinese_script_preference,
-                    output_language_preference,
                     llm_thinking_enabled,
                     front_app,
                 )
@@ -598,8 +606,7 @@ pub(crate) fn enabled_hotwords(inner: &Arc<Inner>) -> Vec<DictionaryHotword> {
 pub(crate) async fn answer_chat_dispatch<F, C>(
     messages: &[crate::types::QaChatMessage],
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
     on_delta: F,
@@ -621,8 +628,7 @@ where
             .answer_chat_streaming(
                 messages,
                 working_languages,
-                chinese_script_preference,
-                output_language_preference,
+                language_variants,
                 front_app,
                 on_delta,
                 should_cancel,
@@ -635,8 +641,7 @@ where
         .answer_chat_streaming(
             messages,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             on_delta,
             should_cancel,
@@ -653,8 +658,7 @@ async fn build_gemini_streaming_polish<F, C>(
     hotwords: &[String],
     style_system_prompt: &str,
     working_languages: &[String],
-    chinese_script_preference: ChineseScriptPreference,
-    output_language_preference: OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
     llm_thinking_enabled: bool,
@@ -683,8 +687,7 @@ where
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             prior_turns,
             on_delta,

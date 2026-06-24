@@ -135,7 +135,7 @@ mod tests {
         streaming_insert_eligible,
     };
     use crate::types::{
-        ChineseScriptPreference, CorrectionRule, DictationSession, InsertStatus, PolishMode,
+        CorrectionRule, DictationSession, InsertStatus, PolishMode,
     };
 
     fn correction_rule(pattern: &str, replacement: &str) -> CorrectionRule {
@@ -275,7 +275,7 @@ mod tests {
             false,
             PolishMode::Raw,
             &None,
-            ChineseScriptPreference::Auto,
+            None,
             &rules,
             true,
         );
@@ -291,7 +291,7 @@ mod tests {
             true,
             PolishMode::Raw,
             &None,
-            ChineseScriptPreference::Simplified,
+            Some("zh-Hans-CN"),
             &[],
             false,
         );
@@ -309,7 +309,7 @@ mod tests {
             false,
             PolishMode::Raw,
             &None,
-            ChineseScriptPreference::Auto,
+            None,
             &rules,
             false,
         );

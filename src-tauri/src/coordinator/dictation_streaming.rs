@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::correction::apply_correction_rules;
@@ -42,8 +43,7 @@ pub(crate) async fn run_streaming_polish(
     hotwords: &[String],
     style_system_prompt: &str,
     working_languages: &[String],
-    chinese_script_preference: crate::types::ChineseScriptPreference,
-    output_language_preference: crate::types::OutputLanguagePreference,
+    language_variants: &HashMap<String, String>,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
@@ -62,8 +62,7 @@ pub(crate) async fn run_streaming_polish(
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             llm_thinking_enabled,
             front_app,
             prior_turns,
@@ -93,8 +92,7 @@ pub(crate) async fn run_streaming_polish(
                 hotwords,
                 style_system_prompt,
                 working_languages,
-                chinese_script_preference,
-                output_language_preference,
+                language_variants,
                 llm_thinking_enabled,
                 front_app,
                 prior_turns,
@@ -122,8 +120,7 @@ pub(crate) async fn run_streaming_polish(
         hotwords,
         style_system_prompt,
         working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        language_variants,
         llm_thinking_enabled,
         front_app,
         prior_turns,
@@ -216,8 +213,7 @@ pub(crate) async fn run_streaming_polish(
                 hotwords,
                 style_system_prompt,
                 working_languages,
-                chinese_script_preference,
-                output_language_preference,
+                language_variants,
                 llm_thinking_enabled,
                 front_app,
                 prior_turns,
@@ -354,7 +350,7 @@ pub(crate) fn finalize_polished_text(
     _raw_uses_llm: bool,
     mode: PolishMode,
     polish_error: &Option<String>,
-    chinese_script_preference: crate::types::ChineseScriptPreference,
+    variant_key: Option<&str>,
     correction_rules: &[crate::types::CorrectionRule],
     already_streamed: bool,
 ) -> String {
@@ -367,7 +363,7 @@ pub(crate) fn finalize_polished_text(
         mode == PolishMode::Raw || polish_error.is_some()
     };
     let polished = if should_force_script {
-        apply_chinese_script_preference(&polished, chinese_script_preference)
+        apply_chinese_script_preference(&polished, variant_key)
     } else {
         polished
     };

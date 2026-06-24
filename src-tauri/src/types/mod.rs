@@ -22,7 +22,10 @@ pub use hotkey::{
     ShortcutBinding, WindowsImeInstallState, WindowsImeStatus,
 };
 pub use insert::{InsertStatus, PasteShortcut};
-pub use polish::{ChineseScriptPreference, OutputLanguagePreference, PolishMode};
+pub use polish::{
+    PolishMode, SupportedVariants, VariantLanguage, VariantOption,
+};
+pub(crate) use polish::variant_guidance;
 pub use runtime::{CapsulePayload, CapsuleState, CredentialsStatus, QaChatMessage, TodayMetrics};
 pub use style_pack::{
     builtin_style_pack_for_mode, builtin_style_pack_id, builtin_style_packs,

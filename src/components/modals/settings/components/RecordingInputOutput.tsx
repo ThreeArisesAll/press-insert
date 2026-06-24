@@ -13,7 +13,7 @@ import {
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";
-import { OutputLanguage } from "./OutputLanguage";
+import { LanguageVariants } from "./LanguageVariants";
 import { SettingsSwitch } from "../../../ui/SettingsSwitch";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Toggle } from "../../../ui/Toggle";
@@ -243,7 +243,7 @@ export function RecordingInputOutput() {
         </div>
       </div>
 
-      <OutputLanguage />
+      <LanguageVariants />
 
       <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
         <div>

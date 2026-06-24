@@ -305,8 +305,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let mode = pack.base_mode;
     let hotword_strs = enabled_phrases(inner);
     let working_languages = prefs.working_languages.clone();
-    let chinese_script_preference = prefs.chinese_script_preference;
-    let output_language_preference = prefs.output_language_preference;
+    let language_variants = prefs.language_variants.clone();
     let llm_thinking_enabled = prefs.llm_thinking_enabled;
     let style_system_prompt = pack.prompt.clone();
     let raw_uses_llm = mode == PolishMode::Raw && super::raw_style_pack_uses_llm(&pack);
@@ -369,8 +368,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             mode,
             &hotword_strs,
             &working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            &language_variants,
             llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
@@ -386,8 +384,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             &hotword_strs,
             &style_system_prompt,
             &working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            &language_variants,
             llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
@@ -400,8 +397,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             &hotword_strs,
             &style_system_prompt,
             &working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            &language_variants,
             llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
@@ -416,7 +412,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         raw_uses_llm,
         mode,
         &polish_error,
-        chinese_script_preference,
+        super::chinese_variant_key_for_opencc(&working_languages, &language_variants).as_deref(),
         &correction_rules,
         already_streamed,
     );

@@ -885,3 +885,74 @@ fn stale_startup_cleanup_keeps_newer_asr_resource() {
 
     assert!(coordinator.inner.asr.lock().is_none());
 }
+
+// ── apply_chinese_script_preference + chinese_variant_key_for_opencc tests ──
+
+#[test]
+fn apply_chinese_script_preference_converts_traditional_to_simplified() {
+    let result = apply_chinese_script_preference("繁體中文", Some("zh-Hans-CN"));
+    assert_eq!(result, "繁体中文");
+}
+
+#[test]
+fn apply_chinese_script_preference_converts_simplified_to_traditional() {
+    let result = apply_chinese_script_preference("简体中文", Some("zh-Hant-TW"));
+    assert_eq!(result, "簡體中文");
+}
+
+#[test]
+fn apply_chinese_script_preference_noop_for_none() {
+    let result = apply_chinese_script_preference("繁體中文", None);
+    assert_eq!(result, "繁體中文");
+}
+
+#[test]
+fn apply_chinese_script_preference_noop_for_non_chinese_variant() {
+    let result = apply_chinese_script_preference("hello", Some("en-US"));
+    assert_eq!(result, "hello");
+}
+
+#[test]
+fn chinese_variant_key_for_opencc_returns_none_when_both_chinese_selected() {
+    let mut variants = std::collections::HashMap::new();
+    variants.insert("简体中文".to_string(), "zh-Hans-CN".to_string());
+    variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
+    let working = vec!["简体中文".to_string(), "繁体中文".to_string()];
+    assert_eq!(
+        chinese_variant_key_for_opencc(&working, &variants),
+        None,
+        "both Chinese selected → OpenCC must be no-op"
+    );
+}
+
+#[test]
+fn chinese_variant_key_for_opencc_returns_simplified_key_when_only_simplified() {
+    let mut variants = std::collections::HashMap::new();
+    variants.insert("简体中文".to_string(), "zh-Hans-CN".to_string());
+    let working = vec!["简体中文".to_string()];
+    assert_eq!(
+        chinese_variant_key_for_opencc(&working, &variants),
+        Some("zh-Hans-CN".to_string())
+    );
+}
+
+#[test]
+fn chinese_variant_key_for_opencc_returns_traditional_key_when_only_traditional() {
+    let mut variants = std::collections::HashMap::new();
+    variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
+    let working = vec!["繁体中文".to_string()];
+    assert_eq!(
+        chinese_variant_key_for_opencc(&working, &variants),
+        Some("zh-Hant-TW".to_string())
+    );
+}
+
+#[test]
+fn chinese_variant_key_for_opencc_returns_none_when_no_chinese() {
+    let variants = std::collections::HashMap::new();
+    let working = vec!["English".to_string()];
+    assert_eq!(
+        chinese_variant_key_for_opencc(&working, &variants),
+        None
+    );
+}

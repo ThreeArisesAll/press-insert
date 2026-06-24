@@ -21,11 +21,11 @@ pub(crate) use crate::polish::{
 };
 pub(crate) use crate::recorder::{AudioConsumer, Recorder};
 pub(crate) use crate::types::{
-    builtin_style_pack_id, default_active_style_pack_id, ChineseScriptPreference, ComboBinding,
+    builtin_style_pack_id, default_active_style_pack_id, ComboBinding,
     CorrectionRule, CredentialsStatus, DictationSession, DictionaryEntry, HotkeyCapability,
-    HotkeyStatus, OutputLanguagePreference, PolishMode, ShortcutBinding, StylePack, StylePackKind,
-    StylePackRuntimeDiagnostics, StyleSystemPrompts, UserPreferences, VocabPresetStore,
-    WindowsImeStatus,
+    HotkeyStatus, PolishMode, ShortcutBinding, StylePack, StylePackKind,
+    StylePackRuntimeDiagnostics, StyleSystemPrompts, SupportedVariants, UserPreferences,
+    VocabPresetStore, WindowsImeStatus,
 };
 
 mod credentials;
@@ -90,6 +90,13 @@ pub(crate) fn is_valid_session_id(s: &str) -> bool {
         }
     }
     true
+}
+
+/// Returns the full set of supported language variants for the frontend to render
+/// the variant selection UI. Variant guidance text (prompt-only) is NOT included.
+#[tauri::command]
+pub fn get_supported_language_variants() -> SupportedVariants {
+    SupportedVariants::from_static()
 }
 
 #[cfg(test)]

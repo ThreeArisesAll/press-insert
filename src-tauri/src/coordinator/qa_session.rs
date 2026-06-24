@@ -363,8 +363,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     let prefs = inner.prefs.get();
     let working_languages = prefs.working_languages.clone();
-    let chinese_script_preference = prefs.chinese_script_preference;
-    let output_language_preference = prefs.output_language_preference;
+    let language_variants = prefs.language_variants.clone();
     let llm_thinking_enabled = prefs.llm_thinking_enabled;
     let (messages_for_llm, front_app) = {
         let st = inner.qa_state.lock();
@@ -396,8 +395,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     let answer = match answer_chat_dispatch(
         &messages_for_llm,
         &working_languages,
-        chinese_script_preference,
-        output_language_preference,
+        &language_variants,
         llm_thinking_enabled,
         front_app.as_deref(),
         on_delta,

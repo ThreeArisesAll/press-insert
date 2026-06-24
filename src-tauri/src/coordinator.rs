@@ -38,8 +38,8 @@ use crate::selection::capture_selection;
 #[cfg(target_os = "windows")]
 use crate::types::PasteShortcut;
 use crate::types::{
-    CapsulePayload, CapsuleState, ChineseScriptPreference, DictationSession, HotkeyCapability,
-    HotkeyStatus, HotkeyStatusState, InsertStatus, OutputLanguagePreference, PolishMode,
+    CapsulePayload, CapsuleState, DictationSession, HotkeyCapability,
+    HotkeyStatus, HotkeyStatusState, InsertStatus, PolishMode,
 };
 #[cfg(target_os = "windows")]
 use crate::windows_ime_ipc::ImeSubmitTarget;
@@ -584,8 +584,7 @@ impl Coordinator {
             .map_err(|e| e.to_string())?;
         let style_system_prompt = pack.prompt.clone();
         let working_languages = prefs.working_languages;
-        let chinese_script_preference = prefs.chinese_script_preference;
-        let output_language_preference = prefs.output_language_preference;
+        let language_variants = prefs.language_variants;
         let llm_thinking_enabled = prefs.llm_thinking_enabled;
         let effective_mode = pack.base_mode;
         log::info!(
@@ -613,8 +612,7 @@ impl Coordinator {
             &hotwords,
             &style_system_prompt,
             &working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            &language_variants,
             llm_thinking_enabled,
             front_app.as_deref(),
             &[],
@@ -633,8 +631,7 @@ impl Coordinator {
             &style_pack.prompt,
             &hotwords,
             &prefs.working_languages,
-            prefs.chinese_script_preference,
-            prefs.output_language_preference,
+            &prefs.language_variants,
             None,
             false,
         );
@@ -642,8 +639,7 @@ impl Coordinator {
             &style_pack.prompt,
             &hotwords,
             &prefs.working_languages,
-            prefs.chinese_script_preference,
-            prefs.output_language_preference,
+            &prefs.language_variants,
             None,
             true,
         );

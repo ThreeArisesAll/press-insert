@@ -40,18 +40,6 @@ const LEGACY_PRESSINSERT_STORAGE_KEY = "pi.locale";
 
 // ── Locale detection ─────────────────────────────────────────────────────────
 
-/** Resolve the current i18n instance language to a SupportedLocale. */
-export function resolvedLocaleFromI18n(): SupportedLocale {
-  const lang = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
-  return (
-    lang.startsWith("zh-tw") || lang.includes("hant") ? "zh-TW"
-    : lang.startsWith("zh-cn") || lang.startsWith("zh") ? "zh-CN"
-    : lang.startsWith("ja") ? "ja"
-    : lang.startsWith("ko") ? "ko"
-    : "en"
-  );
-}
-
 function detectSystemLocale(): SupportedLocale {
   if (typeof navigator === "undefined") return "en";
   const nav = (navigator.language || "").toLowerCase();
@@ -151,34 +139,6 @@ i18n.use(initReactI18next).init({
 
 /** The single i18next instance shared across the entire application. */
 export default i18n;
-
-// ── outputPrefsForLocale ─────────────────────────────────────────────────────
-
-/**
- * Derive Chinese-script / output-language preferences from the resolved locale.
- * Used by the coordinator to select ASR prompt language and script variant.
- */
-export function outputPrefsForLocale(resolved: SupportedLocale): {
-  chineseScriptPreference: "simplified" | "traditional" | "auto";
-  outputLanguagePreference: "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
-} {
-  if (resolved === "zh-CN") {
-    return { chineseScriptPreference: "simplified", outputLanguagePreference: "zhCn" };
-  }
-  if (resolved === "zh-TW") {
-    return { chineseScriptPreference: "traditional", outputLanguagePreference: "zhTw" };
-  }
-  if (resolved === "en") {
-    return { chineseScriptPreference: "auto", outputLanguagePreference: "en" };
-  }
-  if (resolved === "ja") {
-    return { chineseScriptPreference: "auto", outputLanguagePreference: "ja" };
-  }
-  if (resolved === "ko") {
-    return { chineseScriptPreference: "auto", outputLanguagePreference: "ko" };
-  }
-  return { chineseScriptPreference: "auto", outputLanguagePreference: "auto" };
-}
 
 // ── React Context ────────────────────────────────────────────────────────────
 

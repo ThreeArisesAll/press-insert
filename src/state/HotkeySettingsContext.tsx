@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getHotkeyCapability, getSettings, isTauri, setSettings } from "../lib/ipc";
 import type { HotkeyBinding, HotkeyCapability, UserPreferences } from "../lib/types";
-import { outputPrefsForLocale, resolvedLocaleFromI18n, useI18n } from "../i18n";
 
 interface HotkeySettingsContextValue {
   prefs: UserPreferences | null;
@@ -18,7 +17,6 @@ const HotkeySettingsContext = createContext<HotkeySettingsContextValue | null>(n
 const errorMessage = (error: unknown) => String(error instanceof Error ? error.message : error);
 
 export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
-  const { locale } = useI18n();
   const [prefs, setPrefs] = useState<UserPreferences | null>(null);
   const [capability, setCapability] = useState<HotkeyCapability | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,25 +105,6 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     latestPrefsRef.current = prefs;
   }, [prefs]);
-
-  useEffect(() => {
-    const currentPrefs = latestPrefsRef.current;
-    if (!currentPrefs || !currentPrefs.outputLanguageFollowSystem) return;
-    const resolvedLocale = resolvedLocaleFromI18n();
-    const nextLocalePrefs = outputPrefsForLocale(resolvedLocale);
-    if (
-      currentPrefs.outputLanguagePreference === nextLocalePrefs.outputLanguagePreference &&
-      currentPrefs.chineseScriptPreference === nextLocalePrefs.chineseScriptPreference
-    ) {
-      return;
-    }
-    const merged = { ...currentPrefs, ...nextLocalePrefs };
-    latestPrefsRef.current = merged;
-    setPrefs(merged);
-    void queueSetSettings(merged).catch((error) => {
-      console.warn("[settings] sync locale output preferences failed", error);
-    });
-  }, [prefs, locale, queueSetSettings]);
 
   const updatePrefs = useCallback(
     async (next: UserPreferences | ((current: UserPreferences) => UserPreferences)) => {

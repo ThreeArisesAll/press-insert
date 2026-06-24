@@ -13,6 +13,7 @@
 //! `clean_polish_output` also reused — the "Below is the organized content" prefix banned by polish prompts
 //! can only be stripped on the native path via this function.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -21,7 +22,7 @@ use crate::polish::{
     clean_polish_output, compose_polish_prompts, compose_qa_system_prompt,
     compose_translate_prompts, safe_str_slice, LLMError,
 };
-use crate::types::{ChineseScriptPreference, OutputLanguagePreference, PolishMode, QaChatMessage};
+use crate::types::{PolishMode, QaChatMessage};
 
 const DEFAULT_TEMPERATURE: f32 = 0.3;
 const DEFAULT_REQUEST_TIMEOUT_SECS: u64 = 30;
@@ -88,8 +89,7 @@ impl GeminiProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -99,8 +99,7 @@ impl GeminiProvider {
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -132,8 +131,7 @@ impl GeminiProvider {
         hotwords: &[String],
         style_system_prompt: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -149,8 +147,7 @@ impl GeminiProvider {
             hotwords,
             style_system_prompt,
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -176,15 +173,12 @@ impl GeminiProvider {
         raw_text: &str,
         target_language: &str,
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        _output_language_preference: OutputLanguagePreference,
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         let (system_prompt, user_prompt) = compose_translate_prompts(
             raw_text,
             target_language,
             working_languages,
-            chinese_script_preference,
             front_app,
         );
 
@@ -210,8 +204,7 @@ impl GeminiProvider {
         &self,
         messages: &[QaChatMessage],
         working_languages: &[String],
-        chinese_script_preference: ChineseScriptPreference,
-        output_language_preference: OutputLanguagePreference,
+        language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -222,8 +215,7 @@ impl GeminiProvider {
     {
         let system_prompt = compose_qa_system_prompt(
             working_languages,
-            chinese_script_preference,
-            output_language_preference,
+            language_variants,
             front_app,
         );
 

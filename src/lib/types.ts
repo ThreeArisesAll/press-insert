@@ -231,12 +231,9 @@ export interface UserPreferences {
   workingLanguages: string[];
   /** Translation mode target language (single choice, native name); empty string = not enabled. See issue #4. */
   translationTargetLanguage: string;
-  /** Chinese character form preference: automatically synced from UI language (simplified/traditional), not a separate exposed setting. */
-  chineseScriptPreference: "auto" | "simplified" | "traditional";
-  /** Final output language preference: automatically synced from UI language, not a separate exposed setting. */
-  outputLanguagePreference: "auto" | "zhCn" | "zhTw" | "en" | "ja" | "ko";
-  /** Whether output language follows app UI language. When true, automatically resolves outputLanguagePreference based on UI language. */
-  outputLanguageFollowSystem: boolean;
+  /** Language variant preferences. Key = workingLanguages native name (e.g. "English", "简体中文"),
+   *  value = variant key (e.g. "en-US", "zh-Hans-CN"). Defaults derived from get_supported_language_variants. */
+  languageVariants: Record<string, string>;
   /** Selection voice Q&A hotkey. See issue #118. */
   qaHotkey: QaHotkeyBinding;
   /** Whether to write Q&A history to local archive. See issue #118. */
@@ -320,6 +317,45 @@ export const SUPPORTED_LANGUAGES: readonly string[] = [
   "हिन्दी",
   "ไทย",
 ] as const;
+
+// ── Language variant types (mirrors Rust SupportedVariants) ──────────────────
+
+export interface VariantOption {
+  key: string;
+  displayName: string;
+  isDefault: boolean;
+}
+
+export interface VariantLanguage {
+  name: string;
+  variants: VariantOption[];
+}
+
+export interface SupportedVariants {
+  languages: VariantLanguage[];
+}
+
+/**
+ * Derive default languageVariants from a SupportedVariants response.
+ * Takes the `isDefault` variant for each language — single source of truth is
+ * the Rust backend's `default_language_variants()` / `SUPPORTED_LANGUAGE_VARIANTS`.
+ *
+ * Note: In the current product code, the frontend sends an empty `languageVariants`
+ * object and relies on the backend's `serde(default)` + `from(wire)` empty-check
+ * to fill the full default set. This function is retained for cross-end
+ * consistency tests (verifying frontend-derived defaults match the backend) and
+ * for potential future use if the frontend ever needs to compute defaults locally.
+ */
+export function deriveDefaultLanguageVariants(sv: SupportedVariants): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const lang of sv.languages) {
+    const defaultVariant = lang.variants.find((v) => v.isDefault);
+    if (defaultVariant) {
+      result[lang.name] = defaultVariant.key;
+    }
+  }
+  return result;
+}
 
 export type CapsuleState = "idle" | "recording" | "transcribing" | "polishing" | "done" | "cancelled" | "error";
 

@@ -1,0 +1,68 @@
+import { useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useTranslation } from "react-i18next";
+import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { Select } from "../../../ui/Select";
+import type { SupportedVariants } from "../../../../lib/types";
+
+/**
+ * Language variant selector — Typeless-style per-language dropdown.
+ *
+ * Only shows languages that are:
+ * 1. In the user's `workingLanguages`, AND
+ * 2. Have more than one variant option (e.g. "简体中文" has only 1 → hidden)
+ *
+ * If no languages qualify, the entire card is hidden.
+ * No "follow dictation" toggle — variant guidance is always injected.
+ */
+export function LanguageVariants() {
+  const { t } = useTranslation();
+  const { prefs, updatePrefs } = useHotkeySettings();
+  const [variants, setVariants] = useState<SupportedVariants | null>(null);
+
+  useEffect(() => {
+    invoke<SupportedVariants>("get_supported_language_variants")
+      .then(setVariants)
+      .catch((err) => console.warn("[LanguageVariants] failed to load variants", err));
+  }, []);
+
+  // Filter to languages that are in workingLanguages AND have >1 variant option.
+  const visibleLanguages = useMemo(() => {
+    if (!variants || !prefs?.workingLanguages) return [];
+    return variants.languages.filter((lang) => prefs.workingLanguages.includes(lang.name) && lang.variants.length > 1);
+  }, [variants, prefs?.workingLanguages]);
+
+  // Hide entire card if no languages qualify.
+  if (visibleLanguages.length === 0) return null;
+
+  const handleChange = async (languageName: string, variantKey: string) => {
+    await updatePrefs((current) => ({
+      ...current,
+      languageVariants: { ...current.languageVariants, [languageName]: variantKey },
+    }));
+  };
+
+  return (
+    <div className="rounded-lg border border-border bg-surface p-3">
+      <p className="text-sm font-medium text-foreground">{t("settings.languageVariants.title")}</p>
+      <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageVariants.desc")}</p>
+      <div className="mt-3 space-y-2">
+        {visibleLanguages.map((lang) => {
+          const currentKey = prefs?.languageVariants?.[lang.name] ?? "";
+          return (
+            <div key={lang.name} className="flex items-center justify-between gap-2">
+              <span className="text-sm text-foreground">{lang.name}</span>
+              <div className="w-48">
+                <Select
+                  value={currentKey}
+                  options={lang.variants.map((v) => ({ value: v.key, label: v.displayName }))}
+                  onChange={(value) => handleChange(lang.name, String(value))}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

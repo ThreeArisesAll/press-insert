@@ -38,10 +38,12 @@ pub mod prompts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::{ChineseScriptPreference, OutputLanguagePreference, PolishMode, QaChatMessage};
+    use crate::types::{PolishMode, QaChatMessage};
+    use std::collections::HashMap;
     use crate::polish::output::strip_thinking_blocks;
     use crate::polish::prompt_assembly::{
         build_polish_history_messages, compose_hotword_block_preview, compose_system_prompt,
+        context_premise,
     };
     use crate::polish::sse::{append_utf8_sse_chunk, finish_utf8_sse_chunks};
     use serde_json::json;
@@ -190,8 +192,7 @@ mod tests {
                 &[],
                 "",
                 &[],
-                ChineseScriptPreference::Auto,
-                OutputLanguagePreference::Auto,
+                &HashMap::new(),
                 None,
                 &[],
                 |delta| deltas.lock().unwrap().push_str(delta),
@@ -238,8 +239,7 @@ mod tests {
             .answer_chat_streaming(
                 &messages,
                 &[],
-                ChineseScriptPreference::Auto,
-                OutputLanguagePreference::Auto,
+                &HashMap::new(),
                 None,
                 |delta| deltas.lock().unwrap().push_str(delta),
                 || false,
@@ -869,8 +869,7 @@ mod tests {
             &[],
             &prompts::system_prompt(PolishMode::Light),
             &[],
-            ChineseScriptPreference::Auto,
-            OutputLanguagePreference::Auto,
+            &HashMap::new(),
             None,
             false,
         );
@@ -1134,8 +1133,7 @@ mod tests {
                 &[],
                 "",
                 &[],
-                ChineseScriptPreference::Auto,
-                OutputLanguagePreference::Auto,
+                &HashMap::new(),
                 None,
                 &[],
             )
@@ -1193,8 +1191,7 @@ mod tests {
                 &[],
                 "",
                 &[],
-                ChineseScriptPreference::Auto,
-                OutputLanguagePreference::Auto,
+                &HashMap::new(),
                 None,
                 &[],
             )
@@ -1203,5 +1200,119 @@ mod tests {
         assert_eq!(output, "最终文本。");
 
         server.join().unwrap();
+    }
+
+    // ── context_premise language variant injection tests ──
+
+    #[test]
+    fn context_premise_injects_variant_guidance_for_matched_languages() {
+        let mut variants = HashMap::new();
+        variants.insert("English".to_string(), "en-US".to_string());
+        variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
+        let result = context_premise(
+            &["English".to_string(), "繁体中文".to_string()],
+            &variants,
+            Some("Google Chrome"),
+        )
+        .unwrap();
+        assert!(
+            result.contains("American English"),
+            "should contain English variant guidance"
+        );
+        assert!(
+            result.contains("台灣規範用字"),
+            "should contain Traditional Chinese variant guidance"
+        );
+    }
+
+    #[test]
+    fn context_premise_skips_variant_clause_for_non_variant_language() {
+        let variants = HashMap::new();
+        let result = context_premise(
+            &["日本語".to_string()],
+            &variants,
+            Some("Google Chrome"),
+        )
+        .unwrap();
+        assert!(
+            !result.contains("  - "),
+            "should not have variant sub-clauses for non-variant language"
+        );
+    }
+
+    #[test]
+    fn context_premise_empty_variants_produces_no_variant_clauses() {
+        let empty: HashMap<String, String> = HashMap::new();
+        let result = context_premise(
+            &["English".to_string()],
+            &empty,
+            Some("Google Chrome"),
+        )
+        .unwrap();
+        assert!(
+            !result.contains("  - "),
+            "empty variants (translate mode) should not produce variant clauses"
+        );
+    }
+
+    #[test]
+    fn context_premise_both_chinese_skips_chinese_variant_clauses() {
+        let mut variants = HashMap::new();
+        variants.insert("简体中文".to_string(), "zh-Hans-CN".to_string());
+        variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
+        variants.insert("English".to_string(), "en-US".to_string());
+        let result = context_premise(
+            &[
+                "简体中文".to_string(),
+                "繁体中文".to_string(),
+                "English".to_string(),
+            ],
+            &variants,
+            None,
+        )
+        .unwrap();
+        // Chinese variant clauses must be skipped to avoid contradictory instructions
+        assert!(
+            !result.contains("简体字形"),
+            "should not inject Simplified Chinese guidance when both selected"
+        );
+        assert!(
+            !result.contains("繁體字"),
+            "should not inject Traditional Chinese guidance when both selected"
+        );
+        // Non-Chinese variants should still be injected
+        assert!(
+            result.contains("American English"),
+            "non-Chinese variant should still be injected"
+        );
+    }
+
+    #[test]
+    fn context_premise_variant_clauses_use_indented_dash_format_between_lang_and_app() {
+        let mut variants = HashMap::new();
+        variants.insert("English".to_string(), "en-US".to_string());
+        let result = context_premise(
+            &["English".to_string()],
+            &variants,
+            Some("Google Chrome"),
+        )
+        .unwrap();
+        // Variant clause should use "  - " (2 spaces + dash) format
+        assert!(
+            result.contains("\n  - "),
+            "variant clause should use indented dash format"
+        );
+        // Variant clause must be between workingLanguages line and front_app line
+        let lang_line_pos = result.find("用户的惯用语言").unwrap();
+        let variant_pos = result.find("  - ").unwrap();
+        let app_line_pos = result.find("当前前台应用").unwrap();
+        assert!(
+            lang_line_pos < variant_pos,
+            "variant clause should come after workingLanguages line"
+        );
+        assert!(
+            variant_pos < app_line_pos,
+            "variant clause should come before front_app line"
+        );
     }
 }

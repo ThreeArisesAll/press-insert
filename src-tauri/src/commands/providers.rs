@@ -108,8 +108,7 @@ async fn validate_llm_provider() -> Result<(), String> {
                 &[],
                 "",
                 &[],
-                ChineseScriptPreference::Auto,
-                OutputLanguagePreference::Auto,
+                &std::collections::HashMap::new(),
                 None,
                 &[],
             )
@@ -146,8 +145,7 @@ async fn validate_llm_provider() -> Result<(), String> {
             &[],
             "",
             &[],
-            ChineseScriptPreference::Auto,
-            OutputLanguagePreference::Auto,
+            &std::collections::HashMap::new(),
             None,
             &[],
         )
