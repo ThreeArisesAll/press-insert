@@ -210,7 +210,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant p-4 transition-opacity duration-200 ${
+            className={`absolute right-0 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[4px] p-4 transition-opacity duration-200 ${
               isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
             aria-hidden={!isFilterOpen}

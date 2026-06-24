@@ -176,7 +176,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({ sortMode, on
         <div
           role="listbox"
           aria-label={t("contentList.sortMode")}
-          className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl bg-surface-variant perfect-flat overflow-hidden"
+          className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl bg-surface-variant/80 backdrop-blur-[4px] perfect-flat overflow-hidden"
           data-testid="sort-mode-dropdown"
         >
           {SORT_OPTIONS.map((option, index) => {

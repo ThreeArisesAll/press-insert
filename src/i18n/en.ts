@@ -96,6 +96,8 @@ export const en: typeof zhCN = {
     toggleTriggerMode: "Toggle Trigger Mode",
     capsule: "Capsule: {{mode}}",
     toggleCapsule: "Toggle Capsule",
+    translationTargetLanguage: "Translation Target: {{language}}",
+    toggleTranslationTargetLanguage: "Toggle Translation Target Language",
   },
 
   shell: {

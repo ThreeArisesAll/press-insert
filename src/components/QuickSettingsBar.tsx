@@ -23,8 +23,10 @@ import {
 } from "./Icon";
 import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
+import { SUPPORTED_LANGUAGES, type ShortcutBinding } from "../lib/types";
 import { useI18n, SUPPORTED_LOCALES } from "../i18n";
 import { blurAllFocusableElements } from "../utils/domFocus";
+import { formatComboLabel } from "../lib/hotkey";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import {
   useTheme,
@@ -143,6 +145,10 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const langRef = useRef<HTMLDivElement>(null);
   const langFirstButtonRef = useRef<HTMLButtonElement>(null);
 
+  const [translationTargetLangOpen, setTranslationTargetLangOpen] = useState(false);
+  const translationTargetLangRef = useRef<HTMLDivElement>(null);
+  const translationTargetLangFirstButtonRef = useRef<HTMLButtonElement>(null);
+
   const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
 
   const langOptions = useMemo(
@@ -158,6 +164,19 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
         ),
       })).sort((a, b) => a.label.localeCompare(b.label, "en")),
     [t],
+  );
+
+  const translationHotkeyLabel = useMemo(
+    () => formatComboLabel(prefs?.translationHotkey ?? ({} as ShortcutBinding)),
+    [prefs?.translationHotkey],
+  );
+
+  const translationTargetLangOptions = useMemo(
+    () => [
+      { value: "", label: t("translation.target.disabled", { shortcut: translationHotkeyLabel }) },
+      ...SUPPORTED_LANGUAGES.map((lang) => ({ value: lang, label: lang })),
+    ],
+    [t, translationHotkeyLabel],
   );
 
   useEffect(() => {
@@ -185,6 +204,40 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
     blurAllFocusableElements(langRef.current);
   }, [langOpen]);
 
+  useEffect(() => {
+    if (translationTargetLangOpen && translationTargetLangFirstButtonRef.current) {
+      translationTargetLangFirstButtonRef.current.focus();
+    }
+  }, [translationTargetLangOpen]);
+
+  // Close translation target language dropdown on outside click
+  useEffect(() => {
+    if (!translationTargetLangOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (translationTargetLangRef.current && !translationTargetLangRef.current.contains(e.target as Node)) {
+        setTranslationTargetLangOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [translationTargetLangOpen]);
+
+  useEffect(() => {
+    if (translationTargetLangOpen || !translationTargetLangRef.current) {
+      return;
+    }
+    blurAllFocusableElements(translationTargetLangRef.current);
+  }, [translationTargetLangOpen]);
+
+  const handleTranslationTargetChange = (lang: string) => {
+    if (!prefs) return;
+    void updatePrefs({ ...prefs, translationTargetLanguage: lang });
+    setTranslationTargetLangOpen(false);
+  };
+
+  const translationTargetLabel =
+    prefs?.translationTargetLanguage || t("translation.target.disabled", { shortcut: translationHotkeyLabel });
+
   const getWindowBehaviorLabelKey = () => {
     switch (windowBehavior) {
       case "normal":
@@ -197,7 +250,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   };
 
   return (
-    <nav className="flex items-center justify-center px-4 py-1.5 bg-surface border-b border-border/20">
+    <nav className="flex items-center justify-center px-4 py-2 bg-surface border-b border-border/20">
       <div className="flex items-center gap-3">
         <Tooltip
           content={t("nav.theme", {
@@ -249,7 +302,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           {langOpen && (
             <div
               role="menu"
-              className="absolute right-0 top-full mt-2 z-30 min-w-[110px] rounded-xl border border-border/20 bg-surface-variant perfect-flat overflow-hidden"
+              className="absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[4px] perfect-flat overflow-hidden"
             >
               {langOptions.map((opt, i) => (
                 <button
@@ -369,6 +422,71 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             </button>
           </Tooltip>
         )}
+
+        {/* Translation Target Language */}
+        <div
+          ref={translationTargetLangRef}
+          className="relative flex items-center"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && translationTargetLangOpen) {
+              e.stopPropagation();
+              setTranslationTargetLangOpen(false);
+            }
+          }}
+        >
+          <Tooltip
+            content={t("nav.translationTargetLanguage", { language: translationTargetLabel })}
+            placement="bottom"
+          >
+            <button
+              type="button"
+              onClick={() => setTranslationTargetLangOpen((prev) => !prev)}
+              onFocus={blurOnFocus}
+              onMouseDown={blurAfterClick}
+              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${translationTargetLangOpen ? "text-primary" : "text-foreground"}`}
+              aria-label={t("nav.toggleTranslationTargetLanguage")}
+              aria-expanded={translationTargetLangOpen}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-4 h-4"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="6" />
+                <circle cx="12" cy="12" r="2" />
+              </svg>
+            </button>
+          </Tooltip>
+
+          {translationTargetLangOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[4px] perfect-flat overflow-hidden"
+            >
+              {translationTargetLangOptions.map((opt, i) => (
+                <button
+                  key={opt.value}
+                  ref={i === 0 ? translationTargetLangFirstButtonRef : undefined}
+                  onClick={() => handleTranslationTargetChange(opt.value)}
+                  className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
+                    prefs?.translationTargetLanguage === opt.value ?
+                      "bg-secondary font-bold"
+                    : "text-foreground/70 hover:bg-primary"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {prefs?.translationTargetLanguage === opt.value && <Check className="w-3.5 h-3.5" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <Tooltip content={t("nav.userGuide")} placement="bottom">
           <button

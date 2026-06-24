@@ -1129,8 +1129,8 @@ export const TriggerToggleIcon: React.FC<{ className?: string }> = ({ className 
     strokeLinejoin="round"
     className={className}
   >
-    <rect x="2" y="8" width="20" height="8" rx="4" />
-    <circle cx="9" cy="12" r="3" />
+    <rect x="2" y="7" width="20" height="10" rx="5" />
+    <circle cx="16" cy="12" r="4" />
   </svg>
 );
 
@@ -1145,11 +1145,10 @@ export const TriggerHoldIcon: React.FC<{ className?: string }> = ({ className = 
     strokeLinejoin="round"
     className={className}
   >
-    <path d="M12 11.5V5a2.5 2.5 0 0 0-5 0v7.5" />
-    <path d="M8.5 11.5v-2a2.5 2.5 0 0 1 5 0v5" />
-    <path d="M19 13.5c0 3.5-3.5 6.5-7 6.5s-7-3-7-6.5" />
-    <path d="M19 10.5v3" />
-    <path d="M22 12.5v1" />
+    <circle cx="12" cy="9" r="5" />
+    <path d="M9 8l3 3 3-3" />
+    <line x1="3" y1="17" x2="21" y2="17" />
+    <line x1="3" y1="20" x2="21" y2="20" />
   </svg>
 );
 

@@ -95,6 +95,8 @@ export const ko: typeof zhCN = {
     toggleTriggerMode: "녹음 방식 전환",
     capsule: "캡슐: {{mode}}",
     toggleCapsule: "캡슐 표시 전환",
+    translationTargetLanguage: "번역 대상 언어: {{language}}",
+    toggleTranslationTargetLanguage: "번역 대상 언어 전환",
   },
   shell: {
     shortcutLabel: "녹음 단축키",

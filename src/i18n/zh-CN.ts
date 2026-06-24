@@ -85,6 +85,8 @@ export const zhCN = {
     toggleTriggerMode: "切换录音方式",
     capsule: "胶囊：{{mode}}",
     toggleCapsule: "切换胶囊悬浮窗",
+    translationTargetLanguage: "翻译目标语言：{{language}}",
+    toggleTranslationTargetLanguage: "切换翻译目标语言",
   },
   shell: {
     shortcutLabel: "录音快捷键",
