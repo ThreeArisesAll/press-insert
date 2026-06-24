@@ -1,6 +1,6 @@
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import type { Content } from "../../../types";
-import { saveContentFile, replaceContentFile, saveContentFilePath } from "../../../utils/contentImage";
+import { saveContentFile, saveContentFilePath } from "../../../utils/contentImage";
 import { contentTypeRegistry } from "../../../utils/contentTypeRegistry";
 
 type ContentType = Content["content_type"];

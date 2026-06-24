@@ -168,7 +168,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
             onKeyDown={handleKeyDown}
           >
             <Dialog.Title
-              className={`text-lg font-bold uppercase text-foreground ${titleAlignClass} ${
+              className={`font-semibold uppercase text-foreground ${titleAlignClass} ${
                 fullscreen ? "shrink-0 p-4 mb-0" : "mb-4"
               }`}
             >

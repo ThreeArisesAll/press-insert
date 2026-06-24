@@ -1,6 +1,5 @@
 import React from "react";
 import { EditMediaContentForm } from "./shared/EditMediaContentForm";
-import { CONTENT_TYPE } from "../../constants/contentType";
 import type { Content } from "../../types";
 
 type EditFileContentFormProps = {

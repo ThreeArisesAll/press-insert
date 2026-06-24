@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
-import { isTauriEnvironment } from "../../../utils/tauriEnvironment";
 import { useContentFormMediaState } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
