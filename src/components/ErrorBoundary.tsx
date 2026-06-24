@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={this.handleRetry}
-              className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold"
+              className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-all duration-200 perfect-flat"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="23 4 23 10 17 10" />
@@ -89,7 +89,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             {onGoHome && (
               <button
                 onClick={onGoHome}
-                className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold"
+                className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-all duration-200 perfect-flat"
               >
                 <Folder className="w-4 h-4" />
                 Go Home
@@ -99,7 +99,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             {onOpenSettings && (
               <button
                 onClick={onOpenSettings}
-                className="flex items-center gap-2 px-5 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-all duration-200 perfect-flat font-semibold"
+                className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-all duration-200 perfect-flat"
               >
                 <Settings className="w-4 h-4" />
                 Settings

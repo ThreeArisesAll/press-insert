@@ -395,7 +395,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <div className="flex items-center gap-4 min-w-0">
             <label
               htmlFor="library-import-file-input"
-              className="inline-flex shrink-0 items-center justify-center p-4 rounded-lg bg-secondary text-foreground cursor-pointer transition-colors duration-200 perfect-flat hover:bg-tertiary text-sm uppercase"
+              className="inline-flex shrink-0 items-center justify-center p-4 rounded-lg bg-secondary text-foreground cursor-pointer transition-colors duration-200 perfect-flat hover:bg-primary text-sm uppercase"
             >
               {t("libraryImportExport.chooseFile")}
             </label>

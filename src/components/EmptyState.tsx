@@ -17,12 +17,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
         <Folder className="w-12 h-12 text-foreground" />
       </div>
-      <h3 className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noLibrariesTitle")}</h3>
+      <p className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noLibrariesTitle")}</p>
       <p className="text-foreground-variant mb-4 max-w-sm">{t("emptyState.noLibrariesDesc")}</p>
       {onCreateLibrary && (
         <button
           onClick={onCreateLibrary}
-          className="flex items-center gap-1 px-4 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-colors duration-200 perfect-flat font-semibold"
+          className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
         >
           <Plus className="w-4 h-4" />
           {t("emptyState.createLibrary")}
@@ -41,7 +41,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
       {onCreateContent && (
         <button
           onClick={onCreateContent}
-          className="flex items-center gap-1 px-4 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-colors duration-200 perfect-flat font-semibold"
+          className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
         >
           <Plus className="w-4 h-4" />
           {t("emptyState.createContent")}
