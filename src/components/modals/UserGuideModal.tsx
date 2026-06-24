@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import { playSound } from "../../utils/sound";
 
@@ -95,11 +96,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         <>
           <ModalActions align="center">
             {currentStep > 0 && (
-              <ModalButton onClick={handlePrevious} variant="surface">
+              <ModalButton onClick={handlePrevious} variant="surface" className={MODAL_FOOTER_BUTTON_CLASS}>
                 {t("userGuide.previous")}
               </ModalButton>
             )}
-            <ModalButton onClick={handleNext} variant="secondary">
+            <ModalButton onClick={handleNext} variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS}>
               {currentStep === steps.length - 1 ? t("userGuide.getStarted") : t("userGuide.next")}
             </ModalButton>
           </ModalActions>

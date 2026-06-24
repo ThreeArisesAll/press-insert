@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { useModalStore } from "../../store";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import { placeTextCursorAtEnd } from "./shared/placeTextCursorAtEnd";
 import { useI18n } from "../../i18n";
@@ -95,10 +96,10 @@ export const FullTextEditorModal: React.FC = () => {
       maxWidth="full"
       footer={
         <ModalActions>
-          <ModalButton variant="surface" onClick={handleClose}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>
             {t("fullTextEditor.cancel")}
           </ModalButton>
-          <ModalButton variant="secondary" onClick={handleSave}>
+          <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleSave}>
             {t("fullTextEditor.save")}
           </ModalButton>
         </ModalActions>

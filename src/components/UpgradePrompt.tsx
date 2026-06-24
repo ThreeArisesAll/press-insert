@@ -6,6 +6,7 @@
 
 import React, { useState } from "react";
 import { CheckIcon } from "./Icon";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./modals/common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./modals/common/ModalTemplate";
 import { useI18n } from "../i18n";
 
@@ -96,7 +97,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
       )}
 
       <ModalActions>
-        <ModalButton variant="surface" onClick={handleClose}>
+        <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>
           {t("upgradePrompt.skip")}
         </ModalButton>
       </ModalActions>

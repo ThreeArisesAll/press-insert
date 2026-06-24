@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
@@ -66,10 +67,16 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
       </ModalSection>
 
       <ModalActions className="mt-4">
-        <ModalButton variant="surface" onClick={onClose} type="button">
+        <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose} type="button">
           {t("renameLibrary.cancel")}
         </ModalButton>
-        <ModalButton variant="secondary" type="button" onClick={handleConfirm} disabled={isSaveDisabled}>
+        <ModalButton
+          variant="secondary"
+          className={MODAL_FOOTER_BUTTON_CLASS}
+          type="button"
+          onClick={handleConfirm}
+          disabled={isSaveDisabled}
+        >
           {t("renameLibrary.save")}
         </ModalButton>
       </ModalActions>

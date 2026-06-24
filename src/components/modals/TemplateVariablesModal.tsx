@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
@@ -71,10 +72,15 @@ export const TemplateVariablesModal: React.FC = () => {
       maxWidth="lg"
       footer={
         <ModalActions>
-          <ModalButton variant="surface" onClick={cancel}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={cancel}>
             {t("templateVariables.cancel")}
           </ModalButton>
-          <ModalButton variant="secondary" onClick={confirm} disabled={!canSubmit}>
+          <ModalButton
+            variant="secondary"
+            className={MODAL_FOOTER_BUTTON_CLASS}
+            onClick={confirm}
+            disabled={!canSubmit}
+          >
             {t("templateVariables.insert")}
           </ModalButton>
         </ModalActions>

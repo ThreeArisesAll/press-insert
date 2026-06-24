@@ -1,4 +1,5 @@
 import React from "react";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
@@ -49,10 +50,15 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
       maxWidth="md"
       footer={
         <ModalActions>
-          <ModalButton variant="surface" onClick={onClose} disabled={isClearing}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose} disabled={isClearing}>
             {t("clearLibrary.cancel")}
           </ModalButton>
-          <ModalButton variant="destructive" onClick={handleClear} disabled={isClearing}>
+          <ModalButton
+            variant="destructive"
+            className={MODAL_FOOTER_BUTTON_CLASS}
+            onClick={handleClear}
+            disabled={isClearing}
+          >
             {isClearing ? t("common.loading") : t("clearLibrary.confirm")}
           </ModalButton>
         </ModalActions>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
@@ -55,7 +56,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
         title={t("deleteLibrary.cannotDeleteTitle")}
         footer={
           <ModalActions>
-            <ModalButton variant="secondary" onClick={onClose}>
+            <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose}>
               {t("deleteLibrary.ok")}
             </ModalButton>
           </ModalActions>
@@ -75,10 +76,15 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
       title={<span className="text-destructive">{t("deleteLibrary.title")}</span>}
       footer={
         <ModalActions>
-          <ModalButton variant="surface" onClick={onClose}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose}>
             {t("deleteLibrary.cancel")}
           </ModalButton>
-          <ModalButton variant="destructive" onClick={handleDelete} disabled={!canDelete}>
+          <ModalButton
+            variant="destructive"
+            className={MODAL_FOOTER_BUTTON_CLASS}
+            onClick={handleDelete}
+            disabled={!canDelete}
+          >
             {t("deleteLibrary.confirm")}
           </ModalButton>
         </ModalActions>

@@ -18,6 +18,7 @@ import {
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { playSound } from "../../utils/sound";
 import { Folder, Upload } from "../Icon";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 
@@ -445,10 +446,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             </label>
           </div>
           <ModalActions>
-            <ModalButton variant="surface" onClick={closeModal}>
+            <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={closeModal}>
               {t("libraryImportExport.close")}
             </ModalButton>
-            <ModalButton variant="secondary" onClick={() => void handleImport()}>
+            <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={() => void handleImport()}>
               {t("libraryImportExport.import")}
             </ModalButton>
           </ModalActions>
@@ -487,10 +488,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
       {step === "import-file" && (
         <ModalActions>
-          <ModalButton variant="surface" onClick={closeModal}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={closeModal}>
             {t("libraryImportExport.close")}
           </ModalButton>
-          <ModalButton variant="secondary" onClick={() => setStep("select")}>
+          <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={() => setStep("select")}>
             {t("libraryImportExport.back")}
           </ModalButton>
         </ModalActions>
@@ -498,10 +499,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
       {step === "result" && (
         <ModalActions>
-          <ModalButton variant="surface" onClick={closeModal}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={closeModal}>
             {t("libraryImportExport.close")}
           </ModalButton>
-          <ModalButton variant="secondary" onClick={resetWizard}>
+          <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={resetWizard}>
             {t("libraryImportExport.resetWizard")}
           </ModalButton>
         </ModalActions>

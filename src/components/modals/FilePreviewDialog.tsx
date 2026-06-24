@@ -4,7 +4,8 @@ import { X } from "../Icon";
 import { useI18n } from "../../i18n";
 import { getPreviewCategory, getFileExtension, formatFileSize } from "../../utils/filePreview";
 import { playSound } from "../../utils/sound";
-import { ModalActions, ModalButton } from "./common/ModalTemplate";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
+import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
@@ -157,10 +158,14 @@ function GenericFileInfoDialog({
             </div>
             <div className="mt-4">
               <ModalActions>
-                <ModalButton variant="surface" onClick={() => handleOpenChange(false)}>
+                <ModalButton
+                  variant="surface"
+                  className={MODAL_FOOTER_BUTTON_CLASS}
+                  onClick={() => handleOpenChange(false)}
+                >
                   {t("previewDialog.closePreview")}
                 </ModalButton>
-                <ModalButton variant="secondary" onClick={handleOpenInSystem}>
+                <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleOpenInSystem}>
                   {t("previewDialog.openInSystem")}
                 </ModalButton>
               </ModalActions>

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from "react";
 import { safeInvoke } from "../../utils/safeInvoke";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentId } from "../../store/stateActions";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
@@ -388,10 +389,15 @@ export function CreateContentModal(): React.JSX.Element {
         maxWidth="lg"
         footer={
           <ModalActions>
-            <ModalButton variant="surface" onClick={handleClose}>
+            <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>
               {t("createContent.cancel")}
             </ModalButton>
-            <ModalButton variant="secondary" onClick={handleSubmit} disabled={isSubmitDisabled}>
+            <ModalButton
+              variant="secondary"
+              className={MODAL_FOOTER_BUTTON_CLASS}
+              onClick={handleSubmit}
+              disabled={isSubmitDisabled}
+            >
               <span>{t("createContent.create")}</span>
             </ModalButton>
           </ModalActions>

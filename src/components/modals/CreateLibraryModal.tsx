@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { getClipboardMaxItems } from "../../api";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
@@ -157,11 +158,18 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
 
           {/* Action buttons */}
           <ModalActions className="mt-4">
-            <ModalButton variant="surface" onClick={onClose} type="button" disabled={isCreating}>
+            <ModalButton
+              variant="surface"
+              className={MODAL_FOOTER_BUTTON_CLASS}
+              onClick={onClose}
+              type="button"
+              disabled={isCreating}
+            >
               {t("createLibrary.cancel")}
             </ModalButton>
             <ModalButton
               variant="secondary"
+              className={MODAL_FOOTER_BUTTON_CLASS}
               type="button"
               onClick={() => {
                 void handleCreate();
@@ -202,7 +210,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
 
           {/* Action buttons for upgrade */}
           <ModalActions className="mt-4">
-            <ModalButton variant="surface" onClick={onClose}>
+            <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose}>
               {t("common.close")}
             </ModalButton>
           </ModalActions>

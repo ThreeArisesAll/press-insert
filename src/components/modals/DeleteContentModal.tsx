@@ -5,6 +5,7 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
@@ -103,10 +104,10 @@ export const DeleteContentModal: React.FC = () => {
       }
       footer={
         <ModalActions>
-          <ModalButton variant="surface" onClick={handleClose}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>
             {t("deleteContent.cancel")}
           </ModalButton>
-          <ModalButton variant="destructive" onClick={handleConfirm}>
+          <ModalButton variant="destructive" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleConfirm}>
             {t("deleteContent.confirm")}
           </ModalButton>
         </ModalActions>

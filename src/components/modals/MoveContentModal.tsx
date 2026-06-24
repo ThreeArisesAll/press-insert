@@ -3,7 +3,8 @@ import { useModalStore, useContentDataStore, useLibraryStore } from "../../store
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
 import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
-import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup, ModalSection } from "./common/ModalTemplate";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
@@ -137,10 +138,20 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
       maxWidth="lg"
       footer={
         <ModalActions>
-          <ModalButton variant="surface" onClick={handleClose} disabled={isSubmitting}>
+          <ModalButton
+            variant="surface"
+            className={MODAL_FOOTER_BUTTON_CLASS}
+            onClick={handleClose}
+            disabled={isSubmitting}
+          >
             {t("moveContent.cancel")}
           </ModalButton>
-          <ModalButton variant="secondary" onClick={handleConfirmMove} disabled={isMoveDisabled}>
+          <ModalButton
+            variant="secondary"
+            className={MODAL_FOOTER_BUTTON_CLASS}
+            onClick={handleConfirmMove}
+            disabled={isMoveDisabled}
+          >
             {t("moveContent.move")}
           </ModalButton>
         </ModalActions>
