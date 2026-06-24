@@ -40,4 +40,4 @@ export const MODAL_CLOSE_BUTTON_CLASS = `
 `;
 
 export const MODAL_FOOTER_BUTTON_CLASS =
-  "flex items-center justify-center gap-1 p-4 text-foreground uppercase rounded-sm transition-colors duration-200 perfect-flat";
+  "flex items-center justify-center gap-1 !p-4 text-foreground uppercase rounded-sm transition-colors duration-200 perfect-flat";
