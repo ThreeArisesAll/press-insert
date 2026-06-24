@@ -293,10 +293,10 @@ impl<'de> Deserialize<'de> for UserPreferences {
             allow_non_tsf_insertion_fallback: wire.allow_non_tsf_insertion_fallback,
             working_languages: wire.working_languages,
             translation_target_language: wire.translation_target_language,
-            language_variants: if wire.language_variants.is_empty() {
-                default_language_variants()
-            } else {
-                wire.language_variants
+            language_variants: {
+                let mut merged = default_language_variants();
+                merged.extend(wire.language_variants);
+                merged
             },
             qa_hotkey: wire.qa_hotkey,
             qa_save_history: wire.qa_save_history,
@@ -369,7 +369,7 @@ impl Default for UserPreferences {
 #[cfg(test)]
 mod tests {
     use super::super::insert::PasteShortcut;
-    use super::super::polish::PolishMode;
+    use super::super::polish::{PolishMode, SUPPORTED_LANGUAGE_VARIANTS};
     use super::super::style_pack::BUILTIN_STYLE_PACK_STRUCTURED_ID;
     use super::super::style_prompts::CustomStylePrompts;
     use super::*;
@@ -408,6 +408,27 @@ mod tests {
     }
 
     #[test]
+    fn default_language_variants_matches_supported_variants_defaults() {
+        // The hardcoded default_language_variants() must stay in sync with the
+        // is_default flags in SUPPORTED_LANGUAGE_VARIANTS.
+        let defaults = default_language_variants();
+        for &(lang, variants) in SUPPORTED_LANGUAGE_VARIANTS {
+            let expected = variants
+                .iter()
+                .find(|(_, _, is_default)| *is_default)
+                .map(|(key, _, _)| *key)
+                .unwrap_or_else(|| panic!("language {:?} has no default variant", lang));
+            assert_eq!(
+                defaults.get(lang),
+                Some(&expected.to_string()),
+                "default_language_variants mismatch for {:?}",
+                lang
+            );
+        }
+        assert_eq!(defaults.len(), SUPPORTED_LANGUAGE_VARIANTS.len());
+    }
+
+    #[test]
     fn missing_language_variants_pref_defaults_to_full_set() {
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
         assert_eq!(prefs.language_variants.len(), 6);
@@ -439,13 +460,16 @@ mod tests {
     }
 
     #[test]
-    fn from_wire_preserves_non_empty_language_variants() {
-        // Ensure the empty-check doesn't clobber legitimate partial overrides.
+    fn from_wire_merges_partial_language_variants_with_defaults() {
+        // Partial overrides are preserved, and any missing languages are filled
+        // with defaults so that every supported working language has a variant.
         let prefs: UserPreferences = serde_json::from_str(
             r#"{"languageVariants": {"English": "en-GB"}}"#
         ).unwrap();
-        assert_eq!(prefs.language_variants.len(), 1);
+        assert_eq!(prefs.language_variants.len(), 6);
         assert_eq!(prefs.language_variants.get("English").unwrap(), "en-GB");
+        assert_eq!(prefs.language_variants.get("简体中文").unwrap(), "zh-Hans-CN");
+        assert_eq!(prefs.language_variants.get("Español").unwrap(), "es-ES");
     }
 
     #[test]

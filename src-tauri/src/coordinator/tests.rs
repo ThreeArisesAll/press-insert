@@ -886,29 +886,29 @@ fn stale_startup_cleanup_keeps_newer_asr_resource() {
     assert!(coordinator.inner.asr.lock().is_none());
 }
 
-// ── apply_chinese_script_preference + chinese_variant_key_for_opencc tests ──
+// ── apply_chinese_script_variant + chinese_variant_key_for_opencc tests ──
 
 #[test]
-fn apply_chinese_script_preference_converts_traditional_to_simplified() {
-    let result = apply_chinese_script_preference("繁體中文", Some("zh-Hans-CN"));
+fn apply_chinese_script_variant_converts_traditional_to_simplified() {
+    let result = apply_chinese_script_variant("繁體中文", Some("zh-Hans-CN"));
     assert_eq!(result, "繁体中文");
 }
 
 #[test]
-fn apply_chinese_script_preference_converts_simplified_to_traditional() {
-    let result = apply_chinese_script_preference("简体中文", Some("zh-Hant-TW"));
+fn apply_chinese_script_variant_converts_simplified_to_traditional() {
+    let result = apply_chinese_script_variant("简体中文", Some("zh-Hant-TW"));
     assert_eq!(result, "簡體中文");
 }
 
 #[test]
-fn apply_chinese_script_preference_noop_for_none() {
-    let result = apply_chinese_script_preference("繁體中文", None);
+fn apply_chinese_script_variant_noop_for_none() {
+    let result = apply_chinese_script_variant("繁體中文", None);
     assert_eq!(result, "繁體中文");
 }
 
 #[test]
-fn apply_chinese_script_preference_noop_for_non_chinese_variant() {
-    let result = apply_chinese_script_preference("hello", Some("en-US"));
+fn apply_chinese_script_variant_noop_for_non_chinese_variant() {
+    let result = apply_chinese_script_variant("hello", Some("en-US"));
     assert_eq!(result, "hello");
 }
 

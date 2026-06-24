@@ -830,18 +830,15 @@ impl CodexOAuthLLMProvider {
         working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
-        let mut system_prompt = prompts::translate_system_prompt(target_language);
-        let empty_variants: HashMap<String, String> = HashMap::new();
-        if let Some(premise) = context_premise(
+        let (system_prompt, user_prompt) = compose_translate_prompts(
+            raw_text,
+            target_language,
             working_languages,
-            &empty_variants,
             front_app,
-        ) {
-            system_prompt = format!("{}\n\n{}", premise, system_prompt);
-        }
+        );
         let messages = vec![
             json!({ "role": "system", "content": system_prompt }),
-            json!({ "role": "user", "content": prompts::user_prompt(raw_text) }),
+            json!({ "role": "user", "content": user_prompt }),
         ];
         self.codex_responses(messages, |_| {}, || false).await
     }

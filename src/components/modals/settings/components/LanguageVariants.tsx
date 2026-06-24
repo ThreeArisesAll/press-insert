@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select } from "../../../ui/Select";
+import { deriveDefaultLanguageVariants } from "../../../../lib/types";
 import type { SupportedVariants } from "../../../../lib/types";
 
 /**
@@ -14,17 +15,38 @@ import type { SupportedVariants } from "../../../../lib/types";
  *
  * If no languages qualify, the entire card is hidden.
  * No "follow dictation" toggle — variant guidance is always injected.
+ *
+ * Defaults are derived from the backend's `get_supported_language_variants`
+ * response so that the frontend never hardcodes variant defaults.
  */
 export function LanguageVariants() {
   const { t } = useTranslation();
   const { prefs, updatePrefs } = useHotkeySettings();
   const [variants, setVariants] = useState<SupportedVariants | null>(null);
+  const mergedDefaultsRef = useRef(false);
 
   useEffect(() => {
     invoke<SupportedVariants>("get_supported_language_variants")
       .then(setVariants)
       .catch((err) => console.warn("[LanguageVariants] failed to load variants", err));
   }, []);
+
+  // Derive defaults from the backend single source of truth and merge any
+  // missing keys into prefs. User overrides are preserved.
+  useEffect(() => {
+    if (!variants || !prefs || mergedDefaultsRef.current) return;
+    const derived = deriveDefaultLanguageVariants(variants);
+    const hasMissing = Object.keys(derived).some((lang) => !(lang in (prefs.languageVariants ?? {})));
+    if (!hasMissing) {
+      mergedDefaultsRef.current = true;
+      return;
+    }
+    void updatePrefs((current) => ({
+      ...current,
+      languageVariants: { ...derived, ...(current.languageVariants ?? {}) },
+    }));
+    mergedDefaultsRef.current = true;
+  }, [variants, prefs, updatePrefs]);
 
   // Filter to languages that are in workingLanguages AND have >1 variant option.
   const visibleLanguages = useMemo(() => {

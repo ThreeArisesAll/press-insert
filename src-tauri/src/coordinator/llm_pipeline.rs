@@ -63,7 +63,7 @@ pub(crate) fn is_mimo_provider(id: &str) -> bool {
     id == crate::asr::mimo::PROVIDER_ID
 }
 
-pub(crate) fn apply_chinese_script_preference(text: &str, variant_key: Option<&str>) -> String {
+pub(crate) fn apply_chinese_script_variant(text: &str, variant_key: Option<&str>) -> String {
     if text.is_empty() {
         return String::new();
     }

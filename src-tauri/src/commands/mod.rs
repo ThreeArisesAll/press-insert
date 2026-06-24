@@ -859,4 +859,28 @@ mod tests {
         assert!(!is_valid_session_id("%2e%2e/recordings/x"));
         assert!(!is_valid_session_id("/Users/attacker/secret.wav"));
     }
+
+    #[test]
+    fn get_supported_language_variants_returns_expected_structure() {
+        let variants = super::get_supported_language_variants();
+        assert_eq!(variants.languages.len(), 6);
+
+        let names: Vec<&str> = variants.languages.iter().map(|l| l.name.as_str()).collect();
+        assert!(names.contains(&"English"));
+        assert!(names.contains(&"简体中文"));
+        assert!(names.contains(&"繁体中文"));
+
+        for lang in &variants.languages {
+            assert!(!lang.variants.is_empty(), "{:?} should have variants", lang.name);
+            let defaults = lang.variants.iter().filter(|v| v.is_default).count();
+            assert_eq!(defaults, 1, "{:?} should have exactly one default", lang.name);
+            for variant in &lang.variants {
+                assert!(!variant.key.is_empty());
+                assert!(!variant.display_name.is_empty());
+            }
+        }
+
+        // Sanity: the response type is serializable through Tauri.
+        let _ = serde_json::to_value(&variants).expect("SupportedVariants serializes to JSON");
+    }
 }

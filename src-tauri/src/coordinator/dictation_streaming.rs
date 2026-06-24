@@ -32,7 +32,7 @@ const STREAMING_INSERT_FLUSH_INTERVAL: std::time::Duration = std::time::Duration
 ///      to raw one-shot
 ///    - Unsupported: `run_streaming_polish` internally calls `polish_or_passthrough` transparently
 ///
-/// **Not done in streaming path**: `apply_chinese_script_preference` / `apply_correction_rules`
+/// **Not done in streaming path**: `apply_chinese_script_variant` / `apply_correction_rules`
 /// were skipped in v1 — characters are already flowing and landing, hard to roll back. If needed,
 /// only disabling the toggle to use the one-shot path can help.
 #[allow(clippy::too_many_arguments)]
@@ -363,7 +363,7 @@ pub(crate) fn finalize_polished_text(
         mode == PolishMode::Raw || polish_error.is_some()
     };
     let polished = if should_force_script {
-        apply_chinese_script_preference(&polished, variant_key)
+        apply_chinese_script_variant(&polished, variant_key)
     } else {
         polished
     };
