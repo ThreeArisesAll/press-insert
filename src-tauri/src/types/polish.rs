@@ -74,6 +74,7 @@ pub(crate) const SUPPORTED_LANGUAGE_VARIANTS: &[(&str, &[(&str, &str, bool)])] =
 ];
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct VariantOption {
     pub key: String,
     pub display_name: String,
@@ -81,12 +82,14 @@ pub struct VariantOption {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct VariantLanguage {
     pub name: String,
     pub variants: Vec<VariantOption>,
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SupportedVariants {
     pub languages: Vec<VariantLanguage>,
 }
@@ -201,5 +204,18 @@ mod tests {
             names,
             vec!["English", "简体中文", "繁体中文", "Español", "Français", "Português"]
         );
+    }
+
+    #[test]
+    fn supported_variants_serializes_to_camel_case_keys() {
+        // The frontend TypeScript type expects camelCase field names.
+        let sv = SupportedVariants::from_static();
+        let value = serde_json::to_value(&sv).expect("SupportedVariants serializes to JSON");
+        let first_lang = value["languages"].as_array().unwrap().first().unwrap();
+        let first_variant = first_lang["variants"].as_array().unwrap().first().unwrap();
+        assert!(first_variant.get("displayName").is_some(), "displayName key missing");
+        assert!(first_variant.get("isDefault").is_some(), "isDefault key missing");
+        assert!(first_variant.get("display_name").is_none(), "unexpected snake_case display_name");
+        assert!(first_variant.get("is_default").is_none(), "unexpected snake_case is_default");
     }
 }
