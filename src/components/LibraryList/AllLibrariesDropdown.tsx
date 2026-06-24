@@ -153,7 +153,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           role="dialog"
           aria-label={t("libraryList.title")}
           className="
-            absolute right-0 top-full mt-2 z-30 w-72 rounded-xl border border-border/20 bg-surface-variant
+            absolute right-0 top-full mt-2 z-30 w-72 rounded-xl bg-surface-variant
             perfect-flat overflow-hidden
           "
         >

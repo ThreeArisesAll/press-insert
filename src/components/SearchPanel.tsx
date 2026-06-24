@@ -21,7 +21,6 @@ export interface SearchPanelProps {
   query: string;
   scope: SearchScope;
   selectedTags: string[];
-  /** Optional element rendered to the left of the search input */
   rightSlot?: React.ReactNode;
 }
 
@@ -209,10 +208,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             </button>
           </Tooltip>
 
-          {/* Filter panel: always render but control visibility via CSS to prevent remounting flicker */}
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4 transition-opacity duration-200 ${
+            className={`absolute right-0 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant p-4 transition-opacity duration-200 ${
               isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
             aria-hidden={!isFilterOpen}
