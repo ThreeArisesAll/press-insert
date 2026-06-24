@@ -83,6 +83,8 @@ export const zhCN = {
     licensePro: "专业版",
     triggerMode: "录音方式：{{mode}}",
     toggleTriggerMode: "切换录音方式",
+    capsule: "胶囊：{{mode}}",
+    toggleCapsule: "切换胶囊悬浮窗",
   },
   shell: {
     shortcutLabel: "录音快捷键",

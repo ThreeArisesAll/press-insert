@@ -94,6 +94,8 @@ export const en: typeof zhCN = {
     licensePro: "Pro",
     triggerMode: "Trigger Mode: {{mode}}",
     toggleTriggerMode: "Toggle Trigger Mode",
+    capsule: "Capsule: {{mode}}",
+    toggleCapsule: "Toggle Capsule",
   },
 
   shell: {

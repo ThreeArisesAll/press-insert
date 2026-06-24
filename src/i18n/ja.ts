@@ -87,6 +87,8 @@ export const ja: typeof zhCN = {
     licensePro: "プロ版",
     triggerMode: "録音方式：{{mode}}",
     toggleTriggerMode: "録音方式を切り替え",
+    capsule: "カプセル：{{mode}}",
+    toggleCapsule: "カプセル表示を切り替え",
   },
   shell: {
     shortcutLabel: "録音ショートカット",

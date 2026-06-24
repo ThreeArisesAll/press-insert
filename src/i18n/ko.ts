@@ -93,6 +93,8 @@ export const ko: typeof zhCN = {
     licensePro: "프로 버전",
     triggerMode: "녹음 방식: {{mode}}",
     toggleTriggerMode: "녹음 방식 전환",
+    capsule: "캡슐: {{mode}}",
+    toggleCapsule: "캡슐 표시 전환",
   },
   shell: {
     shortcutLabel: "녹음 단축키",

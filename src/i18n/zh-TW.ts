@@ -88,6 +88,8 @@ export const zhTW: typeof zhCN = {
     licensePro: "專業版",
     triggerMode: "錄音方式：{{mode}}",
     toggleTriggerMode: "切換錄音方式",
+    capsule: "膠囊：{{mode}}",
+    toggleCapsule: "切換膠囊懸浮窗",
   },
   shell: {
     shortcutLabel: "錄音快捷鍵",
