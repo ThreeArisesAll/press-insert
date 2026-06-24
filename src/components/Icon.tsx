@@ -1118,6 +1118,41 @@ export const VoiceIcon: React.FC<{ className?: string }> = ({ className = "w-5 h
   </svg>
 );
 
+export const TriggerToggleIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <rect x="2" y="8" width="20" height="8" rx="4" />
+    <circle cx="9" cy="12" r="3" />
+  </svg>
+);
+
+export const TriggerHoldIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M12 11.5V5a2.5 2.5 0 0 0-5 0v7.5" />
+    <path d="M8.5 11.5v-2a2.5 2.5 0 0 1 5 0v5" />
+    <path d="M19 13.5c0 3.5-3.5 6.5-7 6.5s-7-3-7-6.5" />
+    <path d="M19 10.5v3" />
+    <path d="M22 12.5v1" />
+  </svg>
+);
+
 export const AiActionsIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

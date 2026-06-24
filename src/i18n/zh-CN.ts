@@ -81,6 +81,8 @@ export const zhCN = {
     switchLanguage: "切换语言",
     licenseFree: "免费版",
     licensePro: "专业版",
+    triggerMode: "录音方式：{{mode}}",
+    toggleTriggerMode: "切换录音方式",
   },
   shell: {
     shortcutLabel: "录音快捷键",

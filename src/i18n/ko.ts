@@ -91,6 +91,8 @@ export const ko: typeof zhCN = {
     switchLanguage: "언어 전환",
     licenseFree: "무료 버전",
     licensePro: "프로 버전",
+    triggerMode: "녹음 방식: {{mode}}",
+    toggleTriggerMode: "녹음 방식 전환",
   },
   shell: {
     shortcutLabel: "녹음 단축키",

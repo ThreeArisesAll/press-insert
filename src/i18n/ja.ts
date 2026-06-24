@@ -85,6 +85,8 @@ export const ja: typeof zhCN = {
     switchLanguage: "言語を切り替え",
     licenseFree: "無料版",
     licensePro: "プロ版",
+    triggerMode: "録音方式：{{mode}}",
+    toggleTriggerMode: "録音方式を切り替え",
   },
   shell: {
     shortcutLabel: "録音ショートカット",

@@ -92,6 +92,8 @@ export const en: typeof zhCN = {
     switchLanguage: "Switch Language",
     licenseFree: "Free",
     licensePro: "Pro",
+    triggerMode: "Trigger Mode: {{mode}}",
+    toggleTriggerMode: "Toggle Trigger Mode",
   },
 
   shell: {

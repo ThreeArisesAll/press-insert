@@ -86,6 +86,8 @@ export const zhTW: typeof zhCN = {
     switchLanguage: "切換語言",
     licenseFree: "免費版",
     licensePro: "專業版",
+    triggerMode: "錄音方式：{{mode}}",
+    toggleTriggerMode: "切換錄音方式",
   },
   shell: {
     shortcutLabel: "錄音快捷鍵",

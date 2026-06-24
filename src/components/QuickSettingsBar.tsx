@@ -13,6 +13,8 @@ import {
   SoundOff,
   SoundOn,
   Sun,
+  TriggerHoldIcon,
+  TriggerToggleIcon,
   UserGuide,
   WindowAlwaysOnTop,
   WindowMinimize,
@@ -22,6 +24,7 @@ import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
 import { useI18n, SUPPORTED_LOCALES } from "../i18n";
 import { blurAllFocusableElements } from "../utils/domFocus";
+import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import {
   useTheme,
   useWindowBehavior,
@@ -74,6 +77,8 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const isPro = useIsPro();
   const { setTheme, setWindowBehavior, setAutoAppendComboSpace, setContentItemTooltipEnabled, setSoundEnabled } =
     useUIActions();
+  const { prefs, updatePrefs } = useHotkeySettings();
+  const triggerMode = prefs?.hotkey.mode ?? "toggle";
 
   const handleThemeToggle = () => {
     const themes: ThemeMode[] = ["light", "dark", "system"];
@@ -109,6 +114,21 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
         return isMac ? <WindowNormal className="w-4 h-4" /> : <WindowMinimize className="w-4 h-4" />;
       default:
         return <WindowAlwaysOnTop className="w-4 h-4" />;
+    }
+  };
+
+  const handleTriggerModeToggle = () => {
+    if (!prefs) return;
+    const nextMode = triggerMode === "toggle" ? "hold" : "toggle";
+    void updatePrefs({ ...prefs, hotkey: { ...prefs.hotkey, mode: nextMode } });
+  };
+
+  const getTriggerModeIcon = () => {
+    switch (triggerMode) {
+      case "hold":
+        return <TriggerHoldIcon className="w-4 h-4" />;
+      default:
+        return <TriggerToggleIcon className="w-4 h-4" />;
     }
   };
 
@@ -305,6 +325,26 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             : <AutoSpaceOff className="w-4 h-4" />}
           </button>
         </Tooltip>
+
+        {prefs && (
+          <Tooltip
+            content={t("nav.triggerMode", {
+              mode: t(triggerMode === "toggle" ? "settings.recording.modeToggle" : "settings.recording.modeHold"),
+            })}
+            placement="bottom"
+          >
+            <button
+              type="button"
+              onClick={handleTriggerModeToggle}
+              onFocus={blurOnFocus}
+              onMouseDown={blurAfterClick}
+              className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
+              aria-label={t("nav.toggleTriggerMode")}
+            >
+              {getTriggerModeIcon()}
+            </button>
+          </Tooltip>
+        )}
 
         <Tooltip content={t("nav.userGuide")} placement="bottom">
           <button
