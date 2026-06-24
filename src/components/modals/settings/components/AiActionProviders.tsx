@@ -232,7 +232,6 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   onChange={(value) => handleProviderFieldChange(provider.id, "provider_type", value as AiProviderType)}
                   options={PROVIDER_TYPE_OPTIONS}
                   className={STYLES.aiSelect}
-                  menuClassName="border border-border/20"
                 />
               </div>
               <div className="space-y-2">
@@ -340,7 +339,6 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
               }
               disabled={!isConfigReady}
               className={STYLES.aiSelect}
-              menuClassName="border border-border/20"
             />
           </div>
         ))}

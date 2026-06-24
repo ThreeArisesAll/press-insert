@@ -247,7 +247,6 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                     }
                     disabled={!isConfigReady}
                     className={STYLES.aiSelect}
-                    menuClassName="border border-border/20"
                   />
                 </div>
                 <div className="space-y-2">

@@ -43,16 +43,6 @@ export function Translation() {
     );
   }
 
-  const onWorkingLanguagesChange = (workingLanguages: string[]) => {
-    void persistPrefs((current) => ({ ...current, workingLanguages }), t("translation.save.workingFailed"));
-  };
-  const toggleWorkingLanguage = (lang: string) => {
-    const next =
-      prefs.workingLanguages.includes(lang) ?
-        prefs.workingLanguages.filter((l) => l !== lang)
-      : [...prefs.workingLanguages, lang];
-    onWorkingLanguagesChange(next);
-  };
   const onTargetChange = (translationTargetLanguage: string) => {
     void persistPrefs((current) => ({ ...current, translationTargetLanguage }), t("translation.save.targetFailed"));
   };
@@ -91,25 +81,6 @@ export function Translation() {
             </button>
           </div>
         )}
-
-        <div className="rounded-xl bg-surface p-4 !bg-background">
-          <p className="text-sm text-foreground">{t("translation.working.title")}</p>
-          <p className="mt-1 text-xs text-foreground-variant">{t("translation.working.desc")}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {SUPPORTED_LANGUAGES.map((lang) => {
-              const checked = prefs.workingLanguages.includes(lang);
-              return (
-                <button
-                  key={lang}
-                  onClick={() => toggleWorkingLanguage(lang)}
-                  className={`rounded-sm px-3 py-2 text-xs transition-colors duration-200 ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary text-foreground-variant hover:text-foreground"}`}
-                >
-                  {lang}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         <Card className={cardClasses.plain}>
           <div className="grid grid-cols-2 gap-2 items-center">

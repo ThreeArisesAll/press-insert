@@ -201,7 +201,6 @@ export function Providers() {
               onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
               options={ASR_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
               className={`${STYLES.aiSelect}`}
-              menuClassName="border border-border/20"
             />
           </SettingRow>
           {committedAsrProvider === "volcengine" ?
@@ -294,7 +293,6 @@ export function Providers() {
               onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
               options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
               className={`${STYLES.aiSelect}`}
-              menuClassName="border border-border/20"
             />
           </SettingRow>
           {codexOAuthSelected ?

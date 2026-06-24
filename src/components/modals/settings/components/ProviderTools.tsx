@@ -120,7 +120,6 @@ export function ProviderTools({
               options={models.map((model) => ({ value: model, label: model }))}
               placeholder={t("settings.providers.selectModel")}
               className={`${STYLES.aiSelect} max-w-[224px]`}
-              menuClassName="border border-border/20"
             />
           )}
         </div>

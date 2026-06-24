@@ -314,7 +314,7 @@ export const Select: React.FC<SelectProps> = ({
         className={`
           w-full p-4 bg-surface rounded-xl transition-all duration-200 perfect-flat
           text-left flex items-center justify-between text-xs gap-2
-          ${isTriggerDisabled ? "bg-surface-variant cursor-not-allowed" : ""}
+          ${isTriggerDisabled ? "opacity-40 cursor-not-allowed" : "opacity-100"}
           ${className}
         `}
       >
@@ -346,7 +346,7 @@ export const Select: React.FC<SelectProps> = ({
       {isOpen && canInteract && (
         <div
           className={`
-            absolute left-0 right-0 mt-2 z-20 rounded-sm bg-surface-variant overflow-hidden perfect-flat
+            absolute left-0 right-0 mt-2 z-20 rounded-sm bg-surface overflow-hidden perfect-flat
             ${menuClassName}
           `}
         >
@@ -607,7 +607,7 @@ export function SelectLite({
           <div
             ref={setPopoverRef}
             role="listbox"
-            className="fixed overflow-hidden rounded-sm bg-surface-variant z-[9999] text-xs perfect-flat pointer-events-auto border border-border/20"
+            className="fixed overflow-hidden rounded-sm bg-surface z-[9999] text-xs perfect-flat pointer-events-auto"
             onClick={(event) => event.preventDefault()}
             style={{
               left: anchor.left,
@@ -629,7 +629,7 @@ export function SelectLite({
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={option.disabled}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors duration-200 perfect-flat ${option.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"} ${
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors duration-200 perfect-flat ${option.disabled ? "opacity-40 cursor-not-allowed" : ""} ${
                     isSelected ? "bg-secondary text-foreground font-semibold"
                     : isHighlighted ? "bg-primary text-foreground"
                     : "bg-transparent text-foreground hover:bg-primary"
