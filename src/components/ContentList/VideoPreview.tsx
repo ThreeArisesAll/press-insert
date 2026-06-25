@@ -146,7 +146,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
           </button>
           <div className="min-w-0 flex-1">
             <p className="text-sm truncate">{fileName}</p>
-            <div className="flex items-center gap-2 text-xs text-foreground-variant">
+            <div className="flex items-center gap-2 text-xs text-foreground">
               {extension && <span className="uppercase">{extension}</span>}
               {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
             </div>
@@ -165,7 +165,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
           />
           <div className="min-w-0 flex-1">
             <p className="text-sm truncate">{fileName}</p>
-            <div className="flex items-center gap-2 text-xs text-foreground-variant">
+            <div className="flex items-center gap-2 text-xs text-foreground">
               {extension && <span className="uppercase">{extension}</span>}
               {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
             </div>

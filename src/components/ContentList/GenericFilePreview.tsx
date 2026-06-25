@@ -76,7 +76,7 @@ export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content,
           className="text-left w-full"
         >
           <p className={`text-sm truncate ${isSelected ? "text-foreground" : "text-foreground"}`}>{fileName}</p>
-          <div className="flex items-center gap-2 text-xs text-foreground-variant">
+          <div className="flex items-center gap-2 text-xs text-foreground">
             {extension && <span className="uppercase">{extension}</span>}
             {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
           </div>
