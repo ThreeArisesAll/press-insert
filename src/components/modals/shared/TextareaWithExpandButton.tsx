@@ -37,21 +37,31 @@ export const TextareaWithExpandButton = memo(
   ({ value, onChange, placeholder, className, source, autoFocus = false }: TextareaWithExpandButtonProps) => {
     const { t } = useI18n();
     const openModal = useModalStore((s) => s.openModal);
-    const longTextEditValue = useModalStore((s) => s.getModalParams("fullTextEditor")?.value as string | undefined) ?? "";
+    const longTextEditValue =
+      useModalStore((s) => s.getModalParams("fullTextEditor")?.value as string | undefined) ?? "";
     const isFullTextEditorModalOpen = useModalStore((s) => s.isModalOpen("fullTextEditor"));
 
     const didOpenModalRef = React.useRef(false);
     const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
     const shouldPlaceCursorAtEndRef = React.useRef(autoFocus);
+    const longTextEditValueRef = React.useRef(longTextEditValue);
+
+    // Capture the saved value from store params while the modal is still open,
+    // before closeModal deletes the params entry.
+    useEffect(() => {
+      if (isFullTextEditorModalOpen) {
+        longTextEditValueRef.current = longTextEditValue;
+      }
+    }, [isFullTextEditorModalOpen, longTextEditValue]);
 
     useEffect(() => {
       if (!isFullTextEditorModalOpen && didOpenModalRef.current) {
-        if (longTextEditValue !== value) {
-          onChange(longTextEditValue);
+        if (longTextEditValueRef.current !== value) {
+          onChange(longTextEditValueRef.current);
         }
         didOpenModalRef.current = false;
       }
-    }, [isFullTextEditorModalOpen, longTextEditValue, value, onChange]);
+    }, [isFullTextEditorModalOpen, value, onChange]);
 
     const handleExpand = useCallback(() => {
       didOpenModalRef.current = true;

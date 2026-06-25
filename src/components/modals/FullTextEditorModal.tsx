@@ -73,6 +73,8 @@ export const FullTextEditorModal: React.FC = () => {
     closeFullTextEditorModal();
   }, [closeFullTextEditorModal]);
 
+  const hasChanges = localValue !== longTextEditValue;
+
   const handleSave = useCallback(() => {
     if (localValue.length > MAX_TEXT_LENGTH) {
       setShowTextTruncationWarning(true);
@@ -80,7 +82,11 @@ export const FullTextEditorModal: React.FC = () => {
     }
     updateLongTextEditValue(localValue);
     playSound("/sounds/success-3.mp3");
-    handleClose();
+    // Defer close to let TextareaWithExpandButton read the updated params
+    // before closeModal deletes them from the store.
+    setTimeout(() => {
+      handleClose();
+    }, 0);
   }, [localValue, updateLongTextEditValue, handleClose]);
 
   if (!longTextEditSource) {
@@ -92,6 +98,7 @@ export const FullTextEditorModal: React.FC = () => {
       isOpen={isFullTextEditorModalOpen}
       onClose={handleClose}
       onConfirmShortcut={handleSave}
+      isConfirmShortcutDisabled={!hasChanges}
       title={t("fullTextEditor.title")}
       maxWidth="full"
       footer={
@@ -99,7 +106,12 @@ export const FullTextEditorModal: React.FC = () => {
           <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>
             {t("fullTextEditor.cancel")}
           </ModalButton>
-          <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleSave}>
+          <ModalButton
+            variant="secondary"
+            className={MODAL_FOOTER_BUTTON_CLASS}
+            onClick={handleSave}
+            disabled={!hasChanges}
+          >
             {t("fullTextEditor.save")}
           </ModalButton>
         </ModalActions>

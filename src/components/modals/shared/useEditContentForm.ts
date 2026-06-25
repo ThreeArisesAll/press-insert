@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeInvoke } from "../../../utils/safeInvoke";
 import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
@@ -110,6 +110,7 @@ export type UseEditContentFormReturn = {
   isFetchingThumbnail: boolean;
   rapidIdInputRef: React.RefObject<HTMLInputElement | null>;
   thumbnailInputRef: React.RefObject<HTMLInputElement | null>;
+  hasChanges: boolean;
   handleRapidIdBlur: () => void;
   handleThumbnailSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   handleFetchThumbnail: () => Promise<void>;
@@ -140,6 +141,35 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     setFileTypeError,
     setFilePath: setFilePathFromHook,
   } = media;
+
+  const hasChanges = useMemo(() => {
+    if (!editingContent) return false;
+
+    // Rapid ID
+    if (rapidIdInput !== String(getContentRapidId(editingContent))) return true;
+
+    // Tags
+    if (tagsInput !== formatTagsInput(editingContent.tags)) return true;
+
+    // Note
+    if (noteText !== (editingContent.note_text || "")) return true;
+
+    // Content-type specific fields
+    switch (editingContent.content_type) {
+      case CONTENT_TYPE.TEXT:
+        if (textContent !== (editingContent.text_value || "")) return true;
+        break;
+      case CONTENT_TYPE.FILE:
+        if (filePath !== (editingContent.file_path || "")) return true;
+        break;
+      case CONTENT_TYPE.URL:
+        if (urlValue !== (editingContent.url_value || "")) return true;
+        if (thumbnailPath !== (editingContent.thumbnail_path || "")) return true;
+        break;
+    }
+
+    return false;
+  }, [editingContent, rapidIdInput, tagsInput, noteText, textContent, filePath, urlValue, thumbnailPath]);
 
   const handleRapidIdBlur = useCallback(() => {
     if (!editingContent) return;
@@ -399,6 +429,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     isFetchingThumbnail,
     rapidIdInputRef,
     thumbnailInputRef,
+    hasChanges,
     handleRapidIdBlur,
     handleThumbnailSelect,
     handleFetchThumbnail,

@@ -108,9 +108,12 @@ export function EditContentModal(): React.JSX.Element | null {
     handleRapidIdBlur,
     handleThumbnailSelect,
     handleFetchThumbnail,
+    hasChanges,
     handleSave,
     handleClose,
   } = editForm;
+
+  const isSaveDisabled = isSubmitDisabled || !hasChanges;
 
   const displayFilePreviewSrc = resolveImageSrc(filePreviewUrl);
 
@@ -132,7 +135,7 @@ export function EditContentModal(): React.JSX.Element | null {
         isOpen={isEditContentModalOpen}
         onClose={handleClose}
         onConfirmShortcut={handleSave}
-        isConfirmShortcutDisabled={isSubmitDisabled}
+        isConfirmShortcutDisabled={isSaveDisabled}
         onEscapeKeyDown={(event) => {
           if (event.target === rapidIdInputRef.current) {
             event.preventDefault();
@@ -149,7 +152,7 @@ export function EditContentModal(): React.JSX.Element | null {
               variant="secondary"
               className={MODAL_FOOTER_BUTTON_CLASS}
               onClick={handleSave}
-              disabled={isSubmitDisabled}
+              disabled={isSaveDisabled}
             >
               <span>{t("editContent.save")}</span>
             </ModalButton>
