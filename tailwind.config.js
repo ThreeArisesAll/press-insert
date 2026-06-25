@@ -2,7 +2,7 @@
 export default {
   darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
-  safelist: ["bg-tertiary", "hover:bg-tertiary", "text-tertiary"],
+  safelist: ["bg-tertiary", "hover:bg-tertiary", "text-tertiary", "border-foreground/20"],
   theme: {
     extend: {
       colors: {
