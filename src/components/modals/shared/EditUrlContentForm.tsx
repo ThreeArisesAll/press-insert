@@ -3,6 +3,7 @@ import { Refresh } from "../../Icon";
 import { NoteInput } from "./NoteInput";
 import { Tooltip } from "../../Tooltip";
 import { resolveImageSrc } from "../../../utils/imageSrc";
+import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
 
 type EditUrlContentFormProps = {
   urlValue: string;
@@ -44,7 +45,7 @@ export function EditUrlContentForm({
   changeFileLabel,
 }: EditUrlContentFormProps): React.JSX.Element {
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
-  const isUrlValid = urlValue.trim() && /^https?:\/\/.+/i.test(urlValue.trim());
+  const isUrlValid = isValidPublicHttpUrl(urlValue);
 
   return (
     <div className="space-y-4">

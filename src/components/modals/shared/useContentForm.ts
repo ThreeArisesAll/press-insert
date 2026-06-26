@@ -3,6 +3,7 @@ import { CONTENT_TYPE } from "../../../constants/contentType";
 import { useContentFormMediaState } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
+import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../../constants/limits";
 
 type ContentType = Content["content_type"];
@@ -103,18 +104,8 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
         return !textContent.trim();
       case CONTENT_TYPE.FILE:
         return mode === "create" ? !media.selectedFile && !media.filePath : !media.filePath;
-      case CONTENT_TYPE.URL: {
-        if (mode === "create") {
-          const trimmedUrl = urlValue.trim();
-          try {
-            const parsed = new URL(trimmedUrl);
-            return parsed.protocol !== "http:" && parsed.protocol !== "https:";
-          } catch {
-            return true;
-          }
-        }
-        return !urlValue.trim();
-      }
+      case CONTENT_TYPE.URL:
+        return !isValidPublicHttpUrl(urlValue);
       default:
         return true;
     }

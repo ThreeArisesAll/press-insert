@@ -6,6 +6,7 @@ import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
 import { getContentRapidId } from "../../../utils/contentRapidId";
 import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
+import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
 import { useI18n } from "../../../i18n";
 import { MAX_TAG_LENGTH } from "../../../constants/limits";
 import { CONTENT_TYPE } from "../../../constants/contentType";
@@ -380,7 +381,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     validate,
   ]);
 
-  const isUrlValid = urlValue.trim() && /^https?:\/\/.+/i.test(urlValue.trim());
+  const isUrlValid = isValidPublicHttpUrl(urlValue);
 
   const handleFetchThumbnail = useCallback(async () => {
     if (!editingContentId || !isUrlValid) {
