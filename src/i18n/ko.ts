@@ -499,7 +499,6 @@ export const ko: typeof zhCN = {
       textContents: "{{count}}개 텍스트",
       urlContents: "{{count}}개 URL",
       fileContents: "{{count}}개 파일",
-      loadFailed: "라이브러리 및 콘텐츠 데이터를 불러오지 못했습니다.",
     },
     debug: { title: "음성 입력 디버그 도구", desc: "인식 문제를 진단할 때 사용합니다. 평소에는 꺼두어도 됩니다." },
     debugTab: "디버그",

@@ -488,7 +488,6 @@ export const zhTW: typeof zhCN = {
       textContents: "{{count}} 文字",
       urlContents: "{{count}} URL",
       fileContents: "{{count}} 檔案",
-      loadFailed: "載入庫與內容數據失敗。",
     },
     debug: { title: "語音輸入功能除錯工具", desc: "排查辨識問題時使用，平時無需開啟。" },
     debugTab: "除錯",

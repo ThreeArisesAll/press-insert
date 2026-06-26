@@ -516,7 +516,6 @@ export const ja: typeof zhCN = {
       textContents: "{{count}} 件のテキスト",
       urlContents: "{{count}} 件の URL",
       fileContents: "{{count}} 件のファイル",
-      loadFailed: "ライブラリとコンテンツデータの読み込みに失敗しました。",
     },
     debug: { title: "音声入力デバッグツール", desc: "認識の問題を調査するときに使用。通常はオフのままで構いません。" },
     debugTab: "デバッグ",

@@ -531,7 +531,6 @@ export const en: typeof zhCN = {
       textContents: "{{count}} Text Contents",
       urlContents: "{{count}} URL Contents",
       fileContents: "{{count}} File Contents",
-      loadFailed: "Failed to load library and content data.",
     },
     debug: { title: "Voice Input Debug Tools", desc: "For troubleshooting recognition issues; off by default." },
     debugTab: "Debug",
