@@ -16,6 +16,28 @@ import { isTauriEnvironment } from "./utils/tauriEnvironment";
 import { HotkeySettingsProvider } from "./state/HotkeySettingsContext";
 initializeThemeFromStore();
 
+// Block non-printable insertText events that wry's WKWebView emits for arrow
+// keys at text boundaries (wry#1175 regression). At boundaries, keyDown:
+// falls through to interpretKeyEvents: → insertText: with C0 control chars
+// (U+001C=Left, U+001D=Right) which appear as tofu in the input. Up/Down
+// arrows are unaffected because their move selectors have no insertText
+// fallback. This listener blocks insertText carrying single non-printable
+// control (U+0000-U+001F) or PUA (U+E000-U+F8FF) characters, leaving normal
+// text entry and cursor movement untouched.
+document.addEventListener(
+  "beforeinput",
+  (e) => {
+    if (e.inputType !== "insertText") return;
+    const data = e.data;
+    if (typeof data !== "string" || data.length !== 1) return;
+    const code = data.codePointAt(0);
+    if (code <= 0x001f || (code >= 0xe000 && code <= 0xf8ff)) {
+      e.preventDefault();
+    }
+  },
+  true,
+);
+
 // ── Window routing ───────────────────────────────────────────────────────────
 // Tauri conf defines windows; `?window=` parameter selects the component:
 //   main              → press-insert clipboard manager (App + InsertWindow)

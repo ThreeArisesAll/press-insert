@@ -546,7 +546,66 @@ fn update_modifier_state(runtime: &PiTriggerRuntime, key: Key, pressed: bool) {
     }
 }
 
+fn is_non_text_key(key: Key) -> bool {
+    matches!(
+        key,
+        Key::Alt
+            | Key::AltGr
+            | Key::Backspace
+            | Key::CapsLock
+            | Key::ControlLeft
+            | Key::ControlRight
+            | Key::Delete
+            | Key::DownArrow
+            | Key::End
+            | Key::Escape
+            | Key::F1
+            | Key::F2
+            | Key::F3
+            | Key::F4
+            | Key::F5
+            | Key::F6
+            | Key::F7
+            | Key::F8
+            | Key::F9
+            | Key::F10
+            | Key::F11
+            | Key::F12
+            | Key::Function
+            | Key::Home
+            | Key::Insert
+            | Key::KpDelete
+            | Key::KpReturn
+            | Key::LeftArrow
+            | Key::MetaLeft
+            | Key::MetaRight
+            | Key::NumLock
+            | Key::PageDown
+            | Key::PageUp
+            | Key::Pause
+            | Key::PrintScreen
+            | Key::Return
+            | Key::RightArrow
+            | Key::ScrollLock
+            | Key::ShiftLeft
+            | Key::ShiftRight
+            | Key::Tab
+            | Key::UpArrow
+    )
+}
+
+fn is_private_use_char(ch: char) -> bool {
+    let code = ch as u32;
+    (0xE000..=0xF8FF).contains(&code)
+        || (0xF0000..=0xFFFFD).contains(&code)
+        || (0x100000..=0x10FFFD).contains(&code)
+}
+
 fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -> Option<char> {
+    if is_non_text_key(key) {
+        return None;
+    }
+
     // Prefer the layout-aware key name from rdev. Since rdev now uses
     // CGEventKeyboardGetUnicodeString (thread-safe, layout-aware) instead of
     // the TIS API, event.name is populated correctly for the current keyboard
@@ -556,7 +615,7 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
     if let Some(name) = key_name {
         let mut chars = name.chars();
         if let Some(ch) = chars.next() {
-            if chars.next().is_none() && !ch.is_control() {
+            if chars.next().is_none() && !ch.is_control() && !is_private_use_char(ch) {
                 return Some(ch);
             }
         }
@@ -619,6 +678,39 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
             }
             map_key_to_digit(key)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::map_keypress_to_char;
+    use rdev::Key;
+
+    #[test]
+    fn arrow_keys_with_macos_private_use_names_are_not_text_input() {
+        assert_eq!(
+            map_keypress_to_char(Some("\u{F700}"), Key::UpArrow, false),
+            None
+        );
+        assert_eq!(
+            map_keypress_to_char(Some("\u{F701}"), Key::DownArrow, false),
+            None
+        );
+        assert_eq!(
+            map_keypress_to_char(Some("\u{F702}"), Key::LeftArrow, false),
+            None
+        );
+        assert_eq!(
+            map_keypress_to_char(Some("\u{F703}"), Key::RightArrow, false),
+            None
+        );
+    }
+
+    #[test]
+    fn printable_key_names_and_trigger_fallbacks_still_map_to_chars() {
+        assert_eq!(map_keypress_to_char(Some("é"), Key::KeyE, false), Some('é'));
+        assert_eq!(map_keypress_to_char(None, Key::Num8, true), Some('*'));
+        assert_eq!(map_keypress_to_char(None, Key::Minus, false), Some('-'));
     }
 }
 
