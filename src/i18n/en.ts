@@ -887,9 +887,9 @@ export const en: typeof zhCN = {
     tabUrl: "URL",
     textPlaceholder: "Enter text content...",
     urlPlaceholder: "Enter URL...",
-    uploadFile: "Click to upload file",
-    clickToPreviewFile: "Click to preview file",
-    filePreview: "File preview",
+    uploadFile: "CLICK TO UPLOAD FILE",
+    clickToPreviewFile: "CLICK TO PREVIEW FILE",
+    filePreview: "FILE PREVIEW",
     tags: "Tags (Optional)",
     tagsPlaceholder: "Add tags, e.g.: ai, work, urgent...",
     tagTruncationWarning:
