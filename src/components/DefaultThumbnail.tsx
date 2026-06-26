@@ -17,7 +17,7 @@ export const DefaultThumbnail: React.FC<DefaultThumbnailProps> = ({
 
   const iconProps = { className: iconClassName };
   return (
-    <div className={`flex items-center justify-center bg-surface-variant text-secondary ${className}`}>
+    <div className={`flex items-center justify-center bg-background text-secondary ${className}`}>
       {IconComponent && <IconComponent {...iconProps} />}
     </div>
   );

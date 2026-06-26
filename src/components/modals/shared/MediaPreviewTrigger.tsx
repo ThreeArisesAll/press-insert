@@ -117,20 +117,19 @@ export function MediaPreviewTrigger({
     );
   }
 
-  // generic file
   const extension = getFileExtension(filePath);
   return (
     <button
       type="button"
       onClick={onOpenPreview}
       aria-label={ariaLabel}
-      className="group relative h-24 w-24 rounded-sm overflow-hidden flex-shrink-0 bg-surface-variant text-secondary perfect-flat"
+      className="group relative h-24 w-24 rounded-sm overflow-hidden flex-shrink-0 bg-background text-secondary perfect-flat"
     >
       <span className="absolute inset-0 flex items-center justify-center">
         <FileIcon className="h-8 w-8" />
       </span>
       {extension && (
-        <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] uppercase text-white">
+        <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 text-[10px] font-mono uppercase text-foreground">
           {extension}
         </span>
       )}
