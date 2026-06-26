@@ -1146,6 +1146,7 @@ export const zhCN = {
     fileInfoTitle: "文件信息",
     closePreview: "关闭预览",
     openInSystem: "在系统中打开",
+    openInSystemError: "无法打开此文件，可能未关联默认应用。",
     fileDesc: "选中文件的预览",
     imageLabel: "图片预览",
     audioPlayer: "音频预览播放器",

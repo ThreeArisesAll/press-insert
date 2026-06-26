@@ -1154,6 +1154,7 @@ export const zhTW: typeof zhCN = {
     fileInfoTitle: "檔案資訊",
     closePreview: "關閉預覽",
     openInSystem: "在系統中開啟",
+    openInSystemError: "無法開啟此檔案，可能未關聯預設應用程式。",
     fileDesc: "選中檔案的預覽",
     imageLabel: "圖片預覽",
     audioPlayer: "音訊預覽播放器",

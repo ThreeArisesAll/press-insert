@@ -1182,6 +1182,7 @@ export const ja: typeof zhCN = {
     fileInfoTitle: "ファイル情報",
     closePreview: "プレビューを閉じる",
     openInSystem: "システムで開く",
+    openInSystemError: "このファイルを開けません。既定のアプリが関連付けられていない可能性があります。",
     fileDesc: "選択ファイルのプレビュー",
     imageLabel: "画像プレビュー",
     audioPlayer: "音声プレビュープレーヤー",

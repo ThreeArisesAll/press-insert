@@ -1178,6 +1178,7 @@ export const ko: typeof zhCN = {
     fileInfoTitle: "파일 정보",
     closePreview: "미리보기 닫기",
     openInSystem: "시스템에서 열기",
+    openInSystemError: "이 파일을 열 수 없습니다. 기본 앱이 연결되어 있지 않을 수 있습니다.",
     fileDesc: "선택한 파일 미리보기",
     imageLabel: "이미지 미리보기",
     audioPlayer: "오디오 미리보기 플레이어",

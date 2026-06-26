@@ -55,6 +55,7 @@ function GenericFileInfoDialog({
 }) {
   const { t } = useI18n();
   const [fileSize, setFileSize] = React.useState<number | null>(null);
+  const [openError, setOpenError] = React.useState<string | null>(null);
 
   const fileName = filePath.split("/").pop() || filePath;
   const extension = getFileExtension(filePath);
@@ -75,16 +76,18 @@ function GenericFileInfoDialog({
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       playSound("/sounds/cancel-1.mp3");
+      setOpenError(null);
     }
     onOpenChange(open);
   };
 
   const handleOpenInSystem = async () => {
+    setOpenError(null);
     try {
-      const { open } = await import("@tauri-apps/plugin-shell");
-      await open(filePath);
+      await invoke("open_in_system", { input: { file_path: filePath } });
     } catch (error) {
       console.error("Failed to open file:", error);
+      setOpenError(t("previewDialog.openInSystemError"));
     }
   };
 
@@ -144,6 +147,11 @@ function GenericFileInfoDialog({
                 <p className="text-xs text-foreground-variant break-all">{filePath}</p>
               </div>
             </div>
+            {openError && (
+              <p className="text-xs text-destructive" role="alert">
+                {openError}
+              </p>
+            )}
             <div className="mt-4">
               <ModalActions>
                 <ModalButton

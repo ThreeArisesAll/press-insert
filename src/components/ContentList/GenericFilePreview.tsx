@@ -53,8 +53,7 @@ export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content,
     e.stopPropagation();
     if (!filePath) return;
     try {
-      const { open } = await import("@tauri-apps/plugin-shell");
-      await open(filePath);
+      await invoke("open_in_system", { input: { file_path: filePath } });
     } catch (error) {
       console.error("Failed to open file:", error);
     }

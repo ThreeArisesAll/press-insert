@@ -120,6 +120,11 @@ db_command!(
 );
 
 db_command!(
+    /// Open a file with the operating system's default associated application.
+    open_in_system(SaveContentFilePathInput) -> () => super::media_store::open_in_system
+);
+
+db_command!(
     /// Read a content file from the media store as a base64 data URL.
     read_content_file_data_url(ReadContentFileDataUrlInput) -> String => super::media_store::read_content_file_data_url
 );

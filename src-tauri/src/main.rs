@@ -401,6 +401,7 @@ fn main() {
             database::save_content_file_path,
             database::check_file_exists,
             database::get_file_info,
+            database::open_in_system,
             database::read_content_file_data_url,
             database::create_content,
             database::get_contents,

@@ -132,6 +132,70 @@ pub async fn get_file_info(
     })
 }
 
+/// Open a file with the operating system's default associated application.
+///
+/// The shell plugin's `open` is scoped for URLs and rejects absolute file
+/// paths, so this command invokes the platform's native file opener directly.
+pub async fn open_in_system(
+    _app_handle: AppHandle,
+    input: super::SaveContentFilePathInput,
+) -> Result<(), PressInsertError> {
+    let raw_path = input.file_path.trim();
+    if raw_path.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "File path is empty".to_string(),
+        });
+    }
+    if !Path::new(raw_path).exists() {
+        return Err(PressInsertError::Validation {
+            message: format!("File does not exist: {}", raw_path),
+        });
+    }
+    open_path_with_system_default(raw_path)
+        .map_err(|e| PressInsertError::Internal(format!("Failed to open file: {}", e)))?;
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn open_path_with_system_default(path: &str) -> std::io::Result<()> {
+    let status = std::process::Command::new("open").arg(path).status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        // `open` exits non-zero when no default application is bound to the
+        // file type (or the launch is rejected). macOS does not surface a
+        // picker in this case, so report the failure to the caller.
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            "macOS `open` failed — no default application is bound to this file type, or the launch was rejected",
+        ))
+    }
+}
+
+#[cfg(windows)]
+fn open_path_with_system_default(path: &str) -> std::io::Result<()> {
+    use std::os::windows::process::CommandExt;
+    // CREATE_NO_WINDOW prevents a console window from flashing on screen.
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // `start "" <path>` — the empty title is required so the path is not
+    // treated as the window title when it contains spaces. When no app is
+    // bound to the file type, Windows itself surfaces the "How do you want
+    // to open this file?" picker, so no extra handling is needed here.
+    std::process::Command::new("cmd")
+        .args(["/C", "start", "", path])
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+        .map(|_| ())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn open_path_with_system_default(_path: &str) -> std::io::Result<()> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "Opening files is only supported on macOS and Windows",
+    ))
+}
+
 /// Validate and save a file path reference without copying the file.
 /// This is used when the user selects an existing file from their filesystem.
 /// The function validates that the file exists and returns its canonical absolute path.

@@ -1200,8 +1200,9 @@ export const en: typeof zhCN = {
   previewDialog: {
     fileTitle: "File Preview",
     fileInfoTitle: "File Info",
-    closePreview: "Close preview",
-    openInSystem: "Open in system",
+    closePreview: "Close",
+    openInSystem: "Open File",
+    openInSystemError: "Unable to open this file. No default application may be associated with this file type.",
     fileDesc: "Preview for selected file",
     imageLabel: "Image preview",
     audioPlayer: "Audio preview player",
