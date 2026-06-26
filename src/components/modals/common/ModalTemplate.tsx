@@ -177,7 +177,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
             >
               {title}
             </Dialog.Title>
-            <Dialog.Description className="sr-only">{description ?? fallbackDescription}</Dialog.Description>
 
             {showCloseButton &&
               (onCloseButtonClick ?
@@ -271,7 +270,7 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
     surface: "bg-surface hover:bg-surface-variant",
     destructive: "bg-destructive/20 hover:bg-destructive/40",
   }[variant];
-  const disabledClasses = disabled ? "opacity-40 cursor-not-allowed" : "";
+  const disabledClasses = disabled ? "opacity-40 cursor-not-allowed" : "opacity-100";
   const widthClass = fullWidth ? "w-full" : "";
 
   return (

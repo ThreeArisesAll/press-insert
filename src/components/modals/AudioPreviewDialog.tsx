@@ -32,8 +32,6 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
         <Dialog.Overlay
           className="
             fixed inset-0 z-[70] bg-black/80
-            data-[state=open]:animate-in data-[state=closed]:animate-out
-            data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0
           "
           onPointerDown={(event) => event.stopPropagation()}
           onMouseDown={(event) => event.stopPropagation()}
@@ -58,13 +56,12 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          <Dialog.Description className="sr-only">{t("previewDialog.fileDesc")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button
               type="button"
               className="
-                absolute right-4 top-4 perfect-flat rounded-sm p-2
+                absolute right-4 top-4 perfect-flat rounded-xl p-2
                 bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "

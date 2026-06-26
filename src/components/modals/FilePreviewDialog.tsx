@@ -5,7 +5,7 @@ import { useI18n } from "../../i18n";
 import { getPreviewCategory, getFileExtension, formatFileSize } from "../../utils/filePreview";
 import { playSound } from "../../utils/sound";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
@@ -15,16 +15,9 @@ interface FilePreviewDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   filePath: string;
-  /** Real filesystem path for "open in system" and file info queries.
-   *  When omitted, falls back to filePath. */
   systemFilePath?: string;
 }
 
-/**
- * Full-screen preview dialog for file content.
- * Routes to the appropriate preview dialog based on file type.
- * Falls back to a simple info display for generic files.
- */
 export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
   isOpen,
   onOpenChange,
@@ -45,7 +38,6 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
     case "audio":
       return <AudioPreviewDialog isOpen={isOpen} onOpenChange={onOpenChange} audioSrc={filePath} />;
     default:
-      // Generic file — show info + open button
       return (
         <GenericFileInfoDialog isOpen={isOpen} onOpenChange={onOpenChange} filePath={systemFilePath || filePath} />
       );
@@ -102,8 +94,6 @@ function GenericFileInfoDialog({
         <Dialog.Overlay
           className="
             fixed inset-0 z-[70] bg-black/80
-            data-[state=open]:animate-in data-[state=closed]:animate-out
-            data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0
           "
           onPointerDown={(event) => event.stopPropagation()}
           onMouseDown={(event) => event.stopPropagation()}
@@ -124,13 +114,12 @@ function GenericFileInfoDialog({
           }}
         >
           <Dialog.Title className="sr-only">{t("previewDialog.fileInfoTitle")}</Dialog.Title>
-          <Dialog.Description className="sr-only">{t("previewDialog.fileInfoTitle")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button
               type="button"
               className="
-                absolute right-4 top-4 perfect-flat rounded-sm p-2
+                absolute right-4 top-4 perfect-flat rounded-xl p-2
                 bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "
@@ -145,16 +134,15 @@ function GenericFileInfoDialog({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-semibold mb-4">{t("previewDialog.fileInfoTitle")}</h3>
-            <div className="space-y-2">
-              <p className="text-sm text-foreground">
-                <span className="text-foreground-variant">File: </span>
-                {fileName}
-              </p>
-              <div className="flex items-center gap-2 text-xs text-foreground-variant">
-                {extension && <span className="uppercase">{extension}</span>}
-                {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
+            <div className="p-4 bg-surface rounded-xl">
+              <div className="space-y-1">
+                <p className="text-sm text-foreground">{fileName}</p>
+                <div className="flex items-center gap-2 text-[10px] text-foreground">
+                  {extension && <span className="uppercase">{extension}</span>}
+                  {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
+                </div>
+                <p className="text-xs text-foreground-variant break-all">{filePath}</p>
               </div>
-              <p className="text-sm text-foreground-variant break-all">{filePath}</p>
             </div>
             <div className="mt-4">
               <ModalActions>

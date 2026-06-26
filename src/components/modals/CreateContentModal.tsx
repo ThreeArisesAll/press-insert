@@ -52,7 +52,6 @@ function buildCreateInput(
 
 type TabConfig = { type: ContentType };
 
-// Custom tab order: Text → URL → File
 const TAB_ORDER: ContentType[] = [CONTENT_TYPE.TEXT, CONTENT_TYPE.URL, CONTENT_TYPE.FILE];
 
 const CONTENT_TYPE_TABS: TabConfig[] = TAB_ORDER.map((type) => ({ type }));
@@ -193,8 +192,6 @@ export function CreateContentModal(): React.JSX.Element {
       }
     }
 
-    // Auto-fetch thumbnail for URL content — must complete before
-    // refreshing so the content list includes the thumbnail path.
     if (contentType === CONTENT_TYPE.URL) {
       await fetchUrlThumbnail(newContent.id, urlValue.trim());
     }
@@ -259,7 +256,7 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={(e) => setUrlValue(e.target.value)}
           placeholder={t("createContent.urlPlaceholder")}
           autoFocus
-          className="h-40 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
+          className="h-24 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
         />
         <NoteInput
           value={noteText}
@@ -272,7 +269,6 @@ export function CreateContentModal(): React.JSX.Element {
       </div>
     );
   } else {
-    // FILE type
     contentFields = (
       <MediaContentField
         key="file"
