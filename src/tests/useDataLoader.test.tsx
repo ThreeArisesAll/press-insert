@@ -42,23 +42,30 @@ describe("useDataLoader", () => {
     localStorage.clear();
   });
 
-  it("falls back to browser mode when Tauri globals are missing", async () => {
-    const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("seeds store with mock library in browser mode", async () => {
+    const consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     delete (window as { __TAURI__?: unknown }).__TAURI__;
     delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
 
-    const { useDataLoader } = await loadFreshModules();
+    const { useDataLoader, useLibraryStore } = await loadFreshModules();
     const { result } = renderHook(() => useDataLoader());
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    expect(result.current.error).toBe("Running in browser mode - some features are not available");
+    expect(result.current.error).toBeNull();
     expect(mockInvoke).not.toHaveBeenCalled();
     expect(mockListen).not.toHaveBeenCalled();
-    expect(consoleWarnSpy).toHaveBeenCalled();
-    consoleWarnSpy.mockRestore();
+    expect(consoleInfoSpy).toHaveBeenCalledWith(expect.stringContaining("Browser dev mode"));
+
+    const libraryState = useLibraryStore.getState();
+    expect(libraryState.libraries).toHaveLength(1);
+    expect(libraryState.libraries[0].id).toBe(1);
+    expect(libraryState.libraries[0].library_type).toBe("clipboard");
+    expect(libraryState.selectedLibraryId).toBe(1);
+
+    consoleInfoSpy.mockRestore();
   });
 
   it("loads libraries and contents, then syncs app/content/library stores", async () => {

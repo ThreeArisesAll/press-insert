@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { Content, LibraryId } from "../types";
+import { Content, LibraryId, Library, asLibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { setSelectedContentId } from "../store/stateActions";
 import { getLibraries, getContents, getContentsBulk } from "../api";
@@ -110,9 +110,25 @@ export function useDataLoader(): UseDataLoaderReturn {
     }
 
     if (!isTauriEnvironment()) {
-      console.warn("[useDataLoader] Not in Tauri environment - some features are not available");
+      // Browser dev mode — seed store with mock data so the UI is functional
+      // for frontend-only development (npm run dev). Content created in this
+      // mode lives in-memory only; a page refresh discards all data.
+      const now = Math.floor(Date.now() / 1000);
+      const mockLibrary: Library = {
+        id: asLibraryId(1),
+        name: "Clipboard (Dev)",
+        library_type: LIBRARY_TYPE_CLIPBOARD,
+        position: 0,
+        created_at: now,
+        updated_at: now,
+      };
+      useLibraryStore.getState().setLibraries([mockLibrary]);
+      useLibraryStore.getState().setSelectedLibraryId(mockLibrary.id);
+      useContentDataStore.getState().setContents([]);
+      globalDataLoaded = true;
+      globalLoadPromise = null;
+      console.info("[useDataLoader] Browser dev mode — seeded store with mock library");
       setIsLoading(false);
-      setError("Running in browser mode - some features are not available");
       return;
     }
 

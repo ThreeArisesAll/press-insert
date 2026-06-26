@@ -371,7 +371,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
       updateContent(editingContentId, updates);
       playSound("/sounds/success-3.mp3");
-      handleClose();
+      resetForm();
+      closeEditContentModal();
     } catch (error) {
       console.error("Failed to update content:", error);
     }
@@ -386,7 +387,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     urlValue,
     thumbnailPath,
     updateContent,
-    handleClose,
+    resetForm,
+    closeEditContentModal,
     isDesktopApp,
     rapidIdInput,
     isPro,

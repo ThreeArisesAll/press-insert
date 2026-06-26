@@ -85,9 +85,10 @@ export const FullTextEditorModal: React.FC = () => {
     // Defer close to let TextareaWithExpandButton read the updated params
     // before closeModal deletes them from the store.
     setTimeout(() => {
-      handleClose();
+      setLocalValue("");
+      closeFullTextEditorModal();
     }, 0);
-  }, [localValue, updateLongTextEditValue, handleClose]);
+  }, [localValue, updateLongTextEditValue, closeFullTextEditorModal]);
 
   if (!longTextEditSource) {
     return null;

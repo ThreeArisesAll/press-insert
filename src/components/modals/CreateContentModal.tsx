@@ -257,7 +257,8 @@ export function CreateContentModal(): React.JSX.Element {
       setLastAddedContentId(contentWithTags.id);
       setSelectedContentId(contentWithTags.id);
       playSound("/sounds/success-3.mp3");
-      handleClose();
+      resetForm();
+      closeCreateContentModal();
       return;
     }
 
@@ -281,7 +282,8 @@ export function CreateContentModal(): React.JSX.Element {
     setLastAddedContentId(newContent.id);
     setSelectedContentId(newContent.id);
     playSound("/sounds/success-3.mp3");
-    handleClose();
+    resetForm();
+    closeCreateContentModal();
   }, [
     contentType,
     textContent,
@@ -294,7 +296,8 @@ export function CreateContentModal(): React.JSX.Element {
     getHeadInsertionPosition,
     insertContentToStores,
     setLastAddedContentId,
-    handleClose,
+    resetForm,
+    closeCreateContentModal,
     isDesktopApp,
     urlValue,
   ]);

@@ -95,7 +95,10 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
+      const lastSound = getLastPlayedSoundPath();
+      if (!lastSound?.includes("success")) {
+        playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
+      }
       cancelJustPlayedRef.current = true;
       onClose();
     }
