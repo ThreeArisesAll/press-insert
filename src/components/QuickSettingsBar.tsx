@@ -3,6 +3,7 @@ import {
   AutoSpaceOff,
   AutoSpaceOn,
   CapsuleIcon,
+  CapsuleIconOff,
   Check,
   ContentTooltipOff,
   ContentTooltipOn,
@@ -235,6 +236,8 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
     setTranslationTargetLangOpen(false);
   };
 
+  const isTranslationTargetSet = !!prefs?.translationTargetLanguage;
+
   const translationTargetLabel =
     prefs?.translationTargetLanguage || t("translation.target.disabled", { shortcut: translationHotkeyLabel });
 
@@ -418,7 +421,9 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
               className={`${QUICK_SETTINGS_BUTTON_CLASS} ${prefs.showCapsule ? "text-primary" : "text-foreground"}`}
               aria-label={t("nav.toggleCapsule")}
             >
-              <CapsuleIcon className="w-4 h-4" />
+              {prefs.showCapsule ?
+                <CapsuleIcon className="w-4 h-4" />
+              : <CapsuleIconOff className="w-4 h-4" />}
             </button>
           </Tooltip>
         )}
@@ -443,7 +448,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
               onClick={() => setTranslationTargetLangOpen((prev) => !prev)}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
-              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${translationTargetLangOpen ? "text-primary" : "text-foreground"}`}
+              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${isTranslationTargetSet || translationTargetLangOpen ? "text-primary" : "text-foreground"}`}
               aria-label={t("nav.toggleTranslationTargetLanguage")}
               aria-expanded={translationTargetLangOpen}
             >
@@ -460,6 +465,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
                 <circle cx="12" cy="12" r="10" />
                 <circle cx="12" cy="12" r="6" />
                 <circle cx="12" cy="12" r="2" />
+                {!isTranslationTargetSet && <line x1="4" y1="20" x2="20" y2="4" />}
               </svg>
             </button>
           </Tooltip>
