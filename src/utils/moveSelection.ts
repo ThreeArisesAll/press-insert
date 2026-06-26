@@ -34,7 +34,10 @@ export function resolveMoveTargetContentIds(contentId: ContentId, orderedSelecte
  * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
  * @returns The content IDs that the insert action should affect.
  */
-export function resolveInsertTargetContentIds(contentId: ContentId, orderedSelectedContentIds: ContentId[]): ContentId[] {
+export function resolveInsertTargetContentIds(
+  contentId: ContentId,
+  orderedSelectedContentIds: ContentId[],
+): ContentId[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
@@ -46,6 +49,9 @@ export function resolveInsertTargetContentIds(contentId: ContentId, orderedSelec
  * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
  * @returns The content IDs that the delete action should affect.
  */
-export function resolveDeleteTargetContentIds(contentId: ContentId, orderedSelectedContentIds: ContentId[]): ContentId[] {
+export function resolveDeleteTargetContentIds(
+  contentId: ContentId,
+  orderedSelectedContentIds: ContentId[],
+): ContentId[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }

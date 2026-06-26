@@ -58,27 +58,19 @@ export const modalRegistry = new ModalRegistryClass();
 // Modals from the components/modals barrel
 modalRegistry.register({
   id: "createLibrary",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.CreateLibraryModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.CreateLibraryModal }))),
 });
 modalRegistry.register({
   id: "renameLibrary",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.RenameLibraryModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.RenameLibraryModal }))),
 });
 modalRegistry.register({
   id: "deleteLibrary",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.DeleteLibraryModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.DeleteLibraryModal }))),
 });
 modalRegistry.register({
   id: "clearLibrary",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.ClearLibraryModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.ClearLibraryModal }))),
 });
 modalRegistry.register({
   id: "importExportWizard",
@@ -88,45 +80,31 @@ modalRegistry.register({
 });
 modalRegistry.register({
   id: "settingsCenter",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.SettingsCenterModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.SettingsCenterModal }))),
 });
 modalRegistry.register({
   id: "createContent",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.CreateContentModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.CreateContentModal }))),
 });
 modalRegistry.register({
   id: "editContent",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.EditContentModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.EditContentModal }))),
 });
 modalRegistry.register({
   id: "deleteContent",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.DeleteContentModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.DeleteContentModal }))),
 });
 modalRegistry.register({
   id: "moveContent",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.MoveContentModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.MoveContentModal }))),
 });
 modalRegistry.register({
   id: "templateVariables",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.TemplateVariablesModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.TemplateVariablesModal }))),
 });
 modalRegistry.register({
   id: "fullTextEditor",
-  component: React.lazy(() =>
-    import("../components/modals").then((m) => ({ default: m.FullTextEditorModal })),
-  ),
+  component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.FullTextEditorModal }))),
 });
 
 // UserGuideModal lives in its own file (not in the modals barrel)
@@ -140,7 +118,5 @@ modalRegistry.register({
 // LicenseManager lives in src/components directly
 modalRegistry.register({
   id: "licenseManager",
-  component: React.lazy(() =>
-    import("../components/LicenseManager").then((m) => ({ default: m.LicenseManager })),
-  ),
+  component: React.lazy(() => import("../components/LicenseManager").then((m) => ({ default: m.LicenseManager }))),
 });

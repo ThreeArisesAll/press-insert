@@ -11,7 +11,10 @@ import { repositionContentsAfterStarToggle } from "./contentPlacement";
  * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
  * @returns The content IDs that the star-toggle action should affect.
  */
-export function resolveStarToggleTargetContentIds(contentId: ContentId, orderedSelectedContentIds: ContentId[]): ContentId[] {
+export function resolveStarToggleTargetContentIds(
+  contentId: ContentId,
+  orderedSelectedContentIds: ContentId[],
+): ContentId[] {
   if (orderedSelectedContentIds.includes(contentId)) {
     return [...orderedSelectedContentIds];
   }
