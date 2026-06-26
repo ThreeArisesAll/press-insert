@@ -13,7 +13,9 @@ describe("resolveImageSrc", () => {
   beforeEach(() => {
     clearImageSrcCache();
     convertFileSrcMock.mockReset();
-    convertFileSrcMock.mockImplementation((path: string) => `asset://localhost/${encodeURIComponent(path)}`);
+    convertFileSrcMock.mockImplementation(
+      (path: string, protocol: string = "asset") => `${protocol}://localhost/${encodeURIComponent(path)}`,
+    );
     mockIsTauriEnvironment.mockReturnValue(true);
   });
 
@@ -25,9 +27,9 @@ describe("resolveImageSrc", () => {
 
   it("caches converted local file paths to keep src stable across re-renders", () => {
     let callCount = 0;
-    convertFileSrcMock.mockImplementation((path: string) => {
+    convertFileSrcMock.mockImplementation((path: string, protocol: string = "asset") => {
       callCount += 1;
-      return `asset://localhost/${encodeURIComponent(path)}?v=${callCount}`;
+      return `${protocol}://localhost/${encodeURIComponent(path)}?v=${callCount}`;
     });
 
     const path = "C:\\Users\\Steven\\AppData\\Roaming\\press-insert\\content_images\\a.png";
@@ -67,6 +69,12 @@ describe("resolveImageSrc", () => {
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
+  it("returns pi-media URL as-is without conversion", () => {
+    const url = "pi-media://localhost/%2FUsers%2Fthreeaa%2FPictures%2Frosie.jpg";
+    expect(resolveImageSrc(url)).toBe(url);
+    expect(convertFileSrcMock).not.toHaveBeenCalled();
+  });
+
   it("returns tauri URL as-is without conversion", () => {
     const url = "tauri://localhost/resource";
     expect(resolveImageSrc(url)).toBe(url);
@@ -91,16 +99,16 @@ describe("resolveImageSrc", () => {
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
-  it("converts Unix absolute path via convertFileSrc", () => {
+  it("converts Unix absolute path via convertFileSrc with pi-media protocol", () => {
     const path = "/home/user/images/photo.png";
-    expect(resolveImageSrc(path)).toBe(`asset://localhost/${encodeURIComponent(path)}`);
-    expect(convertFileSrcMock).toHaveBeenCalledWith(path);
+    expect(resolveImageSrc(path)).toBe(`pi-media://localhost/${encodeURIComponent(path)}`);
+    expect(convertFileSrcMock).toHaveBeenCalledWith(path, "pi-media");
   });
 
-  it("converts Windows UNC path via convertFileSrc", () => {
+  it("converts Windows UNC path via convertFileSrc with pi-media protocol", () => {
     const path = "\\\\server\\share\\photo.png";
-    expect(resolveImageSrc(path)).toBe(`asset://localhost/${encodeURIComponent(path)}`);
-    expect(convertFileSrcMock).toHaveBeenCalledWith(path);
+    expect(resolveImageSrc(path)).toBe(`pi-media://localhost/${encodeURIComponent(path)}`);
+    expect(convertFileSrcMock).toHaveBeenCalledWith(path, "pi-media");
   });
 
   it("returns relative path as-is without conversion", () => {
@@ -142,8 +150,8 @@ describe("resolveImageSrc", () => {
     resolveImageSrc(path2);
 
     expect(convertFileSrcMock).toHaveBeenCalledTimes(2);
-    expect(convertFileSrcMock).toHaveBeenCalledWith(path1);
-    expect(convertFileSrcMock).toHaveBeenCalledWith(path2);
+    expect(convertFileSrcMock).toHaveBeenCalledWith(path1, "pi-media");
+    expect(convertFileSrcMock).toHaveBeenCalledWith(path2, "pi-media");
   });
 
   it("re-converts after cache is cleared", () => {

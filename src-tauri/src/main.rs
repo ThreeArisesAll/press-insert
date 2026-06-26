@@ -25,6 +25,7 @@ use press_insert_lib::{
     license,
     machine_id,
     make_qa_window_draggable_macos,
+    media_protocol,
     observability,
     performance,
     pi_trigger,
@@ -179,6 +180,13 @@ fn main() {
             Some(vec![constants::startup::AUTOSTART_ARG]),
         ));
     }
+
+    // Custom `pi-media://` URI scheme: streams files from arbitrary
+    // filesystem paths (e.g. ~/Pictures/rosie.jpg) into the webview without
+    // broadening the asset protocol scope. Used for reference-strategy
+    // content picked via the native file dialog.
+    builder = builder
+        .register_uri_scheme_protocol(media_protocol::SCHEME, media_protocol::handle_request);
 
     let app = builder
         .manage(shortcut_state)

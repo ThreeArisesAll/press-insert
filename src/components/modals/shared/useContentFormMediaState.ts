@@ -124,7 +124,10 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
 
   const selectFileFromPath = useCallback(
     (filePath: string, fileName: string) => {
-      const previewUrl = convertFileSrc(filePath);
+      // Use the custom `pi-media://` scheme (handled by media_protocol.rs)
+      // so files picked from anywhere on disk preview without tripping the
+      // asset protocol's `$APPDATA/**` scope check.
+      const previewUrl = convertFileSrc(filePath, "pi-media");
       setState((s) => {
         if (revokeOnReplace) {
           revokeBlobUrl(s.filePreviewUrl);

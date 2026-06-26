@@ -46,8 +46,8 @@ export interface ContentTypeDefinition {
   displayValueField?: keyof Content;
   /** Placeholder text shown when no content is available (e.g., "[File]") */
   placeholder: string;
-  /** Border color class: "primary" for text-like, "foreground" for media-like */
-  borderColor: "primary" | "tertiary" | "foreground/20";
+  /** Border color class: "primary" for text-like, "tertiary" for url-like, "surface-variant" for media-like */
+  borderColor: "primary" | "tertiary" | "surface-variant";
   /** Whether this type gets full-height rendering in the content list */
   hasFullHeight: boolean;
   /** The preview component rendered in ContentPreview */
@@ -142,7 +142,7 @@ contentTypeRegistry.register({
   isMedia: true,
   displayValueField: "url_value",
   placeholder: "[URL]",
-  borderColor: "foreground/20",
+  borderColor: "tertiary",
   hasFullHeight: true,
   PreviewComponent: UrlPreview,
 });
@@ -155,7 +155,7 @@ contentTypeRegistry.register({
   isMedia: true,
   mediaPathField: "file_path",
   placeholder: "[File]",
-  borderColor: "foreground/20",
+  borderColor: "surface-variant",
   hasFullHeight: true,
   PreviewComponent: FilePreviewRouter,
 });
