@@ -15,7 +15,6 @@ import {
   type ImportCustomLibrariesJsonResult,
   type ImportMode,
 } from "../../api";
-import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { playSound } from "../../utils/sound";
 import { Folder, Upload } from "../Icon";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
@@ -105,7 +104,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   }, [isOpen, resetWizard]);
 
   useEffect(() => {
-    if (!isOpen || !isTauriEnvironment()) {
+    if (!isOpen) {
       return;
     }
 
@@ -205,10 +204,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         setStep("result");
         return;
       }
-      if (!isTauriEnvironment()) {
-        throw new Error("Export is only available in Tauri environment.");
-      }
-
       const exportResult: ExportCustomLibrariesToFileResult = await exportCustomLibrariesToFile(
         selectedPath,
         "best-effort",

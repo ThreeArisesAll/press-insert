@@ -13,7 +13,6 @@ import { useAppInitialization } from "./hooks/useAppInitialization";
 import { useDataLoader } from "./hooks/useDataLoader";
 import { useOnboarding } from "./hooks/useOnboarding";
 import { useThemeSync } from "./store";
-import { isTauriEnvironment } from "./utils/tauriEnvironment";
 
 const App = () => {
   const { t } = useI18n();
@@ -39,7 +38,6 @@ const App = () => {
   useThemeSync();
 
   useEffect(() => {
-    if (!isTauriEnvironment()) return;
     const handleContextMenu = (event: MouseEvent) => {
       event.preventDefault();
     };

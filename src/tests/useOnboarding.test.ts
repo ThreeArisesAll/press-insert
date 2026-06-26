@@ -92,19 +92,3 @@ describe("useOnboarding", () => {
     expect(result.current.showOnboarding).toBe(false);
   });
 });
-
-describe("useOnboarding (non-Tauri environment)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetModules();
-  });
-
-  it("never shows onboarding in non-Tauri environment", async () => {
-    vi.doMock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
-
-    const { useOnboarding: hook } = await import("../hooks/useOnboarding");
-    const { result } = renderHook(() => hook());
-
-    expect(result.current.showOnboarding).toBe(false);
-  });
-});

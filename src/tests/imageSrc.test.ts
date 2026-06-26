@@ -38,14 +38,6 @@ describe("resolveImageSrc", () => {
     expect(convertFileSrcMock).toHaveBeenCalledTimes(1);
   });
 
-  it("returns original path in non-tauri environment", () => {
-    mockIsTauriEnvironment.mockReturnValue(false);
-
-    const path = "C:\\tmp\\preview.png";
-    expect(resolveImageSrc(path)).toBe(path);
-    expect(convertFileSrcMock).not.toHaveBeenCalled();
-  });
-
   it("returns empty string as-is", () => {
     expect(resolveImageSrc("")).toBe("");
     expect(convertFileSrcMock).not.toHaveBeenCalled();

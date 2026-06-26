@@ -1,5 +1,4 @@
 import { convertFileSrc as tauriConvertFileSrc } from "@tauri-apps/api/core";
-import { isTauriEnvironment } from "./tauriEnvironment";
 
 const URL_SCHEME_PATTERN = /^(https?:|data:(?:image|video|audio)\/|blob:|asset:|tauri:|file:)/i;
 const WINDOWS_ABSOLUTE_PATH_PATTERN = /^[a-zA-Z]:[\\/]/;
@@ -20,10 +19,6 @@ export function resolveImageSrc(imagePath: string): string {
   }
 
   if (URL_SCHEME_PATTERN.test(imagePath)) {
-    return imagePath;
-  }
-
-  if (!isTauriEnvironment()) {
     return imagePath;
   }
 

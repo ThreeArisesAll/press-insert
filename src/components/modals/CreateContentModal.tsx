@@ -16,11 +16,8 @@ import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnai
 import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
 import type { Content, ContentId, LibraryId } from "../../types";
-import { asContentId } from "../../types";
-import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { getContents, setContentTags, updateContentThumbnail } from "../../api";
 import { playSound } from "../../utils/sound";
-import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
@@ -60,32 +57,6 @@ const TAB_ORDER: ContentType[] = [CONTENT_TYPE.TEXT, CONTENT_TYPE.URL, CONTENT_T
 
 const CONTENT_TYPE_TABS: TabConfig[] = TAB_ORDER.map((type) => ({ type }));
 
-function buildLocalContent(
-  localId: number,
-  timestamp: number,
-  rapidId: number,
-  position: number,
-  tags: string[],
-  input: CreateContentInput,
-): Content {
-  return {
-    id: asContentId(localId),
-    rapid_id: rapidId,
-    library_id: input.library_id,
-    content_type: input.content_type,
-    text_value: input.text_value,
-    file_path: input.file_path,
-    note_text: input.note_text,
-    url_value: input.url_value ?? null,
-    thumbnail_path: input.thumbnail_path ?? null,
-    tags,
-    is_starred: false,
-    position,
-    created_at: timestamp,
-    updated_at: timestamp,
-  };
-}
-
 export async function fetchUrlThumbnail(contentId: ContentId, url: string): Promise<void> {
   try {
     const savedPath = await captureAndSavePageThumbnail(url);
@@ -104,7 +75,6 @@ export function CreateContentModal(): React.JSX.Element {
   const closeCreateContentModal = useCallback(() => closeModal("createContent"), [closeModal]);
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
   const setLastAddedContentId = useContentUiStore((s) => s.setLastAddedContentId);
-  const isDesktopApp = isTauriEnvironment();
 
   const contentTypeLabels: Record<string, string> = Object.fromEntries(
     CONTENT_TYPE_TABS.map(({ type }) => {
@@ -168,21 +138,6 @@ export function CreateContentModal(): React.JSX.Element {
     }
   }, [previewSrc, filePreviewUrl, closePreview]);
 
-  const getHeadInsertionPosition = useCallback((existingContents: Content[], libraryId: number): number => {
-    const libraryContents = existingContents.filter((content) => content.library_id === libraryId);
-    const nonStarredContents = libraryContents.filter((content) => !content.is_starred);
-    if (nonStarredContents.length > 0) {
-      return Math.min(...nonStarredContents.map((content) => content.position));
-    }
-    const maxPosition = libraryContents.reduce((max, content) => Math.max(max, content.position), -1);
-    return maxPosition + 1;
-  }, []);
-
-  const insertContentToStores = useCallback((newContent: Content) => {
-    const contentDataState = useContentDataStore.getState();
-    contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
-  }, []);
-
   const handleSubmit = useCallback(async () => {
     if (selectedLibraryId === null) {
       return;
@@ -195,7 +150,6 @@ export function CreateContentModal(): React.JSX.Element {
 
     const persistedPaths = await persistMediaFiles({
       contentType,
-      isDesktopApp,
       mode: "create",
       selectedFile,
       filePath,
@@ -214,73 +168,46 @@ export function CreateContentModal(): React.JSX.Element {
       contentType === CONTENT_TYPE.URL ? urlValue.trim() : null,
     );
 
-    if (isDesktopApp) {
-      const createResult = await safeInvoke<Content>("create_content", { input: createInput });
-      if (createResult.ok === false) {
-        console.error("Failed to create content via backend:", createResult.error);
-        return;
-      }
-      const newContent = createResult.data;
+    const createResult = await safeInvoke<Content>("create_content", { input: createInput });
+    if (createResult.ok === false) {
+      console.error("Failed to create content via backend:", createResult.error);
+      return;
+    }
+    const newContent = createResult.data;
 
-      let contentWithTags = newContent;
-      if (parsedTags.length > 0) {
-        try {
-          const result = await setContentTags(newContent.id, parsedTags);
-          contentWithTags = result.content;
-          if (result.truncated_tags.length > 0) {
-            useNotificationStore
-              .getState()
-              .enqueue({
-                message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
-                type: "info",
-              });
-          }
-        } catch (error) {
-          console.error("Failed to save content tags after creation:", error);
-        }
-      }
-
-      // Auto-fetch thumbnail for URL content — must complete before
-      // refreshing so the content list includes the thumbnail path.
-      if (contentType === CONTENT_TYPE.URL && isDesktopApp) {
-        await fetchUrlThumbnail(newContent.id, urlValue.trim());
-      }
-
+    let contentWithTags = newContent;
+    if (parsedTags.length > 0) {
       try {
-        const refreshedContents = await getContents(selectedLibraryId);
-        const contentDataState = useContentDataStore.getState();
-        contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
-      } catch (refreshError) {
-        console.error("Failed to refresh library after content creation:", refreshError);
-        insertContentToStores(contentWithTags);
+        const result = await setContentTags(newContent.id, parsedTags);
+        contentWithTags = result.content;
+        if (result.truncated_tags.length > 0) {
+          useNotificationStore
+            .getState()
+            .enqueue({
+              message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
+              type: "info",
+            });
+        }
+      } catch (error) {
+        console.error("Failed to save content tags after creation:", error);
       }
-      setLastAddedContentId(contentWithTags.id);
-      setSelectedContentId(contentWithTags.id);
-      playSound("/sounds/success-3.mp3");
-      resetForm();
-      closeCreateContentModal();
-      return;
     }
 
-    const localId = Date.now();
-    const timestamp = Math.floor(localId / 1000);
-    const existingContents = useContentDataStore.getState().contents;
-    const nextRapidId =
-      existingContents.reduce((maxId, content) => Math.max(maxId, content.rapid_id ?? content.id), 0) + 1;
-    const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);
-    const newContent = buildLocalContent(localId, timestamp, nextRapidId, insertionPosition, parsedTags, createInput);
-
-    if (
-      (contentType === CONTENT_TYPE.TEXT && !textContent.trim()) ||
-      (contentType === CONTENT_TYPE.FILE && !persistedPaths.filePath) ||
-      (contentType === CONTENT_TYPE.URL && !urlValue.trim())
-    ) {
-      return;
+    // Auto-fetch thumbnail for URL content — must complete before
+    // refreshing so the content list includes the thumbnail path.
+    if (contentType === CONTENT_TYPE.URL) {
+      await fetchUrlThumbnail(newContent.id, urlValue.trim());
     }
 
-    insertContentToStores(newContent);
-    setLastAddedContentId(newContent.id);
-    setSelectedContentId(newContent.id);
+    try {
+      const refreshedContents = await getContents(selectedLibraryId);
+      const contentDataState = useContentDataStore.getState();
+      contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
+    } catch (refreshError) {
+      console.error("Failed to refresh library after content creation:", refreshError);
+    }
+    setLastAddedContentId(contentWithTags.id);
+    setSelectedContentId(contentWithTags.id);
     playSound("/sounds/success-3.mp3");
     resetForm();
     closeCreateContentModal();
@@ -288,17 +215,13 @@ export function CreateContentModal(): React.JSX.Element {
     contentType,
     textContent,
     noteText,
-    filePreviewUrl,
     selectedFile,
     filePath,
     selectedLibraryId,
     validate,
-    getHeadInsertionPosition,
-    insertContentToStores,
     setLastAddedContentId,
     resetForm,
     closeCreateContentModal,
-    isDesktopApp,
     urlValue,
   ]);
 
@@ -369,8 +292,8 @@ export function CreateContentModal(): React.JSX.Element {
             onMediaError={() => setFilePreviewUrl("")}
           />
         )}
-        onOpenFilePicker={isDesktopApp ? handleDesktopFilePicker : () => fileInputRef.current?.click()}
-        onUploadClick={isDesktopApp ? handleDesktopFilePicker : undefined}
+        onOpenFilePicker={handleDesktopFilePicker}
+        onUploadClick={handleDesktopFilePicker}
         uploadLabel={t("createContent.uploadFile")}
         noteValue={noteText}
         onNoteChange={setNoteText}

@@ -56,17 +56,6 @@ describe("useAiEngineConfig", () => {
     });
   });
 
-  it("should not load config from Tauri API when not in Tauri environment", async () => {
-    mockIsTauriEnvironment.mockReturnValue(false);
-
-    const { result } = renderHook(() => useAiEngineConfig());
-
-    await waitFor(() => {
-      expect(result.current.aiEngineConfig).toEqual(DEFAULT_AI_ENGINE_CONFIG);
-    });
-    expect(mockGetAiEngineConfig).not.toHaveBeenCalled();
-  });
-
   it("should update config locally when handleAiEngineConfigChange is called", async () => {
     const { result } = renderHook(() => useAiEngineConfig());
 

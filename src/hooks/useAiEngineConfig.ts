@@ -6,8 +6,6 @@ import {
 } from "../api";
 import type { AiEngineConfig, AiProviderConfig } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
-
 interface UseAiEngineConfigResult {
   aiEngineConfig: AiEngineConfig;
   handleAiEngineConfigChange: (config: AiEngineConfig) => void;
@@ -36,11 +34,6 @@ export function useAiEngineConfig(): UseAiEngineConfigResult {
   }, []);
 
   useEffect(() => {
-    if (!isTauriEnvironment()) {
-      aiConfigHydratedRef.current = true;
-      return;
-    }
-
     let cancelled = false;
 
     void getAiEngineConfigApi()
@@ -63,7 +56,7 @@ export function useAiEngineConfig(): UseAiEngineConfigResult {
   }, []);
 
   useEffect(() => {
-    if (!isTauriEnvironment() || !aiConfigHydratedRef.current) {
+    if (!aiConfigHydratedRef.current) {
       return;
     }
 

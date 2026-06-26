@@ -3,7 +3,6 @@ import { getSetting as getSettingApi, setSetting as setSettingApi } from "../api
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { applyThemeToDocument } from "../store/useUiPreferencesStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
 const CONTENT_ITEM_TOOLTIP_SETTING_KEY = "pi_content_item_tooltip_enabled";
 
@@ -26,21 +25,12 @@ export function useDesktopSettings() {
   const contentItemTooltipSyncReadyRef = useRef(false);
 
   useEffect(() => {
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
     void Promise.resolve(setSettingApi("pi_auto_append_combo_space", String(autoAppendComboSpace))).catch((error) => {
       console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space:", error);
     });
   }, [autoAppendComboSpace]);
 
   useEffect(() => {
-    if (!isTauriEnvironment()) {
-      contentItemTooltipSyncReadyRef.current = false;
-      return;
-    }
-
     let cancelled = false;
     const fallbackEnabled = useUiPreferencesStore.getState().contentItemTooltipEnabled;
 
@@ -72,7 +62,7 @@ export function useDesktopSettings() {
   }, [setContentItemTooltipEnabled]);
 
   useEffect(() => {
-    if (!isTauriEnvironment() || !contentItemTooltipSyncReadyRef.current) {
+    if (!contentItemTooltipSyncReadyRef.current) {
       return;
     }
 
@@ -85,10 +75,6 @@ export function useDesktopSettings() {
     const handleSettingsSync = () => {
       const state = useUiPreferencesStore.getState();
       applyThemeToDocument(state.theme);
-
-      if (!isTauriEnvironment()) {
-        return;
-      }
 
       void setSettingApi("pi_auto_append_combo_space", String(state.autoAppendComboSpace)).catch((error) => {
         console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space after settings close:", error);

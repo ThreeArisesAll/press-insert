@@ -2,7 +2,6 @@ import React, { useCallback, useEffect } from "react";
 import { useModalStore, useNotificationStore, useContentDataStore } from "../../store";
 import type { ContentId } from "../../types";
 import { useIsPro } from "../../store/useLicenseStore";
-import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { Type, File, GlobeIcon } from "../Icon";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
@@ -52,7 +51,6 @@ export function EditContentModal(): React.JSX.Element | null {
 
   const editingContent = contents.find((c) => c.id === editingContentId);
   const contentType = editingContent?.content_type ?? CONTENT_TYPE.TEXT;
-  const isDesktopApp = isTauriEnvironment();
 
   const contentForm = useContentForm({ mode: "edit", contentType });
 
@@ -235,8 +233,8 @@ export function EditContentModal(): React.JSX.Element | null {
             filePreviewUrl={filePreviewUrl}
             onOpenPreview={(src) => openPreview(src, filePath)}
             onMediaError={() => setFilePreviewUrl("")}
-            onOpenFilePicker={isDesktopApp ? handleDesktopFilePicker : () => fileInputRef.current?.click()}
-            onUploadClick={isDesktopApp ? handleDesktopFilePicker : undefined}
+            onOpenFilePicker={handleDesktopFilePicker}
+            onUploadClick={handleDesktopFilePicker}
             uploadLabel={t("editContent.uploadFile")}
             ariaLabel={t("editContent.filePreview")}
             changeFileLabel={t("editContent.changeFile")}

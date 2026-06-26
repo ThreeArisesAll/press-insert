@@ -8,7 +8,6 @@
 
 import { useEffect, useRef } from "react";
 import { useLicenseStore } from "../store/useLicenseStore";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { startClipboardMonitoring } from "../api";
 
 /**
@@ -31,11 +30,6 @@ export function useAppInitialization() {
       return;
     }
     isInitializedRef.current = true;
-
-    // Check if in Tauri environment
-    if (!isTauriEnvironment()) {
-      return;
-    }
 
     // Initialize clipboard monitoring
     const initClipboardMonitoring = async () => {

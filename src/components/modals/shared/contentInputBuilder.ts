@@ -52,7 +52,6 @@ export function buildContentInputBase(
 
 type PersistMediaFilesParams = {
   contentType: ContentType;
-  isDesktopApp: boolean;
   mode: "create" | "edit";
   contentId?: number;
   existingPaths?: PersistedMediaPaths;
@@ -73,7 +72,7 @@ type PersistMediaFilesParams = {
  * when no new file is selected.
  */
 export async function persistMediaFiles(params: PersistMediaFilesParams): Promise<PersistedMediaPaths | null> {
-  const { contentType, isDesktopApp, mode, selectedFile, filePath, tauriFilePath } = params;
+  const { contentType, mode, selectedFile, filePath, tauriFilePath } = params;
 
   const result: PersistedMediaPaths =
     mode === "edit" && params.existingPaths ? { ...params.existingPaths } : { filePath: null };
@@ -84,31 +83,21 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
   }
 
   if (mode === "create") {
-    if (isDesktopApp) {
-      if (!selectedFile && !tauriFilePath) return null;
-      try {
-        result.filePath =
-          tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
-      } catch (error) {
-        console.error("Failed to persist file:", error);
-        return null;
-      }
-    } else {
-      result.filePath = selectedFile ? selectedFile.name : filePath || null;
+    if (!selectedFile && !tauriFilePath) return null;
+    try {
+      result.filePath = tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
+    } catch (error) {
+      console.error("Failed to persist file:", error);
+      return null;
     }
   } else {
     // Edit mode: only persist when a new file was selected
     if (!selectedFile && !tauriFilePath) return result;
-    if (isDesktopApp) {
-      try {
-        result.filePath =
-          tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
-      } catch (error) {
-        console.error("Failed to persist file:", error);
-        return result;
-      }
-    } else {
-      result.filePath = selectedFile?.name || filePath;
+    try {
+      result.filePath = tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
+    } catch (error) {
+      console.error("Failed to persist file:", error);
+      return result;
     }
   }
 

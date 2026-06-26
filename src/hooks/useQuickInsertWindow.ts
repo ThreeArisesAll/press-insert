@@ -14,7 +14,7 @@ import { showInsertWindow, hideInsertWindow, type ForegroundWindowInfo, type Cop
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { executeContentInsert } from "../utils/insertExecution";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
+
 import { playSound } from "../utils/sound";
 
 // ============================================================================
@@ -289,17 +289,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
         clearRetryTimeout();
         unlistenRef.current = unlisten;
       } catch (error) {
-        // Check if in Tauri environment
-        const isTauri = isTauriEnvironment();
-
-        if (!isTauri) {
-          // Pure browser environment, not an error
-          console.warn("[Dev] Running in browser mode (not Tauri) - Insert key listener not available");
-          return;
-        }
-
-        // Tauri environment but listener failed - this is a real error
-        console.error("Failed to setup insert key listener in Tauri environment:", error);
+        console.error("Failed to setup insert key listener:", error);
 
         // Listener registration can fail transiently during app bootstrap.
         // Retry to avoid permanent shortcut failure for the current session.

@@ -93,7 +93,7 @@ describe("persistMediaFiles", () => {
     it("returns null paths for text content type", async () => {
       const result = await persistMediaFiles({
         contentType: "text",
-        isDesktopApp: true,
+
         mode: "create",
         selectedFile: null,
         filePath: "",
@@ -105,7 +105,7 @@ describe("persistMediaFiles", () => {
     it("returns null paths for url content type", async () => {
       const result = await persistMediaFiles({
         contentType: "url",
-        isDesktopApp: true,
+
         mode: "create",
         selectedFile: null,
         filePath: "",
@@ -117,7 +117,7 @@ describe("persistMediaFiles", () => {
     it("returns null when file is missing on desktop", async () => {
       const result = await persistMediaFiles({
         contentType: "file",
-        isDesktopApp: true,
+
         mode: "create",
         selectedFile: null,
         filePath: "",
@@ -132,7 +132,7 @@ describe("persistMediaFiles", () => {
 
       const result = await persistMediaFiles({
         contentType: "file",
-        isDesktopApp: true,
+
         mode: "create",
         selectedFile: file,
         filePath: "",
@@ -147,7 +147,7 @@ describe("persistMediaFiles", () => {
 
       const result = await persistMediaFiles({
         contentType: "file",
-        isDesktopApp: true,
+
         mode: "create",
         selectedFile: null,
         filePath: "",
@@ -165,39 +165,13 @@ describe("persistMediaFiles", () => {
 
       const result = await persistMediaFiles({
         contentType: "file",
-        isDesktopApp: true,
+
         mode: "create",
         selectedFile: file,
         filePath: "",
       });
 
       expect(result).toBeNull();
-    });
-
-    it("uses file name on web", async () => {
-      const file = new File(["data"], "doc.pdf", { type: "application/pdf" });
-
-      const result = await persistMediaFiles({
-        contentType: "file",
-        isDesktopApp: false,
-        mode: "create",
-        selectedFile: file,
-        filePath: "",
-      });
-
-      expect(result).toEqual({ filePath: "doc.pdf" });
-    });
-
-    it("uses filePath as fallback on web when no file", async () => {
-      const result = await persistMediaFiles({
-        contentType: "file",
-        isDesktopApp: false,
-        mode: "create",
-        selectedFile: null,
-        filePath: "/existing/path.pdf",
-      });
-
-      expect(result).toEqual({ filePath: "/existing/path.pdf" });
     });
   });
 
@@ -207,7 +181,7 @@ describe("persistMediaFiles", () => {
     it("returns existing paths for text content type", async () => {
       const result = await persistMediaFiles({
         contentType: "text",
-        isDesktopApp: true,
+
         mode: "edit",
         contentId: asContentId(1),
         existingPaths: { filePath: "/old/file.pdf" },
@@ -221,7 +195,7 @@ describe("persistMediaFiles", () => {
     it("returns existing paths when no new file is selected", async () => {
       const result = await persistMediaFiles({
         contentType: "file",
-        isDesktopApp: true,
+
         mode: "edit",
         contentId: asContentId(1),
         existingPaths: { filePath: "/old/file.pdf" },
@@ -238,7 +212,7 @@ describe("persistMediaFiles", () => {
 
       const result = await persistMediaFiles({
         contentType: "file",
-        isDesktopApp: true,
+
         mode: "edit",
         contentId: asContentId(42),
         existingPaths: { filePath: "/old/file.pdf" },
@@ -255,7 +229,7 @@ describe("persistMediaFiles", () => {
 
       const result = await persistMediaFiles({
         contentType: "file",
-        isDesktopApp: true,
+
         mode: "edit",
         contentId: asContentId(42),
         existingPaths: { filePath: "/old/file.pdf" },
@@ -267,22 +241,6 @@ describe("persistMediaFiles", () => {
       expect(result).toEqual({ filePath: "/Users/docs/new.pdf" });
       expect(mockedSavePath).toHaveBeenCalledWith("/Users/docs/new.pdf");
       expect(mockedSave).not.toHaveBeenCalled();
-    });
-
-    it("uses file name on web in edit mode", async () => {
-      const file = new File(["data"], "new.pdf", { type: "application/pdf" });
-
-      const result = await persistMediaFiles({
-        contentType: "file",
-        isDesktopApp: false,
-        mode: "edit",
-        contentId: asContentId(42),
-        existingPaths: { filePath: "/old/file.pdf" },
-        selectedFile: file,
-        filePath: "/old/file.pdf",
-      });
-
-      expect(result).toEqual({ filePath: "new.pdf" });
     });
   });
 });

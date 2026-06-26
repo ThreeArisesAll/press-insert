@@ -12,7 +12,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getContentsBulk, moveContentToLibrary } from "../api";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
+
 import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 import type { Content, ContentId, LibraryId } from "../types";
@@ -189,15 +189,7 @@ export const useContentDataStore = create<ContentDataStoreState>()(
         return get().moveContentsBetweenLibraries([contentId], toLibraryId);
       },
     }),
-    {
-      name: "press-insert-content-storage",
-      partialize: (state) => {
-        if (isTauriEnvironment()) {
-          return {};
-        }
-        return { contents: state.contents, selectedContentId: state.selectedContentId };
-      },
-    },
+    { name: "press-insert-content-storage", partialize: () => ({}) },
   ),
 );
 

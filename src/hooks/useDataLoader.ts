@@ -9,12 +9,11 @@
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { Content, LibraryId, Library, asLibraryId } from "../types";
+import { Content, LibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { setSelectedContentId } from "../store/stateActions";
 import { getLibraries, getContents, getContentsBulk } from "../api";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 import { EVENT_CLIPBOARD_NEW } from "../constants/tauriEvents";
 
@@ -109,29 +108,6 @@ export function useDataLoader(): UseDataLoaderReturn {
       }
     }
 
-    if (!isTauriEnvironment()) {
-      // Browser dev mode — seed store with mock data so the UI is functional
-      // for frontend-only development (npm run dev). Content created in this
-      // mode lives in-memory only; a page refresh discards all data.
-      const now = Math.floor(Date.now() / 1000);
-      const mockLibrary: Library = {
-        id: asLibraryId(1),
-        name: "Clipboard (Dev)",
-        library_type: LIBRARY_TYPE_CLIPBOARD,
-        position: 0,
-        created_at: now,
-        updated_at: now,
-      };
-      useLibraryStore.getState().setLibraries([mockLibrary]);
-      useLibraryStore.getState().setSelectedLibraryId(mockLibrary.id);
-      useContentDataStore.getState().setContents([]);
-      globalDataLoaded = true;
-      globalLoadPromise = null;
-      console.info("[useDataLoader] Browser dev mode — seeded store with mock library");
-      setIsLoading(false);
-      return;
-    }
-
     // Create loading Promise
     globalLoadPromise = (async () => {
       setIsLoading(true);
@@ -187,10 +163,6 @@ export function useDataLoader(): UseDataLoaderReturn {
    */
   const reloadLibraryContents = useCallback(
     async (libraryId: LibraryId, options: { trackNewClipboardContent?: boolean } = {}): Promise<void> => {
-      if (!isTauriEnvironment()) {
-        return;
-      }
-
       const { trackNewClipboardContent = false } = options;
       const currentContents = useContentDataStore.getState().contents;
       const requestId = ++reloadRequestIdRef.current;
@@ -227,10 +199,6 @@ export function useDataLoader(): UseDataLoaderReturn {
 
   /** Skips reload when any modal is open to avoid disrupting in-progress editing. */
   const reloadClipboardLibrary = useCallback(async (): Promise<void> => {
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
     if (useModalStore.getState().isAnyModalOpen()) {
       return;
     }
@@ -271,10 +239,6 @@ export function useDataLoader(): UseDataLoaderReturn {
 
   // Listen for clipboard new content events
   useEffect(() => {
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
     let disposed = false;
     const setupClipboardListener = async () => {
       try {
@@ -301,10 +265,6 @@ export function useDataLoader(): UseDataLoaderReturn {
 
   // Sync clipboard library when window regains focus in case events were missed while hidden.
   useEffect(() => {
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
     const handleFocus = () => {
       void reloadClipboardLibrary();
     };
@@ -331,23 +291,21 @@ export function useDataLoader(): UseDataLoaderReturn {
       return;
     }
 
-    if (isTauriEnvironment()) {
-      const requestId = ++librarySwitchRequestIdRef.current;
-      getContents(currentId)
-        .then((contents) => {
-          const latestSelectedLibraryId = useLibraryStore.getState().selectedLibraryId;
-          if (requestId !== librarySwitchRequestIdRef.current || latestSelectedLibraryId !== currentId) {
-            return;
-          }
+    const requestId = ++librarySwitchRequestIdRef.current;
+    getContents(currentId)
+      .then((contents) => {
+        const latestSelectedLibraryId = useLibraryStore.getState().selectedLibraryId;
+        if (requestId !== librarySwitchRequestIdRef.current || latestSelectedLibraryId !== currentId) {
+          return;
+        }
 
-          const latestContents = useContentDataStore.getState().contents;
-          const mergedContents = mergeLibraryContents(latestContents, currentId, contents);
-          useContentDataStore.getState().setContents(mergedContents);
-        })
-        .catch((err) => {
-          console.error(`[useDataLoader] Failed to load contents for library ${currentId}:`, err);
-        });
-    }
+        const latestContents = useContentDataStore.getState().contents;
+        const mergedContents = mergeLibraryContents(latestContents, currentId, contents);
+        useContentDataStore.getState().setContents(mergedContents);
+      })
+      .catch((err) => {
+        console.error(`[useDataLoader] Failed to load contents for library ${currentId}:`, err);
+      });
 
     return () => {
       librarySwitchRequestIdRef.current += 1;

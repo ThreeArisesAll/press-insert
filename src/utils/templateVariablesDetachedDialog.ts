@@ -4,7 +4,6 @@ import type { WindowOptions } from "@tauri-apps/api/window";
 import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import { getPreviousFocusAnchorContext, type FocusAnchorContext } from "../api";
 import type { TemplateValues } from "../store/useTemplateVariablesStore";
-import { isTauriEnvironment } from "./tauriEnvironment";
 
 const TEMPLATE_VARIABLES_WINDOW_LABEL = "template-variables-dialog";
 export const TEMPLATE_VARIABLES_RESOLVED_EVENT = "template-variables://resolved";
@@ -72,10 +71,6 @@ export async function requestTemplateVariablesDetached(
 ): Promise<TemplateValues | null> {
   if (variables.length === 0) {
     return {};
-  }
-
-  if (!isTauriEnvironment()) {
-    throw new Error("Detached template variables dialog requires Tauri runtime.");
   }
 
   await closeExistingDialogWindow();

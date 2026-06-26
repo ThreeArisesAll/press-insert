@@ -11,19 +11,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { checkAccessibilityPermission, checkMicrophonePermission } from "../lib/ipc";
 import type { PermissionStatus } from "../lib/types";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
 function isGranted(status: PermissionStatus): boolean {
   return status === "granted" || status === "notApplicable";
 }
 
 export function useOnboarding() {
-  const [showOnboarding, setShowOnboarding] = useState(() => isTauriEnvironment());
+  const [showOnboarding, setShowOnboarding] = useState(true);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (!isTauriEnvironment()) return;
-
     let cancelled = false;
     let intervalId: number | null = null;
 

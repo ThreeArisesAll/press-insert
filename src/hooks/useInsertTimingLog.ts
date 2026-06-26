@@ -4,7 +4,7 @@
  *
  * In production builds this hook is a no-op.
  */
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
+
 import { useTauriEventListener } from "./useTauriEventListener";
 import { EVENT_PERFORMANCE_INSERT_TIMING } from "../constants/tauriEvents";
 
@@ -42,7 +42,7 @@ export function useInsertTimingLog() {
       );
     },
     {
-      enabled: import.meta.env.DEV && isTauriEnvironment(),
+      enabled: import.meta.env.DEV,
       onError: () => {
         // Event system may not be available in test environments
       },

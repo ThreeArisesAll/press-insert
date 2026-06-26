@@ -64,20 +64,3 @@ describe("useAppInitialization", () => {
     spy.mockRestore();
   });
 });
-
-describe("useAppInitialization (non-Tauri environment)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetModules();
-  });
-
-  it("skips initialization when not in Tauri environment", async () => {
-    vi.doMock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
-
-    const { useAppInitialization: hook } = await import("../hooks/useAppInitialization");
-
-    renderHook(() => hook());
-
-    expect(mockStartClipboardMonitoring).not.toHaveBeenCalled();
-  });
-});

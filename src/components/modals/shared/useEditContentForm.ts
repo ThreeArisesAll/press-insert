@@ -4,7 +4,6 @@ import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
 import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
 import { getContentRapidId } from "../../../utils/contentRapidId";
-import { isTauriEnvironment } from "../../../utils/tauriEnvironment";
 import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { useI18n } from "../../../i18n";
@@ -121,7 +120,6 @@ export type UseEditContentFormReturn = {
 export function useEditContentForm(config: UseEditContentFormConfig): UseEditContentFormReturn {
   const { contentForm, editingContent, editingContentId, closeEditContentModal, updateContent, isPro } = config;
   const { t } = useI18n();
-  const isDesktopApp = isTauriEnvironment();
 
   const [rapidIdInput, setRapidIdInput] = useState<string>("");
   const [thumbnailPath, setThumbnailPath] = useState<string>("");
@@ -263,7 +261,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     try {
       const persistedPaths = await persistMediaFiles({
         contentType: editingContent.content_type,
-        isDesktopApp,
         mode: "edit",
         contentId: editingContentId,
         existingPaths: { filePath },
@@ -283,35 +280,28 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         { urlValue, thumbnailPath },
       );
 
-      let updated: Content;
-      if (isDesktopApp) {
-        const updateResult = await safeInvoke<Content>("update_content", { input: updateInput });
-        if (updateResult.ok === false) {
-          console.error("Failed to update content:", updateResult.error);
-          return;
-        }
-        updated = updateResult.data;
-      } else {
-        updated = { ...editingContent, ...updateInput, updated_at: Date.now() };
+      const updateResult = await safeInvoke<Content>("update_content", { input: updateInput });
+      if (updateResult.ok === false) {
+        console.error("Failed to update content:", updateResult.error);
+        return;
       }
+      let updated = updateResult.data;
 
-      let updatedWithTags = isDesktopApp ? updated : { ...updated, tags: parsedTags };
-      if (isDesktopApp) {
-        try {
-          const result = await setContentTags(editingContentId, parsedTags);
-          updatedWithTags = result.content;
-          if (result.truncated_tags.length > 0) {
-            useNotificationStore
-              .getState()
-              .enqueue({
-                message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
-                type: "info",
-              });
-          }
-        } catch (error) {
-          console.error("Failed to save content tags after update:", error);
-          updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
+      let updatedWithTags = updated;
+      try {
+        const result = await setContentTags(editingContentId, parsedTags);
+        updatedWithTags = result.content;
+        if (result.truncated_tags.length > 0) {
+          useNotificationStore
+            .getState()
+            .enqueue({
+              message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
+              type: "info",
+            });
         }
+      } catch (error) {
+        console.error("Failed to save content tags after update:", error);
+        updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
       }
 
       let updatedWithRapidId = updatedWithTags;
@@ -324,30 +314,26 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
           parsedRapidId <= MAX_RAPID_ID &&
           parsedRapidId !== currentRapidId
         ) {
-          if (isDesktopApp) {
-            const rapidIdResult = await safeInvoke<Content>("update_content_rapid_id", {
-              input: { id: editingContentId, rapid_id: parsedRapidId },
-            });
-            if (rapidIdResult.ok === false) {
-              const message = rapidIdResult.error;
-              useNotificationStore
-                .getState()
-                .enqueue({
-                  message:
-                    message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsedRapidId }) : message,
-                  type: "error",
-                });
-              setRapidIdInput(String(currentRapidId));
-              return;
-            }
-            updatedWithRapidId = {
-              ...updatedWithRapidId,
-              rapid_id: rapidIdResult.data.rapid_id,
-              updated_at: rapidIdResult.data.updated_at,
-            };
-          } else {
-            updatedWithRapidId = { ...updatedWithRapidId, rapid_id: parsedRapidId, updated_at: Date.now() };
+          const rapidIdResult = await safeInvoke<Content>("update_content_rapid_id", {
+            input: { id: editingContentId, rapid_id: parsedRapidId },
+          });
+          if (rapidIdResult.ok === false) {
+            const message = rapidIdResult.error;
+            useNotificationStore
+              .getState()
+              .enqueue({
+                message:
+                  message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsedRapidId }) : message,
+                type: "error",
+              });
+            setRapidIdInput(String(currentRapidId));
+            return;
           }
+          updatedWithRapidId = {
+            ...updatedWithRapidId,
+            rapid_id: rapidIdResult.data.rapid_id,
+            updated_at: rapidIdResult.data.updated_at,
+          };
         } else if (
           rapidIdInput.trim() &&
           (isNaN(parsedRapidId) || parsedRapidId <= 0 || parsedRapidId > MAX_RAPID_ID)
@@ -389,7 +375,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     updateContent,
     resetForm,
     closeEditContentModal,
-    isDesktopApp,
     rapidIdInput,
     isPro,
     validate,

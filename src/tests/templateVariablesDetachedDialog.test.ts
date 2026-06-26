@@ -96,14 +96,6 @@ describe("templateVariablesDetachedDialog", () => {
       expect(result).toEqual({});
     });
 
-    it("throws error when not in Tauri environment", async () => {
-      mockIsTauriEnvironment.mockReturnValue(false);
-
-      await expect(requestTemplateVariablesDetached(["name"])).rejects.toThrow(
-        "Detached template variables dialog requires Tauri runtime.",
-      );
-    });
-
     it("closes existing dialog window before opening a new one", async () => {
       const existingWindow = createMockWebviewWindow();
       mockGetByLabel.mockResolvedValue(existingWindow);

@@ -11,7 +11,7 @@
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
+
 import { useTauriEventListener } from "./useTauriEventListener";
 import { EVENT_WINDOW_BEHAVIOR_CHANGED } from "../constants/tauriEvents";
 import type { WindowBehavior } from "../types";
@@ -66,7 +66,7 @@ export function useWindowBehaviorSync(): void {
       updateWindowBehavior(event.payload);
     },
     {
-      enabled: isTauriEnvironment(),
+      enabled: true,
       onError: (error) => {
         console.error("[useWindowBehaviorSync] Failed to setup listener:", error);
       },
@@ -74,10 +74,6 @@ export function useWindowBehaviorSync(): void {
   );
 
   useEffect(() => {
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
     // Prevent multiple initializations (e.g., React StrictMode)
     if (isInitializedRef.current) {
       return;
