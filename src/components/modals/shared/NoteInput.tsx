@@ -62,7 +62,7 @@ export function NoteInput({
         maxLength={MAX_TEXT_LENGTH}
         className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
       />
-      {warning && <p className="text-xs text-red-500">{warning}</p>}
+      {warning && <p className="text-xs text-destructive">{warning}</p>}
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function EditTextContentForm({
         autoFocus
       />
       {showTextTruncationWarning && textTruncationWarning && (
-        <p className="text-xs text-red-500">{textTruncationWarning}</p>
+        <p className="text-xs text-destructive">{textTruncationWarning}</p>
       )}
       <NoteInput
         value={noteText}

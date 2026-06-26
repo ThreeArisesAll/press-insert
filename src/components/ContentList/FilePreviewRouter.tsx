@@ -74,7 +74,7 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
         />
         <div className="min-w-0 flex-1">
           <p className="text-xs text-foreground-variant truncate">{filePath.split("/").pop()}</p>
-          <p className="text-xs text-red-500">File not found</p>
+          <p className="text-xs text-destructive">File not found</p>
         </div>
       </div>
     );

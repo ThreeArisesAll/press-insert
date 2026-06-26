@@ -70,7 +70,7 @@ export function MediaContentField({
           </span>
         </label>
       }
-      {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-950/30 rounded-lg p-3">{error}</p>}
+      {error && <p className="text-sm text-destructive bg-destructive/10 dark:bg-red-950/30 rounded-lg p-3">{error}</p>}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>

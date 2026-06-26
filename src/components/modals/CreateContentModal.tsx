@@ -237,7 +237,7 @@ export function CreateContentModal(): React.JSX.Element {
           autoFocus
         />
         {showTextTruncationWarning && (
-          <p className="text-xs text-red-500">
+          <p className="text-xs text-destructive">
             {t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
           </p>
         )}

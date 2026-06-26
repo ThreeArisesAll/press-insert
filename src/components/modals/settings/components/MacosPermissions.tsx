@@ -177,7 +177,11 @@ function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
     );
   }
   if (status === "denied" || status === "restricted") {
-    return <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>{t("settings.permissions.denied")}</span>;
+    return (
+      <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
+        {t("settings.permissions.denied")}
+      </span>
+    );
   }
   return (
     <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
@@ -211,7 +215,9 @@ function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
     );
   }
   return (
-    <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>{t("settings.permissions.hotkeyFailed")}</span>
+    <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
+      {t("settings.permissions.hotkeyFailed")}
+    </span>
   );
 }
 
@@ -233,7 +239,7 @@ function WindowsImeStatusPill({ status }: { status: WindowsImeStatus | null }) {
     );
   }
   return (
-    <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>
+    <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
       {t("settings.permissions.windowsImeUnavailable")}
     </span>
   );
@@ -257,6 +263,8 @@ function NetworkStatusPill({ status }: { status: NetworkCheckResult | null }) {
     );
   }
   return (
-    <span className={`${STYLES.pillBase} bg-red-600/10 text-red-600`}>{t("settings.permissions.networkOffline")}</span>
+    <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
+      {t("settings.permissions.networkOffline")}
+    </span>
   );
 }
