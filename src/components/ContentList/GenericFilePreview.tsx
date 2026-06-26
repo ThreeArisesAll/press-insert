@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import React, { useCallback, useState } from "react";
 import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
-import { formatFileSize, getFileExtension } from "../../utils/filePreview";
-import { smartTruncate } from "../../utils/textTruncation";
-import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
+import FilePreviewDialog from "../modals/FilePreviewDialog";
+import { FileInfoText } from "./FileInfoText";
+import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
 
 interface GenericFilePreviewProps {
@@ -16,76 +15,51 @@ interface GenericFilePreviewProps {
 export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content, isSelected }) => {
   const { t } = useI18n();
 
-  const noteTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
+  const filePath = content.file_path || "";
+  const { fileName, extension, fileSize } = useFileInfo(filePath);
+  const [isFilePreviewOpen, setIsFilePreviewOpen] = useState(false);
 
-  const noteTextPreview = React.useMemo(
-    () =>
-      smartTruncate(content.note_text || "", {
-        maxLength: CONTENT_PREVIEW_MAX_LENGTH,
-        maxLines: 1,
-        atWordBoundary: true,
-      }),
-    [content.note_text],
+  const handleOpenFilePreview = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!filePath) return;
+      setIsFilePreviewOpen(true);
+    },
+    [filePath],
   );
 
-  const filePath = content.file_path || "";
-  const fileName = filePath.split("/").pop() || filePath;
-  const extension = getFileExtension(filePath);
-
-  const [fileSize, setFileSize] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!filePath) return;
-    let cancelled = false;
-    invoke<{ size: number }>("get_file_info", { input: { file_path: filePath } })
-      .then((info) => {
-        if (!cancelled) setFileSize(info.size);
-      })
-      .catch(() => {
-        // File may not exist — graceful degradation
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [filePath]);
-
-  const handleOpenFile = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!filePath) return;
-    try {
-      await invoke("open_in_system", { input: { file_path: filePath } });
-    } catch (error) {
-      console.error("Failed to open file:", error);
-    }
-  };
-
   return (
-    <div className="flex items-center gap-3 h-full">
-      <DefaultThumbnail
-        contentType={CONTENT_TYPE.FILE}
-        className="h-full aspect-square rounded-sm flex-shrink-0"
-        iconClassName="h-8 w-8"
-      />
-      <div className="min-w-0 flex-1">
+    <>
+      <div className="flex items-center gap-3 h-full">
         <button
           type="button"
-          onClick={handleOpenFile}
+          onClick={handleOpenFilePreview}
           onMouseDown={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className="text-left w-full"
+          className="h-full aspect-square rounded-sm flex-shrink-0 perfect-flat"
+          aria-label={t("contentItem.clickToPreviewFile")}
         >
-          <p className="text-sm truncate text-foreground">{fileName}</p>
-          <div className="flex items-center gap-2 text-[10px] text-foreground mt-1">
-            {extension && <span className="uppercase">{extension}</span>}
-            {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
-          </div>
+          <DefaultThumbnail
+            contentType={CONTENT_TYPE.FILE}
+            className="h-full aspect-square rounded-sm flex-shrink-0"
+            iconClassName="h-8 w-8"
+          />
         </button>
-        {noteTextPreview && (
-          <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
-            {noteTextPreview}
-          </p>
-        )}
+        <FileInfoText
+          fileName={fileName}
+          extension={extension}
+          fileSize={fileSize}
+          noteText={content.note_text || ""}
+          isSelected={isSelected}
+        />
       </div>
-    </div>
+
+      <FilePreviewDialog
+        isOpen={isFilePreviewOpen}
+        onOpenChange={setIsFilePreviewOpen}
+        filePath={filePath}
+        systemFilePath={filePath}
+      />
+    </>
   );
 };
