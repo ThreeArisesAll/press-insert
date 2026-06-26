@@ -112,7 +112,7 @@ export function EditUrlContentForm({
           <button
             type="button"
             onClick={() => thumbnailInputRef.current?.click()}
-            className="text-sm mt-4 text-foreground-variant uppercase hover:text-primary transition-colors duration-200"
+            className="text-sm mt-4 text-foreground-variant hover:text-primary transition-colors duration-200"
           >
             {changeFileLabel}
           </button>

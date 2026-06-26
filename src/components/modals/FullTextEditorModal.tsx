@@ -130,7 +130,7 @@ export const FullTextEditorModal: React.FC = () => {
         maxLength={MAX_TEXT_LENGTH}
       />
       {showTextTruncationWarning && (
-        <p className="text-xs text-destructive mt-2.5">
+        <p className="text-xs text-destructive mt-2">
           {t("fullTextEditor.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
         </p>
       )}

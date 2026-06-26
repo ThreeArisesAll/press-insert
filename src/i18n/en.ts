@@ -906,7 +906,7 @@ export const en: typeof zhCN = {
     textPlaceholder: "Enter text content...",
     remove: "Remove",
     uploadFile: "Upload new file",
-    changeFile: "Click to replace",
+    changeFile: "CLICK TO REPLACE",
     tags: "Tags (Optional)",
     tagsPlaceholder: "Add tags, e.g.: ai, work, urgent...",
     tagTruncationWarning:
@@ -1124,7 +1124,7 @@ export const en: typeof zhCN = {
 
   contentMedia: {
     remove: "Remove",
-    changeFile: "Click to replace",
+    changeFile: "CLICK TO REPLACE",
     textNote: "Note (Optional)",
     textNotePlaceholder: "Add a note...",
   },

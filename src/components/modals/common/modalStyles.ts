@@ -30,12 +30,11 @@ export const MODAL_CONTENT_STATE_CLASS = `
 `;
 
 export const MODAL_CLOSE_BUTTON_BASE_CLASS = `
-  p-2 rounded-lg bg-surface hover:bg-primary text-foreground transition-colors duration-200
-  cursor-pointer perfect-flat
+  p-2 rounded-xl bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat
 `;
 
 export const MODAL_CLOSE_BUTTON_CLASS = `
-  absolute right-4 top-3
+  absolute right-4 top-2.5
   ${MODAL_CLOSE_BUTTON_BASE_CLASS}
 `;
 
