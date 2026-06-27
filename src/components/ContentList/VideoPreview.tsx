@@ -205,6 +205,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
           }
         }}
         videoSrc={previewVideoSrc}
+        systemFilePath={sourcePath}
       />
     </>
   );

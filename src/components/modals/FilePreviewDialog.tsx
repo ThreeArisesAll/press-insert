@@ -34,7 +34,14 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
     case "image":
       return <ImagePreviewDialog isOpen={isOpen} onOpenChange={onOpenChange} imageSrc={filePath} />;
     case "video":
-      return <VideoPreviewDialog isOpen={isOpen} onOpenChange={onOpenChange} videoSrc={filePath} />;
+      return (
+        <VideoPreviewDialog
+          isOpen={isOpen}
+          onOpenChange={onOpenChange}
+          videoSrc={filePath}
+          systemFilePath={systemFilePath}
+        />
+      );
     case "audio":
       return <AudioPreviewDialog isOpen={isOpen} onOpenChange={onOpenChange} audioSrc={filePath} />;
     default:

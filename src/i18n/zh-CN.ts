@@ -1147,6 +1147,7 @@ export const zhCN = {
     closePreview: "关闭预览",
     openInSystem: "在系统中打开",
     openInSystemError: "无法打开此文件，可能未关联默认应用。",
+    videoLoadError: "无法播放此视频，可能编码不受支持。",
     fileDesc: "选中文件的预览",
     imageLabel: "图片预览",
     audioPlayer: "音频预览播放器",

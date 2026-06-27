@@ -2,11 +2,14 @@ import React, { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "../Icon";
 import { useI18n } from "../../i18n";
+import { openInSystem } from "../../lib/ipc";
 
 interface VideoPreviewDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   videoSrc: string;
+  /** Absolute filesystem path for "open in system" fallback. */
+  systemFilePath?: string;
   title?: string;
   closeAriaLabel?: string;
 }
@@ -15,6 +18,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
   isOpen,
   onOpenChange,
   videoSrc,
+  systemFilePath,
   title: titleProp,
   closeAriaLabel: closeAriaLabelProp,
 }) => {
@@ -22,12 +26,24 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
   const title = titleProp ?? t("previewDialog.fileTitle");
   const closeAriaLabel = closeAriaLabelProp ?? t("previewDialog.closePreview");
   const [showCoverPlayIcon, setShowCoverPlayIcon] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setShowCoverPlayIcon(true);
+      setLoadError(null);
     }
   }, [isOpen, videoSrc]);
+
+  const handleOpenInSystem = async () => {
+    if (!systemFilePath) return;
+    try {
+      await openInSystem(systemFilePath);
+      onOpenChange(false);
+    } catch {
+      setLoadError(t("previewDialog.openInSystemError"));
+    }
+  };
 
   if (!videoSrc) {
     return null;
@@ -78,35 +94,54 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
             </button>
           </Dialog.Close>
 
-          <div className="relative max-h-[90vh] max-w-[90vw]">
-            <video
-              src={videoSrc}
-              controls
-              autoPlay
-              playsInline
-              aria-label={t("previewDialog.videoPlayer")}
-              className="max-h-[90vh] max-w-[90vw] rounded-2xl perfect-flat"
-              onPlay={() => setShowCoverPlayIcon(false)}
-              onPlaying={() => setShowCoverPlayIcon(false)}
-              onPause={() => setShowCoverPlayIcon(true)}
-              onEnded={() => setShowCoverPlayIcon(true)}
-              onWaiting={() => setShowCoverPlayIcon(true)}
-              onError={() => onOpenChange(false)}
-            />
-            {showCoverPlayIcon && (
-              <span
-                data-testid="video-preview-play-icon-overlay"
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center"
-              >
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 hover:scale-105">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
-                    <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                  </svg>
+          {loadError ?
+            <div className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-8 max-w-md">
+              <p className="text-center text-foreground">{loadError}</p>
+              {systemFilePath && (
+                <button
+                  type="button"
+                  onClick={handleOpenInSystem}
+                  className="rounded-lg bg-primary px-4 py-2 text-background hover:opacity-90"
+                >
+                  {t("previewDialog.openInSystem")}
+                </button>
+              )}
+            </div>
+          : <div className="relative max-h-[90vh] max-w-[90vw]">
+              <video
+                src={videoSrc}
+                controls
+                autoPlay
+                playsInline
+                aria-label={t("previewDialog.videoPlayer")}
+                className="max-h-[90vh] max-w-[90vw] rounded-2xl perfect-flat"
+                onPlay={() => setShowCoverPlayIcon(false)}
+                onPlaying={() => setShowCoverPlayIcon(false)}
+                onPause={() => setShowCoverPlayIcon(true)}
+                onEnded={() => setShowCoverPlayIcon(true)}
+                onWaiting={() => setShowCoverPlayIcon(true)}
+                onError={() => setLoadError(t("previewDialog.videoLoadError"))}
+              />
+              {showCoverPlayIcon && (
+                <span
+                  data-testid="video-preview-play-icon-overlay"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 hover:scale-105">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      className="h-10 w-10"
+                    >
+                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                    </svg>
+                  </span>
                 </span>
-              </span>
-            )}
-          </div>
+              )}
+            </div>
+          }
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

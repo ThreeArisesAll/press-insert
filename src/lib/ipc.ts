@@ -879,4 +879,19 @@ export async function exportErrorLog(suggestedFileName: string): Promise<string 
   return target;
 }
 
+/**
+ * Open a file with the OS default application via backend `open_in_system`
+ * Tauri command. Used as fallback when webview cannot play a video.
+ *
+ * @param filePath absolute filesystem path
+ * @throws Error if path is empty, file missing, or no default app bound
+ */
+export async function openInSystem(filePath: string): Promise<void> {
+  if (!isTauri) {
+    window.open(`file://${filePath}`, "_blank");
+    return;
+  }
+  await invokeOrMock<void>("open_in_system", { input: { file_path: filePath } }, () => undefined);
+}
+
 export { isTauri };

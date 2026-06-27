@@ -1203,6 +1203,7 @@ export const en: typeof zhCN = {
     closePreview: "Close",
     openInSystem: "Open File",
     openInSystemError: "Unable to open this file. No default application may be associated with this file type.",
+    videoLoadError: "Cannot play this video. The codec may be unsupported.",
     fileDesc: "Preview for selected file",
     imageLabel: "Image preview",
     audioPlayer: "Audio preview player",
