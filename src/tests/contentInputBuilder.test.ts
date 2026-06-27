@@ -8,11 +8,18 @@ vi.mock("../utils/contentImage", () => ({
   saveContentFilePath: vi.fn(),
 }));
 
+const mockEnqueue = vi.fn();
+vi.mock("../store", () => ({ useNotificationStore: { getState: () => ({ enqueue: mockEnqueue }) } }));
+
+vi.mock("../lib/ipc", () => ({ probeVideoCodec: vi.fn() }));
+
 import { saveContentFile, replaceContentFile, saveContentFilePath } from "../utils/contentImage";
+import { probeVideoCodec } from "../lib/ipc";
 
 const mockedSave = vi.mocked(saveContentFile);
 const mockedReplace = vi.mocked(replaceContentFile);
 const mockedSavePath = vi.mocked(saveContentFilePath);
+const mockedProbe = vi.mocked(probeVideoCodec);
 
 describe("buildContentInputBase", () => {
   it("builds input for text content type", () => {
@@ -241,6 +248,84 @@ describe("persistMediaFiles", () => {
       expect(result).toEqual({ filePath: "/Users/docs/new.pdf" });
       expect(mockedSavePath).toHaveBeenCalledWith("/Users/docs/new.pdf");
       expect(mockedSave).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── Video codec probe integration ───────────────────────────────
+
+  describe("video codec probe", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it("does not probe non-video files referenced via tauriFilePath", async () => {
+      mockedSavePath.mockResolvedValue("/Users/docs/report.pdf");
+
+      await persistMediaFiles({
+        contentType: "file",
+        mode: "create",
+        selectedFile: null,
+        filePath: "",
+        tauriFilePath: "/Users/docs/report.pdf",
+      });
+
+      expect(mockedProbe).not.toHaveBeenCalled();
+      expect(mockEnqueue).not.toHaveBeenCalled();
+    });
+
+    it("enqueues a notification when a video probe returns warnings", async () => {
+      mockedSavePath.mockResolvedValue("/Users/me/clip.mp4");
+      mockedProbe.mockResolvedValue({
+        warnings: [
+          { code: "no_faststart", message: "metadata at end" },
+          { code: "av1", message: "av1 may stutter" },
+        ],
+      });
+
+      const result = await persistMediaFiles({
+        contentType: "file",
+        mode: "create",
+        selectedFile: null,
+        filePath: "",
+        tauriFilePath: "/Users/me/clip.mp4",
+      });
+
+      expect(result).toEqual({ filePath: "/Users/me/clip.mp4" });
+      expect(mockedProbe).toHaveBeenCalledWith("/Users/me/clip.mp4");
+      expect(mockEnqueue).toHaveBeenCalledTimes(1);
+      expect(mockEnqueue).toHaveBeenCalledWith({ message: "metadata at end\nav1 may stutter", type: "info" });
+    });
+
+    it("does not enqueue when video probe returns no warnings", async () => {
+      mockedSavePath.mockResolvedValue("/Users/me/clip.mp4");
+      mockedProbe.mockResolvedValue({ warnings: [] });
+
+      await persistMediaFiles({
+        contentType: "file",
+        mode: "create",
+        selectedFile: null,
+        filePath: "",
+        tauriFilePath: "/Users/me/clip.mp4",
+      });
+
+      expect(mockedProbe).toHaveBeenCalled();
+      expect(mockEnqueue).not.toHaveBeenCalled();
+    });
+
+    it("swallows probe failures without blocking the save", async () => {
+      mockedSavePath.mockResolvedValue("/Users/me/clip.mp4");
+      mockedProbe.mockRejectedValue(new Error("ipc down"));
+
+      const result = await persistMediaFiles({
+        contentType: "file",
+        mode: "create",
+        selectedFile: null,
+        filePath: "",
+        tauriFilePath: "/Users/me/clip.mp4",
+      });
+
+      expect(result).toEqual({ filePath: "/Users/me/clip.mp4" });
+      expect(mockEnqueue).not.toHaveBeenCalled();
     });
   });
 });

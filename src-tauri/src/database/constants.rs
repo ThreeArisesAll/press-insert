@@ -16,3 +16,14 @@ pub(crate) const MAX_LIBRARY_NAME: usize = 100;
 pub(crate) const MAX_TEXT_LENGTH: usize = 256 * 1024;
 pub(crate) const MAX_TAGS_PER_CONTENT: usize = 24;
 pub(crate) const MAX_TAG_LENGTH: usize = 1024;
+
+/// User-facing warning messages for video codec compatibility probes.
+/// Sent verbatim to the frontend; probing is advisory and non-fatal.
+pub(crate) const VIDEO_WARN_HEVC_ON_WINDOWS: &str =
+    "This video uses H.265/HEVC. Windows requires the paid HEVC Video Extensions from the Microsoft Store to play it; playback may fail.";
+pub(crate) const VIDEO_WARN_AV1: &str =
+    "This video uses AV1. Older macOS and Windows builds lack hardware AV1 decoding; playback may stutter or fail.";
+pub(crate) const VIDEO_WARN_UNKNOWN_CODEC: &str =
+    "Could not identify this video's codec. Playback may fail; if so, open it with the system player.";
+pub(crate) const VIDEO_WARN_NO_FASTSTART: &str =
+    "This video's metadata is at the end of the file. Initial playback may be slow for large files.";

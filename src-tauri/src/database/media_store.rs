@@ -276,3 +276,113 @@ pub async fn save_page_thumbnail(
 
     Ok(file_path.to_string_lossy().to_string())
 }
+
+/// Probe a video file for codec compatibility warnings. Non-fatal: returns
+/// an empty list for non-video files, unreadable files, or parse failures.
+pub async fn probe_video_codec(
+    _app_handle: AppHandle,
+    input: super::SaveContentFilePathInput,
+) -> Result<super::VideoProbeWarnings, PressInsertError> {
+    let path = std::path::Path::new(input.file_path.trim());
+    if !path.is_file() {
+        return Ok(super::VideoProbeWarnings { warnings: vec![] });
+    }
+    let Some(result) = crate::video_codec::probe_video(path) else {
+        return Ok(super::VideoProbeWarnings { warnings: vec![] });
+    };
+    Ok(super::VideoProbeWarnings {
+        warnings: build_video_warnings(result.codec, result.faststart),
+    })
+}
+
+/// Pure mapping from probe result to user-facing warnings. Extracted for
+/// unit testing without an `AppHandle` or filesystem.
+fn build_video_warnings(
+    codec: crate::video_codec::VideoCodec,
+    faststart: bool,
+) -> Vec<super::VideoProbeWarning> {
+    use crate::video_codec::VideoCodec;
+    use super::constants::*;
+    let mut warnings = Vec::new();
+    match codec {
+        VideoCodec::H265 => {
+            #[cfg(target_os = "windows")]
+            warnings.push(super::VideoProbeWarning {
+                code: "hevc_on_windows".into(),
+                message: VIDEO_WARN_HEVC_ON_WINDOWS.into(),
+            });
+            #[cfg(not(target_os = "windows"))]
+            let _ = VIDEO_WARN_HEVC_ON_WINDOWS; // suppress unused const on non-Windows
+        }
+        VideoCodec::Av1 => warnings.push(super::VideoProbeWarning {
+            code: "av1".into(),
+            message: VIDEO_WARN_AV1.into(),
+        }),
+        VideoCodec::Unknown => warnings.push(super::VideoProbeWarning {
+            code: "unknown_codec".into(),
+            message: VIDEO_WARN_UNKNOWN_CODEC.into(),
+        }),
+        _ => {}
+    }
+    if !faststart {
+        warnings.push(super::VideoProbeWarning {
+            code: "no_faststart".into(),
+            message: VIDEO_WARN_NO_FASTSTART.into(),
+        });
+    }
+    warnings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::video_codec::VideoCodec;
+
+    #[test]
+    fn build_video_warnings_h264_faststart_is_empty() {
+        assert!(build_video_warnings(VideoCodec::H264, true).is_empty());
+    }
+
+    #[test]
+    fn build_video_warnings_av1_emits_av1_warning() {
+        let w = build_video_warnings(VideoCodec::Av1, true);
+        assert_eq!(w.len(), 1);
+        assert_eq!(w[0].code, "av1");
+    }
+
+    #[test]
+    fn build_video_warnings_unknown_emits_unknown_warning() {
+        let w = build_video_warnings(VideoCodec::Unknown, true);
+        assert_eq!(w.len(), 1);
+        assert_eq!(w[0].code, "unknown_codec");
+    }
+
+    #[test]
+    fn build_video_warnings_no_faststart_appends_warning() {
+        let w = build_video_warnings(VideoCodec::H264, false);
+        assert_eq!(w.len(), 1);
+        assert_eq!(w[0].code, "no_faststart");
+    }
+
+    #[test]
+    fn build_video_warnings_combines_codec_and_faststart() {
+        let w = build_video_warnings(VideoCodec::Av1, false);
+        assert_eq!(w.len(), 2);
+        assert_eq!(w[0].code, "av1");
+        assert_eq!(w[1].code, "no_faststart");
+    }
+
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn build_video_warnings_h265_on_windows_emits_hevc_warning() {
+        let w = build_video_warnings(VideoCodec::H265, true);
+        assert_eq!(w.len(), 1);
+        assert_eq!(w[0].code, "hevc_on_windows");
+    }
+
+    #[test]
+    #[cfg(not(target_os = "windows"))]
+    fn build_video_warnings_h265_off_windows_is_empty() {
+        assert!(build_video_warnings(VideoCodec::H265, true).is_empty());
+    }
+}

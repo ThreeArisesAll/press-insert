@@ -407,6 +407,7 @@ fn main() {
             // ── PressInsert: Content commands ──
             database::save_content_file,
             database::save_content_file_path,
+            database::probe_video_codec,
             database::check_file_exists,
             database::get_file_info,
             database::open_in_system,

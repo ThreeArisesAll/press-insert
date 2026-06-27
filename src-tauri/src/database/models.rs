@@ -214,6 +214,22 @@ pub struct FileInfo {
     pub size: u64,
 }
 
+/// A single advisory warning produced by probing a video file's codec.
+/// `code` is a stable machine identifier; `message` is a user-facing string.
+#[derive(Debug, Clone, Serialize)]
+pub struct VideoProbeWarning {
+    pub code: String,
+    pub message: String,
+}
+
+/// Collection of warnings returned by `probe_video_codec`. Empty means
+/// either the file was not a probeable video, or no compatibility issues
+/// were detected.
+#[derive(Debug, Clone, Serialize)]
+pub struct VideoProbeWarnings {
+    pub warnings: Vec<VideoProbeWarning>,
+}
+
 /// Input type for saving license with instance ID
 #[derive(Debug, Deserialize)]
 pub struct SaveLicenseWithInstanceInput {

@@ -1,7 +1,10 @@
 import { CONTENT_TYPE } from "../../../constants/contentType";
+import { probeVideoCodec } from "../../../lib/ipc";
+import { useNotificationStore } from "../../../store";
 import type { Content } from "../../../types";
 import { saveContentFile, saveContentFilePath } from "../../../utils/contentImage";
 import { contentTypeRegistry } from "../../../utils/contentTypeRegistry";
+import { VIDEO_EXTENSIONS } from "../../../utils/videoCompatibility";
 
 type ContentType = Content["content_type"];
 
@@ -101,5 +104,26 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
     }
   }
 
+  // Probe video codec compatibility when a file was referenced (not copied).
+  // Non-video files skip the probe entirely; failures are non-fatal.
+  if (result.filePath && tauriFilePath) {
+    await probeAndNotifyVideoWarnings(tauriFilePath);
+  }
+
   return result;
+}
+
+async function probeAndNotifyVideoWarnings(filePath: string): Promise<void> {
+  const ext = filePath.split(".").pop()?.toLowerCase() ?? "";
+  if (!VIDEO_EXTENSIONS.has(ext)) return;
+  try {
+    const probe = await probeVideoCodec(filePath);
+    if (probe.warnings.length > 0) {
+      useNotificationStore
+        .getState()
+        .enqueue({ message: probe.warnings.map((w) => w.message).join("\n"), type: "info" });
+    }
+  } catch {
+    // Probing failure must not block the save flow.
+  }
 }

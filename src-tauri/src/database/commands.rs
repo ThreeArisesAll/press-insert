@@ -134,6 +134,11 @@ db_command!(
     save_content_file_path(SaveContentFilePathInput) -> String => super::media_store::save_content_file_path
 );
 
+db_command!(
+    /// Probe a video file for codec compatibility warnings. Non-fatal, advisory only.
+    probe_video_codec(SaveContentFilePathInput) -> super::VideoProbeWarnings => super::media_store::probe_video_codec
+);
+
 // ── Content commands ──────────────────────────────────────────────────────
 
 db_command!(

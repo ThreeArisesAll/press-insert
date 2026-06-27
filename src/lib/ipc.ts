@@ -894,4 +894,24 @@ export async function openInSystem(filePath: string): Promise<void> {
   await invokeOrMock<void>("open_in_system", { input: { file_path: filePath } }, () => undefined);
 }
 
+export interface VideoProbeWarning {
+  code: string;
+  message: string;
+}
+
+export interface VideoProbeWarnings {
+  warnings: VideoProbeWarning[];
+}
+
+/**
+ * Probe a video file for codec compatibility warnings. Advisory only —
+ * returns an empty list for non-video files or when not running under Tauri.
+ */
+export async function probeVideoCodec(filePath: string): Promise<VideoProbeWarnings> {
+  if (!isTauri) return { warnings: [] };
+  return invokeOrMock<VideoProbeWarnings>("probe_video_codec", { input: { file_path: filePath } }, () => ({
+    warnings: [],
+  }));
+}
+
 export { isTauri };
