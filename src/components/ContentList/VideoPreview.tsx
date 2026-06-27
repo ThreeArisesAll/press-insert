@@ -4,6 +4,7 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
+import { isPlatformPlayableVideo } from "../../utils/videoCompatibility";
 import { FileInfoText } from "./FileInfoText";
 import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
@@ -26,7 +27,11 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     return resolveImageSrc(sourcePath);
   }, [sourcePath]);
 
-  const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(videoSrc);
+  const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(() => {
+    if (!videoSrc) return null;
+    if (!isPlatformPlayableVideo(extension)) return null;
+    return videoSrc;
+  });
   const [isItemVideoPreviewOpen, setIsItemVideoPreviewOpen] = useState(false);
   const [previewVideoSrc, setPreviewVideoSrc] = useState("");
 
@@ -34,8 +39,12 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
   const metadataTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setDisplayVideoSrc(videoSrc);
-  }, [videoSrc]);
+    if (!videoSrc) {
+      setDisplayVideoSrc(null);
+      return;
+    }
+    setDisplayVideoSrc(isPlatformPlayableVideo(extension) ? videoSrc : null);
+  }, [videoSrc, extension]);
 
   useEffect(() => {
     if (previewVideoSrc && previewVideoSrc !== (displayVideoSrc || "")) {
@@ -83,6 +92,8 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
 
   // Fallback: if metadata doesn't load within 5s (e.g. corrupt file,
   // unsupported codec, or protocol issue), fall back to DefaultThumbnail.
+  // Platform-unsupported containers are already filtered out in useState
+  // initializer above and never enter this code path.
   useEffect(() => {
     if (!displayVideoSrc) {
       return;
