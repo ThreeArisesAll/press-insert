@@ -4,6 +4,8 @@
  * Determines how to preview a file based on its extension or MIME type.
  */
 
+import { VIDEO_EXTENSIONS } from "./videoCompatibility";
+
 const IMAGE_EXTENSIONS = new Set([
   "jpg",
   "jpeg",
@@ -19,8 +21,6 @@ const IMAGE_EXTENSIONS = new Set([
   "heif",
   "avif",
 ]);
-
-const VIDEO_EXTENSIONS = new Set(["mp4", "mov", "avi", "webm", "mkv", "wmv", "flv", "m4v", "3gp", "ogv"]);
 
 const AUDIO_EXTENSIONS = new Set(["mp3", "wav", "ogg", "flac", "aac", "m4a", "wma", "opus", "aiff", "alac"]);
 
