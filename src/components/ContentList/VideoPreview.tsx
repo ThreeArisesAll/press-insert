@@ -6,6 +6,7 @@ import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { isPlatformPlayableVideo } from "../../utils/videoCompatibility";
 import { computeMetadataTimeoutMs } from "../../utils/videoTimeout";
+import { generateVideoThumbnail } from "../../lib/ipc";
 import { FileInfoText } from "./FileInfoText";
 import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
@@ -33,6 +34,9 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     if (!isPlatformPlayableVideo(extension)) return null;
     return videoSrc;
   });
+  // Offline first-frame JPEG for containers the platform webview cannot
+  // decode (e.g. mkv on macOS). Populated asynchronously by qlmanage.
+  const [offlineThumbSrc, setOfflineThumbSrc] = useState<string | null>(null);
   const [isItemVideoPreviewOpen, setIsItemVideoPreviewOpen] = useState(false);
   const [previewVideoSrc, setPreviewVideoSrc] = useState("");
 
@@ -46,6 +50,28 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     }
     setDisplayVideoSrc(isPlatformPlayableVideo(extension) ? videoSrc : null);
   }, [videoSrc, extension]);
+
+  // When the platform cannot decode the container, request an offline
+  // first-frame JPEG from the backend (macOS qlmanage). Non-fatal: leaves
+  // offlineThumbSrc null on failure, falling back to DefaultThumbnail.
+  useEffect(() => {
+    if (!sourcePath || isPlatformPlayableVideo(extension)) {
+      setOfflineThumbSrc(null);
+      return;
+    }
+    let cancelled = false;
+    generateVideoThumbnail(sourcePath)
+      .then((thumbPath) => {
+        if (cancelled || !thumbPath) return;
+        setOfflineThumbSrc(resolveImageSrc(thumbPath));
+      })
+      .catch(() => {
+        // Probing/generation failure is non-fatal; leave null.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sourcePath, extension]);
 
   useEffect(() => {
     if (previewVideoSrc && previewVideoSrc !== (displayVideoSrc || "")) {
@@ -176,6 +202,40 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               </span>
             </span>
           </button>
+          <FileInfoText
+            fileName={fileName}
+            extension={extension}
+            fileSize={fileSize}
+            noteText={content.note_text || ""}
+            isSelected={isSelected}
+          />
+        </div>
+      : offlineThumbSrc ?
+        <div className="flex items-center gap-3 h-full">
+          <div className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 bg-black">
+            <img
+              src={offlineThumbSrc}
+              alt=""
+              className="block h-full w-full object-cover"
+              onError={() => setOfflineThumbSrc(null)}
+            />
+            <span
+              data-testid="video-thumbnail-play-icon"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="h-6 w-6 translate-x-px"
+                >
+                  <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                </svg>
+              </span>
+            </span>
+          </div>
           <FileInfoText
             fileName={fileName}
             extension={extension}
