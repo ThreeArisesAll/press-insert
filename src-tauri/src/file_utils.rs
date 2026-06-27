@@ -180,19 +180,19 @@ pub const CANONICAL_VIDEO_EXTENSIONS: &[&str] = &[
 /// Use this (not `CANONICAL_VIDEO_EXTENSIONS`) when deciding whether to
 /// render a `<video>` element vs. fall back to a static thumbnail or
 /// "open in system" affordance.
+#[cfg(target_os = "macos")]
 pub fn platform_supported_video_extensions() -> &'static [&'static str] {
-    #[cfg(target_os = "macos")]
-    {
-        &["mp4", "mov", "m4v"]
-    }
-    #[cfg(target_os = "windows")]
-    {
-        &["mp4", "mov", "m4v", "webm", "mkv", "avi"]
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        &["mp4", "webm"]
-    }
+    &["mp4", "mov", "m4v"]
+}
+
+#[cfg(target_os = "windows")]
+pub fn platform_supported_video_extensions() -> &'static [&'static str] {
+    &["mp4", "mov", "m4v", "webm", "mkv", "avi"]
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+pub fn platform_supported_video_extensions() -> &'static [&'static str] {
+    &["mp4", "webm"]
 }
 
 /// Returns true if the given extension is playable on the current platform.

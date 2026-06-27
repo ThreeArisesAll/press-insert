@@ -34,19 +34,19 @@ impl GpuCapabilities {
 ///
 /// Returns best-effort detection. On failure, returns `GpuCapabilities::default()`
 /// (all false), which the caller may interpret conservatively.
+#[cfg(target_os = "macos")]
 pub fn detect_gpu_capabilities() -> GpuCapabilities {
-    #[cfg(target_os = "macos")]
-    {
-        detect_macos()
-    }
-    #[cfg(target_os = "windows")]
-    {
-        detect_windows()
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        GpuCapabilities::default()
-    }
+    detect_macos()
+}
+
+#[cfg(target_os = "windows")]
+pub fn detect_gpu_capabilities() -> GpuCapabilities {
+    detect_windows()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+pub fn detect_gpu_capabilities() -> GpuCapabilities {
+    GpuCapabilities::default()
 }
 
 #[cfg(target_os = "macos")]
