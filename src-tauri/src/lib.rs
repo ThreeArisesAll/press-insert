@@ -93,7 +93,6 @@ pub mod database;
 pub mod error;
 pub mod events;
 pub mod file_utils;
-pub mod video_codec;
 pub mod insert_coordinator;
 pub mod insert_session;
 pub mod insert_types;
@@ -110,6 +109,8 @@ pub mod shortcut;
 pub mod template;
 pub mod trackpad_gesture;
 pub mod tray;
+pub mod video_codec;
+pub mod video_thumb;
 pub mod window;
 
 // ── PressInsert Modules ──

@@ -230,6 +230,12 @@ pub struct VideoProbeWarnings {
     pub warnings: Vec<VideoProbeWarning>,
 }
 
+/// Input for `generate_video_thumbnail`: absolute path to a video file.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GenerateVideoThumbnailInput {
+    pub video_path: String,
+}
+
 /// Input type for saving license with instance ID
 #[derive(Debug, Deserialize)]
 pub struct SaveLicenseWithInstanceInput {

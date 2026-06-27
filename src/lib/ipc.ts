@@ -914,4 +914,14 @@ export async function probeVideoCodec(filePath: string): Promise<VideoProbeWarni
   }));
 }
 
+/**
+ * Generate a first-frame JPEG thumbnail for a video file (macOS qlmanage).
+ * Returns the absolute path to the JPEG, or an empty string when generation
+ * is unavailable (non-Tauri, non-macOS, or unsupported codec).
+ */
+export async function generateVideoThumbnail(videoPath: string): Promise<string> {
+  if (!isTauri) return "";
+  return invokeOrMock<string>("generate_video_thumbnail", { input: { video_path: videoPath } }, () => "");
+}
+
 export { isTauri };

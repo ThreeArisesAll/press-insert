@@ -295,14 +295,48 @@ pub async fn probe_video_codec(
     })
 }
 
+/// Generate a first-frame JPEG thumbnail for a video file (macOS only via
+/// `qlmanage`). Returns the absolute path to the JPEG, or an empty string
+/// when generation is unavailable or the codec is unsupported. Returns
+/// `Validation` error only when the input path does not point to a file.
+pub async fn generate_video_thumbnail(
+    app_handle: AppHandle,
+    input: super::GenerateVideoThumbnailInput,
+) -> Result<String, PressInsertError> {
+    let video_path = std::path::PathBuf::from(input.video_path.trim());
+    if !video_path.is_file() {
+        return Err(PressInsertError::Validation {
+            message: "Video file does not exist".to_string(),
+        });
+    }
+
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
+    })?;
+    let thumb_dir = app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME);
+
+    // qlmanage spawns a subprocess and polls (up to 30s); run off the async
+    // executor so it cannot stall other commands.
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        crate::video_thumb::generate_video_thumbnail(&video_path, &thumb_dir)
+    })
+    .await
+    .map_err(|e| PressInsertError::Internal(format!("Thumbnail task panicked: {}", e)))?;
+
+    match result {
+        Some(path) => Ok(path.to_string_lossy().to_string()),
+        None => Ok(String::new()),
+    }
+}
+
 /// Pure mapping from probe result to user-facing warnings. Extracted for
 /// unit testing without an `AppHandle` or filesystem.
 fn build_video_warnings(
     codec: crate::video_codec::VideoCodec,
     faststart: bool,
 ) -> Vec<super::VideoProbeWarning> {
-    use crate::video_codec::VideoCodec;
     use super::constants::*;
+    use crate::video_codec::VideoCodec;
     let mut warnings = Vec::new();
     match codec {
         VideoCodec::H265 => {

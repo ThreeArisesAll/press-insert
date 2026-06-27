@@ -139,6 +139,12 @@ db_command!(
     probe_video_codec(SaveContentFilePathInput) -> super::VideoProbeWarnings => super::media_store::probe_video_codec
 );
 
+db_command!(
+    /// Generate a first-frame JPEG thumbnail for a video file (macOS qlmanage).
+    /// Returns the JPEG path, or empty string when unavailable.
+    generate_video_thumbnail(GenerateVideoThumbnailInput) -> String => super::media_store::generate_video_thumbnail
+);
+
 // ── Content commands ──────────────────────────────────────────────────────
 
 db_command!(
