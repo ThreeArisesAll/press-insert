@@ -12,6 +12,8 @@
 //!   - Windows:       `http://pi-media.localhost/<percent-encoded-path>`
 
 use percent_encoding::percent_decode_str;
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
 use tauri::http::{Request, Response};
 use tauri::{Runtime, UriSchemeContext};
 
@@ -38,9 +40,65 @@ fn extract_file_path(uri: &str) -> Option<String> {
     Some(decoded)
 }
 
+/// Parse a `Range: bytes=start-end` header value into `(start, end_inclusive)`.
+///
+/// Supported forms (per RFC 7233):
+///   - `bytes=0-99`       → bytes 0 through 99
+///   - `bytes=100-`       → bytes 100 to end of file
+///   - `bytes=-500`       → last 500 bytes
+///
+/// `end` is clamped to `total - 1`. Returns `None` if the header is missing,
+/// unparseable, or the range is unsatisfiable (start >= total).
+fn parse_range_header(header_value: &str, total: u64) -> Option<(u64, u64)> {
+    let value = header_value.strip_prefix("bytes=")?;
+    let mut parts = value.splitn(2, '-');
+    let start_str = parts.next()?.trim();
+    let end_str = parts.next().unwrap_or("").trim();
+
+    if start_str.is_empty() {
+        // Suffix range: bytes=-N means last N bytes.
+        let suffix: u64 = end_str.parse().ok()?;
+        if suffix == 0 || total == 0 {
+            return None;
+        }
+        let start = total.saturating_sub(suffix);
+        return Some((start, total - 1));
+    }
+
+    let start: u64 = start_str.parse().ok()?;
+    if total == 0 || start >= total {
+        return None;
+    }
+    let end = if end_str.is_empty() {
+        total - 1
+    } else {
+        end_str.parse::<u64>().ok()?.min(total - 1)
+    };
+
+    if start > end {
+        return None;
+    }
+    Some((start, end))
+}
+
+fn empty_response(status: u16) -> Response<Vec<u8>> {
+    Response::builder()
+        .status(status)
+        .body(Vec::new())
+        .unwrap_or_else(|_| {
+            Response::builder()
+                .status(500)
+                .body(Vec::new())
+                .expect("static response builder always succeeds")
+        })
+}
+
 /// Handler for the `pi-media://` URI scheme protocol.
 ///
 /// Returns the file's bytes with a `Content-Type` derived from its extension.
+/// Supports HTTP `Range` requests (RFC 7233) so that `<video preload="metadata">`
+/// can load metadata and seek — required by WKWebView for video thumbnails.
+///
 /// On any read failure (missing file, permission denied, …) returns 404 with
 /// an empty body so the webview's `<img onError>` / `<video onError>` hooks
 /// can fall back gracefully.
@@ -54,33 +112,75 @@ pub fn handle_request<R: Runtime>(
         return empty_response(400);
     };
 
-    match std::fs::read(&file_path) {
-        Ok(bytes) => {
-            let mime = crate::file_utils::infer_mime(&file_path)
-                .unwrap_or_else(|| "application/octet-stream".to_string());
-            Response::builder()
-                .status(200)
-                .header("Content-Type", &mime)
-                .body(bytes)
-                .unwrap_or_else(|_| empty_response(500))
-        }
+    let metadata = match std::fs::metadata(&file_path) {
+        Ok(m) => m,
         Err(e) => {
-            log::warn!("[pi-media] failed to read {}: {}", file_path, e);
-            empty_response(404)
+            log::warn!("[pi-media] failed to stat {}: {}", file_path, e);
+            return empty_response(404);
+        }
+    };
+    let total = metadata.len();
+    let mime = crate::file_utils::infer_mime(&file_path)
+        .unwrap_or_else(|| "application/octet-stream".to_string());
+
+    // Empty files: return immediately to avoid total-1 underflow below.
+    if total == 0 {
+        return Response::builder()
+            .status(200)
+            .header("Content-Type", &mime)
+            .header("Content-Length", "0")
+            .header("Accept-Ranges", "bytes")
+            .body(Vec::new())
+            .unwrap_or_else(|_| empty_response(500));
+    }
+
+    // Parse optional Range header for video/audio seeking support.
+    let range = request
+        .headers()
+        .get("range")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| parse_range_header(v, total));
+
+    let (start, end, status) = match range {
+        Some((s, e)) => (s, e, 206),
+        None => (0, total - 1, 200),
+    };
+    let length = end - start + 1;
+
+    // Efficiently read only the requested byte range.
+    let mut file = match File::open(&file_path) {
+        Ok(f) => f,
+        Err(e) => {
+            log::warn!("[pi-media] failed to open {}: {}", file_path, e);
+            return empty_response(404);
+        }
+    };
+    if start > 0 {
+        if let Err(e) = file.seek(SeekFrom::Start(start)) {
+            log::warn!("[pi-media] failed to seek {}: {}", file_path, e);
+            return empty_response(500);
         }
     }
-}
+    let mut bytes = vec![0u8; length as usize];
+    if let Err(e) = file.read_exact(&mut bytes) {
+        log::warn!("[pi-media] failed to read {}: {}", file_path, e);
+        return empty_response(500);
+    }
 
-fn empty_response(status: u16) -> Response<Vec<u8>> {
-    Response::builder()
+    let mut builder = Response::builder()
         .status(status)
-        .body(Vec::new())
-        .unwrap_or_else(|_| {
-            Response::builder()
-                .status(500)
-                .body(Vec::new())
-                .expect("static response builder always succeeds")
-        })
+        .header("Content-Type", &mime)
+        .header("Content-Length", length.to_string())
+        .header("Accept-Ranges", "bytes");
+
+    if status == 206 {
+        builder = builder.header(
+            "Content-Range",
+            format!("bytes {}-{}/{}", start, end, total),
+        );
+    }
+
+    builder.body(bytes).unwrap_or_else(|_| empty_response(500))
 }
 
 #[cfg(test)]
@@ -136,5 +236,63 @@ mod tests {
     #[test]
     fn extract_file_path_malformed_returns_none() {
         assert_eq!(extract_file_path("not-a-url"), None);
+    }
+
+    // ---- parse_range_header tests ----
+
+    #[test]
+    fn parse_range_start_end() {
+        assert_eq!(parse_range_header("bytes=0-99", 1000), Some((0, 99)));
+        assert_eq!(parse_range_header("bytes=500-999", 1000), Some((500, 999)));
+    }
+
+    #[test]
+    fn parse_range_open_ended() {
+        // bytes=100- means from byte 100 to end
+        assert_eq!(parse_range_header("bytes=100-", 1000), Some((100, 999)));
+        assert_eq!(parse_range_header("bytes=0-", 1000), Some((0, 999)));
+    }
+
+    #[test]
+    fn parse_range_suffix() {
+        // bytes=-500 means last 500 bytes
+        assert_eq!(parse_range_header("bytes=-500", 1000), Some((500, 999)));
+        assert_eq!(parse_range_header("bytes=-1", 1000), Some((999, 999)));
+        // suffix larger than file → whole file
+        assert_eq!(parse_range_header("bytes=-2000", 1000), Some((0, 999)));
+    }
+
+    #[test]
+    fn parse_range_clamps_end_to_total() {
+        // end beyond total is clamped
+        assert_eq!(parse_range_header("bytes=0-9999", 1000), Some((0, 999)));
+        assert_eq!(parse_range_header("bytes=900-9999", 1000), Some((900, 999)));
+    }
+
+    #[test]
+    fn parse_range_unsatisfiable_returns_none() {
+        // start >= total
+        assert_eq!(parse_range_header("bytes=1000-", 1000), None);
+        assert_eq!(parse_range_header("bytes=1000-2000", 1000), None);
+        assert_eq!(parse_range_header("bytes=500-100", 1000), None);
+    }
+
+    #[test]
+    fn parse_range_empty_file_returns_none() {
+        assert_eq!(parse_range_header("bytes=0-", 0), None);
+        assert_eq!(parse_range_header("bytes=-500", 0), None);
+    }
+
+    #[test]
+    fn parse_range_suffix_zero_returns_none() {
+        assert_eq!(parse_range_header("bytes=-0", 1000), None);
+    }
+
+    #[test]
+    fn parse_range_malformed_returns_none() {
+        assert_eq!(parse_range_header("bytes=abc", 1000), None);
+        assert_eq!(parse_range_header("bytes=", 1000), None);
+        assert_eq!(parse_range_header("items=0-99", 1000), None);
+        assert_eq!(parse_range_header("", 1000), None);
     }
 }

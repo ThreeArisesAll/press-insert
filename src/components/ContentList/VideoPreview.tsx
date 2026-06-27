@@ -31,6 +31,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
   const [previewVideoSrc, setPreviewVideoSrc] = useState("");
 
   const videoThumbnailRefs = useRef(new Map<string, HTMLVideoElement>());
+  const metadataTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setDisplayVideoSrc(videoSrc);
@@ -43,6 +44,16 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     }
   }, [previewVideoSrc, displayVideoSrc]);
 
+  // Cleanup metadata timeout + ref map on unmount
+  useEffect(() => {
+    return () => {
+      if (metadataTimeoutRef.current) {
+        clearTimeout(metadataTimeoutRef.current);
+      }
+      videoThumbnailRefs.current.clear();
+    };
+  }, []);
+
   const handleOpenVideoPreview = useCallback((e: React.MouseEvent, src: string | null) => {
     e.stopPropagation();
     if (!src) {
@@ -52,7 +63,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     setIsItemVideoPreviewOpen(true);
   }, []);
 
-  const handleVideoThumbnailLoadedData = useCallback((src: string | null) => {
+  // Seek to a small offset to reveal the first visible frame.
+  // preload="metadata" only loads metadata; we must explicitly seek to
+  // force the browser to fetch and display a video frame.
+  const handleVideoThumbnailLoadedMetadata = useCallback((src: string | null) => {
     if (!src) {
       return;
     }
@@ -66,6 +80,26 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
       // Ignore seek failures for formats that don't allow it.
     }
   }, []);
+
+  // Fallback: if metadata doesn't load within 5s (e.g. corrupt file,
+  // unsupported codec, or protocol issue), fall back to DefaultThumbnail.
+  useEffect(() => {
+    if (!displayVideoSrc) {
+      return;
+    }
+    if (metadataTimeoutRef.current) {
+      clearTimeout(metadataTimeoutRef.current);
+    }
+    metadataTimeoutRef.current = setTimeout(() => {
+      setDisplayVideoSrc(null);
+    }, 5000);
+    return () => {
+      if (metadataTimeoutRef.current) {
+        clearTimeout(metadataTimeoutRef.current);
+        metadataTimeoutRef.current = null;
+      }
+    };
+  }, [displayVideoSrc]);
 
   return (
     <>
@@ -94,9 +128,21 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               muted
               playsInline
               preload="metadata"
-              className="block h-full w-full object-cover"
-              onLoadedData={() => handleVideoThumbnailLoadedData(displayVideoSrc)}
-              onError={() => setDisplayVideoSrc(null)}
+              className="block h-full w-full object-cover bg-black"
+              onLoadedMetadata={() => {
+                if (metadataTimeoutRef.current) {
+                  clearTimeout(metadataTimeoutRef.current);
+                  metadataTimeoutRef.current = null;
+                }
+                handleVideoThumbnailLoadedMetadata(displayVideoSrc);
+              }}
+              onError={() => {
+                if (metadataTimeoutRef.current) {
+                  clearTimeout(metadataTimeoutRef.current);
+                  metadataTimeoutRef.current = null;
+                }
+                setDisplayVideoSrc(null);
+              }}
             />
             <span
               data-testid="video-thumbnail-play-icon"

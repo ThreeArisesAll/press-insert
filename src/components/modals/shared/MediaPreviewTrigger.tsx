@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useRef } from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import { getPreviewCategory, getFileExtension } from "../../../utils/filePreview";
 import { File as FileIcon } from "../../Icon";
@@ -63,6 +63,24 @@ export function MediaPreviewTrigger({
 }: MediaPreviewTriggerProps): React.JSX.Element {
   void contentType;
 
+  // Ref store for video elements so we can seek to a small offset once
+  // metadata loads, revealing the first visible frame.
+  // preload="metadata" alone does not fetch any video frame, so the <video>
+  // element would otherwise render as a transparent/blank box.
+  const videoRefs = useRef(new Map<string, HTMLVideoElement>());
+
+  const handleVideoLoadedMetadata = useCallback((videoSrc: string) => {
+    const videoEl = videoRefs.current.get(videoSrc);
+    if (!videoEl || videoEl.currentTime > 0) {
+      return;
+    }
+    try {
+      videoEl.currentTime = 0.05;
+    } catch {
+      // Ignore seek failures for formats that don't allow it.
+    }
+  }, []);
+
   const category = getPreviewCategory(filePath);
 
   if (category === "image") {
@@ -82,11 +100,22 @@ export function MediaPreviewTrigger({
     return (
       <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="relative rounded-sm perfect-flat">
         <video
+          ref={(element) => {
+            if (!src) {
+              return;
+            }
+            if (element) {
+              videoRefs.current.set(src, element);
+              return;
+            }
+            videoRefs.current.delete(src);
+          }}
           src={src}
           muted
           playsInline
           preload="metadata"
-          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0"
+          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-black"
+          onLoadedMetadata={() => handleVideoLoadedMetadata(src)}
           onError={onMediaError}
         />
         <PlayIconOverlay testId={testId} />
