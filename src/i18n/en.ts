@@ -877,6 +877,7 @@ export const en: typeof zhCN = {
     swapCrossGroupDisabled: "Cannot swap between starred and non-starred content",
     swapSameLibraryDisabled: "Cannot move content to the same library",
     refreshThumbnail: "Refresh thumbnail",
+    fileNotFoundHint: "File not found — the file is no longer at its original path. Please update the file path...",
   },
 
   createContent: {

@@ -836,6 +836,7 @@ export const zhTW: typeof zhCN = {
     swapCrossGroupDisabled: "無法在星標內容和非星標內容之間交換",
     swapSameLibraryDisabled: "無法將內容移動到同一個庫",
     refreshThumbnail: "重新整理縮圖",
+    fileNotFoundHint: "找不到檔案，檔案已不在原路徑下，請更新檔案路徑...",
   },
 
   createContent: {

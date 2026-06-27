@@ -860,6 +860,7 @@ export const ja: typeof zhCN = {
     swapCrossGroupDisabled: "スター付きとスターなしの内容間では移動できません",
     swapSameLibraryDisabled: "同じライブラリには移動できません",
     refreshThumbnail: "サムネイルを更新",
+    fileNotFoundHint: "ファイルが見つかりません — ファイルが元のパスにありません。ファイルパスを更新してください...",
   },
 
   createContent: {

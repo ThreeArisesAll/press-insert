@@ -858,6 +858,7 @@ export const ko: typeof zhCN = {
     swapCrossGroupDisabled: "즐겨찾기 콘텐츠와 일반 콘텐츠 간에 교환할 수 없습니다",
     swapSameLibraryDisabled: "같은 라이브러리로 콘텐츠를 이동할 수 없습니다",
     refreshThumbnail: "썸네일 새로고침",
+    fileNotFoundHint: "파일을 찾을 수 없음 — 파일이 원래 경로에 더 이상 없습니다. 파일 경로를 업데이트해 주세요...",
   },
 
   createContent: {
