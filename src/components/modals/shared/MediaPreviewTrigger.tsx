@@ -67,21 +67,26 @@ export function MediaPreviewTrigger({
 
   if (category === "image") {
     return (
-      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-sm perfect-flat">
-        <img src={src} alt={imgAlt ?? ariaLabel} className="max-h-28 max-w-96 object-contain" onError={onMediaError} />
+      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="relative rounded-sm perfect-flat">
+        <img
+          src={src}
+          alt={imgAlt ?? ariaLabel}
+          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0"
+          onError={onMediaError}
+        />
       </button>
     );
   }
 
   if (category === "video") {
     return (
-      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-sm perfect-flat">
+      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="relative rounded-sm perfect-flat">
         <video
           src={src}
           muted
           playsInline
           preload="metadata"
-          className="max-h-28 max-w-96 object-contain"
+          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0"
           onError={onMediaError}
         />
         <PlayIconOverlay testId={testId} />

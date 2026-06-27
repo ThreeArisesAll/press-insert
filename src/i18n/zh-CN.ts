@@ -838,7 +838,7 @@ export const zhCN = {
     tabUrl: "URL",
     textPlaceholder: "输入文本内容...",
     urlPlaceholder: "输入 URL...",
-    uploadFile: "点击添加文件",
+    uploadFile: "添加文件",
     clickToPreviewFile: "点击预览文件",
     filePreview: "文件预览",
     tags: "标签（可选）",
@@ -855,8 +855,8 @@ export const zhCN = {
     rapidId: "Rapid ID",
     textPlaceholder: "输入文本内容...",
     remove: "移除",
-    uploadFile: "点击添加文件",
-    changeFile: "点击用新文件替换",
+    uploadFile: "添加文件",
+    changeFile: "替换文件",
     tags: "标签（可选）",
     tagsPlaceholder: "添加标签，例如：ai, work, urgent...",
     tagTruncationWarning: "超过 {{maxLength}} 字符或 {{maxCount}} 个的标签将被系统自动截断",
@@ -1069,7 +1069,7 @@ export const zhCN = {
 
   contentMedia: {
     remove: "清空",
-    changeFile: "点击用新文件替换",
+    changeFile: "替换文件",
     textNote: "备注（可选）",
     textNotePlaceholder: "添加备注...",
   },
