@@ -158,7 +158,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             placeholder={t("search.placeholder")}
             aria-label={t("search.ariaLabel")}
             data-search-input
-            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 transition-colors duration-200"
+            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 focus:border-border/20 transition-colors duration-200"
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -168,7 +168,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 onClick={() => onQueryChange("")}
                 aria-label={t("search.clear")}
                 disabled={query.length === 0}
-                className={`h-6 w-6 rounded-full bg-foreground-variant text-foreground flex items-center justify-center transition-colors duration-200 perfect-flat ${
+                className={`h-6 w-6 rounded-full bg-foreground text-background flex items-center justify-center transition-colors duration-200 perfect-flat ${
                   query.length === 0 ? "cursor-not-allowed opacity-40" : "hover:bg-primary"
                 }`}
               >
