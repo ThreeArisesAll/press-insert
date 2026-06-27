@@ -877,7 +877,7 @@ export const en: typeof zhCN = {
     swapCrossGroupDisabled: "Cannot swap between starred and non-starred content",
     swapSameLibraryDisabled: "Cannot move content to the same library",
     refreshThumbnail: "Refresh thumbnail",
-    fileNotFoundHint: "File not found — the file is no longer at its original path. Please update the file path...",
+    fileNotFoundHint: "File not found. The file is no longer at its original path or name changed...",
   },
 
   createContent: {
@@ -887,8 +887,8 @@ export const en: typeof zhCN = {
     tabUrl: "URL",
     textPlaceholder: "Enter text content...",
     urlPlaceholder: "Enter URL...",
-    uploadFile: "CLICK TO UPLOAD FILE",
-    clickToPreviewFile: "CLICK TO PREVIEW FILE",
+    uploadFile: "CLICK TO ADD A FILE",
+    clickToPreviewFile: "CLICK TO PREVIEW",
     filePreview: "FILE PREVIEW",
     tags: "Tags (Optional)",
     tagsPlaceholder: "Add tags, e.g.: ai, work, urgent...",
@@ -905,7 +905,7 @@ export const en: typeof zhCN = {
     rapidId: "Rapid ID",
     textPlaceholder: "Enter text content...",
     remove: "Remove",
-    uploadFile: "Upload new file",
+    uploadFile: "CLICK TO ADD A FILE",
     changeFile: "CLICK TO REPLACE",
     tags: "Tags (Optional)",
     tagsPlaceholder: "Add tags, e.g.: ai, work, urgent...",

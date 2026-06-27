@@ -29,6 +29,7 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
   const [fileExists, setFileExists] = useState<boolean | null>(null);
 
   const noteTextClassName = `mt-1 text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
+  const fileNameColorClass = isSelected ? "text-background" : "text-foreground";
 
   const noteTextPreview = useMemo(
     () =>
@@ -89,7 +90,7 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
           iconClassName="h-8 w-8"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-foreground truncate">{filePath.split("/").pop()}</p>
+          <p className={`text-xs truncate ${fileNameColorClass}`}>{filePath.split("/").pop()}</p>
           <p className="mt-1 text-[10px] text-destructive">{t("contentItem.fileNotFoundHint")}</p>
           {noteTextPreview && <p className={noteTextClassName}>{noteTextPreview}</p>}
         </div>

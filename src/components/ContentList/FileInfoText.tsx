@@ -22,7 +22,7 @@ export const FileInfoText: React.FC<FileInfoTextProps> = ({ fileName, extension,
 
   return (
     <div className="min-w-0 flex-1">
-      <p className={`text-sm truncate ${fileInfoColorClass}`}>{fileName}</p>
+      <p className={`text-xs truncate ${fileInfoColorClass}`}>{fileName}</p>
       <div className={`flex items-center mt-1 gap-2 text-[10px] ${fileInfoColorClass}`}>
         {extension && <span className="uppercase">{extension}</span>}
         {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
