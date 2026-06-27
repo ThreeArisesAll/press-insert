@@ -5,6 +5,7 @@ import { DefaultThumbnail } from "../DefaultThumbnail";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { isPlatformPlayableVideo } from "../../utils/videoCompatibility";
+import { computeMetadataTimeoutMs } from "../../utils/videoTimeout";
 import { FileInfoText } from "./FileInfoText";
 import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
@@ -90,8 +91,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     }
   }, []);
 
-  // Fallback: if metadata doesn't load within 5s (e.g. corrupt file,
-  // unsupported codec, or protocol issue), fall back to DefaultThumbnail.
+  // Fallback: if metadata doesn't load within the dynamic timeout (e.g.
+  // corrupt file, unsupported codec, or protocol issue), fall back to
+  // DefaultThumbnail. Timeout scales with file size to accommodate large
+  // MP4s whose moov atom sits at the end (no faststart).
   // Platform-unsupported containers are already filtered out in useState
   // initializer above and never enter this code path.
   useEffect(() => {
@@ -101,16 +104,17 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     if (metadataTimeoutRef.current) {
       clearTimeout(metadataTimeoutRef.current);
     }
+    const timeoutMs = computeMetadataTimeoutMs(fileSize ?? 0);
     metadataTimeoutRef.current = setTimeout(() => {
       setDisplayVideoSrc(null);
-    }, 5000);
+    }, timeoutMs);
     return () => {
       if (metadataTimeoutRef.current) {
         clearTimeout(metadataTimeoutRef.current);
         metadataTimeoutRef.current = null;
       }
     };
-  }, [displayVideoSrc]);
+  }, [displayVideoSrc, fileSize]);
 
   return (
     <>
