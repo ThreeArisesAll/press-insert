@@ -76,7 +76,6 @@ export function EditContentModal(): React.JSX.Element | null {
   const {
     filePath,
     filePreviewUrl,
-    selectedFile,
     fileTypeError,
     isPreviewOpen: isFilePreviewDialogOpen,
     previewSrc,
@@ -195,11 +194,10 @@ export function EditContentModal(): React.JSX.Element | null {
                   }
                 }}
                 onFocus={(e) => requestAnimationFrame(() => e.target.select())}
-                className="px-2 py-1 rounded-sm bg-background text-sm text-foreground text-center perfect-flat font-semibold [field-sizing:content]"
+                className="px-2 py-1 rounded-sm bg-background text-sm text-foreground text-center font-mono perfect-flat font-semibold [field-sizing:content]"
                 size={Math.max(2, rapidIdInput.length || 1)}
               />
             : <span
-                className="cursor-pointer"
                 onClick={() =>
                   useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdProFeature"), type: "info" })
                 }

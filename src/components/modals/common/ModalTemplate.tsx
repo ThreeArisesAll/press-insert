@@ -40,7 +40,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   isOpen,
   onClose,
   title,
-  description,
   children,
   footer,
   className = "",
@@ -171,11 +170,21 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
             onKeyDown={handleKeyDown}
           >
             <Dialog.Title
-              className={`font-semibold uppercase text-foreground ${titleAlignClass} ${
+              className={`flex items-center justify-center gap-2 font-semibold uppercase text-foreground ${titleAlignClass} ${
                 fullscreen ? "shrink-0 p-4 mb-0" : "mb-4"
               }`}
             >
-              {title}
+              <span className="grid grid-cols-2 gap-1" aria-hidden="true">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
+                ))}
+              </span>
+              <span>{title}</span>
+              <span className="grid grid-cols-2 gap-1" aria-hidden="true">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
+                ))}
+              </span>
             </Dialog.Title>
 
             {showCloseButton &&
@@ -268,7 +277,7 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
   const variantClasses = {
     secondary: "bg-secondary hover:bg-primary",
     surface: "bg-surface hover:bg-surface-variant",
-    destructive: "bg-destructive/20 hover:bg-destructive/40",
+    destructive: "bg-destructive/60 hover:bg-destructive",
   }[variant];
   const disabledClasses = disabled ? "opacity-40 cursor-not-allowed" : "opacity-100";
   const widthClass = fullWidth ? "w-full" : "";

@@ -18,12 +18,8 @@ type MediaPreviewTriggerProps = {
 
 function PlayIconOverlay({ testId }: { testId?: string }) {
   return (
-    <span
-      data-testid={testId}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 flex items-center justify-center"
-    >
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+    <span data-testid={testId} aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -42,14 +38,14 @@ function AudioVinylDisc() {
     <>
       <span
         aria-hidden="true"
-        className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
+        className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.15)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.75)75%,_rgba(0,0,0,0.95)_100%)]"
       />
       <span
         aria-hidden="true"
-        className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
+        className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-600/50 to-zinc-700/10"
       />
       <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-        <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
+        <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900" />
       </span>
     </>
   );
@@ -72,30 +68,20 @@ export function MediaPreviewTrigger({
   if (category === "image") {
     return (
       <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-sm perfect-flat">
-        <img
-          src={src}
-          alt={imgAlt ?? ariaLabel}
-          className="max-h-24 max-w-96 object-contain rounded-sm"
-          onError={onMediaError}
-        />
+        <img src={src} alt={imgAlt ?? ariaLabel} className="max-h-28 max-w-96 object-contain" onError={onMediaError} />
       </button>
     );
   }
 
   if (category === "video") {
     return (
-      <button
-        type="button"
-        onClick={onOpenPreview}
-        aria-label={ariaLabel}
-        className="group relative rounded-sm perfect-flat"
-      >
+      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-sm perfect-flat">
         <video
           src={src}
           muted
           playsInline
           preload="metadata"
-          className="max-h-24 max-w-96 object-contain rounded-sm"
+          className="max-h-28 max-w-96 object-contain"
           onError={onMediaError}
         />
         <PlayIconOverlay testId={testId} />
@@ -109,7 +95,7 @@ export function MediaPreviewTrigger({
         type="button"
         onClick={onOpenPreview}
         aria-label={ariaLabel}
-        className="group relative h-24 w-24 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+        className="group relative h-28 w-28 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black perfect-flat"
       >
         <AudioVinylDisc />
         <PlayIconOverlay testId={testId} />
@@ -123,13 +109,13 @@ export function MediaPreviewTrigger({
       type="button"
       onClick={onOpenPreview}
       aria-label={ariaLabel}
-      className="group relative h-24 w-24 rounded-sm overflow-hidden flex-shrink-0 bg-background text-secondary perfect-flat"
+      className="group relative h-28 w-28 rounded-sm overflow-hidden flex-shrink-0 bg-background text-secondary perfect-flat"
     >
       <span className="absolute inset-0 flex items-center justify-center">
-        <FileIcon className="h-8 w-8" />
+        <FileIcon className="h-9 w-9" />
       </span>
       {extension && (
-        <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 text-[10px] font-mono uppercase text-foreground">
+        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 text-[10px] font-mono uppercase text-foreground">
           {extension}
         </span>
       )}

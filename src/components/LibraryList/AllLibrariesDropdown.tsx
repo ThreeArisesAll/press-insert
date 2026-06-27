@@ -1,11 +1,3 @@
-/**
- * AllLibrariesDropdown Component
- *
- * Displays a dropdown menu of all libraries with search filtering support.
- *
- * @module LibraryList/AllLibrariesDropdown
- */
-
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";

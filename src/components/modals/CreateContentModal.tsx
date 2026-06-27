@@ -256,7 +256,7 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={(e) => setUrlValue(e.target.value)}
           placeholder={t("createContent.urlPlaceholder")}
           autoFocus
-          className="h-24 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
+          className="h-40 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
         />
         <NoteInput
           value={noteText}
