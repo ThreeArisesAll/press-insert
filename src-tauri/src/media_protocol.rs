@@ -19,6 +19,16 @@ use tauri::{Runtime, UriSchemeContext};
 
 pub const SCHEME: &str = "pi-media";
 
+/// Maximum file size served as a single buffered response when no Range
+/// header is present. Files larger than this return only the first
+/// `PREVIEW_SIZE` bytes (with the full Content-Length) to avoid OOM;
+/// clients (WKWebView/WebView2) follow up with Range requests for the rest.
+const FULL_FILE_BUFFER_LIMIT: u64 = 64 * 1024 * 1024; // 64 MiB
+
+/// Bytes returned in the truncated preview for oversized no-Range requests.
+/// Enough for a video moov atom or an image header in most cases.
+const PREVIEW_SIZE: u64 = 1024 * 1024; // 1 MiB
+
 /// Decode the file path from a `pi-media://` (or `http://pi-media.localhost/`) URL.
 ///
 /// Both forms reduce to `<percent-encoded-path>` after stripping the
@@ -161,7 +171,19 @@ pub fn handle_request<R: Runtime>(
             return empty_response(500);
         }
     }
-    let mut bytes = vec![0u8; length as usize];
+
+    // No-Range requests for oversized files: return only the first
+    // PREVIEW_SIZE bytes to avoid a full-file allocation. Content-Length
+    // is set to the FULL file size so clients know the real length and
+    // follow up with Range requests for the remaining bytes.
+    let (read_len, content_length) = if status == 200 && total > FULL_FILE_BUFFER_LIMIT {
+        let preview = length.min(PREVIEW_SIZE);
+        (preview, total)
+    } else {
+        (length, length)
+    };
+
+    let mut bytes = vec![0u8; read_len as usize];
     if let Err(e) = file.read_exact(&mut bytes) {
         log::warn!("[pi-media] failed to read {}: {}", file_path, e);
         return empty_response(500);
@@ -170,7 +192,7 @@ pub fn handle_request<R: Runtime>(
     let mut builder = Response::builder()
         .status(status)
         .header("Content-Type", &mime)
-        .header("Content-Length", length.to_string())
+        .header("Content-Length", content_length.to_string())
         .header("Accept-Ranges", "bytes");
 
     if status == 206 {
@@ -186,6 +208,16 @@ pub fn handle_request<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_file_buffer_limit_is_64mib() {
+        assert_eq!(FULL_FILE_BUFFER_LIMIT, 64 * 1024 * 1024);
+    }
+
+    #[test]
+    fn preview_size_is_1mib() {
+        assert_eq!(PREVIEW_SIZE, 1024 * 1024);
+    }
 
     #[test]
     fn extract_file_path_macos_format() {
