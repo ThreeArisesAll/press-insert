@@ -49,7 +49,7 @@ export function EditUrlContentForm({
   const isUrlValid = isValidPublicHttpUrl(urlValue);
 
   return (
-    <div className="mb-4">
+    <div>
       <div className="space-y-2">
         <p className="text-sm text-foreground">{urlLabel}</p>
         <div className="relative">

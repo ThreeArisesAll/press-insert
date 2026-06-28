@@ -1,36 +1,19 @@
 import React, { useCallback, useEffect } from "react";
-import { useModalStore, useNotificationStore, useContentDataStore } from "../../store";
+import { useModalStore, useContentDataStore } from "../../store";
 import type { ContentId } from "../../types";
-import { useIsPro } from "../../store/useLicenseStore";
-import { Type, File, GlobeIcon } from "../Icon";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TagsInput } from "./shared/TagsInput";
 import { useContentForm } from "./shared/useContentForm";
-import { useEditContentForm, MAX_RAPID_ID } from "./shared/useEditContentForm";
+import { useEditContentForm } from "./shared/useEditContentForm";
 import { EditTextContentForm } from "./shared/EditTextContentForm";
 import { EditFileContentForm } from "./EditFileContentForm";
 import { EditUrlContentForm } from "./shared/EditUrlContentForm";
 import { CONTENT_TYPE } from "../../constants/contentType";
-import type { Content } from "../../types";
-import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
-
-function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeof Type; label: string } {
-  switch (contentType) {
-    case CONTENT_TYPE.TEXT:
-      return { icon: Type, label: "Text" };
-    case CONTENT_TYPE.FILE:
-      return { icon: File, label: "File" };
-    case CONTENT_TYPE.URL:
-      return { icon: GlobeIcon, label: "URL" };
-    default:
-      return { icon: Type, label: "Text" };
-  }
-}
 
 export function EditContentModal(): React.JSX.Element | null {
   const { t } = useI18n();
@@ -41,7 +24,6 @@ export function EditContentModal(): React.JSX.Element | null {
     useModalStore((s) => s.getModalParams("editContent")?.contentId as ContentId | undefined) ?? null;
   const contents = useContentDataStore((s) => s.contents);
   const updateContent = useContentDataStore((s) => s.updateContent);
-  const isPro = useIsPro();
 
   const editContentTypeLabels: Record<string, string> = {
     [CONTENT_TYPE.TEXT]: t("createContent.tabText"),
@@ -92,18 +74,13 @@ export function EditContentModal(): React.JSX.Element | null {
     editingContentId,
     closeEditContentModal,
     updateContent,
-    isPro,
   });
 
   const {
-    rapidIdInput,
-    setRapidIdInput,
     thumbnailPath,
     setThumbnailPath,
     isFetchingThumbnail,
     thumbnailError,
-    rapidIdInputRef,
-    handleRapidIdBlur,
     handleThumbnailSelect,
     handleFetchThumbnail,
     hasChanges,
@@ -125,8 +102,6 @@ export function EditContentModal(): React.JSX.Element | null {
     return null;
   }
 
-  const { icon: ContentTypeIcon, label: contentTypeLabel } = getContentTypeMeta(contentType!);
-
   return (
     <>
       <ModalTemplate
@@ -134,11 +109,6 @@ export function EditContentModal(): React.JSX.Element | null {
         onClose={handleClose}
         onConfirmShortcut={handleSave}
         isConfirmShortcutDisabled={isSaveDisabled}
-        onEscapeKeyDown={(event) => {
-          if (event.target === rapidIdInputRef.current) {
-            event.preventDefault();
-          }
-        }}
         title={t("editContent.title")}
         maxWidth="lg"
         footer={
@@ -157,58 +127,6 @@ export function EditContentModal(): React.JSX.Element | null {
           </ModalActions>
         }
       >
-        <div className="flex items-center gap-2 p-4 bg-surface rounded-xl">
-          <ContentTypeIcon className="w-5 h-5 text-primary" />
-          <span className="text-sm font-semibold">{editContentTypeLabels[contentType]}</span>
-          <span className="ml-auto text-sm text-foreground-variant flex items-center gap-2">
-            {t("editContent.rapidId")}:
-            {isPro ?
-              <input
-                ref={rapidIdInputRef}
-                type="text"
-                aria-label={t("editContent.rapidId")}
-                value={rapidIdInput}
-                onChange={(e) => {
-                  const raw = e.target.value.replace(/[^0-9]/g, "");
-                  if (!raw) {
-                    setRapidIdInput("");
-                    return;
-                  }
-                  if (raw.length > 16) return;
-                  const normalized = String(parseInt(raw, 10));
-                  if (Number(normalized) > MAX_RAPID_ID) return;
-                  setRapidIdInput(normalized);
-                }}
-                onBlur={handleRapidIdBlur}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    (e.target as HTMLInputElement).blur();
-                    (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
-                  } else if (e.key === "Escape") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setRapidIdInput(String(getContentRapidId(editingContent)));
-                    (e.target as HTMLInputElement).blur();
-                    (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
-                  }
-                }}
-                onFocus={(e) => requestAnimationFrame(() => e.target.select())}
-                className="px-2 py-1 rounded-sm bg-background text-sm text-foreground text-center font-mono perfect-flat font-semibold [field-sizing:content]"
-                size={Math.max(2, rapidIdInput.length || 1)}
-              />
-            : <span
-                onClick={() =>
-                  useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdProFeature"), type: "info" })
-                }
-              >
-                {getContentRapidId(editingContent)}
-              </span>
-            }
-          </span>
-        </div>
-
         {contentType === CONTENT_TYPE.TEXT && (
           <EditTextContentForm
             textContent={textContent}

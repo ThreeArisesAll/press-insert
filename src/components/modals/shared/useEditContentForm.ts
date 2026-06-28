@@ -3,7 +3,6 @@ import { safeInvoke } from "../../../utils/safeInvoke";
 import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
 import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
-import { getContentRapidId } from "../../../utils/contentRapidId";
 import { setContentTags, savePageThumbnailFromPath, updateContentThumbnail } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
@@ -20,7 +19,6 @@ type EditFormState = {
   tagsInput: string;
   filePath: string;
   filePreviewUrl: string;
-  rapidIdInput: string;
   urlValue: string;
   thumbnailPath: string;
 };
@@ -40,19 +38,12 @@ const EMPTY_FORM_STATE: EditFormState = {
   tagsInput: "",
   filePath: "",
   filePreviewUrl: "",
-  rapidIdInput: "",
   urlValue: "",
   thumbnailPath: "",
 };
 
-export const MAX_RAPID_ID = 9007199254740991;
-
 export function buildFormState(content: Content): EditFormState {
-  const baseState: EditFormState = {
-    ...EMPTY_FORM_STATE,
-    tagsInput: formatTagsInput(content.tags),
-    rapidIdInput: String(getContentRapidId(content)),
-  };
+  const baseState: EditFormState = { ...EMPTY_FORM_STATE, tagsInput: formatTagsInput(content.tags) };
 
   switch (content.content_type) {
     case CONTENT_TYPE.TEXT: {
@@ -99,20 +90,15 @@ export type UseEditContentFormConfig = {
   editingContentId: ContentId | null;
   closeEditContentModal: () => void;
   updateContent: (id: ContentId, updates: Partial<Content>) => void;
-  isPro: boolean;
 };
 
 export type UseEditContentFormReturn = {
-  rapidIdInput: string;
-  setRapidIdInput: React.Dispatch<React.SetStateAction<string>>;
   thumbnailPath: string;
   setThumbnailPath: React.Dispatch<React.SetStateAction<string>>;
   isFetchingThumbnail: boolean;
   thumbnailError: string;
-  rapidIdInputRef: React.RefObject<HTMLInputElement | null>;
   thumbnailInputRef: React.RefObject<HTMLInputElement | null>;
   hasChanges: boolean;
-  handleRapidIdBlur: () => void;
   handleThumbnailSelect: () => Promise<void>;
   handleFetchThumbnail: () => Promise<void>;
   handleSave: () => Promise<void>;
@@ -120,14 +106,12 @@ export type UseEditContentFormReturn = {
 };
 
 export function useEditContentForm(config: UseEditContentFormConfig): UseEditContentFormReturn {
-  const { contentForm, editingContent, editingContentId, closeEditContentModal, updateContent, isPro } = config;
+  const { contentForm, editingContent, editingContentId, closeEditContentModal, updateContent } = config;
   const { t } = useI18n();
 
-  const [rapidIdInput, setRapidIdInput] = useState<string>("");
   const [thumbnailPath, setThumbnailPath] = useState<string>("");
   const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
   const [thumbnailError, setThumbnailError] = useState<string>("");
-  const rapidIdInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   // Monotonic token guarding against stale thumbnail operations. Each fetch or
   // custom-upload bumps it; an async result whose captured token no longer
@@ -152,9 +136,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   const hasChanges = useMemo(() => {
     if (!editingContent) return false;
 
-    // Rapid ID
-    if (rapidIdInput !== String(getContentRapidId(editingContent))) return true;
-
     // Tags
     if (tagsInput !== formatTagsInput(editingContent.tags)) return true;
 
@@ -176,17 +157,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     }
 
     return false;
-  }, [editingContent, rapidIdInput, tagsInput, noteText, textContent, filePath, urlValue, thumbnailPath]);
-
-  const handleRapidIdBlur = useCallback(() => {
-    if (!editingContent) return;
-    const parsed = parseInt(rapidIdInput.trim(), 10);
-    const currentRapidId = getContentRapidId(editingContent);
-    if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
-      useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
-      setRapidIdInput(String(currentRapidId));
-    }
-  }, [rapidIdInput, editingContent, t]);
+  }, [editingContent, tagsInput, noteText, textContent, filePath, urlValue, thumbnailPath]);
 
   const applyFormState = useCallback(
     (state: EditFormState): void => {
@@ -194,7 +165,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       contentForm.setNoteText(state.noteText);
       contentForm.setTagsInput(state.tagsInput);
       setFilePathFromHook(state.filePath);
-      setRapidIdInput(state.rapidIdInput);
       contentForm.setUrlValue(state.urlValue);
       setThumbnailPath(state.thumbnailPath);
       setThumbnailError("");
@@ -220,7 +190,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
   const resetForm = useCallback(() => {
     resetFormBase();
-    setRapidIdInput("");
     setThumbnailPath("");
     setFileTypeError("");
   }, [resetFormBase, setFileTypeError]);
@@ -318,55 +287,15 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
       }
 
-      let updatedWithRapidId = updatedWithTags;
-      if (isPro) {
-        const parsedRapidId = parseInt(rapidIdInput.trim(), 10);
-        const currentRapidId = getContentRapidId(editingContent);
-        if (
-          !isNaN(parsedRapidId) &&
-          parsedRapidId > 0 &&
-          parsedRapidId <= MAX_RAPID_ID &&
-          parsedRapidId !== currentRapidId
-        ) {
-          const rapidIdResult = await safeInvoke<Content>("update_content_rapid_id", {
-            input: { id: editingContentId, rapid_id: parsedRapidId },
-          });
-          if (rapidIdResult.ok === false) {
-            const message = rapidIdResult.error;
-            useNotificationStore
-              .getState()
-              .enqueue({
-                message:
-                  message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsedRapidId }) : message,
-                type: "error",
-              });
-            setRapidIdInput(String(currentRapidId));
-            return;
-          }
-          updatedWithRapidId = {
-            ...updatedWithRapidId,
-            rapid_id: rapidIdResult.data.rapid_id,
-            updated_at: rapidIdResult.data.updated_at,
-          };
-        } else if (
-          rapidIdInput.trim() &&
-          (isNaN(parsedRapidId) || parsedRapidId <= 0 || parsedRapidId > MAX_RAPID_ID)
-        ) {
-          useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
-          setRapidIdInput(String(currentRapidId));
-          return;
-        }
-      }
-
       const updates = {
-        text_value: updatedWithRapidId.text_value,
-        file_path: updatedWithRapidId.file_path,
-        note_text: updatedWithRapidId.note_text,
-        url_value: updatedWithRapidId.url_value,
-        thumbnail_path: updatedWithRapidId.thumbnail_path,
-        tags: updatedWithRapidId.tags,
-        rapid_id: updatedWithRapidId.rapid_id,
-        updated_at: updatedWithRapidId.updated_at,
+        text_value: updatedWithTags.text_value,
+        file_path: updatedWithTags.file_path,
+        note_text: updatedWithTags.note_text,
+        url_value: updatedWithTags.url_value,
+        thumbnail_path: updatedWithTags.thumbnail_path,
+        tags: updatedWithTags.tags,
+        rapid_id: updatedWithTags.rapid_id,
+        updated_at: updatedWithTags.updated_at,
       };
 
       updateContent(editingContentId, updates);
@@ -389,8 +318,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     updateContent,
     resetForm,
     closeEditContentModal,
-    rapidIdInput,
-    isPro,
     validate,
   ]);
 
@@ -428,16 +355,12 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   }, [editingContentId, isUrlValid, urlValue, t]);
 
   return {
-    rapidIdInput,
-    setRapidIdInput,
     thumbnailPath,
     setThumbnailPath,
     isFetchingThumbnail,
     thumbnailError,
-    rapidIdInputRef,
     thumbnailInputRef,
     hasChanges,
-    handleRapidIdBlur,
     handleThumbnailSelect,
     handleFetchThumbnail,
     handleSave,

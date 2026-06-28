@@ -63,10 +63,6 @@ export function MediaPreviewTrigger({
 }: MediaPreviewTriggerProps): React.JSX.Element {
   void contentType;
 
-  // Ref store for video elements so we can seek to a small offset once
-  // metadata loads, revealing the first visible frame.
-  // preload="metadata" alone does not fetch any video frame, so the <video>
-  // element would otherwise render as a transparent/blank box.
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
 
   const handleVideoLoadedMetadata = useCallback((videoSrc: string) => {
@@ -76,9 +72,7 @@ export function MediaPreviewTrigger({
     }
     try {
       videoEl.currentTime = 0.05;
-    } catch {
-      // Ignore seek failures for formats that don't allow it.
-    }
+    } catch {}
   }, []);
 
   const category = getPreviewCategory(filePath);

@@ -1,6 +1,6 @@
 import { asContentId, asLibraryId } from "../types";
 import { describe, expect, it } from "vitest";
-import { buildFormState, buildUpdateInput, MAX_RAPID_ID } from "../components/modals/shared/useEditContentForm";
+import { buildFormState, buildUpdateInput } from "../components/modals/shared/useEditContentForm";
 import { createContent } from "./helpers/contentFactory";
 
 describe("buildFormState", () => {
@@ -16,7 +16,6 @@ describe("buildFormState", () => {
     expect(state.textContent).toBe("hello");
     expect(state.noteText).toBe("a note");
     expect(state.tagsInput).toBe("tag1, tag2");
-    expect(state.rapidIdInput).toBe("1");
     expect(state.filePath).toBe("");
     expect(state.urlValue).toBe("");
     expect(state.thumbnailPath).toBe("");
@@ -83,11 +82,5 @@ describe("buildUpdateInput", () => {
     expect(input.url_value).toBe("https://example.com");
     expect(input.thumbnail_path).toBe("/thumb.jpg");
     expect(input.note_text).toBe("url note");
-  });
-});
-
-describe("MAX_RAPID_ID", () => {
-  it("is Number.MAX_SAFE_INTEGER", () => {
-    expect(MAX_RAPID_ID).toBe(9007199254740991);
   });
 });
