@@ -89,7 +89,7 @@ export function MediaPreviewTrigger({
         <img
           src={src}
           alt={imgAlt ?? ariaLabel}
-          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0"
+          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-background"
           onError={onMediaError}
         />
       </button>
@@ -114,7 +114,7 @@ export function MediaPreviewTrigger({
           muted
           playsInline
           preload="metadata"
-          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-black"
+          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-background"
           onLoadedMetadata={() => handleVideoLoadedMetadata(src)}
           onError={onMediaError}
         />
