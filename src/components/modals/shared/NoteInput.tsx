@@ -6,20 +6,10 @@ type NoteInputProps = {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  /** Optional warning message rendered below the input (e.g. truncation warning). */
   warning?: string | null;
-  /** When true, blurs on Enter and returns focus to the parent dialog. */
   blurOnEnter?: boolean;
 };
 
-/**
- * Inline note input used by both CreateContentModal and EditContentModal for
- * every content type that supports a note (text / image / video / audio / url).
- *
- * Centralises the label, the "Remove" affordance, the truncation warning, and
- * the Enter-to-blur keyboard handling that were previously duplicated inline
- * 4 times per modal (8 total).
- */
 export function NoteInput({
   value,
   onChange,
@@ -29,7 +19,7 @@ export function NoteInput({
 }: NoteInputProps): React.JSX.Element {
   const { t } = useI18n();
   return (
-    <div className="space-y-2">
+    <div>
       <div className="flex items-center justify-between">
         <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
         {value.trim() ?
@@ -60,9 +50,9 @@ export function NoteInput({
         }
         placeholder={placeholder ?? t("contentMedia.textNotePlaceholder")}
         maxLength={MAX_TEXT_LENGTH}
-        className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+        className="w-full p-4 mt-2 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
       />
-      {warning && <p className="text-xs text-destructive">{warning}</p>}
+      {warning && <p className="mt-4 text-xs text-destructive bg-destructive/20 rounded-xl p-4">{warning}</p>}
     </div>
   );
 }

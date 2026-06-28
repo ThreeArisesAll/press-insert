@@ -26,7 +26,7 @@ export function EditTextContentForm({
   noteTruncationWarning,
 }: EditTextContentFormProps): React.JSX.Element {
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <TextareaWithExpandButton
         value={textContent}
         onChange={onTextContentChange}
@@ -35,7 +35,7 @@ export function EditTextContentForm({
         autoFocus
       />
       {showTextTruncationWarning && textTruncationWarning && (
-        <p className="text-xs text-destructive">{textTruncationWarning}</p>
+        <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4">{textTruncationWarning}</p>
       )}
       <NoteInput
         value={noteText}
