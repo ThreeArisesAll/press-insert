@@ -297,12 +297,20 @@ async fn compress_and_save_thumbnail_bytes(
         });
     }
 
-    let compressed_bytes = file_utils::compress_and_resize_image(
-        bytes,
-        THUMBNAIL_MAX_WIDTH,
-        THUMBNAIL_MAX_HEIGHT,
-        THUMBNAIL_JPEG_QUALITY,
-    )
+    // Image decode + resize is CPU-heavy (Lanczos/Bilinear convolution, JPEG
+    // IDCT). Run it on a blocking thread to avoid stalling Tauri's async
+    // worker pool — especially important when several thumbnails land at once.
+    let bytes_owned: Vec<u8> = bytes.to_vec();
+    let compressed_bytes = tokio::task::spawn_blocking(move || {
+        file_utils::compress_and_resize_image(
+            &bytes_owned,
+            THUMBNAIL_MAX_WIDTH,
+            THUMBNAIL_MAX_HEIGHT,
+            THUMBNAIL_JPEG_QUALITY,
+        )
+    })
+    .await
+    .map_err(|e| PressInsertError::Internal(format!("Thumbnail compression task panicked: {}", e)))?
     .map_err(|e| PressInsertError::Internal(format!("Failed to compress thumbnail: {}", e)))?;
 
     if compressed_bytes.len() as u64 > MAX_THUMBNAIL_FILE_BYTES {

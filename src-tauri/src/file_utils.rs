@@ -4,7 +4,7 @@
 //! file extensions, used by both clipboard and database modules.
 
 use crate::ErrorContext;
-use image::{imageops, GenericImageView, ImageReader};
+use image::{DynamicImage, GenericImageView, ImageReader};
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
@@ -488,6 +488,17 @@ mod tests {
         bytes
     }
 
+    fn create_test_jpeg_bytes(width: u32, height: u32) -> Vec<u8> {
+        let img = image::RgbImage::from_pixel(width, height, image::Rgb([255, 0, 0]));
+        let mut bytes = Vec::new();
+        img.write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Jpeg,
+        )
+        .unwrap();
+        bytes
+    }
+
     // compress_and_resize_image tests
     #[test]
     fn compress_and_resize_image_within_bounds_produces_valid_jpeg() {
@@ -540,6 +551,31 @@ mod tests {
             "Higher quality ({}) should produce larger output than lower quality ({})",
             high_quality.len(),
             low_quality.len()
+        );
+    }
+
+    #[test]
+    fn compress_and_resize_image_large_jpeg_uses_decoder_downscale() {
+        // 1600x1200 JPEG with max 100x100 should trigger the 1/8 IDCT
+        // downscale path (1600/8=200 >= 100, 1200/8=150 >= 100), then
+        // fast_image_resize to the final thumbnail dimensions.
+        let jpeg_bytes = create_test_jpeg_bytes(1600, 1200);
+        let result = compress_and_resize_image(&jpeg_bytes, 100, 100, 80);
+        assert!(result.is_ok(), "Expected Ok, got Err: {:?}", result);
+
+        let out_bytes = result.unwrap();
+        let reader = ImageReader::new(Cursor::new(&out_bytes))
+            .with_guessed_format()
+            .unwrap();
+        let img = reader.decode().unwrap();
+        let (w, h) = img.dimensions();
+        assert!(w <= 100, "Width {} should be <= 100", w);
+        assert!(h <= 100, "Height {} should be <= 100", h);
+        assert!(
+            w >= 50 && h >= 50,
+            "Thumbnail should preserve reasonable aspect-fit dimensions, got {}x{}",
+            w,
+            h
         );
     }
 
@@ -671,18 +707,21 @@ pub fn compress_and_resize_image(
         .with_guessed_format()
         .context("Failed to detect image format")?;
 
-    let img = reader.decode().context("Failed to decode image")?;
-
-    let (original_width, original_height) = img.dimensions();
-
-    let resized_img = if original_width > max_width || original_height > max_height {
-        // Triangle (bilinear) is meaningfully faster than Lanczos3 with
-        // imperceptible quality difference at thumbnail sizes; this function
-        // is only used for thumbnails (page + video), not full-resolution media.
-        img.resize(max_width, max_height, imageops::FilterType::Triangle)
+    // Fast path for JPEG: use jpeg-decoder's IDCT-level downscaling to skip
+    // most of the decode cost for large images (e.g. 4000x3000 → 1000x750
+    // before any pixel work). Falls back to the `image` crate for pixel
+    // formats the fast path doesn't handle (CMYK32, L16) or when no
+    // downscaling denominator satisfies the target.
+    let img = if matches!(reader.format(), Some(image::ImageFormat::Jpeg)) {
+        match decode_jpeg_fast(bytes, max_width, max_height)? {
+            Some(img) => img,
+            None => reader.decode().context("Failed to decode image")?,
+        }
     } else {
-        img
+        reader.decode().context("Failed to decode image")?
     };
+
+    let resized_img = resize_with_fast_image_resize(img, max_width, max_height)?;
 
     let mut buffer = Vec::new();
     let mut cursor = Cursor::new(&mut buffer);
@@ -692,4 +731,117 @@ pub fn compress_and_resize_image(
         .context("Failed to write compressed image")?;
 
     Ok(buffer)
+}
+
+/// Decode a JPEG using `jpeg-decoder`'s IDCT-level downscaling.
+///
+/// Picks the largest denominator `d ∈ [8, 4, 2, 1]` such that the decoded
+/// dimensions on BOTH axes stay >= the target. This ensures the subsequent
+/// `fast_image_resize` step only downscales (no quality loss from upscaling).
+///
+/// Returns `Ok(None)` when the fast path cannot handle the pixel format
+/// (CMYK32, L16) or no downscaling denominator qualifies — the caller should
+/// fall back to the `image` crate's standard decode.
+fn decode_jpeg_fast(
+    bytes: &[u8],
+    max_width: u32,
+    max_height: u32,
+) -> Result<Option<DynamicImage>, String> {
+    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(bytes));
+    decoder.read_info().context("Failed to read JPEG header")?;
+    let info = decoder
+        .info()
+        .ok_or("JPEG decoder returned no image info")?;
+
+    use jpeg_decoder::PixelFormat;
+    // CMYK32 and L16 need color conversion the fast path doesn't perform; defer
+    // to the `image` crate which handles them comprehensively.
+    if matches!(info.pixel_format, PixelFormat::CMYK32 | PixelFormat::L16) {
+        return Ok(None);
+    }
+
+    let (orig_w, orig_h) = (info.width as u32, info.height as u32);
+    let target_w = max_width.max(1);
+    let target_h = max_height.max(1);
+
+    // Find the largest denominator whose decoded size still covers the target
+    // on both axes — guarantees downstream-only downscaling.
+    let denom = [8u32, 4, 2, 1]
+        .iter()
+        .copied()
+        .find(|&d| orig_w / d >= target_w && orig_h / d >= target_h)
+        .unwrap_or(1);
+
+    if denom == 1 {
+        // No decoder-level downscale available; let the caller use the
+        // `image` crate for a uniform decode path.
+        return Ok(None);
+    }
+
+    // Request the size corresponding to denom; the decoder picks the matching
+    // scale factor and returns the actual output dimensions.
+    let req_w = ((orig_w + denom - 1) / denom) as u16;
+    let req_h = ((orig_h + denom - 1) / denom) as u16;
+    let (out_w, out_h) = decoder
+        .scale(req_w, req_h)
+        .context("Failed to configure JPEG decoder scale")?;
+
+    let decoded = decoder.decode().context("Failed to decode JPEG")?;
+
+    let img = match info.pixel_format {
+        PixelFormat::RGB24 => DynamicImage::ImageRgb8(
+            image::RgbImage::from_raw(out_w as u32, out_h as u32, decoded)
+                .ok_or("Failed to construct Rgb8 image from decoded JPEG bytes")?,
+        ),
+        PixelFormat::L8 => DynamicImage::ImageLuma8(
+            image::GrayImage::from_raw(out_w as u32, out_h as u32, decoded)
+                .ok_or("Failed to construct Luma8 image from decoded JPEG bytes")?,
+        ),
+        // Unreachable: handled above.
+        PixelFormat::CMYK32 | PixelFormat::L16 => return Ok(None),
+    };
+
+    Ok(Some(img))
+}
+
+/// Resize an image using `fast_image_resize` (SIMD-accelerated) with a
+/// Triangle-equivalent (Bilinear) convolution filter. Returns the input
+/// unchanged when it already fits within `(max_width, max_height)`.
+fn resize_with_fast_image_resize(
+    img: DynamicImage,
+    max_width: u32,
+    max_height: u32,
+) -> Result<DynamicImage, String> {
+    let (orig_w, orig_h) = img.dimensions();
+    if orig_w <= max_width && orig_h <= max_height {
+        return Ok(img);
+    }
+
+    // fast_image_resize requires src and dst to share a pixel type. Convert to
+    // RGBA8 for uniform handling — RGBA8 is a first-class SIMD fast path.
+    let src = DynamicImage::ImageRgba8(img.to_rgba8());
+
+    let (dst_w, dst_h) = compute_resize_dims(orig_w, orig_h, max_width, max_height);
+    let mut dst = DynamicImage::ImageRgba8(image::RgbaImage::new(dst_w, dst_h));
+
+    let options = fast_image_resize::ResizeOptions::new().resize_alg(
+        fast_image_resize::ResizeAlg::Convolution(fast_image_resize::FilterType::Bilinear),
+    );
+    let mut resizer = fast_image_resize::Resizer::new();
+    resizer
+        .resize(&src, &mut dst, Some(&options))
+        .map_err(|e| format!("fast_image_resize failed: {}", e))?;
+
+    Ok(dst)
+}
+
+/// Compute aspect-preserving destination dimensions that fit within
+/// `(max_w, max_h)`. Mirrors `image::imageops::resize_dimensions(fill=false)`.
+fn compute_resize_dims(orig_w: u32, orig_h: u32, max_w: u32, max_h: u32) -> (u32, u32) {
+    let scale_w = max_w as f64 / orig_w as f64;
+    let scale_h = max_h as f64 / orig_h as f64;
+    let scale = scale_w.min(scale_h);
+    let new_w = ((orig_w as f64) * scale).round() as u32;
+    let new_h = ((orig_h as f64) * scale).round() as u32;
+    (new_w.max(1), new_h.max(1))
 }

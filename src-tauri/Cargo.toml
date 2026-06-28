@@ -40,6 +40,8 @@ tokio-tungstenite = { version = "0.24", features = ["rustls-tls-native-roots"] }
 tauri-plugin-single-instance = "2.4.0"
 tauri-plugin-autostart = "2"
 image = "0.25"
+fast_image_resize = { version = "5", features = ["image"] }
+jpeg-decoder = "0.3"
 mp4parse = "0.17"
 keyring = "3.6.3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
