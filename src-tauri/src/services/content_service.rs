@@ -134,22 +134,6 @@ pub fn find_or_create_clipboard_library(app_handle: &AppHandle) -> Result<i64, S
         .map_err(|e| e.to_string())
 }
 
-/// Find a URL content in the clipboard library by its URL value.
-///
-/// Used by the clipboard thumbnail task to resolve the content ID after
-/// deduplication may have replaced the original content.
-pub fn find_url_content(
-    app_handle: &AppHandle,
-    library_id: i64,
-    url_value: &str,
-) -> Result<Option<Content>, String> {
-    database::with_database_read(app_handle, |db| {
-        db.find_url_content(library_id, url_value)
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
-}
-
 /// Get contents by their Rapid IDs.
 ///
 /// Used by the pi_trigger module to look up content for direct insert operations.

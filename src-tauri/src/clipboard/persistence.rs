@@ -12,10 +12,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::clipboard::content::{ClipboardContent, CLIPBOARD_FILES_DIR};
-use crate::database::{
-    ContentType, CreateContentInput, SavePageThumbnailInput, UpdateContentThumbnailInput,
-};
-use crate::screenshot::{self, CapturePageScreenshotInput};
+use crate::database::{ContentType, CreateContentInput};
 use crate::ErrorContext;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -64,24 +61,7 @@ pub fn save_content_static(
         ClipboardContent::Url(ref url) => {
             let url =
                 crate::database::truncate_at_char_boundary(url, crate::database::MAX_TEXT_LENGTH);
-            let lib_id =
-                crate::services::create_clipboard_url_content(app_handle, &app_data_dir, &url)?;
-
-            // Fire-and-forget: fetch page thumbnail in the background
-            // with concurrency control to limit hidden webview instances.
-            if let Some(library_id) = lib_id {
-                let app_handle = app_handle.clone();
-                let url_string = url.to_string();
-                tauri::async_runtime::spawn(async move {
-                    if let Err(e) =
-                        fetch_clipboard_url_thumbnail(app_handle, url_string, library_id).await
-                    {
-                        tracing::error!(error = %e, "Failed to fetch URL thumbnail");
-                    }
-                });
-            }
-
-            lib_id
+            crate::services::create_clipboard_url_content(app_handle, &app_data_dir, &url)?
         }
         ClipboardContent::BinaryFile {
             ref data,
@@ -113,64 +93,6 @@ pub fn save_content_static(
     if let Some(_lib_id) = saved_library_id {
         let _ = app_handle.emit(crate::events::CLIPBOARD_NEW, ());
     }
-
-    Ok(())
-}
-
-/// Asynchronously fetch a page thumbnail for a URL content saved from clipboard.
-///
-/// Spawned as a fire-and-forget task after clipboard URL persistence to avoid
-/// blocking the clipboard monitoring loop.
-///
-/// Re-queries the content_id from the database after acquiring the semaphore
-/// to guard against the race where the content is replaced by a duplicate
-/// paste while waiting for the semaphore or screenshot.
-async fn fetch_clipboard_url_thumbnail(
-    app_handle: tauri::AppHandle,
-    url: String,
-    library_id: i64,
-) -> Result<(), String> {
-    // Re-query the latest content_id for this URL/library pair. The original
-    // content_id may be stale if create_url_content_replacing_duplicates
-    // replaced the content while we were waiting for the semaphore.
-    let content = crate::services::find_url_content(&app_handle, library_id, &url)?
-        .ok_or_else(|| format!("URL content not found for: {}", url))?;
-
-    // Only hold the semaphore during the actual screenshot capture,
-    // not during subsequent file I/O and database operations, to avoid
-    // unnecessarily blocking other screenshot tasks.
-    let screenshot = {
-        let _permit = crate::screenshot::screenshot_semaphore().acquire().await;
-        screenshot::capture_page_screenshot(
-            app_handle.clone(),
-            CapturePageScreenshotInput {
-                url,
-                width: None,
-                height: None,
-            },
-        )
-        .await?
-    };
-
-    let thumbnail_path = crate::database::save_page_thumbnail(
-        app_handle.clone(),
-        SavePageThumbnailInput {
-            file_name: Some("clipboard_thumb.png".to_string()),
-            bytes: screenshot.png_bytes,
-        },
-    )
-    .await
-    .map_err(|e| e.to_string())?;
-
-    crate::database::update_content_thumbnail(
-        app_handle,
-        UpdateContentThumbnailInput {
-            id: content.id,
-            thumbnail_path: Some(thumbnail_path),
-        },
-    )
-    .await
-    .map_err(|e| e.to_string())?;
 
     Ok(())
 }

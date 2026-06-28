@@ -12,11 +12,10 @@ import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
-import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
 import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
-import type { Content, ContentId, LibraryId } from "../../types";
-import { getContents, setContentTags, updateContentThumbnail } from "../../api";
+import type { Content, LibraryId } from "../../types";
+import { getContents, setContentTags } from "../../api";
 import { playSound } from "../../utils/sound";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { useI18n } from "../../i18n";
@@ -55,17 +54,6 @@ type TabConfig = { type: ContentType };
 const TAB_ORDER: ContentType[] = [CONTENT_TYPE.TEXT, CONTENT_TYPE.URL, CONTENT_TYPE.FILE];
 
 const CONTENT_TYPE_TABS: TabConfig[] = TAB_ORDER.map((type) => ({ type }));
-
-export async function fetchUrlThumbnail(contentId: ContentId, url: string): Promise<void> {
-  try {
-    const savedPath = await captureAndSavePageThumbnail(url);
-    await updateContentThumbnail(contentId, savedPath);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error("Failed to auto-fetch URL thumbnail:", message);
-    useNotificationStore.getState().enqueue({ message: `Failed to fetch page thumbnail: ${message}`, type: "error" });
-  }
-}
 
 export function CreateContentModal(): React.JSX.Element {
   const { t } = useI18n();
@@ -190,10 +178,6 @@ export function CreateContentModal(): React.JSX.Element {
       } catch (error) {
         console.error("Failed to save content tags after creation:", error);
       }
-    }
-
-    if (contentType === CONTENT_TYPE.URL) {
-      await fetchUrlThumbnail(newContent.id, urlValue.trim());
     }
 
     try {
