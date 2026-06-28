@@ -427,7 +427,7 @@ fn main() {
             database::clear_library_contents,
             database::move_content_to_library,
             database::replace_content_media,
-            database::save_page_thumbnail,
+            database::save_page_thumbnail_from_path,
             database::update_content_thumbnail,
             screenshot::commands::refresh_url_thumbnail,
             screenshot::commands::capture_and_save_url_thumbnail,

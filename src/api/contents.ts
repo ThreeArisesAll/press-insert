@@ -160,11 +160,8 @@ export async function toggleContentStar(id: ContentId): Promise<Content> {
   return invoke<Content>("update_content_starred", { input: { id, is_starred: !content.is_starred } });
 }
 
-export async function savePageThumbnail(file: File): Promise<string> {
-  const buffer = await file.arrayBuffer();
-  const bytes = Array.from(new Uint8Array(buffer));
-
-  return invoke<string>("save_page_thumbnail", { input: { file_name: file.name || null, bytes } });
+export async function savePageThumbnailFromPath(filePath: string): Promise<string> {
+  return invoke<string>("save_page_thumbnail_from_path", { input: { file_path: filePath } });
 }
 
 export async function updateContentThumbnail(id: ContentId, thumbnailPath: string | null): Promise<Content> {

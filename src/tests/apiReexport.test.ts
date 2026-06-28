@@ -52,7 +52,7 @@ describe("api/index.ts re-export completeness", () => {
     expect(typeof api.reorderContents).toBe("function");
     expect(typeof api.updateContentsPositions).toBe("function");
     expect(typeof api.toggleContentStar).toBe("function");
-    expect(typeof api.savePageThumbnail).toBe("function");
+    expect(typeof api.savePageThumbnailFromPath).toBe("function");
     expect(typeof api.updateContentThumbnail).toBe("function");
     expect(typeof api.searchContents).toBe("function");
   });

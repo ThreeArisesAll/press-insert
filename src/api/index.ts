@@ -33,7 +33,7 @@ export {
   reorderContents,
   updateContentsPositions,
   toggleContentStar,
-  savePageThumbnail,
+  savePageThumbnailFromPath,
   updateContentThumbnail,
   searchContents,
 } from "./contents";

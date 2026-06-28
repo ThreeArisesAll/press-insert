@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React from "react";
 import { Refresh } from "../../Icon";
 import { NoteInput } from "./NoteInput";
 import { Tooltip } from "../../Tooltip";
@@ -12,7 +12,7 @@ type EditUrlContentFormProps = {
   onThumbnailPathChange: React.Dispatch<React.SetStateAction<string>>;
   isFetchingThumbnail: boolean;
   onFetchThumbnail: () => Promise<void>;
-  onThumbnailSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
+  onThumbnailSelect: () => Promise<void>;
   onOpenImagePreview: (src: string) => void;
   noteText: string;
   onNoteTextChange: React.Dispatch<React.SetStateAction<string>>;
@@ -23,6 +23,7 @@ type EditUrlContentFormProps = {
   fetchThumbnailLabel: string;
   thumbnailPreviewLabel: string;
   changeFileLabel: string;
+  thumbnailError?: string;
 };
 
 export function EditUrlContentForm({
@@ -43,12 +44,12 @@ export function EditUrlContentForm({
   fetchThumbnailLabel,
   thumbnailPreviewLabel,
   changeFileLabel,
+  thumbnailError,
 }: EditUrlContentFormProps): React.JSX.Element {
-  const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const isUrlValid = isValidPublicHttpUrl(urlValue);
 
   return (
-    <div className="space-y-4">
+    <div className="mb-4">
       <div className="space-y-2">
         <p className="text-sm text-foreground">{urlLabel}</p>
         <div className="relative">
@@ -57,7 +58,7 @@ export function EditUrlContentForm({
             value={urlValue}
             onChange={(e) => onUrlValueChange(e.target.value)}
             placeholder={urlPlaceholder}
-            className="w-full p-4 pr-12 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+            className="w-full pl-4 pr-14 py-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
           <Tooltip content={fetchThumbnailLabel}>
             <button
@@ -66,8 +67,8 @@ export function EditUrlContentForm({
               disabled={!isUrlValid || isFetchingThumbnail}
               className={
                 isFetchingThumbnail ?
-                  "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
-                : "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+                  "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
+                : "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
               }
               aria-label={fetchThumbnailLabel}
             >
@@ -84,8 +85,13 @@ export function EditUrlContentForm({
           </Tooltip>
         </div>
       </div>
+      {thumbnailError && (
+        <p className="text-xs text-destructive bg-destructive/20 border border-destructive/40 rounded-xl p-4 mt-3">
+          {thumbnailError}
+        </p>
+      )}
       {thumbnailPath && (
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col items-center mt-3">
           <div className="flex justify-center">
             <button
               type="button"
@@ -96,23 +102,15 @@ export function EditUrlContentForm({
               <img
                 src={resolveImageSrc(thumbnailPath)}
                 alt={thumbnailPreviewLabel}
-                className="max-h-24 max-w-96 object-contain rounded-sm"
+                className="max-h-28 max-w-96 object-contain rounded-sm"
                 onError={() => onThumbnailPathChange("")}
               />
             </button>
           </div>
-          <input
-            ref={thumbnailInputRef}
-            type="file"
-            accept="image/*"
-            onChange={onThumbnailSelect}
-            className="hidden"
-            aria-hidden="true"
-          />
           <button
             type="button"
-            onClick={() => thumbnailInputRef.current?.click()}
-            className="text-sm mt-4 text-foreground-variant hover:text-primary transition-colors duration-200"
+            onClick={onThumbnailSelect}
+            className="text-sm mt-2 text-foreground hover:text-primary transition-colors duration-200"
           >
             {changeFileLabel}
           </button>

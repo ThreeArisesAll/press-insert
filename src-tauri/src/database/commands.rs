@@ -218,8 +218,9 @@ db_command!(
 );
 
 db_command!(
-    /// Save a page thumbnail image to the media store and return its relative path.
-    save_page_thumbnail(SavePageThumbnailInput) -> String => super::media_store::save_page_thumbnail
+    /// Save a page thumbnail from a filesystem path (read + compress on backend,
+    /// avoiding IPC binary transfer of raw image bytes).
+    save_page_thumbnail_from_path(SaveContentFilePathInput) -> String => super::media_store::save_page_thumbnail_from_path
 );
 
 db_command!(

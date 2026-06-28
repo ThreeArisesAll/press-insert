@@ -101,6 +101,7 @@ export function EditContentModal(): React.JSX.Element | null {
     thumbnailPath,
     setThumbnailPath,
     isFetchingThumbnail,
+    thumbnailError,
     rapidIdInputRef,
     handleRapidIdBlur,
     handleThumbnailSelect,
@@ -262,6 +263,7 @@ export function EditContentModal(): React.JSX.Element | null {
             fetchThumbnailLabel={t("editContent.fetchThumbnail")}
             thumbnailPreviewLabel={t("editContent.thumbnailPreview")}
             changeFileLabel={t("contentMedia.changeFile")}
+            thumbnailError={thumbnailError}
           />
         )}
 

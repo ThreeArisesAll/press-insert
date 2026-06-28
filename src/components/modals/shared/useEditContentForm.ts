@@ -4,7 +4,7 @@ import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
 import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
 import { getContentRapidId } from "../../../utils/contentRapidId";
-import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../../api";
+import { setContentTags, savePageThumbnailFromPath, updateContentThumbnail } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
 import { useI18n } from "../../../i18n";
@@ -108,11 +108,12 @@ export type UseEditContentFormReturn = {
   thumbnailPath: string;
   setThumbnailPath: React.Dispatch<React.SetStateAction<string>>;
   isFetchingThumbnail: boolean;
+  thumbnailError: string;
   rapidIdInputRef: React.RefObject<HTMLInputElement | null>;
   thumbnailInputRef: React.RefObject<HTMLInputElement | null>;
   hasChanges: boolean;
   handleRapidIdBlur: () => void;
-  handleThumbnailSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
+  handleThumbnailSelect: () => Promise<void>;
   handleFetchThumbnail: () => Promise<void>;
   handleSave: () => Promise<void>;
   handleClose: () => void;
@@ -125,8 +126,15 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   const [rapidIdInput, setRapidIdInput] = useState<string>("");
   const [thumbnailPath, setThumbnailPath] = useState<string>("");
   const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState<string>("");
   const rapidIdInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
+  // Monotonic token guarding against stale thumbnail operations. Each fetch or
+  // custom-upload bumps it; an async result whose captured token no longer
+  // matches the current value is discarded. This prevents a slow page-screenshot
+  // fetch (3s+ render delay) from overwriting a custom image the user picked
+  // mid-fetch.
+  const thumbnailOpTokenRef = useRef(0);
 
   const { textContent, noteText, tagsInput, urlValue, media, validate, resetForm: resetFormBase } = contentForm;
 
@@ -189,6 +197,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       setRapidIdInput(state.rapidIdInput);
       contentForm.setUrlValue(state.urlValue);
       setThumbnailPath(state.thumbnailPath);
+      setThumbnailError("");
     },
     [
       contentForm.setTextContent,
@@ -221,33 +230,37 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     closeEditContentModal();
   }, [resetForm, closeEditContentModal]);
 
-  const handleThumbnailSelect = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
+  const handleThumbnailSelect = useCallback(async () => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const selected = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
+    });
+    const filePath = typeof selected === "string" ? selected : null;
+    if (!filePath) {
+      return;
+    }
 
-      try {
-        const savedPath = await savePageThumbnail(file);
-        if (editingContentId) {
-          await updateContentThumbnail(editingContentId, savedPath);
-        }
-        setThumbnailPath(savedPath);
-        setFileTypeError("");
-        e.target.value = "";
-        useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error("Failed to upload thumbnail:", message);
-        e.target.value = "";
-        useNotificationStore
-          .getState()
-          .enqueue({ message: `${t("editContent.thumbnailFetchError")}: ${message}`, type: "error" });
+    // Invalidate any in-flight page-screenshot fetch so its result won't
+    // overwrite the custom image the user just picked.
+    thumbnailOpTokenRef.current += 1;
+    setIsFetchingThumbnail(false);
+    setThumbnailError("");
+    try {
+      const savedPath = await savePageThumbnailFromPath(filePath);
+      if (editingContentId) {
+        await updateContentThumbnail(editingContentId, savedPath);
       }
-    },
-    [editingContentId, t],
-  );
+      setThumbnailPath(savedPath);
+      setFileTypeError("");
+      useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("Failed to upload thumbnail:", message);
+      setThumbnailError(`${t("editContent.thumbnailFetchError")}: ${message}`);
+    }
+  }, [editingContentId, t]);
 
   const handleSave = useCallback(async () => {
     if (editingContentId === null || !editingContent) {
@@ -392,20 +405,25 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       if (prev) return prev;
       return true;
     });
+    const token = ++thumbnailOpTokenRef.current;
+    setThumbnailError("");
 
     try {
       const savedPath = await captureAndSavePageThumbnail(urlValue);
+      if (token !== thumbnailOpTokenRef.current) return;
       await updateContentThumbnail(editingContentId, savedPath);
+      if (token !== thumbnailOpTokenRef.current) return;
       setThumbnailPath(savedPath);
       useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
     } catch (error) {
+      if (token !== thumbnailOpTokenRef.current) return;
       const message = error instanceof Error ? error.message : String(error);
       console.error("Failed to fetch page thumbnail:", message);
-      useNotificationStore
-        .getState()
-        .enqueue({ message: `${t("editContent.thumbnailFetchError")}: ${message}`, type: "error" });
+      setThumbnailError(`${t("editContent.thumbnailFetchError")}: ${message}`);
     } finally {
-      setIsFetchingThumbnail(false);
+      if (token === thumbnailOpTokenRef.current) {
+        setIsFetchingThumbnail(false);
+      }
     }
   }, [editingContentId, isUrlValid, urlValue, t]);
 
@@ -415,6 +433,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     thumbnailPath,
     setThumbnailPath,
     isFetchingThumbnail,
+    thumbnailError,
     rapidIdInputRef,
     thumbnailInputRef,
     hasChanges,

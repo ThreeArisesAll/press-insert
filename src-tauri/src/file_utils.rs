@@ -676,7 +676,10 @@ pub fn compress_and_resize_image(
     let (original_width, original_height) = img.dimensions();
 
     let resized_img = if original_width > max_width || original_height > max_height {
-        img.resize(max_width, max_height, imageops::FilterType::Lanczos3)
+        // Triangle (bilinear) is meaningfully faster than Lanczos3 with
+        // imperceptible quality difference at thumbnail sizes; this function
+        // is only used for thumbnails (page + video), not full-resolution media.
+        img.resize(max_width, max_height, imageops::FilterType::Triangle)
     } else {
         img
     };

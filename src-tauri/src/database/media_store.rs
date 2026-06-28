@@ -3,6 +3,7 @@ use crate::error::PressInsertError;
 use crate::file_utils;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 #[cfg(test)]
 pub(super) fn is_allowed_content_file_path(canonical_path: &Path, app_data_dir: &Path) -> bool {
@@ -18,15 +19,21 @@ pub(super) fn is_allowed_content_file_path(canonical_path: &Path, app_data_dir: 
         .any(|allowed_dir| canonical_path.starts_with(allowed_dir))
 }
 
-/// Build a unique filename for content media files using nanosecond-precision
-/// timestamps. No atomic counter needed since we only create one file at a time
-/// within a single synchronous code path (monotonic SystemTime is sufficient).
+/// Monotonic counter guaranteeing filename uniqueness even when two calls
+/// share the same nanosecond timestamp (possible under parallel test
+/// execution or concurrent thumbnail operations).
+static FILENAME_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Build a unique filename for content media files. Combines a
+/// nanosecond-precision timestamp with a monotonic counter tiebreaker so
+/// that rapid or concurrent calls never collide.
 pub(super) fn build_content_media_filename(kind: &str, extension: &str) -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    format!("{}{}.{}", kind, nanos, extension)
+    let seq = FILENAME_COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{}{}_{}.{}", kind, nanos, seq, extension)
 }
 
 fn infer_file_mime_type(path: &Path) -> String {
@@ -243,8 +250,55 @@ pub async fn save_page_thumbnail(
         });
     }
 
+    compress_and_save_thumbnail_bytes(&app_handle, &input.bytes).await
+}
+
+/// Save a page thumbnail from a filesystem path. The file is read and
+/// compressed on the backend, avoiding IPC binary transfer of the raw image
+/// bytes (which causes 6-8x JSON payload bloat when sent as `number[]`).
+pub async fn save_page_thumbnail_from_path(
+    app_handle: AppHandle,
+    input: super::SaveContentFilePathInput,
+) -> Result<String, PressInsertError> {
+    let raw_path = input.file_path.trim();
+    if raw_path.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "File path is empty".to_string(),
+        });
+    }
+
+    let canonical_path = fs::canonicalize(raw_path).map_err(|e| PressInsertError::Validation {
+        message: format!("File does not exist or cannot be accessed: {}", e),
+    })?;
+
+    let metadata = fs::metadata(&canonical_path)?;
+    if !metadata.is_file() {
+        return Err(PressInsertError::Validation {
+            message: "Path is not a file".to_string(),
+        });
+    }
+    if metadata.len() == 0 {
+        return Err(PressInsertError::Validation {
+            message: "File is empty".to_string(),
+        });
+    }
+
+    let bytes = fs::read(&canonical_path)?;
+    compress_and_save_thumbnail_bytes(&app_handle, &bytes).await
+}
+
+async fn compress_and_save_thumbnail_bytes(
+    app_handle: &AppHandle,
+    bytes: &[u8],
+) -> Result<String, PressInsertError> {
+    if bytes.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "Thumbnail data is empty".to_string(),
+        });
+    }
+
     let compressed_bytes = file_utils::compress_and_resize_image(
-        &input.bytes,
+        bytes,
         THUMBNAIL_MAX_WIDTH,
         THUMBNAIL_MAX_HEIGHT,
         THUMBNAIL_JPEG_QUALITY,
