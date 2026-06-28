@@ -82,6 +82,16 @@ pub(super) fn take_snapshot(
                 }
 
                 let png_bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
+
+                // Validate PNG magic bytes (‰PNG) to match the Windows
+                // implementation's guard and give a clear error instead of
+                // passing invalid bytes to compress_and_resize_image.
+                const PNG_MAGIC: [u8; 4] = [0x89, 0x50, 0x4E, 0x47];
+                if png_bytes.len() < 4 || png_bytes[0..4] != PNG_MAGIC {
+                    let _ = tx.send(Err("Captured data is not a valid PNG image".to_string()));
+                    return;
+                }
+
                 let _ = tx.send(Ok(png_bytes));
             }
         });

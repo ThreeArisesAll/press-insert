@@ -13,7 +13,7 @@
 
 use crate::ErrorContext;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::{oneshot, Semaphore};
@@ -81,6 +81,11 @@ pub fn screenshot_semaphore() -> &'static Semaphore {
     SEM.get_or_init(|| Semaphore::new(MAX_CONCURRENT_SCREENSHOTS))
 }
 
+/// Monotonic counter for screenshot webview labels. Deterministic uniqueness
+/// avoids the theoretical (sub-nanosecond) collision risk of timestamp-based
+/// labels under concurrency.
+static SCREENSHOT_LABEL_COUNTER: AtomicU64 = AtomicU64::new(0);
+
 /// Checks whether the given IP address is private or reserved, which would
 /// allow SSRF attacks against internal network services.
 fn is_private_ip(ip: IpAddr) -> bool {
@@ -107,6 +112,13 @@ fn is_private_ip(ip: IpAddr) -> bool {
                 }
         }
     }
+}
+
+/// Returns true if the URL contains userinfo (user:password@). Such URLs
+/// are rejected at the command entry point to prevent credentials from
+/// leaking into webview history or request logs.
+fn url_has_userinfo(url: &tauri::Url) -> bool {
+    !url.username().is_empty() || url.password().is_some()
 }
 
 /// Resolves the hostname from a parsed URL and checks that none of the
@@ -216,6 +228,15 @@ pub async fn capture_page_screenshot(
         ));
     }
 
+    // Parse once for security checks; reuse for webview_url below.
+    let parsed_url = tauri::Url::parse(&url).context(format!("Invalid URL '{}'", url))?;
+
+    // Security: reject URLs containing userinfo (user:password@) to prevent
+    // credentials from leaking into webview history or request logs.
+    if url_has_userinfo(&parsed_url) {
+        return Err("URLs containing credentials (user:password@) are not allowed".to_string());
+    }
+
     // Acquire a concurrency permit before doing any heavy work (DNS, network,
     // webview creation). The permit is held for the entire screenshot lifetime
     // and released when this function returns.
@@ -227,8 +248,7 @@ pub async fn capture_page_screenshot(
     let width = input.width.unwrap_or(SCREENSHOT_WIDTH);
     let height = input.height.unwrap_or(SCREENSHOT_HEIGHT);
 
-    let webview_url =
-        WebviewUrl::External(tauri::Url::parse(&url).context(format!("Invalid URL '{}'", url))?);
+    let webview_url = WebviewUrl::External(parsed_url.clone());
 
     // SSRF mitigation: resolve the hostname and verify that none of the
     // resulting IP addresses are private or reserved. This catches both
@@ -325,15 +345,12 @@ pub async fn capture_page_screenshot(
         }
     }
 
-    // Generate a unique label for the screenshot webview using a nanosecond
-    // timestamp. This avoids a global atomic counter while being effectively
-    // unique since two calls within the same nanosecond are impossible in practice.
+    // Generate a unique label for the screenshot webview using a monotonic
+    // counter. Deterministic uniqueness eliminates the theoretical collision
+    // risk of timestamp-based labels under concurrency.
     let label = format!(
         "screenshot-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos()
+        SCREENSHOT_LABEL_COUNTER.fetch_add(1, Ordering::Relaxed)
     );
 
     let (tx, rx) = oneshot::channel::<Result<Vec<u8>, String>>();
@@ -615,6 +632,28 @@ mod tests {
         assert!(!is_private_ip(IpAddr::V6(
             "2001:4860:4860::8888".parse().unwrap()
         )));
+    }
+
+    // -----------------------------------------------------------------------
+    // url_has_userinfo — credential URL rejection
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn url_has_userinfo_rejects_user_only() {
+        let url = tauri::Url::parse("https://user@example.com/").unwrap();
+        assert!(url_has_userinfo(&url));
+    }
+
+    #[test]
+    fn url_has_userinfo_rejects_user_password() {
+        let url = tauri::Url::parse("https://user:pass@example.com/").unwrap();
+        assert!(url_has_userinfo(&url));
+    }
+
+    #[test]
+    fn url_has_userinfo_allows_no_userinfo() {
+        let url = tauri::Url::parse("https://example.com/path?q=1").unwrap();
+        assert!(!url_has_userinfo(&url));
     }
 
     // -----------------------------------------------------------------------

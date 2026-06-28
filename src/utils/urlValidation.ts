@@ -1,4 +1,11 @@
 /**
+ * Maximum allowed URL length. Most servers reject URLs longer than ~8KB
+ * (HTTP 414 URI Too Long). Rejecting early avoids wasting a pre-flight
+ * HEAD request on URLs that will never succeed.
+ */
+const MAX_URL_LENGTH = 8192;
+
+/**
  * Validates that `value` is a public http(s) URL safe to persist or fetch.
  *
  * Mirrors the host-level checks of the backend `validate_url_not_internal`
@@ -7,6 +14,7 @@
  *
  * Rejects:
  * - empty / whitespace-only input
+ * - URLs exceeding MAX_URL_LENGTH
  * - non-http(s) schemes (javascript:, data:, file:, ftp:, mailto:, ...)
  * - missing or empty host
  * - "localhost" or any "*.localhost" hostname
@@ -17,6 +25,7 @@
 export function isValidPublicHttpUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return false;
+  if (trimmed.length > MAX_URL_LENGTH) return false;
 
   let parsed: URL;
   try {

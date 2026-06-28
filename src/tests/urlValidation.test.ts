@@ -50,6 +50,20 @@ describe("isValidPublicHttpUrl", () => {
     expect(isValidPublicHttpUrl("   ")).toBe(false);
   });
 
+  // -- Length boundary --
+
+  it("rejects URL exceeding 8192 characters", () => {
+    const longUrl = "https://example.com/" + "a".repeat(8192 - "https://example.com/".length + 1);
+    expect(longUrl.length).toBeGreaterThan(8192);
+    expect(isValidPublicHttpUrl(longUrl)).toBe(false);
+  });
+
+  it("accepts URL exactly at 8192 characters", () => {
+    const exactUrl = "https://example.com/" + "a".repeat(8192 - "https://example.com/".length);
+    expect(exactUrl.length).toBe(8192);
+    expect(isValidPublicHttpUrl(exactUrl)).toBe(true);
+  });
+
   it("rejects plain text without scheme", () => {
     expect(isValidPublicHttpUrl("foo")).toBe(false);
   });
