@@ -30,6 +30,11 @@ pub mod commands;
 /// detect unreachable URLs (DNS failure, connection refused, etc.).
 const URL_CHECK_TIMEOUT_SECS: u64 = 5;
 
+/// Maximum number of HTTP redirects to follow manually during the pre-flight
+/// HEAD check. Each hop is re-validated against `validate_url_not_internal`
+/// to prevent SSRF via redirect (e.g. public URL → 192.168.1.1).
+const MAX_REDIRECTS: usize = 10;
+
 /// RAII guard that destroys the webview window when dropped,
 /// ensuring cleanup even on early returns or panics.
 struct WebviewGuard(Option<WebviewWindow>);
@@ -236,30 +241,86 @@ pub async fn capture_page_screenshot(
     // in URL_CHECK_TIMEOUT_SECS seconds instead of waiting for the full
     // page load timeout. HTTP 4xx/5xx responses are treated as errors
     // since capturing an error page produces a useless thumbnail.
+    //
+    // Redirects are followed manually (reqwest auto-redirect disabled) so
+    // each hop's Location can be re-validated via `validate_url_not_internal`.
+    // Without this, a public URL that 302-redirects to a private IP would
+    // bypass the SSRF check on the original host and leak internal page
+    // content via the screenshot. 405/501 (method not supported) are treated
+    // as non-fatal since some servers reject HEAD but serve GET normally.
     let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(URL_CHECK_TIMEOUT_SECS))
         .build()
         .context("Failed to create HTTP client")?;
 
-    let head_result = client.head(&url).send().await;
-    match &head_result {
-        Err(e) if e.is_connect() || e.is_timeout() => {
-            return Err(format!(
-                "Failed to reach URL (checked for {}s): {}",
-                URL_CHECK_TIMEOUT_SECS, e
-            ));
-        }
-        Err(_) => {
-            // Other errors (e.g. redirect loop) are non-fatal — let the
-            // webview attempt the request anyway.
-        }
-        Ok(response) => {
-            let status = response.status();
-            if status.is_client_error() || status.is_server_error() {
+    let mut current_url = url.clone();
+    let mut redirects = 0usize;
+    loop {
+        let head_result = client.head(&current_url).send().await;
+        match &head_result {
+            Err(e) if e.is_connect() || e.is_timeout() => {
                 return Err(format!(
-                    "URL returned HTTP {} — skipping screenshot for error page",
-                    status
+                    "Failed to reach URL (checked for {}s): {}",
+                    URL_CHECK_TIMEOUT_SECS, e
                 ));
+            }
+            Err(_) => {
+                // Other errors (e.g. invalid cert, protocol error) are
+                // non-fatal — let the webview attempt the request anyway.
+                break;
+            }
+            Ok(response) => {
+                let status = response.status();
+                if status.is_redirection() {
+                    redirects += 1;
+                    if redirects > MAX_REDIRECTS {
+                        return Err(format!(
+                            "Too many redirects (>{}) while checking URL",
+                            MAX_REDIRECTS
+                        ));
+                    }
+                    let location = response
+                        .headers()
+                        .get(reqwest::header::LOCATION)
+                        .ok_or_else(|| "Redirect response missing Location header".to_string())?
+                        .to_str()
+                        .map_err(|e| format!("Invalid Location header: {}", e))?;
+                    let base = tauri::Url::parse(&current_url)
+                        .context(format!("Invalid URL '{}'", current_url))?;
+                    let next_url = base
+                        .join(location)
+                        .map_err(|e| {
+                            format!("Failed to resolve redirect Location '{}': {}", location, e)
+                        })?
+                        .to_string();
+                    // Reject redirects to non-http(s) schemes (javascript:,
+                    // file:, data:, etc.) to prevent scheme-based escapes.
+                    let next_parsed = tauri::Url::parse(&next_url)
+                        .context(format!("Invalid redirect URL '{}'", next_url))?;
+                    if next_parsed.scheme() != "http" && next_parsed.scheme() != "https" {
+                        return Err(format!(
+                            "Redirect targets disallowed scheme '{}', only http/https allowed",
+                            next_parsed.scheme()
+                        ));
+                    }
+                    // SSRF re-validation on the redirect target's host.
+                    validate_url_not_internal(&next_url).await?;
+                    current_url = next_url;
+                    continue;
+                }
+                // 405 Method Not Allowed / 501 Not Implemented: server does
+                // not support HEAD. Non-fatal — let the webview try a GET.
+                if status.as_u16() == 405 || status.as_u16() == 501 {
+                    break;
+                }
+                if status.is_client_error() || status.is_server_error() {
+                    return Err(format!(
+                        "URL returned HTTP {} — skipping screenshot for error page",
+                        status
+                    ));
+                }
+                break;
             }
         }
     }

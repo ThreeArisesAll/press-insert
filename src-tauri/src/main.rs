@@ -430,6 +430,7 @@ fn main() {
             database::save_page_thumbnail,
             database::update_content_thumbnail,
             screenshot::commands::refresh_url_thumbnail,
+            screenshot::commands::capture_and_save_url_thumbnail,
             // ── PressInsert: Settings commands ──
             database::get_setting,
             database::set_setting,
