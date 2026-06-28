@@ -848,6 +848,7 @@ export const ja: typeof zhCN = {
     filePrefix: "[ファイル]",
     filePreview: "ファイルプレビュー",
     clickToPreviewFile: "クリックしてファイルをプレビュー",
+    videoThumbnailFailed: "動画のプレビューを生成できません",
     urlPrefix: "[リンク]",
     clickToOpenUrl: "クリックしてリンクを開く",
     starTooltip: "スター",

@@ -865,6 +865,7 @@ export const en: typeof zhCN = {
     filePrefix: "[File]",
     filePreview: "File preview",
     clickToPreviewFile: "Click to preview file",
+    videoThumbnailFailed: "Video preview unavailable",
     urlPrefix: "[URL]",
     clickToOpenUrl: "Click to open URL",
     starTooltip: "Star",

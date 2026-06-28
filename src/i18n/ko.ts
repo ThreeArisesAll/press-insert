@@ -846,6 +846,7 @@ export const ko: typeof zhCN = {
     filePrefix: "[파일]",
     filePreview: "파일 미리보기",
     clickToPreviewFile: "클릭하여 파일 미리보기",
+    videoThumbnailFailed: "동영상 미리보기를 생성할 수 없습니다",
     urlPrefix: "[링크]",
     clickToOpenUrl: "클릭하여 링크 열기",
     starTooltip: "즐겨찾기",

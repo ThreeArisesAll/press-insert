@@ -93,7 +93,6 @@ pub mod database;
 pub mod error;
 pub mod events;
 pub mod file_utils;
-pub mod gpu_capabilities;
 pub mod insert_coordinator;
 pub mod insert_session;
 pub mod insert_types;

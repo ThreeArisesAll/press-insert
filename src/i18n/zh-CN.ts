@@ -816,6 +816,7 @@ export const zhCN = {
     filePrefix: "[文件]",
     filePreview: "文件预览",
     clickToPreviewFile: "点击预览文件",
+    videoThumbnailFailed: "无法生成视频预览",
     urlPrefix: "[链接]",
     clickToOpenUrl: "点击打开链接",
     starTooltip: "星标",

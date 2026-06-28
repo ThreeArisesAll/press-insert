@@ -37,6 +37,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
   // Offline first-frame JPEG for containers the platform webview cannot
   // decode (e.g. mkv on macOS). Populated asynchronously by qlmanage.
   const [offlineThumbSrc, setOfflineThumbSrc] = useState<string | null>(null);
+  // True when thumbnail generation/loading was attempted but failed.
+  // Drives a small warning overlay on DefaultThumbnail so users can tell
+  // "video file with failed preview" apart from "non-video default icon".
+  const [thumbFailed, setThumbFailed] = useState(false);
   const [isItemVideoPreviewOpen, setIsItemVideoPreviewOpen] = useState(false);
   const [previewVideoSrc, setPreviewVideoSrc] = useState("");
 
@@ -51,9 +55,16 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     setDisplayVideoSrc(isPlatformPlayableVideo(extension) ? videoSrc : null);
   }, [videoSrc, extension]);
 
+  // Reset failure flag whenever the underlying source changes — a new file
+  // deserves a fresh attempt without inheriting a stale failure state.
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [sourcePath]);
+
   // When the platform cannot decode the container, request an offline
-  // first-frame JPEG from the backend (macOS qlmanage). Non-fatal: leaves
-  // offlineThumbSrc null on failure, falling back to DefaultThumbnail.
+  // first-frame JPEG from the backend (macOS qlmanage / Windows
+  // IShellItemImageFactory). Non-fatal: leaves offlineThumbSrc null on
+  // failure, falling back to DefaultThumbnail with the failure overlay.
   useEffect(() => {
     if (!sourcePath || isPlatformPlayableVideo(extension)) {
       setOfflineThumbSrc(null);
@@ -62,11 +73,15 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     let cancelled = false;
     generateVideoThumbnail(sourcePath)
       .then((thumbPath) => {
-        if (cancelled || !thumbPath) return;
+        if (cancelled) return;
+        if (!thumbPath) {
+          setThumbFailed(true);
+          return;
+        }
         setOfflineThumbSrc(resolveImageSrc(thumbPath));
       })
       .catch(() => {
-        // Probing/generation failure is non-fatal; leave null.
+        if (!cancelled) setThumbFailed(true);
       });
     return () => {
       cancelled = true;
@@ -183,6 +198,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
                   metadataTimeoutRef.current = null;
                 }
                 setDisplayVideoSrc(null);
+                setThumbFailed(true);
               }}
             />
             <span
@@ -217,7 +233,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               src={offlineThumbSrc}
               alt=""
               className="block h-full w-full object-cover"
-              onError={() => setOfflineThumbSrc(null)}
+              onError={() => {
+                setOfflineThumbSrc(null);
+                setThumbFailed(true);
+              }}
             />
             <span
               data-testid="video-thumbnail-play-icon"
@@ -245,11 +264,24 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
           />
         </div>
       : <div className="flex items-center gap-3 h-full">
-          <DefaultThumbnail
-            contentType={CONTENT_TYPE.FILE}
-            className="h-full aspect-square rounded-sm flex-shrink-0"
-            iconClassName="h-8 w-8"
-          />
+          <div className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0">
+            <DefaultThumbnail
+              contentType={CONTENT_TYPE.FILE}
+              className="h-full aspect-square rounded-sm"
+              iconClassName="h-8 w-8"
+            />
+            {thumbFailed && (
+              <span
+                aria-hidden="true"
+                title={t("contentItem.videoThumbnailFailed")}
+                className="pointer-events-none absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/90 text-white"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
+                  <path d="M12 2L1 21h22L12 2zm0 4.83L19.53 19H4.47L12 6.83zM11 10v5h2v-5h-2zm0 6v2h2v-2h-2z" />
+                </svg>
+              </span>
+            )}
+          </div>
           <FileInfoText
             fileName={fileName}
             extension={extension}

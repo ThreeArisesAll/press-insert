@@ -824,6 +824,7 @@ export const zhTW: typeof zhCN = {
     filePrefix: "[檔案]",
     filePreview: "檔案預覽",
     clickToPreviewFile: "點擊預覽檔案",
+    videoThumbnailFailed: "無法生成影片預覽",
     urlPrefix: "[連結]",
     clickToOpenUrl: "點擊開啟連結",
     starTooltip: "星標",
