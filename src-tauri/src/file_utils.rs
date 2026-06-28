@@ -543,28 +543,6 @@ mod tests {
         );
     }
 
-    // compress_png tests
-    #[test]
-    fn compress_png_valid_input_produces_valid_png() {
-        let png_bytes = create_test_png_bytes(64, 64);
-        let result = compress_png(&png_bytes, 50);
-        assert!(result.is_ok(), "Expected Ok, got Err: {:?}", result);
-
-        let output = result.unwrap();
-        // Verify output is a valid PNG by decoding it
-        let reader = ImageReader::new(Cursor::new(&output))
-            .with_guessed_format()
-            .unwrap();
-        let img = reader.decode().unwrap();
-        assert_eq!(img.dimensions(), (64, 64));
-    }
-
-    #[test]
-    fn compress_png_invalid_bytes_returns_error() {
-        let result = compress_png(b"not an image", 50);
-        assert!(result.is_err(), "Expected Err for invalid bytes");
-    }
-
     // normalize_path_key tests
     #[test]
     fn normalize_path_key_existing_file_returns_canonicalized_path() {
@@ -709,36 +687,6 @@ pub fn compress_and_resize_image(
     resized_img
         .write_with_encoder(encoder)
         .context("Failed to write compressed image")?;
-
-    Ok(buffer)
-}
-
-/// Compresses an image as a PNG without resizing.
-///
-/// # Arguments
-/// * `bytes` - The raw image bytes
-/// * `quality` - PNG compression level (0-100, higher is better quality but slower)
-///
-/// # Returns
-/// The compressed PNG bytes, or an error string
-pub fn compress_png(bytes: &[u8], _quality: u8) -> Result<Vec<u8>, String> {
-    let reader = ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .context("Failed to detect image format")?;
-
-    let img = reader.decode().context("Failed to decode image")?;
-
-    let mut buffer = Vec::new();
-    let mut cursor = Cursor::new(&mut buffer);
-
-    let encoder = image::codecs::png::PngEncoder::new_with_quality(
-        &mut cursor,
-        image::codecs::png::CompressionType::Default,
-        image::codecs::png::FilterType::Adaptive,
-    );
-
-    img.write_with_encoder(encoder)
-        .context("Failed to write compressed PNG")?;
 
     Ok(buffer)
 }
