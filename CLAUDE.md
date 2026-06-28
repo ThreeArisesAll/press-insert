@@ -63,6 +63,20 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+### Plan Execution Discipline
+
+**Plans are hypotheses, not contracts. Audit them against the core goal.**
+
+When executing an external plan (docs/\*.md, spec, or user-supplied task list):
+
+- **Audit before executing.** Re-read the plan's stated goal, then scan every task asking: "Does this directly serve the goal, or is it speculative infrastructure?" Tasks labeled "for future", "foundation for", "预留", "基础设施" are red flags — surface them to the user before implementation, do not silently build them.
+- **Zero-caller ban.** A new module, function, or type must have at least one business caller in the same change. "Will be used later" is not a caller. If no caller exists, do not create it — propose it as a future task instead.
+- **Goal vs. task distinction.** "All 14 tasks done" ≠ "goal achieved". Before declaring success, verify the goal itself against runtime behavior, not just task checkboxes. If a task is done but the goal is unmet, the task list was incomplete — say so.
+- **No filler follow-ups.** When writing evaluation reports or "next steps" lists, every item must trace to a concrete, demonstrated gap or pain point. Padding a list for "completeness" is itself over-engineering. If there is nothing to recommend, say "no further work" — do not invent items.
+- **No tautological tests.** A test must exercise runtime behavior. Tests that only assert what the compiler already guarantees (Default impl values, match arms exhaustive, struct field assignment) are dead weight. If a module's only tests are tautological, the module is likely dead code.
+
+When in doubt, defer to `Simplicity First` above. A plan that violates it is a plan to push back on, not a plan to obey.
+
 ---
 
 ## Document Management
@@ -176,6 +190,53 @@ useStore(selector, shallow);
 ## Commit 规范
 
 - Conventional Commits：`fix(ui):`, `refactor:` 等。保持 scope 单一。
+
+---
+
+## 平台同步规范（macOS & Windows）
+
+### 同步追踪机制
+
+| 命令                       | 用途                 |
+| -------------------------- | -------------------- |
+| `npm run platform:compare` | 生成平台代码差异报告 |
+| `npm run platform:diff`    | 仅生成平台 diff      |
+| `npm run platform:report`  | 生成进度报告         |
+
+### 平台差异文件
+
+| 模块       | macOS                     | Windows                          |
+| ---------- | ------------------------- | -------------------------------- |
+| 快捷键触发 | `pi_trigger/unix_impl.rs` | `pi_trigger/windows_impl.rs`     |
+| 依赖       | `objc`, `cocoa`, `rdev`   | `clipboard-win`, `windows` crate |
+
+### 同步检查清单
+
+**功能开发时**：
+
+- [ ] 新功能是否需要平台特定实现？
+- [ ] 若是，需同时实现 macOS 和 Windows 版本
+- [ ] 使用 `#[cfg(target_os = "macos")]` 和 `#[cfg(windows)]` 条件编译
+
+**测试验证时**：
+
+- [ ] 在两个平台分别运行 `npm run test`
+- [ ] Rust 测试：`cargo test --manifest-path src-tauri/Cargo.toml`
+- [ ] 检查 `npm run platform:compare` 报告无新增差异
+
+**版本发布时**：
+
+- [ ] 运行 `npm run platform:compare` 确认平台代码同步
+- [ ] 版本号已同步（`package.json` / `Cargo.toml` / `tauri.conf.json`）
+- [ ] 两个平台的构建命令均成功：
+  - `npm run tauri:build:mac`
+  - `npm run tauri:build:win`
+
+### 进度追踪文档
+
+- 进度模板：`docs/platform-sync/progress-template.md`
+- 差异报告：`docs/platform-sync/platform-diff-report.md`
+- 当前报告：`docs/platform-sync/progress-report.md`
 
 ---
 

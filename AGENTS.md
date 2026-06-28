@@ -63,6 +63,20 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+### Plan Execution Discipline
+
+**Plans are hypotheses, not contracts. Audit them against the core goal.**
+
+When executing an external plan (docs/\*.md, spec, or user-supplied task list):
+
+- **Audit before executing.** Re-read the plan's stated goal, then scan every task asking: "Does this directly serve the goal, or is it speculative infrastructure?" Tasks labeled "for future", "foundation for", "预留", "基础设施" are red flags — surface them to the user before implementation, do not silently build them.
+- **Zero-caller ban.** A new module, function, or type must have at least one business caller in the same change. "Will be used later" is not a caller. If no caller exists, do not create it — propose it as a future task instead.
+- **Goal vs. task distinction.** "All 14 tasks done" ≠ "goal achieved". Before declaring success, verify the goal itself against runtime behavior, not just task checkboxes. If a task is done but the goal is unmet, the task list was incomplete — say so.
+- **No filler follow-ups.** When writing evaluation reports or "next steps" lists, every item must trace to a concrete, demonstrated gap or pain point. Padding a list for "completeness" is itself over-engineering. If there is nothing to recommend, say "no further work" — do not invent items.
+- **No tautological tests.** A test must exercise runtime behavior. Tests that only assert what the compiler already guarantees (Default impl values, match arms exhaustive, struct field assignment) are dead weight. If a module's only tests are tautological, the module is likely dead code.
+
+When in doubt, defer to `Simplicity First` above. A plan that violates it is a plan to push back on, not a plan to obey.
+
 ---
 
 ## Document Management
@@ -87,15 +101,26 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## 开发命令
 
 ```bash
-npm run dev          # 前端 Vite 开发服务器
-npm run tauri:dev    # 全量桌面应用（前端 + Tauri 后端）
+# 主要开发命令（需要完整 Tauri 桌面环境）
+npm run tauri:dev    # 全量桌面应用（前端 HMR + Rust 后端）
+
+# 前端独立构建（不含 Tauri 后端，仅用于静态检查/构建产出）
+npm run dev          # Vite 开发服务器（仅 UI 预览，无后端数据）
 npm run build        # 前端生产构建
-npm run tauri:build  # 打包（win/mac）
-npm run test         # Vitest 测试
+
+# 打包
+npm run tauri:build  # 全量桌面应用打包（win/mac）
+
+# 测试
+npm run test         # Vitest 测试（前端）
 npm run i18n:check   # 验证 i18n 中英文件键结构一致
 npm run i18n:unused  # 检测源码中未引用的 i18n key
 cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
 ```
+
+> **注意**：`npm run dev` 仅启动 Vite 开发服务器，不包含 Tauri Rust 后端。
+> 数据加载、剪贴板监听、文件系统操作等功能需要完整的 `npm run tauri:dev` 环境。
+> 所有开发和调试应以 `npm run tauri:dev` 为主要入口。
 
 版本管理：`npm run version:bump:patch|minor|major`（自动同步 package.json / Cargo.toml / tauri.conf.json）。
 
