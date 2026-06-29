@@ -113,18 +113,12 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
   const [thumbnailError, setThumbnailError] = useState<string>("");
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
-  // Monotonic token guarding against stale thumbnail operations. Each fetch or
-  // custom-upload bumps it; an async result whose captured token no longer
-  // matches the current value is discarded. This prevents a slow page-screenshot
-  // fetch (3s+ render delay) from overwriting a custom image the user picked
-  // mid-fetch.
   const thumbnailOpTokenRef = useRef(0);
 
   const { textContent, noteText, tagsInput, urlValue, media, validate, resetForm: resetFormBase } = contentForm;
 
   const {
     filePath,
-    filePreviewUrl,
     selectedFile,
     tauriFilePath,
     clearSelectedFile,
@@ -136,13 +130,10 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   const hasChanges = useMemo(() => {
     if (!editingContent) return false;
 
-    // Tags
     if (tagsInput !== formatTagsInput(editingContent.tags)) return true;
 
-    // Note
     if (noteText !== (editingContent.note_text || "")) return true;
 
-    // Content-type specific fields
     switch (editingContent.content_type) {
       case CONTENT_TYPE.TEXT:
         if (textContent !== (editingContent.text_value || "")) return true;
@@ -211,8 +202,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       return;
     }
 
-    // Invalidate any in-flight page-screenshot fetch so its result won't
-    // overwrite the custom image the user just picked.
     thumbnailOpTokenRef.current += 1;
     setIsFetchingThumbnail(false);
     setThumbnailError("");

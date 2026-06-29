@@ -2,41 +2,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { revokeBlobUrl } from "../../../utils/contentImage";
 
-type UseContentFormMediaStateOptions = {
-  /** Whether to call `URL.revokeObjectURL` for blob URLs that get replaced. Defaults to true. */
-  revokeOnReplace?: boolean;
-};
+type UseContentFormMediaStateOptions = { revokeOnReplace?: boolean };
 
 export type ContentFormMediaState = {
-  // Unified file state
   filePath: string;
   filePreviewUrl: string;
   selectedFile: File | null;
-  // Tauri desktop: real filesystem path from dialog (enables reference strategy)
   tauriFilePath: string;
-  // File-level validation
   fileTypeError: string;
-  // Preview dialog
   isPreviewOpen: boolean;
   previewSrc: string;
-  /** Real filesystem path for "open in system" — differs from previewSrc
-   *  which may be a blob: or asset: URL. */
   previewFilePath: string;
 };
 
 export type ContentFormMediaActions = {
-  /**
-   * Validates and stores the selected file. Returns a localised error
-   * message when validation fails, or `null` on success. On failure the
-   * file is NOT stored and `fileTypeError` is set.
-   */
   selectFile: (file: File) => string | null;
-  /**
-   * Store a file selected via Tauri's native dialog. Uses the filesystem
-   * path directly (reference strategy) and creates a preview URL via
-   * `convertFileSrc`. No File object is stored since the dialog only
-   * returns a path.
-   */
   selectFileFromPath: (filePath: string, fileName: string) => void;
   clearFileInput: (ref: React.RefObject<HTMLInputElement | null>) => void;
   clearSelectedFile: () => void;
@@ -70,13 +50,6 @@ function clearFileInputValue(ref: React.RefObject<HTMLInputElement | null>): voi
   }
 }
 
-/**
- * State + handlers for the file picker used by both
- * CreateContentModal and EditContentModal.
- *
- * Centralises state for blob URLs, file selection,
- * preview dialog visibility, and validation.
- */
 export function useContentFormMediaState(options: UseContentFormMediaStateOptions = {}): ContentFormMediaApi {
   const { revokeOnReplace = true } = options;
   const [state, setState] = useState<ContentFormMediaState>(EMPTY_MEDIA_STATE);
@@ -86,13 +59,11 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
     latestFilePreviewUrlRef.current = state.filePreviewUrl;
   }, [state.filePreviewUrl]);
 
-  // Revoke any outstanding blob URLs on unmount
   useEffect(() => {
     return () => {
       if (!revokeOnReplace) return;
       revokeBlobUrl(latestFilePreviewUrlRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setFileTypeError = useCallback((message: string) => {
@@ -124,9 +95,6 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
 
   const selectFileFromPath = useCallback(
     (filePath: string, fileName: string) => {
-      // Use the custom `pi-media://` scheme (handled by media_protocol.rs)
-      // so files picked from anywhere on disk preview without tripping the
-      // asset protocol's `$APPDATA/**` scope check.
       const previewUrl = convertFileSrc(filePath, "pi-media");
       setState((s) => {
         if (revokeOnReplace) {

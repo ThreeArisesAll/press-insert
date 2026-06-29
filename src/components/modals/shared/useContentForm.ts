@@ -72,7 +72,6 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
         media.selectFileFromPath(selected, fileName);
       }
     } catch {
-      // Fallback to browser file input if dialog fails
       fileInputRef.current?.click();
     }
   }, [media.selectFileFromPath, fileInputRef]);
