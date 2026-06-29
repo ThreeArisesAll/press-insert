@@ -5,9 +5,7 @@ import {
   MODAL_CENTERED_WRAPPER_CLASS,
   MODAL_CLOSE_BUTTON_CLASS,
   MODAL_CONTENT_BASE_CLASS,
-  MODAL_CONTENT_STATE_CLASS,
   MODAL_OVERLAY_BASE_CLASS,
-  MODAL_OVERLAY_STATE_CLASS,
 } from "./modalStyles";
 import { useI18n } from "../../../i18n";
 import { playSound, getLastPlayedSoundPath } from "../../../utils/sound";
@@ -156,14 +154,14 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className={`${MODAL_OVERLAY_BASE_CLASS} ${MODAL_OVERLAY_STATE_CLASS}`} />
+        <Dialog.Overlay className={`${MODAL_OVERLAY_BASE_CLASS}`} />
         <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus} onEscapeKeyDown={onEscapeKeyDown}>
           <div
             ref={contentRef}
             className={
               fullscreen ?
-                `fixed inset-0 z-50 flex flex-col h-screen w-screen rounded-none overflow-hidden bg-background perfect-flat ${MODAL_CONTENT_STATE_CLASS} ${className}`
-              : `${MODAL_CENTERED_WRAPPER_CLASS} ${MODAL_CONTENT_BASE_CLASS} ${maxWidthClass} ${MODAL_CONTENT_STATE_CLASS} ${className}`
+                `fixed inset-0 z-50 flex flex-col h-screen w-screen rounded-none overflow-hidden bg-background perfect-flat ${className}`
+              : `${MODAL_CENTERED_WRAPPER_CLASS} ${MODAL_CONTENT_BASE_CLASS} ${maxWidthClass} ${className}`
             }
             role="dialog"
             aria-modal="true"

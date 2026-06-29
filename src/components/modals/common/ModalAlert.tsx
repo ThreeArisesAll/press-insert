@@ -16,14 +16,14 @@ export const ModalAlert: React.FC<ModalAlertProps> = ({
   className = "",
 }) => {
   const toneClassName = {
-    destructive: "border-destructive/20 bg-destructive/10 text-destructive",
-    success: "border-green-500/20 bg-green-500/10 text-green-500",
+    destructive: "bg-destructive/20 text-destructive",
+    success: "bg-green-600/20 text-green-600",
   }[tone];
   const resolvedRole = role ?? (tone === "success" ? "status" : "alert");
 
   return (
     <Component
-      className={`rounded-xl border p-4 text-sm font-semibold perfect-flat ${toneClassName} ${className}`}
+      className={`rounded-xl p-4 text-xs perfect-flat ${toneClassName} ${className}`}
       role={resolvedRole}
       aria-live={resolvedRole === "alert" ? "assertive" : "polite"}
     >
