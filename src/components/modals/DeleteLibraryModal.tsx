@@ -46,7 +46,6 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
 
   const canDelete = confirmName === libraryName && !isClipboardHistory;
 
-  // For clipboard history: show warning dialog instead
   if (isClipboardHistory) {
     return (
       <ModalTemplate
@@ -62,7 +61,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
           </ModalActions>
         }
       >
-        <p className="text-sm text-foreground-variant">{t("deleteLibrary.clipboardMsg")}</p>
+        <p className="text-xs text-foreground bg-foreground/20 rounded-xl p-4">{t("deleteLibrary.clipboardMsg")}</p>
       </ModalTemplate>
     );
   }
@@ -90,17 +89,12 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
         </ModalActions>
       }
     >
-      {/* Description */}
-      <p className="text-sm text-foreground-variant">
-        {t("deleteLibrary.warning", { name: libraryName, n: contentCount })}
+      <p className="text-xs text-foreground bg-foreground/20 rounded-xl p-4">
+        {t("deleteLibrary.warning", { name: libraryName, n: contentCount })} {t("deleteLibrary.confirmPrompt")}
       </p>
 
       <ModalSection>
-        {/* Input field */}
         <ModalFieldGroup>
-          <label htmlFor="confirm-name" className="block text-sm font-semibold text-foreground">
-            {t("deleteLibrary.confirmPrompt")}
-          </label>
           <input
             id="confirm-name"
             type="text"
@@ -112,7 +106,6 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
           />
         </ModalFieldGroup>
 
-        {/* Warning box */}
         <ModalAlert>{t("deleteLibrary.warnPermanent")}</ModalAlert>
       </ModalSection>
     </ModalTemplate>

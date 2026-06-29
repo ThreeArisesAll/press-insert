@@ -988,7 +988,7 @@ export const en: typeof zhCN = {
     clipboardMsg: "Clipboard History is a built-in library and cannot be deleted.",
     warning:
       'You are about to delete the library "{{name}}" and its {{n}} items. This action cannot be undone, proceed with caution!',
-    confirmPrompt: "Type the library name to confirm deletion:",
+    confirmPrompt: "Type the library name to confirm deletion!",
     warnPermanent: "Warning: All content in this library will be permanently lost once cleared.",
     cancel: "Cancel",
     confirm: "Confirm",

@@ -13,10 +13,6 @@ import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlob
 import { clearContentSelection } from "../../store/stateActions";
 import type { ContentId } from "../../types";
 
-/**
- * DeleteContentModal Component
- * Modal for confirming content deletion
- */
 export const DeleteContentModal: React.FC = () => {
   const isDeleteContentModalOpen = useModalStore((s) => s.isModalOpen("deleteContent"));
   const closeModal = useModalStore((s) => s.closeModal);
@@ -38,8 +34,6 @@ export const DeleteContentModal: React.FC = () => {
   const primaryDeletingContent = deletingContents[0] ?? null;
   const isBulkDelete = deletingContents.length > 1;
 
-  // Get content to be deleted
-  // Handle confirm deletion
   const handleConfirm = useCallback(async () => {
     if (resolvedDeletingContentIds.length === 0) {
       return;
@@ -60,12 +54,10 @@ export const DeleteContentModal: React.FC = () => {
     }
   }, [resolvedDeletingContentIds, setContents, contents, closeDeleteContentModal]);
 
-  // Handle close
   const handleClose = useCallback(() => {
     closeDeleteContentModal();
   }, [closeDeleteContentModal]);
 
-  // Keyboard events: Esc to cancel
   const handleGlobalKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (!isDeleteContentModalOpen) {
@@ -113,18 +105,16 @@ export const DeleteContentModal: React.FC = () => {
         </ModalActions>
       }
     >
-      {/* Description */}
-      <p className="text-sm text-foreground-variant">
+      <p className="text-xs text-foreground bg-foreground/20 rounded-xl p-4">
         {isBulkDelete ? t("deleteContent.warningPlural") : t("deleteContent.warningSingular")}
       </p>
 
       <ModalSection>
-        {/* Content preview */}
         <div className="p-4 bg-surface rounded-xl">
           {isBulkDelete ?
             <>
               <p className="text-sm">{t("deleteContent.count", { count: deletingContents.length })}</p>
-              <p className="mt-2 text-sm text-foreground-variant truncate" title={previewRapidIds}>
+              <p className="mt-1 text-xs text-foreground-variant truncate" title={previewRapidIds}>
                 {t("deleteContent.rapidIds")}: {previewRapidIds}
               </p>
             </>
@@ -136,7 +126,6 @@ export const DeleteContentModal: React.FC = () => {
           }
         </div>
 
-        {/* Warning box */}
         <ModalAlert>
           {isBulkDelete ? t("deleteContent.warnPermanentPlural") : t("deleteContent.warnPermanentSingular")}
         </ModalAlert>
