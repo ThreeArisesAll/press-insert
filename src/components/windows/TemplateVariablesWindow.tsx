@@ -185,7 +185,10 @@ export const TemplateVariablesWindow: React.FC = () => {
 
     try {
       const currentWindow = getCurrentWindow();
-      const maxHeightLogical = Math.max(1, Math.floor(maxHeight ?? window.screen?.availHeight ?? window.innerHeight));
+      const maxHeightLogical = Math.min(
+        800,
+        Math.max(1, Math.floor(maxHeight ?? window.screen?.availHeight ?? window.innerHeight)),
+      );
       const contentHeightLogical = Math.max(1, Math.ceil(root.scrollHeight));
       const targetHeightLogical = Math.min(maxHeightLogical, contentHeightLogical);
 
@@ -237,7 +240,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   return (
     <div
       ref={rootRef}
-      className={`relative w-full overflow-hidden bg-background text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col transition-opacity duration-200 ${isWindowFocused ? "opacity-100" : "opacity-80"}`}
+      className={`relative w-full max-h-[800px] overflow-hidden bg-background text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col transition-opacity duration-200 ${isWindowFocused ? "opacity-100" : "opacity-80"}`}
     >
       <button
         type="button"
@@ -248,7 +251,7 @@ export const TemplateVariablesWindow: React.FC = () => {
         <X className="w-5 h-5" />
       </button>
 
-      <div className="mb-4">
+      <div className="mb-4 shrink-0">
         <div
           data-tauri-drag-region
           className="cursor-move select-none"
@@ -277,8 +280,8 @@ export const TemplateVariablesWindow: React.FC = () => {
         </div>
       </div>
 
-      <div className="min-h-0 bg-surface rounded-xl p-4 perfect-flat">
-        <div className="space-y-4 overflow-auto scrollbar-hide">
+      <div className="flex-1 min-h-0 bg-surface rounded-xl p-4 perfect-flat overflow-y-auto scrollbar-hide">
+        <div className="space-y-4">
           {variables.map((variable, index) => (
             <div key={variable} className="space-y-2">
               <label htmlFor={`template-var-window-${variable}`} className="text-sm text-foreground">
