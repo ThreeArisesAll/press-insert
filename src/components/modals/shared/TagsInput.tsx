@@ -6,18 +6,10 @@ type TagsInputProps = {
   onChange: (value: string) => void;
   label: string;
   placeholder: string;
-  /** Optional warning message rendered below the input (e.g. truncation warning). */
   warning?: string | null;
-  /** Text used by the inline "Remove" affordance. Defaults to the shared "common.remove" key. */
   removeLabel?: string;
 };
 
-/**
- * Tags input used by both CreateContentModal and EditContentModal.
- *
- * Centralises the label, the "Remove" affordance, and the truncation warning
- * that were previously duplicated inline once per modal.
- */
 export function TagsInput({
   value,
   onChange,
@@ -28,7 +20,7 @@ export function TagsInput({
 }: TagsInputProps): React.JSX.Element {
   const { t } = useI18n();
   return (
-    <div className="space-y-2">
+    <div>
       <div className="flex items-center justify-between">
         <p className="text-sm text-foreground">{label}</p>
         {value.trim() ?
@@ -46,9 +38,9 @@ export function TagsInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+        className="mt-2 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
       />
-      {warning && <p className="text-xs text-destructive">{warning}</p>}
+      {warning && <p className="mt-4 text-xs text-destructive bg-destructive/20 rounded-xl p-4">{warning}</p>}
     </div>
   );
 }

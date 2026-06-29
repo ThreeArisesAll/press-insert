@@ -55,7 +55,7 @@ export function EditUrlContentForm({
           value={urlValue}
           onChange={(e) => onUrlValueChange(e.target.value)}
           placeholder={urlPlaceholder}
-          className="w-full pl-4 pr-14 py-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+          className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
         />
         <Tooltip content={fetchThumbnailLabel}>
           <button
@@ -64,8 +64,8 @@ export function EditUrlContentForm({
             disabled={!isUrlValid || isFetchingThumbnail}
             className={
               isFetchingThumbnail ?
-                "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
-              : "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+                "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground/40 p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
+              : "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
             }
             aria-label={fetchThumbnailLabel}
           >

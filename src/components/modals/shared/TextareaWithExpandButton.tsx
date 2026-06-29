@@ -46,8 +46,6 @@ export const TextareaWithExpandButton = memo(
     const shouldPlaceCursorAtEndRef = React.useRef(autoFocus);
     const longTextEditValueRef = React.useRef(longTextEditValue);
 
-    // Capture the saved value from store params while the modal is still open,
-    // before closeModal deletes the params entry.
     useEffect(() => {
       if (isFullTextEditorModalOpen) {
         longTextEditValueRef.current = longTextEditValue;
@@ -101,10 +99,10 @@ export const TextareaWithExpandButton = memo(
     );
 
     const defaultClassName =
-      "h-40 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide placeholder:text-foreground-variant perfect-flat";
+      "h-40 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide placeholder:text-foreground-variant perfect-flat !mb-0";
 
     return (
-      <div className="relative">
+      <div className="relative flex flex-col">
         <textarea
           ref={textareaRef}
           value={value}
@@ -120,7 +118,7 @@ export const TextareaWithExpandButton = memo(
           <button
             type="button"
             onClick={handleExpand}
-            className="absolute top-4 right-4 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat"
+            className="absolute top-4 right-4 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary perfect-flat"
             aria-label={t("textarea.expandEditor")}
           >
             <ExpandIcon />

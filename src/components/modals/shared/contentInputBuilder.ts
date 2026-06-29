@@ -28,7 +28,6 @@ export function buildContentInputBase(
   const trimmedNoteText = noteText.trim() || null;
   const def = contentTypeRegistry.get(contentType);
 
-  // Default: all null
   const base: ContentInputBase = {
     text_value: null,
     file_path: null,
@@ -37,7 +36,6 @@ export function buildContentInputBase(
     thumbnail_path: null,
   };
 
-  // Fill the display value field (text_value for TEXT, url_value for URL)
   if (def?.displayValueField === "text_value") {
     base.text_value = textContent;
   } else if (def?.displayValueField === "url_value") {
@@ -45,7 +43,6 @@ export function buildContentInputBase(
     base.thumbnail_path = urlFields?.thumbnailPath ?? null;
   }
 
-  // Fill the media path field from persisted paths
   if (def?.mediaPathField === "file_path") {
     base.file_path = persistedPaths.filePath;
   }
@@ -60,27 +57,15 @@ type PersistMediaFilesParams = {
   existingPaths?: PersistedMediaPaths;
   selectedFile: File | null;
   filePath: string;
-  /** Real filesystem path from Tauri's native file dialog. When set, the
-   *  reference strategy is used — the path is validated and stored without
-   *  copying the file into the app data directory. */
   tauriFilePath?: string;
 };
 
-/**
- * Persist media files for content creation or editing.
- *
- * In create mode, returns `null` to signal that the submit should be aborted
- * (e.g. missing file or save failure).
- * In edit mode, always returns a result — falling back to existing paths
- * when no new file is selected.
- */
 export async function persistMediaFiles(params: PersistMediaFilesParams): Promise<PersistedMediaPaths | null> {
   const { contentType, mode, selectedFile, filePath, tauriFilePath } = params;
 
   const result: PersistedMediaPaths =
     mode === "edit" && params.existingPaths ? { ...params.existingPaths } : { filePath: null };
 
-  // Only persist files for file type
   if (contentType !== CONTENT_TYPE.FILE) {
     return result;
   }
@@ -94,7 +79,6 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
       return null;
     }
   } else {
-    // Edit mode: only persist when a new file was selected
     if (!selectedFile && !tauriFilePath) return result;
     try {
       result.filePath = tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
@@ -104,8 +88,6 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
     }
   }
 
-  // Probe video codec compatibility when a file was referenced (not copied).
-  // Non-video files skip the probe entirely; failures are non-fatal.
   if (result.filePath && tauriFilePath) {
     await probeAndNotifyVideoWarnings(tauriFilePath);
   }
@@ -123,7 +105,5 @@ async function probeAndNotifyVideoWarnings(filePath: string): Promise<void> {
         .getState()
         .enqueue({ message: probe.warnings.map((w) => w.message).join("\n"), type: "info" });
     }
-  } catch {
-    // Probing failure must not block the save flow.
-  }
+  } catch {}
 }
