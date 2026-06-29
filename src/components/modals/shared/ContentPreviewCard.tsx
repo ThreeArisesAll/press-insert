@@ -217,7 +217,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             </button>)}
         <div className="min-w-0 flex-1">
           {previewText ?
-            <p className="truncate text-sm" title={previewText}>
+            <p className="text-sm truncate" title={previewText}>
               {previewText.slice(0, 100)}
               {previewText.length > 100 ? "..." : ""}
             </p>

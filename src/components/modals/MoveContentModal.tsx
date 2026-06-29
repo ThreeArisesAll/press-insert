@@ -47,8 +47,6 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     if (movingContents.length === 0) {
       return [];
     }
-    // Mixed-library search selections can target any library that would move
-    // at least one selected item somewhere new.
     return libraries.filter((library) => movingContents.some((content) => content.library_id !== library.id));
   }, [libraries, movingContents]);
   const contentCountsByLibrary = useMemo(() => {
@@ -162,7 +160,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
           {isBulkMove ?
             <>
               <p className="text-sm">{t("moveContent.count", { count: movingContents.length })}</p>
-              <p className="mt-2 truncate text-sm text-foreground-variant" title={previewRapidIds}>
+              <p className="mt-1 truncate text-sm text-foreground-variant" title={previewRapidIds}>
                 {t("moveContent.rapidId")}: {previewRapidIds}
               </p>
             </>
@@ -174,10 +172,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
           }
         </div>
 
-        <ModalFieldGroup className="!space-y-2">
-          <label id="move-content-target-library-label" className="text-sm text-foreground">
-            {t("moveContent.targetLibrary")}
-          </label>
+        <ModalFieldGroup>
           {availableTargetLibraries.length > 0 ?
             <div className="relative overflow-hidden rounded-xl">
               <TopContentIndicator
@@ -204,22 +199,20 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                       onClick={() => setTargetLibraryId(library.id)}
                       disabled={isSubmitting}
                       className={`
-                        flex w-full items-center justify-between gap-2 p-3 text-left text-sm transition-colors duration-200 perfect-flat
-                        ${
-                          targetLibraryId === library.id ?
-                            "bg-secondary font-bold text-foreground"
-                          : "bg-surface text-foreground/70 hover:bg-primary"
-                        }
-                        ${isSubmitting ? "cursor-not-allowed opacity-40" : "cursor-pointer"}
+                        flex w-full items-center justify-between p-3 text-left transition-colors duration-200 perfect-flat text-foreground
+                        ${targetLibraryId === library.id ? "text-sm bg-secondary font-semibold" : "text-xs bg-surface hover:bg-primary"}
+                        ${isSubmitting ? "cursor-not-allowed opacity-40" : "opacity-100 cursor-pointer"}
                       `}
                     >
-                      <span className="truncate text-foreground">
+                      <span className="truncate">
                         {library.library_type === "clipboard" ? t("libraryList.clipboardName") : library.name}
                       </span>
                       <span
                         aria-hidden="true"
                         className={
-                          targetLibraryId === library.id ? "font-bold text-foreground" : "text-sm text-foreground/70"
+                          targetLibraryId === library.id ?
+                            "text-sm bg-secondary font-semibold"
+                          : "text-xs bg-surface hover:bg-primary"
                         }
                       >
                         ({itemCount})

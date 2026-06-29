@@ -7,10 +7,6 @@ import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH } from "../../constants/limits";
 import { playSound } from "../../utils/sound";
 
-/**
- * FullTextEditorModal Component
- * Modal for editing long text content with a larger, more comfortable textarea
- */
 export const FullTextEditorModal: React.FC = () => {
   const { t } = useI18n();
   const isFullTextEditorModalOpen = useModalStore((s) => s.isModalOpen("fullTextEditor"));
@@ -28,11 +24,9 @@ export const FullTextEditorModal: React.FC = () => {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const shouldPlaceCursorAtEndRef = useRef(false);
 
-  // Local state for editing (only commit to store on save)
   const [localValue, setLocalValue] = React.useState(longTextEditValue);
   const [showTextTruncationWarning, setShowTextTruncationWarning] = React.useState(false);
 
-  // Reset local value when modal opens with new value
   useEffect(() => {
     if (isFullTextEditorModalOpen) {
       shouldPlaceCursorAtEndRef.current = true;
@@ -82,8 +76,6 @@ export const FullTextEditorModal: React.FC = () => {
     }
     updateLongTextEditValue(localValue);
     playSound("/sounds/success-3.mp3");
-    // Defer close to let TextareaWithExpandButton read the updated params
-    // before closeModal deletes them from the store.
     setTimeout(() => {
       setLocalValue("");
       closeFullTextEditorModal();
