@@ -63,7 +63,7 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
         </ModalActions>
       }
     >
-      <p className="text-sm text-foreground-variant">
+      <p className="text-xs text-foreground bg-foreground/20 rounded-xl p-4">
         {t("clearLibrary.warning", { name: libraryName, count: contentCount })}
       </p>
       <ModalAlert>{t("deleteLibrary.warnPermanent")}</ModalAlert>

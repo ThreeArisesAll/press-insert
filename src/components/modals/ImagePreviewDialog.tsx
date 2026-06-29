@@ -45,7 +45,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
         />
         <Dialog.Content
           className="
-            fixed inset-0 z-[70] flex items-center justify-center p-4 perfect-flat
+            fixed inset-0 z-[80] flex items-center justify-center p-4 perfect-flat
           "
           onOpenAutoFocus={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -64,20 +64,20 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
             <button
               type="button"
               className="
-                absolute right-4 top-4 perfect-flat rounded-xl p-2
+                absolute right-4 top-4 perfect-flat rounded-full p-2
                 bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "
               aria-label={closeAriaLabel}
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5" />
             </button>
           </Dialog.Close>
 
           <img
             src={imageSrc}
             alt={alt}
-            className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl perfect-flat"
+            className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl overflow-hidden perfect-flat"
             onError={() => onOpenChange(false)}
           />
         </Dialog.Content>

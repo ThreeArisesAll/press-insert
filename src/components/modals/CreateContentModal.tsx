@@ -106,7 +106,6 @@ export function CreateContentModal(): React.JSX.Element {
     openPreview,
     setPreviewOpen: setFilePreviewOpen,
     setFilePreviewUrl,
-    setSelectedFile,
   } = media;
 
   const resetForm = useCallback(() => {
@@ -209,7 +208,7 @@ export function CreateContentModal(): React.JSX.Element {
   let contentFields: React.JSX.Element;
   if (contentType === CONTENT_TYPE.TEXT) {
     contentFields = (
-      <div className="space-y-2">
+      <div className="space-y-4">
         <TextareaWithExpandButton
           value={textContent}
           onChange={setTextContent}
@@ -218,7 +217,7 @@ export function CreateContentModal(): React.JSX.Element {
           autoFocus
         />
         {showTextTruncationWarning && (
-          <p className="text-xs text-destructive">
+          <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4">
             {t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
           </p>
         )}
@@ -234,7 +233,7 @@ export function CreateContentModal(): React.JSX.Element {
     );
   } else if (contentType === CONTENT_TYPE.URL) {
     contentFields = (
-      <div className="space-y-2">
+      <div className="space-y-4 flex flex-col">
         <textarea
           value={urlValue}
           onChange={(e) => setUrlValue(e.target.value)}

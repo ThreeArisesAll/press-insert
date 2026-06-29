@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { getClipboardMaxItems } from "../../api";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
@@ -29,16 +28,13 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [clipboardMaxItems, setClipboardMaxItems] = useState<number | null>(null);
 
-  // Check if limit is reached when modal opens
   useEffect(() => {
     if (!isOpen) {
       setLibraryName("");
       setShowUpgradePrompt(false);
       setError(null);
     } else {
-      // When opening: if free user and reached library limit, show upgrade prompt
       if (!isProUser && customLibraryCount >= maxFreeLibraries) {
         setShowUpgradePrompt(true);
       } else {
@@ -46,29 +42,6 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       }
     }
   }, [isOpen, isProUser, customLibraryCount, maxFreeLibraries]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const maxItems = await getClipboardMaxItems();
-        if (!cancelled) {
-          setClipboardMaxItems(maxItems);
-        }
-      } catch (loadError) {
-        console.error("Failed to load clipboard max items:", loadError);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen]);
 
   const handleCreate = async () => {
     if (!libraryName.trim() || isCreating) {
@@ -116,9 +89,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
     >
       {!showUpgradePrompt ?
         <>
-          {/* Description */}
           <ModalSection>
-            {/* Input field */}
             <ModalFieldGroup>
               <input
                 id="library-name"
@@ -152,11 +123,9 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
               </div>
             </ModalFieldGroup>
 
-            {/* Error message */}
             {error && <ModalAlert>{error}</ModalAlert>}
           </ModalSection>
 
-          {/* Action buttons */}
           <ModalActions className="mt-4">
             <ModalButton
               variant="surface"
@@ -205,10 +174,8 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
           </ModalActions>
         </>
       : <>
-          {/* Description for upgrade prompt */}
           <ModalAlert>{t("createLibrary.upgradePrompt")}</ModalAlert>
 
-          {/* Action buttons for upgrade */}
           <ModalActions className="mt-4">
             <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose}>
               {t("common.close")}

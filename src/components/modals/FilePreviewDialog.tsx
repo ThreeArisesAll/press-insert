@@ -110,7 +110,7 @@ function GenericFileInfoDialog({
         />
         <Dialog.Content
           className="
-            fixed inset-0 z-[70] flex items-center justify-center p-4 perfect-flat
+            fixed inset-0 z-[80] flex items-center justify-center p-4 perfect-flat
           "
           onOpenAutoFocus={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -129,25 +129,24 @@ function GenericFileInfoDialog({
             <button
               type="button"
               className="
-                absolute right-4 top-4 perfect-flat rounded-xl p-2
+                absolute right-4 top-4 perfect-flat rounded-full p-2
                 bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "
               aria-label={t("previewDialog.closePreview")}
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5" />
             </button>
           </Dialog.Close>
 
           <div
-            className="bg-background rounded-2xl p-4 max-w-md w-full mx-4 perfect-flat"
+            className="bg-background rounded-2xl p-4 max-w-md w-full mx-4 perfect-flat space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-semibold mb-4">{t("previewDialog.fileInfoTitle")}</h3>
             <div className="p-4 bg-surface rounded-xl">
               <div className="space-y-1">
                 <p className="text-sm text-foreground">{fileName}</p>
-                <div className="flex items-center gap-2 text-[10px] text-foreground">
+                <div className="flex items-center gap-1 text-[9px] text-foreground">
                   {extension && <span className="uppercase">{extension}</span>}
                   {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
                 </div>
@@ -155,11 +154,11 @@ function GenericFileInfoDialog({
               </div>
             </div>
             {openError && (
-              <p className="text-xs text-destructive" role="alert">
+              <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4" role="alert">
                 {openError}
               </p>
             )}
-            <div className="mt-4">
+            <div>
               <ModalActions>
                 <ModalButton
                   variant="surface"
