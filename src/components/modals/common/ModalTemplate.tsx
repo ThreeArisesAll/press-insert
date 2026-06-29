@@ -234,17 +234,18 @@ export interface ModalActionsProps {
 }
 
 export const ModalActions: React.FC<ModalActionsProps> = ({ children, align = "right", className = "" }) => {
-  const actionChildren = React.Children.toArray(children);
-  const hasPairedActions = actionChildren.length === 2;
+  const actionChildren = React.Children.toArray(children).filter((child) =>
+    typeof child === "string" ? child.trim().length > 0 : true,
+  );
+  const elementChildren = actionChildren.filter((child): child is React.ReactElement<{ className?: string }> =>
+    React.isValidElement(child),
+  );
+  const hasPairedActions = actionChildren.length === 2 && elementChildren.length === 2;
   const alignClass = { left: "justify-start", center: "justify-center", right: "justify-end" }[align];
   const gapClass = hasPairedActions ? "gap-0" : "gap-2";
   const renderedChildren =
     hasPairedActions ?
-      actionChildren.map((child, index) => {
-        if (!React.isValidElement<{ className?: string }>(child)) {
-          return child;
-        }
-
+      elementChildren.map((child, index) => {
         const pairedCornerClass = index === 0 ? "rounded-l-xl rounded-r-none" : "rounded-r-xl rounded-l-none";
 
         return React.cloneElement(child, {

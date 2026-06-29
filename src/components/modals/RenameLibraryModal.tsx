@@ -66,7 +66,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
         </ModalFieldGroup>
       </ModalSection>
 
-      <ModalActions className="mt-4">
+      <ModalActions>
         <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose} type="button">
           {t("renameLibrary.cancel")}
         </ModalButton>

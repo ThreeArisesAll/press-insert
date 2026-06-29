@@ -6,14 +6,13 @@ import { useI18n } from "../../i18n";
 import { useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import type { TemplateValues } from "../../store/useTemplateVariablesStore";
 import { validateTemplateValues } from "../../utils/templateVariableValues";
+import { X } from "../Icon";
+import { MODAL_CLOSE_BUTTON_CLASS, MODAL_FOOTER_BUTTON_CLASS } from "../modals/common/modalStyles";
+import { ModalActions, ModalButton } from "../modals/common/ModalTemplate";
 import {
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
   type TemplateVariablesResolvedPayload,
 } from "../../utils/templateVariablesDetachedDialog";
-
-const MIN_LIST_HEIGHT = 120;
-const WINDOW_CHROME_OFFSET = 190;
-const FALLBACK_HEIGHT_RATIO = 0.9;
 
 interface TemplateVariablesWindowQuery {
   requestId: string;
@@ -88,9 +87,7 @@ const parseWindowQuery = (): TemplateVariablesWindowQuery => {
 const closeCurrentWindow = async (): Promise<void> => {
   try {
     await getCurrentWindow().close();
-  } catch {
-    // noop
-  }
+  } catch {}
 };
 
 export const TemplateVariablesWindow: React.FC = () => {
@@ -104,14 +101,13 @@ export const TemplateVariablesWindow: React.FC = () => {
     }, {});
   });
   const [error, setError] = useState<string | null>(null);
+  const [isWindowFocused, setIsWindowFocused] = useState(() => document.hasFocus());
   const firstInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Empty values are now allowed - users can leave variables blank and they'll be replaced with empty strings
   const canSubmit = useMemo(() => {
     if (!requestId || variables.length === 0) {
       return false;
     }
-    // Allow submission even with empty values - empty means empty string replacement
     return variables.every((variable) => variable in values);
   }, [requestId, values, variables]);
 
@@ -168,13 +164,18 @@ export const TemplateVariablesWindow: React.FC = () => {
     };
   }, []);
 
-  const listMaxHeight = useMemo(() => {
-    if (!maxHeight) {
-      return undefined;
-    }
-    // Header + paddings + action buttons occupy fixed vertical space.
-    return Math.max(MIN_LIST_HEIGHT, Math.floor(maxHeight - WINDOW_CHROME_OFFSET));
-  }, [maxHeight]);
+  useEffect(() => {
+    const handleFocus = () => setIsWindowFocused(true);
+    const handleBlur = () => setIsWindowFocused(false);
+
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("blur", handleBlur);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, []);
 
   const resizeWindowToContent = useCallback(async () => {
     const root = rootRef.current;
@@ -184,29 +185,15 @@ export const TemplateVariablesWindow: React.FC = () => {
 
     try {
       const currentWindow = getCurrentWindow();
-      const fallbackMaxHeight = Math.floor(
-        (window.screen?.availHeight || window.innerHeight || root.scrollHeight) * FALLBACK_HEIGHT_RATIO,
-      );
-      const maxHeightLogical = Math.max(1, Math.floor(maxHeight ?? fallbackMaxHeight));
+      const maxHeightLogical = Math.max(1, Math.floor(maxHeight ?? window.screen?.availHeight ?? window.innerHeight));
+      const contentHeightLogical = Math.max(1, Math.ceil(root.scrollHeight));
+      const targetHeightLogical = Math.min(maxHeightLogical, contentHeightLogical);
 
       const scaleFactor = await currentWindow.scaleFactor();
       const outerSize = await currentWindow.outerSize();
       const widthLogical = Math.max(1, Math.round(outerSize.width / scaleFactor));
 
-      for (let pass = 0; pass < 2; pass += 1) {
-        const currentHeightLogical = outerSize.height / scaleFactor;
-        const contentHeightLogical = Math.max(1, Math.ceil(root.scrollHeight));
-        const targetHeightLogical = Math.min(maxHeightLogical, contentHeightLogical);
-
-        if (Math.abs(currentHeightLogical - targetHeightLogical) <= 1) {
-          break;
-        }
-
-        await currentWindow.setSize(new LogicalSize(widthLogical, targetHeightLogical));
-        await new Promise<void>((resolve) => {
-          window.requestAnimationFrame(() => resolve());
-        });
-      }
+      await currentWindow.setSize(new LogicalSize(widthLogical, targetHeightLogical));
 
       const monitor = await currentMonitor();
       if (monitor) {
@@ -217,9 +204,7 @@ export const TemplateVariablesWindow: React.FC = () => {
           monitor.workArea.position.y + Math.max(0, Math.floor((monitor.workArea.size.height - windowSize.height) / 2));
         await currentWindow.setPosition(new PhysicalPosition(targetX, targetY));
       }
-    } catch {
-      // noop
-    }
+    } catch {}
   }, [maxHeight]);
 
   useEffect(() => {
@@ -252,33 +237,51 @@ export const TemplateVariablesWindow: React.FC = () => {
   return (
     <div
       ref={rootRef}
-      className="w-full overflow-hidden bg-background/80 text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col"
+      className={`relative w-full overflow-hidden bg-background text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col transition-opacity duration-200 ${isWindowFocused ? "opacity-100" : "opacity-80"}`}
     >
-      <div
-        data-tauri-drag-region
-        className="mb-2 cursor-move select-none"
-        onMouseDown={(event) => {
-          if (event.button !== 0) {
-            return;
-          }
-          void getCurrentWindow()
-            .startDragging()
-            .catch(() => {
-              // noop
-            });
-        }}
+      <button
+        type="button"
+        className={MODAL_CLOSE_BUTTON_CLASS}
+        aria-label={t("modalTemplate.close")}
+        onClick={handleCancel}
       >
-        <h1 className="text-lg font-bold uppercase text-foreground">{t("templateVariablesWindow.title")}</h1>
+        <X className="w-5 h-5" />
+      </button>
+
+      <div className="mb-4">
+        <div
+          data-tauri-drag-region
+          className="cursor-move select-none"
+          onMouseDown={(event) => {
+            if (event.button !== 0) {
+              return;
+            }
+            void getCurrentWindow()
+              .startDragging()
+              .catch(() => {});
+          }}
+        >
+          <p className="flex items-center justify-center gap-2 font-semibold uppercase text-foreground">
+            <span className="grid grid-cols-2 gap-1" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
+              ))}
+            </span>
+            <span>{t("templateVariablesWindow.title")}</span>
+            <span className="grid grid-cols-2 gap-1" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
+              ))}
+            </span>
+          </p>
+        </div>
       </div>
 
-      <div className="min-h-0">
-        <div
-          className="space-y-2 overflow-auto scrollbar-hide"
-          style={listMaxHeight ? { maxHeight: `${listMaxHeight}px` } : undefined}
-        >
+      <div className="min-h-0 bg-surface rounded-xl p-4 perfect-flat">
+        <div className="space-y-4 overflow-auto scrollbar-hide">
           {variables.map((variable, index) => (
             <div key={variable} className="space-y-2">
-              <label htmlFor={`template-var-window-${variable}`} className="text-sm text-foreground-variant">
+              <label htmlFor={`template-var-window-${variable}`} className="text-sm text-foreground">
                 {variable}
               </label>
               <input
@@ -300,8 +303,7 @@ export const TemplateVariablesWindow: React.FC = () => {
                   void handleConfirm();
                 }}
                 placeholder={t("templateVariablesWindow.valuePlaceholder", { variable })}
-                className="w-full p-3 bg-background-variant rounded-xl !text-background text-sm placeholder:text-foreground-variant perfect-flat"
-                style={{ color: "hsl(var(--background))" }}
+                className="w-full p-3 bg-background rounded-lg !text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
                 autoComplete="off"
               />
             </div>
@@ -310,28 +312,25 @@ export const TemplateVariablesWindow: React.FC = () => {
       </div>
 
       {error && (
-        <p className="text-sm font-semibold text-destructive mt-2 shrink-0" role="alert">
+        <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4 mt-4 shrink-0" role="alert">
           {error}
         </p>
       )}
 
-      <div className="flex gap-2 mt-4 shrink-0">
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="inline-flex flex-1 items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer bg-surface hover:bg-surface-variant"
-        >
+      <ModalActions className="mt-4 shrink-0">
+        <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleCancel} type="button">
           {t("templateVariablesWindow.cancel")}
-        </button>
-        <button
-          type="button"
+        </ModalButton>
+        <ModalButton
+          variant="secondary"
+          className={MODAL_FOOTER_BUTTON_CLASS}
           onClick={handleConfirm}
           disabled={!canSubmit}
-          className="inline-flex flex-1 items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer bg-primary hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+          type="button"
         >
           {t("templateVariablesWindow.insert")}
-        </button>
-      </div>
+        </ModalButton>
+      </ModalActions>
     </div>
   );
 };

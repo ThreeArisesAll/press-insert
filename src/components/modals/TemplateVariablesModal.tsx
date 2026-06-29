@@ -17,8 +17,6 @@ export const TemplateVariablesModal: React.FC = () => {
   const confirm = useTemplateVariablesStore((state) => state.confirm);
   const cancel = useTemplateVariablesStore((state) => state.cancel);
   const firstInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Track refs for all inputs to enable keyboard navigation
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useExternalDialogRegistration(isOpen);
@@ -31,24 +29,20 @@ export const TemplateVariablesModal: React.FC = () => {
     firstInputRef.current.select();
   }, [isOpen]);
 
-  // Reset input refs when variables change
   useEffect(() => {
     inputRefs.current = inputRefs.current.slice(0, variables.length);
   }, [variables.length]);
 
-  // Empty values are now allowed - users can leave variables blank and they'll be replaced with empty strings
   const canSubmit = useMemo(() => {
     if (!isOpen || variables.length === 0) {
       return false;
     }
-    // Allow submission even with empty values - empty means empty string replacement
     return variables.every((variable) => variable in values);
   }, [isOpen, values, variables]);
 
   const handleInputKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      // If last field, submit; otherwise move to next field
       if (index === variables.length - 1) {
         confirm();
       } else {
@@ -90,7 +84,7 @@ export const TemplateVariablesModal: React.FC = () => {
 
       {variables.map((variable, index) => (
         <ModalFieldGroup key={variable}>
-          <label htmlFor={`template-var-${variable}`} className="text-sm text-foreground-variant">
+          <label htmlFor={`template-var-${variable}`} className="text-sm text-foreground">
             {variable}
           </label>
           <input

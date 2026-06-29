@@ -176,7 +176,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       : <>
           <ModalAlert>{t("createLibrary.upgradePrompt")}</ModalAlert>
 
-          <ModalActions className="mt-4">
+          <ModalActions>
             <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={onClose}>
               {t("common.close")}
             </ModalButton>
