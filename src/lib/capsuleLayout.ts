@@ -1,4 +1,4 @@
-import type { OS } from "../components/detectOS";
+import type { OS } from "./detectOS";
 
 export type CapsuleMessageKind = "default" | "processing" | "error";
 

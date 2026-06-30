@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
-import { detectOS } from "../../../../components/detectOS";
+import { detectOS } from "../../../../lib/detectOS";
 import { formatComboLabel } from "../../../../lib/hotkey";
 import { deleteHistoryEntry, listHistory, readAudioRecording } from "../../../../lib/ipc";
 import type { DictationSession, PolishMode } from "../../../../lib/types";
