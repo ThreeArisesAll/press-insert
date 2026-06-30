@@ -101,7 +101,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             </ModalButton>
           </ModalActions>
 
-          <label className="flex w-full items-center justify-center bg-surface p-4 rounded-xl gap-1 select-none text-left text-sm text-foreground-variant !mt-4 perfect-flat cursor-pointer">
+          <label className="flex w-full items-center justify-center bg-surface p-4 rounded-xl gap-1.5 select-none text-left text-sm text-foreground-variant !mt-4 perfect-flat cursor-pointer">
             <input
               type="checkbox"
               checked={hideOnStartup}
@@ -113,7 +113,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         </>
       }
     >
-      <div className="flex shrink-0 justify-center gap-1">
+      <div className="flex shrink-0 justify-center gap-1.5">
         {steps.map((_, index) => (
           <div
             key={index}

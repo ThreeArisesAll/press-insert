@@ -968,6 +968,7 @@ export const zhTW: typeof zhCN = {
     importFile: "匯入",
     importFileDesc: "自動偵測 PressInsert ZIP 檔案，然後選擇增量或覆蓋模式匯入資料。",
     choosePrompt: "選擇一個 PressInsert ZIP 檔案：",
+    zipContains: "此 PressInsert ZIP 包含：",
     chooseFile: "選擇檔案",
     noFile: "未選擇檔案。",
     libraries: "{{count}} 個庫",

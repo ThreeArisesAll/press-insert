@@ -195,7 +195,7 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
 
   return (
     <div
-      className="inline-flex items-center justify-between gap-1 p-2 rounded-full border border-border/20 text-foreground"
+      className="inline-flex items-center justify-between gap-1.5 p-2 rounded-full border border-border/20 text-foreground"
       style={{
         width: metrics.width,
         height: metrics.height,

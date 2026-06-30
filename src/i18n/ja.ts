@@ -994,6 +994,7 @@ export const ja: typeof zhCN = {
     importFile: "インポート",
     importFileDesc: "PressInsert ZIP ファイルを自動検出し、増分または上書きモードでデータをインポート。",
     choosePrompt: "PressInsert ZIP ファイルを選択：",
+    zipContains: "この ZIP には以下が含まれます：",
     chooseFile: "ファイルを選択",
     noFile: "ファイルが選択されていません。",
     libraries: "{{count}} 個のライブラリ",

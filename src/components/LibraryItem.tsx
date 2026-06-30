@@ -88,7 +88,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       aria-label={t("libraryList.itemsCount", { name, count: contentCount })}
     >
       <div
-        className={`flex items-center gap-1${!isSelected && !disableHoverStyle && !isDisabled ? " transition-colors duration-200 hover:text-primary" : ""}`}
+        className={`flex items-center gap-1.5 ${!isSelected && !disableHoverStyle && !isDisabled ? " transition-colors duration-200 hover:text-primary" : ""}`}
       >
         {isClipboardHistory && (
           <svg

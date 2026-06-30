@@ -960,6 +960,7 @@ export const zhCN = {
     importFile: "导入",
     importFileDesc: "自动检测 PressInsert ZIP 文件，然后选择增量或覆盖模式导入数据。",
     choosePrompt: "选择一个 PressInsert ZIP 文件：",
+    zipContains: "此 PressInsert ZIP 包含：",
     chooseFile: "选择文件",
     noFile: "未选择文件。",
     libraries: "{{count}} 个库",

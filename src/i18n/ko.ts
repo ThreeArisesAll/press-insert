@@ -991,6 +991,7 @@ export const ko: typeof zhCN = {
     importFile: "가져오기",
     importFileDesc: "PressInsert ZIP 파일을 자동 감지한 후 증분 또는 덮어쓰기 모드로 데이터를 가져옵니다.",
     choosePrompt: "PressInsert ZIP 파일을 선택하세요:",
+    zipContains: "이 ZIP에는 다음이 포함되어 있습니다:",
     chooseFile: "파일 선택",
     noFile: "선택된 파일이 없습니다.",
     libraries: "{{count}}개 라이브러리",

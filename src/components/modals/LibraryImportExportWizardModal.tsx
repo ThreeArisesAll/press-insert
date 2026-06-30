@@ -346,27 +346,26 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     >
       {step === "select" && (
         <ModalSection>
-          <p className="text-sm text-foreground-variant">{t("libraryImportExport.description")}</p>
+          <p className="bg-foreground/20 p-4 rounded-xl text-xs text-foreground perfect-flat">
+            {t("libraryImportExport.description")}
+          </p>
           {!isDataTransferEnabled && <ModalAlert>{t("libraryImportExport.premiumGate")}</ModalAlert>}
-          <div className="grid grid-cols-1 gap-2">
+          <div className="grid grid-cols-1">
             <button
               type="button"
-              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-40 disabled:cursor-not-allowed"
+              className="p-4 rounded-t-xl bg-surface border-b border-border/20 hover:bg-border/20 text-left transition-colors duration-200 perfect-flat disabled:opacity-40 disabled:cursor-not-allowed"
               onClick={() => {
                 setOperation("export");
                 void handleExport();
               }}
               disabled={!isDataTransferEnabled}
             >
-              <div className="flex items-center gap-2 text-foreground">
-                <Folder className="w-5 h-5" />
-                {t("libraryImportExport.exportZip")}
-              </div>
-              <p className="mt-2 text-sm text-foreground-variant">{t("libraryImportExport.exportZipDesc")}</p>
+              <div className="flex items-center text-foreground">&gt;&gt; {t("libraryImportExport.exportZip")}</div>
+              <p className="mt-1 text-xs text-foreground-variant">{t("libraryImportExport.exportZipDesc")}</p>
             </button>
             <button
               type="button"
-              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-40 disabled:cursor-not-allowed"
+              className="p-4 rounded-b-xl bg-surface hover:bg-border/20 text-left transition-colors duration-200 perfect-flat disabled:opacity-40 disabled:cursor-not-allowed"
               onClick={() => {
                 setOperation("import");
                 setError(null);
@@ -374,27 +373,31 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               }}
               disabled={!isDataTransferEnabled}
             >
-              <div className="flex items-center gap-2 text-foreground">
-                <Upload className="w-5 h-5" />
-                {t("libraryImportExport.importFile")}
-              </div>
-              <p className="mt-2 text-sm text-foreground-variant">{t("libraryImportExport.importFileDesc")}</p>
+              <div className="flex items-center text-foreground">&gt;&gt; {t("libraryImportExport.importFile")}</div>
+              <p className="mt-1 text-xs text-foreground-variant">{t("libraryImportExport.importFileDesc")}</p>
             </button>
           </div>
+          <ModalActions>
+            <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={closeModal}>
+              {t("libraryImportExport.close")}
+            </ModalButton>
+          </ModalActions>
         </ModalSection>
       )}
 
       {step === "import-file" && (
         <ModalSection>
-          <p className="text-sm text-foreground-variant">{t("libraryImportExport.choosePrompt")}</p>
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center min-w-0">
             <label
               htmlFor="library-import-file-input"
-              className="inline-flex shrink-0 items-center justify-center p-4 rounded-lg bg-secondary text-foreground cursor-pointer transition-colors duration-200 perfect-flat hover:bg-primary text-sm uppercase"
+              className="inline-flex shrink-0 items-center justify-center p-4 rounded-l-xl bg-secondary text-foreground cursor-pointer transition-colors duration-200 perfect-flat hover:bg-primary text-sm uppercase"
             >
               {t("libraryImportExport.chooseFile")}
             </label>
-            <p className="min-w-0 flex-1 truncate text-sm text-foreground-variant" title={importFileName || undefined}>
+            <p
+              className="bg-surface p-4 rounded-r-xl min-w-0 flex-1 truncate text-sm text-foreground-variant"
+              title={importFileName || undefined}
+            >
               {importFileName || t("libraryImportExport.noFile")}
             </p>
           </div>
@@ -416,28 +419,31 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
       {step === "import-mode" && detectedFormat && (
         <ModalSection>
-          <p className="text-sm text-foreground-variant">
+          <p className="p-4 bg-foreground/20 rounded-xl text-xs text-foreground perfect-flat">
+            {t("libraryImportExport.zipContains")}{" "}
             {t("libraryImportExport.libraries", { count: detectedFormat.library_count })} {"|"}{" "}
             {t("libraryImportExport.contents", { count: detectedFormat.content_count })}
           </p>
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 p-4 bg-surface rounded-lg cursor-pointer perfect-flat">
+          <div>
+            <label className="flex w-full items-center bg-surface p-4 rounded-t-xl gap-1.5 select-none text-left text-sm text-foreground perfect-flat border-b border-border/20 hover:bg-border/20 cursor-pointer">
               <input
                 type="radio"
                 name="import-mode"
                 checked={importMode === "incremental"}
                 onChange={() => setImportMode("incremental")}
+                className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-primary checked:bg-primary perfect-flat cursor-pointer"
               />
-              <span className="text-sm text-foreground">{t("libraryImportExport.incremental")}</span>
+              <span>{t("libraryImportExport.incremental")}</span>
             </label>
-            <label className="flex items-center gap-2 p-4 bg-surface rounded-lg cursor-pointer perfect-flat">
+            <label className="flex w-full items-center bg-surface p-4 rounded-b-xl gap-1.5 select-none text-left text-sm text-foreground perfect-flat hover:bg-border/20 cursor-pointer">
               <input
                 type="radio"
                 name="import-mode"
                 checked={importMode === "overwrite"}
                 onChange={() => setImportMode("overwrite")}
+                className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-primary checked:bg-primary perfect-flat cursor-pointer"
               />
-              <span className="text-sm text-foreground">{t("libraryImportExport.overwrite")}</span>
+              <span>{t("libraryImportExport.overwrite")}</span>
             </label>
           </div>
           <ModalActions>
@@ -453,30 +459,36 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
       {step === "running" && (
         <ModalSection>
-          <p className="text-foreground">
+          <p className="bg-foreground/20 p-4 rounded-xl text-xs text-foreground perfect-flat">
             {operation === "export" ? t("libraryImportExport.exporting") : t("libraryImportExport.importing")}
           </p>
-          <div className="relative w-full h-2 rounded-full bg-surface overflow-hidden">
-            <div
-              data-testid="data-transfer-progress-fill"
-              className="absolute inset-y-0 left-0 w-full bg-secondary origin-left transition-transform duration-200"
-              style={{ transform: `scaleX(${displayProgressPercent / 100})` }}
-            />
+          <div className="flex flex-col bg-surface p-4 rounded-xl text-sm text-foreground perfect-flat space-y-2">
+            <div className="relative w-full h-2 rounded-full bg-surface-variant overflow-hidden">
+              <div
+                data-testid="data-transfer-progress-fill"
+                className="absolute inset-y-0 left-0 w-full bg-secondary origin-left transition-transform duration-200"
+                style={{ transform: `scaleX(${displayProgressPercent / 100})` }}
+              />
+            </div>
+            <p>{progress?.message ?? t("libraryImportExport.preparing")}</p>
           </div>
-          <p className="text-sm text-foreground-variant">{progress?.message ?? t("libraryImportExport.preparing")}</p>
         </ModalSection>
       )}
 
       {step === "result" && (
         <ModalSection>
-          <p className="text-foreground">{result?.summary ?? t("libraryImportExport.finished")}</p>
-          <div className="space-y-2">
-            {result?.details.map((line) => (
-              <p key={line} className="text-sm text-foreground-variant">
-                {line}
-              </p>
-            ))}
-          </div>
+          <p className="bg-foreground/20 p-4 rounded-xl text-xs text-foreground perfect-flat">
+            {result?.summary ?? t("libraryImportExport.finished")}
+          </p>
+          {result && result.details.length > 0 && (
+            <div className="bg-surface p-4 rounded-xl perfect-flat space-y-2">
+              {result.details.map((line) => (
+                <p key={line} className="text-sm text-foreground">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
           {error && <ModalAlert>{error}</ModalAlert>}
         </ModalSection>
       )}
