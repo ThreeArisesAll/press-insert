@@ -136,8 +136,13 @@ export const TemplateVariablesWindow: React.FC = () => {
       }
 
       const payload: TemplateVariablesResolvedPayload = { requestId, values: resolvedValues };
-      await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
-      await closeCurrentWindow();
+      try {
+        await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
+      } catch (error) {
+        console.error("[TemplateVariablesWindow] Failed to emit resolved values:", error);
+      } finally {
+        await closeCurrentWindow();
+      }
     },
     [requestId],
   );
