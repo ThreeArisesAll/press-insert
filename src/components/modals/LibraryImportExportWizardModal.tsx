@@ -360,7 +360,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               }}
               disabled={!isDataTransferEnabled}
             >
-              <div className="flex items-center text-foreground">&gt;&gt; {t("libraryImportExport.exportZip")}</div>
+              <div className="flex items-center text-foreground">{t("libraryImportExport.exportZip")}</div>
               <p className="mt-1 text-xs text-foreground-variant">{t("libraryImportExport.exportZipDesc")}</p>
             </button>
             <button
@@ -373,7 +373,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               }}
               disabled={!isDataTransferEnabled}
             >
-              <div className="flex items-center text-foreground">&gt;&gt; {t("libraryImportExport.importFile")}</div>
+              <div className="flex items-center text-foreground">{t("libraryImportExport.importFile")}</div>
               <p className="mt-1 text-xs text-foreground-variant">{t("libraryImportExport.importFileDesc")}</p>
             </button>
           </div>
