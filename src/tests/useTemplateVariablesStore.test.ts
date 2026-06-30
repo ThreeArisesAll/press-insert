@@ -1,6 +1,6 @@
 import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
+import { closeExistingDialogWindow, requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 
 vi.mock("../utils/templateVariablesDetachedDialog", () => ({
@@ -199,5 +199,16 @@ describe("useTemplateVariablesStore", () => {
     });
 
     await expect(second).resolves.toEqual({ second: "value" });
+  });
+
+  it("cancelInflightDetached closes the detached popup when backend gives up", async () => {
+    vi.mocked(closeExistingDialogWindow).mockResolvedValue(undefined);
+    useTemplateVariablesStore.setState({ inflightDetached: false });
+    useTemplateVariablesStore.getState().cancelInflightDetached();
+    expect(vi.mocked(closeExistingDialogWindow)).not.toHaveBeenCalled();
+
+    useTemplateVariablesStore.setState({ inflightDetached: true });
+    useTemplateVariablesStore.getState().cancelInflightDetached();
+    expect(vi.mocked(closeExistingDialogWindow)).toHaveBeenCalledTimes(1);
   });
 });

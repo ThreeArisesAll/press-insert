@@ -10,7 +10,7 @@ import { useCallback, useEffect } from "react";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
-import { useNotificationStore, useSelectionStore } from "./store";
+import { useNotificationStore, useSelectionStore, useTemplateVariablesStore } from "./store";
 import { hasTauriEventBridge } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { playSound } from "./utils/sound";
@@ -62,6 +62,10 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
           event.payload
         : "Unable to resolve *-/=- trigger content.";
       showAppNotice(message, "error");
+      // A failed direct-insert also implies the backend has torn down its
+      // template-values sender; close any in-flight detached popup so the
+      // user cannot keep typing into a dialog whose results would be dropped.
+      useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
       enabled: hasTauriEventBridge(),

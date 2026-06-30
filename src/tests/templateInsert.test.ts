@@ -27,6 +27,7 @@ function mockStore(requestVariables: (variables: string[]) => Promise<TemplateVa
     setVariableValue: vi.fn(),
     confirm: vi.fn(),
     cancel: vi.fn(),
+    cancelInflightDetached: vi.fn(),
   });
 }
 

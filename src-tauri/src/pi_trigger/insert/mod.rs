@@ -186,7 +186,7 @@ pub(crate) fn collect_direct_insert_template_variables(
             .iter()
             .find(|content| content.rapid_id == *rapid_id)
             .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
-        let Some(text) = content.text_value.as_deref() else {
+        let Some(text) = renderable_text_for_content(content) else {
             continue;
         };
         for variable in crate::template::extract_variables(text) {
@@ -197,6 +197,19 @@ pub(crate) fn collect_direct_insert_template_variables(
     }
 
     Ok(variables)
+}
+
+// Mirrors the fields that `build_direct_insert_parts_from_contents` feeds into
+// `render_text`: Text renders `text_value`, Url renders `url_value`, and File
+// only inserts a file path (no template rendering). Collecting variables from
+// any other field causes either unfilled prompts (Url) or wasted prompts whose
+// values are silently dropped (File).
+fn renderable_text_for_content(content: &crate::database::Content) -> Option<&str> {
+    match content.content_type {
+        crate::database::ContentType::Text => content.text_value.as_deref(),
+        crate::database::ContentType::Url => content.url_value.as_deref(),
+        crate::database::ContentType::File => None,
+    }
 }
 
 fn lookup_direct_insert_context(
@@ -253,6 +266,47 @@ where
     }
 }
 
+// Restore focus to the target window (macOS) and delete the *-/=- trigger
+// text via backspace. Shared by the happy path and the template-values
+// failure path so a cancelled/timed-out trigger does not leave its token
+// behind in the user's input field.
+fn restore_focus_and_backspace<B>(
+    shortcut_state: &ShortcutGlobalState,
+    token_length: usize,
+    simulate_backspace: &B,
+) -> Result<(), String>
+where
+    B: Fn(usize) -> Result<(), String>,
+{
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(prev_window) = shortcut_state
+            .previous_window
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+        {
+            if let Some(handle) = &prev_window.window_handle {
+                let current_fg = crate::shortcut::get_foreground_window_info_internal();
+                let is_focused = crate::insert_session::foreground_matches_previous_window(
+                    &prev_window,
+                    &current_fg,
+                );
+                if !is_focused {
+                    tracing::warn!(handle = %handle, "macOS: focus not on target before backspace, restoring");
+                    let _ = crate::shortcut::restore_focus_to_previous_window(
+                        handle,
+                        prev_window.focus_handle.as_deref(),
+                    );
+                    thread::sleep(Duration::from_millis(50));
+                }
+            }
+        }
+    }
+
+    simulate_backspace(token_length)
+}
+
 pub(crate) fn execute_trigger_job<F, B>(
     app_handle: &AppHandle,
     rapid_ids: &[i64],
@@ -305,6 +359,16 @@ where
         Ok(values) => values,
         Err(e) => {
             shortcut_state.error("template values cancelled");
+            // The trigger token (*-/=-ID) is already in the user's input
+            // field. Since the insert will not proceed (cancel/timeout),
+            // remove it so the user is not left to clean up manually.
+            if let Err(clear_error) = restore_focus_and_backspace(
+                shortcut_state.inner(),
+                token_length,
+                &simulate_backspace,
+            ) {
+                tracing::warn!(error = %clear_error, "Failed to clear trigger token after template values failure");
+            }
             return Err(e);
         }
     };
@@ -328,41 +392,15 @@ where
 
     shortcut_state.begin_focus_prepare();
 
-    // On macOS, the template values popup may have shifted focus away from
-    // the target application. Before simulating backspace (which needs to
-    // delete the *-ID text in the target app), restore focus to the target.
-    #[cfg(target_os = "macos")]
+    if let Err(e) =
+        restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
     {
-        if let Some(prev_window) = shortcut_state
-            .previous_window
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone())
-        {
-            if let Some(handle) = &prev_window.window_handle {
-                let current_fg = crate::shortcut::get_foreground_window_info_internal();
-                let is_focused = crate::insert_session::foreground_matches_previous_window(
-                    &prev_window,
-                    &current_fg,
-                );
-                if !is_focused {
-                    tracing::warn!(handle = %handle, "macOS: focus not on target before backspace, restoring");
-                    let _ = crate::shortcut::restore_focus_to_previous_window(
-                        handle,
-                        prev_window.focus_handle.as_deref(),
-                    );
-                    thread::sleep(Duration::from_millis(50));
-                }
-            }
-        }
+        shortcut_state.error(&e);
+        return Err(e);
     }
 
     shortcut_state.begin_inserting();
 
-    if let Err(e) = simulate_backspace(token_length) {
-        shortcut_state.error(&e);
-        return Err(e);
-    }
     thread::sleep(Duration::from_millis(20));
     let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
         &sequence_parts,

@@ -70,4 +70,20 @@ describe("directInsertTemplateBridge", () => {
 
     expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-3", null, "detached failed");
   });
+
+  it("swallows secondary resolve failure without producing an unhandled rejection", async () => {
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ name: "Alice" });
+    vi.mocked(resolveDirectInsertTemplateValues)
+      .mockRejectedValueOnce(new Error("ipc down"))
+      .mockRejectedValueOnce(new Error("ipc down 2"));
+
+    await expect(
+      handleDirectInsertTemplateValuesRequest({ requestId: "req-4", variables: ["name"] }),
+    ).resolves.toBeUndefined();
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("Failed to report template values error to backend"),
+      expect.any(Error),
+    );
+  });
 });

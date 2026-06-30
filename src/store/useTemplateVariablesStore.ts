@@ -35,6 +35,11 @@ interface TemplateVariablesStore {
   setVariableValue: (variable: string, value: string) => void;
   confirm: () => void;
   cancel: () => void;
+  // Close an in-flight detached popup when the backend has given up waiting
+  // (timeout / channel disconnect, surfaced via pi://lookup_failed). Without
+  // this the popup stays open and any later user input is silently discarded
+  // because the backend sender was already removed.
+  cancelInflightDetached: () => void;
 }
 
 const uniqueVariables = (variables: string[]): string[] => {
@@ -206,5 +211,11 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
       resolver(null);
     }
     set(DIALOG_STATE_RESET);
+  },
+
+  cancelInflightDetached: () => {
+    if (get().inflightDetached) {
+      void closeExistingDialogWindow().catch(() => {});
+    }
   },
 }));

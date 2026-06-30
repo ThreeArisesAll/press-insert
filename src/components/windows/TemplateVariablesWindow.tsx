@@ -110,6 +110,11 @@ export const TemplateVariablesWindow: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isWindowFocused, setIsWindowFocused] = useState(() => document.hasFocus());
   const firstInputRef = useRef<HTMLInputElement | null>(null);
+  // Guards against duplicate emit when confirm/cancel/Escape fire in quick
+  // succession (e.g. user clicks Insert then presses Escape before the
+  // window finishes closing). The store-side settle also deduplicates, but
+  // skipping the second emit avoids a wasted IPC round-trip.
+  const settledRef = useRef(false);
 
   const canSubmit = useMemo(() => {
     if (!requestId || variables.length === 0) {
@@ -120,6 +125,11 @@ export const TemplateVariablesWindow: React.FC = () => {
 
   const resolveAndClose = useCallback(
     async (resolvedValues: TemplateValues | null) => {
+      if (settledRef.current) {
+        return;
+      }
+      settledRef.current = true;
+
       if (!requestId) {
         await closeCurrentWindow();
         return;

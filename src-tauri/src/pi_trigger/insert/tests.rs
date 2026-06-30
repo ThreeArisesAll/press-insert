@@ -289,6 +289,35 @@ fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
 }
 
 #[test]
+fn collect_direct_insert_template_variables_extracts_from_url_value() {
+    let mut content = make_content(11, crate::database::ContentType::Url, None, None);
+    content.url_value = Some("https://example.com/users/{{user_id}}".to_string());
+
+    let variables = collect_direct_insert_template_variables(&[11], &[content])
+        .expect("url variables should extract");
+
+    assert_eq!(variables, vec!["user_id"]);
+}
+
+#[test]
+fn collect_direct_insert_template_variables_ignores_file_text_value() {
+    let content = make_content(
+        11,
+        crate::database::ContentType::File,
+        Some("{{name}}"),
+        Some("C:/tmp/file.png"),
+    );
+
+    let variables = collect_direct_insert_template_variables(&[11], &[content])
+        .expect("file content should not error");
+
+    assert!(
+        variables.is_empty(),
+        "File text_value is not rendered, should not collect variables"
+    );
+}
+
+#[test]
 fn build_direct_insert_parts_can_resolve_ids_from_different_libraries() {
     let mut first = make_content(21, crate::database::ContentType::Text, Some("Alpha"), None);
     first.library_id = 1;

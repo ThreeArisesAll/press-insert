@@ -23,6 +23,11 @@ export async function handleDirectInsertTemplateValuesRequest(
     await resolveDirectInsertTemplateValues(requestId, values);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    await resolveDirectInsertTemplateValues(requestId, null, message);
+    // If reporting the error also fails (e.g. IPC down), swallow it here so the
+    // caller's `void` does not produce an unhandled rejection. The backend will
+    // still time out, but the frontend stays stable.
+    await resolveDirectInsertTemplateValues(requestId, null, message).catch((resolveError) => {
+      console.error("[directInsertTemplateBridge] Failed to report template values error to backend:", resolveError);
+    });
   }
 }
