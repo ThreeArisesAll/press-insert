@@ -39,7 +39,7 @@ use crate::selection::capture_selection;
 use crate::types::PasteShortcut;
 use crate::types::{
     CapsulePayload, CapsuleState, DictationSession, HotkeyCapability,
-    HotkeyStatus, HotkeyStatusState, InsertStatus, PolishMode,
+    HotkeyInstallError, HotkeyStatus, HotkeyStatusState, InsertStatus, PolishMode,
 };
 #[cfg(target_os = "windows")]
 use crate::windows_ime_ipc::ImeSubmitTarget;

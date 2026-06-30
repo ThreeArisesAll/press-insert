@@ -8,9 +8,12 @@
  * In non-Tauri environments, always returns `showOnboarding: false`.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { checkAccessibilityPermission, checkMicrophonePermission } from "../lib/ipc";
 import type { PermissionStatus } from "../lib/types";
+import { isTauriEnvironment } from "../utils/tauriEnvironment";
+
+const PERMISSION_POLL_MS = 3000;
 
 function isGranted(status: PermissionStatus): boolean {
   return status === "granted" || status === "notApplicable";
@@ -19,47 +22,59 @@ function isGranted(status: PermissionStatus): boolean {
 export function useOnboarding() {
   const [showOnboarding, setShowOnboarding] = useState(true);
   const [dismissed, setDismissed] = useState(false);
+  const pollingRef = useRef<number | null>(null);
+
+  const stopPolling = useCallback(() => {
+    if (pollingRef.current !== null) {
+      window.clearInterval(pollingRef.current);
+      pollingRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    let intervalId: number | null = null;
+    if (!isTauriEnvironment()) {
+      setShowOnboarding(false);
+      return;
+    }
 
-    const check = async () => {
+    let cancelled = false;
+
+    const check = async (): Promise<boolean> => {
       const [a, m] = await Promise.all([checkAccessibilityPermission(), checkMicrophonePermission()]);
-      if (cancelled) return;
-      if (isGranted(a) && isGranted(m)) {
+      if (cancelled) return true;
+      const allGranted = isGranted(a) && isGranted(m);
+      if (allGranted) {
         setShowOnboarding(false);
-        // Permissions granted — stop polling.
-        if (intervalId !== null) {
-          window.clearInterval(intervalId);
-          intervalId = null;
-        }
+        stopPolling();
       }
+      return allGranted;
     };
 
-    check();
+    void check().then((allGranted) => {
+      if (!cancelled && !allGranted && pollingRef.current === null) {
+        pollingRef.current = window.setInterval(() => {
+          void check();
+        }, PERMISSION_POLL_MS);
+      }
+    });
 
-    // Re-check periodically while permissions are still missing.
-    intervalId = window.setInterval(check, 1000);
-
-    // Re-check when the user switches back from System Settings.
     const onFocus = () => {
-      // Only check if still waiting for permissions.
-      if (intervalId !== null) check();
+      if (pollingRef.current !== null) void check();
     };
     window.addEventListener("focus", onFocus);
 
     return () => {
       cancelled = true;
-      if (intervalId !== null) window.clearInterval(intervalId);
+      stopPolling();
       window.removeEventListener("focus", onFocus);
     };
-  }, []);
+  }, [stopPolling]);
 
   const dismiss = useCallback(() => {
+    stopPolling();
     setDismissed(true);
     setShowOnboarding(false);
-  }, []);
+  }, [stopPolling]);
 
   return { showOnboarding: showOnboarding && !dismissed, dismiss };
 }

@@ -34,11 +34,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   useEffect(() => {
     refresh();
-    const id = window.setInterval(refresh, 1000);
     const onFocus = () => refresh();
     window.addEventListener("focus", onFocus);
     return () => {
-      window.clearInterval(id);
       window.removeEventListener("focus", onFocus);
       if (refreshTimeoutRef.current) clearTimeout(refreshTimeoutRef.current);
     };
@@ -70,70 +68,70 @@ export function Onboarding({ onComplete }: OnboardingProps) {
       setBusy(false);
     }
     if (refreshTimeoutRef.current) clearTimeout(refreshTimeoutRef.current);
-    refreshTimeoutRef.current = window.setTimeout(refresh, 800);
+    refreshTimeoutRef.current = window.setTimeout(refresh, 1000);
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-10">
-      <div className="w-[520px] p-8 bg-surface rounded-lg border border-border/50">
-        <div className="flex items-center gap-4 mb-[18px]">
-          <div className="w-[52px] h-[52px] rounded-lg bg-gradient-to-br from-foreground to-primary text-primary-foreground text-[22px] font-bold flex items-center justify-center">
-            OL
-          </div>
+    <div className="flex-1 flex items-center justify-center perfect-flat w-full">
+      <div className="w-[560px] perfect-flat space-y-4">
+        <div className="flex items-center p-4 bg-border/20 rounded-xl perfect-flat">
           <div>
-            <div className="text-lg font-semibold">{t("onboarding.welcome")}</div>
-            <div className="text-[12.5px] text-foreground-variant mt-0.5">{t("onboarding.intro")}</div>
+            <div className="text-lg text-foreground font-semibold">{t("onboarding.welcome")}</div>
+            <div className="text-sm text-foreground-variant mt-1">{t("onboarding.intro")}</div>
           </div>
         </div>
 
-        <PermissionStep
-          index={1}
-          title={
-            capability?.requiresAccessibilityPermission ?
-              t("onboarding.accessibilityTitle")
-            : t("onboarding.hotkeyTitle")
-          }
-          desc={
-            capability?.requiresAccessibilityPermission ?
-              t("onboarding.accessibilityDesc", { trigger: getHotkeyTriggerLabel(capability.availableTriggers[0]) })
-            : (capability?.statusHint ?? t("onboarding.hotkeyDesc"))
-          }
-          status={accessibility}
-          actionLabel={
-            !capability?.requiresAccessibilityPermission || accessibility === "notApplicable" ?
-              t("onboarding.actionNotApplicable")
-            : accessibility === "granted" ?
-              t("onboarding.actionGranted")
-            : accessibility === "denied" ?
-              t("onboarding.actionOpenSystem")
-            : t("onboarding.actionGrant")
-          }
-          onAction={onGrantAccessibility}
-          disabled={
-            busy ||
-            !capability?.requiresAccessibilityPermission ||
-            accessibility === "granted" ||
-            accessibility === "notApplicable"
-          }
-          hint={capability?.requiresAccessibilityPermission ? t("onboarding.accessibilityHint") : undefined}
-        />
+        <div className="bg-surface rounded-xl perfect-flat overflow-hidden">
+          <PermissionStep
+            className="border-b border-border/20"
+            index={1}
+            title={
+              capability?.requiresAccessibilityPermission ?
+                t("onboarding.accessibilityTitle")
+              : t("onboarding.hotkeyTitle")
+            }
+            desc={
+              capability?.requiresAccessibilityPermission ?
+                t("onboarding.accessibilityDesc", { trigger: getHotkeyTriggerLabel(capability.availableTriggers[0]) })
+              : (capability?.statusHint ?? t("onboarding.hotkeyDesc"))
+            }
+            status={accessibility}
+            actionLabel={
+              !capability?.requiresAccessibilityPermission || accessibility === "notApplicable" ?
+                t("onboarding.actionNotApplicable")
+              : accessibility === "granted" ?
+                t("onboarding.actionGranted")
+              : accessibility === "denied" ?
+                t("onboarding.actionOpenSystem")
+              : t("onboarding.actionGrant")
+            }
+            onAction={onGrantAccessibility}
+            disabled={
+              busy ||
+              !capability?.requiresAccessibilityPermission ||
+              accessibility === "granted" ||
+              accessibility === "notApplicable"
+            }
+            hint={capability?.requiresAccessibilityPermission ? t("onboarding.accessibilityHint") : undefined}
+          />
 
-        <PermissionStep
-          index={2}
-          title={t("onboarding.micTitle")}
-          desc={t("onboarding.micDesc")}
-          status={microphone}
-          actionLabel={
-            microphone === "granted" ? t("onboarding.actionGranted")
-            : microphone === "denied" ?
-              t("onboarding.actionOpenSystem")
-            : t("onboarding.actionRequestMic")
-          }
-          onAction={onRequestMicrophone}
-          disabled={busy || microphone === "granted"}
-        />
+          <PermissionStep
+            index={2}
+            title={t("onboarding.micTitle")}
+            desc={t("onboarding.micDesc")}
+            status={microphone}
+            actionLabel={
+              microphone === "granted" ? t("onboarding.actionGranted")
+              : microphone === "denied" ?
+                t("onboarding.actionOpenSystem")
+              : t("onboarding.actionRequestMic")
+            }
+            onAction={onRequestMicrophone}
+            disabled={busy || microphone === "granted"}
+          />
+        </div>
 
-        <div className="mt-[18px] px-3.5 py-3 rounded-lg bg-surface-variant text-[11.5px] text-foreground-variant">
+        <div className="mt-4 p-4 rounded-xl bg-border/20 text-sm text-foreground-variant">
           {t("onboarding.footerHint")}
         </div>
       </div>
@@ -142,6 +140,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 }
 
 interface StepProps {
+  className?: string;
   index: number;
   title: string;
   desc: string;
@@ -152,26 +151,29 @@ interface StepProps {
   hint?: string;
 }
 
-function PermissionStep({ index, title, desc, status, actionLabel, onAction, disabled, hint }: StepProps) {
+function PermissionStep({ className, index, title, desc, status, actionLabel, onAction, disabled, hint }: StepProps) {
   const granted = status === "granted" || status === "notApplicable";
   return (
-    <div className="py-3.5 border-t border-border/20 flex gap-4 items-start">
-      <div
-        className={`w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center text-[11px] font-semibold ${
-          granted ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06] text-foreground-variant"
-        }`}
-      >
+    <div
+      className={[
+        "flex gap-4 p-4 hover:bg-border/20 items-start perfect-flat overflow-hidden transition-colors duration-200",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <div className="w-[24px] h-[24px] rounded-full shrink-0 flex items-center justify-center text-xs font-semibold bg-primary text-foreground">
         {granted ? "✓" : index}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[13.5px] font-semibold">{title}</div>
-        <div className="text-xs text-foreground-variant mt-[3px]">{desc}</div>
+        <div className="text-sm text-foreground font-semibold">{title}</div>
+        <div className="text-xs text-foreground-variant mt-1">{desc}</div>
         {hint && (
-          <div className="text-[11px] text-foreground-variant mt-2">
+          <div className="text-xs text-foreground-variant mt-1">
             {hint.split("**").map((seg, i) =>
               i % 2 === 0 ?
                 seg
-              : <b key={i} className="text-foreground">
+              : <b key={i} className="font-semibold">
                   {seg}
                 </b>,
             )}
@@ -181,9 +183,9 @@ function PermissionStep({ index, title, desc, status, actionLabel, onAction, dis
       <button
         onClick={disabled ? undefined : onAction}
         disabled={disabled}
-        className={`shrink-0 px-3.5 py-[7px] text-[12.5px] rounded-lg border-0 transition-colors duration-200 ease-out ${
-          granted ? "bg-surface-variant text-foreground-variant" : "bg-foreground text-background"
-        } ${disabled && !granted ? "opacity-60" : ""} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+        className={`shrink-0 px-3 py-2 text-sm rounded-sm uppercase border-0 perfect-flat transition-colors duration-200 ${
+          granted ? "bg-foreground text-background" : "bg-secondary text-foreground"
+        } ${disabled && !granted ? "opacity-40" : "opacity-100"} ${disabled ? "cursor-not-allowed" : "hover:bg-primary cursor-pointer"}`}
       >
         {actionLabel}
       </button>

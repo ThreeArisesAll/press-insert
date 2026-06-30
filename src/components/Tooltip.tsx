@@ -1,24 +1,3 @@
-/**
- * Tooltip Component
- *
- * A custom tooltip component that replaces the native browser tooltip.
- * Provides consistent styling, positioning, and timing across all platforms.
- *
- * Features:
- * - Customizable position (top, bottom, left, right)
- * - Smart positioning: automatically flips to avoid viewport overflow
- * - Configurable delay before showing
- * - Accessible with ARIA attributes
- * - Follows project design system (CSS variables, no box-shadow, 200ms transitions)
- *
- * @example
- * ```tsx
- * <Tooltip content="This is a tooltip">
- *   <button>Hover me</button>
- * </Tooltip>
- * ```
- */
-
 import {
   type CSSProperties,
   type ReactElement,
@@ -32,47 +11,27 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type TooltipPlacement = "top" | "bottom" | "left" | "right";
 export type TooltipTriggerAnchor = "child" | "wrapper";
 
 export interface TooltipProps {
-  /** The content to display in the tooltip */
   content: string | ReactNode;
-  /** The element that triggers the tooltip */
   children: ReactElement;
-  /** Position of the tooltip relative to the trigger element */
   placement?: TooltipPlacement;
-  /** Delay in milliseconds before showing the tooltip (default: 200) */
   delay?: number;
-  /** Additional CSS class name for the tooltip */
   className?: string;
-  /** Additional CSS class name for the trigger wrapper */
   wrapperClassName?: string;
-  /** Additional inline style for the trigger wrapper */
   wrapperStyle?: CSSProperties;
-  /** Anchor used for tooltip positioning (default: child) */
   triggerAnchor?: TooltipTriggerAnchor;
-  /** Optional CSS selector to resolve anchor from wrapper via closest() */
   anchorSelector?: string;
 }
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 const TOOLTIP_ID_PREFIX = "tooltip-";
-const TOOLTIP_OFFSET = 8; // Distance from trigger element
-const TOOLTIP_VIEWPORT_MARGIN = 16; // Minimum distance from viewport edges
+const TOOLTIP_OFFSET = 8;
+const TOOLTIP_VIEWPORT_MARGIN = 16;
 
-// CSS class constants
 const CSS_CLASSES = { TOOLTIP: "tooltip", PERFECT_FLAT: "perfect-flat", VISIBLE: "visible" } as const;
 
-// Fallback placement order for each preferred placement
-// Prefer vertical (top/bottom) over horizontal for icon buttons
 const PLACEMENT_FALLBACKS: Record<TooltipPlacement, TooltipPlacement[]> = {
   top: ["bottom", "right", "left"],
   bottom: ["top", "right", "left"],
@@ -99,10 +58,6 @@ interface ViewportMetrics {
   scrollY: number;
 }
 
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
 function getViewportMetrics(): ViewportMetrics {
   const documentElement = document.documentElement;
 
@@ -114,11 +69,6 @@ function getViewportMetrics(): ViewportMetrics {
   };
 }
 
-/**
- * Compute the ideal (unclamped) tooltip position in viewport coordinates.
- * Scroll offsets are included in the math to keep calculations stable when the
- * page or nested scroll containers move.
- */
 function calculateIdealPosition(
   placement: TooltipPlacement,
   triggerRect: DOMRect,
@@ -191,7 +141,6 @@ function getPlacementAxis(placement: TooltipPlacement): "vertical" | "horizontal
 }
 
 function getPlacementOrder(preferredPlacement: TooltipPlacement): TooltipPlacement[] {
-  // preferredPlacement is never in its own fallback array, and fallback arrays have no duplicates
   return [preferredPlacement, ...PLACEMENT_FALLBACKS[preferredPlacement]];
 }
 
@@ -213,10 +162,6 @@ function getAlignmentDistance(
   return Math.abs(tooltipCenterY - triggerCenterY);
 }
 
-/**
- * Score each placement by overflow, clamping displacement, placement preference,
- * and alignment. Lower score is better.
- */
 function findBestPlacement(
   preferredPlacement: TooltipPlacement,
   triggerRect: DOMRect,
@@ -228,12 +173,10 @@ function findBestPlacement(
   const scoredCandidates = placementsToTry.map((placement, index) => {
     const ideal = calculateIdealPosition(placement, triggerRect, tooltipSize, viewport);
     const clamped = clampToViewport(ideal.top, ideal.left, tooltipSize, viewport);
-    // Overflow should be evaluated on final position, not ideal position.
-    // This makes clamped top/bottom placements preferred over side flips.
     const overflow = getOverflowDistance(clamped.top, clamped.left, tooltipSize, viewport);
     const displacement = Math.abs(clamped.top - ideal.top) + Math.abs(clamped.left - ideal.left);
     const alignmentDistance = getAlignmentDistance(placement, triggerRect, clamped.top, clamped.left, tooltipSize);
-    const currentAxis = getPlacementAxis(placement); // Cache to avoid duplicate call
+    const currentAxis = getPlacementAxis(placement);
     const axisSwitchPenalty = currentAxis === preferredAxis ? 0 : AXIS_SWITCH_WEIGHT;
     const verticalPriorityPenalty =
       preferredAxis === "vertical" && currentAxis === "horizontal" ? VERTICAL_PRIORITY_PENALTY : 0;
@@ -253,8 +196,6 @@ function findBestPlacement(
     return candidates.reduce((best, current) => (current.score < best.score ? current : best));
   };
 
-  // Hard preference: for top/bottom requests, keep the final placement vertical whenever a
-  // clamped vertical position can stay inside viewport.
   if (preferredAxis === "vertical") {
     const verticalCandidates = scoredCandidates.filter(
       (candidate) => getPlacementAxis(candidate.placement) === "vertical",
@@ -270,10 +211,6 @@ function findBestPlacement(
   const bestCandidate = bestByScore(scoredCandidates);
   return { top: bestCandidate.top, left: bestCandidate.left, placement: bestCandidate.placement };
 }
-
-// ============================================================================
-// Component
-// ============================================================================
 
 export function Tooltip({
   content,
@@ -364,7 +301,6 @@ export function Tooltip({
     return true;
   }, [placement, getTriggerElement]);
 
-  // Mount hidden tooltip first, then reveal only after precise positioning is ready.
   useLayoutEffect(() => {
     if (!isMounted) return;
 
@@ -378,14 +314,12 @@ export function Tooltip({
     isShownRef.current = true;
   }, [isMounted, computePosition]);
 
-  // Keep tooltip anchored on viewport/layout changes.
   useEffect(() => {
     if (!isMounted) return;
 
     let rafId: number | null = null;
 
     const handleViewportChange = () => {
-      // Throttle using requestAnimationFrame to avoid excessive calculations
       if (rafId !== null) {
         return;
       }
@@ -423,19 +357,16 @@ export function Tooltip({
   const handleMouseEnter = useCallback(() => {
     hoverActiveRef.current = true;
 
-    // Cancel any pending leave (fade-out) timer
     if (leaveTimerRef.current !== null) {
       window.clearTimeout(leaveTimerRef.current);
       leaveTimerRef.current = null;
     }
 
-    // Get the trigger element
     const triggerElement = getTriggerElement();
     if (triggerElement) {
       triggerRef.current = triggerElement;
     }
 
-    // Clear any existing enter timeout
     if (timeoutRef.current !== null) {
       window.clearTimeout(timeoutRef.current);
     }
@@ -444,13 +375,9 @@ export function Tooltip({
       if (!hoverActiveRef.current) {
         return;
       }
-      // Only go through the mount cycle if the tooltip isn't already visible.
-      // This prevents a flash when handleMouseEnter fires while the tooltip
-      // is already shown (e.g., rapid re-entry).
       if (isShownRef.current) {
         return;
       }
-      // If the portal is still mounted (fade-out in progress), reposition and show directly.
       if (isMountedRef.current) {
         if (computePosition()) {
           setIsShown(true);
@@ -470,7 +397,6 @@ export function Tooltip({
       window.clearTimeout(timeoutRef.current);
     }
 
-    // If the portal isn't mounted yet (still in delay phase), no animation needed
     if (!isMountedRef.current) {
       triggerRef.current = null;
       isShownRef.current = false;
@@ -479,7 +405,6 @@ export function Tooltip({
       return;
     }
 
-    // Start fade-out: remove .visible class (triggers CSS opacity transition)
     setIsShown(false);
     isShownRef.current = false;
 
@@ -491,9 +416,6 @@ export function Tooltip({
     }, 200);
   }, []);
 
-  // Create wrapper handlers that call both original and tooltip handlers.
-  // children.props is intentionally read at call time (not captured via useMemo)
-  // because JSX children get new props objects on every parent render.
   const handleMouseEnterWrapper = useCallback(
     (e: React.MouseEvent) => {
       handleMouseEnter();
@@ -510,7 +432,6 @@ export function Tooltip({
     [handleMouseLeave],
   );
 
-  // Build tooltip CSS classes - use actual placement for arrow direction
   const tooltipClasses = useMemo(
     () =>
       [
@@ -525,9 +446,6 @@ export function Tooltip({
     [actualPlacement, isShown, className],
   );
 
-  // CSS custom properties for tooltip positioning.
-  // Position is always set so the fade-out transition plays in place
-  // (not jumping off-screen). Visibility is controlled by the .visible class.
   const tooltipStyle: CSSProperties = {
     position: "fixed",
     top: `${position.top}px`,

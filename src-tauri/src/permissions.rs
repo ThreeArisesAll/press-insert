@@ -137,7 +137,7 @@ mod platform {
             0x756e_6474 => PermissionStatus::NotDetermined,
             _ => PermissionStatus::NotDetermined,
         };
-        log::info!(
+        log::debug!(
             "[mic] AVAudioApplication.recordPermission raw=0x{:x} ({}) → {:?}",
             perm,
             perm,
@@ -414,6 +414,30 @@ mod platform {
 pub use platform::{
     check_accessibility, check_microphone, request_accessibility, request_microphone,
 };
+
+/// True when the macOS CGEventTap hotkey path cannot install yet (Accessibility not granted).
+/// Other platforms never block here.
+pub fn hotkey_install_waiting_for_accessibility() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        check_accessibility() != PermissionStatus::Granted
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn hotkey_install_not_blocked_off_macos() {
+        assert!(!hotkey_install_waiting_for_accessibility());
+    }
+}
 
 #[cfg(target_os = "windows")]
 pub use platform::windows_microphone_access_explicitly_denied;

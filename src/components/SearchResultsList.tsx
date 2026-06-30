@@ -142,7 +142,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     orderedVisibleContentIdsRef: resultContentIdsRef,
     inputMode,
     inputModeRef,
-    libraryId: null, // Cross-library view
+    libraryId: null,
     orderStarToggleUpdates: React.useCallback(
       (targetContents: Content[]) => orderSearchResultStarToggleUpdates(targetContents, sortMode),
       [sortMode],
@@ -172,7 +172,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     filterInteractiveMiddleClick: true,
   });
 
-  // Prune selected content IDs when results change
   React.useEffect(() => {
     pruneSelectedContentIds();
   }, [results, pruneSelectedContentIds]);
@@ -276,8 +275,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     [contentById, onSelectResult],
   );
 
-  // Keep search/filter navigation aligned with main content list:
-  // when selection changes (keyboard or click), ensure the selected row stays visible.
   React.useEffect(() => {
     if (selectedContentId === null) {
       return;
@@ -309,9 +306,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         onSelectResult(content, { ctrlKey: false, shiftKey: false });
         return;
       }
-
-      // Keep Enter aligned with the global quick-insert contract:
-      // do not collapse ordered search-result selection here.
     },
     [onSelectResult],
   );

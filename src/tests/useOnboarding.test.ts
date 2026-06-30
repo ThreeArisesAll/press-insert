@@ -1,20 +1,22 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "./testUtils";
 import { useOnboarding } from "../hooks/useOnboarding";
 
 const mockCheckAccessibility = vi.fn();
 const mockCheckMicrophone = vi.fn();
+const mockIsTauriEnvironment = vi.fn(() => true);
 
 vi.mock("../lib/ipc", () => ({
   checkAccessibilityPermission: (...args: unknown[]) => mockCheckAccessibility(...args),
   checkMicrophonePermission: (...args: unknown[]) => mockCheckMicrophone(...args),
 }));
 
-vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => mockIsTauriEnvironment() }));
 
 describe("useOnboarding", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsTauriEnvironment.mockReturnValue(true);
   });
 
   it("shows onboarding when accessibility is not granted", async () => {
@@ -90,5 +92,40 @@ describe("useOnboarding", () => {
     });
 
     expect(result.current.showOnboarding).toBe(false);
+  });
+
+  it("skips permission checks in non-Tauri environments", async () => {
+    mockIsTauriEnvironment.mockReturnValue(false);
+
+    const { result } = renderHook(() => useOnboarding());
+
+    await waitFor(() => {
+      expect(result.current.showOnboarding).toBe(false);
+    });
+
+    expect(mockCheckAccessibility).not.toHaveBeenCalled();
+    expect(mockCheckMicrophone).not.toHaveBeenCalled();
+  });
+
+  it("does not poll when permissions are already granted", async () => {
+    vi.useFakeTimers();
+    try {
+      mockCheckAccessibility.mockResolvedValue("granted");
+      mockCheckMicrophone.mockResolvedValue("granted");
+
+      renderHook(() => useOnboarding());
+
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
+
+      expect(mockCheckMicrophone).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      await Promise.resolve();
+
+      expect(mockCheckMicrophone).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -9,6 +9,7 @@ use super::*;
 
 pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
     let mut attempts: u32 = 0;
+    let mut waiting_for_accessibility_logged = false;
     let capability = HotkeyMonitor::capability();
     loop {
         if inner.shutdown.load(Ordering::SeqCst) {
@@ -19,6 +20,26 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
         if inner.hotkey.lock().is_some() {
             return;
         }
+
+        if crate::permissions::hotkey_install_waiting_for_accessibility() {
+            if !waiting_for_accessibility_logged {
+                log::info!("[coord] hotkey listener waiting for Accessibility permission");
+                waiting_for_accessibility_logged = true;
+            }
+            *inner.hotkey_status.lock() = HotkeyStatus {
+                adapter: capability.adapter,
+                state: HotkeyStatusState::Failed,
+                message: Some("Accessibility permission not granted".into()),
+                last_error: Some(HotkeyInstallError {
+                    code: "accessibility_denied".into(),
+                    message: "hotkey hook blocked until Accessibility permission is granted".into(),
+                }),
+            };
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            continue;
+        }
+        waiting_for_accessibility_logged = false;
+
         *inner.hotkey_status.lock() = HotkeyStatus {
             adapter: capability.adapter,
             state: HotkeyStatusState::Starting,

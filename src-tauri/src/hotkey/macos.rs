@@ -192,7 +192,7 @@ fn run_listen_loop(
             context as *mut c_void,
         );
         if tap.is_null() {
-            log::warn!(
+            log::debug!(
                 "[hotkey] CGEventTapCreate failed — Accessibility permission not granted. Coordinator will retry."
             );
             let _ = Box::from_raw(context);
