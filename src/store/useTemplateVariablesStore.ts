@@ -138,9 +138,8 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
 
   setVariableValue: (variable, value) =>
     set((state) => {
-      state.values[variable] = value;
-      if (state.error) state.error = null;
-      return state;
+      const values = { ...state.values, [variable]: value };
+      return state.error ? { values, error: null } : { values };
     }),
 
   confirm: () => {
