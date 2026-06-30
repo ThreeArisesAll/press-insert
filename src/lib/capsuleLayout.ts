@@ -1,4 +1,4 @@
-import type { OS } from "../components/WindowChrome";
+import type { OS } from "../components/detectOS";
 
 export type CapsuleMessageKind = "default" | "processing" | "error";
 

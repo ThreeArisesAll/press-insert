@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { detectOS, type OS } from "./WindowChrome";
+import { detectOS, type OS } from "./detectOS";
 import { getCapsuleHostMetrics, getCapsuleMessageLayout, getCapsulePillMetrics } from "../lib/capsuleLayout";
 import { invokeOrMock, isTauri } from "../lib/ipc";
 import { useThemeSync } from "../store";

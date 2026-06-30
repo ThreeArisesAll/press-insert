@@ -14,7 +14,7 @@ import {
   WrenchIcon,
 } from "../Icon";
 import ModalTemplate, { ModalButton, ModalSection } from "./common/ModalTemplate";
-import { detectOS } from "../WindowChrome";
+import { detectOS } from "../detectOS";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
