@@ -132,7 +132,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   return (
     <div className="relative px-4 pt-4">
       <div className="flex items-center gap-2 min-h-10">
-        <div className="relative flex-1 min-w-0">
+        <div className="relative flex-1 min-w-0 gap-1.5">
           <span
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground"
             aria-hidden="true"
@@ -158,10 +158,10 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             placeholder={t("search.placeholder")}
             aria-label={t("search.ariaLabel")}
             data-search-input
-            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 focus:border-border/20 transition-colors duration-200"
+            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 focus:border-surface-variant transition-colors duration-200"
           />
 
-          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
             <Tooltip content={t("search.clear")} placement="bottom">
               <button
                 type="button"
@@ -197,7 +197,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               onClick={() => setIsFilterOpen((prev) => !prev)}
               aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
-              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1 whitespace-nowrap perfect-flat border border-border/20 ${
+              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
                 isFilterOpen || hasActiveFilters ? "bg-secondary text-background" : (
                   "bg-surface text-foreground hover:bg-surface-variant"
                 )
@@ -315,7 +315,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                   })}
                 </div>
               </div>
-            : <p className="mt-2 text-xs text-foreground-variant">{t("search.noTags")}</p>}
+            : <p className="mt-1 text-xs text-foreground-variant">{t("search.noTags")}</p>}
           </div>
         </div>
         {rightSlot}

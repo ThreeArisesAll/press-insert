@@ -128,7 +128,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({ sortMode, on
         <button
           type="button"
           className={[
-            "flex items-center gap-1 h-full px-3 text-sm font-semibold whitespace-nowrap perfect-flat",
+            "flex items-center gap-1.5 h-full px-3 text-sm font-semibold whitespace-nowrap perfect-flat",
             "border border-border/20 rounded-l-xl",
             open ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-surface-variant",
             "transition-colors duration-200",
