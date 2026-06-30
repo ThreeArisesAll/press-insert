@@ -16,12 +16,6 @@ pub(super) struct ContentMediaPaths {
     pub thumbnail_path: Option<String>,
 }
 
-#[derive(Debug, Clone)]
-pub(super) struct ExistingFingerprintRecord {
-    pub id: i64,
-    pub paths: ContentMediaPaths,
-}
-
 #[derive(Clone, Copy)]
 pub(super) struct InsertContentRowMeta<'a> {
     pub content_fingerprint: &'a str,

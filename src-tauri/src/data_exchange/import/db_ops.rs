@@ -4,8 +4,8 @@ use crate::database::ContentType;
 
 use super::super::export::{build_content_fingerprint, compute_payload_key_from_db_row};
 use super::super::{
-    ContentMediaPaths, DbContentRowRefs, ExistingFingerprintRecord, FileHashCache,
-    InsertContentRowMeta, NormalizedContent, MISSING_FILE_SENTINEL,
+    ContentMediaPaths, DbContentRowRefs, FileHashCache, InsertContentRowMeta, NormalizedContent,
+    MISSING_FILE_SENTINEL,
 };
 use crate::ErrorContext;
 
@@ -107,10 +107,10 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
     tx: &Transaction<'_>,
     library_id: i64,
     hash_cache: &mut FileHashCache,
-) -> Result<std::collections::HashMap<String, ExistingFingerprintRecord>, String> {
+) -> Result<std::collections::HashSet<String>, String> {
     let mut stmt = tx
         .prepare(
-            "SELECT id, content_type, text_value, file_path, note_text, tags, content_fingerprint, url_value, thumbnail_path
+            "SELECT id, content_type, text_value, file_path, note_text, tags, content_fingerprint, url_value
              FROM contents
              WHERE library_id = ?1",
         )
@@ -127,14 +127,13 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
-                row.get::<_, Option<String>>(8)?,
             ))
         })
         .context("Failed to query existing contents")?
         .collect::<Result<Vec<_>, _>>()
         .context("Failed to load existing contents")?;
 
-    let mut fingerprints = std::collections::HashMap::new();
+    let mut fingerprints = std::collections::HashSet::new();
     for (
         id,
         content_type,
@@ -144,7 +143,6 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
         tags,
         content_fingerprint,
         url_value,
-        thumbnail_path,
     ) in rows
     {
         let ct =
@@ -193,15 +191,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
             .context("Failed to persist content fingerprint")?;
             computed
         };
-        fingerprints
-            .entry(fingerprint)
-            .or_insert(ExistingFingerprintRecord {
-                id,
-                paths: ContentMediaPaths {
-                    file_path,
-                    thumbnail_path,
-                },
-            });
+        fingerprints.insert(fingerprint);
     }
 
     Ok(fingerprints)

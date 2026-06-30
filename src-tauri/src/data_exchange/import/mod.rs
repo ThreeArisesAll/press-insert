@@ -7,10 +7,9 @@ use tauri::AppHandle;
 use crate::database::ContentType;
 
 use super::{
-    events::emit_progress, export::build_content_fingerprint, ContentMediaPaths,
-    ExistingFingerprintRecord, FileHashCache, ImportCounters, ImportMode, InsertContentRowMeta,
-    NormalizedContent, NormalizedImage, NormalizedPayload, PayloadStats,
-    IMPORT_IMAGE_FULL_SWEEP_THRESHOLD,
+    events::emit_progress, export::build_content_fingerprint, ContentMediaPaths, FileHashCache,
+    ImportCounters, ImportMode, InsertContentRowMeta, NormalizedContent, NormalizedImage,
+    NormalizedPayload, PayloadStats, IMPORT_IMAGE_FULL_SWEEP_THRESHOLD,
 };
 
 mod db_ops;
@@ -234,7 +233,7 @@ pub(in crate::data_exchange) fn run_import(
                 )
                 .context("Failed to get next content position")?;
 
-            let mut fingerprints: HashMap<String, ExistingFingerprintRecord> = HashMap::new();
+            let mut fingerprints: HashSet<String> = HashSet::new();
             if matches!(mode, ImportMode::Incremental) {
                 fingerprints = load_existing_fingerprints(&tx, library_id, &mut file_hash_cache)?;
             }
@@ -268,59 +267,24 @@ pub(in crate::data_exchange) fn run_import(
                 }
 
                 if matches!(mode, ImportMode::Incremental) {
-                    if let Some(existing) = fingerprints.get(&fingerprint).cloned() {
-                        let media_paths = resolve_content_media_paths(
-                            content,
-                            Some(&existing.paths),
-                            import_image_dir.as_deref(),
-                            &mut file_hash_cache,
-                            &mut image_path_cache,
-                            &mut written_files,
-                            &mut stale_image_candidates,
-                        )?;
-
-                        tx.execute(
-                            "UPDATE contents
-                                 SET content_type = ?1,
-                                     text_value = ?2,
-                                     image_path = ?3,
-                                     video_path = ?4,
-                                     audio_path = ?5,
-                                     note_text = ?6,
-                                     tags = ?7,
-                                     content_fingerprint = ?8,
-                                     is_starred = ?9,
-                                     updated_at = ?10
-                             WHERE id = ?11",
-                            params![
-                                content.content_type,
-                                if content.content_type == ContentType::Text {
-                                    content.text_value.clone()
-                                } else {
-                                    None
-                                },
-                                if content.content_type == ContentType::File {
-                                    media_paths.file_path
-                                } else {
-                                    None
-                                },
-                                if content.content_type.is_text() || content.content_type.is_media()
-                                {
-                                    content.note_text.clone()
-                                } else {
-                                    None
-                                },
-                                serde_json::to_string(&content.tags)
-                                    .context("Failed to serialize content tags")?,
-                                fingerprint,
-                                if content.is_starred { 1 } else { 0 },
-                                now,
-                                existing.id,
-                            ],
-                        )
-                        .context("Failed to update existing content")?;
-
-                        counters.contents_updated += 1;
+                    if fingerprints.contains(&fingerprint) {
+                        // fingerprint 匹配意味着核心字段（text/file/url + note + tags）
+                        // 已与本地一致；按设计不覆盖本地 is_starred 与 position。
+                        counters.contents_skipped += 1;
+                        processed_contents += 1;
+                        emit_progress(
+                            app_handle,
+                            "import",
+                            "apply",
+                            processed_contents,
+                            stats.content_count.max(1),
+                            format!(
+                                "Skipping existing content {} of {}",
+                                processed_contents,
+                                stats.content_count.max(1)
+                            ),
+                        );
+                        continue;
                     } else {
                         let media_paths = resolve_content_media_paths(
                             content,
