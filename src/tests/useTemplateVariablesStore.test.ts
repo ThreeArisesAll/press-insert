@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 
-vi.mock("../utils/templateVariablesDetachedDialog", () => ({ requestTemplateVariablesDetached: vi.fn() }));
+vi.mock("../utils/templateVariablesDetachedDialog", () => ({
+  requestTemplateVariablesDetached: vi.fn(),
+  closeExistingDialogWindow: vi.fn(),
+}));
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({
@@ -14,6 +17,7 @@ const resetTemplateVariablesStore = () => {
     recentValues: {},
     error: null,
     resolver: null,
+    inflightDetached: false,
   });
 };
 
@@ -129,7 +133,7 @@ describe("useTemplateVariablesStore", () => {
     await expect(detached).resolves.toEqual({ tone: "Formal" });
   });
 
-  it("falls back to inline dialog when detached request fails and preserves recent values plus validation", async () => {
+  it("rejects when detached request fails instead of falling back to an invisible inline modal", async () => {
     const first = useTemplateVariablesStore.getState().requestVariables(["tone"]);
 
     act(() => {
@@ -142,24 +146,20 @@ describe("useTemplateVariablesStore", () => {
 
     vi.mocked(requestTemplateVariablesDetached).mockRejectedValueOnce(new Error("detached failed"));
 
-    const fallbackPending = useTemplateVariablesStore.getState().requestVariables(["tone", "name"], "detached");
-    await Promise.resolve();
+    const failedPending = useTemplateVariablesStore.getState().requestVariables(["tone", "name"], "detached");
+
+    await expect(failedPending).rejects.toThrow("detached failed");
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
-      "[TemplateVariablesStore] Detached template variables window failed, fallback to inline modal:",
+      "[TemplateVariablesStore] Detached template variables window failed:",
       "detached failed",
     );
-    expect(useTemplateVariablesStore.getState().isOpen).toBe(true);
-    expect(useTemplateVariablesStore.getState().values).toEqual({ tone: "Friendly", name: "" });
-
-    act(() => {
-      useTemplateVariablesStore.getState().confirm();
-    });
-
-    // Empty values are now allowed - confirm succeeds even with empty name
-    expect(useTemplateVariablesStore.getState().error).toBeNull();
+    // No inline modal opens during direct-insert (main window hidden); the
+    // error propagates to the bridge, which reports it to the backend.
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
-    await expect(fallbackPending).resolves.toEqual({ tone: "Friendly", name: "" });
+    expect(useTemplateVariablesStore.getState().inflightDetached).toBe(false);
+    // recentValues must be preserved (failed request doesn't corrupt state).
+    expect(useTemplateVariablesStore.getState().recentValues).toEqual({ tone: "Friendly" });
   });
 
   it("accepts whitespace-only values from detached dialog - they are trimmed to empty strings", async () => {

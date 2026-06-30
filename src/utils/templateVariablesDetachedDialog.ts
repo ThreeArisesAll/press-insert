@@ -58,7 +58,7 @@ const buildDialogUrl = (
   )}&initialValues=${encodedInitialValues}`;
 };
 
-const closeExistingDialogWindow = async (): Promise<void> => {
+export const closeExistingDialogWindow = async (): Promise<void> => {
   const existing = await WebviewWindow.getByLabel(TEMPLATE_VARIABLES_WINDOW_LABEL);
   if (existing) {
     await existing.close();
@@ -138,7 +138,7 @@ export async function requestTemplateVariablesDetached(
       return;
     }
 
-    const repositioned = await positionDialogNearAnchor(dialogWindow, anchorContext);
+    const repositioned = await centerDialogOnMonitor(dialogWindow, anchorContext);
     if (repositioned) {
       await dialogWindow.show();
       await dialogWindow.setFocus();
@@ -159,7 +159,12 @@ export async function requestTemplateVariablesDetached(
   return resultPromise;
 }
 
-const positionDialogNearAnchor = async (dialogWindow: WebviewWindow, context: FocusAnchorContext): Promise<boolean> => {
+// Known limitation: despite the focus-anchor context being available, this
+// centers the dialog on the monitor work area rather than positioning it near
+// the cursor anchor. TemplateVariablesWindow.resizeWindowToContent also
+// re-centers after mount, so anchor-based placement would need coordination
+// across both call sites; left as a future improvement.
+const centerDialogOnMonitor = async (dialogWindow: WebviewWindow, context: FocusAnchorContext): Promise<boolean> => {
   try {
     const windowSize = await dialogWindow.outerSize();
     const monitor = context.monitor_work_area;
@@ -169,7 +174,7 @@ const positionDialogNearAnchor = async (dialogWindow: WebviewWindow, context: Fo
     await dialogWindow.setPosition(new PhysicalPosition(targetX, targetY));
     return true;
   } catch (error) {
-    console.error("[TemplateVariablesDetachedDialog] Failed to position detached window near anchor:", error);
+    console.error("[TemplateVariablesDetachedDialog] Failed to center detached window on monitor:", error);
     return false;
   }
 };

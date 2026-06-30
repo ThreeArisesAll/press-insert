@@ -5,7 +5,7 @@ import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
 import { useI18n } from "../../i18n";
 import { useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import type { TemplateValues } from "../../store/useTemplateVariablesStore";
-import { validateTemplateValues } from "../../utils/templateVariableValues";
+import { trimTemplateValues } from "../../utils/templateVariableValues";
 import { X } from "../Icon";
 import { MODAL_CLOSE_BUTTON_CLASS, MODAL_FOOTER_BUTTON_CLASS } from "../modals/common/modalStyles";
 import { ModalActions, ModalButton } from "../modals/common/ModalTemplate";
@@ -90,6 +90,13 @@ const closeCurrentWindow = async (): Promise<void> => {
   } catch {}
 };
 
+// Dialog-registration exemption (AGENTS.md "Modal 快捷键管理"): this component
+// runs in a separate OS window with its own WebView/JS context, so it cannot
+// call the main window's useModalStore.registerExternalDialog (different JS
+// realm). Registration from the main-window side is unnecessary here because
+// direct-insert runs with the main window hidden (no main-window shortcuts can
+// fire without focus) and the backend InsertSessionGuard serializes insert
+// operations. Escape is handled locally via useGlobalKeydown below.
 export const TemplateVariablesWindow: React.FC = () => {
   const { t } = useI18n();
   const { requestId, variables, maxHeight, initialValues } = useMemo(() => parseWindowQuery(), []);
@@ -228,14 +235,8 @@ export const TemplateVariablesWindow: React.FC = () => {
   }, [resizeWindowToContent, variables.length, error]);
 
   const handleConfirm = useCallback(async () => {
-    const { errorMessage, trimmedValues } = validateTemplateValues(variables, values);
-    if (errorMessage) {
-      setError(errorMessage);
-      return;
-    }
-
-    await resolveAndClose(trimmedValues);
-  }, [resolveAndClose, values, variables]);
+    await resolveAndClose(trimTemplateValues(values));
+  }, [resolveAndClose, values]);
 
   return (
     <div

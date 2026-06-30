@@ -6,7 +6,10 @@ import { handleDirectInsertTemplateValuesRequest } from "../utils/directInsertTe
 import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 
 vi.mock("../api", () => ({ resolveDirectInsertTemplateValues: vi.fn() }));
-vi.mock("../utils/templateVariablesDetachedDialog", () => ({ requestTemplateVariablesDetached: vi.fn() }));
+vi.mock("../utils/templateVariablesDetachedDialog", () => ({
+  requestTemplateVariablesDetached: vi.fn(),
+  closeExistingDialogWindow: vi.fn(),
+}));
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({
@@ -17,6 +20,7 @@ const resetTemplateVariablesStore = () => {
     recentValues: {},
     error: null,
     resolver: null,
+    inflightDetached: false,
   });
 };
 
@@ -29,12 +33,7 @@ describe("directInsertTemplateBridge", () => {
     });
     vi.mocked(resolveDirectInsertTemplateValues).mockReset();
     vi.mocked(resolveDirectInsertTemplateValues).mockResolvedValue(undefined);
-    // The bridge always requests detached mode. Force the detached call to
-    // reject so the store falls back to the inline modal, which these tests
-    // drive via setVariableValue/confirm/cancel. The detached→inline fallback
-    // itself is covered by useTemplateVariablesStore.test.ts.
     vi.mocked(requestTemplateVariablesDetached).mockReset();
-    vi.mocked(requestTemplateVariablesDetached).mockRejectedValue(new Error("detached unavailable in test"));
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -45,50 +44,30 @@ describe("directInsertTemplateBridge", () => {
     });
   });
 
-  it("submits resolved template values back to the backend", async () => {
-    const pending = handleDirectInsertTemplateValuesRequest({ requestId: "req-1", variables: ["name", "team"] });
+  it("submits resolved template values back to the backend via the detached dialog", async () => {
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ name: " Alice ", team: " Support " });
 
-    // Let the detached request reject and the store fall back to the inline modal.
-    await Promise.resolve();
+    await handleDirectInsertTemplateValuesRequest({ requestId: "req-1", variables: ["name", "team"] });
 
-    expect(useTemplateVariablesStore.getState().isOpen).toBe(true);
-
-    act(() => {
-      const store = useTemplateVariablesStore.getState();
-      store.setVariableValue("name", " Alice ");
-      store.setVariableValue("team", " Support ");
-      store.confirm();
-    });
-
-    await pending;
-
+    expect(requestTemplateVariablesDetached).toHaveBeenCalledWith(["name", "team"], expect.any(Object));
     expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-1", { name: "Alice", team: "Support" });
+    // The inline modal never opens on the direct-insert path.
+    expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
   });
 
-  it("reports cancellation when the user dismisses the template request", async () => {
-    const pending = handleDirectInsertTemplateValuesRequest({ requestId: "req-2", variables: ["name"] });
+  it("reports cancellation when the user dismisses the detached template request", async () => {
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce(null);
 
-    // Let the detached request reject and the store fall back to the inline modal.
-    await Promise.resolve();
-
-    act(() => {
-      useTemplateVariablesStore.getState().cancel();
-    });
-
-    await pending;
+    await handleDirectInsertTemplateValuesRequest({ requestId: "req-2", variables: ["name"] });
 
     expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-2", null);
   });
 
-  it("reports bridge errors back to the backend instead of hanging the request", async () => {
-    const originalRequestVariables = useTemplateVariablesStore.getState().requestVariables;
-
-    useTemplateVariablesStore.setState({ requestVariables: vi.fn().mockRejectedValue(new Error("bridge failed")) });
+  it("reports detached failures back to the backend instead of hanging the request", async () => {
+    vi.mocked(requestTemplateVariablesDetached).mockRejectedValueOnce(new Error("detached failed"));
 
     await handleDirectInsertTemplateValuesRequest({ requestId: "req-3", variables: ["name"] });
 
-    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-3", null, "bridge failed");
-
-    useTemplateVariablesStore.setState({ requestVariables: originalRequestVariables });
+    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-3", null, "detached failed");
   });
 });

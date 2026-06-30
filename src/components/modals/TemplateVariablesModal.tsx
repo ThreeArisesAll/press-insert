@@ -8,7 +8,6 @@ import { useExternalDialogRegistration } from "../../hooks/useExternalDialogRegi
 
 export const TemplateVariablesModal: React.FC = () => {
   const { t } = useI18n();
-  const activeDialogMode = useTemplateVariablesStore((state) => state.activeDialogMode);
   const isOpen = useTemplateVariablesStore((state) => state.isOpen);
   const variables = useTemplateVariablesStore((state) => state.variables);
   const values = useTemplateVariablesStore((state) => state.values);
@@ -52,7 +51,7 @@ export const TemplateVariablesModal: React.FC = () => {
     }
   };
 
-  if (activeDialogMode !== "inline") {
+  if (!isOpen) {
     return null;
   }
 

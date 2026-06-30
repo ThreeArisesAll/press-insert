@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
+import { closeExistingDialogWindow, requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { EMPTY_TEMPLATE_VALUES } from "../utils/templateInsert";
 import { validateTemplateValues } from "../utils/templateVariableValues";
 
@@ -18,6 +18,7 @@ const DIALOG_STATE_RESET = {
   values: {},
   error: null,
   resolver: null,
+  inflightDetached: false,
 } as const satisfies Partial<TemplateVariablesStore>;
 
 interface TemplateVariablesStore {
@@ -28,6 +29,7 @@ interface TemplateVariablesStore {
   recentValues: TemplateValues;
   error: string | null;
   resolver: ((value: TemplateValues | null) => void) | null;
+  inflightDetached: boolean;
 
   requestVariables: (variables: string[], mode?: TemplateVariablesMode) => Promise<TemplateValues | null>;
   setVariableValue: (variable: string, value: string) => void;
@@ -121,6 +123,7 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
   recentValues: {},
   error: null,
   resolver: null,
+  inflightDetached: false,
 
   requestVariables: async (rawVariables, mode = "inline") => {
     const variables = uniqueVariables(rawVariables);
@@ -134,35 +137,41 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
       set(DIALOG_STATE_RESET);
     }
 
+    // Close any in-flight detached popup before starting a new request. The
+    // backend serializes direct-inserts (InsertSessionGuard + recv_timeout), so
+    // at most one detached request is in-flight at a time; this guards the edge
+    // case where a UI inline insert is triggered while the detached prompt is
+    // still open, which would otherwise leave two dialogs up and race on
+    // recentValues.
+    if (get().inflightDetached) {
+      void closeExistingDialogWindow().catch(() => {});
+    }
+
     const initialValues = createDialogValues(variables, get().recentValues);
 
     if (mode === "detached") {
+      // Direct-insert runs with the main window hidden; the inline modal would
+      // be invisible and hang until the backend's 300s timeout. So detached
+      // failures must propagate to the bridge (which reports them to the
+      // backend) rather than fall back to an inline modal nobody can see.
+      set({ inflightDetached: true });
       try {
         const resolvedValues = await requestTemplateVariablesDetached(variables, initialValues);
         if (!resolvedValues) {
           return null;
         }
 
-        const { errorMessage, trimmedValues } = validateTemplateValues(
-          variables,
-          createDialogValues(variables, resolvedValues),
-        );
-        if (errorMessage) {
-          console.error(
-            "[TemplateVariablesStore] Detached template variables window returned unresolved values, fallback to inline modal:",
-            errorMessage,
-          );
-          return openInlineDialog(variables, trimmedValues, set);
-        }
-
+        const { trimmedValues } = validateTemplateValues(variables, createDialogValues(variables, resolvedValues));
         set((state) => ({ recentValues: { ...state.recentValues, ...trimmedValues } }));
         return trimmedValues;
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
         console.error(
-          "[TemplateVariablesStore] Detached template variables window failed, fallback to inline modal:",
-          errorMessage,
+          "[TemplateVariablesStore] Detached template variables window failed:",
+          error instanceof Error ? error.message : String(error),
         );
+        throw error;
+      } finally {
+        set({ inflightDetached: false });
       }
     }
 

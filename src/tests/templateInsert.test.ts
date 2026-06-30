@@ -22,6 +22,7 @@ function mockStore(requestVariables: (variables: string[]) => Promise<TemplateVa
     recentValues: {},
     error: null,
     resolver: null,
+    inflightDetached: false,
     requestVariables,
     setVariableValue: vi.fn(),
     confirm: vi.fn(),

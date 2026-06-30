@@ -3,7 +3,6 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 const mockListen = vi.fn();
 const mockGetByLabel = vi.fn();
 const mockGetPreviousFocusAnchorContext = vi.fn();
-const mockIsTauriEnvironment = vi.fn();
 
 let mockWindowInstance: {
   once: ReturnType<typeof vi.fn>;
@@ -66,8 +65,6 @@ vi.mock("../api", () => ({
   getPreviousFocusAnchorContext: (...args: unknown[]) => mockGetPreviousFocusAnchorContext(...args),
 }));
 
-vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => mockIsTauriEnvironment() }));
-
 import {
   requestTemplateVariablesDetached,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
@@ -84,7 +81,6 @@ async function resolveWithDestroyed() {
 describe("templateVariablesDetachedDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockIsTauriEnvironment.mockReturnValue(true);
     mockGetPreviousFocusAnchorContext.mockResolvedValue(null);
     mockGetByLabel.mockResolvedValue(null);
     mockListen.mockResolvedValue(vi.fn());
