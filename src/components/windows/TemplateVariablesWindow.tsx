@@ -12,10 +12,8 @@ import { ModalActions, ModalButton } from "../modals/common/ModalTemplate";
 import { resolveDirectInsertTemplateValues } from "../../api";
 import {
   TEMPLATE_VARIABLES_CANCELLED_EVENT,
-  TEMPLATE_VARIABLES_FAILED_EVENT,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
   type TemplateVariablesCancelledPayload,
-  type TemplateVariablesFailedPayload,
   type TemplateVariablesResolvedPayload,
 } from "../../utils/templateVariablesDetachedDialog";
 
