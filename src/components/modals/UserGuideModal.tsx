@@ -11,10 +11,6 @@ export interface UserGuideModalProps {
   defaultHideOnStartup?: boolean;
 }
 
-/**
- * UserGuideModal Component
- * User Guide dialog shown on first launch and from the navbar help entry.
- */
 export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   isOpen,
   onClose,
@@ -42,11 +38,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       description: (
         <ul className="flex flex-col gap-2 text-sm">
           {shortcutItems.map((item, index) => (
-            <li key={index} className="grid grid-cols-[auto_1fr] items-baseline gap-x-3">
-              <kbd className="px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold whitespace-nowrap">
+            <li key={index} className="grid grid-cols-[auto_1fr] items-baseline gap-x-1">
+              <kbd className="px-1.5 py-0.5 bg-foreground/80 rounded-full text-xs text-background font-semibold whitespace-nowrap">
                 {item.keys}
               </kbd>
-              <span className="text-foreground-variant">{item.desc}</span>
+              <span className="text-foreground">{item.desc}</span>
             </li>
           ))}
         </ul>
@@ -105,20 +101,19 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             </ModalButton>
           </ModalActions>
 
-          <label className="flex w-full cursor-pointer items-center justify-center gap-2 select-none text-left text-sm text-foreground-variant mt-4">
+          <label className="flex w-full items-center justify-center bg-surface p-4 rounded-xl gap-1 select-none text-left text-sm text-foreground-variant !mt-4 perfect-flat cursor-pointer">
             <input
               type="checkbox"
               checked={hideOnStartup}
               onChange={(event) => setHideOnStartup(event.target.checked)}
-              className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-primary checked:bg-primary perfect-flat"
+              className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-primary checked:bg-primary perfect-flat cursor-pointer"
             />
             <span>{t("userGuide.hideOnStartup")}</span>
           </label>
         </>
       }
     >
-      {/* Step indicator */}
-      <div className="flex shrink-0 justify-center gap-2">
+      <div className="flex shrink-0 justify-center gap-1">
         {steps.map((_, index) => (
           <div
             key={index}
@@ -131,8 +126,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         ))}
       </div>
 
-      {/* Description */}
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide pr-1 text-left text-foreground-variant">
+      <div className="flex-1 min-h-0 bg-surface p-4 rounded-xl overflow-y-auto scrollbar-hide text-left text-sm text-foreground perfect-flat">
         {steps[currentStep].description}
       </div>
     </ModalTemplate>
