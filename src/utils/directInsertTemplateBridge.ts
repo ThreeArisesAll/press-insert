@@ -19,7 +19,7 @@ export async function handleDirectInsertTemplateValuesRequest(
   }
 
   try {
-    const values = await useTemplateVariablesStore.getState().requestVariables(payload.variables);
+    const values = await useTemplateVariablesStore.getState().requestVariables(payload.variables, "detached");
     await resolveDirectInsertTemplateValues(requestId, values);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

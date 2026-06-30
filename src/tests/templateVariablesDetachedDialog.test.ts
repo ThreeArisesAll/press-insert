@@ -1,0 +1,289 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+
+const mockListen = vi.fn();
+const mockGetByLabel = vi.fn();
+const mockGetPreviousFocusAnchorContext = vi.fn();
+const mockIsTauriEnvironment = vi.fn();
+
+let mockWindowInstance: {
+  once: ReturnType<typeof vi.fn>;
+  setPosition: ReturnType<typeof vi.fn>;
+  show: ReturnType<typeof vi.fn>;
+  setFocus: ReturnType<typeof vi.fn>;
+  close: ReturnType<typeof vi.fn>;
+  outerSize: ReturnType<typeof vi.fn>;
+  _fire: (event: string, payload?: unknown) => void;
+};
+
+function createMockWebviewWindow() {
+  const listeners: Record<string, Function[]> = {};
+  const instance = {
+    once: vi.fn((event: string, handler: Function) => {
+      listeners[event] = listeners[event] || [];
+      listeners[event].push(handler);
+    }),
+    setPosition: vi.fn().mockResolvedValue(undefined),
+    show: vi.fn().mockResolvedValue(undefined),
+    setFocus: vi.fn().mockResolvedValue(undefined),
+    close: vi.fn().mockResolvedValue(undefined),
+    outerSize: vi.fn().mockResolvedValue({ width: 400, height: 288 }),
+    _fire: (event: string, payload?: unknown) => {
+      const handlers = listeners[event] || [];
+      handlers.forEach((h) => h({ payload }));
+    },
+  };
+  mockWindowInstance = instance;
+  return instance;
+}
+
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: (...args: unknown[]) => mockListen(...args),
+  TauriEvent: { WINDOW_CREATED: "tauri://created", WINDOW_DESTROYED: "tauri://destroyed" },
+}));
+
+vi.mock("@tauri-apps/api/webviewWindow", () => {
+  const WebviewWindow = vi.fn(function (this: any) {
+    return Object.assign(this, createMockWebviewWindow());
+  }) as unknown as typeof import("@tauri-apps/api/webviewWindow").WebviewWindow & {
+    getByLabel: ReturnType<typeof vi.fn>;
+  };
+  (WebviewWindow as any).getByLabel = (...args: unknown[]) => mockGetByLabel(...args);
+  return { WebviewWindow };
+});
+
+vi.mock("@tauri-apps/api/dpi", () => ({
+  PhysicalPosition: class {
+    x: number;
+    y: number;
+    constructor(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+    }
+  },
+}));
+
+vi.mock("../api", () => ({
+  getPreviousFocusAnchorContext: (...args: unknown[]) => mockGetPreviousFocusAnchorContext(...args),
+}));
+
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => mockIsTauriEnvironment() }));
+
+import {
+  requestTemplateVariablesDetached,
+  TEMPLATE_VARIABLES_RESOLVED_EVENT,
+} from "../utils/templateVariablesDetachedDialog";
+import type { TemplateVariablesResolvedPayload } from "../utils/templateVariablesDetachedDialog";
+
+async function resolveWithDestroyed() {
+  await vi.waitFor(() => {
+    expect(mockWindowInstance.once).toHaveBeenCalledWith("tauri://destroyed", expect.any(Function));
+  });
+  mockWindowInstance._fire("tauri://destroyed");
+}
+
+describe("templateVariablesDetachedDialog", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockIsTauriEnvironment.mockReturnValue(true);
+    mockGetPreviousFocusAnchorContext.mockResolvedValue(null);
+    mockGetByLabel.mockResolvedValue(null);
+    mockListen.mockResolvedValue(vi.fn());
+  });
+
+  describe("requestTemplateVariablesDetached", () => {
+    it("returns empty object when variables array is empty", async () => {
+      const result = await requestTemplateVariablesDetached([]);
+      expect(result).toEqual({});
+    });
+
+    it("closes existing dialog window before opening a new one", async () => {
+      const existingWindow = createMockWebviewWindow();
+      mockGetByLabel.mockResolvedValue(existingWindow);
+
+      const promise = requestTemplateVariablesDetached(["name"]);
+      await resolveWithDestroyed();
+
+      expect(existingWindow.close).toHaveBeenCalled();
+      await promise;
+    });
+
+    it("does not attempt to close when no existing window", async () => {
+      mockGetByLabel.mockResolvedValue(null);
+
+      const promise = requestTemplateVariablesDetached(["name"]);
+      await resolveWithDestroyed();
+
+      expect(mockGetByLabel).toHaveBeenCalledWith("template-variables-dialog");
+      await promise;
+    });
+
+    it("creates WebviewWindow with correct options", async () => {
+      const promise = requestTemplateVariablesDetached(["name", "email"], { name: "Alice" });
+
+      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      expect(WebviewWindow).toHaveBeenCalledWith(
+        "template-variables-dialog",
+        expect.objectContaining({
+          title: "Fill Template Variables",
+          width: 400,
+          resizable: false,
+          decorations: false,
+          transparent: true,
+          alwaysOnTop: true,
+          skipTaskbar: true,
+          focus: true,
+        }),
+      );
+
+      const options = (WebviewWindow as any).mock.calls[0][1];
+      expect(options.url).toContain("view=template-variables");
+      expect(options.url).toContain("requestId=");
+      expect(options.url).toContain("variables=");
+      expect(options.url).toContain("initialValues=");
+
+      await resolveWithDestroyed();
+      await promise;
+    });
+
+    it("centers window when no anchor context is available", async () => {
+      mockGetPreviousFocusAnchorContext.mockResolvedValue(null);
+
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const options = (WebviewWindow as any).mock.calls[0][1];
+      expect(options.center).toBe(true);
+      expect(options.visible).toBe(true);
+
+      await resolveWithDestroyed();
+      await promise;
+    });
+
+    it("does not center window when anchor context is available", async () => {
+      mockGetPreviousFocusAnchorContext.mockResolvedValue({
+        anchor: { x: 100, y: 100, width: 200, height: 30 },
+        monitor_work_area: { x: 0, y: 0, width: 1920, height: 1080 },
+      });
+
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const options = (WebviewWindow as any).mock.calls[0][1];
+      expect(options.center).toBe(false);
+      expect(options.visible).toBe(false);
+
+      await resolveWithDestroyed();
+      await promise;
+    });
+
+    it("listens for resolved event with correct event name", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_RESOLVED_EVENT, expect.any(Function));
+      });
+
+      await resolveWithDestroyed();
+      await promise;
+    });
+
+    it("resolves with null when window is destroyed", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await resolveWithDestroyed();
+
+      const result = await promise;
+      expect(result).toBeNull();
+    });
+
+    it("rejects with error on tauri error event with string payload", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(mockWindowInstance.once).toHaveBeenCalledWith("tauri://error", expect.any(Function));
+      });
+
+      mockWindowInstance._fire("tauri://error", "Window creation failed");
+
+      await expect(promise).rejects.toThrow("Window creation failed");
+    });
+
+    it("rejects with default error on tauri error event with non-string payload", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(mockWindowInstance.once).toHaveBeenCalledWith("tauri://error", expect.any(Function));
+      });
+
+      mockWindowInstance._fire("tauri://error", { code: 500 });
+
+      await expect(promise).rejects.toThrow("Failed to create template variables window.");
+    });
+
+    it("settles only once even if multiple events fire", async () => {
+      let listenHandler: ((event: { payload: TemplateVariablesResolvedPayload }) => void) | null = null;
+      mockListen.mockImplementation(
+        (_event: string, handler: (event: { payload: TemplateVariablesResolvedPayload }) => void) => {
+          listenHandler = handler;
+          return Promise.resolve(vi.fn());
+        },
+      );
+
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(listenHandler).not.toBeNull();
+      });
+
+      mockWindowInstance._fire("tauri://destroyed");
+
+      listenHandler!({ payload: { requestId: "any", values: { name: "Late" } } });
+
+      const result = await promise;
+      expect(result).toBeNull();
+    });
+
+    it("ignores resolved events with null payload", async () => {
+      let listenHandler: ((event: { payload: TemplateVariablesResolvedPayload | null }) => void) | null = null;
+      mockListen.mockImplementation(
+        (_event: string, handler: (event: { payload: TemplateVariablesResolvedPayload | null }) => void) => {
+          listenHandler = handler;
+          return Promise.resolve(vi.fn());
+        },
+      );
+
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(listenHandler).not.toBeNull();
+      });
+
+      listenHandler!({ payload: null });
+
+      await resolveWithDestroyed();
+
+      const result = await promise;
+      expect(result).toBeNull();
+    });
+
+    it("handles getPreviousFocusAnchorContext rejection gracefully", async () => {
+      mockGetPreviousFocusAnchorContext.mockRejectedValue(new Error("API unavailable"));
+
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      expect(WebviewWindow).toHaveBeenCalled();
+      const options = (WebviewWindow as any).mock.calls[0][1];
+      expect(options.center).toBe(true);
+
+      await resolveWithDestroyed();
+      await promise;
+    });
+  });
+
+  describe("TEMPLATE_VARIABLES_RESOLVED_EVENT", () => {
+    it("has the correct event name", () => {
+      expect(TEMPLATE_VARIABLES_RESOLVED_EVENT).toBe("template-variables://resolved");
+    });
+  });
+});

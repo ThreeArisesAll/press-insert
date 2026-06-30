@@ -1085,6 +1085,13 @@ export const zhCN = {
     insert: "插入",
   },
 
+  templateVariablesWindow: {
+    title: "模板变量",
+    valuePlaceholder: "输入 {{variable}} 的值",
+    cancel: "取消",
+    insert: "插入",
+  },
+
   userGuide: {
     step1Title: "使用库组织内容",
     step1Desc: "创建自定义库，按主题、项目或工作流高效地组织内容；使用库列表可以快速在不同的库之间切换。",

@@ -1093,6 +1093,13 @@ export const zhTW: typeof zhCN = {
     insert: "插入",
   },
 
+  templateVariablesWindow: {
+    title: "模板變數",
+    valuePlaceholder: "輸入 {{variable}} 的值",
+    cancel: "取消",
+    insert: "插入",
+  },
+
   userGuide: {
     step1Title: "使用庫組織內容",
     step1Desc: "建立自訂庫，按主題、專案或工作流高效地組織內容；使用庫列表可以快速在不同的庫之間切換。",

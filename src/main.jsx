@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import InsertWindow from "./components/InsertWindow";
+import TemplateVariablesWindow from "./components/windows/TemplateVariablesWindow";
 import { Capsule } from "./components/Capsule";
 import { QaPanel } from "./pages/QaPanel";
 import { I18nProvider } from "./i18n";
@@ -42,12 +43,15 @@ document.addEventListener(
 //   capsule           → recording status capsule
 //   qa                → selection-ask QA panel
 //
-// Decision: the detached template-variables window (`?view=template-variables`)
-// is disabled. Template variables are collected exclusively via the inline
-// TemplateVariablesModal, so there is no template-variables window route here.
+// `?view=template-variables` renders the detached template-variables popup
+// used by direct-insert (the main window is hidden during direct-insert, so
+// the inline modal can't be seen). UI/AI template insertion uses the inline
+// modal inside the main window instead.
 
 const params = new URLSearchParams(window.location.search);
 const windowParam = params.get("window");
+const currentView = params.get("view");
+const isTemplateVariablesView = currentView === "template-variables";
 
 if (windowParam === "capsule") {
   document.documentElement.style.backgroundColor = "transparent";
@@ -62,6 +66,9 @@ function resolveWindowComponent() {
     case "qa":
       return <QaPanel />;
     default:
+      if (isTemplateVariablesView) {
+        return <TemplateVariablesWindow />;
+      }
       // Main window: clipboard management + voice settings accessible via
       // HotkeySettingsProvider → SettingsCenterModal.
       return (
