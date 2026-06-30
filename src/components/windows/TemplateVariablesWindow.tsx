@@ -9,8 +9,13 @@ import { trimTemplateValues } from "../../utils/templateVariableValues";
 import { X } from "../Icon";
 import { MODAL_CLOSE_BUTTON_CLASS, MODAL_FOOTER_BUTTON_CLASS } from "../modals/common/modalStyles";
 import { ModalActions, ModalButton } from "../modals/common/ModalTemplate";
+import { resolveDirectInsertTemplateValues } from "../../api";
 import {
+  TEMPLATE_VARIABLES_CANCELLED_EVENT,
+  TEMPLATE_VARIABLES_FAILED_EVENT,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
+  type TemplateVariablesCancelledPayload,
+  type TemplateVariablesFailedPayload,
   type TemplateVariablesResolvedPayload,
 } from "../../utils/templateVariablesDetachedDialog";
 
@@ -123,6 +128,20 @@ export const TemplateVariablesWindow: React.FC = () => {
     return variables.every((variable) => variable in values);
   }, [requestId, values, variables]);
 
+  const reportFailureToBackend = useCallback(
+    async (errorMessage: string): Promise<void> => {
+      if (!requestId) {
+        return;
+      }
+      try {
+        await resolveDirectInsertTemplateValues(requestId, null, errorMessage);
+      } catch {
+        // Backend will time out; window closure is the only other signal we can give.
+      }
+    },
+    [requestId],
+  );
+
   const resolveAndClose = useCallback(
     async (resolvedValues: TemplateValues | null) => {
       if (settledRef.current) {
@@ -135,16 +154,31 @@ export const TemplateVariablesWindow: React.FC = () => {
         return;
       }
 
+      if (resolvedValues === null) {
+        const payload: TemplateVariablesCancelledPayload = { requestId };
+        try {
+          await emit(TEMPLATE_VARIABLES_CANCELLED_EVENT, payload);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          await reportFailureToBackend(`Template variables window cancelled event failed: ${message}`);
+        } finally {
+          await closeCurrentWindow();
+        }
+        return;
+      }
+
       const payload: TemplateVariablesResolvedPayload = { requestId, values: resolvedValues };
       try {
         await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
       } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
         console.error("[TemplateVariablesWindow] Failed to emit resolved values:", error);
+        await reportFailureToBackend(`Template variables window resolved event failed: ${message}`);
       } finally {
         await closeCurrentWindow();
       }
     },
-    [requestId],
+    [requestId, reportFailureToBackend],
   );
 
   useEffect(() => {

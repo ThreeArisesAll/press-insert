@@ -7,6 +7,8 @@ import type { TemplateValues } from "../store/useTemplateVariablesStore";
 
 const TEMPLATE_VARIABLES_WINDOW_LABEL = "template-variables-dialog";
 export const TEMPLATE_VARIABLES_RESOLVED_EVENT = "template-variables://resolved";
+export const TEMPLATE_VARIABLES_CANCELLED_EVENT = "template-variables://cancelled";
+export const TEMPLATE_VARIABLES_FAILED_EVENT = "template-variables://failed";
 
 const DIALOG_WIDTH = 400;
 const DIALOG_MIN_HEIGHT = 216;
@@ -16,7 +18,16 @@ const DIALOG_MAX_HEIGHT_RATIO = 0.9;
 
 export interface TemplateVariablesResolvedPayload {
   requestId: string;
-  values: TemplateValues | null;
+  values: TemplateValues;
+}
+
+export interface TemplateVariablesCancelledPayload {
+  requestId: string;
+}
+
+export interface TemplateVariablesFailedPayload {
+  requestId: string;
+  error: string;
 }
 
 const createRequestId = (): string => {
@@ -109,14 +120,13 @@ export async function requestTemplateVariablesDetached(
   });
 
   let settled = false;
-  let unlistenResult: (() => void) | null = null;
   const settle = (value: TemplateValues | null, error?: unknown): void => {
     if (settled) {
       return;
     }
     settled = true;
-    unlistenResult?.();
-    unlistenResult = null;
+    lifecycleUnlistens.forEach((unlisten) => unlisten());
+    lifecycleUnlistens.length = 0;
 
     if (error) {
       rejectPromise(error);
@@ -125,12 +135,34 @@ export async function requestTemplateVariablesDetached(
     resolvePromise(value);
   };
 
-  unlistenResult = await listen<TemplateVariablesResolvedPayload>(TEMPLATE_VARIABLES_RESOLVED_EVENT, (event) => {
-    if (!event.payload || event.payload.requestId !== requestId) {
-      return;
-    }
-    settle(event.payload.values ?? null);
-  });
+  const lifecycleUnlistens: (() => void)[] = [];
+
+  lifecycleUnlistens.push(
+    await listen<TemplateVariablesResolvedPayload>(TEMPLATE_VARIABLES_RESOLVED_EVENT, (event) => {
+      if (!event.payload || event.payload.requestId !== requestId) {
+        return;
+      }
+      settle(event.payload.values);
+    }),
+  );
+
+  lifecycleUnlistens.push(
+    await listen<TemplateVariablesCancelledPayload>(TEMPLATE_VARIABLES_CANCELLED_EVENT, (event) => {
+      if (!event.payload || event.payload.requestId !== requestId) {
+        return;
+      }
+      settle(null);
+    }),
+  );
+
+  lifecycleUnlistens.push(
+    await listen<TemplateVariablesFailedPayload>(TEMPLATE_VARIABLES_FAILED_EVENT, (event) => {
+      if (!event.payload || event.payload.requestId !== requestId) {
+        return;
+      }
+      settle(null, new Error(event.payload.error || "Template variables window failed."));
+    }),
+  );
 
   const dialogWindow = new WebviewWindow(TEMPLATE_VARIABLES_WINDOW_LABEL, windowOptions);
   dialogWindow.once(TauriEvent.WINDOW_CREATED, async () => {

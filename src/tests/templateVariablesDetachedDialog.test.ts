@@ -4,6 +4,18 @@ const mockListen = vi.fn();
 const mockGetByLabel = vi.fn();
 const mockGetPreviousFocusAnchorContext = vi.fn();
 
+const eventListeners: Record<string, Function[]> = {};
+
+function registerEventListener(event: string, handler: Function): void {
+  eventListeners[event] = eventListeners[event] || [];
+  eventListeners[event].push(handler);
+}
+
+function fireEvent(event: string, payload?: unknown): void {
+  const handlers = eventListeners[event] || [];
+  handlers.forEach((h) => h({ payload }));
+}
+
 let mockWindowInstance: {
   once: ReturnType<typeof vi.fn>;
   setPosition: ReturnType<typeof vi.fn>;
@@ -67,9 +79,11 @@ vi.mock("../api", () => ({
 
 import {
   requestTemplateVariablesDetached,
+  TEMPLATE_VARIABLES_CANCELLED_EVENT,
+  TEMPLATE_VARIABLES_FAILED_EVENT,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
 } from "../utils/templateVariablesDetachedDialog";
-import type { TemplateVariablesResolvedPayload } from "../utils/templateVariablesDetachedDialog";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 async function resolveWithDestroyed() {
   await vi.waitFor(() => {
@@ -78,12 +92,22 @@ async function resolveWithDestroyed() {
   mockWindowInstance._fire("tauri://destroyed");
 }
 
+function getCurrentRequestId(): string {
+  const options = (WebviewWindow as any).mock.calls[0][1];
+  const url = new URL(`http://localhost${options.url}`);
+  return url.searchParams.get("requestId") || "any";
+}
+
 describe("templateVariablesDetachedDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.keys(eventListeners).forEach((key) => delete eventListeners[key]);
     mockGetPreviousFocusAnchorContext.mockResolvedValue(null);
     mockGetByLabel.mockResolvedValue(null);
-    mockListen.mockResolvedValue(vi.fn());
+    mockListen.mockImplementation((event: string, handler: Function) => {
+      registerEventListener(event, handler);
+      return Promise.resolve(vi.fn());
+    });
   });
 
   describe("requestTemplateVariablesDetached", () => {
@@ -172,11 +196,13 @@ describe("templateVariablesDetachedDialog", () => {
       await promise;
     });
 
-    it("listens for resolved event with correct event name", async () => {
+    it("listens for all lifecycle events", async () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
         expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_RESOLVED_EVENT, expect.any(Function));
+        expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_CANCELLED_EVENT, expect.any(Function));
+        expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_FAILED_EVENT, expect.any(Function));
       });
 
       await resolveWithDestroyed();
@@ -217,49 +243,88 @@ describe("templateVariablesDetachedDialog", () => {
     });
 
     it("settles only once even if multiple events fire", async () => {
-      let listenHandler: ((event: { payload: TemplateVariablesResolvedPayload }) => void) | null = null;
-      mockListen.mockImplementation(
-        (_event: string, handler: (event: { payload: TemplateVariablesResolvedPayload }) => void) => {
-          listenHandler = handler;
-          return Promise.resolve(vi.fn());
-        },
-      );
-
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(listenHandler).not.toBeNull();
+        expect(mockListen).toHaveBeenCalledTimes(3);
       });
 
+      const requestId = getCurrentRequestId();
       mockWindowInstance._fire("tauri://destroyed");
-
-      listenHandler!({ payload: { requestId: "any", values: { name: "Late" } } });
+      fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId, values: { name: "Late" } });
 
       const result = await promise;
       expect(result).toBeNull();
     });
 
     it("ignores resolved events with null payload", async () => {
-      let listenHandler: ((event: { payload: TemplateVariablesResolvedPayload | null }) => void) | null = null;
-      mockListen.mockImplementation(
-        (_event: string, handler: (event: { payload: TemplateVariablesResolvedPayload | null }) => void) => {
-          listenHandler = handler;
-          return Promise.resolve(vi.fn());
-        },
-      );
-
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(listenHandler).not.toBeNull();
+        expect(mockListen).toHaveBeenCalledTimes(3);
       });
 
-      listenHandler!({ payload: null });
+      fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, null);
 
       await resolveWithDestroyed();
 
       const result = await promise;
       expect(result).toBeNull();
+    });
+
+    it("resolves with values on resolved event", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(mockListen).toHaveBeenCalledTimes(3);
+      });
+
+      fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: getCurrentRequestId(), values: { name: "Alice" } });
+
+      const result = await promise;
+      expect(result).toEqual({ name: "Alice" });
+    });
+
+    it("resolves with null on cancelled event", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(mockListen).toHaveBeenCalledTimes(3);
+      });
+
+      fireEvent(TEMPLATE_VARIABLES_CANCELLED_EVENT, { requestId: getCurrentRequestId() });
+
+      const result = await promise;
+      expect(result).toBeNull();
+    });
+
+    it("rejects on failed event", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(mockListen).toHaveBeenCalledTimes(3);
+      });
+
+      fireEvent(TEMPLATE_VARIABLES_FAILED_EVENT, { requestId: getCurrentRequestId(), error: "Emit failed" });
+
+      await expect(promise).rejects.toThrow("Emit failed");
+    });
+
+    it("ignores lifecycle events with mismatched requestId", async () => {
+      const promise = requestTemplateVariablesDetached(["name"]);
+
+      await vi.waitFor(() => {
+        expect(mockListen).toHaveBeenCalledTimes(3);
+      });
+
+      fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: "other", values: { name: "Alice" } });
+      fireEvent(TEMPLATE_VARIABLES_CANCELLED_EVENT, { requestId: "other" });
+      fireEvent(TEMPLATE_VARIABLES_FAILED_EVENT, { requestId: "other", error: "bad" });
+
+      fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: getCurrentRequestId(), values: { name: "Bob" } });
+
+      const result = await promise;
+      expect(result).toEqual({ name: "Bob" });
     });
 
     it("handles getPreviousFocusAnchorContext rejection gracefully", async () => {
