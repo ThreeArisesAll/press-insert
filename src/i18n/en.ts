@@ -1140,13 +1140,6 @@ export const en: typeof zhCN = {
     insert: "Insert",
   },
 
-  templateVariablesWindow: {
-    title: "Template Variables",
-    valuePlaceholder: "Enter value for {{variable}}",
-    cancel: "Cancel",
-    insert: "Insert",
-  },
-
   userGuide: {
     step1Title: "Organize Content with Libraries",
     step1Desc:

@@ -8,7 +8,6 @@ vi.mock("../api", () => ({ resolveDirectInsertTemplateValues: vi.fn() }));
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({
-    dialogMode: "inline",
     activeDialogMode: null,
     isOpen: false,
     variables: [],

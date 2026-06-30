@@ -2,7 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import InsertWindow from "./components/InsertWindow";
-import TemplateVariablesWindow from "./components/windows/TemplateVariablesWindow";
 import { Capsule } from "./components/Capsule";
 import { QaPanel } from "./pages/QaPanel";
 import { I18nProvider } from "./i18n";
@@ -11,8 +10,7 @@ import "@fontsource-variable/space-grotesk";
 import "./index.css";
 
 // Initialize theme from app store persistence before rendering to prevent flash
-import { initializeThemeFromStore, useNotificationStore, useTemplateVariablesStore } from "./store";
-import { isTauriEnvironment } from "./utils/tauriEnvironment";
+import { initializeThemeFromStore, useNotificationStore } from "./store";
 import { HotkeySettingsProvider } from "./state/HotkeySettingsContext";
 initializeThemeFromStore();
 
@@ -44,21 +42,16 @@ document.addEventListener(
 //   capsule           → recording status capsule
 //   qa                → selection-ask QA panel
 //
-// Also supports legacy `?view=template-variables` for the detached template
-// variables window.
+// Decision: the detached template-variables window (`?view=template-variables`)
+// is disabled. Template variables are collected exclusively via the inline
+// TemplateVariablesModal, so there is no template-variables window route here.
 
 const params = new URLSearchParams(window.location.search);
 const windowParam = params.get("window");
-const currentView = params.get("view");
-const isTemplateVariablesView = currentView === "template-variables";
 
 if (windowParam === "capsule") {
   document.documentElement.style.backgroundColor = "transparent";
   document.body.style.backgroundColor = "transparent";
-}
-
-if (isTauriEnvironment() && !isTemplateVariablesView) {
-  useTemplateVariablesStore.getState().setDialogMode("detached");
 }
 
 // Render the correct component based on the window parameter.
@@ -69,10 +62,6 @@ function resolveWindowComponent() {
     case "qa":
       return <QaPanel />;
     default:
-      // Template variables detached window or the main press-insert UI.
-      if (isTemplateVariablesView) {
-        return <TemplateVariablesWindow />;
-      }
       // Main window: clipboard management + voice settings accessible via
       // HotkeySettingsProvider → SettingsCenterModal.
       return (

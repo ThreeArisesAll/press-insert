@@ -1116,13 +1116,6 @@ export const ko: typeof zhCN = {
     insert: "삽입",
   },
 
-  templateVariablesWindow: {
-    title: "템플릿 변수",
-    valuePlaceholder: "{{variable}}의 값 입력",
-    cancel: "취소",
-    insert: "삽입",
-  },
-
   userGuide: {
     step1Title: "라이브러리로 콘텐츠 정리",
     step1Desc:

@@ -1120,13 +1120,6 @@ export const ja: typeof zhCN = {
     insert: "挿入",
   },
 
-  templateVariablesWindow: {
-    title: "テンプレート変数",
-    valuePlaceholder: "{{variable}} の値を入力",
-    cancel: "キャンセル",
-    insert: "挿入",
-  },
-
   userGuide: {
     step1Title: "ライブラリで内容を整理",
     step1Desc:

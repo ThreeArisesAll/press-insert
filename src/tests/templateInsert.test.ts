@@ -15,7 +15,6 @@ vi.mock("../store", () => ({ useTemplateVariablesStore: { getState: vi.fn() } })
 
 function mockStore(requestVariables: (variables: string[]) => Promise<TemplateValues | null>) {
   vi.mocked(useTemplateVariablesStore.getState).mockReturnValue({
-    dialogMode: "inline",
     activeDialogMode: null,
     isOpen: false,
     variables: [],
@@ -23,7 +22,6 @@ function mockStore(requestVariables: (variables: string[]) => Promise<TemplateVa
     recentValues: {},
     error: null,
     resolver: null,
-    setDialogMode: vi.fn(),
     requestVariables,
     setVariableValue: vi.fn(),
     confirm: vi.fn(),

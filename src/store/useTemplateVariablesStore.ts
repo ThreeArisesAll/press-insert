@@ -1,12 +1,14 @@
 import { create } from "zustand";
-import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { EMPTY_TEMPLATE_VALUES } from "../utils/templateInsert";
 import { validateTemplateValues } from "../utils/templateVariableValues";
 
 export type TemplateValues = Record<string, string>;
-export type TemplateDialogMode = "inline" | "detached";
 
-// Dialog state reset (preserves dialogMode)
+// Decision: the detached template-variables window is disabled. The inline
+// modal (TemplateVariablesModal) is the only available path. The previous
+// detached WebviewWindow path and its fallback branch were removed
+// intentionally; do not re-add without revisiting this decision.
+
 const DIALOG_STATE_RESET = {
   activeDialogMode: null,
   isOpen: false,
@@ -17,8 +19,7 @@ const DIALOG_STATE_RESET = {
 } as const satisfies Partial<TemplateVariablesStore>;
 
 interface TemplateVariablesStore {
-  dialogMode: TemplateDialogMode;
-  activeDialogMode: TemplateDialogMode | null;
+  activeDialogMode: "inline" | null;
   isOpen: boolean;
   variables: string[];
   values: TemplateValues;
@@ -26,7 +27,6 @@ interface TemplateVariablesStore {
   error: string | null;
   resolver: ((value: TemplateValues | null) => void) | null;
 
-  setDialogMode: (mode: TemplateDialogMode) => void;
   requestVariables: (variables: string[]) => Promise<TemplateValues | null>;
   setVariableValue: (variable: string, value: string) => void;
   confirm: () => void;
@@ -112,7 +112,6 @@ const openInlineDialog = (
 };
 
 export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, get) => ({
-  dialogMode: "inline",
   activeDialogMode: null,
   isOpen: false,
   variables: [],
@@ -120,10 +119,6 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
   recentValues: {},
   error: null,
   resolver: null,
-
-  setDialogMode: (mode) => {
-    set({ dialogMode: mode });
-  },
 
   requestVariables: async (rawVariables) => {
     const variables = uniqueVariables(rawVariables);
@@ -138,37 +133,6 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
     }
 
     const initialValues = createDialogValues(variables, get().recentValues);
-
-    if (get().dialogMode === "detached") {
-      try {
-        const resolvedValues = await requestTemplateVariablesDetached(variables, initialValues);
-        if (!resolvedValues) {
-          return null;
-        }
-
-        const { errorMessage, trimmedValues } = validateTemplateValues(
-          variables,
-          createDialogValues(variables, resolvedValues),
-        );
-        if (errorMessage) {
-          console.error(
-            "[TemplateVariablesStore] Detached template variables window returned unresolved values, fallback to inline modal:",
-            errorMessage,
-          );
-          return openInlineDialog(variables, trimmedValues, set);
-        }
-
-        set((state) => ({ recentValues: { ...state.recentValues, ...trimmedValues } }));
-        return trimmedValues;
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error(
-          "[TemplateVariablesStore] Detached template variables window failed, fallback to inline modal:",
-          errorMessage,
-        );
-      }
-    }
-
     return openInlineDialog(variables, initialValues, set);
   },
 
