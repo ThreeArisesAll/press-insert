@@ -6,6 +6,7 @@ import type { ComboState } from "../store/useComboStore";
 export interface ComboIndicatorProps {
   comboState: ComboState;
   selectedIds: number[];
+  displayCount?: number;
   previewText: string;
   error: string | null;
   isInserting: boolean;
@@ -104,6 +105,7 @@ function resolveKeyHintLabel(label: string, t: (key: string) => string): string 
 export function ComboIndicator({
   comboState,
   selectedIds,
+  displayCount = selectedIds.length,
   previewText,
   error,
   isInserting,
@@ -136,7 +138,7 @@ export function ComboIndicator({
   const canCancel = Boolean(cancel) && !isInserting && comboState !== "insert";
   const keyHints = canCancel ? resolveKeyHints(comboState, t) : [];
   const statusText = getStatusText(isError, t);
-  const statusSubtext = getStatusSubtext(comboState, isError, selectedIds.length, error, t);
+  const statusSubtext = getStatusSubtext(comboState, isError, displayCount, error, t);
   const showPreview = (previewText || fileCount > 0) && !isError;
 
   return (

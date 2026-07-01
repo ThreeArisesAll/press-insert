@@ -20,8 +20,18 @@ describe("useComboInsert Combined Preview", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Alpha", library_id: asLibraryId(1) }),
-          createContent({ id: asContentId(2), rapid_id: asContentId(2), text_value: "Beta", library_id: asLibraryId(1) }),
+          createContent({
+            id: asContentId(1),
+            rapid_id: asContentId(1),
+            text_value: "Alpha",
+            library_id: asLibraryId(1),
+          }),
+          createContent({
+            id: asContentId(2),
+            rapid_id: asContentId(2),
+            text_value: "Beta",
+            library_id: asLibraryId(1),
+          }),
         ]);
       useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
@@ -90,8 +100,18 @@ describe("useComboInsert Combined Preview", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Alpha", library_id: asLibraryId(1) }),
-          createContent({ id: asContentId(2), rapid_id: asContentId(9), text_value: "Cross Library", library_id: asLibraryId(2) }),
+          createContent({
+            id: asContentId(1),
+            rapid_id: asContentId(1),
+            text_value: "Alpha",
+            library_id: asLibraryId(1),
+          }),
+          createContent({
+            id: asContentId(2),
+            rapid_id: asContentId(9),
+            text_value: "Cross Library",
+            library_id: asLibraryId(2),
+          }),
         ]);
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
@@ -146,5 +166,101 @@ describe("useComboInsert Combined Preview", () => {
     expect(result.current.combo.comboState).toBe("normal");
     expect(result.current.combo.currentIdBuffer).toBe("");
     expect(result.current.quick.inputBuffer).toBe("1");
+  });
+
+  describe("displayCount", () => {
+    it("is 0 before entering combo mode", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      expect(result.current.comboState).toBe("normal");
+      expect(result.current.displayCount).toBe(0);
+    });
+
+    it("includes the pending item while typing a valid Rapid ID", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+      });
+
+      expect(result.current.displayCount).toBe(0);
+
+      act(() => {
+        pressKey("1");
+      });
+
+      expect(result.current.comboState).toBe("combo-input");
+      expect(result.current.selectedIds).toEqual([]);
+      expect(result.current.displayCount).toBe(1);
+    });
+
+    it("does not include a pending item when the typed ID is invalid", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+      });
+
+      act(() => {
+        pressKey("9");
+      });
+
+      expect(result.current.comboState).toBe("combo-input");
+      expect(result.current.currentIdBuffer).toBe("9");
+      expect(result.current.displayCount).toBe(0);
+    });
+
+    it("equals selectedIds.length after confirming the pending item", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+      });
+
+      act(() => {
+        pressKey("1");
+      });
+
+      expect(result.current.displayCount).toBe(1);
+
+      act(() => {
+        pressKey("+");
+      });
+
+      expect(result.current.selectedIds).toEqual([1]);
+      expect(result.current.displayCount).toBe(1);
+    });
+
+    it("accumulates confirmed + pending across multiple entries", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+      });
+
+      act(() => {
+        pressKey("1");
+      });
+
+      act(() => {
+        pressKey("+");
+      });
+
+      expect(result.current.displayCount).toBe(1);
+
+      act(() => {
+        pressKey("2");
+      });
+
+      expect(result.current.selectedIds).toEqual([1]);
+      expect(result.current.displayCount).toBe(2);
+
+      act(() => {
+        pressKey("+");
+      });
+
+      expect(result.current.selectedIds).toEqual([1, 2]);
+      expect(result.current.displayCount).toBe(2);
+    });
   });
 });

@@ -391,9 +391,12 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   const fileCount = useMemo(() => previewItems.filter((item) => item.isImage).length, [previewItems]);
 
+  const displayCount = previewItems.length;
+
   return {
     comboState,
     selectedIds,
+    displayCount,
     previewText,
     error: comboError,
     isInserting,
