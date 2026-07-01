@@ -13,7 +13,7 @@ import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateIns
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
 import { CONTENT_TYPE } from "../constants/contentType";
-import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
+import { getMediaPlaceholder } from "../utils/contentType";
 import { buildOrderedContentInsertPayload, executeOrderedInsertPayload } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import {
@@ -39,7 +39,7 @@ function createComboPreviewItem(id: number, content: Content): ComboItem {
   return {
     id,
     content,
-    isImage: isMediaContent(content) && content.content_type !== CONTENT_TYPE.URL,
+    isFile: content.content_type === CONTENT_TYPE.FILE,
     preview:
       content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
       : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
@@ -71,7 +71,7 @@ function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boo
   };
 
   comboItems.forEach((item) => {
-    if (item.isImage) {
+    if (item.isFile) {
       flushTextParts();
       previewFromItemsParts.push(getMediaPlaceholder(item.content?.content_type));
       return;
@@ -391,7 +391,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     return previewFromItems;
   }, [comboState, previewItems, comboResult, autoAppendComboSpace]);
 
-  const fileCount = useMemo(() => previewItems.filter((item) => item.isImage).length, [previewItems]);
+  const fileCount = useMemo(() => previewItems.filter((item) => item.isFile).length, [previewItems]);
 
   const displayCount = previewItems.length;
 

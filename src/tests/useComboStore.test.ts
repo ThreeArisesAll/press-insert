@@ -143,7 +143,7 @@ describe("useComboStore", () => {
       expect(state.comboItems).toHaveLength(1);
       expect(state.comboItems[0].id).toBe(1);
       expect(state.comboItems[0].preview).toBe("Hello");
-      expect(state.comboItems[0].isImage).toBe(false);
+      expect(state.comboItems[0].isFile).toBe(false);
       expect(state.comboState).toBe("combo-input");
       expect(state.error).toBeNull();
     });
@@ -156,11 +156,11 @@ describe("useComboStore", () => {
       const state = useComboStore.getState();
       expect(state.selectedIds).toEqual([5]);
       expect(state.comboItems[0].content).toBeNull();
-      expect(state.comboItems[0].isImage).toBe(false);
+      expect(state.comboItems[0].isFile).toBe(false);
       expect(state.comboItems[0].preview).toBe("");
     });
 
-    it("adds image content as isImage=true", () => {
+    it("adds file content as isFile=true", () => {
       act(() => {
         useComboStore
           .getState()
@@ -170,7 +170,7 @@ describe("useComboStore", () => {
           );
       });
 
-      expect(useComboStore.getState().comboItems[0].isImage).toBe(true);
+      expect(useComboStore.getState().comboItems[0].isFile).toBe(true);
       expect(useComboStore.getState().comboItems[0].preview).toBe("[File]");
     });
 
@@ -189,7 +189,7 @@ describe("useComboStore", () => {
           );
       });
 
-      expect(useComboStore.getState().comboItems[0].isImage).toBe(false);
+      expect(useComboStore.getState().comboItems[0].isFile).toBe(false);
       expect(useComboStore.getState().comboItems[0].preview).toBe("https://example.com");
     });
 
@@ -338,7 +338,7 @@ describe("useComboStore", () => {
 
       expect(useComboStore.getState().getComboItemCount()).toBe(3);
       expect(useComboStore.getState().getTextItemCount()).toBe(2);
-      expect(useComboStore.getState().getImageItemCount()).toBe(1);
+      expect(useComboStore.getState().getFileItemCount()).toBe(1);
     });
   });
 });

@@ -106,7 +106,7 @@ class ContentTypeRegistry {
   hasFullHeightPreview(content: Content): boolean {
     const def = this.get(content.content_type);
     if (!def?.hasFullHeight) return false;
-    // URL always has full height; other media types need a path
+    // URL always has full height; file types need a path
     if (content.content_type === CONTENT_TYPE.URL) return true;
     if (!def.filePathField) return false;
     const path = content[def.filePathField];
@@ -139,7 +139,7 @@ contentTypeRegistry.register({
   type: CONTENT_TYPE.URL,
   labelKey: "createContent.tabUrl",
   icon: Link,
-  isMedia: true,
+  isMedia: false,
   displayValueField: "url_value",
   placeholder: "[URL]",
   borderColor: "tertiary",

@@ -27,8 +27,8 @@ describe("contentType utils", () => {
       expect(isMediaType("file")).toBe(true);
     });
 
-    it("returns true for url", () => {
-      expect(isMediaType("url")).toBe(true);
+    it("returns false for url", () => {
+      expect(isMediaType("url")).toBe(false);
     });
 
     it("returns false for text", () => {
@@ -45,8 +45,8 @@ describe("contentType utils", () => {
       expect(isMediaContent(createContent({ content_type: "file" }))).toBe(true);
     });
 
-    it("returns true for url content", () => {
-      expect(isMediaContent(createContent({ content_type: "url" }))).toBe(true);
+    it("returns false for url content", () => {
+      expect(isMediaContent(createContent({ content_type: "url" }))).toBe(false);
     });
 
     it("returns false for text content", () => {

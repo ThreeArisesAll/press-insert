@@ -61,6 +61,25 @@ describe("insertExecution", () => {
     });
   });
 
+  it("includes URL content url_value as text-like in the payload", () => {
+    const first = createContent({ id: asContentId(1), rapid_id: asContentId(11), text_value: "Alpha" });
+    const url = createContent({
+      id: asContentId(2),
+      rapid_id: asContentId(22),
+      content_type: "url",
+      text_value: null,
+      url_value: "https://example.com",
+    });
+    const third = createContent({ id: asContentId(3), rapid_id: asContentId(33), text_value: "Beta" });
+
+    expect(buildOrderedContentInsertPayload([first, url, third])).toEqual({
+      text: "Alpha https://example.com Beta",
+      templateText: "Alpha https://example.com Beta",
+      contentIds: [11, 22, 33],
+      parts: [{ kind: "text", text: "Alpha https://example.com Beta" }],
+    });
+  });
+
   it("keeps the single-item insert path for one content item", async () => {
     const content = createContent({ id: asContentId(9), text_value: "Solo" });
 

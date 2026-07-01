@@ -36,8 +36,8 @@ export interface ComboItem {
   id: number;
   /** Content data (if available) */
   content: Content | null;
-  /** Whether non-text content (image/video/audio) */
-  isImage: boolean;
+  /** Whether this item is file content (vs text/url) */
+  isFile: boolean;
   /** Content text preview */
   preview: string;
 }
@@ -152,8 +152,8 @@ interface ComboStore {
   /** Get text item count */
   getTextItemCount: () => number;
 
-  /** Get image item count */
-  getImageItemCount: () => number;
+  /** Get file item count */
+  getFileItemCount: () => number;
 }
 
 // ============================================================================
@@ -259,7 +259,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     addSelectedId: (id, content = null) => {
       const state = get();
       const comboItem: ComboItem =
-        content ? createComboPreviewItem(id, content) : { id, content, isImage: false, preview: "" };
+        content ? createComboPreviewItem(id, content) : { id, content, isFile: false, preview: "" };
 
       set({
         selectedIds: [...state.selectedIds, id],
@@ -357,15 +357,15 @@ export const useComboStore = create<ComboStore>((set, get) => {
      */
     getTextItemCount: () => {
       const state = get();
-      return state.comboItems.filter((item) => !item.isImage).length;
+      return state.comboItems.filter((item) => !item.isFile).length;
     },
 
     /**
-     * Get image item count
+     * Get file item count
      */
-    getImageItemCount: () => {
+    getFileItemCount: () => {
       const state = get();
-      return state.comboItems.filter((item) => item.isImage).length;
+      return state.comboItems.filter((item) => item.isFile).length;
     },
   };
 });
@@ -452,7 +452,7 @@ export const useComboActions = () =>
 export const useComboStats = () =>
   useComboStore((state) => {
     const items = state.comboItems;
-    const textItems = items.filter((item) => !item.isImage).length;
-    const imageItems = items.length - textItems;
-    return { totalItems: items.length, textItems, imageItems };
+    const textItems = items.filter((item) => !item.isFile).length;
+    const fileItems = items.length - textItems;
+    return { totalItems: items.length, textItems, fileItems };
   });

@@ -95,21 +95,18 @@ export function buildOrderedContentInsertPayload(
     if (isMediaContent(content)) {
       flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
 
-      if (content.content_type === CONTENT_TYPE.FILE) {
-        const filePath = content.file_path?.trim();
-        if (filePath) {
-          parts.push({ kind: "file", filePath });
-          previewParts.push(MEDIA_PLACEHOLDERS.FILE);
-        }
-      } else if (content.content_type === CONTENT_TYPE.URL) {
-        // URL content is handled via text_value path
+      const filePath = content.file_path?.trim();
+      if (filePath) {
+        parts.push({ kind: "file", filePath });
+        previewParts.push(MEDIA_PLACEHOLDERS.FILE);
       }
 
       continue;
     }
 
-    if (content.text_value) {
-      pendingTextParts.push(content.text_value);
+    const textLikeValue = content.content_type === CONTENT_TYPE.URL ? content.url_value : content.text_value;
+    if (textLikeValue) {
+      pendingTextParts.push(textLikeValue);
     }
   }
 
@@ -195,11 +192,11 @@ export function resolveOrderedSelectionMiddleClickInsert(
 export function createComboPreviewItem(
   id: number,
   content: Content,
-): { id: number; content: Content; isImage: boolean; preview: string } {
+): { id: number; content: Content; isFile: boolean; preview: string } {
   return {
     id,
     content,
-    isImage: isMediaContent(content) && content.content_type !== CONTENT_TYPE.URL,
+    isFile: content.content_type === CONTENT_TYPE.FILE,
     preview:
       content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
       : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
