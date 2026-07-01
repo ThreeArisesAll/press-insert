@@ -802,7 +802,6 @@ export const ja: typeof zhCN = {
     noClipboardContentsTitle: "ライブラリは空です",
     noClipboardContentsDesc:
       "クリップボードに内容をコピーするか、下の「内容を作成」ボタンをクリックして、このライブラリに内容を追加してください。",
-    createContent: "内容を作成",
   },
 
   search: {

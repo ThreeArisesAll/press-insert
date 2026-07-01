@@ -819,7 +819,6 @@ export const en: typeof zhCN = {
     noClipboardContentsTitle: "Empty Library",
     noClipboardContentsDesc:
       'Copy something into clipboard or click the "Create Content" button below to add content to this library.',
-    createContent: "Create Content",
   },
 
   search: {

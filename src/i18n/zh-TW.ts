@@ -777,7 +777,6 @@ export const zhTW: typeof zhCN = {
     noContentsDesc: "點擊下面的「建立內容」按鈕為這個庫建立內容。",
     noClipboardContentsTitle: "庫是空的",
     noClipboardContentsDesc: "複製內容到剪貼簿，或點擊下面的「建立內容」按鈕將內容新增到此庫中。",
-    createContent: "建立內容",
   },
 
   search: {
