@@ -95,101 +95,106 @@ export function AppShell() {
 
             {/* Main content area */}
             <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Library list */}
-              <div className="px-4 py-3 border-b border-border/20 bg-surface">
-                <LibraryList
-                  libraries={data.libraryListData}
-                  selectedLibraryId={data.selectedLibraryId?.toString() || ""}
-                  onSelectLibrary={handlers.handleSelectLibrary}
-                  onCreateLibrary={handlers.openCreateLibraryModal}
-                  onLibraryContextMenu={handlers.handleLibraryContextMenu}
-                  onRenameLibrary={handleRenameLibraryClick}
-                  onDeleteLibrary={handleDeleteLibraryClick}
-                  onClearLibrary={handleClearLibrary}
-                  onMoveLibraryLeft={handleMoveLibraryLeft}
-                  onMoveLibraryRight={handleMoveLibraryRight}
-                  onMoveToLibrary={handleMoveToLibrary}
-                  onOpenSettings={handlers.openSettingsCenter}
-                />
-              </div>
-
-              {/* Search panel */}
-              <SearchPanel
-                availableTags={data.availableSearchTags}
-                contentTypes={data.searchContentTypes}
-                matchRapidId={data.searchMatchRapidId}
-                onClearTags={data.handleClearSearchTags}
-                onContentTypesChange={data.setSearchContentTypes}
-                onMatchRapidIdChange={data.setSearchMatchRapidId}
-                onQueryChange={data.setSearchQuery}
-                onScopeChange={data.setSearchScope}
-                onToggleTag={data.handleToggleSearchTag}
-                query={data.searchQuery}
-                scope={data.searchScope}
-                selectedTags={data.selectedSearchTags}
-                rightSlot={
-                  <div className="flex items-center">
-                    <SortModeSelector
-                      sortMode={data.contentSortMode}
-                      onChange={data.setContentSortMode}
-                      disabled={
-                        data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0
-                      }
-                    />
-                    <SortDirectionToggle
-                      direction={data.contentSortDirection}
-                      onChange={data.setContentSortDirection}
-                      disabled={
-                        (data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0) ||
-                        data.contentSortMode === "manual"
-                      }
+              {data.libraries.length === 0 ?
+                <EmptyState type="no-libraries" onCreateLibrary={handlers.openCreateLibraryModal} />
+              : <>
+                  {/* Library list */}
+                  <div className="px-4 py-3 border-b border-border/20 bg-surface">
+                    <LibraryList
+                      libraries={data.libraryListData}
+                      selectedLibraryId={data.selectedLibraryId?.toString() || ""}
+                      onSelectLibrary={handlers.handleSelectLibrary}
+                      onCreateLibrary={handlers.openCreateLibraryModal}
+                      onLibraryContextMenu={handlers.handleLibraryContextMenu}
+                      onRenameLibrary={handleRenameLibraryClick}
+                      onDeleteLibrary={handleDeleteLibraryClick}
+                      onClearLibrary={handleClearLibrary}
+                      onMoveLibraryLeft={handleMoveLibraryLeft}
+                      onMoveLibraryRight={handleMoveLibraryRight}
+                      onMoveToLibrary={handleMoveToLibrary}
+                      onOpenSettings={handlers.openSettingsCenter}
                     />
                   </div>
-                }
-              />
 
-              {/* Content list area */}
-              <div
-                ref={data.contentListAreaRef}
-                data-testid="content-list-area"
-                className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
-              >
-                {data.libraries.length === 0 ?
-                  <EmptyState type="no-libraries" onCreateLibrary={handlers.openCreateLibraryModal} />
-                : data.isSearchActive ?
-                  <Suspense fallback={null}>
-                    <LazySearchResultsList
-                      results={data.sortedSearchResults}
-                      selectedContentId={data.selectedContentId}
-                      height={data.contentListHeight}
-                      showContentItemTooltip={data.contentItemTooltipEnabled}
-                      aiEngineConfig={data.aiEngineConfig}
-                      sortMode={data.searchResultsSortMode}
-                      onSelectResult={handlers.handleSelectSearchResult}
-                    />
-                  </Suspense>
-                : data.currentContents.length === 0 ?
-                  <EmptyState
-                    type={
-                      (
-                        data.selectedLibraryId !== null &&
-                        data.libraryById.get(data.selectedLibraryId)?.library_type === LIBRARY_TYPE_CLIPBOARD
-                      ) ?
-                        "no-clipboard-contents"
-                      : "no-contents"
+                  {/* Search panel */}
+                  <SearchPanel
+                    availableTags={data.availableSearchTags}
+                    contentTypes={data.searchContentTypes}
+                    matchRapidId={data.searchMatchRapidId}
+                    onClearTags={data.handleClearSearchTags}
+                    onContentTypesChange={data.setSearchContentTypes}
+                    onMatchRapidIdChange={data.setSearchMatchRapidId}
+                    onQueryChange={data.setSearchQuery}
+                    onScopeChange={data.setSearchScope}
+                    onToggleTag={data.handleToggleSearchTag}
+                    query={data.searchQuery}
+                    scope={data.searchScope}
+                    selectedTags={data.selectedSearchTags}
+                    rightSlot={
+                      <div className="flex items-center">
+                        <SortModeSelector
+                          sortMode={data.contentSortMode}
+                          onChange={data.setContentSortMode}
+                          disabled={
+                            data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0
+                          }
+                        />
+                        <SortDirectionToggle
+                          direction={data.contentSortDirection}
+                          onChange={data.setContentSortDirection}
+                          disabled={
+                            (data.isSearchActive ?
+                              data.searchResults.length === 0
+                            : data.currentContents.length === 0) || data.contentSortMode === "manual"
+                          }
+                        />
+                      </div>
                     }
                   />
-                : <ContentList
-                    contents={data.currentContents}
-                    libraryId={asLibraryId(data.selectedLibraryId ?? 0)}
-                    aiEngineConfig={data.aiEngineConfig}
-                    height={data.contentListHeight}
-                    isLoading={data.moveState.isLoading}
-                    errorMessage={data.moveState.errorMessage}
-                    showContentItemTooltip={data.contentItemTooltipEnabled}
-                  />
-                }
-              </div>
+
+                  {/* Content list area */}
+                  {!data.isSearchActive && data.currentContents.length === 0 ?
+                    <EmptyState
+                      type={
+                        (
+                          data.selectedLibraryId !== null &&
+                          data.libraryById.get(data.selectedLibraryId)?.library_type === LIBRARY_TYPE_CLIPBOARD
+                        ) ?
+                          "no-clipboard-contents"
+                        : "no-contents"
+                      }
+                    />
+                  : <div
+                      ref={data.contentListAreaRef}
+                      data-testid="content-list-area"
+                      className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
+                    >
+                      {data.isSearchActive ?
+                        <Suspense fallback={null}>
+                          <LazySearchResultsList
+                            results={data.sortedSearchResults}
+                            selectedContentId={data.selectedContentId}
+                            height={data.contentListHeight}
+                            showContentItemTooltip={data.contentItemTooltipEnabled}
+                            aiEngineConfig={data.aiEngineConfig}
+                            sortMode={data.searchResultsSortMode}
+                            onSelectResult={handlers.handleSelectSearchResult}
+                          />
+                        </Suspense>
+                      : <ContentList
+                          contents={data.currentContents}
+                          libraryId={asLibraryId(data.selectedLibraryId ?? 0)}
+                          aiEngineConfig={data.aiEngineConfig}
+                          height={data.contentListHeight}
+                          isLoading={data.moveState.isLoading}
+                          errorMessage={data.moveState.errorMessage}
+                          showContentItemTooltip={data.contentItemTooltipEnabled}
+                        />
+                      }
+                    </div>
+                  }
+                </>
+              }
             </div>
 
             {/* Floating create content button */}

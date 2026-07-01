@@ -13,7 +13,7 @@ export interface EmptyStateProps {
 export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, onCreateContent }) => {
   const { t } = useI18n();
   const renderNoLibraries = () => (
-    <div className="flex flex-col items-center justify-center p-12 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full p-4 text-center">
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
         <Folder className="w-12 h-12 text-foreground" />
       </div>
@@ -32,7 +32,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
   );
 
   const renderNoContents = () => (
-    <div className="flex flex-col items-center justify-center p-12 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full p-12 text-center">
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
         <Clipboard className="w-12 h-12 text-foreground" />
       </div>
@@ -51,7 +51,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
   );
 
   const renderNoClipboardContents = () => (
-    <div className="flex flex-col items-center justify-center p-12 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full p-12 text-center">
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
         <Clipboard className="w-12 h-12 text-foreground" />
       </div>
