@@ -110,13 +110,15 @@ Locate mode auto-resolves after a 1.5-second debounce: if the entered digits mat
 
 Activated by pressing the combo activation key (`-` or `Subtract` on numpad) when in normal input mode. Allows composing multiple content items into a single insert operation.
 
+> The `,` (comma) key is accepted as an alternative to `+` / `Add` everywhere a separator is used below, for keyboards (e.g. most Mac laptops) that lack a dedicated `+` key.
+
 ### Combo Input State
 
 | Shortcut                  | Action                            | Context                                                                                           |
 | ------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `-` / `Subtract`          | Activate combo mode               | Enters combo-input state from normal mode                                                         |
 | `0`–`9`                   | Enter Rapid ID digit              | Appends to the ID buffer to identify a content item                                               |
-| `+` / `Add`               | Commit current ID                 | Flushes the current ID buffer and confirms the item as part of the combo                          |
+| `+` / `Add` / `,`         | Commit current ID                 | Flushes the current ID buffer and confirms the item as part of the combo                          |
 | `Backspace`               | Edit ID buffer / Remove last item | If buffer has digits, removes the last digit; if buffer is empty, removes the last confirmed item |
 | `Enter`                   | Assemble and insert               | Flushes any pending buffer, assembles all selected items, and performs the insert                 |
 | `Escape`                  | Cancel combo mode                 | Exits combo mode entirely, plays cancel sound                                                     |
@@ -126,11 +128,11 @@ Activated by pressing the combo activation key (`-` or `Subtract` on numpad) whe
 
 After pressing `Enter` in combo-input, the combo enters the assemble state where the combined result is previewed.
 
-| Shortcut    | Action            | Context                                                         |
-| ----------- | ----------------- | --------------------------------------------------------------- |
-| `+` / `Add` | Add more items    | Returns to combo-input state to add more items to the combo     |
-| `Enter`     | Retry insert      | Re-attempts the insert operation (useful after a failed insert) |
-| `Escape`    | Cancel combo mode | Exits combo mode entirely, plays cancel sound                   |
+| Shortcut          | Action            | Context                                                         |
+| ----------------- | ----------------- | --------------------------------------------------------------- |
+| `+` / `Add` / `,` | Add more items    | Returns to combo-input state to add more items to the combo     |
+| `Enter`           | Retry insert      | Re-attempts the insert operation (useful after a failed insert) |
+| `Escape`          | Cancel combo mode | Exits combo mode entirely, plays cancel sound                   |
 
 ---
 

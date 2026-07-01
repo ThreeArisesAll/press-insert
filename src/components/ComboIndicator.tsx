@@ -24,12 +24,12 @@ const DEFAULT_KEY_HINTS: KeyHint[] = [{ key: "Esc", label: "combokey-cancel" }];
 const COMBO_INPUT_KEY_HINTS: KeyHint[] = [
   { key: "Esc", label: "combokey-cancel" },
   { key: "Backspace", label: "combokey-delete" },
-  { key: "+", label: "combokey-addmore" },
+  { key: "+ / ,", label: "combokey-addmore" },
   { key: "Enter", label: "combokey-insert" },
 ];
 const ASSEMBLE_KEY_HINTS: KeyHint[] = [
   { key: "Esc", label: "combokey-cancel" },
-  { key: "+", label: "combokey-addmore" },
+  { key: "+ / ,", label: "combokey-addmore" },
   { key: "Enter", label: "combokey-insert" },
 ];
 

@@ -3,6 +3,7 @@ import {
   COMBO_ACTIVATION_KEY,
   COMBO_ACTIVATION_KEY_NUMPAD,
   COMBO_SEPARATOR_KEY,
+  COMBO_SEPARATOR_KEY_ALT,
   COMBO_SEPARATOR_KEY_NUMPAD,
   isComboActivationKey,
   isComboSeparatorKey,
@@ -21,6 +22,7 @@ describe("comboInsertKeys utils", () => {
 
     it("returns false for other keys", () => {
       expect(isComboActivationKey("+")).toBe(false);
+      expect(isComboActivationKey(",")).toBe(false);
       expect(isComboActivationKey("Enter")).toBe(false);
       expect(isComboActivationKey(" ")).toBe(false);
     });
@@ -33,6 +35,11 @@ describe("comboInsertKeys utils", () => {
 
     it("recognizes numpad separator key", () => {
       expect(isComboSeparatorKey(COMBO_SEPARATOR_KEY_NUMPAD)).toBe(true);
+    });
+
+    it("recognizes alternative separator key (comma)", () => {
+      expect(isComboSeparatorKey(COMBO_SEPARATOR_KEY_ALT)).toBe(true);
+      expect(isComboSeparatorKey(",")).toBe(true);
     });
 
     it("returns false for other keys", () => {
@@ -49,6 +56,11 @@ describe("comboInsertKeys utils", () => {
 
     it("recognizes numpad plus key", () => {
       expect(isPlusKey(COMBO_SEPARATOR_KEY_NUMPAD)).toBe(true);
+    });
+
+    it("recognizes alternative plus key (comma)", () => {
+      expect(isPlusKey(COMBO_SEPARATOR_KEY_ALT)).toBe(true);
+      expect(isPlusKey(",")).toBe(true);
     });
 
     it("returns false for other keys", () => {
