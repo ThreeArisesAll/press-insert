@@ -174,6 +174,25 @@ describe("useComboStore", () => {
       expect(useComboStore.getState().comboItems[0].preview).toBe("[File]");
     });
 
+    it("adds URL content as text-like with url_value preview", () => {
+      act(() => {
+        useComboStore
+          .getState()
+          .addSelectedId(
+            1,
+            createContent({
+              id: asContentId(1),
+              content_type: "url",
+              text_value: null,
+              url_value: "https://example.com",
+            }),
+          );
+      });
+
+      expect(useComboStore.getState().comboItems[0].isImage).toBe(false);
+      expect(useComboStore.getState().comboItems[0].preview).toBe("https://example.com");
+    });
+
     it("removes last selected ID", () => {
       act(() => {
         const store = useComboStore.getState();

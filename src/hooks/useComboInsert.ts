@@ -39,9 +39,11 @@ function createComboPreviewItem(id: number, content: Content): ComboItem {
   return {
     id,
     content,
-    isImage: isMediaContent(content),
+    isImage: isMediaContent(content) && content.content_type !== CONTENT_TYPE.URL,
     preview:
-      content.content_type === CONTENT_TYPE.TEXT ? content.text_value || "" : getMediaPlaceholder(content.content_type),
+      content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
+      : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
+      : getMediaPlaceholder(content.content_type),
   };
 }
 

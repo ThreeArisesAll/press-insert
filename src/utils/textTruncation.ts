@@ -4,19 +4,6 @@
  * Provides consistent text truncation across the application.
  */
 
-import type { Content } from "../types";
-import { CONTENT_TYPE } from "../constants/contentType";
-
-/**
- * Simple text truncation with ellipsis
- */
-export function truncateText(text: string, maxLength: number): string {
-  if (text.length <= maxLength) {
-    return text;
-  }
-  return text.slice(0, maxLength) + "...";
-}
-
 /**
  * Options for smartTruncate
  */
@@ -182,20 +169,4 @@ export const LIBRARY_NAME_TRUNCATION_LENGTH = 32;
  */
 export function truncateLibraryName(name: string): string {
   return smartTruncate(name, { maxLength: LIBRARY_NAME_TRUNCATION_LENGTH, atWordBoundary: true });
-}
-
-/**
- * Get content preview text for a Content item
- */
-export function getContentPreview(content: Content, maxLength: number): string {
-  if (content.content_type === CONTENT_TYPE.TEXT) {
-    return truncateText(content.text_value || "", maxLength);
-  }
-  if (content.content_type === CONTENT_TYPE.URL) {
-    return truncateText(content.url_value || "", maxLength);
-  }
-  if (content.content_type === CONTENT_TYPE.FILE) {
-    return "[File]";
-  }
-  return "";
 }

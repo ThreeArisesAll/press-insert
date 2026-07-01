@@ -1,15 +1,13 @@
-import React, { useMemo, Fragment } from "react";
+import React, { useMemo, useRef, useEffect, Fragment } from "react";
 import { useI18n } from "../i18n";
 import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content } from "../types";
 import type { LocateResult } from "../hooks/useQuickInsert";
 import { findContentByRapidId } from "../utils/contentRapidId";
-import { getContentPreview } from "../utils/textTruncation";
 
 interface InputIndicatorProps {
   locateResult: LocateResult & { cancel?: () => void };
   contents: Content[];
-  maxPreviewLength?: number;
   showAnimation?: boolean;
 }
 
@@ -32,12 +30,7 @@ function findMatchedContent(inputBuffer: string, contents: Content[]): Content |
   return findContentByRapidId(contents, targetId);
 }
 
-export const InputIndicator: React.FC<InputIndicatorProps> = ({
-  locateResult,
-  contents,
-  maxPreviewLength = 50,
-  showAnimation = true,
-}) => {
+export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, contents, showAnimation = true }) => {
   const { t } = useI18n();
   const { state, inputBuffer, matchedContent, isInvalid, cancel } = locateResult;
 
@@ -51,6 +44,22 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
     return null;
   }, [matchedContent, state, inputBuffer, contents]);
 
+  const contentType = actualMatchedContent?.content_type || null;
+  const previewText =
+    !actualMatchedContent ? null
+    : contentType === CONTENT_TYPE.TEXT ? actualMatchedContent.text_value || ""
+    : contentType === CONTENT_TYPE.URL ? actualMatchedContent.url_value || ""
+    : "[File]";
+
+  const previewRef = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const pre = previewRef.current;
+    if (!pre) {
+      return;
+    }
+    pre.scrollTop = pre.scrollHeight;
+  }, [previewText]);
+
   const isVisible = state === "inputting" || state === "located" || state === "not-found";
 
   const isError = state === "not-found" || isInvalid;
@@ -61,9 +70,6 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
 
   const displayIndex = inputBuffer;
 
-  const previewText = actualMatchedContent ? getContentPreview(actualMatchedContent, maxPreviewLength) : null;
-
-  const contentType = actualMatchedContent?.content_type || null;
   const filePath = contentType === CONTENT_TYPE.FILE ? actualMatchedContent?.file_path : null;
   let fileLabel = "";
   if (contentType === CONTENT_TYPE.FILE) {
@@ -148,7 +154,10 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
                     </p>
                   )}
                 </div>
-              : <pre className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant">
+              : <pre
+                  ref={previewRef}
+                  className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant"
+                >
                   {previewText}
                 </pre>
               }
