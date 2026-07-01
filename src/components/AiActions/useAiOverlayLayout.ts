@@ -75,7 +75,7 @@ export function useAiOverlayLayout({
 
   const menuContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] w-40 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[4px] perfect-flat ${
+      `fixed z-[1200] w-40 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat ${
         menuDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
     [menuDirection],
@@ -83,7 +83,7 @@ export function useAiOverlayLayout({
 
   const panelContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] ${PANEL_WIDTH_CLASS} overflow-y-auto rounded-xl bg-surface-variant/80 backdrop-blur-[4px] p-4 scrollbar-hide ${
+      `fixed z-[1200] ${PANEL_WIDTH_CLASS} overflow-y-auto rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 scrollbar-hide ${
         panelDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
     [panelDirection],

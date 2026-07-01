@@ -305,7 +305,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           {langOpen && (
             <div
               role="menu"
-              className="absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[4px] perfect-flat overflow-hidden"
+              className="absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden"
             >
               {langOptions.map((opt, i) => (
                 <button
@@ -473,7 +473,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           {translationTargetLangOpen && (
             <div
               role="menu"
-              className="absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[4px] perfect-flat overflow-hidden"
+              className="absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden"
             >
               {translationTargetLangOptions.map((opt, i) => (
                 <button

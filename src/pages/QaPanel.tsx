@@ -167,7 +167,7 @@ export function QaPanel() {
   }, [messages, status]);
 
   return (
-    <div className="backdrop-blur-xl bg-background/55 flex h-screen w-full flex-col overflow-hidden rounded-lg border border-foreground/8 text-foreground">
+    <div className="backdrop-blur-sm bg-background/40 flex h-screen w-full flex-col overflow-hidden rounded-xl border border-border/20 text-foreground">
       <Toolbar pinned={pinned} onTogglePin={onTogglePin} onClose={onClose} />
       <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
         {messages.length === 0 && status === "idle" && <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />}
