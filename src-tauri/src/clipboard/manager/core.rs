@@ -55,6 +55,11 @@ impl ClipboardManager {
         }
         *running = true;
         drop(running);
+
+        // Sync hash with current clipboard so the first poll cycle does not
+        // persist whatever was already on the clipboard into history.
+        self.sync_last_hash_with_clipboard();
+
         let worker_epoch = self.monitor_epoch.fetch_add(1, Ordering::SeqCst) + 1;
 
         // Platform-specific monitoring implementation

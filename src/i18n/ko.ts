@@ -794,6 +794,9 @@ export const ko: typeof zhCN = {
     createLibrary: "사용자 정의 라이브러리 만들기",
     noContentsTitle: "라이브러리가 비어 있습니다",
     noContentsDesc: '아래의 "콘텐츠 만들기" 버튼을 클릭하여 이 라이브러리에 콘텐츠를 만드세요.',
+    noClipboardContentsTitle: "라이브러리가 비어 있습니다",
+    noClipboardContentsDesc:
+      '클립보드에 콘텐츠를 복사하거나 아래의 "콘텐츠 만들기" 버튼을 클릭하여 이 라이브러리에 콘텐츠를 추가하세요.',
     createContent: "콘텐츠 만들기",
   },
 

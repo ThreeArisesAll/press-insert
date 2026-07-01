@@ -11,6 +11,7 @@
 
 import React, { Suspense } from "react";
 import { asLibraryId } from "./types";
+import { LIBRARY_TYPE_CLIPBOARD } from "./constants/library";
 import { useAppShellData } from "./hooks/useAppShellData";
 import { useAppShellHandlers } from "./hooks/useAppShellHandlers";
 import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
@@ -168,7 +169,16 @@ export function AppShell() {
                     />
                   </Suspense>
                 : data.currentContents.length === 0 ?
-                  <EmptyState type="no-contents" />
+                  <EmptyState
+                    type={
+                      (
+                        data.selectedLibraryId !== null &&
+                        data.libraryById[data.selectedLibraryId]?.library_type === LIBRARY_TYPE_CLIPBOARD
+                      ) ?
+                        "no-clipboard-contents"
+                      : "no-contents"
+                    }
+                  />
                 : <ContentList
                     contents={data.currentContents}
                     libraryId={asLibraryId(data.selectedLibraryId ?? 0)}

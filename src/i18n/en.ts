@@ -815,7 +815,10 @@ export const en: typeof zhCN = {
     noLibrariesDesc: "Create custom libraries to help you efficiently categorize and manage your content.",
     createLibrary: "Create Library",
     noContentsTitle: "Empty Library",
-    noContentsDesc: 'Use the "Create Content" button below to add content to this library.',
+    noContentsDesc: 'Click the "Create Content" button below to add content to this library.',
+    noClipboardContentsTitle: "Empty Library",
+    noClipboardContentsDesc:
+      'Copy something into clipboard or click the "Create Content" button below to add content to this library.',
     createContent: "Create Content",
   },
 

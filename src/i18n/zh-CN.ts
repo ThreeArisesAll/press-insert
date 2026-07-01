@@ -767,6 +767,8 @@ export const zhCN = {
     createLibrary: "创建自定义库",
     noContentsTitle: "库是空的",
     noContentsDesc: "点击下面的「创建内容」按钮为这个库创建内容。",
+    noClipboardContentsTitle: "库是空的",
+    noClipboardContentsDesc: "复制内容到剪贴板，或点击下面的「创建内容」按钮将内容添加到此库中。",
     createContent: "创建内容",
   },
 
