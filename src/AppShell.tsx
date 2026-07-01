@@ -173,7 +173,7 @@ export function AppShell() {
                     type={
                       (
                         data.selectedLibraryId !== null &&
-                        data.libraryById[data.selectedLibraryId]?.library_type === LIBRARY_TYPE_CLIPBOARD
+                        data.libraryById.get(data.selectedLibraryId)?.library_type === LIBRARY_TYPE_CLIPBOARD
                       ) ?
                         "no-clipboard-contents"
                       : "no-contents"
