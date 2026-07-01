@@ -40,8 +40,8 @@ export interface ContentTypeDefinition {
   icon: ComponentType<{ className?: string }>;
   /** Whether this type requires media file handling */
   isMedia: boolean;
-  /** The Content field that holds the media file path (for file-based types) */
-  mediaPathField?: keyof Content;
+  /** The Content field that holds the file path (for file-based types) */
+  filePathField?: keyof Content;
   /** The Content field that holds the primary display text */
   displayValueField?: keyof Content;
   /** Placeholder text shown when no content is available (e.g., "[File]") */
@@ -108,8 +108,8 @@ class ContentTypeRegistry {
     if (!def?.hasFullHeight) return false;
     // URL always has full height; other media types need a path
     if (content.content_type === CONTENT_TYPE.URL) return true;
-    if (!def.mediaPathField) return false;
-    const path = content[def.mediaPathField];
+    if (!def.filePathField) return false;
+    const path = content[def.filePathField];
     return typeof path === "string" && path.length > 0;
   }
 }
@@ -153,7 +153,7 @@ contentTypeRegistry.register({
   labelKey: "createContent.tabFile",
   icon: File,
   isMedia: true,
-  mediaPathField: "file_path",
+  filePathField: "file_path",
   placeholder: "[File]",
   borderColor: "surface-variant",
   hasFullHeight: true,

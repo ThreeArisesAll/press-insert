@@ -1,14 +1,3 @@
-/**
- * ID Input Visual Feedback Component
- * Displays user input numbers and match status in Quick Insert mode
- *
- * Features:
- * - Display input numbers
- * - Show matched content preview
- * - Invalid ID error prompt
- * - Follows project style constraints (no box-shadow, no transform animation, 200ms transition)
- */
-
 import React, { useMemo, Fragment } from "react";
 import { useI18n } from "../i18n";
 import { CONTENT_TYPE } from "../constants/contentType";
@@ -17,18 +6,10 @@ import type { LocateResult } from "../hooks/useQuickInsert";
 import { findContentByRapidId } from "../utils/contentRapidId";
 import { getContentPreview } from "../utils/textTruncation";
 
-// ============================================================================
-// Type Definitions
-// ============================================================================
-
 interface InputIndicatorProps {
-  /** Locate result state */
   locateResult: LocateResult & { cancel?: () => void };
-  /** All content */
   contents: Content[];
-  /** Maximum preview text length */
   maxPreviewLength?: number;
-  /** Show animation */
   showAnimation?: boolean;
 }
 
@@ -37,13 +18,6 @@ interface KeyHint {
   label: string;
 }
 
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
-/**
- * Find matching content by input
- */
 function findMatchedContent(inputBuffer: string, contents: Content[]): Content | null {
   if (!inputBuffer) {
     return null;
@@ -58,10 +32,6 @@ function findMatchedContent(inputBuffer: string, contents: Content[]): Content |
   return findContentByRapidId(contents, targetId);
 }
 
-// ============================================================================
-// Component Implementation
-// ============================================================================
-
 export const InputIndicator: React.FC<InputIndicatorProps> = ({
   locateResult,
   contents,
@@ -71,7 +41,6 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
   const { t } = useI18n();
   const { state, inputBuffer, matchedContent, isInvalid, cancel } = locateResult;
 
-  // Calculate actual matched content
   const actualMatchedContent = useMemo(() => {
     if (matchedContent) {
       return matchedContent;
@@ -82,29 +51,23 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
     return null;
   }, [matchedContent, state, inputBuffer, contents]);
 
-  // Whether to show indicator
   const isVisible = state === "inputting" || state === "located" || state === "not-found";
 
-  // Whether it's an error state
   const isError = state === "not-found" || isInvalid;
 
-  // Don't render if not visible
   if (!isVisible || !inputBuffer) {
     return null;
   }
 
-  // Get display index
   const displayIndex = inputBuffer;
 
-  // Get preview text
   const previewText = actualMatchedContent ? getContentPreview(actualMatchedContent, maxPreviewLength) : null;
 
-  // Get content type
   const contentType = actualMatchedContent?.content_type || null;
-  const mediaPath = contentType === CONTENT_TYPE.FILE ? actualMatchedContent?.file_path : null;
-  let mediaLabel = "";
+  const filePath = contentType === CONTENT_TYPE.FILE ? actualMatchedContent?.file_path : null;
+  let fileLabel = "";
   if (contentType === CONTENT_TYPE.FILE) {
-    mediaLabel = t("inputIndicator.fileContent");
+    fileLabel = t("inputIndicator.fileContent");
   }
 
   const keyHints: KeyHint[] = [
@@ -115,7 +78,6 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
 
   return (
     <Fragment>
-      {/* Backdrop overlay */}
       <div
         className={`
           fixed inset-0 z-40 bg-black/80
@@ -127,7 +89,6 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
         aria-hidden="true"
       />
 
-      {/* Main indicator card */}
       <div
         className={`
           fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50
@@ -141,13 +102,12 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
         aria-live="polite"
         aria-label={`Input ID: ${displayIndex}`}
       >
-        {/* Title and input display */}
-        <div className="flex flex-col items-center gap-2 mb-4">
+        <div className="flex flex-col items-center gap-2">
           <div
             className={`
-              flex-shrink-0 min-h-10 flex items-center justify-center rounded-lg p-4 mx-4
-              text-md font-bold
-              transition-all duration-200 text-foreground
+              flex flex-shrink-0 items-center justify-center rounded-xl p-4
+              text-md text-background uppercase
+              transition-all duration-200
               ${isError ? "bg-destructive" : "bg-secondary"}
             `}
           >
@@ -155,10 +115,10 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           </div>
 
           <div className="text-center">
-            <p className="text-sm text-foreground font-bold">
+            <p className="text-sm font-semibold text-foreground">
               {isError ? t("inputIndicator.invalidId") : t("inputIndicator.title")}
             </p>
-            <p className="text-xs text-foreground-variant">
+            <p className="mt-1 text-xs text-foreground-variant">
               {state === "inputting" ?
                 t("inputIndicator.typingId")
               : state === "located" ?
@@ -168,27 +128,27 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           </div>
         </div>
 
-        {/* Content preview */}
         {previewText && !isError && (
           <div
             className={`
-            my-4 p-4 border-y border-border/20
-            transition-all duration-200 transition-safe
+            mt-4 transition-all duration-200 transition-safe mx-4
           `}
           >
-            <div className="rounded-lg bg-surface p-4">
-              <p className="mb-4 text-xs uppercase text-foreground-variant">{t("inputIndicator.contentPreview")}</p>
+            <div className="rounded-xl bg-surface p-4">
+              <p className="mb-2 text-xs uppercase font-semibold text-foreground">
+                {t("inputIndicator.contentPreview")}
+              </p>
 
               {contentType === CONTENT_TYPE.FILE ?
                 <div className="space-y-2">
-                  <p className="font-sans text-sm text-foreground">{mediaLabel}</p>
-                  {mediaPath && (
-                    <p className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant">
-                      {mediaPath}
+                  <p className="font-sans text-sm text-foreground-variant">{fileLabel}</p>
+                  {filePath && (
+                    <p className="pt-2 scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words border-t border-border/20 font-sans text-xs text-foreground">
+                      {filePath}
                     </p>
                   )}
                 </div>
-              : <pre className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground">
+              : <pre className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant">
                   {previewText}
                 </pre>
               }
@@ -196,21 +156,17 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           </div>
         )}
 
-        {/* Error message */}
         {isError && (
           <div
             className={`
-            p-4 border-y border-border/20
-            transition-all duration-200 transition-safe bg-surface
-            text-center
+            flex flex-col mt-4 items-center justify-center bg-destructive/20 rounded-xl p-4
           `}
           >
-            <p className="text-sm text-destructive font-bold">{t("inputIndicator.contentNotFound")}</p>
+            <p className="text-sm font-semibold text-destructive">{t("inputIndicator.contentNotFound")}</p>
             <p className="text-xs text-foreground-variant">{t("inputIndicator.cancelOrContinue")}</p>
           </div>
         )}
 
-        {/* Hint information */}
         {!isError && (
           <div className="px-4 flex flex-wrap items-center justify-center gap-1 text-xs text-foreground-variant">
             {keyHints.map((hint, index) => (

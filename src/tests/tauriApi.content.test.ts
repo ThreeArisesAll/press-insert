@@ -186,9 +186,8 @@ describe("tauri API content operations", () => {
         .mockRejectedValueOnce(new Error("Rapid ID 99 is already in use"));
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
-      await expect(
-        updateContent(5, { text_value: "new", is_starred: true, rapid_id: asContentId(99) }),
-      ).rejects.toThrow("Rapid ID 99 is already in use");
+      const updatePromise = updateContent(5, { text_value: "new", is_starred: true, rapid_id: asContentId(99) });
+      await expect(updatePromise).rejects.toThrow("Rapid ID 99 is already in use");
 
       expect(mockInvoke).toHaveBeenCalledWith("update_content", expect.any(Object));
       expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", expect.any(Object));

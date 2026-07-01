@@ -43,7 +43,7 @@ export function buildContentInputBase(
     base.thumbnail_path = urlFields?.thumbnailPath ?? null;
   }
 
-  if (def?.mediaPathField === "file_path") {
+  if (def?.filePathField === "file_path") {
     base.file_path = persistedPaths.filePath;
   }
 
