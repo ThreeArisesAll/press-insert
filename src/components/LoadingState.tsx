@@ -7,10 +7,6 @@ export interface LoadingStateProps {
   size?: "sm" | "md" | "lg";
 }
 
-/**
- * LoadingState Component
- * Displays loading state with various loading animation styles
- */
 export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", message, size = "md" }) => {
   const { t } = useI18n();
   const resolvedMessage = message ?? t("loading.spinner");
@@ -24,15 +20,13 @@ export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", me
         className={`${spinnerSizeClasses[size]} rounded-full border-foreground-variant border-t-secondary animate-spin`}
         style={{ animation: "spin 1s linear infinite" }}
       />
-      {resolvedMessage && <p className="mt-4 text-foreground-variant text-sm">{resolvedMessage}</p>}
+      {resolvedMessage && <p className="mt-2 text-foreground text-sm">{resolvedMessage}</p>}
     </div>
   );
 
   const renderSkeleton = () => (
     <div className="space-y-4 p-4">
-      {/* Title skeleton */}
       <div className="h-6 bg-surface-variant rounded-lg w-1/3 animate-pulse" />
-      {/* Content item skeleton */}
       {[...Array(5)].map((_, i) => (
         <div
           key={i}
@@ -54,7 +48,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", me
           />
         ))}
       </div>
-      {resolvedMessage && <p className="mt-4 text-foreground-variant text-sm">{resolvedMessage}</p>}
+      {resolvedMessage && <p className="mt-2 text-foreground text-sm">{resolvedMessage}</p>}
     </div>
   );
 
@@ -70,10 +64,6 @@ export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", me
   }
 };
 
-/**
- * Content Item Skeleton Screen
- * Loading placeholder for content list
- */
 export const ContentItemSkeleton: React.FC = () => (
   <div className="flex items-center gap-4 p-3 bg-surface rounded-xl animate-pulse">
     <div className="w-12 h-12 bg-surface-variant rounded-lg flex-shrink-0" />
@@ -84,10 +74,6 @@ export const ContentItemSkeleton: React.FC = () => (
   </div>
 );
 
-/**
- * Library Item Skeleton Screen
- * Loading placeholder for library list
- */
 export const LibraryItemSkeleton: React.FC = () => (
   <div className="h-10 px-4 bg-surface rounded-xl animate-pulse min-w-[100px]" />
 );
