@@ -149,20 +149,20 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
     active: {
       label: t("license.active"),
       description: t("license.proActive"),
-      containerClass: "bg-green-500/10",
-      badgeClass: "text-green-500",
+      containerClass: "bg-green-600/20",
+      badgeClass: "text-green-600",
     },
     offline_grace_expired: {
       label: t("license.offlineGraceExpired"),
       description: t("license.offlineGraceExpiredDescription"),
-      containerClass: "bg-error/10",
-      badgeClass: "text-error",
+      containerClass: "bg-destructive/20",
+      badgeClass: "text-destructive",
     },
     inactive: {
       label: t("license.inactive"),
       description: t("license.inactiveDescription"),
-      containerClass: "bg-surface-variant",
-      badgeClass: "text-foreground-variant",
+      containerClass: "bg-foreground/20",
+      badgeClass: "text-background",
     },
   };
 
@@ -186,8 +186,8 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           <div className={`rounded-xl p-4 perfect-flat ${lifecycleUI[lifecycleStatus].containerClass}`}>
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <div className="text-foreground mb-2">{t("license.statusSection")}</div>
-                <div className="text-sm text-foreground-variant">{lifecycleUI[lifecycleStatus].description}</div>
+                <div className="text-sm text-foreground mb-1">{t("license.statusSection")}</div>
+                <div className="text-xs text-foreground-variant">{lifecycleUI[lifecycleStatus].description}</div>
               </div>
               <div className={`text-sm ${lifecycleUI[lifecycleStatus].badgeClass}`}>
                 {lifecycleUI[lifecycleStatus].label}
@@ -207,7 +207,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
               />
               <ModalButton
                 variant="secondary"
-                className="w-full perfect-flat"
+                className="w-full perfect-flat !rounded-xl !p-4"
                 onClick={handleActivate}
                 disabled={isActivating || !licenseKey.trim()}
               >

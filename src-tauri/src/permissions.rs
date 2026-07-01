@@ -430,6 +430,7 @@ pub fn hotkey_install_waiting_for_accessibility() -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(not(target_os = "macos"))]
     use super::*;
 
     #[cfg(not(target_os = "macos"))]
