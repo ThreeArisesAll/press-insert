@@ -9,7 +9,7 @@ export interface ComboIndicatorProps {
   previewText: string;
   error: string | null;
   isInserting: boolean;
-  imageCount: number;
+  fileCount: number;
   currentIdBuffer?: string;
   cancel?: () => void;
   showAnimation?: boolean;
@@ -107,7 +107,7 @@ export function ComboIndicator({
   previewText,
   error,
   isInserting,
-  imageCount,
+  fileCount,
   currentIdBuffer = "",
   cancel,
   showAnimation = true,
@@ -137,7 +137,7 @@ export function ComboIndicator({
   const keyHints = canCancel ? resolveKeyHints(comboState, t) : [];
   const statusText = getStatusText(isError, t);
   const statusSubtext = getStatusSubtext(comboState, isError, selectedIds.length, error, t);
-  const showPreview = (previewText || imageCount > 0) && !isError;
+  const showPreview = (previewText || fileCount > 0) && !isError;
 
   return (
     <Fragment>
@@ -154,7 +154,7 @@ export function ComboIndicator({
       <div
         className={`
           fixed top-1/2 left-1/2 z-50 w-screen -translate-x-1/2 -translate-y-1/2
-          bg-background border-y py-4
+          bg-background border-y p-4
           ${surfaceTransitionClass}
           ${isError ? "border-destructive" : "border-secondary"}
         `}
@@ -162,11 +162,11 @@ export function ComboIndicator({
         aria-live="polite"
         aria-label={`${t("comboIndicator.title")}: ${rapidIds}`}
       >
-        <div className="mb-4 flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-2">
           <div
             className={`
-              mx-4 flex min-h-10 flex-shrink-0 items-center justify-center rounded-lg p-4
-              text-md font-bold text-foreground
+              flex flex-shrink-0 items-center justify-center rounded-xl p-4
+              text-md text-background uppercase
               ${surfaceTransitionClass}
               ${isError ? "bg-destructive" : "bg-secondary"}
             `}
@@ -175,42 +175,46 @@ export function ComboIndicator({
           </div>
 
           <div className="text-center">
-            <p className="text-sm font-bold text-foreground">{statusText}</p>
-            <p className="text-xs text-foreground-variant">{statusSubtext}</p>
+            <p className="text-sm font-semibold text-foreground">{statusText}</p>
+            <p className="mt-1 text-xs text-foreground-variant">{statusSubtext}</p>
           </div>
         </div>
 
         {isError && (
           <div
             className={`
-              border-y border-border/20 bg-surface p-4 text-center
+              flex flex-col mt-4 items-center justify-center bg-destructive/20 rounded-xl p-4
               ${surfaceTransitionClass}
             `}
           >
-            <p className="text-sm font-bold text-destructive">{t(error)}</p>
-            <p className="text-xs text-foreground-variant">{t("comboIndicator.cancelOrContinue")}</p>
+            <p className="text-sm font-semibold text-destructive">{t(error)}</p>
+            <p className="mt-1 text-xs text-foreground">{t("comboIndicator.cancelOrContinue")}</p>
           </div>
         )}
 
         {showPreview && (
           <div
             className={`
-              my-4 border-y border-border/20 p-4
+              mt-4
               ${surfaceTransitionClass}
             `}
           >
-            <div className="rounded-lg bg-surface p-4">
-              <p className="mb-4 text-xs uppercase text-foreground-variant">{t("comboIndicator.contentPreview")}</p>
+            <div className="rounded-xl bg-surface p-4">
+              <p className="mb-2 text-xs uppercase font-semibold text-foreground">
+                {t("comboIndicator.contentPreview")}
+              </p>
               <pre
                 ref={previewRef}
-                className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground"
+                className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant"
               >
                 {previewText}
               </pre>
 
-              {imageCount > 0 && (
-                <div className="mt-4 border-t border-border/20 pt-4">
-                  <p className="text-xs text-foreground-variant">{imageCount} media item(s)</p>
+              {fileCount > 0 && (
+                <div className="mt-2 border-t border-border/20 pt-2">
+                  <p className="text-xs text-foreground">
+                    {t("comboIndicator.fileContentsIncluded", { count: fileCount })}
+                  </p>
                 </div>
               )}
             </div>
@@ -218,11 +222,11 @@ export function ComboIndicator({
         )}
 
         {!isError && keyHints.length > 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-1 px-4 text-xs text-foreground-variant">
+          <div className="flex flex-wrap items-center justify-center bg-foreground/20 rounded-xl p-4 mt-4 gap-1.5 text-xs text-foreground">
             {keyHints.map((hint, index) => (
               <Fragment key={`${hint.key}-${hint.label}`}>
                 <kbd
-                  className={`px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold ${
+                  className={`px-2 py-1 bg-foreground/60 rounded-[6px] text-xs text-background font-semibold ${
                     index > 0 ? "ml-2" : ""
                   }`}
                   style={{ fontFamily: "monospace" }}

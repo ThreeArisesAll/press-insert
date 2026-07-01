@@ -389,7 +389,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     return previewFromItems;
   }, [comboState, previewItems, comboResult, autoAppendComboSpace]);
 
-  const imageCount = useMemo(() => previewItems.filter((item) => item.isImage).length, [previewItems]);
+  const fileCount = useMemo(() => previewItems.filter((item) => item.isImage).length, [previewItems]);
 
   return {
     comboState,
@@ -397,7 +397,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     previewText,
     error: comboError,
     isInserting,
-    imageCount,
+    fileCount,
     currentIdBuffer,
     cancel: cancelCombo,
   };

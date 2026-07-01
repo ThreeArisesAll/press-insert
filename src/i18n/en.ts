@@ -1112,7 +1112,7 @@ export const en: typeof zhCN = {
     invalidId: "Invalid Rapid ID",
     readyToInsert: "READY TO INSERT",
     inserting: "INSERTING...",
-    comboInsert: "COMBO INSERT {{count}} ITEMS",
+    comboInsert: "COMBO INSERT {{count}} ITEM(S)",
     contentPreview: "Combined Preview",
     escCancel: "CANCEL",
     backspaceDelete: "EDIT",
@@ -1120,6 +1120,7 @@ export const en: typeof zhCN = {
     enterInsert: "INSERT",
     notFound: "RAPID ID NOT FOUND",
     cancelOrContinue: "Press Esc to cancel or Backspace to edit",
+    fileContentsIncluded: "{{count}} file content(s) included",
   },
 
   notification: { dismiss: "Dismiss notification" },
@@ -1159,7 +1160,7 @@ export const en: typeof zhCN = {
       "Each content item has a globally unique Rapid ID. Typing a number in the app opens the Quick Insert panel. Enter a Rapid ID to locate the corresponding content, then press Enter to insert it into the target application. Press Esc to cancel at any time.",
     step3Title: "Combo Insert",
     step3Desc:
-      "Press the - key in the app to open the Combo Insert panel. Enter a Rapid ID to locate content, then press + to add more Rapid IDs and compose multiple items into a combo. Press Backspace to remove the last item. Enable Auto-Space to automatically insert spaces between combo items.",
+      "Press the - key in the app to open the Combo Insert panel. Enter a Rapid ID to locate content, then press + (or ,) to add more Rapid IDs and compose multiple items into a combo. Press Backspace to remove the last item. Enable Auto-Space to automatically insert spaces between combo items.",
     step4Title: "Direct Insert",
     step4Desc:
       "Type *- or =- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. Direct Insert also supports combo insert.",
@@ -1180,7 +1181,7 @@ export const en: typeof zhCN = {
       { keys: "Enter", desc: "Quick Insert — locate and insert the typed Rapid ID" },
       { keys: "Backspace", desc: "Quick Insert — edit the Rapid ID buffer (cancels if empty)" },
       { keys: "-", desc: "Combo Insert — activate combo mode (numpad Subtract also works)" },
-      { keys: "+", desc: "Combo Insert — add another Rapid ID (numpad Add also works)" },
+      { keys: "+ / ,", desc: "Combo Insert — add another Rapid ID (numpad Add also works)" },
       { keys: "Enter", desc: "Combo Insert — confirm and insert the combo" },
       { keys: "Backspace", desc: "Combo Insert — remove the last Rapid ID" },
       { keys: "*- or =-", desc: "Direct Insert — in any input field, type a trigger then a Rapid ID" },

@@ -1100,6 +1100,7 @@ export const ja: typeof zhCN = {
     enterInsert: "挿入",
     notFound: "Rapid ID が見つかりません",
     cancelOrContinue: "Esc でキャンセル、Backspace で入力を修正",
+    fileContentsIncluded: "{{count}} 件のファイル内容が含まれています",
   },
 
   notification: { dismiss: "通知を閉じる" },
@@ -1139,7 +1140,7 @@ export const ja: typeof zhCN = {
       "各内容にはグローバルに一意の Rapid ID があります。アプリ画面で数字を入力するとクイック挿入パネルが開きます。Rapid ID を入力して該当する内容を特定し、Enter キーで対象アプリに挿入できます。Esc キーでいつでもキャンセルできます。",
     step3Title: "組み合わせ挿入",
     step3Desc:
-      "アプリ画面で - キーを押すと組み合わせ挿入パネルが開きます。Rapid ID を入力して内容を特定し、+ キーでさらに Rapid ID を追加して複数の内容を組み合わせます。Backspace キーで最後の項目を削除できます。自動スペース機能を有効にすると、組み合わせ項目間に自動的にスペースが挿入されます。",
+      "アプリ画面で - キーを押すと組み合わせ挿入パネルが開きます。Rapid ID を入力して内容を特定し、+（または ,）キーでさらに Rapid ID を追加して複数の内容を組み合わせます。Backspace キーで最後の項目を削除できます。自動スペース機能を有効にすると、組み合わせ項目間に自動的にスペースが挿入されます。",
     step4Title: "直接挿入",
     step4Desc:
       "任意の入力欄で *- または =- と入力すると直接挿入が有効になり、続けて Rapid ID を入力して Enter キーを押すと該当する内容が直接挿入されます。直接挿入でも組み合わせ挿入に対応しています。",
@@ -1160,7 +1161,7 @@ export const ja: typeof zhCN = {
       { keys: "Enter", desc: "クイック挿入：入力した Rapid ID を特定して挿入" },
       { keys: "Backspace", desc: "クイック挿入：Rapid ID を編集（空の場合はキャンセル）" },
       { keys: "-", desc: "組み合わせ挿入：組み合わせモードを有効化（テンキーの Subtract も可）" },
-      { keys: "+", desc: "組み合わせ挿入：次の Rapid ID を追加（テンキーの Add も可）" },
+      { keys: "+ / ,", desc: "組み合わせ挿入：次の Rapid ID を追加（テンキーの Add も可）" },
       { keys: "Enter", desc: "組み合わせ挿入：組み合わせ内容を確認して挿入" },
       { keys: "Backspace", desc: "組み合わせ挿入：最後の Rapid ID を削除" },
       { keys: "*- または =-", desc: "直接挿入：任意の入力欄でトリガー + Rapid ID を入力" },

@@ -1064,9 +1064,10 @@ export const zhCN = {
     enterInsert: "插入",
     notFound: "未找到 Rapid ID",
     cancelOrContinue: "按 Esc 取消或者按 Backspace 修改输入",
+    fileContentsIncluded: "包含 {{count}} 个文件内容",
   },
 
-  notification: { dismiss: "忽略通知" },
+  notification: { dismiss: "关闭通知" },
 
   tooltip: { createContent: "创建内容" },
 
@@ -1102,7 +1103,7 @@ export const zhCN = {
       "每项内容都有全局唯一的 Rapid ID；在应用程序界面中直接输入数字将打开快速插入弹窗；输入 Rapid ID 将定位到对应的内容；按 Enter 键可将内容插入到目标应用；按 Esc 键可随时取消操作。",
     step3Title: "组合插入",
     step3Desc:
-      "在应用程序界面中按 - 键将打开组合插入弹窗；输入 Rapid ID 将定位到对应的内容；按 + 键添加更多 Rapid ID 即可编排多项内容形成组合；按 Backspace 键可以移除最后一项内容；启用自动空格功能可在组合插入项之间自动添加空格作为间隔。",
+      "在应用程序界面中按 - 键将打开组合插入弹窗；输入 Rapid ID 将定位到对应的内容；按 +（或 ,）键添加更多 Rapid ID 即可编排多项内容形成组合；按 Backspace 键可以移除最后一项内容；启用自动空格功能可在组合插入项之间自动添加空格作为间隔。",
     step4Title: "直接插入",
     step4Desc:
       "在任意输入框内输入 *- 或 =- 将激活直接插入功能，紧接着输入 Rapid ID，然后按 Enter 键即可直接插入对应的内容；直接插入模式同样支持组合插入。",
@@ -1123,7 +1124,7 @@ export const zhCN = {
       { keys: "Enter", desc: "快速插入：定位并插入 Rapid ID 对应的内容" },
       { keys: "Backspace", desc: "快速插入：编辑 Rapid ID（空时按一次可取消）" },
       { keys: "-", desc: "组合插入：激活组合模式（也可用小键盘 Subtract）" },
-      { keys: "+", desc: "组合插入：添加下一个 Rapid ID（也可用小键盘 Add）" },
+      { keys: "+ / ,", desc: "组合插入：添加下一个 Rapid ID（也可用小键盘 Add）" },
       { keys: "Enter", desc: "组合插入：确认并插入组合内容" },
       { keys: "Backspace", desc: "组合插入：删除最后一个 Rapid ID" },
       { keys: "*- 或 =-", desc: "直接插入：在任意输入框中输入触发符 + Rapid ID" },
