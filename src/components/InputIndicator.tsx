@@ -159,20 +159,20 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
         {isError && (
           <div
             className={`
-            flex flex-col mt-4 items-center justify-center bg-destructive/20 rounded-xl p-4
+            flex flex-col mt-4 mx-4 items-center justify-center bg-destructive/20 rounded-xl p-4 transition-all duration-200 transition-safe
           `}
           >
             <p className="text-sm font-semibold text-destructive">{t("inputIndicator.contentNotFound")}</p>
-            <p className="text-xs text-foreground-variant">{t("inputIndicator.cancelOrContinue")}</p>
+            <p className="mt-1 text-xs text-foreground">{t("inputIndicator.cancelOrContinue")}</p>
           </div>
         )}
 
         {!isError && (
-          <div className="px-4 flex flex-wrap items-center justify-center gap-1 text-xs text-foreground-variant">
+          <div className="flex flex-wrap items-center justify-center bg-foreground/20 rounded-xl p-4 mt-4 mx-4 gap-1.5 text-xs text-foreground">
             {keyHints.map((hint, index) => (
               <Fragment key={`${hint.key}-${hint.label}`}>
                 <kbd
-                  className={`px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold ${
+                  className={`px-2 py-1 bg-foreground/60 rounded-[6px] text-xs text-background font-semibold ${
                     index > 0 ? "ml-2" : ""
                   }`}
                   style={{ fontFamily: "monospace" }}
