@@ -57,15 +57,6 @@ impl ContentType {
         matches!(self, Self::Text | Self::Url)
     }
 
-    /// Get the database column name for this type's media file path.
-    /// Returns None for types that don't store files (Text, Url).
-    pub fn media_column_name(self) -> Option<&'static str> {
-        match self {
-            Self::File => Some("file_path"),
-            Self::Text | Self::Url => None,
-        }
-    }
-
     /// Get the database column name for this type's primary text value.
     /// Returns None for file-based types.
     pub fn value_column_name(self) -> Option<&'static str> {
@@ -76,29 +67,11 @@ impl ContentType {
         }
     }
 
-    /// Get the default file extension for this media type.
+    /// Get the default file extension for this file type.
     /// Returns None for non-file types.
     pub fn default_file_extension(self) -> Option<&'static str> {
         match self {
             Self::File => Some("bin"),
-            Self::Text | Self::Url => None,
-        }
-    }
-
-    /// Get the maximum allowed byte size for this type's media file.
-    /// Returns None for non-file types.
-    pub fn media_max_bytes(self) -> Option<usize> {
-        match self {
-            Self::File => Some(1024 * 1024 * 1024), // 1 GiB
-            Self::Text | Self::Url => None,
-        }
-    }
-
-    /// Human-readable name for this type's media kind, used in warnings/errors.
-    /// Returns None for non-media types.
-    pub fn media_kind_name(self) -> Option<&'static str> {
-        match self {
-            Self::File => Some("file"),
             Self::Text | Self::Url => None,
         }
     }

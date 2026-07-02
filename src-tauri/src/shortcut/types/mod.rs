@@ -63,12 +63,12 @@ pub(crate) use core::{
 
 // Re-exported for test code in shortcut/tests.rs.
 #[cfg(test)]
-pub(crate) use core::is_media_path_unavailable_error;
+pub(crate) use core::is_file_path_unavailable_error;
 
 pub(crate) use insert_part::{
-    detect_skippable_media_payload_error, format_insert_sequence_part_error,
-    prepare_combo_insert_parts, prepare_insert_part_from_content,
-    should_skip_insert_part_copy_error, should_skip_file_prepare_error,
+    detect_skippable_file_payload_error, format_insert_sequence_part_error,
+    prepare_combo_insert_parts, prepare_insert_part_from_content, should_skip_file_prepare_error,
+    should_skip_insert_part_copy_error,
 };
 
 // Re-exported for test code in shortcut/tests.rs.

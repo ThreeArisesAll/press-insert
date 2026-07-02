@@ -6,8 +6,8 @@ use super::foreground::update_previous_window_from_observed;
 use super::foreground::{has_previous_window_focus, is_focus_confirmation_supported};
 use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
-    build_insert_capability_diagnostics, detect_skippable_media_payload_error,
-    format_insert_sequence_part_error, get_insert_flow_thresholds, is_media_path_unavailable_error,
+    build_insert_capability_diagnostics, detect_skippable_file_payload_error,
+    format_insert_sequence_part_error, get_insert_flow_thresholds, is_file_path_unavailable_error,
     prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
     prepare_insert_part_from_content, should_skip_file_prepare_error,
     should_skip_insert_part_copy_error, ClipboardWriteMode, InsertPart, InsertPartInput,
@@ -109,19 +109,19 @@ fn prepare_text_insert_part_from_content_renders_template_variables() {
 }
 
 #[test]
-fn skipped_media_precheck_matches_unavailable_payload_contract() {
+fn skipped_file_precheck_matches_unavailable_payload_contract() {
     assert_eq!(
-        detect_skippable_media_payload_error(&InsertPart::FilePath("   ".to_string())),
+        detect_skippable_file_payload_error(&InsertPart::FilePath("   ".to_string())),
         Some("File path is empty".to_string())
     );
     assert_eq!(
-        detect_skippable_media_payload_error(&InsertPart::FilePath(
+        detect_skippable_file_payload_error(&InsertPart::FilePath(
             "C:/tmp/missing.mp4".to_string()
         )),
         Some("File file not found: C:/tmp/missing.mp4".to_string())
     );
     assert_eq!(
-        detect_skippable_media_payload_error(&InsertPart::FilePath("".to_string())),
+        detect_skippable_file_payload_error(&InsertPart::FilePath("".to_string())),
         Some("File path is empty".to_string())
     );
 }
@@ -268,7 +268,7 @@ fn prepare_combo_text_part_filters_empty_rendered_text() {
 }
 
 #[test]
-fn prepare_combo_media_part_filters_blank_path() {
+fn prepare_combo_file_part_filters_blank_path() {
     let part = InsertPartInput {
         kind: "image".to_string(),
         text: None,
@@ -277,7 +277,7 @@ fn prepare_combo_media_part_filters_blank_path() {
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_combo_input(part, &template_values)
-        .expect("blank media path should be filtered");
+        .expect("blank file path should be filtered");
 
     assert_eq!(insert_part, None);
 }
@@ -348,21 +348,21 @@ fn format_insert_sequence_part_error_preserves_caller_specific_wording() {
 }
 
 #[test]
-fn media_payload_errors_match_skip_detection_rules() {
-    assert!(is_media_path_unavailable_error("Video path is empty"));
-    assert!(is_media_path_unavailable_error(
+fn file_payload_errors_match_skip_detection_rules() {
+    assert!(is_file_path_unavailable_error("Video path is empty"));
+    assert!(is_file_path_unavailable_error(
         "Video file not found: C:/tmp/clip.mp4"
     ));
-    assert!(is_media_path_unavailable_error(
+    assert!(is_file_path_unavailable_error(
         "Failed to resolve file path: access denied"
     ));
-    assert!(!is_media_path_unavailable_error(
+    assert!(!is_file_path_unavailable_error(
         "Failed to access clipboard: permission denied"
     ));
 }
 
 #[test]
-fn sequence_copy_rules_skip_media_errors_and_keep_supported_parts() {
+fn sequence_copy_rules_skip_file_errors_and_keep_supported_parts() {
     let parts = vec![
         InsertPart::Text("Alpha".to_string()),
         InsertPart::FilePath("C:/tmp/missing.mp4".to_string()),
@@ -389,7 +389,7 @@ fn sequence_copy_rules_skip_media_errors_and_keep_supported_parts() {
                     skipped_part_indices.push(index + 1);
                     continue;
                 }
-                panic!("copy error should have been skippable for media part: {error}");
+                panic!("copy error should have been skippable for file part: {error}");
             }
         }
     }
@@ -476,7 +476,7 @@ fn file_part_prefers_file_list_strategy() {
 }
 
 #[test]
-fn media_file_parts_prefer_file_list_strategy() {
+fn file_parts_prefer_file_list_strategy() {
     assert_eq!(
         preferred_clipboard_write_mode(&InsertPart::FilePath("clip.mp4".to_string())),
         ClipboardWriteMode::FileList

@@ -205,7 +205,7 @@ pub(crate) fn detect_insert_runtime_context() -> &'static str {
     }
 }
 
-pub(crate) fn is_media_path_unavailable_error(error: &str) -> bool {
+pub(crate) fn is_file_path_unavailable_error(error: &str) -> bool {
     error.contains("path is empty")
         || error.contains("no file path")
         || error.contains("file not found")
@@ -250,7 +250,7 @@ mod tests {
     // --- InsertPart ---
 
     #[test]
-    fn is_file_returns_true_for_media_parts() {
+    fn is_file_returns_true_for_file_parts() {
         assert!(InsertPart::FilePath("/tmp/img.png".to_string()).is_file());
         assert!(InsertPart::FilePath("/tmp/clip.mp4".to_string()).is_file());
         assert!(InsertPart::FilePath("/tmp/audio.mp3".to_string()).is_file());

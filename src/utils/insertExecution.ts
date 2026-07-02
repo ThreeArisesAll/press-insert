@@ -3,7 +3,7 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
-import { getContentPlaceholder, isFileContent, CONTENT_PLACEHOLDERS } from "./contentType";
+import { getContentPlaceholder, isFileContent } from "./contentType";
 import { joinComboTextParts } from "./comboInsertText";
 import {
   EMPTY_TEMPLATE_VALUES,
@@ -98,7 +98,7 @@ export function buildOrderedContentInsertPayload(
       const filePath = content.file_path?.trim();
       if (filePath) {
         parts.push({ kind: "file", filePath });
-        previewParts.push(CONTENT_PLACEHOLDERS.FILE);
+        previewParts.push(getContentPlaceholder(CONTENT_TYPE.FILE));
       }
 
       continue;

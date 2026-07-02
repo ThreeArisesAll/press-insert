@@ -7,12 +7,12 @@
 //!
 //! The pipeline:
 //! 1. [`plan_insert_sequence`] — pure planning: batch consecutive text parts,
-//!    skip unavailable media.
+//!    skip unavailable files.
 //! 2. Each [`InsertStep`] in the plan is executed by
 //!    [`crate::shortcut::insert_flow::execute_insert_sequence`].
 
 use crate::shortcut::types::{
-    detect_skippable_media_payload_error, should_skip_insert_part_copy_error, InsertPart,
+    detect_skippable_file_payload_error, should_skip_insert_part_copy_error, InsertPart,
 };
 
 // ---------------------------------------------------------------------------
@@ -22,18 +22,18 @@ use crate::shortcut::types::{
 /// A single step in the planned insert sequence.
 ///
 /// The planner batches consecutive text parts into a single [`InsertStep::Paste`]
-/// and replaces media parts whose payloads are unavailable with
+/// and replaces file parts whose payloads are unavailable with
 /// [`InsertStep::Skip`]. The executor iterates over these steps, applying
 /// inter-part delays between consecutive [`InsertStep::Paste`] steps.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum InsertStep {
-    /// Paste this part (may be a merged-text part or a media part).
+    /// Paste this part (may be a merged-text part or a file part).
     Paste {
         part: InsertPart,
         /// 1-based index of the first original part this step covers.
         part_index: usize,
     },
-    /// Skip this part because its media payload is unavailable.
+    /// Skip this part because its file payload is unavailable.
     Skip {
         /// 1-based index of the skipped part.
         part_index: usize,
@@ -52,8 +52,8 @@ pub(crate) enum InsertStep {
 /// - Consecutive `InsertPart::Text` parts are merged into a single
 ///   `InsertStep::Paste` whose `part` is the joined text (via
 ///   [`crate::pi_trigger::join_combo_text_parts`]).
-/// - Media parts whose payloads are unavailable (as determined by
-///   [`detect_skippable_media_payload_error`] and
+/// - File parts whose payloads are unavailable (as determined by
+///   [`detect_skippable_file_payload_error`] and
 ///   [`should_skip_insert_part_copy_error`]) become `InsertStep::Skip`.
 /// - All other parts become `InsertStep::Paste`.
 ///
@@ -95,7 +95,7 @@ pub(crate) fn plan_insert_sequence(
             continue;
         }
 
-        if let Some(error) = detect_skippable_media_payload_error(part) {
+        if let Some(error) = detect_skippable_file_payload_error(part) {
             if should_skip_insert_part_copy_error(part, &error) {
                 flush_pending_text(
                     &mut steps,
@@ -138,7 +138,7 @@ pub(crate) fn plan_insert_sequence(
 mod tests {
     use super::*;
 
-    fn collapse_sequence_parts_after_skipped_media(
+    fn collapse_sequence_parts_after_skipped_files(
         sequence_parts: &[InsertPart],
         skipped_part_indices: &[usize],
         auto_append_space: bool,
@@ -336,7 +336,7 @@ mod tests {
     }
 
     #[test]
-    fn all_skipped_media() {
+    fn all_skipped_files() {
         let parts = [
             InsertPart::FilePath("/nonexistent/a.png".to_string()),
             InsertPart::FilePath("/nonexistent/b.mp4".to_string()),
@@ -414,8 +414,8 @@ mod tests {
     // -------------------------------------------------------------------
 
     #[test]
-    fn skipped_media_items_collapse_text_groups_with_auto_space() {
-        let collapsed = collapse_sequence_parts_after_skipped_media(
+    fn skipped_file_items_collapse_text_groups_with_auto_space() {
+        let collapsed = collapse_sequence_parts_after_skipped_files(
             &[
                 InsertPart::Text("Alpha".to_string()),
                 InsertPart::FilePath("C:/tmp/missing.png".to_string()),
@@ -434,8 +434,8 @@ mod tests {
     }
 
     #[test]
-    fn skipped_media_items_respect_disabled_auto_space() {
-        let collapsed = collapse_sequence_parts_after_skipped_media(
+    fn skipped_file_items_respect_disabled_auto_space() {
+        let collapsed = collapse_sequence_parts_after_skipped_files(
             &[
                 InsertPart::Text("Alpha".to_string()),
                 InsertPart::FilePath("C:/tmp/missing.png".to_string()),
@@ -449,8 +449,8 @@ mod tests {
     }
 
     #[test]
-    fn inserted_media_still_breaks_text_groups_when_other_media_is_skipped() {
-        let collapsed = collapse_sequence_parts_after_skipped_media(
+    fn inserted_file_still_breaks_text_groups_when_other_file_is_skipped() {
+        let collapsed = collapse_sequence_parts_after_skipped_files(
             &[
                 InsertPart::Text("Alpha".to_string()),
                 InsertPart::FilePath("C:/tmp/kept.png".to_string()),

@@ -16,17 +16,14 @@ export type { ContentTypeDefinition, ContentPreviewComponentProps } from "./cont
 // Constants
 // ============================================================================
 
-/** Placeholder text for non-text content types */
-export const CONTENT_PLACEHOLDERS = { FILE: "[File]", URL: "[URL]" } as const;
-
 /**
  * Get the placeholder text for a content type.
- * Uses the registry definition if available, falls back to a generic placeholder.
+ * Uses the registry definition if available, falls back to a generic file placeholder.
  */
 export function getContentPlaceholder(contentType: string | undefined): string {
   if (!contentType) return "[File]";
   const def = contentTypeRegistry.get(contentType);
-  if (def?.placeholder) return def.placeholder;
+  if (def) return def.placeholder;
   return "[File]";
 }
 

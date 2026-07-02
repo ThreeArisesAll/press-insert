@@ -1,13 +1,13 @@
 //! Insert part building logic.
 //!
 //! Functions for converting database content and combo-input payloads into
-//! [`InsertPart`] values, validating media file availability, and determining
+//! [`InsertPart`] values, validating file availability, and determining
 //! whether an error should cause a skip or a hard failure.
 
 use std::collections::HashMap;
 
 use super::core::{
-    is_media_path_unavailable_error, render_template_text, InsertPart, InsertPartInput,
+    is_file_path_unavailable_error, render_template_text, InsertPart, InsertPartInput,
 };
 use crate::database::{Content, ContentType};
 
@@ -46,8 +46,8 @@ pub(crate) fn prepare_insert_part_from_content(
     }
 }
 
-/// Parse a media part from a combo input, filtering blank paths.
-pub(crate) fn parse_combo_media_part(
+/// Parse a file part from a combo input, filtering blank paths.
+pub(crate) fn parse_combo_file_part(
     path: Option<String>,
     missing_message: &str,
 ) -> Result<Option<InsertPart>, String> {
@@ -75,7 +75,7 @@ pub(crate) fn prepare_insert_part_from_combo_input(
                 Ok(Some(InsertPart::Text(rendered_text)))
             }
         }
-        "file" | "image" | "video" | "audio" => parse_combo_media_part(
+        "file" | "image" | "video" | "audio" => parse_combo_file_part(
             part.file_path,
             &format!("{} combo part is missing filePath payload", part.kind),
         ),
@@ -118,13 +118,13 @@ pub(crate) fn prepare_combo_insert_parts(
 /// Decide whether a `prepare_insert_part_from_content` error should be
 /// silently skipped rather than propagated.
 pub(crate) fn should_skip_file_prepare_error(content_type: ContentType, error: &str) -> bool {
-    content_type.is_file() && is_media_path_unavailable_error(error)
+    content_type.is_file() && is_file_path_unavailable_error(error)
 }
 
 /// Decide whether a clipboard-copy error should be silently skipped for a
 /// file-based [`InsertPart`].
 pub(crate) fn should_skip_insert_part_copy_error(part: &InsertPart, error: &str) -> bool {
-    part.is_file() && is_media_path_unavailable_error(error)
+    part.is_file() && is_file_path_unavailable_error(error)
 }
 
 /// Format an error message for a step in the insert sequence.
@@ -140,24 +140,24 @@ pub(crate) fn format_insert_sequence_part_error(
     )
 }
 
-/// Check whether a media part's payload is unavailable (empty path or
+/// Check whether a file part's payload is unavailable (empty path or
 /// missing file).
-pub(crate) fn detect_skippable_media_payload_error(part: &InsertPart) -> Option<String> {
+pub(crate) fn detect_skippable_file_payload_error(part: &InsertPart) -> Option<String> {
     match part {
-        InsertPart::FilePath(path) => detect_skippable_file_media_error("File", path),
+        InsertPart::FilePath(path) => detect_skippable_file_path_error("File", path),
         InsertPart::Text(_) => None,
     }
 }
 
-/// Check a media file path for availability.
-pub(crate) fn detect_skippable_file_media_error(media_type: &str, path: &str) -> Option<String> {
+/// Check a file path for availability.
+pub(crate) fn detect_skippable_file_path_error(file_type: &str, path: &str) -> Option<String> {
     if path.trim().is_empty() {
-        return Some(format!("{} path is empty", media_type));
+        return Some(format!("{} path is empty", file_type));
     }
 
     let path_ref = std::path::Path::new(path);
     if !path_ref.exists() {
-        return Some(format!("{} file not found: {}", media_type, path));
+        return Some(format!("{} file not found: {}", file_type, path));
     }
 
     #[cfg(not(windows))]
@@ -178,11 +178,11 @@ pub(crate) fn detect_skippable_file_media_error(media_type: &str, path: &str) ->
 mod tests {
     use super::*;
 
-    // --- parse_combo_media_part ---
+    // --- parse_combo_file_part ---
 
     #[test]
-    fn parse_combo_media_part_with_valid_path() {
-        let result = parse_combo_media_part(
+    fn parse_combo_file_part_with_valid_path() {
+        let result = parse_combo_file_part(
             Some("/tmp/image.png".to_string()),
             "File combo part is missing filePath payload",
         )
@@ -194,8 +194,8 @@ mod tests {
     }
 
     #[test]
-    fn parse_combo_media_part_filters_blank_path() {
-        let result = parse_combo_media_part(
+    fn parse_combo_file_part_filters_blank_path() {
+        let result = parse_combo_file_part(
             Some("   ".to_string()),
             "File combo part is missing filePath payload",
         )
@@ -204,31 +204,31 @@ mod tests {
     }
 
     #[test]
-    fn parse_combo_media_part_rejects_missing_path() {
-        let error = parse_combo_media_part(None, "File combo part is missing filePath payload")
+    fn parse_combo_file_part_rejects_missing_path() {
+        let error = parse_combo_file_part(None, "File combo part is missing filePath payload")
             .expect_err("missing path should fail");
         assert!(error.contains("missing filePath payload"));
     }
 
-    // --- detect_skippable_file_media_error ---
+    // --- detect_skippable_file_path_error ---
 
     #[test]
-    fn detect_skippable_file_media_error_empty_path() {
+    fn detect_skippable_file_path_error_empty_path() {
         assert_eq!(
-            detect_skippable_file_media_error("File", ""),
+            detect_skippable_file_path_error("File", ""),
             Some("File path is empty".to_string())
         );
     }
 
     #[test]
-    fn detect_skippable_file_media_error_nonexistent_file() {
-        let result = detect_skippable_file_media_error("File", "/nonexistent/file.mp3");
+    fn detect_skippable_file_path_error_nonexistent_file() {
+        let result = detect_skippable_file_path_error("File", "/nonexistent/file.mp3");
         assert!(result.is_some());
         assert!(result.unwrap().contains("File file not found"));
     }
 
     #[test]
-    fn detect_skippable_file_media_error_existing_file_is_none() {
+    fn detect_skippable_file_path_error_existing_file_is_none() {
         use std::fs;
         use tempfile::NamedTempFile;
 
@@ -236,7 +236,7 @@ mod tests {
         let path = temp.path().to_string_lossy().to_string();
         let _ = fs::write(temp.path(), b"test");
 
-        let result = detect_skippable_file_media_error("File", &path);
+        let result = detect_skippable_file_path_error("File", &path);
         #[cfg(not(windows))]
         assert_eq!(result, None, "existing file should not be skippable");
         #[cfg(windows)]

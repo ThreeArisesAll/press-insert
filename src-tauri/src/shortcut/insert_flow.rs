@@ -574,7 +574,7 @@ pub async fn execute_insert_sequence(
                     context = log_prefix,
                     label = error_part_label,
                     part_index = part_index,
-                    "Skipping part due to unavailable media payload"
+                    "Skipping part due to unavailable file payload"
                 );
             }
             InsertStep::Paste { part, part_index } => {
@@ -610,7 +610,7 @@ pub async fn execute_insert_sequence(
         tracing::warn!(
             context = log_prefix,
             skipped = skipped_parts,
-            "All parts were skipped due to unavailable media payloads"
+            "All parts were skipped due to unavailable file payloads"
         );
     } else if skipped_parts > 0 {
         tracing::info!(
