@@ -189,7 +189,7 @@ export function ComboIndicator({
               ${surfaceTransitionClass}
             `}
           >
-            <p className="text-sm font-semibold text-destructive">{t(error.key, error.params)}</p>
+            <p className="text-sm font-semibold text-destructive">{t("inputIndicator.contentNotFound")}</p>
             <p className="mt-1 text-xs text-foreground">{t("comboIndicator.cancelOrContinue")}</p>
           </div>
         )}

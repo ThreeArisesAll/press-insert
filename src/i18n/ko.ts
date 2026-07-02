@@ -1073,7 +1073,7 @@ export const ko: typeof zhCN = {
     invalidId: "유효하지 않은 Rapid ID",
     typingId: "Rapid ID 입력 중...",
     located: "위치 확인됨",
-    notFound: "Rapid ID를 찾을 수 없음",
+    notFound: "Rapid ID [{{id}}]를 찾을 수 없음",
     contentPreview: "콘텐츠 미리보기",
     contentNotFound: "해당 콘텐츠를 찾을 수 없음",
     cancelOrContinue: "Esc 를 눌러 취소하거나 Backspace 를 눌러 입력 수정",

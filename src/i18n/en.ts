@@ -1097,7 +1097,7 @@ export const en: typeof zhCN = {
     invalidId: "Invalid Rapid ID",
     typingId: "TYPING RAPID ID...",
     located: "LOCATED",
-    notFound: "RAPID ID NOT FOUND",
+    notFound: "RAPID ID [{{id}}] NOT FOUND",
     contentPreview: "Content Preview",
     contentNotFound: "CONTENT NOT FOUND",
     cancelOrContinue: "Press Esc to cancel or Backspace to edit",

@@ -1077,7 +1077,7 @@ export const ja: typeof zhCN = {
     invalidId: "無効な Rapid ID",
     typingId: "Rapid ID を入力中...",
     located: "特定済み",
-    notFound: "Rapid ID が見つかりません",
+    notFound: "Rapid ID [{{id}}] が見つかりません",
     contentPreview: "内容プレビュー",
     contentNotFound: "該当する内容が見つかりません",
     cancelOrContinue: "Esc でキャンセル、Backspace で入力を修正",

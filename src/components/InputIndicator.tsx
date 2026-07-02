@@ -129,7 +129,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, co
                 t("inputIndicator.typingId")
               : state === "located" ?
                 t("inputIndicator.located")
-              : t("inputIndicator.notFound")}
+              : t("inputIndicator.notFound", { id: displayIndex })}
             </p>
           </div>
         </div>

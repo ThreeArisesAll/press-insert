@@ -1049,7 +1049,7 @@ export const zhTW: typeof zhCN = {
     invalidId: "無效的 Rapid ID",
     typingId: "正在輸入 Rapid ID...",
     located: "已定位",
-    notFound: "未找到 Rapid ID",
+    notFound: "未找到 Rapid ID [{{id}}]",
     contentPreview: "內容預覽",
     contentNotFound: "未找到對應內容",
     cancelOrContinue: "按 Esc 取消或者按 Backspace 修改輸入",
