@@ -72,11 +72,36 @@ jobs:
       - name: Cargo check
         run: cargo check --manifest-path src-tauri/Cargo.toml
 
+  # ─── Rust test execution (runs pi_trigger integration tests gated by tauri-test) ─
+  rust-test:
+    name: Rust cargo test (tauri-test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Install system deps (Tauri)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev
+
+      - name: Run Rust tests with tauri-test feature
+        run: cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test
+
   # ─── Release: build installers on tags ─────────────────────────────────────
   release:
     name: Release build
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [quality, rust-check]
+    needs: [quality, rust-check, rust-test]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
