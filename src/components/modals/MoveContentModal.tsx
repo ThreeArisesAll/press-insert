@@ -185,7 +185,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 ref={targetLibrariesScrollContainerRef}
                 role="radiogroup"
                 aria-labelledby="move-content-target-library-label"
-                className="max-h-60 overflow-y-auto rounded-xl scrollbar-hide"
+                className="max-h-64 overflow-y-auto rounded-xl scrollbar-hide"
               >
                 {availableTargetLibraries.map((library) => {
                   const itemCount = contentCountsByLibrary.get(library.id) ?? 0;
@@ -199,8 +199,8 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                       onClick={() => setTargetLibraryId(library.id)}
                       disabled={isSubmitting}
                       className={`
-                        flex w-full items-center justify-between p-3 text-left transition-colors duration-200 perfect-flat text-foreground
-                        ${targetLibraryId === library.id ? "text-sm bg-secondary font-semibold" : "text-xs bg-surface hover:bg-primary"}
+                        flex w-full items-center justify-between p-3 text-left transition-colors duration-200 perfect-flat text-foreground text-xs
+                        ${targetLibraryId === library.id ? "bg-secondary font-semibold" : "bg-surface hover:bg-primary"}
                         ${isSubmitting ? "cursor-not-allowed opacity-40" : "opacity-100 cursor-pointer"}
                       `}
                     >
@@ -209,11 +209,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                       </span>
                       <span
                         aria-hidden="true"
-                        className={
-                          targetLibraryId === library.id ?
-                            "text-sm bg-secondary font-semibold"
-                          : "text-xs bg-surface hover:bg-primary"
-                        }
+                        className={targetLibraryId === library.id ? "font-semibold" : "hover:bg-primary"}
                       >
                         ({itemCount})
                       </span>

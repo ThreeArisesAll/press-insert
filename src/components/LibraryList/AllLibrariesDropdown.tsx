@@ -163,7 +163,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           </div>
 
           {visibleLibraries.length === 0 ?
-            <p className="p-3 text-xs text-foreground-variant">{t("libraryList.noResults")}</p>
+            <p className="px-3 py-2 text-xs text-foreground">{t("libraryList.noResults")}</p>
           : <div className="relative">
               <TopContentIndicator
                 scrollContainer={resolveActiveScrollContainer()}
@@ -179,9 +179,9 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                         type="button"
                         onClick={() => handleSelectFromMenu(library.id)}
                         className={`
-                          w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat
-                          flex items-center justify-between gap-3
-                          ${isSelected ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary"}
+                          w-full px-3 py-2 text-left text-xs text-foreground transition-colors duration-200 perfect-flat
+                          flex items-center justify-between gap-1.5
+                          ${isSelected ? "bg-secondary font-semibold" : "hover:bg-primary"}
                         `}
                       >
                         <span className="truncate">
@@ -189,9 +189,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                             t("libraryList.clipboardName")
                           : truncateLibraryName(library.name)}
                         </span>
-                        <span className={isSelected ? "text-foreground font-bold" : "text-foreground/70 text-xs"}>
-                          ({library.contentCount})
-                        </span>
+                        <span className={isSelected ? "font-semibold" : ""}>({library.contentCount})</span>
                       </button>
                     </li>
                   );

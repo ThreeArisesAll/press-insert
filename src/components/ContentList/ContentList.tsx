@@ -485,7 +485,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
     return (
       <div
-        className="relative w-full"
+        className="relative w-full h-full"
         style={{ height: height }}
         onMouseDownCapture={handleListBackgroundMouseDown}
         data-testid="content-list-container"

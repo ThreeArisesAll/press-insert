@@ -10,19 +10,10 @@ import "@fontsource-variable/outfit";
 import "@fontsource-variable/space-grotesk";
 import "./index.css";
 
-// Initialize theme from app store persistence before rendering to prevent flash
 import { initializeThemeFromStore, useNotificationStore } from "./store";
 import { HotkeySettingsProvider } from "./state/HotkeySettingsContext";
 initializeThemeFromStore();
 
-// Block non-printable insertText events that wry's WKWebView emits for arrow
-// keys at text boundaries (wry#1175 regression). At boundaries, keyDown:
-// falls through to interpretKeyEvents: → insertText: with C0 control chars
-// (U+001C=Left, U+001D=Right) which appear as tofu in the input. Up/Down
-// arrows are unaffected because their move selectors have no insertText
-// fallback. This listener blocks insertText carrying single non-printable
-// control (U+0000-U+001F) or PUA (U+E000-U+F8FF) characters, leaving normal
-// text entry and cursor movement untouched.
 document.addEventListener(
   "beforeinput",
   (e) => {
@@ -37,17 +28,6 @@ document.addEventListener(
   true,
 );
 
-// ── Window routing ───────────────────────────────────────────────────────────
-// Tauri conf defines windows; `?window=` parameter selects the component:
-//   main              → press-insert clipboard manager (App + InsertWindow)
-//   capsule           → recording status capsule
-//   qa                → selection-ask QA panel
-//
-// `?view=template-variables` renders the detached template-variables popup
-// used by direct-insert (the main window is hidden during direct-insert, so
-// the inline modal can't be seen). UI/AI template insertion uses the inline
-// modal inside the main window instead.
-
 const params = new URLSearchParams(window.location.search);
 const windowParam = params.get("window");
 const currentView = params.get("view");
@@ -58,7 +38,6 @@ if (windowParam === "capsule") {
   document.body.style.backgroundColor = "transparent";
 }
 
-// Render the correct component based on the window parameter.
 function resolveWindowComponent() {
   switch (windowParam) {
     case "capsule":
@@ -69,8 +48,6 @@ function resolveWindowComponent() {
       if (isTemplateVariablesView) {
         return <TemplateVariablesWindow />;
       }
-      // Main window: clipboard management + voice settings accessible via
-      // HotkeySettingsProvider → SettingsCenterModal.
       return (
         <HotkeySettingsProvider>
           <InsertWindow
