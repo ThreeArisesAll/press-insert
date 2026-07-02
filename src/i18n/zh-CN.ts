@@ -1062,7 +1062,7 @@ export const zhCN = {
     backspaceDelete: "修改输入",
     addMore: "添加更多",
     enterInsert: "插入",
-    notFound: "未找到 Rapid ID",
+    notFound: "未找到 Rapid ID [{{id}}]",
     cancelOrContinue: "按 Esc 取消或者按 Backspace 修改输入",
     fileContentsIncluded: "包含 {{count}} 个文件内容",
   },

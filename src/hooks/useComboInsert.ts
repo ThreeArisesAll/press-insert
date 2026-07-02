@@ -4,7 +4,7 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
-import { useComboStore, type ComboItem, type ComboResult } from "../store/useComboStore";
+import { useComboStore, type ComboError, type ComboItem, type ComboResult } from "../store/useComboStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 import { isDigitKey } from "../utils/digitKeys";
@@ -183,7 +183,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       return true;
     } else {
       const { setError } = useComboStore.getState();
-      setError("comboIndicator.notFound");
+      setError({ key: "comboIndicator.notFound", params: { id: String(targetId) } });
       return false;
     }
   }, [idBuffer, contentIndex, contents, clearIdBuffer]);
@@ -203,7 +203,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     }
 
     if (!store.comboResult) {
-      store.setError("No content selected for insertion");
+      store.setError({ key: "No content selected for insertion" });
       return;
     }
 
@@ -214,7 +214,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         store.resetComboState();
         return;
       }
-      store.setError("Assembled content is empty");
+      store.setError({ key: "Assembled content is empty" });
       return;
     }
 
@@ -241,20 +241,21 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         store.resetComboState();
       } else if (result.needs_manual_paste) {
         store.exitComboMode();
-        useComboStore.setState({ error: result.message });
+        const manualPasteError: ComboError = { key: result.message };
+        useComboStore.setState({ error: manualPasteError });
         // Schedule error clear after 3 seconds
         setTimeout(() => {
           const current = useComboStore.getState();
-          if (current.error === result.message) {
+          if (current.error?.key === result.message) {
             useComboStore.setState({ error: null });
           }
         }, 3000);
       } else {
-        store.setError(result.message || "Insert operation failed");
+        store.setError({ key: result.message || "Insert operation failed" });
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to insert content";
-      store.setError(errorMessage);
+      store.setError({ key: errorMessage });
     }
   }, []);
 

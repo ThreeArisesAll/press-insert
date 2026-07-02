@@ -1094,7 +1094,7 @@ export const ko: typeof zhCN = {
     backspaceDelete: "입력 수정",
     addMore: "더 추가",
     enterInsert: "삽입",
-    notFound: "Rapid ID를 찾을 수 없음",
+    notFound: "Rapid ID [{{id}}]를 찾을 수 없음",
     cancelOrContinue: "Esc 를 눌러 취소하거나 Backspace 를 눌러 입력 수정",
     fileContentsIncluded: "{{count}}개 파일 콘텐츠 포함",
   },

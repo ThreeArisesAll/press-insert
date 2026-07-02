@@ -79,7 +79,7 @@ describe("useComboStore", () => {
 
       const state = useComboStore.getState();
       expect(state.comboState).toBe("normal");
-      expect(state.error).toBe("comboIndicator.notFound");
+      expect(state.error).toEqual({ key: "comboIndicator.notFound" });
     });
 
     it("enters insert state", () => {
@@ -312,10 +312,10 @@ describe("useComboStore", () => {
 
     it("sets and clears error", () => {
       act(() => {
-        useComboStore.getState().setError("test error");
+        useComboStore.getState().setError({ key: "test error" });
       });
 
-      expect(useComboStore.getState().error).toBe("test error");
+      expect(useComboStore.getState().error).toEqual({ key: "test error" });
       expect(useComboStore.getState().isInserting).toBe(false);
 
       act(() => {

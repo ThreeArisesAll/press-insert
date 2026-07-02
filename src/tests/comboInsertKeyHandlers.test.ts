@@ -154,7 +154,7 @@ describe("handleBackspaceKey", () => {
   it("edits the buffer when it has a value and clears error", () => {
     const idBuffer = makeBuffer("12");
     const ctx = makeContext({ idBuffer });
-    useComboStore.getState().setError("previous-error");
+    useComboStore.getState().setError({ key: "previous-error" });
     const e = makeEvent();
 
     handleBackspaceKey(e, ctx);
@@ -166,7 +166,11 @@ describe("handleBackspaceKey", () => {
   });
 
   it("removes the last selected id when buffer is empty", () => {
-    useComboStore.setState({ selectedIds: [asContentId(1), asContentId(2), asContentId(3)], comboItems: [], comboResult: null });
+    useComboStore.setState({
+      selectedIds: [asContentId(1), asContentId(2), asContentId(3)],
+      comboItems: [],
+      comboResult: null,
+    });
     const ctx = makeContext();
     const e = makeEvent();
 
@@ -177,7 +181,7 @@ describe("handleBackspaceKey", () => {
   });
 
   it("clears stale error and exits early when buffer is empty and no selected ids", () => {
-    useComboStore.getState().setError("stale-error");
+    useComboStore.getState().setError({ key: "stale-error" });
     const ctx = makeContext();
     const e = makeEvent();
 
@@ -241,7 +245,7 @@ describe("handleDigitKey", () => {
   it("replaces the buffer when a previous not-found error exists", () => {
     const idBuffer = makeBuffer("9999");
     const ctx = makeContext({ idBuffer });
-    useComboStore.getState().setError("comboIndicator.notFound");
+    useComboStore.getState().setError({ key: "comboIndicator.notFound" });
     const e = makeEvent();
     handleDigitKey(e, "2", ctx);
     expect(idBuffer.getValue()).toBe("2");
@@ -277,7 +281,7 @@ describe("handleEnterKey - combo-input branch", () => {
 
     handleEnterKey(e, "combo-input", ctx);
 
-    expect(useComboStore.getState().error).toBe("comboIndicator.notFound");
+    expect(useComboStore.getState().error).toEqual({ key: "comboIndicator.notFound" });
     expect(ctx.enterAssembleState).not.toHaveBeenCalled();
   });
 
@@ -324,7 +328,7 @@ describe("handleEnterKey - assemble branch", () => {
     useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
     const ctx = makeContext({ performInsert: vi.fn().mockRejectedValue(new Error("Insert failed")) });
     handleEnterKey(makeEvent({ key: "Enter" }), "assemble", ctx);
-    await vi.waitFor(() => expect(useComboStore.getState().error).toBe("Insert failed"));
+    await vi.waitFor(() => expect(useComboStore.getState().error).toEqual({ key: "Insert failed" }));
   });
 });
 

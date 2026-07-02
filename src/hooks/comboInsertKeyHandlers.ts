@@ -144,7 +144,7 @@ export function handleEnterKey(e: KeyboardEvent, latestComboState: ComboState, c
 
     if (latestSelectedIds.length === 0) {
       const { setError } = useComboStore.getState();
-      setError("comboIndicator.notFound");
+      setError({ key: "comboIndicator.notFound" });
       ctx.isHandlingActionRef.current = false;
       return;
     }
@@ -159,7 +159,7 @@ export function handleEnterKey(e: KeyboardEvent, latestComboState: ComboState, c
       })
       .catch((err) => {
         const { setError } = useComboStore.getState();
-        setError(err.message || "Insert operation failed");
+        setError({ key: err.message || "Insert operation failed" });
       })
       .finally(() => {
         ctx.isHandlingActionRef.current = false;
@@ -179,7 +179,7 @@ export function handleEnterKey(e: KeyboardEvent, latestComboState: ComboState, c
       })
       .catch((err) => {
         const { setError } = useComboStore.getState();
-        setError(err.message || "Insert operation failed");
+        setError({ key: err.message || "Insert operation failed" });
       })
       .finally(() => {
         ctx.isHandlingActionRef.current = false;

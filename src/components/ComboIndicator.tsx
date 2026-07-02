@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useRef } from "react";
 import type { ReactElement } from "react";
 import { useI18n } from "../i18n";
-import type { ComboState } from "../store/useComboStore";
+import type { ComboError, ComboState } from "../store/useComboStore";
 
 export interface ComboIndicatorProps {
   comboState: ComboState;
   selectedIds: number[];
   displayCount?: number;
   previewText: string;
-  error: string | null;
+  error: ComboError | null;
   isInserting: boolean;
   fileCount: number;
   currentIdBuffer?: string;
@@ -57,11 +57,11 @@ function getStatusSubtext(
   comboState: ComboState,
   isError: boolean,
   selectedCount: number,
-  error: string | null,
+  error: ComboError | null,
   t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
-  if (isError) {
-    return t("comboIndicator.notFound");
+  if (isError && error) {
+    return t(error.key, error.params);
   }
 
   switch (comboState) {
@@ -189,7 +189,7 @@ export function ComboIndicator({
               ${surfaceTransitionClass}
             `}
           >
-            <p className="text-sm font-semibold text-destructive">{t(error)}</p>
+            <p className="text-sm font-semibold text-destructive">{t(error.key, error.params)}</p>
             <p className="mt-1 text-xs text-foreground">{t("comboIndicator.cancelOrContinue")}</p>
           </div>
         )}

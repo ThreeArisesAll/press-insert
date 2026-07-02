@@ -1098,7 +1098,7 @@ export const ja: typeof zhCN = {
     backspaceDelete: "入力を修正",
     addMore: "さらに追加",
     enterInsert: "挿入",
-    notFound: "Rapid ID が見つかりません",
+    notFound: "Rapid ID [{{id}}] が見つかりません",
     cancelOrContinue: "Esc でキャンセル、Backspace で入力を修正",
     fileContentsIncluded: "{{count}} 件のファイル内容が含まれています",
   },

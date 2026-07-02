@@ -1118,7 +1118,7 @@ export const en: typeof zhCN = {
     backspaceDelete: "EDIT",
     addMore: "ADD MORE",
     enterInsert: "INSERT",
-    notFound: "RAPID ID NOT FOUND",
+    notFound: "RAPID ID [{{id}}] NOT FOUND",
     cancelOrContinue: "Press Esc to cancel or Backspace to edit",
     fileContentsIncluded: "{{count}} file content(s) included",
   },

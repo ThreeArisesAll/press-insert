@@ -232,7 +232,27 @@ describe("useComboInsert complete state machine", () => {
         pressKey("+"); // Flush buffer
       });
 
-      expect(result.current.error).toBe("comboIndicator.notFound");
+      expect(result.current.error).toEqual({ key: "comboIndicator.notFound", params: { id: "9" } });
+    });
+
+    it("includes the unresolvable Rapid ID in the not-found error for single-digit, multi-digit, and big-number buffers", () => {
+      const cases = [
+        { digits: ["1", "2", "3", "4"], expectedId: "1234" },
+        { digits: ["9", "9", "9", "9", "9", "9", "9"], expectedId: "9999999" },
+      ];
+
+      for (const { digits, expectedId } of cases) {
+        const { result, unmount } = renderHook(() => useComboInsert());
+
+        act(() => {
+          pressKey("-");
+          for (const digit of digits) pressKey(digit);
+          pressKey("+");
+        });
+
+        expect(result.current.error).toEqual({ key: "comboIndicator.notFound", params: { id: expectedId } });
+        unmount();
+      }
     });
 
     it("keeps the invalid ID in the buffer after a failed flush", () => {
@@ -247,7 +267,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.comboState).toBe("combo-input");
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("comboIndicator.notFound");
+      expect(result.current.error).toEqual({ key: "comboIndicator.notFound", params: { id: "99" } });
       expect(useInputModeStore.getState().inputMode).toBe("combo");
     });
 
@@ -285,7 +305,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.selectedIds).toEqual([1]);
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("comboIndicator.notFound");
+      expect(result.current.error).toEqual({ key: "comboIndicator.notFound", params: { id: "99" } });
 
       act(() => {
         pressKey("Backspace");
@@ -313,7 +333,7 @@ describe("useComboInsert complete state machine", () => {
         pressKey("+");
       });
 
-      expect(result.current.error).toBe("comboIndicator.notFound");
+      expect(result.current.error).toEqual({ key: "comboIndicator.notFound", params: { id: "9" } });
 
       act(() => {
         pressKey("1");
@@ -333,7 +353,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("comboIndicator.notFound");
+      expect(result.current.error).toEqual({ key: "comboIndicator.notFound", params: { id: "99" } });
 
       act(() => {
         pressKey("1");
@@ -461,7 +481,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("combo-input");
-      expect(result.current.error).toBe("comboIndicator.notFound");
+      expect(result.current.error).toEqual({ key: "comboIndicator.notFound" });
     });
 
     it("flushes buffer and directly inserts when Enter pressed with selections", async () => {
@@ -501,7 +521,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(useComboStore.getState().comboState).toBe("combo-input");
       expect(useComboStore.getState().selectedIds).toEqual([1]);
-      expect(useComboStore.getState().error).toBe("comboIndicator.notFound");
+      expect(useComboStore.getState().error).toEqual({ key: "comboIndicator.notFound", params: { id: "9" } });
       expect(useInputModeStore.getState().inputMode).toBe("combo");
       expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
       expect(onAssemble).not.toHaveBeenCalled();
@@ -598,7 +618,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("assemble");
-      expect(useComboStore.getState().error).toBe("Insert failed");
+      expect(useComboStore.getState().error).toEqual({ key: "Insert failed" });
     });
   });
 
@@ -906,7 +926,9 @@ describe("useComboInsert complete state machine", () => {
         pressKey("Enter");
       });
 
-      expect(useComboStore.getState().error).toBe("Content copied to clipboard - please paste manually (Ctrl+V)");
+      expect(useComboStore.getState().error).toEqual({
+        key: "Content copied to clipboard - please paste manually (Ctrl+V)",
+      });
 
       act(() => {
         vi.advanceTimersByTime(3000);
@@ -939,7 +961,7 @@ describe("useComboInsert complete state machine", () => {
       const state = useComboStore.getState();
       expect(state.comboState).toBe("assemble");
       expect(state.isInserting).toBe(false);
-      expect(state.error).toBe("Insert operation failed");
+      expect(state.error).toEqual({ key: "Insert operation failed" });
     });
 
     it("inserts image-only combo as sequence payload", async () => {

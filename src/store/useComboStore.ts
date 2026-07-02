@@ -56,13 +56,24 @@ export interface ComboResult {
   parts: ComboInsertPart[];
 }
 
+/**
+ * Structured combo error.
+ * `key` is an i18n key (translated via t()) and may also be a raw fallback message
+ * (t() returns the input verbatim when the key is missing).
+ * `params` is the i18next interpolation payload.
+ */
+export interface ComboError {
+  key: string;
+  params?: Record<string, string | number>;
+}
+
 type ComboFlowResetPatch = {
   comboState?: ComboState;
   selectedIds?: number[];
   comboItems?: ComboItem[];
   comboResult?: ComboResult | null;
   isInserting?: boolean;
-  error?: string | null;
+  error?: ComboError | null;
 };
 
 // ============================================================================
@@ -90,7 +101,7 @@ interface ComboStore {
   isInserting: boolean;
 
   /** Last error message */
-  error: string | null;
+  error: ComboError | null;
 
   // ------------------------------------------------------------------------
   // State Transition Methods
@@ -144,7 +155,7 @@ interface ComboStore {
   resetComboState: () => void;
 
   /** Set error message */
-  setError: (error: string | null) => void;
+  setError: (error: ComboError | null) => void;
 
   /** Get combo item count */
   getComboItemCount: () => number;
@@ -177,7 +188,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     set({ selectedIds: [], comboItems: [], comboResult: null, isInserting: false, error: null });
   };
 
-  const setComboErrorState = (error: string | null) => {
+  const setComboErrorState = (error: ComboError | null) => {
     set({ isInserting: false, error });
   };
 
@@ -223,7 +234,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     enterAssembleState: (comboResult: ComboResult) => {
       const { comboItems } = get();
       if (comboItems.length === 0) {
-        setComboErrorState("comboIndicator.notFound");
+        setComboErrorState({ key: "comboIndicator.notFound" });
         return;
       }
 
