@@ -252,7 +252,7 @@ pub fn get_contents_for_bundle_export<R: Runtime>(
 ///
 /// This method provides access to the database connection for import operations
 /// that require transactional support.
-pub fn execute_import<F, T, R: Runtime>(app_handle: &AppHandle<R>, f: F) -> Result<T, String>
+pub fn execute_import<R: Runtime, F, T>(app_handle: &AppHandle<R>, f: F) -> Result<T, String>
 where
     F: FnOnce(&rusqlite::Connection) -> Result<T, String>,
 {

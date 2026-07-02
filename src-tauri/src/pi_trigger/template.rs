@@ -86,6 +86,7 @@ pub(crate) fn remove_pending_direct_insert_template_request(
 ///
 /// Intended for integration tests that need to simulate a user cancelling the
 /// template dialog without going through the frontend command layer.
+#[cfg_attr(not(feature = "tauri-test"), allow(dead_code))]
 pub fn cancel_direct_insert_template_request(
     state: &DirectInsertTemplateState,
     request_id: &str,

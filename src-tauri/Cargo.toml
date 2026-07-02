@@ -19,7 +19,7 @@ path = "src/lib.rs"
 tauri-build = { version = "2.0", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["macos-private-api", "protocol-asset", "tray-icon", "image-png", "unstable", "test"] }
+tauri = { version = "2", features = ["macos-private-api", "protocol-asset", "tray-icon", "image-png", "unstable"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-shell = "2"
 tauri-plugin-global-shortcut = "2"
@@ -154,3 +154,5 @@ rdev = { path = "../patches/rdev-0.5.3" }
 [features]
 # This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
+# Enables tauri::test::MockRuntime for integration tests. Must NOT be enabled in production builds.
+tauri-test = ["tauri/test"]

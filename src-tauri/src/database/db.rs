@@ -36,6 +36,9 @@ impl DatabaseState {
     /// This bypasses the on-disk `app_data_dir` path resolution and returns a
     /// fully migrated database backed by an in-memory SQLite connection. The
     /// resulting state is suitable for managing as Tauri state in tests.
+    ///
+    /// Note: WAL mode pragma (set in `configure_connection`) is a no-op for
+    /// in-memory databases — SQLite ignores it silently.
     pub fn in_memory() -> Result<Self, PressInsertError> {
         let conn = rusqlite::Connection::open_in_memory()?;
         Database::configure_connection(&conn)?;
@@ -57,6 +60,17 @@ impl DatabaseState {
     ///
     /// Primarily intended for integration tests that need to seed data directly
     /// without going through the command layer.
+    #[cfg(not(feature = "tauri-test"))]
+    #[allow(dead_code)]
+    pub(crate) fn with_connection<T, F>(&self, operation: F) -> Result<T, PressInsertError>
+    where
+        F: FnOnce(&rusqlite::Connection) -> Result<T, PressInsertError>,
+    {
+        let db = self.lock()?;
+        operation(db.conn())
+    }
+
+    #[cfg(feature = "tauri-test")]
     pub fn with_connection<T, F>(&self, operation: F) -> Result<T, PressInsertError>
     where
         F: FnOnce(&rusqlite::Connection) -> Result<T, PressInsertError>,

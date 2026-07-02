@@ -19,9 +19,16 @@ mod parsing;
 mod template;
 mod types;
 
+#[cfg(not(feature = "tauri-test"))]
+#[allow(unused_imports)]
+pub(crate) use insert::execute_trigger_job;
+#[cfg(feature = "tauri-test")]
 pub use insert::execute_trigger_job;
+
 pub use template::DirectInsertTemplateState;
-pub use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
+#[cfg(not(feature = "tauri-test"))]
+#[allow(unused_imports)]
+pub(crate) use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
 
 #[cfg(windows)]
 mod windows_impl;
@@ -38,10 +45,17 @@ use types::{
 };
 
 pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
-pub use template::{cancel_direct_insert_template_request, init_direct_insert_template_state};
+
+#[cfg(not(feature = "tauri-test"))]
+#[allow(unused_imports)]
+pub(crate) use template::cancel_direct_insert_template_request;
+#[cfg(feature = "tauri-test")]
+pub use template::cancel_direct_insert_template_request;
+
+pub use template::init_direct_insert_template_state;
 pub use types::DirectInsertListenerStatus;
 
-pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
+fn emit_lookup_failed_event_impl<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
     tracing::warn!(message = %message, "lookup_failed");
     if should_suppress_lookup_failed_event(&message) {
         return;
@@ -51,14 +65,34 @@ pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, message: 
     }
 }
 
-pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
+#[cfg(not(feature = "tauri-test"))]
+pub(crate) fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
+    emit_lookup_failed_event_impl(app_handle, message)
+}
+
+#[cfg(feature = "tauri-test")]
+pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
+    emit_lookup_failed_event_impl(app_handle, message)
+}
+
+fn emit_insert_success_event_impl<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("insert_success");
     if let Err(error) = app_handle.emit(INSERT_SUCCESS_EVENT, ()) {
         tracing::error!(event = INSERT_SUCCESS_EVENT, error = %error, "Failed to emit event");
     }
 }
 
-pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
+#[cfg(not(feature = "tauri-test"))]
+pub(crate) fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
+    emit_insert_success_event_impl(app_handle)
+}
+
+#[cfg(feature = "tauri-test")]
+pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
+    emit_insert_success_event_impl(app_handle)
+}
+
+fn emit_direct_insert_cleared_event_impl<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("direct_insert_cleared");
     if let Err(error) = app_handle.emit(DIRECT_INSERT_CLEARED_EVENT, ()) {
         tracing::error!(
@@ -69,6 +103,22 @@ pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     }
 }
 
+#[cfg(not(feature = "tauri-test"))]
+pub(crate) fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
+    emit_direct_insert_cleared_event_impl(app_handle)
+}
+
+#[cfg(feature = "tauri-test")]
+pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
+    emit_direct_insert_cleared_event_impl(app_handle)
+}
+
+/// Worker loop that receives trigger jobs and dispatches them.
+///
+/// Intentionally uses a concrete `AppHandle` (not `AppHandle<R: Runtime>`) because
+/// it is only called from the platform-specific keyboard hook initializers
+/// (`init_pi_trigger_listener`), which run in the production `Wry` runtime.
+/// Tests exercise `execute_trigger_job` directly instead of going through this loop.
 fn run_trigger_worker_loop<T, F>(
     app_handle: AppHandle,
     receiver: std::sync::mpsc::Receiver<T>,
