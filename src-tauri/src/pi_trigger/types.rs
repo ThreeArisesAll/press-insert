@@ -8,6 +8,9 @@
 //! * `pi://template_values_requested` — the trigger expression contains
 //!   `{{variable}}` placeholders; frontend shows a template-fill dialog.
 //! * `pi://insert_success` / `pi://lookup_failed` — outcome feedback.
+//! * `pi://direct_insert_cleared` — the trigger token was removed via backspace
+//!   on a silent-clear failure (Content ID not found, template cancel). Used by
+//!   the frontend to play a cancel sound without showing a notification.
 //!
 //! [`DirectInsertListenerStatus`] is the public status payload returned by
 //! [`get_direct_insert_listener_status`](super::get_direct_insert_listener_status).
@@ -18,6 +21,7 @@ pub const TRIGGER_PREFIX_ASTERISK: &str = "*-";
 pub const TRIGGER_PREFIX_EQUALS: &str = "=-";
 pub const TRIGGER_PREFIXES: &[&str] = &[TRIGGER_PREFIX_ASTERISK, TRIGGER_PREFIX_EQUALS];
 pub(crate) use crate::events::{
+    PI_DIRECT_INSERT_CLEARED as DIRECT_INSERT_CLEARED_EVENT,
     PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT,
     PI_TEMPLATE_VALUES_REQUESTED as DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
 };

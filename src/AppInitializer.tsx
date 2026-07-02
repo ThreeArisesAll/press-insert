@@ -18,6 +18,7 @@ import {
   EVENT_PI_LOOKUP_FAILED,
   EVENT_PI_TEMPLATE_VALUES_REQUESTED,
   EVENT_PI_INSERT_SUCCESS,
+  EVENT_PI_DIRECT_INSERT_CLEARED,
 } from "./constants/tauriEvents";
 
 interface AppInitializerProps {
@@ -62,6 +63,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
           event.payload
         : "Unable to resolve *-/=- trigger content.";
       showAppNotice(message, "error");
+      playSound("/sounds/cancel-2.mp3");
       // A failed direct-insert also implies the backend has torn down its
       // template-values sender; close any in-flight detached popup so the
       // user cannot keep typing into a dialog whose results would be dropped.
@@ -71,6 +73,24 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       enabled: hasTauriEventBridge(),
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_LOOKUP_FAILED:", error);
+      },
+    },
+  );
+
+  useTauriEventListener(
+    EVENT_PI_DIRECT_INSERT_CLEARED,
+    () => {
+      // Backend removed the trigger token via backspace on a "silent clear"
+      // failure (Content ID not found or template dialog cancel), where
+      // EVENT_PI_LOOKUP_FAILED is suppressed. Play the cancel sound so the
+      // user gets audible feedback that their input was consumed without a
+      // notification popup.
+      playSound("/sounds/cancel-2.mp3");
+    },
+    {
+      enabled: hasTauriEventBridge(),
+      onError: (error) => {
+        console.error("[AppInitializer] Failed to listen for EVENT_PI_DIRECT_INSERT_CLEARED:", error);
       },
     },
   );

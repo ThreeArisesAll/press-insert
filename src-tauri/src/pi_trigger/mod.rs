@@ -29,7 +29,10 @@ use tauri::{AppHandle, Emitter};
 
 use insert::should_suppress_lookup_failed_event;
 use template::DirectInsertTemplateState;
-use types::{ResolveDirectInsertTemplateValuesInput, INSERT_SUCCESS_EVENT, LOOKUP_FAILED_EVENT};
+use types::{
+    ResolveDirectInsertTemplateValuesInput, DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT,
+    LOOKUP_FAILED_EVENT,
+};
 
 pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
 pub use template::init_direct_insert_template_state;
@@ -49,6 +52,17 @@ pub(crate) fn emit_insert_success_event(app_handle: &AppHandle) {
     tracing::info!("insert_success");
     if let Err(error) = app_handle.emit(INSERT_SUCCESS_EVENT, ()) {
         tracing::error!(event = INSERT_SUCCESS_EVENT, error = %error, "Failed to emit event");
+    }
+}
+
+pub(crate) fn emit_direct_insert_cleared_event(app_handle: &AppHandle) {
+    tracing::info!("direct_insert_cleared");
+    if let Err(error) = app_handle.emit(DIRECT_INSERT_CLEARED_EVENT, ()) {
+        tracing::error!(
+            event = DIRECT_INSERT_CLEARED_EVENT,
+            error = %error,
+            "Failed to emit event"
+        );
     }
 }
 

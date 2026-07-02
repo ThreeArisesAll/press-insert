@@ -44,6 +44,13 @@ pub const PI_TEMPLATE_VALUES_REQUESTED: &str = "pi://template_values_requested";
 /// Direct insert completed successfully.
 /// Source: `pi_trigger/mod.rs`
 pub const PI_INSERT_SUCCESS: &str = "pi://insert_success";
+/// Direct insert trigger token (`*-/=-ID`) was cleared from the user's input
+/// field via backspace. Fires for the "silent clear" failure cases
+/// (Content ID not found, template cancel) where [`PI_LOOKUP_FAILED`] is
+/// suppressed; the frontend uses it to play a cancel sound without a
+/// notification popup.
+/// Source: `pi_trigger/insert/mod.rs`
+pub const PI_DIRECT_INSERT_CLEARED: &str = "pi://direct_insert_cleared";
 
 // ── AI Engine ────────────────────────────────────────────────────────
 /// Streaming AI response chunk.

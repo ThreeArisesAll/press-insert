@@ -21,6 +21,7 @@ use crate::insert_session::{
     ShortcutGlobalState,
 };
 
+use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{request_direct_insert_template_values, DirectInsertTemplateState};
 use super::types::{
@@ -249,19 +250,26 @@ fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
     lookup_result: Result<T, String>,
     token_length: usize,
     simulate_backspace: &B,
-) -> Result<T, String>
+) -> (Result<T, String>, bool)
 where
     B: Fn(usize) -> Result<(), String>,
 {
     match lookup_result {
-        Ok(sequence_parts) => Ok(sequence_parts),
+        Ok(sequence_parts) => (Ok(sequence_parts), false),
         Err(error) => {
             if should_clear_invalid_direct_insert_input(&error) {
-                simulate_backspace(token_length).map_err(|clear_error| {
-                    format!("{error} Failed to clear invalid *-/=- input: {clear_error}")
-                })?;
+                match simulate_backspace(token_length) {
+                    Ok(()) => (Err(error), true),
+                    Err(clear_error) => (
+                        Err(format!(
+                            "{error} Failed to clear invalid *-/=- input: {clear_error}"
+                        )),
+                        false,
+                    ),
+                }
+            } else {
+                (Err(error), false)
             }
-            Err(error)
         }
     }
 }
@@ -334,13 +342,21 @@ where
         shortcut_state.error("focus validation failed");
         return Err(e);
     }
-    let lookup_context = match resolve_direct_insert_lookup_or_clear_invalid_input(
+    let (lookup_outcome, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
         lookup_direct_insert_context(app_handle, rapid_ids),
         token_length,
         &simulate_backspace,
-    ) {
+    );
+    let lookup_context = match lookup_outcome {
         Ok(ctx) => ctx,
         Err(e) => {
+            // The lookup function may have already removed the trigger token
+            // for a silent-clear failure (Content ID not found). Notify the
+            // frontend so it can play the cancel sound; the lookup_failed
+            // event is suppressed for this case.
+            if did_clear_input {
+                emit_direct_insert_cleared_event(app_handle);
+            }
             shortcut_state.error(&e);
             return Err(e);
         }
@@ -362,12 +378,23 @@ where
             // The trigger token (*-/=-ID) is already in the user's input
             // field. Since the insert will not proceed (cancel/timeout),
             // remove it so the user is not left to clean up manually.
-            if let Err(clear_error) = restore_focus_and_backspace(
+            match restore_focus_and_backspace(
                 shortcut_state.inner(),
                 token_length,
                 &simulate_backspace,
             ) {
-                tracing::warn!(error = %clear_error, "Failed to clear trigger token after template values failure");
+                Ok(()) if should_suppress_lookup_failed_event(&e) => {
+                    // Backspace succeeded on a silent-clear failure
+                    // (currently: user cancelled the template dialog). Notify
+                    // the frontend so it can play the cancel sound; the
+                    // lookup_failed event is suppressed for this case.
+                    emit_direct_insert_cleared_event(app_handle);
+                }
+                Ok(()) => {}
+                Err(clear_error) => {
+                    tracing::warn!(error = %clear_error, "Failed to clear trigger token after template values failure");
+                    return Err(format!("{e} Failed to clear trigger token: {clear_error}"));
+                }
             }
             return Err(e);
         }

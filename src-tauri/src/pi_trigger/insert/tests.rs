@@ -40,7 +40,7 @@ fn make_content(
 #[test]
 fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
-    let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
         Err("Content ID 888 was not found.".to_string()),
         8,
         &|count| {
@@ -51,12 +51,13 @@ fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
 
     assert_eq!(result, Err("Content ID 888 was not found.".to_string()));
     assert_eq!(*cleared.borrow(), vec![8]);
+    assert!(did_clear_input);
 }
 
 #[test]
 fn non_lookup_errors_do_not_clear_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
-    let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
         Err("Failed to load contents by Rapid ID: db unavailable".to_string()),
         8,
         &|count| {
@@ -70,11 +71,12 @@ fn non_lookup_errors_do_not_clear_direct_insert_input() {
         Err("Failed to load contents by Rapid ID: db unavailable".to_string())
     );
     assert!(cleared.borrow().is_empty());
+    assert!(!did_clear_input);
 }
 
 #[test]
 fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
-    let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
         Err("Content ID 888 was not found.".to_string()),
         8,
         &|_| Err("backspace failed".to_string()),
@@ -87,6 +89,7 @@ fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
                 .to_string()
         )
     );
+    assert!(!did_clear_input);
 }
 
 #[test]
@@ -109,6 +112,27 @@ fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
     ));
     assert!(!should_suppress_lookup_failed_event(
         "Failed to load contents by Rapid ID: db unavailable"
+    ));
+}
+
+#[test]
+fn silent_clear_backspace_failures_are_not_suppressed() {
+    // If the backend fails to remove the trigger token via backspace, the
+    // user must receive *some* feedback. The rewritten error message no longer
+    // matches the suppression predicate, so lookup_failed is emitted and the
+    // frontend plays the cancel sound.
+    let content_id_error = "Content ID 888 was not found.";
+    assert!(should_suppress_lookup_failed_event(content_id_error));
+    let content_id_rewritten =
+        format!("{content_id_error} Failed to clear invalid *-/=- input: backspace failed");
+    assert!(!should_suppress_lookup_failed_event(&content_id_rewritten));
+
+    let template_cancel_error = DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
+    assert!(should_suppress_lookup_failed_event(template_cancel_error));
+    let template_cancel_rewritten =
+        format!("{template_cancel_error} Failed to clear trigger token: backspace failed");
+    assert!(!should_suppress_lookup_failed_event(
+        &template_cancel_rewritten
     ));
 }
 
