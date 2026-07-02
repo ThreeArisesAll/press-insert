@@ -1044,21 +1044,6 @@ export const ko: typeof zhCN = {
     proActive: "PressInsert 프로 버전 라이선스가 이 기기에서 활성화되었습니다.",
   },
 
-  upgradePrompt: {
-    title: "PressInsert 프로 버전 활성화",
-    description: "모든 고급 기능을 잠금 해제하고 생산성을 크게 향상시키세요.",
-    featureDesc: 'PressInsert 프로 버전을 활성화하고 "{{feature}}" 기능을 잠금 해제하세요.',
-    featureUnlimitedLibraries: "무제한 사용자 정의 라이브러리",
-    featureUnlimitedLibrariesDesc: "원하는 만큼 사용자 정의 라이브러리를 만들어 콘텐츠를 더 잘 정리하세요.",
-    featurePrioritySupport: "우선 지원",
-    featurePrioritySupportDesc: "더 빠른 기술 지원 응답을 받으세요.",
-    featureEarlyAccess: "신기능 조기 접근",
-    featureEarlyAccessDesc: "정식 출시 전에 곧 출시될 기능을 체험하세요.",
-    freeLimit: "무료 버전 제한: {{feature}}",
-    freeLimitDesc: "PressInsert 프로 버전을 활성화하면 이 기능을 제한 없이 사용할 수 있습니다.",
-    skip: "나중에",
-  },
-
   aiActions: {
     title: "AI 동작",
     processing: "처리 중...",

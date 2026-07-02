@@ -1020,21 +1020,6 @@ export const zhTW: typeof zhCN = {
     proActive: "PressInsert 專業版許可證已在此裝置上啟用。",
   },
 
-  upgradePrompt: {
-    title: "啟用 PressInsert 專業版",
-    description: "解鎖全部進階功能，大幅提升您的生產力。",
-    featureDesc: "啟用 PressInsert 專業版，解鎖「{{feature}}」功能。",
-    featureUnlimitedLibraries: "無限自訂庫",
-    featureUnlimitedLibrariesDesc: "建立任意數量的自訂庫，更好地組織您的內容。",
-    featurePrioritySupport: "優先支援",
-    featurePrioritySupportDesc: "獲得更及時的技術支援回應。",
-    featureEarlyAccess: "搶先體驗新功能",
-    featureEarlyAccessDesc: "在正式發布前試用即將推出的功能。",
-    freeLimit: "免費版限制：{{feature}}",
-    freeLimitDesc: "啟用 PressInsert 專業版即可無限制使用此功能。",
-    skip: "稍後再說",
-  },
-
   aiActions: {
     title: "AI 動作",
     processing: "處理中...",

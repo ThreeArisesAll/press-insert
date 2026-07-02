@@ -31,7 +31,6 @@ export { SegmentedControl } from "./ui/SegmentedControl";
 // ============================================================================
 
 export { LicenseManager } from "./LicenseManager";
-export { UpgradePrompt, LibraryLimitPrompt, FeatureLockedPrompt } from "./UpgradePrompt";
 
 // ============================================================================
 // Input Indicator and Combo Preview Components
@@ -59,4 +58,3 @@ export type { EmptyStateProps, EmptyStateType } from "./EmptyState";
 export type { LoadingStateProps } from "./LoadingState";
 export type { UserGuideModalProps } from "./modals/UserGuideModal";
 export type { LicenseManagerProps } from "./LicenseManager";
-export type { UpgradePromptProps } from "./UpgradePrompt";

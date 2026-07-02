@@ -25,20 +25,20 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
 }) => {
   const { t } = useI18n();
   const [libraryName, setLibraryName] = useState("");
-  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+  const [showLimitAlert, setShowLimitAlert] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
       setLibraryName("");
-      setShowUpgradePrompt(false);
+      setShowLimitAlert(false);
       setError(null);
     } else {
       if (!isProUser && customLibraryCount >= maxFreeLibraries) {
-        setShowUpgradePrompt(true);
+        setShowLimitAlert(true);
       } else {
-        setShowUpgradePrompt(false);
+        setShowLimitAlert(false);
       }
     }
   }, [isOpen, isProUser, customLibraryCount, maxFreeLibraries]);
@@ -49,7 +49,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
     }
 
     if (!isProUser && customLibraryCount >= maxFreeLibraries) {
-      setShowUpgradePrompt(true);
+      setShowLimitAlert(true);
       return;
     }
 
@@ -77,17 +77,17 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       onConfirmShortcut={
-        showUpgradePrompt ? handleUpgradeClick : (
+        showLimitAlert ? handleUpgradeClick : (
           () => {
             void handleCreate();
           }
         )
       }
-      isConfirmShortcutDisabled={!showUpgradePrompt && (!libraryName.trim() || isCreating)}
+      isConfirmShortcutDisabled={!showLimitAlert && (!libraryName.trim() || isCreating)}
       title={t("createLibrary.title")}
       maxWidth="lg"
     >
-      {!showUpgradePrompt ?
+      {!showLimitAlert ?
         <>
           <ModalSection>
             <ModalFieldGroup>

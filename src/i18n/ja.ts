@@ -1048,21 +1048,6 @@ export const ja: typeof zhCN = {
     proActive: "PressInsert プロ版ライセンスがこのデバイスで有効化されています。",
   },
 
-  upgradePrompt: {
-    title: "PressInsert プロ版にアップグレード",
-    description: "すべてのプレミアム機能をアンロックして、生産性を大幅に向上。",
-    featureDesc: "PressInsert プロ版を有効化して「{{feature}}」機能をアンロック。",
-    featureUnlimitedLibraries: "無制限のカスタムライブラリ",
-    featureUnlimitedLibrariesDesc: "必要なだけカスタムライブラリを作成し、内容をより良く整理できます。",
-    featurePrioritySupport: "優先サポート",
-    featurePrioritySupportDesc: "サポートチームからより迅速な対応を受けられます。",
-    featureEarlyAccess: "新機能の早期アクセス",
-    featureEarlyAccessDesc: "一般提供前に upcoming 機能をお試しいただけます。",
-    freeLimit: "無料版の制限：{{feature}}",
-    freeLimitDesc: "プロ版にアップグレードしてこの機能を無制限でご利用ください。",
-    skip: "後で",
-  },
-
   aiActions: {
     title: "AI アクション",
     processing: "処理中...",

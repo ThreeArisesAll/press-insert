@@ -1068,21 +1068,6 @@ export const en: typeof zhCN = {
     proActive: "Pro is active on this device.",
   },
 
-  upgradePrompt: {
-    title: "Upgrade to PressInsert Pro",
-    description: "Unlock all premium features and boost your productivity.",
-    featureDesc: 'Unlock "{{feature}}" for the full experience.',
-    featureUnlimitedLibraries: "Unlimited Custom Libraries",
-    featureUnlimitedLibrariesDesc: "Create as many custom libraries as you need to better organize your content.",
-    featurePrioritySupport: "Priority Support",
-    featurePrioritySupportDesc: "Get faster responses from our support team.",
-    featureEarlyAccess: "Early Access to New Features",
-    featureEarlyAccessDesc: "Try upcoming features before they're generally available.",
-    freeLimit: "Free plan limit: {{feature}}",
-    freeLimitDesc: "Upgrade to Pro to use this feature without limits.",
-    skip: "Maybe Later",
-  },
-
   aiActions: {
     title: "AI Actions",
     processing: "Processing...",

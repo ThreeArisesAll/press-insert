@@ -1012,21 +1012,6 @@ export const zhCN = {
     proActive: "PressInsert 专业版许可证已在此设备上激活。",
   },
 
-  upgradePrompt: {
-    title: "激活 PressInsert 专业版",
-    description: "解锁全部高级功能，大幅提升您的生产力。",
-    featureDesc: '激活 PressInsert 专业版，解锁"{{feature}}"功能。',
-    featureUnlimitedLibraries: "无限自定义库",
-    featureUnlimitedLibrariesDesc: "创建任意数量的自定义库，更好地组织您的内容。",
-    featurePrioritySupport: "优先支持",
-    featurePrioritySupportDesc: "获得更及时的技术支持响应。",
-    featureEarlyAccess: "抢先体验新功能",
-    featureEarlyAccessDesc: "在正式发布前试用即将推出的功能。",
-    freeLimit: "免费版限制：{{feature}}",
-    freeLimitDesc: "激活 PressInsert 专业版即可无限制使用此功能。",
-    skip: "稍后再说",
-  },
-
   aiActions: {
     title: "AI 动作",
     processing: "处理中...",
