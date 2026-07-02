@@ -884,3 +884,154 @@ fn replacing_duplicates_creates_new_when_no_match() {
     );
     assert_eq!(new_item.position, 0, "new content should be at the top");
 }
+
+// --- create_file_content_replacing_duplicates ---
+
+fn make_file_input(library_id: i64, file_path: &str) -> CreateContentInput {
+    CreateContentInput {
+        file_path: Some(file_path.to_string()),
+        library_id,
+        content_type: "file".to_string(),
+        text_value: None,
+        note_text: None,
+        url_value: None,
+        thumbnail_path: None,
+    }
+}
+
+#[test]
+fn file_replacing_duplicates_preserves_existing_record() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    let original = db
+        .create_content(make_file_input(library.id, "/data/photo.png"))
+        .expect("file content should be created");
+
+    // Simulate other content being copied in between.
+    db.create_content(make_text_input(library.id, "other"))
+        .expect("other content should be created");
+
+    let result = db
+        .create_file_content_replacing_duplicates(library.id, "/data/photo.png", temp_dir.path())
+        .expect("file dedup should succeed");
+
+    assert_eq!(
+        result.id, original.id,
+        "existing file record should be preserved"
+    );
+    assert_eq!(
+        result.rapid_id, original.rapid_id,
+        "rapid_id must not change"
+    );
+    assert_eq!(result.position, 0, "file record should be moved to top");
+}
+
+#[test]
+fn file_replacing_duplicates_creates_new_when_no_match() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    db.create_content(make_file_input(library.id, "/data/old.png"))
+        .expect("existing file should be created");
+
+    let result = db
+        .create_file_content_replacing_duplicates(library.id, "/data/new.png", temp_dir.path())
+        .expect("should create new file content");
+
+    let contents = db.get_contents(library.id).expect("should query");
+    assert_eq!(contents.len(), 2, "new file content should be added");
+    assert_eq!(
+        result.file_path.as_deref(),
+        Some("/data/new.png"),
+        "new content should have the correct file_path"
+    );
+    assert_eq!(result.position, 0, "new content should be at the top");
+}
+
+#[test]
+fn file_replacing_duplicates_rejects_empty_path() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    let result = db.create_file_content_replacing_duplicates(library.id, "", temp_dir.path());
+    assert!(result.is_err(), "should reject empty file_path");
+
+    let result = db.create_file_content_replacing_duplicates(library.id, "   ", temp_dir.path());
+    assert!(result.is_err(), "should reject whitespace-only file_path");
+}
+
+#[test]
+fn file_replacing_duplicates_keeps_top_and_removes_extras() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    // Each new insert pushes existing ones down, so the most recent ends up
+    // at position 0. The dedup query orders by position ASC, so the top record
+    // should be preserved and older duplicates removed.
+    let _oldest = db
+        .create_content(make_file_input(library.id, "/data/dup.png"))
+        .expect("first file should be created");
+    let _middle = db
+        .create_content(make_file_input(library.id, "/data/dup.png"))
+        .expect("second file should be created");
+    let newest = db
+        .create_content(make_file_input(library.id, "/data/dup.png"))
+        .expect("third file should be created");
+
+    let result = db
+        .create_file_content_replacing_duplicates(library.id, "/data/dup.png", temp_dir.path())
+        .expect("file dedup should succeed");
+
+    let contents = db.get_contents(library.id).expect("should query");
+    assert_eq!(
+        contents.len(),
+        1,
+        "extras should be removed, leaving only the top record"
+    );
+    assert_eq!(
+        result.id, newest.id,
+        "the most recently inserted (top-positioned) record should be preserved"
+    );
+    assert_eq!(
+        result.rapid_id, newest.rapid_id,
+        "preserved record should keep its rapid_id"
+    );
+    assert_eq!(result.position, 0, "preserved record should be at position 0");
+}

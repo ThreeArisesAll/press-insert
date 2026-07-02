@@ -7,7 +7,7 @@ use std::path::Path;
 use tauri::AppHandle;
 
 use crate::database;
-use crate::database::{Content, CreateContentInput, LibraryType};
+use crate::database::{Content, LibraryType};
 use crate::error::PressInsertError;
 
 /// Name of the clipboard-history library.
@@ -99,43 +99,34 @@ pub fn create_clipboard_url_content(
     .map_err(|e| e.to_string())
 }
 
-/// Persist clipboard media content (image, video, audio, GIF).
+/// Persist clipboard FILE content with deduplication by `file_path`.
 ///
-/// The caller must provide the `lib_id` obtained from
-/// [`get_or_create_clipboard_library`] as well as the already-written media
-/// file paths inside `input`.
+/// If an existing record with the same `file_path` is found, it is moved to
+/// the top and the newly written file (at `written_file_path`) is cleaned up
+/// as an orphan. If no duplicate exists, a new record is created.
 ///
-/// Returns `Some(library_id)` on success, or `None` if the content already
-/// exists (determined by `create_content` returning an error).
-pub fn create_content_with_limit(
+/// Returns `Some(library_id)` on success.
+pub fn create_clipboard_file_content(
     app_handle: &AppHandle,
     app_data_dir: &Path,
-    input: CreateContentInput,
+    file_path: &str,
 ) -> Result<Option<i64>, String> {
     database::with_database_write(app_handle, |db| {
-        let lib_id = input.library_id;
-        if db.create_content(input).is_ok() {
-            database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)?;
-            Ok(Some(lib_id))
-        } else {
-            Ok(None)
+        let lib_id = get_or_create_clipboard_library(db)?;
+        let content = db
+            .create_file_content_replacing_duplicates(lib_id, file_path, app_data_dir)
+            .map_err(PressInsertError::Internal)?;
+        // If the dedup moved an existing record to top (its file_path differs
+        // from what we just wrote), the written file is now orphaned.
+        if content.file_path.as_deref() != Some(file_path) {
+            db.cleanup_unreferenced_file(file_path, app_data_dir);
         }
+        database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)?;
+        Ok(Some(lib_id))
     })
     .map_err(|e| e.to_string())
 }
 
-/// Expose the clipboard library lookup for callers that need `lib_id` before
-/// constructing a `CreateContentInput`.
-///
-/// This is a convenience wrapper over the internal helper but called from
-/// the clipboard module.
-pub fn find_or_create_clipboard_library(app_handle: &AppHandle) -> Result<i64, String> {
-    database::with_database_write(app_handle, |db| get_or_create_clipboard_library(db))
-        .map_err(|e| e.to_string())
-}
-
-/// Get contents by their Rapid IDs.
-///
 /// Used by the pi_trigger module to look up content for direct insert operations.
 pub fn get_contents_by_rapid_ids(
     app_handle: &AppHandle,

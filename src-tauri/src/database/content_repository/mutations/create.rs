@@ -189,6 +189,36 @@ impl Database {
         )
     }
 
+    /// Ensure a file content record exists at the top of the library.
+    ///
+    /// If a matching record (same `file_path`) already exists, it is moved
+    /// to the top (preserving its ID, rapid_id, and created_at). Any
+    /// additional duplicates are removed. If no match exists, a new record
+    /// is created.
+    ///
+    /// # Errors
+    ///
+    /// Returns a string error if `file_path` is empty.
+    pub fn create_file_content_replacing_duplicates(
+        &self,
+        library_id: i64,
+        file_path: &str,
+        app_data_dir: &Path,
+    ) -> Result<Content, String> {
+        if file_path.trim().is_empty() {
+            return Err("file_path cannot be empty".to_string());
+        }
+
+        self.create_content_replacing_duplicates(
+            library_id,
+            ContentType::File,
+            file_path,
+            None,
+            "create_file_content_replacing_duplicates",
+            app_data_dir,
+        )
+    }
+
     /// Move an existing duplicate to the top of the library, or create a new
     /// record if no duplicate exists.
     ///
@@ -199,9 +229,9 @@ impl Database {
     ///
     /// When no match exists, a new record is created as in [`create_content`].
     ///
-    /// - `content_type`: `Text` or `Url`
-    /// - `value_field`: the value to match against (text_value for Text, url_value for Url)
-    /// - `url_value`: `Some(url)` for URL content, `None` for text content
+    /// - `content_type`: `Text`, `Url`, or `File`
+    /// - `value_field`: the value to match against (text_value, url_value, or file_path)
+    /// - `url_value`: `Some(url)` for URL content, `None` for text/file content
     /// - `cleanup_label`: label passed to `cleanup_candidate_file_paths`
     fn create_content_replacing_duplicates(
         &self,
@@ -221,7 +251,7 @@ impl Database {
             let where_column = match content_type {
                 ContentType::Text => "text_value",
                 ContentType::Url => "url_value",
-                _ => unreachable!("create_content_replacing_duplicates only supports Text/Url"),
+                ContentType::File => "file_path",
             };
 
             // Find all duplicates ordered by position (lowest = closest to top).
@@ -323,13 +353,15 @@ impl Database {
 
                 let text_value_for_insert: Option<&str> = match content_type {
                     ContentType::Text => Some(value_field),
-                    ContentType::Url => None,
-                    _ => unreachable!(),
+                    ContentType::Url | ContentType::File => None,
                 };
                 let url_value_for_insert: Option<&str> = match content_type {
                     ContentType::Url => url_value,
-                    ContentType::Text => None,
-                    _ => unreachable!(),
+                    ContentType::Text | ContentType::File => None,
+                };
+                let file_path_for_insert: Option<&str> = match content_type {
+                    ContentType::File => Some(value_field),
+                    ContentType::Text | ContentType::Url => None,
                 };
 
                 self.conn
@@ -341,7 +373,7 @@ impl Database {
                             library_id,
                             content_type,
                             text_value_for_insert,
-                            Option::<String>::None,
+                            file_path_for_insert,
                             Option::<String>::None,
                             false,
                             insertion_position,

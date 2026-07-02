@@ -12,7 +12,6 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::clipboard::content::{ClipboardContent, CLIPBOARD_FILES_DIR};
-use crate::database::{ContentType, CreateContentInput};
 use crate::ErrorContext;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -73,19 +72,10 @@ pub fn save_content_static(
 
             fs::write(&file_path, data).context("Failed to write binary file")?;
 
-            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
-            crate::services::create_content_with_limit(
+            crate::services::create_clipboard_file_content(
                 app_handle,
                 &app_data_dir,
-                CreateContentInput {
-                    library_id: lib_id,
-                    content_type: ContentType::File.to_string(),
-                    text_value: None,
-                    file_path: Some(file_path.to_string_lossy().to_string()),
-                    note_text: None,
-                    url_value: None,
-                    thumbnail_path: None,
-                },
+                &file_path.to_string_lossy(),
             )?
         }
     };
