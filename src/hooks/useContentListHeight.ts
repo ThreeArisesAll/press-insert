@@ -1,16 +1,15 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "../utils/contentListLayout";
 
-/**
- * Observes the content list area element and reports its usable height.
- * Automatically updates on resize via ResizeObserver.
- */
 export function useContentListHeight() {
-  const contentListAreaRef = useRef<HTMLDivElement | null>(null);
+  const [contentListArea, setContentListArea] = useState<HTMLDivElement | null>(null);
   const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT);
 
+  const contentListAreaRef = useCallback((node: HTMLDivElement | null) => {
+    setContentListArea(node);
+  }, []);
+
   useLayoutEffect(() => {
-    const contentListArea = contentListAreaRef.current;
     if (!contentListArea) {
       setContentListHeight((currentHeight) =>
         currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT,
@@ -41,7 +40,7 @@ export function useContentListHeight() {
 
     window.addEventListener("resize", updateHeight);
     return () => window.removeEventListener("resize", updateHeight);
-  }, []);
+  }, [contentListArea]);
 
   return { contentListAreaRef, contentListHeight };
 }
