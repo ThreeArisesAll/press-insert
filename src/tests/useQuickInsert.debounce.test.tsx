@@ -1,9 +1,10 @@
-import {asContentId, asLibraryId, Content} from "../types";
+import { asContentId, asLibraryId } from "../types";
 import { renderHook, act } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useQuickInsert } from "../hooks/useQuickInsert";
 import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
+import { useQuickInsertStore } from "../store/useQuickInsertStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
@@ -14,9 +15,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInv
 
 vi.mock("../utils/templateInsert", () => ({ resolveTemplateValuesForContent: vi.fn(async () => ({})) }));
 
-describe("useQuickInsert debounce locate", () => {
+describe("useQuickInsert flow (no debounce)", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     vi.clearAllMocks();
     mockInvoke.mockImplementation((command) => {
       if (command === "copy_and_paste_content") {
@@ -26,69 +26,136 @@ describe("useQuickInsert debounce locate", () => {
     });
 
     act(() => {
-      useContentDataStore.getState().setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1), library_id: asLibraryId(1) })]);
+      useContentDataStore
+        .getState()
+        .setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1), library_id: asLibraryId(1) })]);
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
+      useInputModeStore.getState().setIsLocateMode(false);
       useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
+      useQuickInsertStore.getState().resetState();
     });
   });
 
   afterEach(() => {
     act(() => {
       useNotificationStore.getState().clear();
+      useQuickInsertStore.getState().resetState();
+      useInputModeStore.getState().setIsLocateMode(false);
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
     });
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
   });
 
-  it("does not paste automatically when debounce timer fires", async () => {
-    renderHook(() => useQuickInsert());
+  it("enters inputting state on digit key and shows live preview", () => {
+    const { result } = renderHook(() => useQuickInsert());
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
-    expect(useInputModeStore.getState().inputBuffer).toBe("1");
-
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await Promise.resolve();
-
-    expect(mockInvoke).not.toHaveBeenCalled();
-    expect(useContentDataStore.getState().selectedContentId).toBe(1);
-    expect(useInputModeStore.getState().inputBuffer).toBe("1");
-    expect(useInputModeStore.getState().inputMode).toBe("locate");
+    expect(result.current.quickInsertState).toBe("inputting");
+    expect(result.current.currentIdBuffer).toBe("1");
+    // Live preview should resolve the buffer to the matched content's text
+    expect(result.current.previewText.length).toBeGreaterThan(0);
   });
 
-  it("pastes only after Enter is pressed in locate mode", async () => {
-    renderHook(() => useQuickInsert());
+  it("inserts content directly on Enter without debounce or intermediate state", async () => {
+    const { result } = renderHook(() => useQuickInsert());
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await Promise.resolve();
-
-    expect(mockInvoke).not.toHaveBeenCalled();
+    expect(result.current.quickInsertState).toBe("inputting");
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
-    await Promise.resolve();
-    await Promise.resolve();
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
 
     expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
-    expect(useInputModeStore.getState().inputBuffer).toBe("");
-    expect(useInputModeStore.getState().inputMode).toBe("normal");
+    expect(result.current.quickInsertState).toBe("normal");
+    expect(result.current.currentIdBuffer).toBe("");
   });
 
-  it("enqueues a manual paste notice when Enter-confirmed locate falls back to clipboard only", async () => {
+  it("does not set selectedContentId (no list highlight)", async () => {
+    renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
+  });
+
+  it("shows not-found error when Enter pressed with no match", async () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.currentIdBuffer).toBe("9");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    expect(mockInvoke).not.toHaveBeenCalled();
+    expect(result.current.quickInsertState).toBe("inputting");
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.error?.key).toBe("inputIndicator.notFound");
+    expect(result.current.currentIdBuffer).toBe("9");
+  });
+
+  it("clears error and restarts buffer when typing after not-found", async () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    expect(result.current.error).not.toBeNull();
+
+    // Type a new digit — should replace buffer and clear error
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.currentIdBuffer).toBe("1");
+    expect(result.current.quickInsertState).toBe("inputting");
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+  });
+
+  it("enqueues a manual paste notice when insert falls back to clipboard only", async () => {
     mockInvoke.mockImplementation((command) => {
       if (command === "copy_and_paste_content") {
         return Promise.resolve({
@@ -107,17 +174,10 @@ describe("useQuickInsert debounce locate", () => {
     });
 
     act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await Promise.resolve();
-
-    act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
     await act(async () => {
-      for (let index = 0; index < 10; index += 1) {
-        await Promise.resolve();
-      }
+      for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
     expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
@@ -131,61 +191,6 @@ describe("useQuickInsert debounce locate", () => {
     );
   });
 
-  it("keeps locate mode open when debounce locate has no match", async () => {
-    const { result } = renderHook(() => useQuickInsert());
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
-    });
-
-    expect(useInputModeStore.getState().inputBuffer).toBe("9");
-
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await Promise.resolve();
-
-    expect(mockInvoke).not.toHaveBeenCalled();
-    expect(useContentDataStore.getState().selectedContentId).toBeNull();
-    expect(useInputModeStore.getState().inputBuffer).toBe("9");
-    expect(useInputModeStore.getState().inputMode).toBe("locate");
-    expect(result.current.state).toBe("not-found");
-    expect(result.current.isInvalid).toBe(false);
-  });
-
-  it("restarts the Rapid ID buffer after a not-found result", async () => {
-    const { result } = renderHook(() => useQuickInsert());
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
-    });
-
-    await act(async () => {
-      vi.advanceTimersByTime(1500);
-      await Promise.resolve();
-    });
-
-    expect(result.current.state).toBe("not-found");
-    expect(useInputModeStore.getState().inputBuffer).toBe("9");
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
-    });
-
-    expect(useInputModeStore.getState().inputBuffer).toBe("1");
-    expect(result.current.state).toBe("inputting");
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
-    });
-
-    expect(useInputModeStore.getState().inputBuffer).toBe("12");
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    });
-  });
-
   it("matches global Rapid ID even when content belongs to another library", async () => {
     act(() => {
       useContentDataStore
@@ -195,34 +200,84 @@ describe("useQuickInsert debounce locate", () => {
           createContent({ id: asContentId(2), rapid_id: asContentId(9), library_id: asLibraryId(2) }),
         ]);
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
-      useInputModeStore.getState().setInputMode("normal");
-      useInputModeStore.getState().setInputBuffer("");
-      useContentDataStore.getState().setSelectedContentId(null);
     });
 
-    renderHook(() => useQuickInsert());
+    const { result } = renderHook(() => useQuickInsert());
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
     });
 
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await Promise.resolve();
-
-    expect(useContentDataStore.getState().selectedContentId).toBe(2);
+    expect(result.current.currentIdBuffer).toBe("9");
+    expect(result.current.previewText).not.toBe("");
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
-    await Promise.resolve();
-    await Promise.resolve();
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
 
     expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(2) });
   });
 
-  it("cancels locate on left/right arrows and prevents downstream handlers", () => {
+  it("cancels on Escape and returns to normal state", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.quickInsertState).toBe("inputting");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.quickInsertState).toBe("normal");
+    expect(result.current.currentIdBuffer).toBe("");
+    expect(useInputModeStore.getState().isLocateMode).toBe(false);
+    expect(useInputModeStore.getState().inputMode).toBe("normal");
+  });
+
+  it("cancels on Backspace when buffer has single char", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.currentIdBuffer).toBe("1");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.quickInsertState).toBe("normal");
+    expect(result.current.currentIdBuffer).toBe("");
+  });
+
+  it("deletes last char on Backspace when buffer has multiple chars", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.currentIdBuffer).toBe("12");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.currentIdBuffer).toBe("1");
+    expect(result.current.quickInsertState).toBe("inputting");
+  });
+
+  it("intercepts arrow keys and prevents downstream handlers during inputting", () => {
     const downstreamKeys: string[] = [];
 
     renderHook(() => {
@@ -240,8 +295,6 @@ describe("useQuickInsert debounce locate", () => {
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
-    expect(useInputModeStore.getState().inputMode).toBe("locate");
-    expect(useInputModeStore.getState().inputBuffer).toBe("1");
 
     const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
@@ -250,22 +303,113 @@ describe("useQuickInsert debounce locate", () => {
 
     expect(leftEvent.defaultPrevented).toBe(true);
     expect(downstreamKeys).toEqual([]);
-    expect(useInputModeStore.getState().inputMode).toBe("locate");
-    expect(useInputModeStore.getState().inputBuffer).toBe("1");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+  });
+
+  it("does not activate when inputMode is combo", () => {
+    act(() => {
+      useInputModeStore.getState().setInputMode("combo");
+    });
+
+    const { result } = renderHook(() => useQuickInsert());
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
-    expect(useInputModeStore.getState().inputMode).toBe("locate");
 
-    const rightEvent = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
+    expect(result.current.quickInsertState).toBe("normal");
+    expect(result.current.currentIdBuffer).toBe("");
+
     act(() => {
-      window.dispatchEvent(rightEvent);
+      useInputModeStore.getState().setInputMode("normal");
+    });
+  });
+
+  it("prevents double-insert when Enter pressed rapidly twice", async () => {
+    let resolveInsert: (() => void) | null = null;
+    mockInvoke.mockImplementation((command) => {
+      if (command === "copy_and_paste_content") {
+        return new Promise((resolve) => {
+          resolveInsert = () => resolve({ success: true, message: "ok", needs_manual_paste: false });
+        });
+      }
+      return Promise.resolve(undefined);
     });
 
-    expect(rightEvent.defaultPrevented).toBe(true);
-    expect(downstreamKeys).toEqual([]);
-    expect(useInputModeStore.getState().inputMode).toBe("locate");
-    expect(useInputModeStore.getState().inputBuffer).toBe("11");
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+
+    // First Enter — starts insert
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+
+    // Flush microtasks so resolveTemplateValuesForContent completes and invoke is called
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    expect(result.current.isInserting).toBe(true);
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+
+    // Second Enter while still inserting — should be ignored (isInserting guard)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+
+    // The second Enter must NOT have triggered another invoke call
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+
+    // Resolve to clean up
+    resolveInsert!();
+  });
+
+  it("blocks all key events during insert state", async () => {
+    let resolveInsert: (() => void) | null = null;
+    mockInvoke.mockImplementation((command) => {
+      if (command === "copy_and_paste_content") {
+        return new Promise((resolve) => {
+          resolveInsert = () => resolve({ success: true, message: "ok", needs_manual_paste: false });
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+
+    // Flush microtasks so resolveTemplateValuesForContent completes and invoke is called
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    // Try pressing keys while inserting
+    const digitEvent = new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(digitEvent);
+    });
+    expect(digitEvent.defaultPrevented).toBe(true);
+
+    const escEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(escEvent);
+    });
+    expect(escEvent.defaultPrevented).toBe(true);
+
+    // Resolve to clean up
+    resolveInsert!();
   });
 });

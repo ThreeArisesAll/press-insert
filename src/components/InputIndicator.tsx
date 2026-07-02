@@ -1,13 +1,17 @@
-import React, { useMemo, useRef, useEffect, Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
+import type { ReactElement } from "react";
 import { useI18n } from "../i18n";
-import { CONTENT_TYPE } from "../constants/contentType";
-import type { Content } from "../types";
-import type { LocateResult } from "../hooks/useQuickInsert";
-import { findContentByRapidId } from "../utils/contentRapidId";
+import type { QuickInsertFlowState, QuickInsertError } from "../hooks/useQuickInsert";
 
-interface InputIndicatorProps {
-  locateResult: LocateResult & { cancel?: () => void };
-  contents: Content[];
+export interface InputIndicatorProps {
+  quickInsertState: QuickInsertFlowState;
+  currentIdBuffer: string;
+  previewText: string;
+  error: QuickInsertError | null;
+  isInserting: boolean;
+  filePath: string | null;
+  isFile: boolean;
+  cancel?: () => void;
   showAnimation?: boolean;
 }
 
@@ -16,42 +20,63 @@ interface KeyHint {
   label: string;
 }
 
-function findMatchedContent(inputBuffer: string, contents: Content[]): Content | null {
-  if (!inputBuffer) {
-    return null;
+const DEFAULT_KEY_HINTS: KeyHint[] = [{ key: "Esc", label: "inputIndicator.escCancel" }];
+const INPUT_KEY_HINTS: KeyHint[] = [
+  { key: "Esc", label: "inputIndicator.escCancel" },
+  { key: "Backspace", label: "inputIndicator.backspaceDelete" },
+  { key: "Enter", label: "inputIndicator.enterInsert" },
+];
+
+function resolveKeyHints(quickInsertState: QuickInsertFlowState): KeyHint[] {
+  switch (quickInsertState) {
+    case "inputting":
+      return INPUT_KEY_HINTS;
+    default:
+      return DEFAULT_KEY_HINTS;
   }
-
-  const targetId = parseInt(inputBuffer, 10);
-
-  if (isNaN(targetId)) {
-    return null;
-  }
-
-  return findContentByRapidId(contents, targetId);
 }
 
-export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, contents, showAnimation = true }) => {
+function getStatusText(isError: boolean, t: (key: string, params?: Record<string, string | number>) => string): string {
+  return isError ? t("inputIndicator.invalidId") : t("inputIndicator.title");
+}
+
+function getStatusSubtext(
+  quickInsertState: QuickInsertFlowState,
+  isError: boolean,
+  error: QuickInsertError | null,
+  currentIdBuffer: string,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  if (isError && error) {
+    return t(error.key, error.params);
+  }
+
+  switch (quickInsertState) {
+    case "inputting":
+      return t("inputIndicator.typingId");
+    case "insert":
+      return t("inputIndicator.inserting");
+    default:
+      return "";
+  }
+}
+
+export function InputIndicator({
+  quickInsertState,
+  currentIdBuffer,
+  previewText,
+  error,
+  isInserting,
+  filePath,
+  isFile,
+  cancel,
+  showAnimation = true,
+}: InputIndicatorProps): ReactElement | null {
   const { t } = useI18n();
-  const { state, inputBuffer, matchedContent, isInvalid, cancel } = locateResult;
-
-  const actualMatchedContent = useMemo(() => {
-    if (matchedContent) {
-      return matchedContent;
-    }
-    if (state === "inputting" && inputBuffer) {
-      return findMatchedContent(inputBuffer, contents);
-    }
-    return null;
-  }, [matchedContent, state, inputBuffer, contents]);
-
-  const contentType = actualMatchedContent?.content_type || null;
-  const previewText =
-    !actualMatchedContent ? null
-    : contentType === CONTENT_TYPE.TEXT ? actualMatchedContent.text_value || ""
-    : contentType === CONTENT_TYPE.URL ? actualMatchedContent.url_value || ""
-    : "[File]";
-
   const previewRef = useRef<HTMLPreElement>(null);
+  const backdropTransitionClass = showAnimation ? "transition-opacity duration-200 transition-safe" : "transition-none";
+  const surfaceTransitionClass = showAnimation ? "transition-all duration-200 transition-safe" : "transition-none";
+
   useEffect(() => {
     const pre = previewRef.current;
     if (!pre) {
@@ -60,60 +85,47 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, co
     pre.scrollTop = pre.scrollHeight;
   }, [previewText]);
 
-  const isVisible = state === "inputting" || state === "located" || state === "not-found";
-
-  const isError = state === "not-found" || isInvalid;
-
-  if (!isVisible || !inputBuffer) {
+  if (quickInsertState === "normal") {
     return null;
   }
 
-  const displayIndex = inputBuffer;
-
-  const filePath = contentType === CONTENT_TYPE.FILE ? actualMatchedContent?.file_path : null;
-  let fileLabel = "";
-  if (contentType === CONTENT_TYPE.FILE) {
-    fileLabel = t("inputIndicator.fileContent");
-  }
-
-  const keyHints: KeyHint[] = [
-    { key: "Esc", label: t("inputIndicator.escCancel") },
-    { key: "Backspace", label: t("inputIndicator.backspaceDelete") },
-    { key: "Enter", label: t("inputIndicator.enterInsert") },
-  ];
+  const isError = error !== null;
+  const canCancel = Boolean(cancel) && !isInserting && quickInsertState !== "insert";
+  const keyHints = canCancel ? resolveKeyHints(quickInsertState) : [];
+  const statusText = getStatusText(isError, t);
+  const statusSubtext = getStatusSubtext(quickInsertState, isError, error, currentIdBuffer, t);
+  const showPreview = (previewText || (isFile && filePath)) && !isError;
+  const displayIndex = currentIdBuffer || t("inputIndicator.title");
 
   return (
     <Fragment>
       <div
         className={`
           fixed inset-0 z-40 bg-black/80
-          transition-opacity duration-200
-          ${showAnimation ? "transition-safe" : ""}
+          ${backdropTransitionClass}
         `}
         data-testid="input-indicator-backdrop"
-        onClick={cancel}
+        onClick={canCancel ? cancel : undefined}
         aria-hidden="true"
       />
 
       <div
         className={`
-          fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50
-          bg-background border-y py-4
-          transition-all duration-200
-          ${showAnimation ? "transition-safe" : ""}
+          fixed top-1/2 left-1/2 z-50 w-screen -translate-x-1/2 -translate-y-1/2
+          bg-background border-y p-4
+          ${surfaceTransitionClass}
           ${isError ? "border-destructive" : "border-secondary"}
         `}
-        style={{ width: "max(100vw)" }}
         role="status"
         aria-live="polite"
-        aria-label={`Input ID: ${displayIndex}`}
+        aria-label={`${t("inputIndicator.title")}: ${displayIndex}`}
       >
         <div className="flex flex-col items-center gap-2">
           <div
             className={`
               flex flex-shrink-0 items-center justify-center rounded-xl p-4
               text-md text-background uppercase
-              transition-all duration-200
+              ${surfaceTransitionClass}
               ${isError ? "bg-destructive" : "bg-secondary"}
             `}
           >
@@ -121,33 +133,38 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, co
           </div>
 
           <div className="text-center">
-            <p className="text-sm font-semibold text-foreground">
-              {isError ? t("inputIndicator.invalidId") : t("inputIndicator.title")}
-            </p>
-            <p className="mt-1 text-xs text-foreground-variant">
-              {state === "inputting" ?
-                t("inputIndicator.typingId")
-              : state === "located" ?
-                t("inputIndicator.located")
-              : t("inputIndicator.notFound", { id: displayIndex })}
-            </p>
+            <p className="text-sm font-semibold text-foreground">{statusText}</p>
+            <p className="mt-1 text-xs text-foreground-variant">{statusSubtext}</p>
           </div>
         </div>
 
-        {previewText && !isError && (
+        {isError && (
           <div
             className={`
-            mt-4 transition-all duration-200 transition-safe mx-4
-          `}
+              flex flex-col mt-4 items-center justify-center bg-destructive/20 rounded-xl p-4
+              ${surfaceTransitionClass}
+            `}
+          >
+            <p className="text-sm font-semibold text-destructive">{t("inputIndicator.contentNotFound")}</p>
+            <p className="mt-1 text-xs text-foreground">{t("inputIndicator.cancelOrContinue")}</p>
+          </div>
+        )}
+
+        {showPreview && (
+          <div
+            className={`
+              mt-4
+              ${surfaceTransitionClass}
+            `}
           >
             <div className="rounded-xl bg-surface p-4">
               <p className="mb-2 text-xs uppercase font-semibold text-foreground">
                 {t("inputIndicator.contentPreview")}
               </p>
 
-              {contentType === CONTENT_TYPE.FILE ?
+              {isFile ?
                 <div className="space-y-2">
-                  <p className="font-sans text-sm text-foreground-variant">{fileLabel}</p>
+                  <p className="font-sans text-sm text-foreground-variant">{t("inputIndicator.fileContent")}</p>
                   {filePath && (
                     <p className="pt-2 scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words border-t border-border/20 font-sans text-xs text-foreground">
                       {filePath}
@@ -165,19 +182,8 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, co
           </div>
         )}
 
-        {isError && (
-          <div
-            className={`
-            flex flex-col mt-4 mx-4 items-center justify-center bg-destructive/20 rounded-xl p-4 transition-all duration-200 transition-safe
-          `}
-          >
-            <p className="text-sm font-semibold text-destructive">{t("inputIndicator.contentNotFound")}</p>
-            <p className="mt-1 text-xs text-foreground">{t("inputIndicator.cancelOrContinue")}</p>
-          </div>
-        )}
-
-        {!isError && (
-          <div className="flex flex-wrap items-center justify-center bg-foreground/20 rounded-xl p-4 mt-4 mx-4 gap-1.5 text-xs text-foreground">
+        {!isError && keyHints.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center bg-foreground/20 rounded-xl p-4 mt-4 gap-1.5 text-xs text-foreground">
             {keyHints.map((hint, index) => (
               <Fragment key={`${hint.key}-${hint.label}`}>
                 <kbd
@@ -188,7 +194,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, co
                 >
                   {hint.key}
                 </kbd>
-                <span>{hint.label}</span>
+                <span>{t(hint.label)}</span>
               </Fragment>
             ))}
           </div>
@@ -196,6 +202,6 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({ locateResult, co
       </div>
     </Fragment>
   );
-};
+}
 
 export default InputIndicator;

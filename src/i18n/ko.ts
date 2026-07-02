@@ -1072,15 +1072,15 @@ export const ko: typeof zhCN = {
     title: "빠른 삽입",
     invalidId: "유효하지 않은 Rapid ID",
     typingId: "Rapid ID 입력 중...",
-    located: "위치 확인됨",
+    inserting: "삽입 중...",
     notFound: "Rapid ID [{{id}}]를 찾을 수 없음",
     contentPreview: "콘텐츠 미리보기",
     contentNotFound: "해당 콘텐츠를 찾을 수 없음",
     cancelOrContinue: "Esc 를 눌러 취소하거나 Backspace 를 눌러 입력 수정",
-    fileContent: "[파일]",
     escCancel: "취소",
     backspaceDelete: "입력 수정",
     enterInsert: "삽입",
+    fileContent: "[파일]",
   },
 
   comboIndicator: {

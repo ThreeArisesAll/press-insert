@@ -1,7 +1,7 @@
 export {
   useQuickInsert,
-  type LocateState,
-  type LocateResult,
+  type QuickInsertFlowState,
+  type QuickInsertError,
   type QuickInsertCallbacks,
   isValidContentId,
   getContentByIndex,

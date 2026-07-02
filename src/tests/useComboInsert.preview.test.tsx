@@ -8,6 +8,7 @@ import { useInputModeStore } from "../store/useInputModeStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore } from "../store/useComboStore";
+import { useQuickInsertStore } from "../store/useQuickInsertStore";
 import { createContent } from "./helpers/contentFactory";
 
 const pressKey = (key: string) => {
@@ -37,8 +38,10 @@ describe("useComboInsert Combined Preview", () => {
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
+      useInputModeStore.getState().setIsLocateMode(false);
 
       useComboStore.getState().resetComboState();
+      useQuickInsertStore.getState().resetState();
     });
   });
 
@@ -150,7 +153,7 @@ describe("useComboInsert Combined Preview", () => {
     expect(result.current.combo.comboState).toBe("combo-input");
     expect(result.current.combo.currentIdBuffer).toBe("1");
     expect(useInputModeStore.getState().inputBuffer).toBe("");
-    expect(result.current.quick.state).toBe("idle");
+    expect(result.current.quick.quickInsertState).toBe("normal");
   });
 
   it("does not let combo mode activate while quick insert input is already active", () => {
@@ -165,7 +168,7 @@ describe("useComboInsert Combined Preview", () => {
     expect(useInputModeStore.getState().inputBuffer).toBe("1");
     expect(result.current.combo.comboState).toBe("normal");
     expect(result.current.combo.currentIdBuffer).toBe("");
-    expect(result.current.quick.inputBuffer).toBe("1");
+    expect(result.current.quick.currentIdBuffer).toBe("1");
   });
 
   describe("displayCount", () => {

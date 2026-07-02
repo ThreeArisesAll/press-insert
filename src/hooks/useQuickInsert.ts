@@ -1,10 +1,12 @@
-import { useEffect, useCallback, useMemo, useRef, useState } from "react";
+import { useEffect, useCallback, useMemo, useRef } from "react";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
-import { setSelectedContentId } from "../store/stateActions";
+import { useQuickInsertStore, type QuickInsertFlowState, type QuickInsertError } from "../store/useQuickInsertStore";
 import type { Content } from "../types";
+import { CONTENT_TYPE } from "../constants/contentType";
+import { getContentPlaceholder } from "../utils/contentType";
 import { findContentByRapidId, findContentByRapidIdIndexed, getContentRapidId } from "../utils/contentRapidId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
@@ -19,30 +21,29 @@ import { useLibraryChangeReset } from "./useLibraryChangeReset";
 // Type Definitions
 // ============================================================================
 
-export type LocateState = "idle" | "inputting" | "located" | "not-found";
-
-export interface LocateResult {
-  state: LocateState;
-  inputBuffer: string;
-  matchedContent: Content | null;
-  isInvalid: boolean;
-}
+export type { QuickInsertFlowState, QuickInsertError } from "../store/useQuickInsertStore";
 
 export interface QuickInsertCallbacks {
-  onLocated?: (content: Content) => void;
   onNotFound?: (input: string) => void;
   onInsertError?: (error: unknown) => void;
   onCancelled?: () => void;
-  onInputChanged?: (result: LocateResult) => void;
 }
 
-type UseQuickInsertResult = LocateResult & { cancel: () => void };
+export interface UseQuickInsertResult {
+  quickInsertState: QuickInsertFlowState;
+  currentIdBuffer: string;
+  previewText: string;
+  error: QuickInsertError | null;
+  isInserting: boolean;
+  filePath: string | null;
+  isFile: boolean;
+  cancel: () => void;
+}
 
 // ============================================================================
 // Constants Definition
 // ============================================================================
 
-const DEBOUNCE_DELAY = 1500;
 const CANCEL_KEYS = ["Escape"];
 const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 const BACKSPACE_KEY = "Backspace";
@@ -53,214 +54,140 @@ const ENTER_KEY = "Enter";
 // ============================================================================
 
 /**
- * Hook for quick-locate insert — lets users find and insert a content item
- * by typing its Rapid ID digits.
+ * Hook for quick insert — lets users insert a content item by typing its
+ * Rapid ID digits and pressing Enter.
  *
- * Flow:
- *   1. User presses digit keys → enters locate mode, builds ID buffer
- *   2. After a debounce (1.5s) or `Enter`, resolves the buffer to a content item
- *   3. If found: highlights the item; on `Enter` executes the insert
- *   4. If not found: shows not-found state, allows re-typing
- *   5. `Escape` or `Backspace` on single-char buffer cancels locate mode
+ * State machine (mirrors useComboInsert architecture):
+ *   normal → inputting  : user presses digit key
+ *   inputting → insert  : user presses Enter (resolve + insert in one step)
+ *   inputting + error   : user presses Enter with no match (stays inputting)
+ *   insert → normal     : insert completes
+ *   any → normal        : Escape, library change
  *
- * Library changes automatically reset the locate state.
+ * Unlike the old locate-based flow:
+ * - No debounce timer (insert happens only on explicit Enter)
+ * - No "located" intermediate state (resolve + insert in a single step)
+ * - No list-highlight side-effect (no setSelectedContentId)
+ * - Live preview is computed via useMemo (like combo's pendingPreviewItem)
  *
- * @param callbacks - Optional lifecycle callbacks for locate, not-found, insert error, etc.
- * @returns Current locate state, input buffer, matched content, and cancel function.
+ * @param callbacks - Optional lifecycle callbacks.
+ * @returns Current state, buffer, preview text, error, and cancel function.
  */
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
-  const inputBuffer = useInputModeStore((state) => state.inputBuffer);
-  const contents = useContentDataStore((state) => state.contents);
-  const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
-  const isLocateMode = useInputModeStore((state) => state.isLocateMode);
-  const setInputMode = useInputModeStore((state) => state.setInputMode);
-  const setInputBuffer = useInputModeStore((state) => state.setInputBuffer);
-  const setIsLocateMode = useInputModeStore((state) => state.setIsLocateMode);
-  const enqueueNotification = useNotificationStore((state) => state.enqueue);
+  // ── Zustand store state ────────────────────────────────────────────────────
+  const quickInsertState = useQuickInsertStore((s) => s.quickInsertState);
+  const isInserting = useQuickInsertStore((s) => s.isInserting);
+  const error = useQuickInsertStore((s) => s.error);
+  const activateInputMode = useQuickInsertStore((s) => s.activateInputMode);
 
+  // ── Input mode store (key arbitration) ─────────────────────────────────────
+  const inputBuffer = useInputModeStore((s) => s.inputBuffer);
+  const setInputMode = useInputModeStore((s) => s.setInputMode);
+  const setInputBuffer = useInputModeStore((s) => s.setInputBuffer);
+  const setIsLocateMode = useInputModeStore((s) => s.setIsLocateMode);
+
+  // ── Content data ───────────────────────────────────────────────────────────
+  const contents = useContentDataStore((s) => s.contents);
+  const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
+  const enqueueNotification = useNotificationStore((s) => s.enqueue);
+
+  // ── Guards & indices ───────────────────────────────────────────────────────
   const shouldSkipKeyEvent = useKeyboardInputGuard();
-
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isLocatingRef = useRef(false);
-  const performLocateRef = useRef<(shouldInsert: boolean) => Promise<void>>(async () => {});
-  const callbacksRef = useRef(callbacks);
-  const [locateState, setLocateState] = useState<LocateState>("idle");
-  const [matchedContentState, setMatchedContentState] = useState<Content | null>(null);
-  const [isInvalidState, setIsInvalidState] = useState(false);
-  const locateStateRef = useRef<LocateState>("idle");
   const contentIndex = useContentRapidIdIndex(contents);
   const contentIndexRef = useRef(contentIndex);
-  const getLocateBuffer = useCallback((): string => {
-    return useInputModeStore.getState().inputBuffer;
-  }, []);
+  useEffect(() => {
+    contentIndexRef.current = contentIndex;
+  }, [contentIndex]);
+
+  // ── Buffer controller ──────────────────────────────────────────────────────
+  const getLocateBuffer = useCallback((): string => useInputModeStore.getState().inputBuffer, []);
   const setLocateBuffer = useCallback(
     (nextBuffer: string): void => {
       setInputBuffer(nextBuffer);
     },
     [setInputBuffer],
   );
-  const idBuffer = useMemo(() => {
-    return createRapidIdBufferController({ getValue: getLocateBuffer, setValue: setLocateBuffer });
-  }, [getLocateBuffer, setLocateBuffer]);
+  const idBuffer = useMemo(
+    () => createRapidIdBufferController({ getValue: getLocateBuffer, setValue: setLocateBuffer }),
+    [getLocateBuffer, setLocateBuffer],
+  );
 
-  useEffect(() => {
-    contentIndexRef.current = contentIndex;
-  }, [contentIndex]);
-
+  const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
 
-  const updateLocateState = useCallback((nextState: LocateState): void => {
-    locateStateRef.current = nextState;
-    setLocateState(nextState);
-  }, []);
-
-  const emitInputChanged = useCallback((result: LocateResult): void => {
-    callbacksRef.current?.onInputChanged?.(result);
-  }, []);
-
-  const setInputtingState = useCallback(
-    (nextBuffer: string): void => {
-      emitInputChanged({ state: "inputting", inputBuffer: nextBuffer, matchedContent: null, isInvalid: false });
-      updateLocateState("inputting");
-      setMatchedContentState(null);
-      setIsInvalidState(false);
-    },
-    [emitInputChanged, updateLocateState],
-  );
-
-  const setNotFoundState = useCallback(
-    (buffer: string, isInvalid: boolean): void => {
-      updateLocateState("not-found");
-      setMatchedContentState(null);
-      setIsInvalidState(isInvalid);
-      emitInputChanged({ state: "not-found", inputBuffer: buffer, matchedContent: null, isInvalid });
-    },
-    [emitInputChanged, updateLocateState],
-  );
-
-  const clearDebounceTimer = useCallback(() => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-  }, []);
-
-  const resetLocateState = useCallback(() => {
-    clearDebounceTimer();
-    idBuffer.clear();
-    setIsLocateMode(false);
-    updateLocateState("idle");
-    setMatchedContentState(null);
-    setIsInvalidState(false);
-    setInputMode("normal");
-  }, [clearDebounceTimer, idBuffer, setInputMode, setIsLocateMode, updateLocateState]);
-
-  const startDebounceTimer = useCallback(() => {
-    clearDebounceTimer();
-    debounceTimerRef.current = setTimeout(() => {
-      debounceTimerRef.current = null;
-      void performLocateRef.current(false);
-    }, DEBOUNCE_DELAY);
-  }, [clearDebounceTimer]);
-
-  const performLocate = useCallback(
-    async (shouldInsert: boolean) => {
-      if (isLocatingRef.current) {
-        return;
-      }
-
-      isLocatingRef.current = true;
-
-      const latestContents = useContentDataStore.getState().contents;
-      const currentBuffer = idBuffer.getValue();
-
-      try {
-        if (!currentBuffer) {
-          resetLocateState();
-          callbacksRef.current?.onCancelled?.();
-          return;
-        }
-
-        const targetId = idBuffer.parseRapidId();
-        if (targetId === null) {
-          setIsLocateMode(true);
-          setInputMode("locate");
-          setNotFoundState(currentBuffer, true);
-          return;
-        }
-
-        const matchedContent = findContentByRapidIdIndexed(contentIndexRef.current, latestContents, targetId);
-
-        if (matchedContent) {
-          setSelectedContentId(matchedContent.id);
-          updateLocateState("located");
-          setMatchedContentState(matchedContent);
-          setIsInvalidState(false);
-
-          callbacksRef.current?.onLocated?.(matchedContent);
-          emitInputChanged({ state: "located", inputBuffer: currentBuffer, matchedContent, isInvalid: false });
-
-          if (shouldInsert) {
-            setIsLocateMode(false);
-
-            clearDebounceTimer();
-            idBuffer.clear();
-            setInputMode("normal");
-            updateLocateState("idle");
-            setMatchedContentState(null);
-            setIsInvalidState(false);
-
-            try {
-              const result = await executeContentInsert(matchedContent.id, { content: matchedContent });
-              if (result?.success) {
-                playSound("/sounds/success-2.mp3");
-              } else if (result?.needs_manual_paste) {
-                enqueueNotification({
-                  message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
-                  type: "info",
-                });
-              }
-            } catch (error) {
-              console.error("[useQuickInsert] Failed to insert content:", error);
-              callbacksRef.current?.onInsertError?.(error);
-            }
-          }
-        } else {
-          setIsLocateMode(true);
-          clearDebounceTimer();
-          setInputMode("locate");
-          updateLocateState("not-found");
-          setMatchedContentState(null);
-          setIsInvalidState(false);
-
-          callbacksRef.current?.onNotFound?.(currentBuffer);
-          emitInputChanged({ state: "not-found", inputBuffer: currentBuffer, matchedContent: null, isInvalid: false });
-        }
-      } finally {
-        isLocatingRef.current = false;
-      }
-    },
-    [
-      clearDebounceTimer,
-      enqueueNotification,
-      idBuffer,
-      setInputMode,
-      setIsLocateMode,
-      setNotFoundState,
-      emitInputChanged,
-      resetLocateState,
-      updateLocateState,
-    ],
-  );
-
-  performLocateRef.current = performLocate;
+  // ============================================================================
+  // Cancel
+  // ============================================================================
 
   const cancel = useCallback(() => {
-    if (useInputModeStore.getState().isLocateMode) {
-      resetLocateState();
-      callbacksRef.current?.onCancelled?.();
+    const store = useQuickInsertStore.getState();
+    if (store.quickInsertState === "normal" || store.isInserting) {
+      return;
     }
-  }, [resetLocateState]);
+    idBuffer.clear();
+    setIsLocateMode(false);
+    setInputMode("normal");
+    store.resetState();
+    callbacksRef.current?.onCancelled?.();
+  }, [idBuffer, setIsLocateMode, setInputMode]);
+
+  // ============================================================================
+  // Commit Insert (on Enter) — resolve + insert in a single step
+  // ============================================================================
+
+  const commitInsert = useCallback(async () => {
+    const store = useQuickInsertStore.getState();
+    if (store.isInserting) {
+      return;
+    }
+
+    const latestContents = useContentDataStore.getState().contents;
+    const currentBuffer = idBuffer.getValue();
+
+    if (!currentBuffer) {
+      cancel();
+      return;
+    }
+
+    const targetId = idBuffer.parseRapidId();
+    if (targetId === null) {
+      store.setError({ key: "inputIndicator.invalidId" });
+      return;
+    }
+
+    const matchedContent = findContentByRapidIdIndexed(contentIndexRef.current, latestContents, targetId);
+
+    if (!matchedContent) {
+      store.setError({ key: "inputIndicator.notFound", params: { id: String(targetId) } });
+      callbacksRef.current?.onNotFound?.(currentBuffer);
+      return;
+    }
+
+    // Found — enter insert state and execute (no "located" intermediate state)
+    store.enterInsertState();
+    idBuffer.clear();
+
+    try {
+      const result = await executeContentInsert(matchedContent.id, { content: matchedContent });
+      if (result?.success) {
+        playSound("/sounds/success-2.mp3");
+      } else if (result?.needs_manual_paste) {
+        enqueueNotification({
+          message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
+          type: "info",
+        });
+      }
+    } catch (err) {
+      console.error("[useQuickInsert] Failed to insert content:", err);
+      callbacksRef.current?.onInsertError?.(err);
+    } finally {
+      useQuickInsertStore.getState().returnToNormal();
+    }
+  }, [cancel, contentIndexRef, idBuffer, enqueueNotification]);
+
+  // ============================================================================
+  // Key Handler
+  // ============================================================================
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -270,42 +197,63 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
       const key = e.key;
       const latestInputMode = useInputModeStore.getState().inputMode;
+      const store = useQuickInsertStore.getState();
 
+      // Block all keys during insert
+      if (store.isInserting) {
+        e.preventDefault();
+        return;
+      }
+
+      // ── Digit key ────────────────────────────────────────────────────────
       if (isDigitKey(key)) {
         if (latestInputMode === "combo") {
           return;
         }
 
-        if (!useInputModeStore.getState().isLocateMode && latestInputMode !== "normal") {
+        if (store.quickInsertState === "normal" && latestInputMode !== "normal") {
           return;
         }
 
         e.preventDefault();
         e.stopPropagation();
 
-        if (!useInputModeStore.getState().isLocateMode) {
+        if (store.quickInsertState === "normal") {
           setIsLocateMode(true);
           setInputMode("locate");
+          activateInputMode();
         }
 
         const digit = DIGIT_KEY_MAP[key];
-        const shouldReplaceBuffer = useInputModeStore.getState().isLocateMode && locateStateRef.current === "not-found";
+        const shouldReplaceBuffer = store.error !== null;
         const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceBuffer });
-        setInputtingState(newBuffer);
-        startDebounceTimer();
+
+        // Clear error on new digit, ensure inputting state
+        if (store.error) {
+          store.setError(null);
+        }
+        if (store.quickInsertState !== "inputting") {
+          store.activateInputMode();
+        }
+
+        // inputBuffer in useInputModeStore is updated by idBuffer.appendDigit;
+        // live preview (matchedContent) is computed via useMemo from inputBuffer
+        void newBuffer; // buffer already stored in useInputModeStore
         return;
       }
 
+      // ── Arrow keys ───────────────────────────────────────────────────────
       if (ARROW_KEYS.includes(key)) {
-        if (useInputModeStore.getState().isLocateMode) {
+        if (store.quickInsertState !== "normal") {
           e.preventDefault();
           stopGlobalKeydownDispatch(e);
         }
         return;
       }
 
+      // ── Escape ───────────────────────────────────────────────────────────
       if (CANCEL_KEYS.includes(key)) {
-        if (useInputModeStore.getState().isLocateMode) {
+        if (store.quickInsertState !== "normal") {
           e.preventDefault();
           playSound("/sounds/cancel-2.mp3");
           cancel();
@@ -314,69 +262,107 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      if (key === BACKSPACE_KEY && useInputModeStore.getState().isLocateMode) {
+      // ── Backspace ────────────────────────────────────────────────────────
+      if (key === BACKSPACE_KEY && store.quickInsertState !== "normal") {
         e.preventDefault();
         const currentBuffer = idBuffer.getValue();
 
         if (currentBuffer.length > 1) {
-          const newBuffer = idBuffer.backspace();
-          setInputtingState(newBuffer);
-          startDebounceTimer();
+          idBuffer.backspace();
+          if (store.error) {
+            store.setError(null);
+          }
         } else {
           cancel();
         }
         return;
       }
 
-      if (key === ENTER_KEY && useInputModeStore.getState().isLocateMode) {
+      // ── Enter ────────────────────────────────────────────────────────────
+      if (key === ENTER_KEY && store.quickInsertState !== "normal") {
         e.preventDefault();
-        if (isLocatingRef.current) {
-          return;
-        }
-        void performLocate(true);
+        void commitInsert();
       }
     },
-    [
-      idBuffer,
-      setInputMode,
-      setInputtingState,
-      performLocate,
-      startDebounceTimer,
-      cancel,
-      setIsLocateMode,
-      shouldSkipKeyEvent,
-    ],
+    [shouldSkipKeyEvent, setIsLocateMode, setInputMode, activateInputMode, idBuffer, cancel, commitInsert],
   );
 
   useGlobalKeydown(handleKeyDown, { priority: 60 });
 
-  const handleLibraryChange = useCallback(() => {
-    const inputModeState = useInputModeStore.getState();
-    if (inputModeState.isLocateMode || idBuffer.hasValue() || inputModeState.inputMode === "locate") {
-      resetLocateState();
+  // ============================================================================
+  // Cleanup effect — when state returns to normal, clean up mode flags
+  // ============================================================================
+
+  useEffect(() => {
+    if (quickInsertState === "normal") {
+      idBuffer.clear();
+      const inputModeState = useInputModeStore.getState();
+      if (inputModeState.isLocateMode) {
+        setIsLocateMode(false);
+      }
+      if (inputModeState.inputMode === "locate") {
+        setInputMode("normal");
+      }
     }
-  }, [idBuffer, resetLocateState]);
+  }, [quickInsertState, idBuffer, setIsLocateMode, setInputMode]);
+
+  // ============================================================================
+  // Library change reset
+  // ============================================================================
+
+  const handleLibraryChange = useCallback(() => {
+    const store = useQuickInsertStore.getState();
+    const inputModeState = useInputModeStore.getState();
+    if (store.quickInsertState !== "normal" || idBuffer.hasValue() || inputModeState.inputMode === "locate") {
+      cancel();
+    }
+  }, [cancel, idBuffer]);
 
   useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
 
-  useEffect(() => {
-    return () => {
-      clearDebounceTimer();
-      isLocatingRef.current = false;
-    };
-  }, [clearDebounceTimer]);
+  // ============================================================================
+  // Derived values — live preview (like combo's pendingPreviewItem)
+  // ============================================================================
 
-  return {
-    state: isLocateMode ? locateState : "idle",
-    inputBuffer,
-    matchedContent: matchedContentState,
-    isInvalid: isInvalidState,
-    cancel,
-  };
+  const matchedContent = useMemo<Content | null>(() => {
+    if (quickInsertState === "normal" || quickInsertState === "insert") {
+      return null;
+    }
+    if (!inputBuffer) {
+      return null;
+    }
+    const targetId = parseInt(inputBuffer, 10);
+    if (isNaN(targetId)) {
+      return null;
+    }
+    return findContentByRapidIdIndexed(contentIndex, contents, targetId);
+  }, [quickInsertState, inputBuffer, contentIndex, contents]);
+
+  const previewText = useMemo(() => {
+    if (!matchedContent) {
+      return "";
+    }
+    if (matchedContent.content_type === CONTENT_TYPE.TEXT) {
+      return matchedContent.text_value || "";
+    }
+    if (matchedContent.content_type === CONTENT_TYPE.URL) {
+      return matchedContent.url_value || "";
+    }
+    return getContentPlaceholder(matchedContent.content_type);
+  }, [matchedContent]);
+
+  const isFile = matchedContent?.content_type === CONTENT_TYPE.FILE;
+  const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
+
+  // ============================================================================
+  // Return
+  // ============================================================================
+
+  return { quickInsertState, currentIdBuffer: inputBuffer, previewText, error, isInserting, filePath, isFile, cancel };
 }
 
 // ============================================================================
-// Utility Functions
+// Utility Functions (kept for backward compatibility)
 // ============================================================================
 
 export function isValidContentId(id: number, contents: Content[]): boolean {

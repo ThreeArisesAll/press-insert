@@ -214,7 +214,7 @@ export function AppShell() {
             />
 
             {/* Quick Insert & Combo Insert indicators */}
-            <InputIndicator locateResult={data.quickInsert} contents={data.contents} />
+            <InputIndicator {...data.quickInsert} />
             <ComboIndicator {...data.comboInsert} />
 
             <NotificationCenter />

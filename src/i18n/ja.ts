@@ -1076,15 +1076,15 @@ export const ja: typeof zhCN = {
     title: "クイック挿入",
     invalidId: "無効な Rapid ID",
     typingId: "Rapid ID を入力中...",
-    located: "特定済み",
+    inserting: "挿入中...",
     notFound: "Rapid ID [{{id}}] が見つかりません",
     contentPreview: "内容プレビュー",
     contentNotFound: "該当する内容が見つかりません",
     cancelOrContinue: "Esc でキャンセル、Backspace で入力を修正",
-    fileContent: "[ファイル]",
     escCancel: "キャンセル",
     backspaceDelete: "入力を修正",
     enterInsert: "挿入",
+    fileContent: "[ファイル]",
   },
 
   comboIndicator: {

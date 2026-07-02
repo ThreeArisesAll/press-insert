@@ -75,3 +75,11 @@ export {
   useComboStats,
 } from "./useComboStore";
 export type { ComboState, ComboItem, ComboResult } from "./useComboStore";
+
+export {
+  useQuickInsertStore,
+  useQuickInsertFlowState,
+  useQuickInsertError,
+  useIsQuickInserting,
+} from "./useQuickInsertStore";
+export type { QuickInsertFlowState, QuickInsertError } from "./useQuickInsertStore";

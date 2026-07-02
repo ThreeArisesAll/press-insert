@@ -1096,15 +1096,15 @@ export const en: typeof zhCN = {
     title: "Quick Insert",
     invalidId: "Invalid Rapid ID",
     typingId: "TYPING RAPID ID...",
-    located: "LOCATED",
+    inserting: "INSERTING...",
     notFound: "RAPID ID [{{id}}] NOT FOUND",
     contentPreview: "Content Preview",
     contentNotFound: "CONTENT NOT FOUND",
     cancelOrContinue: "Press Esc to cancel or Backspace to edit",
-    fileContent: "[File]",
     escCancel: "CANCEL",
     backspaceDelete: "EDIT",
     enterInsert: "INSERT",
+    fileContent: "[File]",
   },
 
   comboIndicator: {

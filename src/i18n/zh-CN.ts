@@ -1040,15 +1040,15 @@ export const zhCN = {
     title: "快速插入",
     invalidId: "无效的 Rapid ID",
     typingId: "正在输入 Rapid ID...",
-    located: "已定位",
+    inserting: "正在插入...",
     notFound: "未找到 Rapid ID [{{id}}]",
     contentPreview: "内容预览",
     contentNotFound: "未找到对应内容",
     cancelOrContinue: "按 Esc 取消或者按 Backspace 修改输入",
-    fileContent: "[文件]",
     escCancel: "取消",
     backspaceDelete: "修改输入",
     enterInsert: "插入",
+    fileContent: "[文件]",
   },
 
   comboIndicator: {
