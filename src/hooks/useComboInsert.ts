@@ -32,6 +32,7 @@ import {
 import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
 import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
 import { useLibraryChangeReset } from "./useLibraryChangeReset";
+import { RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "./useQuickInsert";
 
 export type { ComboInsertCallbacks } from "./comboInsertKeyHandlers";
 
@@ -102,7 +103,9 @@ function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boo
  *
  * In `combo-input` state, digit keys build a Rapid ID buffer; `+` or `Enter`
  * commits the current ID and starts the next one. In `assemble` state, `+`
- * returns to `combo-input` to add more items.
+ * returns to `combo-input` to add more items. A non-matching Rapid ID surfaces
+ * an advisory not-found error after a short typing-pause debounce (no `+`/Enter
+ * needed); the confirmed error set on `+`/Enter still drives replace-on-error.
  *
  * @param callbacks - Optional lifecycle callbacks for activation, cancellation, etc.
  * @returns Current combo state, selected IDs, preview text, and cancel function.
@@ -118,6 +121,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   const comboState = useComboStore((state) => state.comboState);
   const comboError = useComboStore((state) => state.error);
+  const advisoryError = useComboStore((state) => state.advisoryError);
 
   const activateComboMode = useComboStore((state) => state.activateComboMode);
   const exitComboMode = useComboStore((state) => state.exitComboMode);
@@ -396,12 +400,57 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   const displayCount = previewItems.length;
 
+  // ============================================================================
+  // Debounced not-found detection — enters the error flow without requiring a
+  // separator/Enter. While the user is actively typing, the timer keeps
+  // resetting (no false positive mid-prefix). Only after a typing pause does
+  // the advisory not-found error surface. Confirmed errors (store.error, set
+  // on `+`/Enter flush) take precedence over the advisory one.
+  // ============================================================================
+
+  useEffect(() => {
+    const clearAdvisory = () => {
+      const store = useComboStore.getState();
+      if (store.advisoryError) {
+        store.setAdvisoryError(null);
+      }
+    };
+
+    // Leaving combo-input, or buffer empty/matched → no advisory error.
+    if (comboState !== "combo-input" || !currentIdBuffer || pendingPreviewItem) {
+      clearAdvisory();
+      return;
+    }
+
+    const targetId = idBuffer.parseRapidId();
+    if (targetId === null) {
+      clearAdvisory();
+      return;
+    }
+
+    // Non-empty, parseable, unmatched. Clear any stale advisory from a prior
+    // pause, then debounce surfacing a fresh one — so active typing never
+    // shows a stale "not found" while the new buffer is still being evaluated.
+    clearAdvisory();
+
+    const timer = setTimeout(() => {
+      const store = useComboStore.getState();
+      // A confirmed error (e.g. user pressed `+`/Enter) takes precedence.
+      if (store.error) {
+        return;
+      }
+      store.setAdvisoryError({ key: "comboIndicator.notFound", params: { id: String(targetId) } });
+    }, RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [currentIdBuffer, pendingPreviewItem, comboState, idBuffer]);
+
   return {
     comboState,
     selectedIds,
     displayCount,
     previewText,
-    error: comboError,
+    error: comboError ?? advisoryError,
     isInserting,
     fileCount,
     currentIdBuffer,

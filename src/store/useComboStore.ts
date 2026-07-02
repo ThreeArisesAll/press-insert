@@ -74,6 +74,7 @@ type ComboFlowResetPatch = {
   comboResult?: ComboResult | null;
   isInserting?: boolean;
   error?: ComboError | null;
+  advisoryError?: ComboError | null;
 };
 
 // ============================================================================
@@ -100,8 +101,11 @@ interface ComboStore {
   /** Whether insert is executing */
   isInserting: boolean;
 
-  /** Last error message */
+  /** Last confirmed error message (set on explicit flush/Enter; drives replace-on-error) */
   error: ComboError | null;
+
+  /** Advisory error (set by debounced not-found detection while typing; display-only) */
+  advisoryError: ComboError | null;
 
   // ------------------------------------------------------------------------
   // State Transition Methods
@@ -154,8 +158,11 @@ interface ComboStore {
   /** Reset combo state */
   resetComboState: () => void;
 
-  /** Set error message */
+  /** Set confirmed error message (drives replace-on-error buffer logic) */
   setError: (error: ComboError | null) => void;
+
+  /** Set advisory error (display-only; set by debounced not-found detection) */
+  setAdvisoryError: (error: ComboError | null) => void;
 
   /** Get combo item count */
   getComboItemCount: () => number;
@@ -180,12 +187,13 @@ export const useComboStore = create<ComboStore>((set, get) => {
       comboResult: null,
       isInserting: false,
       error: null,
+      advisoryError: null,
       ...overrides,
     });
   };
 
   const clearComboSelection = () => {
-    set({ selectedIds: [], comboItems: [], comboResult: null, isInserting: false, error: null });
+    set({ selectedIds: [], comboItems: [], comboResult: null, isInserting: false, error: null, advisoryError: null });
   };
 
   const setComboErrorState = (error: ComboError | null) => {
@@ -209,6 +217,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     comboResult: null,
     isInserting: false,
     error: null,
+    advisoryError: null,
 
     // ====================================================================
     // State Transition Methods
@@ -238,7 +247,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
         return;
       }
 
-      set({ comboResult, comboState: "assemble", isInserting: false, error: null });
+      set({ comboResult, comboState: "assemble", isInserting: false, error: null, advisoryError: null });
     },
     /**
      * Enter insert state
@@ -257,7 +266,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
      * Allows user to continue adding items to the combo
      */
     returnToComboInput: () => {
-      set({ comboState: "combo-input", isInserting: false, error: null });
+      set({ comboState: "combo-input", isInserting: false, error: null, advisoryError: null });
     },
 
     // ====================================================================
@@ -277,6 +286,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
         comboItems: [...state.comboItems, comboItem],
         comboState: "combo-input",
         error: null,
+        advisoryError: null,
       });
     },
 
@@ -349,10 +359,17 @@ export const useComboStore = create<ComboStore>((set, get) => {
     },
 
     /**
-     * Set error message
+     * Set confirmed error message
      */
     setError: (error) => {
       setComboErrorState(error);
+    },
+
+    /**
+     * Set advisory error (display-only; does not affect replace-on-error logic)
+     */
+    setAdvisoryError: (advisoryError) => {
+      set({ advisoryError });
     },
 
     /**

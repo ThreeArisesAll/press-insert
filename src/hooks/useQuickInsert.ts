@@ -49,6 +49,13 @@ const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 const BACKSPACE_KEY = "Backspace";
 const ENTER_KEY = "Enter";
 
+/**
+ * Delay (ms) before a non-matching Rapid ID surfaces an advisory not-found
+ * error while the user pauses typing. Chosen to be long enough that active
+ * typing never trips a false positive, but short enough to feel immediate.
+ */
+export const RAPID_ID_NOT_FOUND_DEBOUNCE_MS = 1000;
+
 // ============================================================================
 // Hook Implementation
 // ============================================================================
@@ -60,15 +67,19 @@ const ENTER_KEY = "Enter";
  * State machine (mirrors useComboInsert architecture):
  *   normal → inputting  : user presses digit key
  *   inputting → insert  : user presses Enter (resolve + insert in one step)
- *   inputting + error   : user presses Enter with no match (stays inputting)
+ *   inputting + advisory error : user pauses on a non-matching Rapid ID
+ *                                 (debounced; stays inputting, no Enter needed)
+ *   inputting + error   : user presses Enter with no match (confirmed error)
  *   insert → normal     : insert completes
  *   any → normal        : Escape, library change
  *
  * Unlike the old locate-based flow:
- * - No debounce timer (insert happens only on explicit Enter)
  * - No "located" intermediate state (resolve + insert in a single step)
  * - No list-highlight side-effect (no setSelectedContentId)
  * - Live preview is computed via useMemo (like combo's pendingPreviewItem)
+ * - Debounced advisory not-found error surfaces without requiring Enter
+ *   (a separate advisoryError state; confirmed error still set on Enter and
+ *   drives the replace-on-error buffer behavior)
  *
  * @param callbacks - Optional lifecycle callbacks.
  * @returns Current state, buffer, preview text, error, and cancel function.
@@ -78,6 +89,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const quickInsertState = useQuickInsertStore((s) => s.quickInsertState);
   const isInserting = useQuickInsertStore((s) => s.isInserting);
   const error = useQuickInsertStore((s) => s.error);
+  const advisoryError = useQuickInsertStore((s) => s.advisoryError);
   const activateInputMode = useQuickInsertStore((s) => s.activateInputMode);
 
   // ── Input mode store (key arbitration) ─────────────────────────────────────
@@ -232,6 +244,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         if (store.error) {
           store.setError(null);
         }
+        if (store.advisoryError) {
+          store.setAdvisoryError(null);
+        }
         if (store.quickInsertState !== "inputting") {
           store.activateInputMode();
         }
@@ -271,6 +286,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           idBuffer.backspace();
           if (store.error) {
             store.setError(null);
+          }
+          if (store.advisoryError) {
+            store.setAdvisoryError(null);
           }
         } else {
           cancel();
@@ -355,10 +373,64 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
   // ============================================================================
+  // Debounced not-found detection — enters the error flow without requiring
+  // Enter. While the user is actively typing, the timer keeps resetting (no
+  // false positive mid-prefix). Only after a typing pause does the advisory
+  // not-found error surface. Confirmed errors (store.error, set on Enter)
+  // take precedence over the advisory one.
+  // ============================================================================
+
+  useEffect(() => {
+    const clearAdvisory = () => {
+      const store = useQuickInsertStore.getState();
+      if (store.advisoryError) {
+        store.setAdvisoryError(null);
+      }
+    };
+
+    // Leaving inputting, or buffer empty/matched → no advisory error.
+    if (quickInsertState !== "inputting" || !inputBuffer || matchedContent) {
+      clearAdvisory();
+      return;
+    }
+
+    const targetId = parseInt(inputBuffer, 10);
+    if (Number.isNaN(targetId)) {
+      clearAdvisory();
+      return;
+    }
+
+    // Non-empty, parseable, unmatched. Clear any stale advisory from a prior
+    // pause, then debounce surfacing a fresh one — so active typing never
+    // shows a stale "not found" while the new buffer is still being evaluated.
+    clearAdvisory();
+
+    const timer = setTimeout(() => {
+      const store = useQuickInsertStore.getState();
+      // A confirmed error (e.g. user pressed Enter) takes precedence.
+      if (store.error) {
+        return;
+      }
+      store.setAdvisoryError({ key: "inputIndicator.notFound", params: { id: String(targetId) } });
+    }, RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [inputBuffer, matchedContent, quickInsertState]);
+
+  // ============================================================================
   // Return
   // ============================================================================
 
-  return { quickInsertState, currentIdBuffer: inputBuffer, previewText, error, isInserting, filePath, isFile, cancel };
+  return {
+    quickInsertState,
+    currentIdBuffer: inputBuffer,
+    previewText,
+    error: error ?? advisoryError,
+    isInserting,
+    filePath,
+    isFile,
+    cancel,
+  };
 }
 
 // ============================================================================

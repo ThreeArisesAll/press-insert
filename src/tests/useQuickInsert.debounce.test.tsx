@@ -1,7 +1,7 @@
 import { asContentId, asLibraryId } from "../types";
 import { renderHook, act } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { useQuickInsert } from "../hooks/useQuickInsert";
+import { useQuickInsert, RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "../hooks/useQuickInsert";
 import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useQuickInsertStore } from "../store/useQuickInsertStore";
@@ -411,5 +411,170 @@ describe("useQuickInsert flow (no debounce)", () => {
 
     // Resolve to clean up
     resolveInsert!();
+  });
+});
+
+describe("useQuickInsert debounced not-found detection (no Enter needed)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    mockInvoke.mockImplementation((command) => {
+      if (command === "copy_and_paste_content") {
+        return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    act(() => {
+      useContentDataStore
+        .getState()
+        .setContents([
+          createContent({ id: asContentId(1), rapid_id: asContentId(1), library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(99), rapid_id: asContentId(99), library_id: asLibraryId(1) }),
+        ]);
+      useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
+      useInputModeStore.getState().setIsLocateMode(false);
+      useContentDataStore.getState().setSelectedContentId(null);
+      useNotificationStore.getState().clear();
+      useQuickInsertStore.getState().resetState();
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("does not surface an error while the user is actively typing (debounce resets)", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // "9" is non-existent but a prefix of valid "99"
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+    expect(result.current.error).toBeNull();
+
+    // Most of the debounce window elapses — still no error
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS - 50);
+    });
+    expect(result.current.error).toBeNull();
+
+    // Complete to "99" (matched) — debounce resets, no error
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+    expect(result.current.currentIdBuffer).toBe("99");
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS + 50);
+    });
+    expect(result.current.error).toBeNull();
+  });
+
+  it("surfaces an advisory not-found error after a typing pause, without Enter", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "5", bubbles: true, cancelable: true }));
+    });
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.error?.key).toBe("inputIndicator.notFound");
+    expect(result.current.error?.params).toEqual({ id: "5" });
+    // No insert attempted — the error flow was entered without a commit
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it("clears the advisory error when the buffer becomes matched (prefix completion)", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    // Complete to "99" (matched) → advisory clears immediately
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+    expect(result.current.currentIdBuffer).toBe("99");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("appends (does not replace) the buffer when typing after an advisory error", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "5", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    // Advisory errors do not trigger replace-on-error; the next digit appends
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    expect(result.current.currentIdBuffer).toBe("51");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("Enter confirms the advisory error into a replace-on-error error", async () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "5", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    expect(result.current.error?.key).toBe("inputIndicator.notFound");
+    expect(result.current.currentIdBuffer).toBe("5");
+
+    // Confirmed error → next digit replaces (fresh start), not appends
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    expect(result.current.currentIdBuffer).toBe("1");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("clears the advisory error on Escape", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "5", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    expect(result.current.quickInsertState).toBe("normal");
+    expect(result.current.error).toBeNull();
   });
 });

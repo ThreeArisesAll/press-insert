@@ -91,7 +91,11 @@ export function handleBackspaceKey(e: KeyboardEvent, ctx: ComboKeyHandlerContext
   e.preventDefault();
   if (ctx.idBuffer.hasValue()) {
     ctx.idBuffer.backspace();
-    useComboStore.getState().setError(null);
+    const comboStore = useComboStore.getState();
+    comboStore.setError(null);
+    if (comboStore.advisoryError) {
+      comboStore.setAdvisoryError(null);
+    }
     return;
   }
 
@@ -99,6 +103,9 @@ export function handleBackspaceKey(e: KeyboardEvent, ctx: ComboKeyHandlerContext
   if (comboStore.selectedIds.length === 0) {
     if (comboStore.error) {
       comboStore.setError(null);
+    }
+    if (comboStore.advisoryError) {
+      comboStore.setAdvisoryError(null);
     }
     return;
   }
@@ -224,6 +231,9 @@ export function handleDigitKey(e: KeyboardEvent, key: string, ctx: ComboKeyHandl
   const shouldReplaceInvalidBuffer = comboStore.error !== null && ctx.idBuffer.hasValue();
   ctx.idBuffer.appendDigit(digit, { replace: shouldReplaceInvalidBuffer });
   comboStore.setError(null);
+  if (comboStore.advisoryError) {
+    comboStore.setAdvisoryError(null);
+  }
 }
 
 /**

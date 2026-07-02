@@ -19,6 +19,7 @@ import { asContentId, asLibraryId, Content } from "../types";
 import { act, renderHook } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
+import { RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "../hooks/useQuickInsert";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useLibraryStore } from "../store/useLibraryStore";
@@ -1194,5 +1195,165 @@ describe("useComboInsert complete state machine", () => {
 
       expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "AlphaBeta" }], {});
     });
+  });
+});
+
+describe("useComboInsert debounced not-found detection (no +/Enter needed)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+    mockResolveTemplateValuesForText.mockResolvedValue({});
+
+    act(() => {
+      useContentDataStore
+        .getState()
+        .setContents([
+          createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Alpha" }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(2), text_value: "Beta" }),
+          createContent({ id: asContentId(3), rapid_id: asContentId(3), text_value: "Gamma" }),
+          createContent({ id: asContentId(99), rapid_id: asContentId(99), text_value: "Delta" }),
+        ]);
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
+      useComboStore.getState().resetComboState();
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("does not surface an error while the user is actively typing (debounce resets)", () => {
+    const { result } = renderHook(() => useComboInsert());
+
+    act(() => {
+      pressKey("-");
+      pressKey("9"); // non-existent, prefix of valid "99"
+    });
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS - 50);
+    });
+    expect(result.current.error).toBeNull();
+
+    // Complete to "99" (matched) — debounce resets
+    act(() => {
+      pressKey("9");
+    });
+    expect(result.current.currentIdBuffer).toBe("99");
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS + 50);
+    });
+    expect(result.current.error).toBeNull();
+  });
+
+  it("surfaces an advisory not-found error after a typing pause, without +/Enter", () => {
+    const { result } = renderHook(() => useComboInsert());
+
+    act(() => {
+      pressKey("-");
+      pressKey("5");
+    });
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.error?.key).toBe("comboIndicator.notFound");
+    expect(result.current.error?.params).toEqual({ id: "5" });
+    // No insert attempted — error flow entered without a flush
+    expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+  });
+
+  it("clears the advisory error when the buffer becomes matched (prefix completion)", () => {
+    const { result } = renderHook(() => useComboInsert());
+
+    act(() => {
+      pressKey("-");
+      pressKey("9");
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    // Complete to "99" (matched) → advisory clears immediately
+    act(() => {
+      pressKey("9");
+    });
+    expect(result.current.currentIdBuffer).toBe("99");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("appends (does not replace) the buffer when typing after an advisory error", () => {
+    const { result } = renderHook(() => useComboInsert());
+
+    act(() => {
+      pressKey("-");
+      pressKey("5");
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    // Advisory errors do not trigger replace-on-error; the next digit appends
+    act(() => {
+      pressKey("1");
+    });
+    expect(result.current.currentIdBuffer).toBe("51");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("+ separator confirms the advisory error into a replace-on-error error", () => {
+    const { result } = renderHook(() => useComboInsert());
+
+    act(() => {
+      pressKey("-");
+      pressKey("5");
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    // `+` flushes the buffer → confirmed not-found error
+    act(() => {
+      pressKey("+");
+    });
+    expect(result.current.error?.key).toBe("comboIndicator.notFound");
+    expect(result.current.currentIdBuffer).toBe("5");
+
+    // Confirmed error → next digit replaces (fresh start), not appends
+    act(() => {
+      pressKey("1");
+    });
+    expect(result.current.currentIdBuffer).toBe("1");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("clears the advisory error on Escape", () => {
+    const { result } = renderHook(() => useComboInsert());
+
+    act(() => {
+      pressKey("-");
+      pressKey("5");
+    });
+    act(() => {
+      vi.advanceTimersByTime(RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    });
+    expect(result.current.error).not.toBeNull();
+
+    act(() => {
+      pressKey("Escape");
+    });
+    expect(useComboStore.getState().comboState).toBe("normal");
+    expect(result.current.error).toBeNull();
   });
 });

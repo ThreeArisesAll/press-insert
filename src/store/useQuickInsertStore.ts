@@ -7,10 +7,13 @@
  * - State is managed in a dedicated Zustand store (not local component state)
  * - Structured errors with i18n keys (QuickInsertError)
  * - Explicit "insert" state for the insert execution phase
+ * - Two error slots: `error` (confirmed, set on Enter, drives replace-on-error)
+ *   and `advisoryError` (display-only, set by the hook's debounced not-found
+ *   detection so the error flow can surface without requiring Enter)
  *
- * Unlike the old locate-based flow, there is no "located" intermediate state,
- * no debounce timer, and no list-highlight side-effect. Resolution and insert
- * happen in a single step on Enter.
+ * Unlike the old locate-based flow, there is no "located" intermediate state
+ * and no list-highlight side-effect. Resolution and insert happen in a single
+ * step on Enter.
  */
 
 import { create } from "zustand";
@@ -52,8 +55,11 @@ interface QuickInsertStore {
   /** Whether insert is executing */
   isInserting: boolean;
 
-  /** Last error (structured, i18n-ready) */
+  /** Last confirmed error (set on explicit Enter commit; drives replace-on-error) */
   error: QuickInsertError | null;
+
+  /** Advisory error (set by debounced not-found detection while typing; display-only) */
+  advisoryError: QuickInsertError | null;
 
   // ------------------------------------------------------------------------
   // State Transition Methods
@@ -68,8 +74,11 @@ interface QuickInsertStore {
   /** Return to normal state */
   returnToNormal: () => void;
 
-  /** Set error */
+  /** Set confirmed error (drives replace-on-error buffer logic) */
   setError: (error: QuickInsertError | null) => void;
+
+  /** Set advisory error (display-only; does not trigger replace-on-error) */
+  setAdvisoryError: (error: QuickInsertError | null) => void;
 
   /** Reset all quick insert state */
   resetState: () => void;
@@ -81,7 +90,7 @@ interface QuickInsertStore {
 
 export const useQuickInsertStore = create<QuickInsertStore>((set) => {
   const resetFlow = () => {
-    set({ quickInsertState: "normal", isInserting: false, error: null });
+    set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null });
   };
 
   return {
@@ -92,17 +101,18 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
     quickInsertState: "normal",
     isInserting: false,
     error: null,
+    advisoryError: null,
 
     // ====================================================================
     // State Transition Methods
     // ====================================================================
 
     activateInputMode: () => {
-      set({ quickInsertState: "inputting", isInserting: false, error: null });
+      set({ quickInsertState: "inputting", isInserting: false, error: null, advisoryError: null });
     },
 
     enterInsertState: () => {
-      set({ quickInsertState: "insert", isInserting: true, error: null });
+      set({ quickInsertState: "insert", isInserting: true, error: null, advisoryError: null });
     },
 
     returnToNormal: () => {
@@ -111,6 +121,10 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
 
     setError: (error) => {
       set({ isInserting: false, error });
+    },
+
+    setAdvisoryError: (advisoryError) => {
+      set({ advisoryError });
     },
 
     resetState: () => {
