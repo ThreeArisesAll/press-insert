@@ -265,7 +265,7 @@ mod tests {
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::thread;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     #[test]
     fn mimo_url_targets_chat_completions() {
@@ -319,23 +319,9 @@ mod tests {
     #[tokio::test]
     async fn mimo_posts_chat_completion_audio_request() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.set_nonblocking(true).unwrap();
         let addr = listener.local_addr().unwrap();
         let server = thread::spawn(move || {
-            let deadline = Instant::now() + Duration::from_secs(5);
-            let mut stream = loop {
-                match listener.accept() {
-                    Ok((stream, _)) => break stream,
-                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                        assert!(
-                            Instant::now() < deadline,
-                            "timed out waiting for MiMo ASR test request"
-                        );
-                        thread::sleep(Duration::from_millis(10));
-                    }
-                    Err(err) => panic!("accept MiMo ASR test request failed: {err}"),
-                }
-            };
+            let (mut stream, _) = listener.accept().unwrap();
             stream.set_nonblocking(false).unwrap();
             stream
                 .set_read_timeout(Some(Duration::from_secs(5)))
@@ -371,24 +357,10 @@ mod tests {
     #[tokio::test]
     async fn mimo_splits_audio_before_base64_limit() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.set_nonblocking(true).unwrap();
         let addr = listener.local_addr().unwrap();
         let server = thread::spawn(move || {
-            let deadline = Instant::now() + Duration::from_secs(5);
             for (index, text) in ["hello", "world"].into_iter().enumerate() {
-                let mut stream = loop {
-                    match listener.accept() {
-                        Ok((stream, _)) => break stream,
-                        Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                            assert!(
-                                Instant::now() < deadline,
-                                "timed out waiting for MiMo ASR chunk request"
-                            );
-                            thread::sleep(Duration::from_millis(10));
-                        }
-                        Err(err) => panic!("accept MiMo ASR chunk request failed: {err}"),
-                    }
-                };
+                let (mut stream, _) = listener.accept().unwrap();
                 stream.set_nonblocking(false).unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(5)))

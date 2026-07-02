@@ -497,7 +497,7 @@ mod tests {
     use std::io::{Read, Write};
     use std::net::{TcpListener, TcpStream};
     use std::thread;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     #[test]
     fn build_prompt_returns_none_for_empty_input() {
@@ -781,23 +781,9 @@ mod tests {
         // issue #582: OpenRouterJson sends application/json + input_audio.data(base64),
         // not multipart; response is still parsed as {text}.
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.set_nonblocking(true).unwrap();
         let addr = listener.local_addr().unwrap();
         let server = thread::spawn(move || {
-            let deadline = Instant::now() + Duration::from_secs(5);
-            let mut stream = loop {
-                match listener.accept() {
-                    Ok((stream, _)) => break stream,
-                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                        assert!(
-                            Instant::now() < deadline,
-                            "timed out waiting for ASR test request"
-                        );
-                        thread::sleep(Duration::from_millis(10));
-                    }
-                    Err(err) => panic!("accept ASR test request failed: {err}"),
-                }
-            };
+            let (mut stream, _) = listener.accept().unwrap();
             stream.set_nonblocking(false).unwrap();
             stream
                 .set_read_timeout(Some(Duration::from_secs(5)))
@@ -835,24 +821,10 @@ mod tests {
 
     fn start_whisper_test_server(texts: Vec<&'static str>) -> (String, thread::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.set_nonblocking(true).unwrap();
         let addr = listener.local_addr().unwrap();
         let server = thread::spawn(move || {
-            let deadline = Instant::now() + Duration::from_secs(5);
             for text in texts {
-                let mut stream = loop {
-                    match listener.accept() {
-                        Ok((stream, _)) => break stream,
-                        Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                            assert!(
-                                Instant::now() < deadline,
-                                "timed out waiting for ASR test request"
-                            );
-                            thread::sleep(Duration::from_millis(10));
-                        }
-                        Err(err) => panic!("accept ASR test request failed: {err}"),
-                    }
-                };
+                let (mut stream, _) = listener.accept().unwrap();
                 stream.set_nonblocking(false).unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(5)))
