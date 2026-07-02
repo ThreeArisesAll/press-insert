@@ -156,3 +156,13 @@ rdev = { path = "../patches/rdev-0.5.3" }
 custom-protocol = ["tauri/custom-protocol"]
 # Enables tauri::test::MockRuntime for integration tests. Must NOT be enabled in production builds.
 tauri-test = ["tauri/test"]
+
+[[test]]
+name = "pi_trigger_events"
+path = "tests/pi_trigger_events.rs"
+required-features = ["tauri-test"]
+
+[[test]]
+name = "pi_trigger_execute"
+path = "tests/pi_trigger_execute.rs"
+required-features = ["tauri-test"]
