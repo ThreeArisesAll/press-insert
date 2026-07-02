@@ -39,7 +39,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary })
             onCreateLibrary && (
               <button
                 onClick={onCreateLibrary}
-                className="flex items-center gap-1.5 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
+                className="flex items-center gap-1.5 p-4 bg-secondary text-lg uppercase text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
               >
                 <Plus className="w-4 h-4" />
                 {t("emptyState.createLibrary")}

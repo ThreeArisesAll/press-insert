@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Settings, Folder } from "./Icon";
+import { Settings } from "./Icon";
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   private handleRetry = (): void => {
-    this.setState({ error: null });
+    window.location.reload();
   };
 
   componentDidUpdate(prevProps: ErrorBoundaryProps): void {
@@ -47,15 +47,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const { onGoHome, onOpenSettings } = this.props;
 
       return (
-        <div className="flex flex-col items-center justify-center p-12 text-center min-h-[400px]">
-          <div className="relative mb-8">
-            <div className="w-28 h-28 rounded-full bg-destructive/10 flex items-center justify-center animate-[shake_1s_ease-in-out_infinite]">
+        <div className="flex flex-col items-center justify-center h-full w-full p-4 text-center">
+          <div className="relative mb-4">
+            <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center">
               <svg
-                className="w-14 h-14 text-destructive"
+                className="w-14 h-14 text-foreground"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="2"
               >
                 <path
                   d="M12 9v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
@@ -64,45 +64,34 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 />
               </svg>
             </div>
-            <div className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-destructive/20 animate-pulse" />
           </div>
 
-          <h2 className="text-2xl font-bold text-foreground mb-3">Something went wrong...</h2>
+          <p className="text-xl font-semibold text-foreground mb-2">Something went wrong...</p>
 
-          <p className="text-foreground-variant mb-8 max-w-md">
-            {this.state.error.message || "An unexpected error occurred"}
+          <p className="text-foreground-variant mb-8 max-w-sm">
+            {this.state.error.message || "An unexpected error occurred!"}
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               onClick={this.handleRetry}
-              className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-all duration-200 perfect-flat"
+              className="flex items-center gap-1.5 p-4 bg-secondary text-lg uppercase text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="23 4 23 10 17 10" />
                 <polyline points="1 20 1 14 7 14" />
                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
               </svg>
-              Retry
+              Hard Refresh
             </button>
-
-            {onGoHome && (
-              <button
-                onClick={onGoHome}
-                className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-all duration-200 perfect-flat"
-              >
-                <Folder className="w-4 h-4" />
-                Go Home
-              </button>
-            )}
 
             {onOpenSettings && (
               <button
                 onClick={onOpenSettings}
-                className="flex items-center gap-1 p-4 bg-secondary text-foreground rounded-xl hover:bg-primary transition-all duration-200 perfect-flat"
+                className="flex items-center gap-1.5 p-4 bg-secondary text-lg uppercase text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
               >
                 <Settings className="w-4 h-4" />
-                Settings
+                Change Settings
               </button>
             )}
           </div>

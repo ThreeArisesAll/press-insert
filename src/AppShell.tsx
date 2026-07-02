@@ -92,7 +92,6 @@ export function AppShell() {
                 onLicenseClick={handlers.openLicenseManager}
               />
             )}
-
             {/* Main content area */}
             <div className="flex-1 flex flex-col overflow-hidden">
               {data.libraries.length === 0 ?
@@ -196,10 +195,8 @@ export function AppShell() {
                 </>
               }
             </div>
-
             {/* Floating create content button */}
             <CreateContentButton isVisible={data.selectedLibraryId !== null} onCreateContent={handleCreateContent} />
-
             {/* Modals */}
             <ModalManager
               handleCreateLibrary={handleCreateLibrary}
@@ -212,11 +209,9 @@ export function AppShell() {
               isUserGuideModalOpen={data.isUserGuideModalOpen}
               handleOpenUserGuide={data.handleOpenUserGuide}
             />
-
             {/* Quick Insert & Combo Insert indicators */}
             <InputIndicator {...data.quickInsert} />
             <ComboIndicator {...data.comboInsert} />
-
             <NotificationCenter />
           </div>
         </ErrorBoundary>
