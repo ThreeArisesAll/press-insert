@@ -134,7 +134,6 @@ export function InputIndicator({
 
           <div className="text-center">
             <p className="text-sm font-semibold text-foreground">{statusText}</p>
-            <p className="mt-1 text-xs text-foreground-variant">{statusSubtext}</p>
           </div>
         </div>
 
@@ -145,7 +144,7 @@ export function InputIndicator({
               ${surfaceTransitionClass}
             `}
           >
-            <p className="text-sm font-semibold text-destructive">{t("inputIndicator.contentNotFound")}</p>
+            <p className="text-sm font-semibold text-destructive">{statusSubtext}</p>
             <p className="mt-1 text-xs text-foreground">{t("inputIndicator.cancelOrContinue")}</p>
           </div>
         )}
