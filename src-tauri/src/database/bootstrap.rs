@@ -3,9 +3,10 @@ use crate::error::PressInsertError;
 use rusqlite::OptionalExtension;
 use std::fs;
 use std::path::PathBuf;
+use tauri::{AppHandle, Runtime};
 
 impl Database {
-    fn get_db_path(app_handle: &AppHandle) -> Result<PathBuf, PressInsertError> {
+    fn get_db_path<R: Runtime>(app_handle: &AppHandle<R>) -> Result<PathBuf, PressInsertError> {
         let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
             PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
         })?;
@@ -13,7 +14,7 @@ impl Database {
         Ok(app_data_dir.join("press_insert.db"))
     }
 
-    fn configure_connection(conn: &Connection) -> SqliteResult<()> {
+    pub(super) fn configure_connection(conn: &Connection) -> SqliteResult<()> {
         conn.busy_timeout(SQLITE_BUSY_TIMEOUT)?;
         if let Err(error) = conn.execute_batch("PRAGMA foreign_keys = ON") {
             tracing::error!(error = %error, "Failed to enable foreign keys");
@@ -39,7 +40,7 @@ impl Database {
     /// Initialize runtime database connection.
     ///
     /// Opens a standard plaintext SQLite database and configures connection pragmas.
-    pub fn init(app_handle: &AppHandle) -> Result<Self, PressInsertError> {
+    pub fn init<R: Runtime>(app_handle: &AppHandle<R>) -> Result<Self, PressInsertError> {
         let db_path = Self::get_db_path(app_handle)?;
 
         let conn = Connection::open(&db_path)?;

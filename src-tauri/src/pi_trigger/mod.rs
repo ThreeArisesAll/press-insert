@@ -19,26 +19,29 @@ mod parsing;
 mod template;
 mod types;
 
+pub use insert::execute_trigger_job;
+pub use template::DirectInsertTemplateState;
+pub use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
+
 #[cfg(windows)]
 mod windows_impl;
 
 #[cfg(target_os = "macos")]
 mod unix_impl;
 
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Runtime};
 
 use insert::should_suppress_lookup_failed_event;
-use template::DirectInsertTemplateState;
 use types::{
     ResolveDirectInsertTemplateValuesInput, DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT,
     LOOKUP_FAILED_EVENT,
 };
 
 pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
-pub use template::init_direct_insert_template_state;
+pub use template::{cancel_direct_insert_template_request, init_direct_insert_template_state};
 pub use types::DirectInsertListenerStatus;
 
-fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
+pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
     tracing::warn!(message = %message, "lookup_failed");
     if should_suppress_lookup_failed_event(&message) {
         return;
@@ -48,14 +51,14 @@ fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
     }
 }
 
-pub(crate) fn emit_insert_success_event(app_handle: &AppHandle) {
+pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("insert_success");
     if let Err(error) = app_handle.emit(INSERT_SUCCESS_EVENT, ()) {
         tracing::error!(event = INSERT_SUCCESS_EVENT, error = %error, "Failed to emit event");
     }
 }
 
-pub(crate) fn emit_direct_insert_cleared_event(app_handle: &AppHandle) {
+pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("direct_insert_cleared");
     if let Err(error) = app_handle.emit(DIRECT_INSERT_CLEARED_EVENT, ()) {
         tracing::error!(

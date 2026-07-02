@@ -4,7 +4,7 @@
 //! database. Used by `clipboard/` modules to avoid direct `with_database` calls.
 
 use std::path::Path;
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 use crate::database;
 use crate::database::{Content, LibraryType};
@@ -54,8 +54,8 @@ fn get_or_create_clipboard_library(db: &database::Database) -> Result<i64, Press
 /// limit.
 ///
 /// Returns `Some(library_id)` on success, or `None` if the text was empty.
-pub fn create_clipboard_text_content(
-    app_handle: &AppHandle,
+pub fn create_clipboard_text_content<R: Runtime>(
+    app_handle: &AppHandle<R>,
     app_data_dir: &Path,
     text: &str,
 ) -> Result<Option<i64>, String> {
@@ -82,8 +82,8 @@ pub fn create_clipboard_text_content(
 /// limit.
 ///
 /// Returns `Some(library_id)` on success.
-pub fn create_clipboard_url_content(
-    app_handle: &AppHandle,
+pub fn create_clipboard_url_content<R: Runtime>(
+    app_handle: &AppHandle<R>,
     app_data_dir: &Path,
     url: &str,
 ) -> Result<Option<i64>, String> {
@@ -106,8 +106,8 @@ pub fn create_clipboard_url_content(
 /// as an orphan. If no duplicate exists, a new record is created.
 ///
 /// Returns `Some(library_id)` on success.
-pub fn create_clipboard_file_content(
-    app_handle: &AppHandle,
+pub fn create_clipboard_file_content<R: Runtime>(
+    app_handle: &AppHandle<R>,
     app_data_dir: &Path,
     file_path: &str,
 ) -> Result<Option<i64>, String> {
@@ -128,8 +128,8 @@ pub fn create_clipboard_file_content(
 }
 
 /// Used by the pi_trigger module to look up content for direct insert operations.
-pub fn get_contents_by_rapid_ids(
-    app_handle: &AppHandle,
+pub fn get_contents_by_rapid_ids<R: Runtime>(
+    app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
 ) -> Result<Vec<Content>, String> {
     database::with_database_read(app_handle, |db| {
@@ -142,7 +142,10 @@ pub fn get_contents_by_rapid_ids(
 /// Get a single content by its ID.
 ///
 /// Used by the shortcut module to retrieve content for copy-and-paste operations.
-pub fn get_content(app_handle: &AppHandle, content_id: i64) -> Result<Content, String> {
+pub fn get_content<R: Runtime>(
+    app_handle: &AppHandle<R>,
+    content_id: i64,
+) -> Result<Content, String> {
     database::with_database_read(app_handle, |db| {
         db.get_content(content_id)
             .map_err(PressInsertError::Database)
@@ -153,7 +156,7 @@ pub fn get_content(app_handle: &AppHandle, content_id: i64) -> Result<Content, S
 /// Count custom libraries.
 ///
 /// Used by the export module to get the total number of custom libraries.
-pub fn count_custom_libraries(app_handle: &AppHandle) -> Result<usize, String> {
+pub fn count_custom_libraries<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
     database::with_database_read(app_handle, |db| {
         db.count_custom_libraries()
             .map_err(PressInsertError::Database)
@@ -164,7 +167,7 @@ pub fn count_custom_libraries(app_handle: &AppHandle) -> Result<usize, String> {
 /// Count contents in custom libraries.
 ///
 /// Used by the export module to get the total number of contents in custom libraries.
-pub fn count_custom_contents(app_handle: &AppHandle) -> Result<usize, String> {
+pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
     database::with_database_read(app_handle, |db| {
         db.count_custom_contents()
             .map_err(PressInsertError::Database)
@@ -175,8 +178,8 @@ pub fn count_custom_contents(app_handle: &AppHandle) -> Result<usize, String> {
 /// Get custom libraries with their metadata for export.
 ///
 /// Returns a vector of tuples: (id, name, position, created_at, updated_at).
-pub fn get_custom_libraries_for_export(
-    app_handle: &AppHandle,
+pub fn get_custom_libraries_for_export<R: Runtime>(
+    app_handle: &AppHandle<R>,
 ) -> Result<Vec<(i64, String, i64, i64, i64)>, String> {
     database::with_database_read(app_handle, |db| {
         db.get_custom_libraries_for_export()
@@ -188,8 +191,8 @@ pub fn get_custom_libraries_for_export(
 /// Get contents for export by library ID.
 ///
 /// Returns a vector of tuples with content metadata for export.
-pub fn get_contents_for_export(
-    app_handle: &AppHandle,
+pub fn get_contents_for_export<R: Runtime>(
+    app_handle: &AppHandle<R>,
     library_id: i64,
 ) -> Result<
     Vec<(
@@ -218,8 +221,8 @@ pub fn get_contents_for_export(
 /// Get contents for bundle export by library ID.
 ///
 /// Returns a vector of tuples with content metadata for bundle export.
-pub fn get_contents_for_bundle_export(
-    app_handle: &AppHandle,
+pub fn get_contents_for_bundle_export<R: Runtime>(
+    app_handle: &AppHandle<R>,
     library_id: i64,
 ) -> Result<
     Vec<(
@@ -249,9 +252,9 @@ pub fn get_contents_for_bundle_export(
 ///
 /// This method provides access to the database connection for import operations
 /// that require transactional support.
-pub fn execute_import<F, R>(app_handle: &AppHandle, f: F) -> Result<R, String>
+pub fn execute_import<F, T, R: Runtime>(app_handle: &AppHandle<R>, f: F) -> Result<T, String>
 where
-    F: FnOnce(&rusqlite::Connection) -> Result<R, String>,
+    F: FnOnce(&rusqlite::Connection) -> Result<T, String>,
 {
     database::with_database(app_handle, |db| {
         let conn = db.conn();

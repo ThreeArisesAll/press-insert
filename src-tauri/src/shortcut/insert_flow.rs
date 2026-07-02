@@ -30,7 +30,7 @@ use crate::shortcut::types::{
     INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
 };
 use crate::ErrorContext;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime};
 
 // ---------------------------------------------------------------------------
 // Window transition helpers
@@ -553,9 +553,9 @@ async fn maybe_wait_for_focus_stability_for_part(
 ///
 /// Returns `None` on success, or `Some(error_message)` if a clipboard or paste
 /// operation fails.
-pub async fn execute_insert_sequence(
+pub async fn execute_insert_sequence<R: Runtime>(
     sequence_parts: &[InsertPart],
-    app_handle: &AppHandle,
+    app_handle: &AppHandle<R>,
     state: &ShortcutGlobalState,
     log_prefix: &str,
     error_part_label: &str,
@@ -624,9 +624,9 @@ pub async fn execute_insert_sequence(
     None
 }
 
-async fn paste_sequence_part(
+async fn paste_sequence_part<R: Runtime>(
     part: &InsertPart,
-    _app_handle: &AppHandle,
+    _app_handle: &AppHandle<R>,
     state: &ShortcutGlobalState,
     log_prefix: &str,
     error_part_label: &str,

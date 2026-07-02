@@ -1,7 +1,7 @@
 use rusqlite::Connection;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime};
 
 use super::constants::*;
 use crate::error::PressInsertError;
@@ -21,7 +21,7 @@ impl Database {
 }
 
 impl DatabaseState {
-    pub fn new(app_handle: &AppHandle) -> Result<Self, PressInsertError> {
+    pub fn new<R: Runtime>(app_handle: &AppHandle<R>) -> Result<Self, PressInsertError> {
         let database = Database::init(app_handle)?;
         database.create_tables()?;
         database.run_migrations()?;
@@ -31,10 +31,38 @@ impl DatabaseState {
         })
     }
 
+    /// Creates an in-memory database state for integration tests.
+    ///
+    /// This bypasses the on-disk `app_data_dir` path resolution and returns a
+    /// fully migrated database backed by an in-memory SQLite connection. The
+    /// resulting state is suitable for managing as Tauri state in tests.
+    pub fn in_memory() -> Result<Self, PressInsertError> {
+        let conn = rusqlite::Connection::open_in_memory()?;
+        Database::configure_connection(&conn)?;
+        let database = Database { conn };
+        database.create_tables()?;
+        database.run_migrations()?;
+        Ok(Self {
+            database: Mutex::new(database),
+        })
+    }
+
     fn lock(&self) -> Result<MutexGuard<'_, Database>, PressInsertError> {
         self.database
             .lock()
             .map_err(|_| PressInsertError::Internal("Database state lock poisoned".to_string()))
+    }
+
+    /// Executes an operation with a reference to the underlying SQLite connection.
+    ///
+    /// Primarily intended for integration tests that need to seed data directly
+    /// without going through the command layer.
+    pub fn with_connection<T, F>(&self, operation: F) -> Result<T, PressInsertError>
+    where
+        F: FnOnce(&rusqlite::Connection) -> Result<T, PressInsertError>,
+    {
+        let db = self.lock()?;
+        operation(db.conn())
     }
 }
 
@@ -46,8 +74,12 @@ impl DatabaseState {
 /// documents the *intent* — all callers that only read data should use this
 /// variant. If rusqlite ever becomes `Sync`, this can be upgraded to a true
 /// `RwLock` without changing call sites.
-pub fn with_database_read<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, PressInsertError>
+pub fn with_database_read<R, T, F>(
+    app_handle: &AppHandle<R>,
+    operation: F,
+) -> Result<T, PressInsertError>
 where
+    R: Runtime,
     F: FnOnce(&Database) -> Result<T, PressInsertError>,
 {
     let state = app_handle.try_state::<DatabaseState>().ok_or_else(|| {
@@ -58,11 +90,12 @@ where
 }
 
 /// Acquire a write lock and execute `operation`.
-pub fn with_database_write<T, F>(
-    app_handle: &AppHandle,
+pub fn with_database_write<R, T, F>(
+    app_handle: &AppHandle<R>,
     operation: F,
 ) -> Result<T, PressInsertError>
 where
+    R: Runtime,
     F: FnOnce(&Database) -> Result<T, PressInsertError>,
 {
     let state = app_handle.try_state::<DatabaseState>().ok_or_else(|| {
@@ -73,8 +106,12 @@ where
 }
 
 /// Backward-compatible alias for `with_database_write`.
-pub fn with_database<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, PressInsertError>
+pub fn with_database<R, T, F>(
+    app_handle: &AppHandle<R>,
+    operation: F,
+) -> Result<T, PressInsertError>
 where
+    R: Runtime,
     F: FnOnce(&Database) -> Result<T, PressInsertError>,
 {
     with_database_write(app_handle, operation)

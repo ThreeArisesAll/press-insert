@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::thread;
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime};
 
 use crate::insert_session::{
     InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity, InsertTargetStrength,
@@ -34,7 +34,7 @@ struct DirectInsertLookupContext {
     auto_append_space: bool,
 }
 
-pub(crate) fn load_auto_append_combo_space_from_db(app_handle: &AppHandle) -> bool {
+pub(crate) fn load_auto_append_combo_space_from_db<R: Runtime>(app_handle: &AppHandle<R>) -> bool {
     let raw_value = crate::services::get_setting(app_handle, AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
         .ok()
         .flatten();
@@ -213,8 +213,8 @@ fn renderable_text_for_content(content: &crate::database::Content) -> Option<&st
     }
 }
 
-fn lookup_direct_insert_context(
-    app_handle: &AppHandle,
+fn lookup_direct_insert_context<R: Runtime>(
+    app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
 ) -> Result<DirectInsertLookupContext, String> {
     if rapid_ids.is_empty() {
@@ -315,8 +315,8 @@ where
     simulate_backspace(token_length)
 }
 
-pub(crate) fn execute_trigger_job<F, B>(
-    app_handle: &AppHandle,
+pub fn execute_trigger_job<R, F, B>(
+    app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
     token_length: usize,
     target: Option<InsertTargetIdentity>,
@@ -324,6 +324,7 @@ pub(crate) fn execute_trigger_job<F, B>(
     simulate_backspace: B,
 ) -> Result<(), String>
 where
+    R: Runtime,
     F: FnOnce() -> Result<(), String>,
     B: Fn(usize) -> Result<(), String>,
 {

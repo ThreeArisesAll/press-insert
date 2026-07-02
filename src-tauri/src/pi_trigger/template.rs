@@ -17,7 +17,7 @@ use std::sync::{
     mpsc, Mutex,
 };
 
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Runtime};
 
 use super::types::{
     DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
@@ -82,8 +82,24 @@ pub(crate) fn remove_pending_direct_insert_template_request(
         .remove(request_id))
 }
 
-pub(crate) fn request_direct_insert_template_values(
-    app_handle: &AppHandle,
+/// Cancels an in-flight template request by ID.
+///
+/// Intended for integration tests that need to simulate a user cancelling the
+/// template dialog without going through the frontend command layer.
+pub fn cancel_direct_insert_template_request(
+    state: &DirectInsertTemplateState,
+    request_id: &str,
+) -> Result<(), String> {
+    if let Some(sender) = remove_pending_direct_insert_template_request(state, request_id)? {
+        sender
+            .send(DirectInsertTemplateResolution::Cancelled)
+            .map_err(|_| "Failed to send template cancellation".to_string())?;
+    }
+    Ok(())
+}
+
+pub(crate) fn request_direct_insert_template_values<R: Runtime>(
+    app_handle: &AppHandle<R>,
     template_state: &DirectInsertTemplateState,
     variables: Vec<String>,
 ) -> Result<HashMap<String, String>, String> {

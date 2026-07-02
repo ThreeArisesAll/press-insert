@@ -32,13 +32,13 @@ pub(crate) struct InsertSession {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum InsertTargetStrength {
+pub enum InsertTargetStrength {
     Strong,
     Weak,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct InsertTargetIdentity {
+pub struct InsertTargetIdentity {
     pub key: String,
     pub strength: InsertTargetStrength,
 }

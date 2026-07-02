@@ -1,6 +1,6 @@
 use crate::shortcut::types::{ClipboardWriteMode, InsertPart};
 use crate::ErrorContext;
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
     let mut clipboard = arboard::Clipboard::new().context("Failed to access clipboard")?;
@@ -297,14 +297,14 @@ async fn wait_for_condition_with_poll(
     false
 }
 
-pub struct ClipboardMonitoringPauseGuard {
+pub struct ClipboardMonitoringPauseGuard<R: Runtime> {
     resume_needed: bool,
     log_prefix: String,
-    app_handle: AppHandle,
+    app_handle: AppHandle<R>,
 }
 
-impl ClipboardMonitoringPauseGuard {
-    pub(crate) fn pause(app_handle: &AppHandle, log_prefix: &str) -> Self {
+impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
+    pub(crate) fn pause(app_handle: &AppHandle<R>, log_prefix: &str) -> Self {
         use tauri::Manager;
         let mut resume_needed = false;
 
@@ -335,7 +335,7 @@ impl ClipboardMonitoringPauseGuard {
     }
 }
 
-impl Drop for ClipboardMonitoringPauseGuard {
+impl<R: Runtime> Drop for ClipboardMonitoringPauseGuard<R> {
     fn drop(&mut self) {
         use tauri::Manager;
         if !self.resume_needed {
