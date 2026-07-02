@@ -3,7 +3,7 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
-import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "./contentType";
+import { getContentPlaceholder, isFileContent, CONTENT_PLACEHOLDERS } from "./contentType";
 import { joinComboTextParts } from "./comboInsertText";
 import {
   EMPTY_TEMPLATE_VALUES,
@@ -92,13 +92,13 @@ export function buildOrderedContentInsertPayload(
 
     contentIds.push(content.rapid_id ?? content.id);
 
-    if (isMediaContent(content)) {
+    if (isFileContent(content)) {
       flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
 
       const filePath = content.file_path?.trim();
       if (filePath) {
         parts.push({ kind: "file", filePath });
-        previewParts.push(MEDIA_PLACEHOLDERS.FILE);
+        previewParts.push(CONTENT_PLACEHOLDERS.FILE);
       }
 
       continue;
@@ -200,6 +200,6 @@ export function createComboPreviewItem(
     preview:
       content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
       : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
-      : getMediaPlaceholder(content.content_type),
+      : getContentPlaceholder(content.content_type),
   };
 }

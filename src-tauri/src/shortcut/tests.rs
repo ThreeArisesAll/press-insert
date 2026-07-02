@@ -9,8 +9,8 @@ use super::types::{
     build_insert_capability_diagnostics, detect_skippable_media_payload_error,
     format_insert_sequence_part_error, get_insert_flow_thresholds, is_media_path_unavailable_error,
     prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
-    prepare_insert_part_from_content, should_skip_insert_part_copy_error,
-    should_skip_media_prepare_error, ClipboardWriteMode, InsertPart, InsertPartInput,
+    prepare_insert_part_from_content, should_skip_file_prepare_error,
+    should_skip_insert_part_copy_error, ClipboardWriteMode, InsertPart, InsertPartInput,
     PasteHotkeyMode,
 };
 use crate::database::{Content, ContentType};
@@ -411,20 +411,20 @@ fn text_copy_failure_stays_non_skippable() {
 }
 
 #[test]
-fn media_prepare_failures_are_skippable_for_single_insert() {
-    assert!(should_skip_media_prepare_error(
+fn file_prepare_failures_are_skippable_for_single_insert() {
+    assert!(should_skip_file_prepare_error(
         ContentType::File,
         "Content has no file path"
     ));
-    assert!(should_skip_media_prepare_error(
+    assert!(should_skip_file_prepare_error(
         ContentType::File,
         "file not found: /tmp/missing.mp4"
     ));
-    assert!(should_skip_media_prepare_error(
+    assert!(should_skip_file_prepare_error(
         ContentType::File,
         "path is empty"
     ));
-    assert!(!should_skip_media_prepare_error(
+    assert!(!should_skip_file_prepare_error(
         ContentType::Text,
         "Content has no text value"
     ));

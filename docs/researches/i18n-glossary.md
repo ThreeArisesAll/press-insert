@@ -87,28 +87,30 @@
 
 ## UI 标签与导航
 
-| 英文           | 中文          | 说明                   |
-| -------------- | ------------- | ---------------------- |
-| User Guide     | 用户指南      | 引导/帮助弹窗          |
-| Help & License | 帮助与许可    |                        |
-| Library List   | 库列表        | 侧边栏标题             |
-| Search         | 搜索          | 搜索功能               |
-| Content Type   | 内容类型      | 搜索过滤选项           |
-| Text           | 文本          | 内容类型               |
-| Image          | 图片          | 内容类型               |
-| Video          | 视频          | 内容类型               |
-| Audio          | 音频          | 内容类型               |
-| Tags           | 标签          | 内容标签               |
-| Scope          | 范围          | 搜索范围               |
-| Global         | 全局          | 搜索范围选项           |
-| Current        | 当前          | 搜索范围选项（当前库） |
-| Sort By        | 排序方式      |                        |
-| Manual         | 手动          | 排序方式               |
-| By Type        | 按类型        | 排序方式               |
-| By Rapid ID    | 按 Rapid ID   | 排序方式               |
-| By Note / Text | 按备注 / 文本 | 排序方式               |
-| Ascending      | 升序          |                        |
-| Descending     | 降序          |                        |
+| 英文           | 中文          | 说明                         |
+| -------------- | ------------- | ---------------------------- |
+| User Guide     | 用户指南      | 引导/帮助弹窗                |
+| Help & License | 帮助与许可    |                              |
+| Library List   | 库列表        | 侧边栏标题                   |
+| Search         | 搜索          | 搜索功能                     |
+| Content Type   | 内容类型      | 搜索过滤选项                 |
+| Text           | 文本          | 顶层内容类型                 |
+| URL            | 链接          | 顶层内容类型                 |
+| File           | 文件          | 顶层内容类型（含媒体子分类） |
+| Image          | 图片          | File 预览子分类（按扩展名）  |
+| Video          | 视频          | File 预览子分类（按扩展名）  |
+| Audio          | 音频          | File 预览子分类（按扩展名）  |
+| Tags           | 标签          | 内容标签                     |
+| Scope          | 范围          | 搜索范围                     |
+| Global         | 全局          | 搜索范围选项                 |
+| Current        | 当前          | 搜索范围选项（当前库）       |
+| Sort By        | 排序方式      |                              |
+| Manual         | 手动          | 排序方式                     |
+| By Type        | 按类型        | 排序方式                     |
+| By Rapid ID    | 按 Rapid ID   | 排序方式                     |
+| By Note / Text | 按备注 / 文本 | 排序方式                     |
+| Ascending      | 升序          |                              |
+| Descending     | 降序          |                              |
 
 ## 按钮与操作（按钮文本统一 Title Case）
 

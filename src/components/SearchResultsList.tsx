@@ -40,11 +40,11 @@ interface SearchResultsListProps {
 }
 
 function getSearchResultRowHeight(content: Content): number {
-  const isMediaWithPreview =
+  const hasPreviewableContent =
     (content.content_type === CONTENT_TYPE.FILE && content.file_path) ||
     (content.content_type === CONTENT_TYPE.URL && content.thumbnail_path);
 
-  return isMediaWithPreview ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
+  return hasPreviewableContent ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
 }
 
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({

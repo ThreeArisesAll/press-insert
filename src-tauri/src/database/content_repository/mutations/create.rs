@@ -57,7 +57,7 @@ impl Database {
         } else {
             (None, None)
         };
-        let note_text = if normalized_content_type.is_media() || normalized_content_type.is_text() {
+        let note_text = if normalized_content_type.is_file() || normalized_content_type.is_text() {
             let text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
             if let Some(ref note) = text {
                 if note.chars().count() > MAX_TEXT_LENGTH {

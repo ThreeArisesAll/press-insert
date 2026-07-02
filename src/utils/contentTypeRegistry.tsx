@@ -38,8 +38,8 @@ export interface ContentTypeDefinition {
   labelKey: string;
   /** Icon component rendered in DefaultThumbnail */
   icon: ComponentType<{ className?: string }>;
-  /** Whether this type requires media file handling */
-  isMedia: boolean;
+  /** Whether this is FILE content type */
+  isFile: boolean;
   /** The Content field that holds the file path (for file-based types) */
   filePathField?: keyof Content;
   /** The Content field that holds the primary display text */
@@ -83,9 +83,9 @@ class ContentTypeRegistry {
     return def;
   }
 
-  /** Check if a type string is a media type */
-  isMedia(type: string): boolean {
-    return this.get(type)?.isMedia ?? false;
+  /** Check if a type string is FILE content type */
+  isFile(type: string): boolean {
+    return this.get(type)?.isFile ?? false;
   }
 
   /** Get all registered definitions */
@@ -126,7 +126,7 @@ contentTypeRegistry.register({
   type: CONTENT_TYPE.TEXT,
   labelKey: "createContent.tabText",
   icon: Type,
-  isMedia: false,
+  isFile: false,
   displayValueField: "text_value",
   placeholder: "",
   borderColor: "primary",
@@ -139,7 +139,7 @@ contentTypeRegistry.register({
   type: CONTENT_TYPE.URL,
   labelKey: "createContent.tabUrl",
   icon: Link,
-  isMedia: false,
+  isFile: false,
   displayValueField: "url_value",
   placeholder: "[URL]",
   borderColor: "tertiary",
@@ -152,7 +152,7 @@ contentTypeRegistry.register({
   type: CONTENT_TYPE.FILE,
   labelKey: "createContent.tabFile",
   icon: File,
-  isMedia: true,
+  isFile: true,
   filePathField: "file_path",
   placeholder: "[File]",
   borderColor: "surface-variant",

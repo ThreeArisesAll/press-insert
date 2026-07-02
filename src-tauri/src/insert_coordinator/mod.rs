@@ -52,7 +52,7 @@ use crate::shortcut::paste::simulate_paste_internal;
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
     prepare_insert_part_from_content, should_skip_insert_part_copy_error,
-    should_skip_media_prepare_error, CopyPasteResult, FocusPreparationOptions, InsertFlowKind,
+    should_skip_file_prepare_error, CopyPasteResult, FocusPreparationOptions, InsertFlowKind,
     PasteHotkeyMode,
 };
 use crate::ErrorContext;
@@ -400,7 +400,7 @@ impl InsertCoordinator {
         let insert_part = match prepare_insert_part_from_content(&content, &template_values) {
             Ok(part) => part,
             Err(error) => {
-                if should_skip_media_prepare_error(content.content_type, &error) {
+                if should_skip_file_prepare_error(content.content_type, &error) {
                     self.reset_to_idle();
                     return Ok(build_insert_success_result());
                 }

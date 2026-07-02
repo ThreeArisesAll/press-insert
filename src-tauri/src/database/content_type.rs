@@ -47,8 +47,8 @@ impl ContentType {
         self == Self::Text
     }
 
-    /// Check if this is a media/file content type.
-    pub fn is_media(self) -> bool {
+    /// Check if this is FILE content type.
+    pub fn is_file(self) -> bool {
         self == Self::File
     }
 

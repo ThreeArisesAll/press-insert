@@ -16,14 +16,14 @@ export type { ContentTypeDefinition, ContentPreviewComponentProps } from "./cont
 // Constants
 // ============================================================================
 
-/** Media type placeholders — derived from registry */
-export const MEDIA_PLACEHOLDERS = { FILE: "[File]", URL: "[URL]" } as const;
+/** Placeholder text for non-text content types */
+export const CONTENT_PLACEHOLDERS = { FILE: "[File]", URL: "[URL]" } as const;
 
 /**
  * Get the placeholder text for a content type.
  * Uses the registry definition if available, falls back to a generic placeholder.
  */
-export function getMediaPlaceholder(contentType: string | undefined): string {
+export function getContentPlaceholder(contentType: string | undefined): string {
   if (!contentType) return "[File]";
   const def = contentTypeRegistry.get(contentType);
   if (def?.placeholder) return def.placeholder;
@@ -31,17 +31,8 @@ export function getMediaPlaceholder(contentType: string | undefined): string {
 }
 
 /**
- * Check if content is media (file, url, etc.)
+ * Check if content is FILE type (vs text/url).
  */
-export function isMediaContent(content: Content | null): boolean {
-  return content != null && contentTypeRegistry.isMedia(content.content_type);
-}
-
-/**
- * Check if a content type string is a media type.
- * Delegates to the registry.
- */
-export function isMediaType(contentType: Content["content_type"] | undefined): boolean {
-  if (!contentType) return false;
-  return contentTypeRegistry.isMedia(contentType);
+export function isFileContent(content: Content | null): boolean {
+  return content != null && contentTypeRegistry.isFile(content.content_type);
 }

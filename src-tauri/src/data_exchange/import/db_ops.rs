@@ -75,7 +75,7 @@ pub(in crate::data_exchange) fn insert_content_row(
             } else {
                 None
             },
-            if content.content_type.is_text() || content.content_type.is_media() {
+            if content.content_type.is_text() || content.content_type.is_file() {
                 content.note_text.clone()
             } else {
                 None

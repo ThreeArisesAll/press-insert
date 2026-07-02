@@ -13,7 +13,7 @@ import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateIns
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
 import { CONTENT_TYPE } from "../constants/contentType";
-import { getMediaPlaceholder } from "../utils/contentType";
+import { getContentPlaceholder } from "../utils/contentType";
 import { buildOrderedContentInsertPayload, executeOrderedInsertPayload } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import {
@@ -43,7 +43,7 @@ function createComboPreviewItem(id: number, content: Content): ComboItem {
     preview:
       content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
       : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
-      : getMediaPlaceholder(content.content_type),
+      : getContentPlaceholder(content.content_type),
   };
 }
 
@@ -73,7 +73,7 @@ function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boo
   comboItems.forEach((item) => {
     if (item.isFile) {
       flushTextParts();
-      previewFromItemsParts.push(getMediaPlaceholder(item.content?.content_type));
+      previewFromItemsParts.push(getContentPlaceholder(item.content?.content_type));
       return;
     }
 

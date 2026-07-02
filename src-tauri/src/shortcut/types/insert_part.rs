@@ -117,8 +117,8 @@ pub(crate) fn prepare_combo_insert_parts(
 
 /// Decide whether a `prepare_insert_part_from_content` error should be
 /// silently skipped rather than propagated.
-pub(crate) fn should_skip_media_prepare_error(content_type: ContentType, error: &str) -> bool {
-    content_type.is_media() && is_media_path_unavailable_error(error)
+pub(crate) fn should_skip_file_prepare_error(content_type: ContentType, error: &str) -> bool {
+    content_type.is_file() && is_media_path_unavailable_error(error)
 }
 
 /// Decide whether a clipboard-copy error should be silently skipped for a

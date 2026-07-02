@@ -93,7 +93,7 @@ When in doubt, defer to `Simplicity First` above. A plan that violates it is a p
 | `src/`       | React + TypeScript 前端（components, hooks, store, api, utils, types） |
 | `src-tauri/` | Rust 后端（database, clipboard, shortcut, window 等模块）              |
 | `www/`       | 独立官网与支付站点                                                     |
-| `docs/`      | 产品文档（含 `i18n-glossary.md` 术语对照表）                           |
+| `docs/`      | 产品文档（含 `researches/i18n-glossary.md` 术语对照表）                |
 | `dist/`      | 构建输出                                                               |
 
 ---
@@ -141,6 +141,18 @@ cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
 ---
 
 ## 关键规则
+
+### **内容语义模型**：三类顶层类型 + FILE 子分类
+
+- 三个顶层内容类型（`content_type` ∈ `"text" | "url" | "file"`）：
+  - `TEXT` — 文本内容
+  - `URL` — 链接内容（顶层类型，**不是** media）
+  - `FILE` — 文件内容（含图片/视频/音频/文档等）
+- `FILE` 的 media/non-media 子分类在**预览层**按扩展名判定，不在数据库或注册表中建模：
+  - 前端：`getPreviewCategory(filePath)` 返回 `"image" | "video" | "audio" | "generic"`（见 `src/utils/filePreview.ts`）
+  - 后端：`is_known_media_extension(ext)`（见 `src-tauri/src/file_utils.rs`）
+- `contentTypeRegistry.isFile(type)` 仅对 `FILE` 返回 `true`；`isFileContent(content)` 是运行时判定函数（见 `src/utils/contentType.ts`）
+- "is media extension" 与 "is FILE" 是不同概念：前者按文件扩展名判定，后者按 `content_type` 判定
 
 ### **Modal 快捷键管理**：全局快捷键在 modal/dialog 打开时必须禁用
 
