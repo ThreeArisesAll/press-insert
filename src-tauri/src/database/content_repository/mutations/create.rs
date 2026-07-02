@@ -114,8 +114,11 @@ impl Database {
         }
     }
 
-    /// Create a text content record, replacing any existing duplicates in the
-    /// same library with the same `text_value`.
+    /// Ensure a text content record exists at the top of the library.
+    ///
+    /// If a matching record already exists, it is moved to the top
+    /// (preserving its ID, rapid_id, and created_at). Any additional
+    /// duplicates are removed. If no match exists, a new record is created.
     ///
     /// # Errors
     ///
@@ -146,8 +149,11 @@ impl Database {
         )
     }
 
-    /// Create a URL content record, replacing any existing duplicates in the
-    /// same library with the same `url_value`.
+    /// Ensure a URL content record exists at the top of the library.
+    ///
+    /// If a matching record already exists, it is moved to the top
+    /// (preserving its ID, rapid_id, and created_at). Any additional
+    /// duplicates are removed. If no match exists, a new record is created.
     ///
     /// # Errors
     ///
@@ -183,7 +189,15 @@ impl Database {
         )
     }
 
-    /// Parameterized dedup-and-create logic shared by text and URL content types.
+    /// Move an existing duplicate to the top of the library, or create a new
+    /// record if no duplicate exists.
+    ///
+    /// When a matching content record already exists in the library:
+    /// - The first match (lowest position) is moved to the top, preserving
+    ///   its original ID, rapid_id, and created_at.
+    /// - Any additional duplicates are deleted and their media files cleaned up.
+    ///
+    /// When no match exists, a new record is created as in [`create_content`].
     ///
     /// - `content_type`: `Text` or `Url`
     /// - `value_field`: the value to match against (text_value for Text, url_value for Url)
@@ -204,89 +218,143 @@ impl Database {
             .map_err(|e| e.to_string())?;
 
         let operation_result: Result<(i64, HashSet<String>), String> = (|| {
-            let mut duplicate_paths = HashSet::new();
-
             let where_column = match content_type {
                 ContentType::Text => "text_value",
                 ContentType::Url => "url_value",
                 _ => unreachable!("create_content_replacing_duplicates only supports Text/Url"),
             };
+
+            // Find all duplicates ordered by position (lowest = closest to top).
             let sql = format!(
-                "SELECT id, file_path, thumbnail_path
+                "SELECT id, position, file_path, thumbnail_path
                  FROM contents
                  WHERE library_id = ?1
                    AND content_type = ?2
-                   AND {} = ?3",
+                   AND {} = ?3
+                 ORDER BY position ASC",
                 where_column
             );
 
             let mut duplicate_stmt = self.conn.prepare(&sql).map_err(|e| e.to_string())?;
-
             let duplicate_rows = duplicate_stmt
                 .query_map(params![library_id, content_type, value_field], |row| {
                     Ok((
                         row.get::<_, i64>(0)?,
-                        row.get::<_, Option<String>>(1)?,
+                        row.get::<_, i64>(1)?,
                         row.get::<_, Option<String>>(2)?,
+                        row.get::<_, Option<String>>(3)?,
                     ))
                 })
                 .map_err(|e| e.to_string())?;
 
-            let mut duplicate_ids = Vec::new();
-            for row in duplicate_rows {
-                let (id, file_path, thumbnail_path) = row.map_err(|e| e.to_string())?;
-                duplicate_ids.push(id);
-                insert_non_empty_path(&mut duplicate_paths, &file_path);
-                insert_non_empty_path(&mut duplicate_paths, &thumbnail_path);
+            let mut duplicates: Vec<(i64, i64)> = Vec::new();
+            let mut extra_paths = HashSet::new();
+
+            for (i, row) in duplicate_rows.enumerate() {
+                let (id, position, file_path, thumbnail_path) = row.map_err(|e| e.to_string())?;
+                if i == 0 {
+                    // Primary: the duplicate closest to the top — will be preserved.
+                    duplicates.push((id, position));
+                } else {
+                    // Extras: additional duplicates — to be deleted.
+                    duplicates.push((id, position));
+                    insert_non_empty_path(&mut extra_paths, &file_path);
+                    insert_non_empty_path(&mut extra_paths, &thumbnail_path);
+                }
             }
 
-            for duplicate_id in duplicate_ids {
-                self.conn
-                    .execute("DELETE FROM contents WHERE id = ?1", params![duplicate_id])
+            if let Some(&(primary_id, primary_position)) = duplicates.first() {
+                // --- Duplicate exists: move to top instead of delete+recreate ---
+
+                // Delete extra duplicates (keep the primary).
+                for &(id, _) in duplicates.iter().skip(1) {
+                    self.conn
+                        .execute("DELETE FROM contents WHERE id = ?1", params![id])
+                        .map_err(|e| e.to_string())?;
+                }
+
+                // Move primary to the target position if not already there.
+                let target_position = self
+                    .compute_insertion_position(library_id)
                     .map_err(|e| e.to_string())?;
+
+                if primary_position > target_position {
+                    // Shift items between target and primary's old position up by 1,
+                    // excluding the primary itself.
+                    self.conn
+                        .execute(
+                            "UPDATE contents
+                             SET position = position + 1
+                             WHERE library_id = ?1
+                               AND position >= ?2
+                               AND position < ?3
+                               AND id != ?4",
+                            params![library_id, target_position, primary_position, primary_id],
+                        )
+                        .map_err(|e| e.to_string())?;
+                    self.conn
+                        .execute(
+                            "UPDATE contents SET position = ?1, updated_at = ?2 WHERE id = ?3",
+                            params![target_position, now, primary_id],
+                        )
+                        .map_err(|e| e.to_string())?;
+                } else {
+                    // Already at the target position — just bump updated_at.
+                    self.conn
+                        .execute(
+                            "UPDATE contents SET updated_at = ?1 WHERE id = ?2",
+                            params![now, primary_id],
+                        )
+                        .map_err(|e| e.to_string())?;
+                }
+
+                Ok((primary_id, extra_paths))
+            } else {
+                // --- No duplicate: create a new record ---
+
+                let insertion_position: i64 = self
+                    .compute_insertion_position(library_id)
+                    .map_err(|e| e.to_string())?;
+                self.shift_positions_for_insert(library_id, insertion_position)
+                    .map_err(|e| e.to_string())?;
+
+                let next_rapid_id: i64 =
+                    self.allocate_next_rapid_id().map_err(|e| e.to_string())?;
+
+                let text_value_for_insert: Option<&str> = match content_type {
+                    ContentType::Text => Some(value_field),
+                    ContentType::Url => None,
+                    _ => unreachable!(),
+                };
+                let url_value_for_insert: Option<&str> = match content_type {
+                    ContentType::Url => url_value,
+                    ContentType::Text => None,
+                    _ => unreachable!(),
+                };
+
+                self.conn
+                    .execute(
+                        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                        params![
+                            next_rapid_id,
+                            library_id,
+                            content_type,
+                            text_value_for_insert,
+                            Option::<String>::None,
+                            Option::<String>::None,
+                            false,
+                            insertion_position,
+                            now,
+                            now,
+                            url_value_for_insert,
+                            Option::<String>::None,
+                        ],
+                    )
+                    .map_err(|e| e.to_string())?;
+
+                Ok((self.conn.last_insert_rowid(), HashSet::new()))
             }
-
-            let insertion_position: i64 = self
-                .compute_insertion_position(library_id)
-                .map_err(|e| e.to_string())?;
-            self.shift_positions_for_insert(library_id, insertion_position)
-                .map_err(|e| e.to_string())?;
-
-            let next_rapid_id: i64 = self.allocate_next_rapid_id().map_err(|e| e.to_string())?;
-
-            let text_value_for_insert: Option<&str> = match content_type {
-                ContentType::Text => Some(value_field),
-                ContentType::Url => None,
-                _ => unreachable!(),
-            };
-            let url_value_for_insert: Option<&str> = match content_type {
-                ContentType::Url => url_value,
-                ContentType::Text => None,
-                _ => unreachable!(),
-            };
-
-            self.conn
-                .execute(
-                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
-                    params![
-                        next_rapid_id,
-                        library_id,
-                        content_type,
-                        text_value_for_insert,
-                        Option::<String>::None,
-                        Option::<String>::None,
-                        false,
-                        insertion_position,
-                        now,
-                        now,
-                        url_value_for_insert,
-                        Option::<String>::None,
-                    ],
-                )
-                .map_err(|e| e.to_string())?;
-
-            Ok((self.conn.last_insert_rowid(), duplicate_paths))
         })();
 
         match operation_result {

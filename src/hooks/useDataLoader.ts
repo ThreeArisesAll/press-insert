@@ -167,10 +167,6 @@ export function useDataLoader(): UseDataLoaderReturn {
       const currentContents = useContentDataStore.getState().contents;
       const requestId = ++reloadRequestIdRef.current;
 
-      const oldContentIds = new Set(
-        currentContents.filter((content) => content.library_id === libraryId).map((content) => content.id),
-      );
-
       try {
         const contents = await getContents(libraryId);
 
@@ -184,10 +180,22 @@ export function useDataLoader(): UseDataLoaderReturn {
         useContentDataStore.getState().setContents(newContents);
 
         if (trackNewClipboardContent && useLibraryStore.getState().selectedLibraryId === libraryId) {
-          const newContent = contents.find((content) => !oldContentIds.has(content.id));
-          if (newContent) {
-            useContentUiStore.getState().setLastAddedContentId(newContent.id);
-            setSelectedContentId(newContent.id);
+          // Detect the new or re-promoted clipboard item.
+          // A pure ID check misses re-promoted duplicates (move-to-top preserves
+          // the original ID but changes its position), so we also detect items
+          // whose position changed.
+          const oldPositionById = new Map(
+            currentContents.filter((c) => c.library_id === libraryId).map((c) => [c.id, c.position] as const),
+          );
+          const changedItem = contents
+            .filter((c) => {
+              const oldPos = oldPositionById.get(c.id);
+              return oldPos === undefined || oldPos !== c.position;
+            })
+            .sort((a, b) => a.position - b.position)[0];
+          if (changedItem) {
+            useContentUiStore.getState().setLastAddedContentId(changedItem.id);
+            setSelectedContentId(changedItem.id);
           }
         }
       } catch (err) {

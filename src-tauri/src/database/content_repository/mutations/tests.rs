@@ -688,3 +688,199 @@ fn create_text_content_replacing_duplicates_does_not_remove_url_duplicates() {
     );
     assert_eq!(text_count, 1, "only one text content should remain");
 }
+
+// --- create_content_replacing_duplicates: move-to-top behaviour ---
+
+#[test]
+fn replacing_duplicates_preserves_rapid_id_and_created_at() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    let original = db
+        .create_content(make_text_input(library.id, "hello"))
+        .expect("content should be created");
+
+    // Simulate other content being copied in between.
+    db.create_content(make_text_input(library.id, "other"))
+        .expect("other content should be created");
+
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "hello", temp_dir.path())
+        .expect("dedup should succeed");
+
+    assert_eq!(
+        result.id, original.id,
+        "existing record should be preserved, not replaced"
+    );
+    assert_eq!(
+        result.rapid_id, original.rapid_id,
+        "rapid_id must not change when content is re-copied"
+    );
+    assert_eq!(
+        result.created_at, original.created_at,
+        "created_at must not change when content is re-copied"
+    );
+}
+
+#[test]
+fn replacing_duplicates_moves_existing_record_to_top() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    db.create_content(make_text_input(library.id, "first"))
+        .expect("content should be created");
+    let target = db
+        .create_content(make_text_input(library.id, "target"))
+        .expect("content should be created");
+    db.create_content(make_text_input(library.id, "third"))
+        .expect("content should be created");
+
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "target", temp_dir.path())
+        .expect("dedup should succeed");
+
+    assert_eq!(result.id, target.id);
+
+    let contents = db.get_contents(library.id).expect("should query");
+    let moved = contents
+        .iter()
+        .find(|c| c.id == target.id)
+        .expect("target should still exist");
+    assert_eq!(
+        moved.position, 0,
+        "duplicate should be moved to position 0 (top)"
+    );
+}
+
+#[test]
+fn replacing_duplicates_deletes_extras_but_keeps_primary() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    // create_content always inserts at position 0 and shifts older items down,
+    // so the last-created record ends up at the lowest position (primary).
+    db.create_content(make_text_input(library.id, "dup"))
+        .expect("first dup should be created");
+    db.create_content(make_text_input(library.id, "dup"))
+        .expect("second dup should be created");
+    let third = db
+        .create_content(make_text_input(library.id, "dup"))
+        .expect("third dup should be created");
+
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "dup", temp_dir.path())
+        .expect("dedup should succeed");
+
+    let contents = db.get_contents(library.id).expect("should query");
+    let matching: Vec<_> = contents
+        .iter()
+        .filter(|c| c.text_value.as_deref() == Some("dup"))
+        .collect();
+
+    assert_eq!(matching.len(), 1, "only the primary should remain");
+    assert_eq!(
+        matching[0].id, third.id,
+        "the primary (lowest position = most recent) should be kept"
+    );
+    assert_eq!(result.id, third.id);
+}
+
+#[test]
+fn replacing_duplicates_noop_when_already_at_top() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    db.create_content(make_text_input(library.id, "other"))
+        .expect("other content should be created");
+    let top = db
+        .create_content(make_text_input(library.id, "top"))
+        .expect("content should be created");
+
+    // "top" is already at position 0 (most recent).
+    let original_position = top.position;
+
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "top", temp_dir.path())
+        .expect("dedup should succeed");
+
+    assert_eq!(result.id, top.id);
+    assert_eq!(
+        result.position, original_position,
+        "position should not change when already at top"
+    );
+
+    let contents = db.get_contents(library.id).expect("should query");
+    assert_eq!(contents.len(), 2, "no items should be added or removed");
+}
+
+#[test]
+fn replacing_duplicates_creates_new_when_no_match() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            false,
+        )
+        .expect("library should be created");
+
+    db.create_content(make_text_input(library.id, "existing"))
+        .expect("content should be created");
+
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "new-text", temp_dir.path())
+        .expect("should create new content");
+
+    let contents = db.get_contents(library.id).expect("should query");
+    assert_eq!(contents.len(), 2, "new content should be added");
+
+    let new_item = contents
+        .iter()
+        .find(|c| c.id == result.id)
+        .expect("new content should exist");
+    assert_eq!(
+        new_item.text_value.as_deref(),
+        Some("new-text"),
+        "new content should have the correct text"
+    );
+    assert_eq!(new_item.position, 0, "new content should be at the top");
+}
