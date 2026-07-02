@@ -1,27 +1,7 @@
-/**
- * ContentList Main Component Module
- *
- * This module contains exports for ContentList main component and all its submodules.
- *
- * Module Structure:
- * - types.ts: Type definitions
- * - constants.ts: Constants
- * - TooltipComponents.tsx: Tooltip components
- * - ContentItemBody.tsx: Content item body component
- * - BaseContentItem.tsx: Base content item component
- * - VirtualizedContentRow.tsx: Virtualized row component
- * - selectionScroll.ts: Selection scroll utility
- * - useSelectionScrollSync.ts: Selection scroll sync hook
- * - useContentListRefs.ts: Content list ref sync hook
- * - ContentList.tsx: Main component (integrates all modules)
- *
- * @module ContentList
- */
-
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { List } from "react-window";
 import { useI18n } from "../../i18n";
-import { Content, ContentId, LibraryId, asContentId, asLibraryId } from "../../types";
+import { Content, ContentId, LibraryId } from "../../types";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
 import {
@@ -52,31 +32,18 @@ import {
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 
-// Subcomponents
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
 import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
 
-// Types
 import type { ContentListProps, VirtualizedRowProps } from "./types";
 
-// Constants
 import { TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE, getContentRowHeight } from "./constants";
 
-// Utility functions
 import { planSelectionAction, type NavigationDirection } from "./keyboardNavigation";
 
-// Hooks
 import { useSelectionScrollSync } from "./useSelectionScrollSync";
 import { useContentListRefs } from "./useContentListRefs";
 
-// ============================================================
-// Main component implementation
-// ============================================================
-
-/**
- * ContentList Component
- * Content list with selection, keyboard navigation, and AI overlay support
- */
 export const ContentList: React.FC<ContentListProps> = ({
   contents,
   libraryId,
@@ -87,10 +54,6 @@ export const ContentList: React.FC<ContentListProps> = ({
   showContentItemTooltip = false,
 }) => {
   const { t } = useI18n();
-
-  // ============================================================
-  // Store state
-  // ============================================================
 
   const selectedContentId = useContentDataStore((state) => state.selectedContentId);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
@@ -115,19 +78,11 @@ export const ContentList: React.FC<ContentListProps> = ({
     [openModal],
   );
 
-  // ============================================================
-  // Local State
-  // ============================================================
-
   const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<ContentId | null>(null);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
   );
-
-  // ============================================================
-  // AI Overlay visibility handling
-  // ============================================================
 
   const handleAiOverlayVisibilityChange = useCallback((contentId: ContentId, open: boolean) => {
     setAiOverlayOpenContentId((previous) => {
@@ -137,10 +92,6 @@ export const ContentList: React.FC<ContentListProps> = ({
       return previous === contentId ? null : previous;
     });
   }, []);
-
-  // ============================================================
-  // Sorting and index calculation
-  // ============================================================
 
   const contentSortMode = useContentSortMode();
   const contentSortDirection = useContentSortDirection();
@@ -170,10 +121,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     return map;
   }, [sortedContents]);
 
-  // ============================================================
-  // O(1) content lookup for action handlers
-  // ============================================================
-
   const contentById = useMemo(() => {
     const map = new Map<ContentId, Content>();
     for (const content of contents) {
@@ -181,10 +128,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     }
     return map;
   }, [contents]);
-
-  // ============================================================
-  // Latest-value refs (avoid stale closures in callbacks)
-  // ============================================================
 
   const {
     toggleCtrlSelectedContentRef,
@@ -196,10 +139,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     orderedSelectedContentIdsRef,
     sortedContentIdsRef,
   } = useContentListRefs({ contentById, orderedSelectedContentIds, sortedContentIds, inputMode });
-
-  // ============================================================
-  // Keyboard navigation
-  // ============================================================
 
   const moveSelection = useCallback(
     (direction: NavigationDirection, shift: boolean) => {
@@ -226,10 +165,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     [contentIdToSortedIndex, sortedContents, sortedContentIds, selectRangeContentRef, toggleSingleContentRef],
   );
 
-  // ============================================================
-  // Selection scroll sync
-  // ============================================================
-
   const { listRef, resolveActiveScrollContainer, handleRowsRendered } = useSelectionScrollSync({
     libraryId,
     sortedContentsLength: sortedContents.length,
@@ -241,16 +176,11 @@ export const ContentList: React.FC<ContentListProps> = ({
     clearLastAddedContentId,
   });
 
-  // Clear last added content ID when library changes
   useEffect(() => {
     return () => {
       clearLastAddedContentId();
     };
   }, [libraryId, clearLastAddedContentId]);
-
-  // ============================================================
-  // Selection handling
-  // ============================================================
 
   const handleSelect = useCallback(
     (contentId: ContentId, event: React.MouseEvent<HTMLDivElement>) => {
@@ -292,10 +222,6 @@ export const ContentList: React.FC<ContentListProps> = ({
       sortedContentIdsRef,
     ],
   );
-
-  // ============================================================
-  // Shared content list actions via hook
-  // ============================================================
 
   const {
     handleToggleStar,
@@ -341,14 +267,9 @@ export const ContentList: React.FC<ContentListProps> = ({
     blurOnBackgroundClick: true,
   });
 
-  // Prune selected content IDs when sorted contents change
   useEffect(() => {
     pruneSelectedContentIds();
   }, [sortedContents, pruneSelectedContentIds]);
-
-  // ============================================================
-  // Edit/Delete/Move Handling
-  // ============================================================
 
   const handleEdit = useCallback(
     (contentId: ContentId) => {
@@ -408,10 +329,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     [orderedSelectedContentIdsRef],
   );
 
-  // ============================================================
-  // AI Result Application Handling
-  // ============================================================
-
   const handleApplyAiResult = useCallback(
     async (contentId: ContentId, nextValue: string) => {
       const target = contentById.get(contentId);
@@ -443,21 +360,9 @@ export const ContentList: React.FC<ContentListProps> = ({
     [contentById, updateContent, updateAppContent],
   );
 
-  // ============================================================
-  // Save as new content handling
-  // ============================================================
-
   const handleSaveAsNewContent = useCallback(
     async (text: string, targetLibraryId: LibraryId) => {
-      const newContent = await createContent(
-        targetLibraryId,
-        CONTENT_TYPE.TEXT,
-        text,
-        null, // imagePath
-        null, // noteText
-        null, // videoPath
-        null, // audioPath
-      );
+      const newContent = await createContent(targetLibraryId, CONTENT_TYPE.TEXT, text, null, null, null, null);
 
       try {
         const refreshedContents = await getContents(targetLibraryId);
@@ -475,10 +380,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     },
     [setLastAddedContentId],
   );
-
-  // ============================================================
-  // Render configuration
-  // ============================================================
 
   const hasItems = sortedContents.length > 0;
 
@@ -549,37 +450,35 @@ export const ContentList: React.FC<ContentListProps> = ({
     ],
   );
 
-  // ============================================================
-  // Render
-  // ============================================================
-
   const renderContentList = () => {
     if (!hasItems) {
       return (
         <div
-          className="relative w-full"
+          className="relative w-full h-full"
           style={{ height: height }}
           onMouseDownCapture={handleListBackgroundMouseDown}
           data-testid="content-list-container"
         >
           <div
             data-content-scroll
-            className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-1"
+            className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4"
             style={{ height: height }}
           >
             {isLoading && (
-              <div className="flex items-center justify-center py-8 text-foreground-variant">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-secondary mr-3"></div>
-                <span>{t("contentList.moving")}</span>
+              <div className="flex flex-col items-center justify-center">
+                <div
+                  className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
+                  style={{ animation: "spin 1s linear infinite" }}
+                />
+                <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
               </div>
             )}
             {errorMessage && (
-              <div className="bg-destructive/90 border border-destructive text-foreground px-4 py-2 rounded-lg mb-4">
+              <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
                 {t("contentList.failedToMove", { message: errorMessage })}
               </div>
             )}
           </div>
-          <MoreContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={true} />
         </div>
       );
     }
@@ -607,15 +506,18 @@ export const ContentList: React.FC<ContentListProps> = ({
         <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
 
         {(isLoading || errorMessage) && (
-          <div className="absolute top-2 left-2 right-2 z-10 flex flex-col gap-2 pointer-events-none">
+          <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">
             {isLoading && (
-              <div className="flex items-center justify-center py-2 px-3 rounded-lg bg-background/90 text-foreground-variant">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-secondary mr-3"></div>
-                <span>{t("contentList.moving")}</span>
+              <div className="flex flex-col items-center justify-center">
+                <div
+                  className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
+                  style={{ animation: "spin 1s linear infinite" }}
+                />
+                <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
               </div>
             )}
             {errorMessage && (
-              <div className="bg-destructive/90 border border-destructive text-foreground px-4 py-2 rounded-lg">
+              <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
                 {t("contentList.failedToMove", { message: errorMessage })}
               </div>
             )}
@@ -629,9 +531,5 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   return <>{renderContentList()}</>;
 };
-
-// ============================================================
-// Exports
-// ============================================================
 
 export { BaseContentItem } from "./BaseContentItem";

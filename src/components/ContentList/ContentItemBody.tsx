@@ -1,15 +1,3 @@
-/**
- * ContentList content item body component module
- *
- * This module contains the BaseContentItemBody component, which composes sub-components as a lightweight coordinator:
- * - RapidIdInlineEditor: ID label display and inline editing
- * - ContentPreview: Content preview (image/video/audio/text/URL)
- * - ContentItemContextMenu: Right-click menu
- * - Action buttons (star/edit/move/delete/AI)
- *
- * @module ContentList/ContentItemBody
- */
-
 import React, { useMemo, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { useNotificationStore } from "../../store";
@@ -28,15 +16,6 @@ const getButtonClassName = (isSelected = false): string => {
   return `group flex-shrink-0 p-1 rounded-sm transition-all duration-200 bg-transparent ${hoverState} perfect-flat`;
 };
 
-/**
- * Content item body component (optimized with React.memo for re-rendering)
- *
- * Serves as a lightweight coordinator, composing the following sub-components:
- * - RapidIdInlineEditor: ID label display and inline editing
- * - ContentPreview: Content preview area
- * - ContentItemContextMenu: Right-click menu
- * - Action buttons bar
- */
 export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(
   ({
     content,
@@ -71,18 +50,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     return (
       <>
-        {/* ID label */}
         <div ref={contextMenuAnchorRef} className={idLabelClassName}>
           <RapidIdInlineEditor content={content} />
         </div>
 
-        {/* Content preview */}
         <ContentPreview content={content} isSelected={isSelected} showContentItemTooltip={showContentItemTooltip} />
 
-        {/* Action buttons */}
         {showActionButtons && (
-          <div className="flex items-center">
-            {/* Star button */}
+          <div className="flex items-center gap-0.5">
             <ActionButtonTooltip content={defaultStarActionLabel}>
               <button
                 type="button"
@@ -106,7 +81,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </ActionButtonTooltip>
 
-            {/* Swap position button */}
             {contentSortMode === "manual" && (
               <ActionButtonTooltip
                 content={
@@ -143,7 +117,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </ActionButtonTooltip>
             )}
 
-            {/* Edit button */}
             <ActionButtonTooltip content={t("contentItem.edit")}>
               <button
                 type="button"
@@ -158,7 +131,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </ActionButtonTooltip>
 
-            {/* Move button */}
             <ActionButtonTooltip content={t("contentItem.moveToLibrary")}>
               <button
                 type="button"
@@ -183,7 +155,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               onSaveAsNewContent={actions.onSaveAsNewContent}
             />
 
-            {/* Delete button */}
             <ActionButtonTooltip content={t("contentItem.delete")}>
               <button
                 type="button"
@@ -200,7 +171,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           </div>
         )}
 
-        {/* Context menu */}
         <ContentItemContextMenu
           content={content}
           contextMenuAnchorRef={contextMenuAnchorRef}
@@ -216,7 +186,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     );
   },
   (prev, next) => {
-    // Compare content by ID and key properties, not by reference
     const tagsEqual =
       prev.content.tags?.length === next.content.tags?.length &&
       (prev.content.tags ?? []).every((tag, i) => tag === next.content.tags?.[i]);
@@ -231,8 +200,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.content.updated_at === next.content.updated_at &&
       tagsEqual;
 
-    // Note: We don't compare action function references because they
-    // are memoized in the parent component.
     return (
       contentEquals &&
       prev.isSelected === next.isSelected &&
