@@ -163,7 +163,7 @@ export function InputIndicator({
 
               {isFile ?
                 <div className="space-y-2">
-                  <p className="font-sans text-sm text-foreground-variant">{t("inputIndicator.fileContent")}</p>
+                  <p className="text-sm text-foreground-variant">{t("inputIndicator.fileContent")}</p>
                   {filePath && (
                     <p className="pt-2 scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words border-t border-border/20 font-sans text-xs text-foreground">
                       {filePath}
