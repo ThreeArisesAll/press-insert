@@ -256,7 +256,7 @@ npm run tauri:build:mac
 
 ```bash
 cargo check --manifest-path src-tauri/Cargo.toml
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test
 ```
 
 ### 网站项目（在 `www/` 下执行）

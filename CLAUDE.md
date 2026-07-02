@@ -115,7 +115,7 @@ npm run tauri:build  # 全量桌面应用打包（win/mac）
 npm run test         # Vitest 测试（前端）
 npm run i18n:check   # 验证 i18n 中英文件键结构一致
 npm run i18n:unused  # 检测源码中未引用的 i18n key
-cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
+cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test   # Rust 测试（含 tauri-test 集成测试）
 ```
 
 > **注意**：`npm run dev` 仅启动 Vite 开发服务器，不包含 Tauri Rust 后端。
