@@ -114,7 +114,7 @@ npm run tauri:build  # 全量桌面应用打包（win/mac）
 # 测试
 npm run test         # Vitest 测试（前端）
 npm run i18n:check   # 验证 i18n 中英文件键结构一致
-npm run i18n:unused  # 检测源码中未引用的 i18n key
+worldnpm run i18n:unused  # 检测源码中未引用的 i18n key
 cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test   # Rust 测试（含 tauri-test 集成测试）
 ```
 
