@@ -485,7 +485,15 @@ where
         target.clone(),
     )?;
 
-    shortcut_state.begin_clipboard_prepare();
+    // NOTE: `begin_clipboard_prepare()` is intentionally NOT called here.
+    // The shared lookup/validation/variable-collection steps below do not
+    // touch the clipboard. Calling `begin_clipboard_prepare()` here would
+    // emit a transient, inaccurate `PreparingClipboard` phase in the async
+    // path (template variables present), where no clipboard operation
+    // occurs until Phase 2. Instead, `begin_clipboard_prepare()` is called
+    // inside `execute_trigger_job_sync` — the only path that actually
+    // prepares clipboard content. This keeps the coordinator phase
+    // accurate in both paths (P2-5 fix).
 
     if let Err(e) = validate_focus() {
         shortcut_state.error("focus validation failed");
@@ -584,16 +592,21 @@ where
     drop(_session_guard);
 
     // Phase 1 does not perform any clipboard operation — it only stores
-    // context for Phase 2. Reset the coordinator to Idle so the frontend
-    // observes a clean state during the template-wait period. Phase 2 will
-    // drive the state machine through its own lifecycle.
+    // context for Phase 2. Since `begin_clipboard_prepare()` was moved to
+    // the sync path, the coordinator is still in `Idle` here. The
+    // `reset_to_idle()` call is retained as a defensive no-op: if a future
+    // code change introduces a phase transition earlier in this function,
+    // this ensures the coordinator is always restored to `Idle` before
+    // returning. Phase 2 will drive the state machine through its own
+    // lifecycle.
     shortcut_state.reset_to_idle();
 
     // NOTE: Do NOT emit `direct_insert_cleared` here. That event triggers a
     // cancel sound in the frontend; Phase 1's backspace cleanup is a normal
     // flow step, not a cancellation. The `direct_insert_cleared` event is
     // only emitted when the user cancels (resolve_pi_direct_insert_template_values
-    // with no values).
+    // with no values and no error). System errors (error field present) emit
+    // `lookup_failed` instead, so the user sees a notification.
 
     Ok(())
 }
@@ -617,6 +630,12 @@ where
     B: Fn(usize) -> Result<(), String>,
 {
     let template_values = HashMap::new();
+
+    // Enter the clipboard-prepare phase now — this is the point where
+    // actual clipboard-related work begins (building insert parts, then
+    // writing to clipboard). Moved here from `execute_trigger_job` so the
+    // async (template) path never enters `PreparingClipboard` (P2-5 fix).
+    shortcut_state.begin_clipboard_prepare();
 
     // Sync path has no template variables, so target_is_terminal is
     // irrelevant — sanitize_template_values is a no-op on an empty map.
@@ -815,6 +834,14 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     }
 
     // ── Build parts ──
+    // Enter the clipboard-prepare phase now — this is the point where actual
+    // clipboard-related work begins (building insert parts, then writing to
+    // clipboard). Mirrors the sync path (`execute_trigger_job_sync`) so Phase 2
+    // observes the same complete state-machine sequence:
+    // PreparingClipboard → WaitingClipboardReady → PreparingFocus → Inserting
+    // → Restoring → Idle (P2-6 fix).
+    shortcut_state.begin_clipboard_prepare();
+
     // Determine if the paste target is a terminal so that template variable
     // values can be sanitized (\n → space, \t → space) to prevent command
     // injection via newline injection in terminal apps.

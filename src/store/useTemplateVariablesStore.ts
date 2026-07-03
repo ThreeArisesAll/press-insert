@@ -166,9 +166,9 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
           return null;
         }
 
-        const { trimmedValues } = validateTemplateValues(variables, createDialogValues(variables, resolvedValues));
-        set((state) => ({ recentValues: { ...state.recentValues, ...trimmedValues } }));
-        return trimmedValues;
+        const { validatedValues } = validateTemplateValues(variables, createDialogValues(variables, resolvedValues));
+        set((state) => ({ recentValues: { ...state.recentValues, ...validatedValues } }));
+        return validatedValues;
       } catch (error) {
         console.error(
           "[TemplateVariablesStore] Detached template variables window failed:",
@@ -195,14 +195,14 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
       return;
     }
 
-    const { errorMessage, trimmedValues } = validateTemplateValues(variables, values);
+    const { errorMessage, validatedValues } = validateTemplateValues(variables, values);
     if (errorMessage) {
       set({ error: errorMessage });
       return;
     }
 
-    resolver(trimmedValues);
-    set((state) => ({ ...DIALOG_STATE_RESET, recentValues: { ...state.recentValues, ...trimmedValues } }));
+    resolver(validatedValues);
+    set((state) => ({ ...DIALOG_STATE_RESET, recentValues: { ...state.recentValues, ...validatedValues } }));
   },
 
   cancel: () => {

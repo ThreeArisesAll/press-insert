@@ -5,7 +5,6 @@ import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
 import { useI18n } from "../../i18n";
 import { useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import type { TemplateValues } from "../../store/useTemplateVariablesStore";
-import { trimTemplateValues } from "../../utils/templateVariableValues";
 import { X } from "../Icon";
 import { MODAL_CLOSE_BUTTON_CLASS, MODAL_FOOTER_BUTTON_CLASS } from "../modals/common/modalStyles";
 import { ModalActions, ModalButton } from "../modals/common/ModalTemplate";
@@ -282,7 +281,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   }, [resizeWindowToContent, variables.length, error]);
 
   const handleConfirm = useCallback(async () => {
-    await resolveAndClose(trimTemplateValues(values));
+    await resolveAndClose(values);
   }, [resolveAndClose, values]);
 
   return (

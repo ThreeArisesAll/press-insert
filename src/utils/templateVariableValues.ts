@@ -3,11 +3,9 @@ import type { TemplateValues } from "../store/useTemplateVariablesStore";
 export interface TemplateValuesValidationResult {
   errorMessage: string | null;
   firstMissingVariable: string | null;
-  trimmedValues: TemplateValues;
-}
-
-export function trimTemplateValues(values: TemplateValues): TemplateValues {
-  return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
+  /** Values passed through as-is (no trimming). Leading/trailing whitespace
+   *  entered by the user is preserved for content fidelity (P2-1 fix). */
+  validatedValues: TemplateValues;
 }
 
 export function getTemplateVariableRequiredError(variable: string): string {
@@ -17,16 +15,18 @@ export function getTemplateVariableRequiredError(variable: string): string {
 /**
  * Validate template values - allows empty values to pass through.
  * Empty values will be replaced with empty strings during rendering.
+ *
+ * Values are **not** trimmed. Leading/trailing whitespace is preserved
+ * so that users can intentionally enter spaces (e.g. for alignment).
  */
 export function validateTemplateValues(variables: string[], values: TemplateValues): TemplateValuesValidationResult {
-  const trimmedValues = trimTemplateValues(values);
-  // Empty values are now allowed - they will be replaced with empty strings
-  // Only truly missing variables (not in values at all) would cause an error
+  // Empty values are allowed - they will be replaced with empty strings.
+  // Only truly missing variables (not in values at all) cause an error.
   const firstMissingVariable = variables.find((variable) => !(variable in values)) ?? null;
 
   return {
     errorMessage: firstMissingVariable ? getTemplateVariableRequiredError(firstMissingVariable) : null,
     firstMissingVariable,
-    trimmedValues,
+    validatedValues: { ...values },
   };
 }

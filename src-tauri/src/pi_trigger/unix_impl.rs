@@ -198,9 +198,15 @@ fn listener_loop() {
         );
         tracing::warn!(error = ?error, "Global keyboard grab unavailable, falling back to passive listener");
         update_listener_status(
-            true,
+            false,
             "listen",
-            Some("Direct Insert listener is using passive keyboard listener mode.".to_string()),
+            Some(
+                "Passive listener mode: trigger processing is disabled because \
+                 key interception (grab) is unavailable. The Return key cannot \
+                 be swallowed, so triggers would leave residual text in the \
+                 input field."
+                    .to_string(),
+            ),
         );
         if let Err(listen_error) = listen(|event| {
             // Same panic guard for listen callback
@@ -288,22 +294,37 @@ fn handle_key_press(
         let mut swallow_enter = false;
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
-                let compensated_length = if can_swallow_enter {
-                    token_length
+                if can_swallow_enter {
+                    // Grab mode: swallow the Return key and process the trigger.
+                    // The token_length backspaces will clean up the trigger token
+                    // (e.g. `*-123`) from the input field.
+                    //
+                    // Capture focus snapshot IMMEDIATELY in the keyboard hook
+                    // callback, while the target application still has focus.
+                    // This prevents the race condition where focus changes
+                    // between trigger detection and process_trigger_job execution
+                    // on the worker thread.
+                    let focus_snapshot = capture_focus_snapshot();
+                    let job = TriggerJob {
+                        rapid_ids,
+                        token_length,
+                        focus_snapshot,
+                    };
+                    swallow_enter = runtime.sender.send(job).is_ok();
                 } else {
-                    token_length + 1
-                };
-                // Capture focus snapshot IMMEDIATELY in the keyboard hook callback,
-                // while the target application still has focus. This prevents the
-                // race condition where focus changes between trigger detection and
-                // process_trigger_job execution on the worker thread.
-                let focus_snapshot = capture_focus_snapshot();
-                let job = TriggerJob {
-                    rapid_ids,
-                    token_length: compensated_length,
-                    focus_snapshot,
-                };
-                swallow_enter = runtime.sender.send(job).is_ok() && can_swallow_enter;
+                    // Listen (passive fallback) mode: cannot swallow the Return
+                    // key. If we processed the trigger, the unswallowed Return
+                    // would reach the target application's input field, causing
+                    // `*-123\n` to appear and potentially triggering premature
+                    // form submission or message sending before the backspace
+                    // cleanup could run. Skip trigger processing entirely —
+                    // the user's input passes through unchanged.
+                    tracing::warn!(
+                        "Trigger pattern detected but ignored: listen mode \
+                         cannot swallow the Return key. Trigger processing \
+                         requires grab mode."
+                    );
+                }
             }
             buffer.clear();
         }
@@ -476,44 +497,158 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     )
 }
 
+/// Maximum retry attempts for each individual `rdev::simulate` call.
+///
+/// `rdev::simulate` on macOS uses `CGEvent::post(CGEventTapLocation::HID)`,
+/// which can fail transiently when the CGEvent cannot be created (e.g.
+/// `CGEventSource` allocation failure under memory pressure). Retrying
+/// improves reliability without adding significant latency.
+///
+/// **Important**: `rdev::simulate` returning `Ok(())` only means the event
+/// was *posted* to the HID event tap — it does **not** guarantee the target
+/// application processed it. If accessibility permissions are missing or
+/// the target app is not focused, the event is silently dropped and
+/// `simulate` still returns `Ok`. This is a known limitation of the
+/// `CGEvent` API that cannot be resolved at the `simulate` layer; the
+/// caller (`restore_focus_and_backspace`) mitigates this by ensuring focus
+/// is on the target before calling `simulate_backspace`.
+const SIMULATE_RETRY_MAX: usize = 3;
+
+/// Delay between retry attempts for a single `rdev::simulate` call.
+const SIMULATE_RETRY_DELAY: Duration = Duration::from_millis(5);
+
+/// Delay between each backspace key press / release pair.
+///
+/// Some target applications (notably Electron-based editors) need time to
+/// process each key event. The previous 2 ms delay was too fast and could
+/// cause events to be coalesced or dropped.
+const BACKSPACE_INTER_KEY_DELAY: Duration = Duration::from_millis(5);
+
+/// Post-sequence settling delay.
+///
+/// After all backspace keys are sent, wait for the target application to
+/// process them before returning. Without this delay, the caller may proceed
+/// to the next step (e.g. clipboard paste) before the target app has finished
+/// deleting characters, causing the pasted content to be inserted at the wrong
+/// cursor position or interleaved with residual token characters.
+const BACKSPACE_SETTLING_DELAY: Duration = Duration::from_millis(10);
+
 fn simulate_backspace(count: usize) -> Result<(), String> {
     if count == 0 {
         return Ok(());
     }
 
+    tracing::debug!(count = count, "Sending backspace to clear trigger token");
+
     let primary_result = simulate_backspace_with_rdev(count);
     if primary_result.is_ok() {
+        // rdev::simulate on macOS posts events via CGEvent::post(HID), which
+        // returns Ok even when the event is silently dropped (e.g. missing
+        // accessibility permissions). We cannot verify deletion without
+        // reading the target app's text field (impractical without full
+        // accessibility APIs). The settling delay in simulate_backspace_with_rdev
+        // gives the target app time to process events, and the caller
+        // (restore_focus_and_backspace) ensures focus is on the target before
+        // calling us. If the token still remains, the user will see it in
+        // their input field and can manually delete it.
+        tracing::debug!(
+            count = count,
+            "Backspace sent via rdev; deletion effectiveness could not be verified"
+        );
         return Ok(());
     }
+
+    let primary_error = primary_result
+        .err()
+        .unwrap_or_else(|| "backspace simulation failed".to_string());
+
+    tracing::warn!(
+        count = count,
+        error = %primary_error,
+        "rdev backspace failed, falling back to osascript"
+    );
 
     #[cfg(target_os = "macos")]
     {
         return simulate_backspace_with_osascript(count).map_err(|fallback_error| {
             format!(
-                "{}; fallback failed: {}",
-                primary_result
-                    .err()
-                    .unwrap_or_else(|| "backspace simulation failed".to_string()),
-                fallback_error
+                "Failed to clear trigger token ({} characters). \
+                 rdev: {}; osascript fallback: {}. \
+                 The trigger token may remain in the input field.",
+                count, primary_error, fallback_error,
             )
         });
     }
 
     #[cfg(not(target_os = "macos"))]
-    Err(primary_result
-        .err()
-        .unwrap_or_else(|| "backspace simulation failed".to_string()))
+    Err(format!(
+        "Failed to clear trigger token ({} characters): {}. \
+         The trigger token may remain in the input field.",
+        count, primary_error,
+    ))
 }
 
 fn simulate_backspace_with_rdev(count: usize) -> Result<(), String> {
-    for _ in 0..count {
-        simulate(&EventType::KeyPress(Key::Backspace))
-            .map_err(map_simulate_error("Backspace press"))?;
-        simulate(&EventType::KeyRelease(Key::Backspace))
-            .map_err(map_simulate_error("Backspace release"))?;
-        thread::sleep(Duration::from_millis(2));
+    for i in 0..count {
+        simulate_with_retry(
+            &EventType::KeyPress(Key::Backspace),
+            "Backspace press",
+            i + 1,
+            count,
+        )?;
+        simulate_with_retry(
+            &EventType::KeyRelease(Key::Backspace),
+            "Backspace release",
+            i + 1,
+            count,
+        )?;
+        thread::sleep(BACKSPACE_INTER_KEY_DELAY);
     }
+
+    // Settling delay: allow the target application to process all backspace
+    // events before the caller proceeds. See BACKSPACE_SETTLING_DELAY docs.
+    thread::sleep(BACKSPACE_SETTLING_DELAY);
+
     Ok(())
+}
+
+/// Send a single event via `rdev::simulate`, retrying on transient failures.
+///
+/// `rdev::simulate` returns `Err(SimulateError)` only when the CGEvent cannot
+/// be created (e.g. `CGEventSource` allocation failure). `CGEvent::post` itself
+/// does not report errors — it silently drops events when accessibility
+/// permissions are missing, which we cannot detect at this layer.
+fn simulate_with_retry(
+    event_type: &EventType,
+    stage: &'static str,
+    key_index: usize,
+    total_keys: usize,
+) -> Result<(), String> {
+    for attempt in 0..SIMULATE_RETRY_MAX {
+        match simulate(event_type) {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                if attempt + 1 < SIMULATE_RETRY_MAX {
+                    tracing::warn!(
+                        attempt = attempt + 1,
+                        max_attempts = SIMULATE_RETRY_MAX,
+                        stage = stage,
+                        key_index = key_index,
+                        total_keys = total_keys,
+                        "rdev::simulate failed, retrying"
+                    );
+                    thread::sleep(SIMULATE_RETRY_DELAY);
+                } else {
+                    return Err(map_simulate_error(stage)(error));
+                }
+            }
+        }
+    }
+    // Unreachable: the loop returns Ok on success or Err on the final attempt.
+    Err(format!(
+        "Failed to simulate {} after {} retries",
+        stage, SIMULATE_RETRY_MAX
+    ))
 }
 
 fn map_simulate_error(stage: &'static str) -> impl Fn(rdev::SimulateError) -> String {

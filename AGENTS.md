@@ -214,10 +214,10 @@ useStore(selector, shallow);
 ### ADR-0003：重复 Rapid ID 不去重——有意设计，非缺陷
 
 - **日期**：2026-07-03
-- **来源**：`docs/组合插入功能对抗性审查报告.md` R9
-- **决策**：`build_direct_insert_parts_from_contents`（`src-tauri/src/pi_trigger/insert/mod.rs`）对 `*-1+1+1` 这样的重复 ID 不做去重，每个 ID 出现一次就产生一次粘贴。
+- **来源**：`docs/组合插入功能对抗性审查报告.md` R9；`docs/直接插入功能鲁棒性对抗审查报告.md` P2-3
+- **决策**：从解析到插入的全链路不对 Rapid ID 去重。`parse_trigger_expression`（`src-tauri/src/pi_trigger/parsing.rs:31-51`）将 `*-1+1+1` 解析为 `[1, 1, 1]`，`build_direct_insert_parts_from_contents`（`src-tauri/src/pi_trigger/insert/mod.rs`）对每个 ID 独立查找并添加到 parts，不做去重，每个 ID 出现一次就产生一次粘贴。
 - **理由**：重复 ID 是用户主动选择的行为——用户可能需要将同一段文字或同一个文件连续粘贴多次。去重会移除这一能力，且"什么算重复"的判定标准因场景而异，强制去重反而会引入意外行为。
-- **约束**：不得在 `build_direct_insert_parts_from_contents` 中添加去重逻辑，除非有明确的用户需求要求改变此行为。
+- **约束**：不得在 `parse_trigger_expression` 或 `build_direct_insert_parts_from_contents` 中添加去重逻辑，除非有明确的用户需求要求改变此行为。
 - **审查提示**：后续鲁棒性/对抗性审查不应再将"重复 Rapid ID 不去重"列为风险项。
 
 ### ADR-0004：模板弹窗无超时——事件驱动终止，非定时器清理
@@ -247,14 +247,14 @@ useStore(selector, shallow);
 - **约束**：Phase 2 焦点校验必须同时覆盖 macOS 和 Windows。新增平台支持时必须提供等价校验。不得移除焦点校验或将其降级为仅 `InsertSessionGuard` 的 target 检查。
 - **审查提示**：后续鲁棒性/对抗性审查不应将"Phase 2 焦点漂移"列为风险项（已有防御），但应检查平台覆盖完整性。
 
-### ADR-0006：Phase 1 显式重置 coordinator 状态——状态机一致性
+### ADR-0006：Phase 1 coordinator 状态一致性——根因修复（P2-5）
 
-- **日期**：2026-07-03
-- **来源**：`docs/superpowers/reports/2026-07-03-template-async-two-phase-adversarial-review.md` P0
-- **决策**：`execute_trigger_job`（`src-tauri/src/pi_trigger/insert/mod.rs`）在异步路径（有模板变量）返回 `Ok(())` 前，必须调用 `shortcut_state.reset_to_idle()`。Phase 2 的所有错误出口路径必须调用 `shortcut_state.error(&e)`（`Error → Idle` 转换）。
-- **理由**：Phase 1 调用 `begin_clipboard_prepare()` 进入 `PreparingClipboard` 状态，但 Phase 1 不执行任何剪贴板操作——它只存储上下文后立即返回。若不重置，coordinator 永久停留在 `PreparingClipboard`，前端观察到错误的状态，后续行为不可预测。
-- **约束**：任何修改 Phase 1/Phase 2 控制流的代码必须保证所有出口路径（成功、失败、取消）都正确恢复 coordinator 到 `Idle`。不得在 `begin_clipboard_prepare()` 之后、`reset_to_idle()` 之前引入新的提前返回路径。
-- **审查提示**：后续审查应验证 Phase 1/Phase 2 所有 `return` 语句前 coordinator 状态是否一致。
+- **日期**：2026-07-03（2026-07-03 更新：P2-5 根因修复）
+- **来源**：`docs/superpowers/reports/2026-07-03-template-async-two-phase-adversarial-review.md` P0 + `docs/直接插入功能鲁棒性对抗审查报告.md` P2-5
+- **决策**：`begin_clipboard_prepare()` 仅在同步路径（`execute_trigger_job_sync`）中调用，不得在 `execute_trigger_job` 的共享入口处调用。异步路径（有模板变量）在整个 Phase 1 期间保持 `Idle` 状态，因为 Phase 1 不执行任何剪贴板操作。`execute_trigger_job` 异步路径返回 `Ok(())` 前仍保留 `reset_to_idle()` 作为防御性 no-op。Phase 2 的所有错误出口路径必须调用 `shortcut_state.error(&e)`（`Error → Idle` 转换）。
+- **理由**：原设计在 `execute_trigger_job` 入口处调用 `begin_clipboard_prepare()`，导致异步路径在 `PreparingClipboard` 状态下停留整个 Phase 1 期间（lookup、收集变量、发射请求、backspace、存储 job），但实际上没有剪贴板操作。根因修复将 `begin_clipboard_prepare()` 移至 `execute_trigger_job_sync`，使 coordinator phase 在两条路径中都准确反映实际操作。
+- **约束**：任何修改 Phase 1/Phase 2 控制流的代码必须保证所有出口路径（成功、失败、取消）都正确恢复 coordinator 到 `Idle`。不得在 `begin_clipboard_prepare()` 之后、`reset_to_idle()` 之前引入新的提前返回路径（同步路径内）。异步路径不得调用 `begin_clipboard_prepare()`。
+- **审查提示**：后续审查应验证 Phase 1/Phase 2 所有 `return` 语句前 coordinator 状态是否一致。异步路径不应观察到 `PreparingClipboard` 状态。
 
 ---
 

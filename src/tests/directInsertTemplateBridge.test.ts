@@ -51,7 +51,7 @@ describe("directInsertTemplateBridge", () => {
     await handleDirectInsertTemplateValuesRequest({ requestId: "req-1", variables: ["name", "team"] });
 
     expect(requestTemplateVariablesDetached).toHaveBeenCalledWith(["name", "team"], expect.any(Object));
-    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-1", { name: "Alice", team: "Support" });
+    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-1", { name: " Alice ", team: " Support " });
     // The inline modal never opens on the direct-insert path.
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
   });

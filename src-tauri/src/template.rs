@@ -86,8 +86,7 @@ pub fn extract_variables(text: &str) -> Vec<String> {
 ///
 /// # Parameters
 ///
-/// * `value` — the raw template variable value (already trimmed by
-///   [`render_text`]).
+/// * `value` — the raw template variable value as provided by the user.
 /// * `target_is_terminal` — whether the paste target is a known terminal
 ///   application. When in doubt, pass `false` to preserve multi-line text;
 ///   the `\r` removal is always applied as a safe baseline.
@@ -147,9 +146,12 @@ pub fn render_text(text: &str, values: &HashMap<String, String>) -> Result<Strin
             continue;
         }
 
-        let resolved = values.get(variable_name).map(|value| value.trim());
-
-        if let Some(value) = resolved {
+        // NOTE: Values are substituted as-is without trimming. Trimming
+        // would silently discard leading/trailing whitespace that the user
+        // may have entered intentionally (e.g. for column alignment). The
+        // caller is responsible for sanitizing control characters via
+        // [`sanitize_template_values`] before calling this function.
+        if let Some(value) = values.get(variable_name) {
             rendered.push_str(value);
         } else if missing_seen.insert(variable_name.to_string()) {
             missing.push(variable_name.to_string());
@@ -230,11 +232,23 @@ mod tests {
     fn empty_value_is_replaced_with_empty_string() {
         let mut values = HashMap::new();
         values.insert("name".to_string(), "".to_string());
-        values.insert("greeting".to_string(), "   ".to_string());
 
-        let rendered = render_text("Hello {{name}}, {{greeting}}!", &values)
-            .expect("empty values should be allowed");
-        assert_eq!(rendered, "Hello , !");
+        let rendered =
+            render_text("Hello {{name}}!", &values).expect("empty values should be allowed");
+        assert_eq!(rendered, "Hello !");
+    }
+
+    #[test]
+    fn whitespace_in_values_is_preserved() {
+        // Leading/trailing whitespace in variable values must be preserved
+        // (P2-1 fix). Users may intentionally enter spaces for alignment.
+        let mut values = HashMap::new();
+        values.insert("name".to_string(), "  Alice  ".to_string());
+        values.insert("pad".to_string(), "   ".to_string());
+
+        let rendered = render_text("Hi {{name}}, [{{pad}}]", &values)
+            .expect("whitespace values should be allowed");
+        assert_eq!(rendered, "Hi   Alice  , [   ]");
     }
 
     // ── sanitize_template_value ──

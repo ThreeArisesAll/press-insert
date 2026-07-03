@@ -39,7 +39,7 @@ describe("useTemplateVariablesStore", () => {
     });
   });
 
-  it("deduplicates variables and returns trimmed values on confirm", async () => {
+  it("deduplicates variables and preserves whitespace in values on confirm", async () => {
     const pending = useTemplateVariablesStore.getState().requestVariables([" name ", "email", "name", ""]);
 
     expect(useTemplateVariablesStore.getState().variables).toEqual(["name", "email"]);
@@ -51,11 +51,12 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    await expect(pending).resolves.toEqual({ name: "Alice", email: "alice@example.com" });
+    // P2-1 fix: values are not trimmed — whitespace is preserved.
+    await expect(pending).resolves.toEqual({ name: " Alice ", email: " alice@example.com " });
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
   });
 
-  it("allows empty values - they pass through as empty strings", async () => {
+  it("allows empty and whitespace-only values - they pass through as-is", async () => {
     const pending = useTemplateVariablesStore.getState().requestVariables(["name"]);
 
     act(() => {
@@ -64,10 +65,10 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    // Empty values are now allowed - dialog closes with empty string
+    // P2-1 fix: whitespace-only values are preserved, not trimmed to empty.
     expect(useTemplateVariablesStore.getState().error).toBeNull();
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
-    await expect(pending).resolves.toEqual({ name: "" });
+    await expect(pending).resolves.toEqual({ name: "   " });
   });
 
   it("returns null when user cancels", async () => {
@@ -89,10 +90,10 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    await expect(first).resolves.toEqual({ name: "Alice" });
+    await expect(first).resolves.toEqual({ name: " Alice " });
 
     const second = useTemplateVariablesStore.getState().requestVariables(["name", "email"]);
-    expect(useTemplateVariablesStore.getState().values).toEqual({ name: "Alice", email: "" });
+    expect(useTemplateVariablesStore.getState().values).toEqual({ name: " Alice ", email: "" });
 
     act(() => {
       const store = useTemplateVariablesStore.getState();
@@ -103,14 +104,14 @@ describe("useTemplateVariablesStore", () => {
     await expect(second).resolves.toBeNull();
 
     const third = useTemplateVariablesStore.getState().requestVariables(["name"]);
-    expect(useTemplateVariablesStore.getState().values).toEqual({ name: "Alice" });
+    expect(useTemplateVariablesStore.getState().values).toEqual({ name: " Alice " });
 
     act(() => {
       const store = useTemplateVariablesStore.getState();
       store.confirm();
     });
 
-    await expect(third).resolves.toEqual({ name: "Alice" });
+    await expect(third).resolves.toEqual({ name: " Alice " });
   });
 
   it("shares the most recent confirmed values with detached requests", async () => {
@@ -123,14 +124,14 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    await expect(first).resolves.toEqual({ name: "Alice", tone: "Friendly" });
+    await expect(first).resolves.toEqual({ name: " Alice ", tone: " Friendly " });
 
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ tone: "  Formal  ", name: "Alice" });
 
     const detached = useTemplateVariablesStore.getState().requestVariables(["tone"], "detached");
 
-    expect(vi.mocked(requestTemplateVariablesDetached)).toHaveBeenCalledWith(["tone"], { tone: "Friendly" });
-    await expect(detached).resolves.toEqual({ tone: "Formal" });
+    expect(vi.mocked(requestTemplateVariablesDetached)).toHaveBeenCalledWith(["tone"], { tone: " Friendly " });
+    await expect(detached).resolves.toEqual({ tone: "  Formal  " });
   });
 
   it("rejects when detached request fails instead of falling back to an invisible inline modal", async () => {
@@ -142,7 +143,7 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    await expect(first).resolves.toEqual({ tone: "Friendly" });
+    await expect(first).resolves.toEqual({ tone: " Friendly " });
 
     vi.mocked(requestTemplateVariablesDetached).mockRejectedValueOnce(new Error("detached failed"));
 
@@ -159,10 +160,10 @@ describe("useTemplateVariablesStore", () => {
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
     expect(useTemplateVariablesStore.getState().inflightDetached).toBe(false);
     // recentValues must be preserved (failed request doesn't corrupt state).
-    expect(useTemplateVariablesStore.getState().recentValues).toEqual({ tone: "Friendly" });
+    expect(useTemplateVariablesStore.getState().recentValues).toEqual({ tone: " Friendly " });
   });
 
-  it("accepts whitespace-only values from detached dialog - they are trimmed to empty strings", async () => {
+  it("accepts whitespace-only values from detached dialog - they are preserved as-is", async () => {
     const first = useTemplateVariablesStore.getState().requestVariables(["tone"]);
 
     act(() => {
@@ -171,19 +172,19 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    await expect(first).resolves.toEqual({ tone: "Friendly" });
+    await expect(first).resolves.toEqual({ tone: " Friendly " });
 
-    // Whitespace-only values are now allowed and trimmed to empty strings
+    // P2-1 fix: whitespace-only values are preserved, not trimmed.
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ tone: "  Formal  ", name: "   " });
 
     const detached = useTemplateVariablesStore.getState().requestVariables(["tone", "name"], "detached");
     await Promise.resolve();
 
-    // No error - whitespace values are now allowed
+    // No error - whitespace values are allowed
     expect(consoleErrorSpy).not.toHaveBeenCalled();
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
-    await expect(detached).resolves.toEqual({ tone: "Formal", name: "" });
-    expect(useTemplateVariablesStore.getState().recentValues).toEqual({ tone: "Formal", name: "" });
+    await expect(detached).resolves.toEqual({ tone: "  Formal  ", name: "   " });
+    expect(useTemplateVariablesStore.getState().recentValues).toEqual({ tone: "  Formal  ", name: "   " });
   });
 
   it("cancels previous pending request when a new request starts", async () => {

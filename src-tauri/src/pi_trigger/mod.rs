@@ -157,8 +157,10 @@ fn run_trigger_worker_loop<T, F>(
 /// Called by the frontend after the user fills (or cancels) the template
 /// variables dialog. Retrieves the Phase 1 context from
 /// [`PendingTemplateJobStore`] and either:
-/// - Spawns a Phase 2 thread to execute the insert (on success), or
-/// - Emits `direct_insert_cleared` (on cancel/failure).
+/// - Spawns a Phase 2 thread to execute the insert (on success),
+/// - Emits `direct_insert_cleared` (on user cancel — no error field), or
+/// - Emits `lookup_failed` with the error message (on system error — error
+///   field is present, e.g. detached dialog crash or IPC failure).
 #[tauri::command]
 pub async fn resolve_pi_direct_insert_template_values(
     input: ResolveDirectInsertTemplateValuesInput,
@@ -180,14 +182,34 @@ pub async fn resolve_pi_direct_insert_template_values(
     let has_values = input.values.is_some();
 
     if !has_values {
-        // User cancelled or an error occurred — no insert to perform.
-        // The trigger token was already cleaned in Phase 1, so we just
-        // emit the cleared event for audible feedback.
+        // No values — either the user cancelled the template dialog or
+        // a system error occurred while collecting values.
         //
         // Phase 1 leaked the capture guard, and Phase 2 will not run,
         // so we must resume capture explicitly.
         resume_input_capture();
-        emit_direct_insert_cleared_event(&app_handle);
+
+        if let Some(error_message) = input
+            .error
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            // System error: the frontend failed to collect template values
+            // (e.g. detached dialog crash, IPC failure). Log the error for
+            // backend diagnostics and emit `lookup_failed` so the frontend
+            // shows a user-facing notification with the error context.
+            tracing::warn!(
+                request_id = %input.request_id,
+                error = %error_message,
+                "Template values resolution failed"
+            );
+            emit_lookup_failed_event(&app_handle, error_message.to_string());
+        } else {
+            // User cancelled — emit `direct_insert_cleared` for audible
+            // feedback without a notification popup.
+            emit_direct_insert_cleared_event(&app_handle);
+        }
         return Ok(());
     }
 
