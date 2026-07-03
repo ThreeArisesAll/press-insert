@@ -335,11 +335,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
               swapSourceContentIds.length === 1 ? (contentById.get(swapSourceContentIds[0])?.is_starred ?? null) : null;
 
             return (
-              <div
-                key={`search-result-${content.id}`}
-                className="w-full box-border pb-[1px]"
-                style={{ height: rowHeight }}
-              >
+              <div key={`search-result-${content.id}`} className="w-full pb-[1px]" style={{ height: rowHeight }}>
                 <BaseContentItem
                   content={content}
                   config={{
