@@ -189,6 +189,39 @@ useStore(selector, shallow);
 
 ---
 
+## 架构决策记录（ADR）
+
+> 本节记录已确认的架构决策，防止后续开发或审查中产生决策漂移。新增条目时请注明日期与来源。
+
+### ADR-0001：跨库 Rapid ID 隔离——有意设计，非缺陷
+
+- **日期**：2026-07-03
+- **来源**：`docs/组合插入功能对抗性审查报告.md` R4
+- **决策**：`get_contents_by_rapid_ids` 的 SQL 查询不做 `library_id` 过滤，允许跨库命中 Rapid ID。
+- **理由**：Rapid ID 是全局唯一标识符，通过数据库索引 `idx_contents_rapid_id`（`CREATE UNIQUE INDEX ... ON contents(rapid_id)`，见 `src-tauri/src/database/content_repository/mutations/rapid_id.rs`）保证跨库不重复。跨库命中是预期行为，而非安全缺陷。
+- **约束**：不得在 `get_contents_by_rapid_ids` 中添加 `library_id` 过滤条件，除非 Rapid ID 的全局唯一性保证被废除。
+- **审查提示**：后续鲁棒性/对抗性审查不应再将"跨库 Rapid ID 命中"列为风险项。
+
+### ADR-0002：FILE 路径无沙箱限制——有意设计，非缺陷
+
+- **日期**：2026-07-03
+- **来源**：`docs/组合插入功能对抗性审查报告.md` R8
+- **决策**：`detect_skippable_file_path_error`（`src-tauri/src/shortcut/types/insert_part.rs`）仅检查文件存在性，不做路径范围限制（无白名单/沙箱）。
+- **理由**：`file_path` 由用户在管理内容时自行指定，应用定位为个人效率工具，不应限制用户引用任意路径的文件。添加路径白名单会破坏用户已有工作流（如引用系统目录下的文件）。
+- **约束**：不得在 `detect_skippable_file_path_error` 或相关逻辑中添加路径范围限制，除非内容管理模型发生根本变化（如引入多用户/共享场景）。
+- **审查提示**：后续鲁棒性/对抗性审查不应再将"FILE 路径无沙箱"列为风险项。
+
+### ADR-0003：重复 Rapid ID 不去重——有意设计，非缺陷
+
+- **日期**：2026-07-03
+- **来源**：`docs/组合插入功能对抗性审查报告.md` R9
+- **决策**：`build_direct_insert_parts_from_contents`（`src-tauri/src/pi_trigger/insert/mod.rs`）对 `*-1+1+1` 这样的重复 ID 不做去重，每个 ID 出现一次就产生一次粘贴。
+- **理由**：重复 ID 是用户主动选择的行为——用户可能需要将同一段文字或同一个文件连续粘贴多次。去重会移除这一能力，且"什么算重复"的判定标准因场景而异，强制去重反而会引入意外行为。
+- **约束**：不得在 `build_direct_insert_parts_from_contents` 中添加去重逻辑，除非有明确的用户需求要求改变此行为。
+- **审查提示**：后续鲁棒性/对抗性审查不应再将"重复 Rapid ID 不去重"列为风险项。
+
+---
+
 ## 测试
 
 - 前端：`src/tests/*.test.ts`（Vitest + happy-dom）
