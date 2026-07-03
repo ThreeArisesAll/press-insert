@@ -123,6 +123,7 @@ fn main() {
     // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
     let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
+let pending_template_job_store = pi_trigger::init_pending_template_job_store();
 
     // ── PressInsert: Initialize Coordinator ──
     let coordinator = Arc::new(coordinator::Coordinator::new());
@@ -191,6 +192,7 @@ fn main() {
     let app = builder
         .manage(shortcut_state)
         .manage(direct_insert_template_state)
+.manage(pending_template_job_store)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
         // PressInsert state management
