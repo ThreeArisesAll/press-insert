@@ -437,7 +437,6 @@ fn pending_template_job_preserves_lookup_context() {
             auto_append_space: true,
         },
         request_id: "direct-insert-template-1".to_string(),
-        created_at: std::time::Instant::now(),
     };
 
     assert_eq!(pending.rapid_ids, vec![1]);
@@ -463,7 +462,6 @@ fn pending_template_job_store_insert_remove_cancel() {
             auto_append_space: false,
         },
         request_id: "test-req-1".to_string(),
-        created_at: std::time::Instant::now(),
     };
 
     // Insert
@@ -477,15 +475,11 @@ fn pending_template_job_store_insert_remove_cancel() {
     assert_eq!(removed.rapid_ids, vec![42]);
 
     // Second remove returns None
-    let none = store
-        .remove("test-req-1")
-        .expect("remove should succeed");
+    let none = store.remove("test-req-1").expect("remove should succeed");
     assert!(none.is_none());
 
     // Cancel on non-existent returns false
-    let cancelled = store
-        .cancel("nonexistent")
-        .expect("cancel should succeed");
+    let cancelled = store.cancel("nonexistent").expect("cancel should succeed");
     assert!(!cancelled);
 
     // Cancel on existing returns true
@@ -497,11 +491,8 @@ fn pending_template_job_store_insert_remove_cancel() {
             auto_append_space: false,
         },
         request_id: "test-req-2".to_string(),
-        created_at: std::time::Instant::now(),
     };
     store.insert(job2).expect("insert should succeed");
-    let cancelled = store
-        .cancel("test-req-2")
-        .expect("cancel should succeed");
+    let cancelled = store.cancel("test-req-2").expect("cancel should succeed");
     assert!(cancelled);
 }

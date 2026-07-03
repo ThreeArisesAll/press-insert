@@ -246,14 +246,7 @@ fn template_resolved_executes_phase2_insert() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[55],
-        4,
-        None,
-        || Ok(()),
-        |_count| Ok(()),
-    );
+    let result = execute_trigger_job(&app_handle, &[55], 4, None, || Ok(()), |_count| Ok(()));
 
     assert!(result.is_ok(), "Phase 1 should succeed");
 
@@ -283,12 +276,21 @@ fn template_resolved_executes_phase2_insert() {
     let phase2_result = execute_trigger_job_phase2(&app_handle, pending_job, values);
 
     // Phase 2 may succeed or fail depending on clipboard/paste availability
-    // in the test environment. The key assertion is that it was executed
-    // (i.e., the pending job was found and consumed).
-    assert!(
-        phase2_result.is_ok() || phase2_result.is_err(),
-        "Phase 2 should have been attempted"
-    );
+    // in the test environment. Verify the outcome is observable:
+    // - On success: insert_success event must have fired.
+    // - On failure: the error must be a meaningful non-empty string.
+    match phase2_result {
+        Ok(()) => {
+            assert_eq!(
+                *success_count.lock().unwrap(),
+                1,
+                "Phase 2 should emit insert_success on success"
+            );
+        }
+        Err(err) => {
+            assert!(!err.is_empty(), "Phase 2 error should be non-empty");
+        }
+    }
 
     app.unlisten(success_handler);
     app.unlisten(req_handler);
@@ -309,14 +311,7 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[77],
-        4,
-        None,
-        || Ok(()),
-        |_count| Ok(()),
-    );
+    let result = execute_trigger_job(&app_handle, &[77], 4, None, || Ok(()), |_count| Ok(()));
     assert!(result.is_ok());
 
     let id = {
@@ -351,8 +346,7 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
             .expect("remove should succeed")
             .expect("job should exist");
 
-        let values =
-            std::collections::HashMap::from([("name".to_string(), "Test".to_string())]);
+        let values = std::collections::HashMap::from([("name".to_string(), "Test".to_string())]);
         let phase2_result = execute_trigger_job_phase2(&app_handle, pending_job, values);
 
         assert!(

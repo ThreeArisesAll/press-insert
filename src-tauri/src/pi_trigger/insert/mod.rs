@@ -52,8 +52,6 @@ pub struct PendingTemplateJob {
     pub lookup_context: DirectInsertLookupContext,
     /// The template request ID assigned by `DirectInsertTemplateState`.
     pub request_id: String,
-    /// Timestamp when Phase 1 stored this job, for timeout expiry.
-    pub created_at: std::time::Instant,
 }
 
 /// Shared prefix/suffix for the "Content ID not found" error message.
@@ -441,14 +439,14 @@ where
     };
 
     // ── Collect template variables ──
-    let variables = match collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents)
-    {
-        Ok(vars) => vars,
-        Err(e) => {
-            shortcut_state.error("template variable collection failed");
-            return Err(e);
-        }
-    };
+    let variables =
+        match collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents) {
+            Ok(vars) => vars,
+            Err(e) => {
+                shortcut_state.error("template variable collection failed");
+                return Err(e);
+            }
+        };
 
     if variables.is_empty() {
         // ── Fast path: no template variables → execute synchronously ──
@@ -479,11 +477,9 @@ where
 
     // Clean up the trigger token immediately — don't leave *-123 in the
     // user's input field during the entire template-wait period.
-    if let Err(clear_error) = restore_focus_and_backspace(
-        shortcut_state.inner(),
-        token_length,
-        &simulate_backspace,
-    ) {
+    if let Err(clear_error) =
+        restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
+    {
         tracing::warn!(error = %clear_error, "Failed to clear trigger token before template wait");
         // Non-fatal: the token may remain, but Phase 2 can still proceed.
     }
@@ -494,7 +490,6 @@ where
         target: target.clone(),
         lookup_context,
         request_id: request_id.clone(),
-        created_at: std::time::Instant::now(),
     };
     if let Err(e) = pending_store.insert(pending_job) {
         shortcut_state.error(&e);
@@ -506,6 +501,12 @@ where
 
     // Release the session guard explicitly — Phase 2 will re-acquire.
     drop(_session_guard);
+
+    // Phase 1 does not perform any clipboard operation — it only stores
+    // context for Phase 2. Reset the coordinator to Idle so the frontend
+    // observes a clean state during the template-wait period. Phase 2 will
+    // drive the state machine through its own lifecycle.
+    shortcut_state.reset_to_idle();
 
     // NOTE: Do NOT emit `direct_insert_cleared` here. That event triggers a
     // cancel sound in the frontend; Phase 1's backspace cleanup is a normal
@@ -555,9 +556,7 @@ where
     shortcut_state.begin_clipboard_wait();
     shortcut_state.begin_focus_prepare();
 
-    if let Err(e) =
-        restore_focus_and_backspace(shortcut_state, token_length, simulate_backspace)
-    {
+    if let Err(e) = restore_focus_and_backspace(shortcut_state, token_length, simulate_backspace) {
         shortcut_state.error(&e);
         return Err(e);
     }
@@ -602,11 +601,17 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // ── Re-acquire session lock ──
     // The session was released at the end of Phase 1. Another insert may have
     // acquired it in the meantime. If so, we must abort.
-    let _session_guard = InsertSessionGuard::new(
+    let _session_guard = match InsertSessionGuard::new(
         shortcut_state.inner(),
         InsertSessionOwner::DirectInsert,
         pending_job.target.clone(),
-    )?;
+    ) {
+        Ok(guard) => guard,
+        Err(e) => {
+            shortcut_state.error(&e);
+            return Err(e);
+        }
+    };
 
     // ── Re-validate focus ──
     // The user may have switched windows during template input. We cannot
@@ -630,8 +635,30 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                 );
                 if !is_focused {
                     tracing::warn!(handle = %handle, "Phase 2: focus drifted during template wait, aborting insert");
-                    shortcut_state.error("Focus changed during template input. Re-enter the *- or =- trigger.");
+                    shortcut_state.error(
+                        "Focus changed during template input. Re-enter the *- or =- trigger.",
+                    );
                     return Err("Focus changed during template input.".to_string());
+                }
+            }
+        }
+    }
+
+    // On Windows, re-validate focus by comparing the current foreground HWND
+    // against the one captured at trigger time (stored in pending_job.target).
+    // The target key is `focus:<hwnd>` (see derive_direct_insert_target).
+    #[cfg(windows)]
+    {
+        if let Some(target) = &pending_job.target {
+            if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
+                if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
+                    if !crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
+                        tracing::warn!(target = %target.key, "Phase 2: focus drifted during template wait, aborting insert");
+                        shortcut_state.error(
+                            "Focus changed during template input. Re-enter the *- or =- trigger.",
+                        );
+                        return Err("Focus changed during template input.".to_string());
+                    }
                 }
             }
         }

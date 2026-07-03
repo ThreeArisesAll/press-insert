@@ -415,7 +415,7 @@ fn is_current_process_foreground_window() -> bool {
     process_id == std::process::id()
 }
 
-fn is_same_foreground_window(expected_hwnd: isize) -> bool {
+pub(crate) fn is_same_foreground_window(expected_hwnd: isize) -> bool {
     let current = unsafe { GetForegroundWindow() }.0 as isize;
     current == expected_hwnd
 }
