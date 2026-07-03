@@ -12,7 +12,6 @@ import type { Content } from "../../types";
 interface ImagePreviewProps {
   content: Content;
   isSelected: boolean;
-  /** Override file path (used by FilePreviewRouter for file type content) */
   filePath?: string;
 }
 
@@ -102,7 +101,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
             <img
               src={displayImageSrc}
               alt={t("contentItem.filePreview")}
-              className="h-full aspect-square object-cover rounded-sm"
+              className="h-full aspect-square object-cover rounded-sm bg-background"
               loading="lazy"
               onError={handleImageLoadError}
             />

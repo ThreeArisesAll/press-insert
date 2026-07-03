@@ -36,7 +36,7 @@ export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({ direct
           "text-foreground",
           "bg-surface hover:bg-surface-variant",
           "border-y border-r border-border/20 rounded-r-xl transition-colors duration-200",
-          disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
+          disabled ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer",
         ].join(" ")}
         style={{ height: SORT_MODE_SELECTOR_HEIGHT }}
         onClick={handleToggle}

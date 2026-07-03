@@ -11,7 +11,6 @@ import type { Content } from "../../types";
 interface AudioPreviewProps {
   content: Content;
   isSelected: boolean;
-  /** Override file path (used by FilePreviewRouter for file type content) */
   filePath?: string;
 }
 
@@ -59,26 +58,26 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
             onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black perfect-flat"
             aria-label={t("contentItem.clickToPreviewFile")}
           >
             <span
               aria-hidden="true"
-              className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
+              className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.15)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.75)75%,_rgba(0,0,0,0.95)_100%)]"
             />
             <span
               aria-hidden="true"
-              className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
+              className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-600/50 to-zinc-700/10"
             />
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-              <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
+              <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900" />
             </span>
             <span
               data-testid="audio-thumbnail-play-icon"
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"

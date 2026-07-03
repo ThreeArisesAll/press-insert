@@ -15,7 +15,7 @@ import { Content } from "../../types";
 import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 
 const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
-  const base = "relative flex items-center rounded-l-lg rounded-r-none perfect-flat";
+  const base = "relative flex items-center rounded-l-xl rounded-r-none perfect-flat";
   const def = contentTypeRegistry.get(contentType);
   const borderColor = def?.borderColor ?? "tertiary";
   const typeBorder = `border-l-4 border-${borderColor}`;

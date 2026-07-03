@@ -14,7 +14,6 @@ import type { Content } from "../../types";
 interface VideoPreviewProps {
   content: Content;
   isSelected: boolean;
-  /** Override file path (used by FilePreviewRouter for file type content) */
   filePath?: string;
 }
 
@@ -127,9 +126,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     }
     try {
       videoEl.currentTime = 0.05;
-    } catch {
-      // Ignore seek failures for formats that don't allow it.
-    }
+    } catch {}
   }, []);
 
   // Fallback: if metadata doesn't load within the dynamic timeout (e.g.
@@ -184,7 +181,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               muted
               playsInline
               preload="metadata"
-              className="block h-full w-full object-cover bg-black"
+              className="block h-full w-full object-cover bg-background"
               onLoadedMetadata={() => {
                 if (metadataTimeoutRef.current) {
                   clearTimeout(metadataTimeoutRef.current);
@@ -206,7 +203,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -228,11 +225,11 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
         </div>
       : offlineThumbSrc ?
         <div className="flex items-center gap-3 h-full">
-          <div className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 bg-black">
+          <div className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 bg-background">
             <img
               src={offlineThumbSrc}
               alt=""
-              className="block h-full w-full object-cover"
+              className="block h-full w-full object-cover bg-background"
               onError={() => {
                 setOfflineThumbSrc(null);
                 setThumbFailed(true);
@@ -243,7 +240,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -274,9 +271,9 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               <span
                 aria-hidden="true"
                 title={t("contentItem.videoThumbnailFailed")}
-                className="pointer-events-none absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/90 text-white"
+                className="pointer-events-none absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-white"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
                   <path d="M12 2L1 21h22L12 2zm0 4.83L19.53 19H4.47L12 6.83zM11 10v5h2v-5h-2zm0 6v2h2v-2h-2z" />
                 </svg>
               </span>

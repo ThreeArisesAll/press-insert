@@ -57,12 +57,12 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         <ContentPreview content={content} isSelected={isSelected} showContentItemTooltip={showContentItemTooltip} />
 
         {showActionButtons && (
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center">
             <ActionButtonTooltip content={defaultStarActionLabel}>
               <button
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
-                  isStarUpdating ? "opacity-40 cursor-not-allowed" : ""
+                  isStarUpdating ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer"
                 }`.trim()}
                 onClick={(e) => onToggleStar(content.id, e, starActionTargetContentIds)}
                 aria-label={defaultStarActionLabel}
@@ -94,7 +94,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   type="button"
                   className={`${getButtonClassName(isSelected)} ${
                     isSwapSource ? "!bg-tertiary !rounded-full text-background" : ""
-                  } ${swapDisabled ? "opacity-40 cursor-not-allowed" : ""}`.trim()}
+                  } ${swapDisabled ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer"}`.trim()}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (swapDisabled) {

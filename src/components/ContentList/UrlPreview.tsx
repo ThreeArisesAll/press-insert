@@ -13,8 +13,8 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
 import type { Content } from "../../types";
 
-const MAX_THUMBNAIL_RETRIES = 2;
-const THUMBNAIL_RETRY_DELAY_MS = 2000;
+const MAX_THUMBNAIL_RETRIES = 3;
+const THUMBNAIL_RETRY_DELAY_MS = 1000;
 
 interface UrlPreviewProps {
   content: Content;
@@ -134,8 +134,8 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
         disabled={isRefreshingThumbnail}
         className={
           isRefreshingThumbnail ?
-            "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-40 cursor-not-allowed perfect-flat"
-          : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity perfect-flat"
+            "absolute bottom-1 left-1 rounded-full bg-foreground/40 p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
+          : "absolute bottom-1 left-1 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
         }
       >
         <span
@@ -143,7 +143,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             isRefreshingThumbnail ? { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
           }
         >
-          <Refresh className="h-3 w-3" />
+          <Refresh className="h-4 w-4" />
         </span>
       </button>
     </ActionButtonTooltip>
@@ -165,7 +165,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
               key={thumbnailRetryKey}
               src={displayThumbnailSrc}
               alt={content.url_value || ""}
-              className="block h-full w-full object-cover"
+              className="block h-full w-full object-cover bg-background"
               loading="lazy"
               onLoad={handleThumbnailLoadSuccess}
               onError={handleThumbnailLoadError}
@@ -173,16 +173,8 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             {refreshButton}
           </button>
           <div className="min-w-0 flex-1">
-            {content.url_value && (
-              <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
-                {content.url_value}
-              </p>
-            )}
-            {noteTextPreview && (
-              <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
-                {noteTextPreview}
-              </p>
-            )}
+            {content.url_value && <p className={previewTextClassName}>{content.url_value}</p>}
+            {noteTextPreview && <p className={noteTextClassName}>{noteTextPreview}</p>}
           </div>
         </div>
       : <div className="flex items-center gap-3 h-full">
@@ -206,8 +198,8 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
                   disabled={isRefreshingThumbnail}
                   className={
                     isRefreshingThumbnail ?
-                      "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-40 cursor-not-allowed perfect-flat"
-                    : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground perfect-flat"
+                      "absolute bottom-1 left-1 rounded-full bg-foreground/40 p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
+                    : "absolute bottom-1 left-1 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
                   }
                 >
                   <span
@@ -217,23 +209,15 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
                       : undefined
                     }
                   >
-                    <Refresh className="h-3 w-3" />
+                    <Refresh className="h-4 w-4" />
                   </span>
                 </button>
               </ActionButtonTooltip>
             </div>
           </button>
-          <div className="min-w-0 flex-1">
-            {content.url_value && (
-              <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
-                {content.url_value}
-              </p>
-            )}
-            {noteTextPreview && (
-              <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
-                {noteTextPreview}
-              </p>
-            )}
+          <div className="min-w-0 flex-1 space-y-1">
+            {content.url_value && <p className={previewTextClassName}>{content.url_value}</p>}
+            {noteTextPreview && <p className={noteTextClassName}>{noteTextPreview}</p>}
           </div>
         </div>
       }

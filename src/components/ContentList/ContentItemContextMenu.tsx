@@ -47,7 +47,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
   const rowClickSuppressionTimeoutRef = useRef<number | null>(null);
 
   const contextMenuButtonClassName =
-    "block h-8 w-full px-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat";
+    "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat";
 
   const clampContextMenuCoordinates = useCallback(
     (left: number, top: number, width = CONTEXT_MENU_WIDTH_PX, height = CONTEXT_MENU_FALLBACK_HEIGHT_PX) => {
@@ -300,14 +300,14 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
         ref={contextMenuRef}
         data-testid="content-item-context-menu"
         data-content-context-menu="true"
-        className="fixed z-[1200] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
+        className="fixed z-[1200] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat"
         style={{ left: `${contextMenuPosition.left}px`, top: `${contextMenuPosition.top}px` }}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="overflow-y-auto p-1 scrollbar-hide">
+        <div className="overflow-y-auto scrollbar-hide">
           <button
             type="button"
-            className={`${contextMenuButtonClassName} rounded-t-sm`}
+            className={contextMenuButtonClassName}
             onClick={(event) => handleContextMenuAction("insert", event)}
           >
             {t("contentItem.insert")}
@@ -351,14 +351,12 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
             aria-haspopup="menu"
             aria-expanded={isContextAiSubmenuOpen}
           >
-            <span className="flex items-center justify-between gap-2">
-              <span>{t("contentItem.aiActions")}</span>
-              <span aria-hidden="true">{">"}</span>
-            </span>
+            {t("contentItem.aiActions")}
+            <span aria-hidden="true">{">"}</span>
           </button>
           <button
             type="button"
-            className={`${contextMenuButtonClassName} rounded-b-sm`}
+            className={contextMenuButtonClassName}
             onClick={(event) => handleContextMenuAction("delete", event)}
           >
             {t("contentItem.delete")}
@@ -371,7 +369,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
           ref={contextMenuAiSubmenuRef}
           data-testid="content-item-context-ai-submenu"
           data-content-context-menu="true"
-          className="fixed z-[1201] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
+          className="fixed z-[1201] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat"
           style={{ left: `${contextAiSubmenuPosition.left}px`, top: `${contextAiSubmenuPosition.top}px` }}
           onMouseDown={(event) => event.stopPropagation()}
           onMouseLeave={(event) => {
@@ -382,31 +380,25 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
             setIsContextAiSubmenuOpen(false);
           }}
         >
-          <div className="overflow-y-auto p-1 scrollbar-hide">
-            {aiMenuOptions.map((option, index) => {
-              const isFirst = index === 0;
-              const isLast = index === aiMenuOptions.length - 1;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`${contextMenuButtonClassName} ${
-                    isFirst ? "rounded-t-sm" : ""
-                  } ${isLast ? "rounded-b-sm" : ""}`.trim()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    suppressNextRowClick({ autoClearAfterMs: 250 });
-                    aiActionsRef.current?.runAiActionById(option.id);
-                    closeContextMenu({ preserveRowClickSuppression: true });
-                  }}
-                >
-                  <span className="flex items-center gap-1">
-                    <option.icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{option.label}</span>
-                  </span>
-                </button>
-              );
-            })}
+          <div className="overflow-y-auto scrollbar-hide">
+            {aiMenuOptions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className={contextMenuButtonClassName}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  suppressNextRowClick({ autoClearAfterMs: 200 });
+                  aiActionsRef.current?.runAiActionById(option.id);
+                  closeContextMenu({ preserveRowClickSuppression: true });
+                }}
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <option.icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{option.label}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}
