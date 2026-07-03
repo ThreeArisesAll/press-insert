@@ -301,12 +301,24 @@ pub struct ClipboardMonitoringPauseGuard<R: Runtime> {
     resume_needed: bool,
     log_prefix: String,
     app_handle: AppHandle<R>,
+    /// Text content of the clipboard before the insert operation, saved so it
+    /// can be restored if the paste fails and the user needs to manually paste
+    /// or if the operation should be rolled back.
+    saved_clipboard_text: Option<String>,
 }
 
 impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
     pub(crate) fn pause(app_handle: &AppHandle<R>, log_prefix: &str) -> Self {
         use tauri::Manager;
         let mut resume_needed = false;
+
+        // Save the current clipboard text content so it can be restored if
+        // the insert operation fails.  Only text is saved — file/image
+        // clipboard formats are more complex to round-trip and the common
+        // case for insert operations is text.
+        let saved_clipboard_text = arboard::Clipboard::new()
+            .ok()
+            .and_then(|mut cb| cb.get_text().ok());
 
         if let Some(manager) = app_handle.try_state::<crate::clipboard::ClipboardManager>() {
             if manager.is_running() {
@@ -331,6 +343,31 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
             resume_needed,
             log_prefix: log_prefix.to_string(),
             app_handle: app_handle.clone(),
+            saved_clipboard_text,
+        }
+    }
+
+    /// Restore the clipboard to its state before `pause()` was called.
+    ///
+    /// Call this on insert failure paths to give the user back their original
+    /// clipboard content.  Only text content is restored; binary formats
+    /// (images, file lists) are not round-tripped.
+    pub fn restore_clipboard(&mut self) {
+        if let Some(text) = &self.saved_clipboard_text {
+            if let Ok(mut cb) = arboard::Clipboard::new() {
+                if let Err(e) = cb.set_text(text) {
+                    tracing::warn!(
+                        context = %self.log_prefix,
+                        error = %e,
+                        "Failed to restore original clipboard text"
+                    );
+                } else {
+                    tracing::debug!(
+                        context = %self.log_prefix,
+                        "Restored original clipboard text"
+                    );
+                }
+            }
         }
     }
 }

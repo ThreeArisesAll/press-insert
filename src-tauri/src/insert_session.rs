@@ -164,6 +164,36 @@ pub(crate) fn begin_insert_session(
     Ok(())
 }
 
+/// Atomically check session availability and begin a new session under a
+/// single lock, eliminating the TOCTOU window between
+/// [`ensure_insert_session_available`] and [`begin_insert_session`].
+///
+/// This is the session-acquisition primitive used by
+/// [`InsertSessionGuard::new`] to prevent two concurrent callers from
+/// both passing the availability check and then overwriting each other's
+/// session.
+pub(crate) fn begin_insert_session_atomic(
+    state: &InsertCoordinator,
+    owner: InsertSessionOwner,
+    target: Option<InsertTargetIdentity>,
+) -> Result<(), String> {
+    let mut guard = lock_active_session(state)?;
+    if let Some(session) = guard.as_ref() {
+        if session.owner != owner {
+            return Err(match owner {
+                InsertSessionOwner::MainWindow => {
+                    MAIN_WINDOW_INSERT_CONFLICT_MESSAGE.to_string()
+                }
+                InsertSessionOwner::DirectInsert => {
+                    DIRECT_INSERT_CONFLICT_MESSAGE.to_string()
+                }
+            });
+        }
+    }
+    *guard = Some(build_insert_session(owner, target));
+    Ok(())
+}
+
 pub(crate) fn clear_insert_session(
     state: &InsertCoordinator,
     owner: InsertSessionOwner,
@@ -210,31 +240,21 @@ pub struct InsertSessionGuard<'a> {
     owner: InsertSessionOwner,
 }
 
-fn prepare_insert_session(
-    state: &InsertCoordinator,
-    owner: InsertSessionOwner,
-) -> Result<(), String> {
-    // Symmetric session conflict resolution: neither owner force-ends the
-    // other's active session.  Both directions return a conflict error so
-    // the caller can surface it to the user.
-    //
-    // Previously, DirectInsert would call `end_main_window_input_flow` to
-    // force-end an active MainWindow session.  This was asymmetric (MainWindow
-    // could not do the reverse) and could interrupt a mid-flight clipboard
-    // operation, leaking intermediate clipboard state.  Removing the force-end
-    // makes both channels treat each other identically: the second caller
-    // receives a conflict error and must wait for or cancel the first flow.
-    ensure_insert_session_available(state, owner)
-}
-
 impl<'a> InsertSessionGuard<'a> {
     pub fn new(
         state: &'a InsertCoordinator,
         owner: InsertSessionOwner,
         target: Option<InsertTargetIdentity>,
     ) -> Result<Self, String> {
-        prepare_insert_session(state, owner)?;
-        begin_insert_session(state, owner, target)?;
+        // Atomically check session availability and begin the session under a
+        // single lock.  This eliminates the TOCTOU race where two concurrent
+        // callers could both pass `ensure_insert_session_available` and then
+        // both call `begin_insert_session`, overwriting each other's session.
+        //
+        // Symmetric session conflict resolution: neither owner force-ends the
+        // other's active session.  Both directions return a conflict error so
+        // the caller can surface it to the user.
+        begin_insert_session_atomic(state, owner, target)?;
         Ok(Self { state, owner })
     }
 }

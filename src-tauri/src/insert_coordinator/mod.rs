@@ -150,6 +150,25 @@ impl InsertCoordinator {
         if old_phase == new_phase {
             return;
         }
+
+        // Validate transition legality in debug builds.  In release builds
+        // the check is compiled out — an invalid transition is logged but
+        // not fatal, so production users are not impacted by a programming
+        // error.
+        debug_assert!(
+            Self::is_valid_transition(old_phase, new_phase),
+            "Invalid insert phase transition: {:?} → {:?}",
+            old_phase,
+            new_phase
+        );
+        if !Self::is_valid_transition(old_phase, new_phase) {
+            tracing::warn!(
+                from = ?old_phase,
+                to = ?new_phase,
+                "Invalid insert phase transition (allowed in release)"
+            );
+        }
+
         *phase = new_phase;
 
         let now_ms = std::time::SystemTime::now()
@@ -198,6 +217,45 @@ impl InsertCoordinator {
             if let Err(e) = handle.emit("insert_coordinator:phase_changed", &event) {
                 tracing::warn!(error = %e, "Failed to emit phase change event");
             }
+        }
+    }
+
+    /// Check whether a phase transition is legal according to the state
+    /// machine specification.
+    ///
+    /// Legal transitions:
+    /// - Forward: Idle → PreparingClipboard → WaitingClipboardReady →
+    ///   PreparingFocus → Inserting → Restoring → Idle
+    /// - Recovery: any phase → Cancelled → Idle
+    /// - Error: any phase → Error → Idle
+    /// - Direct shortcuts: Idle/Restoring → PreparingClipboard (new insert)
+    ///
+    /// In debug builds, an assertion catches illegal transitions.  In
+    /// release builds, illegal transitions are logged but permitted to
+    /// avoid breaking production.
+    fn is_valid_transition(from: InsertPhase, to: InsertPhase) -> bool {
+        use InsertPhase::*;
+        match (from, to) {
+            // Forward pipeline
+            (Idle, PreparingClipboard) => true,
+            (PreparingClipboard, WaitingClipboardReady) => true,
+            (PreparingClipboard, PreparingFocus) => true, // direct-insert sync path skips wait
+            (WaitingClipboardReady, PreparingFocus) => true,
+            (PreparingFocus, Inserting) => true,
+            (Inserting, Restoring) => true,
+            (Restoring, Idle) => true,
+            // Recovery / error (any phase → Cancelled/Error → Idle)
+            (_, Cancelled) => true,
+            (Cancelled, Idle) => true,
+            (_, Error) => true,
+            (Error, Idle) => true,
+            // Allow direct reset to Idle from any phase (used by early-exit
+            // success paths like `should_skip_file_prepare_error` and
+            // defensive `reset_to_idle()` calls).
+            (_, Idle) => true,
+            // Allow re-entering PreparingClipboard from Restoring (combo path)
+            (Restoring, PreparingClipboard) => true,
+            _ => false,
         }
     }
 
@@ -327,7 +385,7 @@ impl InsertCoordinator {
     /// Prepare a Direct Insert session.
     ///
     /// Returns a conflict error if a Main Window session is active, mirroring
-    /// the symmetric session-lock behaviour in [`prepare_insert_session`].
+    /// the symmetric session-lock behaviour in [`InsertSessionGuard::new`].
     #[allow(dead_code)]
     pub(crate) fn prepare_direct_insert_session(
         &self,
@@ -368,6 +426,29 @@ impl InsertCoordinator {
         template_values: Option<std::collections::HashMap<String, String>>,
     ) -> Result<CopyPasteResult, String> {
         self.begin_clipboard_prepare();
+
+        // Delegate to inner function.  If the inner returns `Err`, the
+        // coordinator phase is restored to `Idle` via `self.error()` so the
+        // state machine never gets stuck in a transient phase.
+        match self
+            .execute_single_insert_inner(app_handle, state, content_id, template_values)
+            .await
+        {
+            Ok(result) => Ok(result),
+            Err(e) => {
+                self.error(&e);
+                Err(e)
+            }
+        }
+    }
+
+    async fn execute_single_insert_inner(
+        &self,
+        app_handle: &AppHandle,
+        state: &ShortcutGlobalState,
+        content_id: i64,
+        template_values: Option<std::collections::HashMap<String, String>>,
+    ) -> Result<CopyPasteResult, String> {
         self.ensure_session_available(InsertSessionOwner::MainWindow)?;
 
         let op_started_at = std::time::Instant::now();
@@ -377,7 +458,7 @@ impl InsertCoordinator {
         );
         timing.op_started_at = op_started_at;
 
-        let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
+        let mut clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
             app_handle,
             "[coordinator::execute_single_insert]",
         );
@@ -408,7 +489,6 @@ impl InsertCoordinator {
                     self.reset_to_idle();
                     return Ok(build_insert_success_result());
                 }
-                self.error(&error);
                 return Err(error);
             }
         };
@@ -426,7 +506,9 @@ impl InsertCoordinator {
                     self.reset_to_idle();
                     return Ok(build_insert_success_result());
                 }
-                self.error(&format!("Failed to copy to clipboard: {}", error));
+                // Restore the user's original clipboard content since we
+                // failed to write the insert content.
+                clipboard_monitor_guard.restore_clipboard();
                 return Err(format!("Failed to copy to clipboard: {}", error));
             }
         };

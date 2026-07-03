@@ -62,9 +62,11 @@ fn normalize_trigger_expression(expression: &str) -> String {
 
 pub(crate) fn append_buffer_char_with_limit(buffer: &mut String, ch: char) {
     buffer.push(ch);
-    if buffer.len() > PI_TRIGGER_MAX_BUFFER_LEN {
-        let overflow = buffer.len() - PI_TRIGGER_MAX_BUFFER_LEN;
-        buffer.drain(..overflow);
+    while buffer.len() > PI_TRIGGER_MAX_BUFFER_LEN {
+        let Some(first_char_len) = buffer.chars().next().map(|c| c.len_utf8()) else {
+            break;
+        };
+        buffer.drain(..first_char_len);
     }
 }
 
@@ -259,5 +261,37 @@ mod tests {
             extract_trigger_from_runtime_chars("333=-56+20"),
             Some((vec![56, 20], 7))
         );
+    }
+
+    #[test]
+    fn append_buffer_char_with_limit_handles_multibyte_overflow_without_panic() {
+        use super::append_buffer_char_with_limit;
+        let mut buffer = String::new();
+        let chinese_char = '中';
+        let char_len = chinese_char.len_utf8();
+        let target_len = crate::pi_trigger::types::PI_TRIGGER_MAX_BUFFER_LEN;
+        let chars_to_fill = target_len / char_len + 1;
+        for _ in 0..chars_to_fill {
+            append_buffer_char_with_limit(&mut buffer, chinese_char);
+        }
+        assert!(buffer.len() <= target_len);
+        assert!(buffer.chars().all(|c| c == chinese_char));
+    }
+
+    #[test]
+    fn append_buffer_char_with_limit_preserves_trailing_trigger_on_overflow() {
+        use super::append_buffer_char_with_limit;
+        let mut buffer = String::new();
+        let filler = '中';
+        let filler_len = filler.len_utf8();
+        let max = crate::pi_trigger::types::PI_TRIGGER_MAX_BUFFER_LEN;
+        while buffer.len() + filler_len <= max {
+            buffer.push(filler);
+        }
+        append_buffer_char_with_limit(&mut buffer, '*');
+        append_buffer_char_with_limit(&mut buffer, '-');
+        append_buffer_char_with_limit(&mut buffer, '7');
+        assert!(buffer.len() <= max);
+        assert_eq!(buffer.chars().last(), Some('7'));
     }
 }

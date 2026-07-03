@@ -215,10 +215,24 @@ pub fn restore_focus_to_previous_window(
         }
 
         if !result.as_bool() {
-            tracing::warn!("SetForegroundWindow returned false, continuing anyway");
+            tracing::warn!("SetForegroundWindow returned false");
         }
 
-        tracing::info!(handle = %window_handle, "Attempted to restore focus to window");
+        let current_foreground = GetForegroundWindow();
+        if current_foreground != target_hwnd {
+            tracing::error!(
+                handle = %window_handle,
+                expected = ?target_hwnd,
+                actual = ?current_foreground,
+                "Focus verification failed after SetForegroundWindow"
+            );
+            return Err(format!(
+                "Focus verification failed: target window is not foreground after restore (handle: {})",
+                window_handle
+            ));
+        }
+
+        tracing::info!(handle = %window_handle, "Restored focus to window");
         Ok(())
     }
 }

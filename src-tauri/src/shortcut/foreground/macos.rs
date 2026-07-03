@@ -522,26 +522,16 @@ pub fn restore_focus_to_previous_window(
     window_handle: &str,
     _focus_handle: Option<&str>,
 ) -> Result<(), String> {
-    use std::process::Command;
-
     if let Some(target) = parse_macos_application_handle(window_handle) {
-        if let Err(error) = activate_macos_application(&target) {
-            tracing::error!(handle = %window_handle, error = %error, "Native macOS activation failed");
-        } else {
-            tracing::info!(handle = %window_handle, "Restored focus using native macOS activation");
-            return Ok(());
-        }
+        return activate_macos_application(&target).map_err(|e| {
+            tracing::error!(handle = %window_handle, error = %e, "Native macOS activation failed");
+            format!("Failed to restore focus: {}", e)
+        });
     }
-
-    let result = Command::new("osascript")
-        .arg("-e")
-        .arg("tell application \"System Events\" to keystroke tab using command down")
-        .output();
-
-    match result {
-        Ok(_) => Ok(()),
-        Err(e) => Err(format!("Failed to restore focus: {}", e)),
-    }
+    Err(format!(
+        "Cannot restore focus: window_handle '{}' is not a valid macOS application handle",
+        window_handle
+    ))
 }
 
 pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {

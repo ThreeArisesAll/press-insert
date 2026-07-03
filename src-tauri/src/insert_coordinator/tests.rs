@@ -46,6 +46,10 @@ fn cancel_returns_to_idle() {
 #[test]
 fn error_returns_to_idle() {
     let coordinator = InsertCoordinator::new();
+    // Go through the full pipeline to reach Inserting state
+    coordinator.begin_clipboard_prepare();
+    coordinator.begin_clipboard_wait();
+    coordinator.begin_focus_prepare();
     coordinator.begin_inserting();
     coordinator.error("paste failed");
     assert_eq!(coordinator.current_phase(), InsertPhase::Idle);

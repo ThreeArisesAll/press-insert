@@ -40,7 +40,7 @@ mod windows_impl;
 #[cfg(target_os = "macos")]
 mod unix_impl;
 
-use tauri::{AppHandle, Emitter, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use insert::should_suppress_lookup_failed_event;
 use types::{
@@ -146,8 +146,30 @@ fn run_trigger_worker_loop<T, F>(
     F: Fn(&AppHandle, T) -> Result<(), String>,
 {
     while let Ok(job) = receiver.recv() {
-        if let Err(error) = process_job(&app_handle, job) {
-            emit_lookup_failed_event(&app_handle, error);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            process_job(&app_handle, job)
+        }));
+        match result {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => {
+                emit_lookup_failed_event(&app_handle, error);
+            }
+            Err(panic_payload) => {
+                tracing::error!(
+                    panic = ?panic_payload,
+                    "Trigger job panicked in worker loop"
+                );
+                if let Some(state) =
+                    app_handle.try_state::<crate::insert_session::ShortcutGlobalState>()
+                {
+                    state.reset_to_idle();
+                }
+                resume_input_capture();
+                emit_lookup_failed_event(
+                    &app_handle,
+                    "Internal error during insert. Please try again.".to_string(),
+                );
+            }
         }
     }
 }
@@ -220,8 +242,37 @@ pub async fn resolve_pi_direct_insert_template_values(
     // another insert has taken over.
     let app = app_handle.clone();
     std::thread::spawn(move || {
-        if let Err(error) = execute_trigger_job_phase2(&app, pending_job, values) {
-            emit_lookup_failed_event(&app, error);
+        // Catch panics from Phase 2 so a failure inside `execute_trigger_job_phase2`
+        // (e.g. `block_on` called from within a tokio context, or an unexpected
+        // panic in platform FFI) does not silently terminate the thread without
+        // user feedback.  The `_capture_guard` and `_session_guard` inside
+        // Phase 2 use RAII, so they are still cleaned up during unwind.
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            execute_trigger_job_phase2(&app, pending_job, values)
+        }));
+
+        match result {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => {
+                emit_lookup_failed_event(&app, error);
+            }
+            Err(panic_payload) => {
+                tracing::error!(
+                    panic = ?panic_payload,
+                    "Phase 2 panicked during template insert execution"
+                );
+                // Reset coordinator state and resume capture — Phase 2 may have
+                // panicked mid-transition, leaving the coordinator in a non-Idle
+                // phase and keyboard capture suspended.
+                if let Some(state) = app.try_state::<crate::insert_session::ShortcutGlobalState>() {
+                    state.reset_to_idle();
+                }
+                resume_input_capture();
+                emit_lookup_failed_event(
+                    &app,
+                    "Internal error during insert. Please try again.".to_string(),
+                );
+            }
         }
     });
 

@@ -589,7 +589,17 @@ pub async fn execute_insert_sequence<R: Runtime>(
                 )
                 .await
                 {
-                    return Some(error);
+                    // Include context about how many parts were already
+                    // pasted so the user understands the partial state.
+                    let total_parts = steps.len();
+                    return Some(if pasted_parts > 0 {
+                        format!(
+                            "{} ({} of {} parts pasted successfully before failure)",
+                            error, pasted_parts, total_parts
+                        )
+                    } else {
+                        error
+                    });
                 }
                 pasted_parts += 1;
 
@@ -612,6 +622,10 @@ pub async fn execute_insert_sequence<R: Runtime>(
             skipped = skipped_parts,
             "All parts were skipped due to unavailable file payloads"
         );
+        return Some(format!(
+            "All {} part(s) were skipped due to unavailable file payloads",
+            skipped_parts
+        ));
     } else if skipped_parts > 0 {
         tracing::info!(
             context = log_prefix,
