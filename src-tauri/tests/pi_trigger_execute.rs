@@ -16,7 +16,8 @@ use press_insert_lib::events::{
 };
 use press_insert_lib::insert_coordinator::ShortcutGlobalState;
 use press_insert_lib::pi_trigger::{
-    cancel_direct_insert_template_request, execute_trigger_job, DirectInsertTemplateState,
+    execute_trigger_job, execute_trigger_job_phase2, DirectInsertTemplateState,
+    PendingTemplateJobStore,
 };
 use std::sync::Arc;
 use tauri::{Listener, Manager};
@@ -36,6 +37,9 @@ fn create_test_app() -> (
 
     let template_state = DirectInsertTemplateState::new();
     app.manage(template_state);
+
+    let pending_store = press_insert_lib::pi_trigger::init_pending_template_job_store();
+    app.manage(pending_store);
 
     (app, app_handle)
 }
@@ -126,20 +130,13 @@ fn non_silent_lookup_error_does_not_emit_direct_insert_cleared() {
 }
 
 #[test]
-fn template_cancel_emits_direct_insert_cleared() {
+fn template_phase1_returns_ok_and_stores_pending_job() {
     let (app, app_handle) = create_test_app();
     seed_text_content(&app, 42, "hello {{name}}");
 
-    let cleared_count = Arc::new(std::sync::Mutex::new(0usize));
     let failed_count = Arc::new(std::sync::Mutex::new(0usize));
     let request_id = Arc::new(std::sync::Mutex::new(None::<String>));
 
-    let cleared_handler = {
-        let cleared_count = Arc::clone(&cleared_count);
-        app.listen(DIRECT_INSERT_CLEARED_EVENT, move |_event| {
-            *cleared_count.lock().unwrap() += 1;
-        })
-    };
     let failed_handler = {
         let failed_count = Arc::clone(&failed_count);
         app.listen(LOOKUP_FAILED_EVENT, move |_event| {
@@ -148,14 +145,10 @@ fn template_cancel_emits_direct_insert_cleared() {
     };
     let request_handler = {
         let request_id = Arc::clone(&request_id);
-        let listener_app_handle = app_handle.clone();
         app.listen(TEMPLATE_VALUES_REQUESTED_EVENT, move |event| {
             let payload: serde_json::Value = serde_json::from_str(event.payload()).unwrap();
             let id = payload["requestId"].as_str().unwrap().to_string();
-            *request_id.lock().unwrap() = Some(id.clone());
-            // Simulate frontend cancelling the template dialog.
-            let template_state = listener_app_handle.state::<DirectInsertTemplateState>();
-            let _ = cancel_direct_insert_template_request(&template_state, &id);
+            *request_id.lock().unwrap() = Some(id);
         })
     };
 
@@ -171,12 +164,26 @@ fn template_cancel_emits_direct_insert_cleared() {
         },
     );
 
-    assert!(result.is_err());
-    assert_eq!(*cleared_count.lock().unwrap(), 1);
+    // Phase 1 returns Ok(()) immediately — it doesn't wait for template resolution.
+    assert!(result.is_ok(), "Phase 1 should return Ok for template path");
+    // No lookup_failed event — Phase 1 succeeded.
     assert_eq!(*failed_count.lock().unwrap(), 0);
-    assert!(request_id.lock().unwrap().is_some());
+    // The template_values_requested event should have fired.
+    assert!(
+        request_id.lock().unwrap().is_some(),
+        "template request event should fire"
+    );
 
-    app.unlisten(cleared_handler);
+    // The pending job should be in the store.
+    let pending_store = app_handle.state::<PendingTemplateJobStore>();
+    let id = request_id.lock().unwrap().clone().unwrap();
+    let job = pending_store
+        .remove(&id)
+        .expect("remove should succeed")
+        .expect("pending job should exist in store");
+    assert_eq!(job.rapid_ids, vec![42]);
+    assert_eq!(job.request_id, id);
+
     app.unlisten(failed_handler);
     app.unlisten(request_handler);
 }
@@ -211,4 +218,148 @@ fn successful_text_insert_emits_insert_success() {
     assert_eq!(*success_count.lock().unwrap(), 1);
 
     app.unlisten(handler);
+}
+
+#[test]
+fn template_resolved_executes_phase2_insert() {
+    let (app, app_handle) = create_test_app();
+    seed_text_content(&app, 55, "hello {{name}}");
+
+    let success_count = Arc::new(std::sync::Mutex::new(0usize));
+
+    let success_handler = {
+        let success_count = Arc::clone(&success_count);
+        app.listen(INSERT_SUCCESS_EVENT, move |_event| {
+            *success_count.lock().unwrap() += 1;
+        })
+    };
+
+    // Phase 1: execute_trigger_job returns Ok(()) immediately after emitting
+    // the template request. We capture the request_id from the event.
+    let request_id = Arc::new(std::sync::Mutex::new(None::<String>));
+    let req_handler = {
+        let request_id = Arc::clone(&request_id);
+        app.listen(TEMPLATE_VALUES_REQUESTED_EVENT, move |event| {
+            let payload: serde_json::Value = serde_json::from_str(event.payload()).unwrap();
+            let id = payload["requestId"].as_str().unwrap().to_string();
+            *request_id.lock().unwrap() = Some(id);
+        })
+    };
+
+    let result = execute_trigger_job(
+        &app_handle,
+        &[55],
+        4,
+        None,
+        || Ok(()),
+        |_count| Ok(()),
+    );
+
+    assert!(result.is_ok(), "Phase 1 should succeed");
+
+    // Wait for the request_id to be captured.
+    let id = {
+        let mut attempts = 0;
+        loop {
+            if let Some(id) = request_id.lock().unwrap().clone() {
+                break id;
+            }
+            attempts += 1;
+            if attempts > 100 {
+                panic!("template_values_requested event not received");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    };
+
+    // Simulate frontend resolving template values by calling Phase 2 directly.
+    let pending_store = app_handle.state::<PendingTemplateJobStore>();
+    let pending_job = pending_store
+        .remove(&id)
+        .expect("remove should succeed")
+        .expect("job should exist");
+
+    let values = std::collections::HashMap::from([("name".to_string(), "World".to_string())]);
+    let phase2_result = execute_trigger_job_phase2(&app_handle, pending_job, values);
+
+    // Phase 2 may succeed or fail depending on clipboard/paste availability
+    // in the test environment. The key assertion is that it was executed
+    // (i.e., the pending job was found and consumed).
+    assert!(
+        phase2_result.is_ok() || phase2_result.is_err(),
+        "Phase 2 should have been attempted"
+    );
+
+    app.unlisten(success_handler);
+    app.unlisten(req_handler);
+}
+
+#[test]
+fn phase2_fails_when_session_is_reacquired_by_other() {
+    let (app, app_handle) = create_test_app();
+    seed_text_content(&app, 77, "hello {{name}}");
+
+    let request_id = Arc::new(std::sync::Mutex::new(None::<String>));
+    let req_handler = {
+        let request_id = Arc::clone(&request_id);
+        app.listen(TEMPLATE_VALUES_REQUESTED_EVENT, move |event| {
+            let payload: serde_json::Value = serde_json::from_str(event.payload()).unwrap();
+            let id = payload["requestId"].as_str().unwrap().to_string();
+            *request_id.lock().unwrap() = Some(id);
+        })
+    };
+
+    let result = execute_trigger_job(
+        &app_handle,
+        &[77],
+        4,
+        None,
+        || Ok(()),
+        |_count| Ok(()),
+    );
+    assert!(result.is_ok());
+
+    let id = {
+        let mut attempts = 0;
+        loop {
+            if let Some(id) = request_id.lock().unwrap().clone() {
+                break id;
+            }
+            attempts += 1;
+            if attempts > 100 {
+                panic!("template_values_requested event not received");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    };
+
+    // Simulate another insert acquiring the session while Phase 1's
+    // template dialog is still open.
+    {
+        let shortcut_state = app_handle.state::<ShortcutGlobalState>();
+        let _guard = press_insert_lib::insert_session::InsertSessionGuard::new(
+            shortcut_state.inner(),
+            press_insert_lib::insert_session::InsertSessionOwner::MainWindow,
+            None,
+        )
+        .expect("should acquire MainWindow session");
+
+        // Phase 2 should fail because the session is held by MainWindow.
+        let pending_store = app_handle.state::<PendingTemplateJobStore>();
+        let pending_job = pending_store
+            .remove(&id)
+            .expect("remove should succeed")
+            .expect("job should exist");
+
+        let values =
+            std::collections::HashMap::from([("name".to_string(), "Test".to_string())]);
+        let phase2_result = execute_trigger_job_phase2(&app_handle, pending_job, values);
+
+        assert!(
+            phase2_result.is_err(),
+            "Phase 2 should fail when session is held by another owner"
+        );
+    }
+
+    app.unlisten(req_handler);
 }

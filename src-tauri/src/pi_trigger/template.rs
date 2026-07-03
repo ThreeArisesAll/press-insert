@@ -72,7 +72,7 @@ impl PendingTemplateJobStore {
         }
     }
 
-    pub(crate) fn insert(&self, job: PendingTemplateJob) -> Result<(), String> {
+    pub fn insert(&self, job: PendingTemplateJob) -> Result<(), String> {
         self.jobs
             .lock()
             .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?
@@ -80,7 +80,7 @@ impl PendingTemplateJobStore {
         Ok(())
     }
 
-    pub(crate) fn remove(&self, request_id: &str) -> Result<Option<PendingTemplateJob>, String> {
+    pub fn remove(&self, request_id: &str) -> Result<Option<PendingTemplateJob>, String> {
         Ok(self
             .jobs
             .lock()
@@ -91,7 +91,7 @@ impl PendingTemplateJobStore {
     /// Cancel and remove a pending job by request_id. Returns `true` if a job
     /// was found and removed (used by the timeout timer to decide whether to
     /// emit a `direct_insert_cleared` event).
-    pub(crate) fn cancel(&self, request_id: &str) -> Result<bool, String> {
+    pub fn cancel(&self, request_id: &str) -> Result<bool, String> {
         Ok(self
             .jobs
             .lock()

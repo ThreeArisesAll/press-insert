@@ -19,7 +19,7 @@ pub struct ForegroundWindowInfo {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum InsertSessionOwner {
+pub enum InsertSessionOwner {
     MainWindow,
     DirectInsert,
 }
@@ -205,7 +205,7 @@ pub(crate) fn ensure_insert_session_available(
     }
 }
 
-pub(crate) struct InsertSessionGuard<'a> {
+pub struct InsertSessionGuard<'a> {
     state: &'a InsertCoordinator,
     owner: InsertSessionOwner,
 }
@@ -228,7 +228,7 @@ fn prepare_insert_session(
 }
 
 impl<'a> InsertSessionGuard<'a> {
-    pub(crate) fn new(
+    pub fn new(
         state: &'a InsertCoordinator,
         owner: InsertSessionOwner,
         target: Option<InsertTargetIdentity>,
