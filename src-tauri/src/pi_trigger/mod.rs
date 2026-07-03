@@ -26,6 +26,7 @@ pub(crate) use insert::execute_trigger_job;
 pub use insert::execute_trigger_job;
 
 pub use template::DirectInsertTemplateState;
+pub use template::{init_pending_template_job_store, PendingTemplateJobStore};
 #[cfg(not(feature = "tauri-test"))]
 #[allow(unused_imports)]
 pub(crate) use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;

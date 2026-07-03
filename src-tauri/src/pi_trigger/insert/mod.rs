@@ -29,9 +29,28 @@ use super::types::{
     AUTO_APPEND_COMBO_SPACE_SETTING_KEY, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
 };
 
-struct DirectInsertLookupContext {
-    contents: Vec<crate::database::Content>,
-    auto_append_space: bool,
+#[derive(Debug, Clone)]
+pub(crate) struct DirectInsertLookupContext {
+    pub(crate) contents: Vec<crate::database::Content>,
+    pub(crate) auto_append_space: bool,
+}
+
+/// Context persisted between Phase 1 and Phase 2 of an async template insert.
+///
+/// Created by Phase 1 (worker thread) when the trigger expression contains
+/// template variables. Consumed by Phase 2 (resolve callback thread) after
+/// the frontend submits template values.
+#[derive(Debug, Clone)]
+pub(crate) struct PendingTemplateJob {
+    pub(crate) rapid_ids: Vec<i64>,
+    /// Snapshot of the focus target at trigger time, for Phase 2 re-validation.
+    pub(crate) target: Option<InsertTargetIdentity>,
+    /// Lookup results from Phase 1 (contents + auto_append_space setting).
+    pub(crate) lookup_context: DirectInsertLookupContext,
+    /// The template request ID assigned by `DirectInsertTemplateState`.
+    pub(crate) request_id: String,
+    /// Timestamp when Phase 1 stored this job, for timeout expiry.
+    pub(crate) created_at: std::time::Instant,
 }
 
 /// Shared prefix/suffix for the "Content ID not found" error message.

@@ -16,9 +16,11 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
     mpsc, Mutex,
 };
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Runtime};
 
+use super::insert::PendingTemplateJob;
 use super::types::{
     DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
     DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT, DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT,
@@ -56,6 +58,61 @@ impl DirectInsertTemplateState {
 
 pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
     DirectInsertTemplateState::new()
+}
+
+/// Maximum time a pending template job lives before being expired by a
+/// background timer. Because the worker thread is no longer blocked, this
+/// can be generous without impacting system responsiveness.
+pub(crate) const PENDING_TEMPLATE_JOB_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Thread-safe store for Phase 1 → Phase 2 context handoff.
+///
+/// Phase 1 inserts a [`PendingTemplateJob`] keyed by `request_id`. Phase 2
+/// (triggered by `resolve_pi_direct_insert_template_values`) removes and
+/// consumes it. A background timer thread calls [`PendingTemplateJobStore::cancel`]
+/// on expiry to clean up abandoned jobs.
+pub struct PendingTemplateJobStore {
+    jobs: Mutex<HashMap<String, PendingTemplateJob>>,
+}
+
+impl PendingTemplateJobStore {
+    pub fn new() -> Self {
+        Self {
+            jobs: Mutex::new(HashMap::new()),
+        }
+    }
+
+    pub(crate) fn insert(&self, job: PendingTemplateJob) -> Result<(), String> {
+        self.jobs
+            .lock()
+            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?
+            .insert(job.request_id.clone(), job);
+        Ok(())
+    }
+
+    pub(crate) fn remove(&self, request_id: &str) -> Result<Option<PendingTemplateJob>, String> {
+        Ok(self
+            .jobs
+            .lock()
+            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?
+            .remove(request_id))
+    }
+
+    /// Cancel and remove a pending job by request_id. Returns `true` if a job
+    /// was found and removed (used by the timeout timer to decide whether to
+    /// emit a `direct_insert_cleared` event).
+    pub(crate) fn cancel(&self, request_id: &str) -> Result<bool, String> {
+        Ok(self
+            .jobs
+            .lock()
+            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?
+            .remove(request_id)
+            .is_some())
+    }
+}
+
+pub fn init_pending_template_job_store() -> PendingTemplateJobStore {
+    PendingTemplateJobStore::new()
 }
 
 fn insert_pending_direct_insert_template_request(
