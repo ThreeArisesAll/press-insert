@@ -160,6 +160,7 @@ fn flush_pending_text_parts(
     auto_append_space: bool,
     sequence_parts: &mut Vec<DirectInsertPart>,
     template_values: &HashMap<String, String>,
+    target_is_terminal: bool,
 ) -> Result<(), String> {
     if pending_text_parts.is_empty() {
         return Ok(());
@@ -172,7 +173,13 @@ fn flush_pending_text_parts(
         return Ok(());
     }
 
-    let rendered = crate::template::render_text(&combined_text, template_values)
+    // Sanitize template variable values before rendering to prevent control
+    // character injection (e.g. \n in terminal scenarios causing command
+    // execution). See `template::sanitize_template_values` for details.
+    let sanitized_values =
+        crate::template::sanitize_template_values(template_values, target_is_terminal);
+
+    let rendered = crate::template::render_text(&combined_text, &sanitized_values)
         .map_err(|error| format!("Template rendering failed: {}", error))?;
 
     if !rendered.is_empty() {
@@ -196,6 +203,7 @@ fn build_direct_insert_parts_from_contents(
     contents: &[crate::database::Content],
     auto_append_space: bool,
     template_values: &HashMap<String, String>,
+    target_is_terminal: bool,
 ) -> Result<Vec<DirectInsertPart>, String> {
     let mut sequence_parts: Vec<DirectInsertPart> = Vec::new();
     let mut pending_text_parts: Vec<String> = Vec::new();
@@ -227,6 +235,7 @@ fn build_direct_insert_parts_from_contents(
                     auto_append_space,
                     &mut sequence_parts,
                     template_values,
+                    target_is_terminal,
                 )?;
                 if let Some(media_part) = build_direct_media_insert_part(content) {
                     sequence_parts.push(media_part);
@@ -240,6 +249,7 @@ fn build_direct_insert_parts_from_contents(
         auto_append_space,
         &mut sequence_parts,
         template_values,
+        target_is_terminal,
     )?;
 
     if sequence_parts.is_empty() {
@@ -533,11 +543,14 @@ where
 {
     let template_values = HashMap::new();
 
+    // Sync path has no template variables, so target_is_terminal is
+    // irrelevant — sanitize_template_values is a no-op on an empty map.
     let sequence_parts = match build_direct_insert_parts_from_contents(
         rapid_ids,
         &lookup_context.contents,
         lookup_context.auto_append_space,
         &template_values,
+        false,
     ) {
         Ok(parts) => parts,
         Err(e) => {
@@ -718,11 +731,21 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     }
 
     // ── Build parts ──
+    // Determine if the paste target is a terminal so that template variable
+    // values can be sanitized (\n → space, \t → space) to prevent command
+    // injection via newline injection in terminal apps.
+    let target_is_terminal = pending_job
+        .target
+        .as_ref()
+        .map(|t| crate::shortcut::foreground::is_terminal_target(Some(&t.key)))
+        .unwrap_or(false);
+
     let sequence_parts = match build_direct_insert_parts_from_contents(
         &pending_job.rapid_ids,
         &pending_job.lookup_context.contents,
         pending_job.lookup_context.auto_append_space,
         &template_values,
+        target_is_terminal,
     ) {
         Ok(parts) => parts,
         Err(e) => {

@@ -63,6 +63,75 @@ pub fn extract_variables(text: &str) -> Vec<String> {
     variables
 }
 
+/// Sanitize a template variable value by removing or replacing control
+/// characters that could cause command injection or text formatting issues.
+///
+/// # Security rationale
+///
+/// Template variable values are user-provided text that gets substituted
+/// into template strings and pasted into the target application. If the
+/// target is a terminal, control characters like `\n` can trigger command
+/// execution (e.g. `echo hello\nrm -rf /`), and `\t` can trigger
+/// auto-completion. Even in non-terminal apps, stray `\r` characters can
+/// cause display corruption.
+///
+/// # Behavior
+///
+/// * **Terminal targets**: `\n` → space, `\r` → removed, `\t` → space.
+///   This prevents command injection via newline injection and avoids
+///   triggering shell auto-completion.
+/// * **Non-terminal targets**: `\r` → removed. `\n` is preserved so that
+///   multi-line text (e.g. addresses, code snippets) renders correctly in
+///   text editors, email clients, and chat apps.
+///
+/// # Parameters
+///
+/// * `value` — the raw template variable value (already trimmed by
+///   [`render_text`]).
+/// * `target_is_terminal` — whether the paste target is a known terminal
+///   application. When in doubt, pass `false` to preserve multi-line text;
+///   the `\r` removal is always applied as a safe baseline.
+///
+/// # Examples
+///
+/// ```
+/// # use press_insert::template::sanitize_template_value;
+/// assert_eq!(sanitize_template_value("hello\nworld", true),  "hello world");
+/// assert_eq!(sanitize_template_value("hello\nworld", false), "hello\nworld");
+/// assert_eq!(sanitize_template_value("a\rb\r", true),  "ab");
+/// assert_eq!(sanitize_template_value("a\rb\r", false), "ab");
+/// assert_eq!(sanitize_template_value("col1\tcol2", true),  "col1 col2");
+/// assert_eq!(sanitize_template_value("col1\tcol2", false), "col1\tcol2");
+/// ```
+pub fn sanitize_template_value(value: &str, target_is_terminal: bool) -> String {
+    if target_is_terminal {
+        value
+            .replace('\n', " ")
+            .replace('\r', "")
+            .replace('\t', " ")
+    } else {
+        value.replace('\r', "")
+    }
+}
+
+/// Sanitize all values in a template values map.
+///
+/// Convenience wrapper around [`sanitize_template_value`] that applies the
+/// sanitization to every value in the map, returning a new `HashMap`.
+///
+/// Call this before passing template values to [`render_text`] when the
+/// rendered text will be pasted into a target application (i.e. not for
+/// preview/render-only use cases).
+pub fn sanitize_template_values(
+    values: &HashMap<String, String>,
+    target_is_terminal: bool,
+) -> HashMap<String, String> {
+    values
+        .iter()
+        .map(|(k, v)| (k.clone(), sanitize_template_value(v, target_is_terminal)))
+        .collect()
+}
+
 pub fn render_text(text: &str, values: &HashMap<String, String>) -> Result<String, TemplateError> {
     let mut rendered = String::with_capacity(text.len());
     let mut missing = Vec::new();
@@ -166,5 +235,57 @@ mod tests {
         let rendered = render_text("Hello {{name}}, {{greeting}}!", &values)
             .expect("empty values should be allowed");
         assert_eq!(rendered, "Hello , !");
+    }
+
+    // ── sanitize_template_value ──
+
+    #[test]
+    fn sanitize_removes_newlines_and_tabs_for_terminal() {
+        let sanitized = super::sanitize_template_value("hello\nworld\t!\rend", true);
+        assert_eq!(sanitized, "hello world !end");
+    }
+
+    #[test]
+    fn sanitize_preserves_newlines_and_tabs_for_non_terminal() {
+        let sanitized = super::sanitize_template_value("hello\nworld\t!\rend", false);
+        assert_eq!(sanitized, "hello\nworld\t!end");
+    }
+
+    #[test]
+    fn sanitize_always_removes_carriage_return() {
+        let terminal = super::sanitize_template_value("a\rb\r", true);
+        let non_terminal = super::sanitize_template_value("a\rb\r", false);
+        assert_eq!(terminal, "ab");
+        assert_eq!(non_terminal, "ab");
+    }
+
+    #[test]
+    fn sanitize_handles_empty_string() {
+        assert_eq!(super::sanitize_template_value("", true), "");
+        assert_eq!(super::sanitize_template_value("", false), "");
+    }
+
+    #[test]
+    fn sanitize_handles_string_without_control_chars() {
+        let value = "Hello, World!";
+        assert_eq!(super::sanitize_template_value(value, true), value);
+        assert_eq!(super::sanitize_template_value(value, false), value);
+    }
+
+    #[test]
+    fn sanitize_replaces_multiple_newlines_with_spaces_for_terminal() {
+        let sanitized = super::sanitize_template_value("line1\n\nline2", true);
+        assert_eq!(sanitized, "line1  line2");
+    }
+
+    #[test]
+    fn sanitize_template_values_applies_to_all_entries() {
+        let mut values = HashMap::new();
+        values.insert("a".to_string(), "x\ny".to_string());
+        values.insert("b".to_string(), "p\rq".to_string());
+
+        let sanitized = super::sanitize_template_values(&values, true);
+        assert_eq!(sanitized.get("a"), Some(&"x y".to_string()));
+        assert_eq!(sanitized.get("b"), Some(&"pq".to_string()));
     }
 }

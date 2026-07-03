@@ -461,10 +461,22 @@ pub async fn combo_perform_insert(
     let template_values = template_values.unwrap_or_default();
     tracing::debug!(context = %detect_insert_runtime_context(), "combo_perform_insert runtime context");
 
+    // Obtain the previous window snapshot early so we can determine whether
+    // the paste target is a terminal. This is needed to sanitize template
+    // variable values before rendering (prevent \n injection in terminals).
+    let previous_window_snapshot = track_err!(state, previous_window_snapshot(&state));
+    let target_is_terminal = previous_window_snapshot
+        .as_ref()
+        .and_then(|w| w.window_handle.as_deref())
+        .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
+        .unwrap_or(false);
+    let sanitized_values =
+        crate::template::sanitize_template_values(&template_values, target_is_terminal);
+
     let op_started_at = std::time::Instant::now();
     let sequence_parts = track_err!(
         state,
-        prepare_combo_insert_parts(text, parts, &template_values)
+        prepare_combo_insert_parts(text, parts, &sanitized_values)
     );
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
@@ -475,7 +487,6 @@ pub async fn combo_perform_insert(
     );
     timing.op_started_at = op_started_at;
 
-    let previous_window_snapshot = track_err!(state, previous_window_snapshot(&state));
     let _session_guard = track_err!(
         state,
         begin_main_window_insert_guard(&state, &previous_window_snapshot)

@@ -387,7 +387,21 @@ impl InsertCoordinator {
 
         let content = crate::services::get_content(app_handle, content_id)?;
         let template_values = template_values.unwrap_or_default();
-        let insert_part = match prepare_insert_part_from_content(&content, &template_values) {
+
+        // Sanitize template variable values before rendering to prevent
+        // control character injection (e.g. \n in terminal scenarios causing
+        // command execution). The terminal status is determined from the
+        // previous window snapshot — the paste target captured before the
+        // PressInsert window came to the foreground.
+        let target_is_terminal = prev_snapshot
+            .as_ref()
+            .and_then(|w| w.window_handle.as_deref())
+            .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
+            .unwrap_or(false);
+        let sanitized_values =
+            crate::template::sanitize_template_values(&template_values, target_is_terminal);
+
+        let insert_part = match prepare_insert_part_from_content(&content, &sanitized_values) {
             Ok(part) => part,
             Err(error) => {
                 if should_skip_file_prepare_error(content.content_type, &error) {

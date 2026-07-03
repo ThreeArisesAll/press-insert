@@ -152,6 +152,56 @@ pub(crate) fn is_foreground_terminal_app() -> bool {
     windows::is_foreground_terminal_app(TERMINAL_EXE_NAMES)
 }
 
+/// Check if a focus target key or window handle corresponds to a known
+/// terminal application.
+///
+/// Accepts the following formats (all used by different parts of the insert
+/// pipeline):
+/// - `focus:bundle:com.apple.Terminal#window:Title` — Phase 2 target key
+/// - `focus:bundle:com.apple.Terminal` — target key (app-level only)
+/// - `bundle:com.apple.Terminal` — `ForegroundWindowInfo.window_handle`
+/// - `bundle:com.apple.Terminal#window:Title` — `focus_handle`
+///
+/// On **macOS**, extracts the bundle ID and checks it against
+/// [`TERMINAL_BUNDLE_IDS`].
+///
+/// On **Windows**, the window handle is a raw HWND pointer (e.g. `0x1234`)
+/// and does not carry the executable name, so this function always returns
+/// `false`. Callers that need reliable terminal detection on Windows should
+/// use [`is_foreground_terminal_app`] at paste time. The `\r`-only
+/// sanitization baseline (applied when `target_is_terminal == false`) still
+/// protects against Windows `\r\n` line-ending injection.
+pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
+    let Some(key) = target_key else {
+        return false;
+    };
+
+    // Strip "focus:" prefix if present (target key format used by
+    // PendingTemplateJob and InsertTargetIdentity).
+    let handle = key.strip_prefix("focus:").unwrap_or(key);
+
+    #[cfg(target_os = "macos")]
+    {
+        // Extract bundle ID from "bundle:<id>" or "bundle:<id>#window:<title>".
+        let bundle_id = handle
+            .strip_prefix("bundle:")
+            .map(|s| s.split("#window:").next().unwrap_or(s))
+            .unwrap_or("");
+        if bundle_id.is_empty() {
+            return false;
+        }
+        TERMINAL_BUNDLE_IDS
+            .iter()
+            .any(|id| id.eq_ignore_ascii_case(bundle_id))
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = handle;
+        false
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Default implementations (non-Windows, non-macOS)
 // ---------------------------------------------------------------------------
@@ -359,5 +409,55 @@ mod tests {
             result.window_title, app_window.window_title,
             "app window should be stored when no previous window exists"
         );
+    }
+
+    // -------------------------------------------------------------------
+    // is_terminal_target
+    // -------------------------------------------------------------------
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn is_terminal_target_detects_terminal_bundle_id() {
+        assert!(is_terminal_target(Some("bundle:com.apple.Terminal")));
+        assert!(is_terminal_target(Some("bundle:com.googlecode.iterm2")));
+        assert!(is_terminal_target(Some("bundle:net.kovidgoyal.kitty")));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn is_terminal_target_detects_terminal_with_focus_prefix() {
+        assert!(is_terminal_target(Some(
+            "focus:bundle:com.apple.Terminal"
+        )));
+        assert!(is_terminal_target(Some(
+            "focus:bundle:com.apple.Terminal#window:server1"
+        )));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn is_terminal_target_detects_terminal_with_window_suffix() {
+        assert!(is_terminal_target(Some(
+            "bundle:com.apple.Terminal#window:server1"
+        )));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn is_terminal_target_rejects_non_terminal_bundle_id() {
+        assert!(!is_terminal_target(Some("bundle:com.apple.Safari")));
+        assert!(!is_terminal_target(Some("bundle:com.google.Chrome")));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn is_terminal_target_rejects_non_bundle_handle() {
+        assert!(!is_terminal_target(Some("pid:12345")));
+        assert!(!is_terminal_target(Some("0x1234")));
+    }
+
+    #[test]
+    fn is_terminal_target_returns_false_for_none() {
+        assert!(!is_terminal_target(None));
     }
 }
