@@ -51,8 +51,8 @@ use crate::shortcut::insert_flow::{
 use crate::shortcut::paste::simulate_paste_internal;
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
-    prepare_insert_part_from_content, should_skip_insert_part_copy_error,
-    should_skip_file_prepare_error, CopyPasteResult, FocusPreparationOptions, InsertFlowKind,
+    prepare_insert_part_from_content, should_skip_file_prepare_error,
+    should_skip_insert_part_copy_error, CopyPasteResult, FocusPreparationOptions, InsertFlowKind,
     PasteHotkeyMode,
 };
 use crate::ErrorContext;
@@ -324,25 +324,15 @@ impl InsertCoordinator {
         self.clear_session(InsertSessionOwner::MainWindow)
     }
 
-    /// Prepare a Direct Insert session, force-ending any active Main Window session.
+    /// Prepare a Direct Insert session.
+    ///
+    /// Returns a conflict error if a Main Window session is active, mirroring
+    /// the symmetric session-lock behaviour in [`prepare_insert_session`].
     #[allow(dead_code)]
     pub(crate) fn prepare_direct_insert_session(
         &self,
         target: Option<InsertTargetIdentity>,
     ) -> Result<(), String> {
-        // Direct Insert can force-end an active Main Window session.
-        {
-            let active = self.active_session()?;
-            if matches!(
-                active,
-                Some(InsertSession {
-                    owner: InsertSessionOwner::MainWindow,
-                    ..
-                })
-            ) {
-                self.end_main_window_input_flow()?;
-            }
-        }
         self.ensure_session_available(InsertSessionOwner::DirectInsert)?;
         self.begin_session(InsertSessionOwner::DirectInsert, target)
     }

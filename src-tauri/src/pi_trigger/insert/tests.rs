@@ -2,8 +2,8 @@ use super::super::types::DirectInsertPart;
 use super::{
     build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
     derive_direct_insert_target, join_combo_text_parts,
-    resolve_direct_insert_lookup_or_clear_invalid_input, should_clear_invalid_direct_insert_input,
-    should_suppress_lookup_failed_event, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
+    resolve_direct_insert_lookup_or_clear_invalid_input, should_suppress_lookup_failed_event,
+    DirectInsertLookupError, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
 };
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 use std::cell::RefCell;
@@ -41,7 +41,7 @@ fn make_content(
 fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
     let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
-        Err("Content ID 888 was not found.".to_string()),
+        Err(DirectInsertLookupError::NotFound { rapid_id: 888 }),
         8,
         &|count| {
             cleared.borrow_mut().push(count);
@@ -49,7 +49,10 @@ fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
         },
     );
 
-    assert_eq!(result, Err("Content ID 888 was not found.".to_string()));
+    assert_eq!(
+        result,
+        Err(DirectInsertLookupError::NotFound { rapid_id: 888 })
+    );
     assert_eq!(*cleared.borrow(), vec![8]);
     assert!(did_clear_input);
 }
@@ -58,7 +61,9 @@ fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
 fn non_lookup_errors_do_not_clear_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
     let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
-        Err("Failed to load contents by Rapid ID: db unavailable".to_string()),
+        Err(DirectInsertLookupError::DatabaseError(
+            "Failed to load contents by Rapid ID: db unavailable".to_string(),
+        )),
         8,
         &|count| {
             cleared.borrow_mut().push(count);
@@ -66,10 +71,10 @@ fn non_lookup_errors_do_not_clear_direct_insert_input() {
         },
     );
 
-    assert_eq!(
+    assert!(matches!(
         result,
-        Err("Failed to load contents by Rapid ID: db unavailable".to_string())
-    );
+        Err(DirectInsertLookupError::DatabaseError(_))
+    ));
     assert!(cleared.borrow().is_empty());
     assert!(!did_clear_input);
 }
@@ -77,29 +82,23 @@ fn non_lookup_errors_do_not_clear_direct_insert_input() {
 #[test]
 fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
     let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
-        Err("Content ID 888 was not found.".to_string()),
+        Err(DirectInsertLookupError::NotFound { rapid_id: 888 }),
         8,
         &|_| Err("backspace failed".to_string()),
     );
 
-    assert_eq!(
-        result,
-        Err(
-            "Content ID 888 was not found. Failed to clear invalid *-/=- input: backspace failed"
-                .to_string()
-        )
-    );
+    // The backspace failure rewrites the error into `Other` so that
+    // `is_not_found()` returns false and the error is no longer suppressed.
+    assert!(matches!(result, Err(DirectInsertLookupError::Other(_))));
     assert!(!did_clear_input);
 }
 
 #[test]
-fn invalid_direct_insert_input_detection_matches_missing_rapid_id_errors() {
-    assert!(should_clear_invalid_direct_insert_input(
-        "Content ID 888 was not found."
-    ));
-    assert!(!should_clear_invalid_direct_insert_input(
-        "Failed to load contents by Rapid ID: db unavailable"
-    ));
+fn direct_insert_lookup_error_is_not_found_predicate() {
+    assert!(DirectInsertLookupError::NotFound { rapid_id: 888 }.is_not_found());
+    assert!(!DirectInsertLookupError::NoContentIds.is_not_found());
+    assert!(!DirectInsertLookupError::DatabaseError("db unavailable".to_string()).is_not_found());
+    assert!(!DirectInsertLookupError::Other("rewritten error".to_string()).is_not_found());
 }
 
 #[test]
@@ -227,18 +226,38 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
 }
 
 #[test]
-fn build_direct_insert_parts_all_unavailable_media_returns_empty_sequence() {
+fn build_direct_insert_parts_all_unavailable_media_errors() {
     let contents = vec![
         make_content(84, crate::database::ContentType::File, None, Some("   ")),
         make_content(80, crate::database::ContentType::File, None, Some("")),
     ];
 
     let template_values = empty_template_values();
-    let parts =
+    let error =
         build_direct_insert_parts_from_contents(&[84, 80], &contents, true, &template_values)
-            .expect("all unavailable media payloads should assemble as an empty no-op sequence");
+            .expect_err("all unavailable media payloads should produce an empty-content error");
 
-    assert!(parts.is_empty());
+    assert!(
+        error.contains("empty"),
+        "error should mention empty content, got: {error}"
+    );
+}
+
+#[test]
+fn build_direct_insert_parts_all_empty_text_values_errors() {
+    let contents = vec![
+        make_content(1, crate::database::ContentType::Text, Some(""), None),
+        make_content(2, crate::database::ContentType::Text, None, None),
+    ];
+
+    let template_values = empty_template_values();
+    let error = build_direct_insert_parts_from_contents(&[1, 2], &contents, true, &template_values)
+        .expect_err("all empty/None text values should produce an empty-content error");
+
+    assert!(
+        error.contains("empty"),
+        "error should mention empty content, got: {error}"
+    );
 }
 
 #[test]

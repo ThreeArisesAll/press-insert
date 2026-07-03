@@ -777,7 +777,10 @@ fn direct_insert_session_blocks_main_window_owner() {
 }
 
 #[test]
-fn direct_insert_guard_takes_over_main_window_input_flow_and_replaces_target() {
+fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
+    // Symmetric session-lock: DirectInsert cannot force-end an active
+    // MainWindow session.  It receives the same conflict error that
+    // MainWindow gets when DirectInsert is active.
     let state = ShortcutGlobalState::new();
     begin_insert_session(
         &state,
@@ -790,37 +793,37 @@ fn direct_insert_guard_takes_over_main_window_input_flow_and_replaces_target() {
     .expect("begin_insert_session should succeed");
     set_main_window_visibility(&state, true).expect("visibility update should succeed");
 
-    let guard = InsertSessionGuard::new(
+    let guard_result = InsertSessionGuard::new(
         &state,
         InsertSessionOwner::DirectInsert,
         Some(InsertTargetIdentity {
             key: "window:0xdirect".to_string(),
             strength: InsertTargetStrength::Strong,
         }),
-    )
-    .expect("direct insert should take over main window input flow");
+    );
 
+    let error = match guard_result {
+        Ok(_) => panic!("direct insert should be blocked by main window session"),
+        Err(e) => e,
+    };
+
+    assert!(
+        error.contains("Main window input flow is active"),
+        "error should mention main window conflict, got: {error}"
+    );
+
+    // MainWindow session should remain unchanged.
     let active_session = active_insert_session(&state)
         .expect("active_insert_session should succeed")
         .expect("session should exist");
-    assert_eq!(active_session.owner, InsertSessionOwner::DirectInsert);
-    assert_eq!(
-        active_session.target,
-        Some(InsertTargetIdentity {
-            key: "window:0xdirect".to_string(),
-            strength: InsertTargetStrength::Strong,
-        })
+    assert_eq!(active_session.owner, InsertSessionOwner::MainWindow);
+    assert!(
+        *state
+            .is_window_visible
+            .lock()
+            .expect("visibility lock should succeed"),
+        "window visibility should remain unchanged"
     );
-    assert!(!*state
-        .is_window_visible
-        .lock()
-        .expect("visibility lock should succeed"));
-
-    drop(guard);
-
-    assert!(active_insert_session(&state)
-        .expect("active_insert_session should succeed")
-        .is_none());
 }
 
 #[test]
@@ -864,20 +867,12 @@ fn activate_main_window_input_flow_is_blocked_by_direct_insert_session() {
 }
 
 #[test]
-fn late_main_window_cleanup_does_not_clear_direct_insert_takeover_session() {
+fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
+    // When a DirectInsert session is active, a late call to
+    // end_main_window_input_flow (which clears the MainWindow owner only)
+    // should not affect the DirectInsert session.
     let state = ShortcutGlobalState::new();
     begin_insert_session(
-        &state,
-        InsertSessionOwner::MainWindow,
-        Some(InsertTargetIdentity {
-            key: "window:0xmain".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    )
-    .expect("begin_insert_session should succeed");
-    set_main_window_visibility(&state, true).expect("visibility update should succeed");
-
-    let guard = InsertSessionGuard::new(
         &state,
         InsertSessionOwner::DirectInsert,
         Some(InsertTargetIdentity {
@@ -885,10 +880,9 @@ fn late_main_window_cleanup_does_not_clear_direct_insert_takeover_session() {
             strength: InsertTargetStrength::Strong,
         }),
     )
-    .expect("direct insert should take over main window input flow");
+    .expect("begin_insert_session should succeed");
 
-    end_main_window_input_flow(&state)
-        .expect("late main window cleanup should still complete safely");
+    end_main_window_input_flow(&state).expect("late main window cleanup should complete safely");
 
     let active_session = active_insert_session(&state)
         .expect("active_insert_session should succeed")
@@ -905,12 +899,6 @@ fn late_main_window_cleanup_does_not_clear_direct_insert_takeover_session() {
         .is_window_visible
         .lock()
         .expect("visibility lock should succeed"));
-
-    drop(guard);
-
-    assert!(active_insert_session(&state)
-        .expect("active_insert_session should succeed")
-        .is_none());
 }
 
 #[test]

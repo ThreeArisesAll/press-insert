@@ -214,19 +214,16 @@ fn prepare_insert_session(
     state: &InsertCoordinator,
     owner: InsertSessionOwner,
 ) -> Result<(), String> {
-    if owner == InsertSessionOwner::DirectInsert {
-        let active_session = active_insert_session(state)?;
-        if matches!(
-            active_session,
-            Some(InsertSession {
-                owner: InsertSessionOwner::MainWindow,
-                ..
-            })
-        ) {
-            end_main_window_input_flow(state)?;
-        }
-    }
-
+    // Symmetric session conflict resolution: neither owner force-ends the
+    // other's active session.  Both directions return a conflict error so
+    // the caller can surface it to the user.
+    //
+    // Previously, DirectInsert would call `end_main_window_input_flow` to
+    // force-end an active MainWindow session.  This was asymmetric (MainWindow
+    // could not do the reverse) and could interrupt a mid-flight clipboard
+    // operation, leaking intermediate clipboard state.  Removing the force-end
+    // makes both channels treat each other identically: the second caller
+    // receives a conflict error and must wait for or cancel the first flow.
     ensure_insert_session_available(state, owner)
 }
 

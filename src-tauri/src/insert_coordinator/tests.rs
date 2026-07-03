@@ -91,7 +91,7 @@ fn conflict_detection() {
 }
 
 #[test]
-fn prepare_direct_insert_force_ends_main_window() {
+fn prepare_direct_insert_blocked_by_main_window() {
     let coordinator = InsertCoordinator::new();
 
     // Begin Main Window session
@@ -100,12 +100,20 @@ fn prepare_direct_insert_force_ends_main_window() {
         .unwrap();
     coordinator.set_window_visible(true).unwrap();
 
-    // Prepare Direct Insert should force-end Main Window
-    coordinator.prepare_direct_insert_session(None).unwrap();
+    // Prepare Direct Insert should now return a conflict error
+    let error = coordinator
+        .prepare_direct_insert_session(None)
+        .expect_err("direct insert should be blocked by main window session");
 
+    assert!(
+        error.contains("Main window input flow is active"),
+        "error should mention main window conflict, got: {error}"
+    );
+
+    // Main Window session should remain unchanged
     let session = coordinator.active_session().unwrap().unwrap();
-    assert_eq!(session.owner, InsertSessionOwner::DirectInsert);
-    assert!(!coordinator.is_window_visible());
+    assert_eq!(session.owner, InsertSessionOwner::MainWindow);
+    assert!(coordinator.is_window_visible());
 }
 
 #[test]

@@ -34,6 +34,57 @@ struct DirectInsertLookupContext {
     auto_append_space: bool,
 }
 
+/// Shared prefix/suffix for the "Content ID not found" error message.
+///
+/// Both the [`DirectInsertLookupError::NotFound`] `Display` impl and
+/// [`should_suppress_lookup_failed_event`] reference these constants so that
+/// format changes stay in sync.
+pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX: &str = "Content ID ";
+pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX: &str = " was not found.";
+
+/// Structured error for the direct-insert content-lookup phase.
+///
+/// Replaces fragile `starts_with` / `ends_with` string matching with a
+/// type-safe `is_not_found()` predicate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DirectInsertLookupError {
+    /// The trigger expression contained no Rapid IDs.
+    NoContentIds,
+    /// A Rapid ID was not found in the database.
+    NotFound { rapid_id: i64 },
+    /// A database query failed.
+    DatabaseError(String),
+    /// Any other error (e.g. backspace-clear failure appended to a
+    /// `NotFound` error).
+    Other(String),
+}
+
+impl DirectInsertLookupError {
+    /// Returns `true` when the error is a "Content ID not found" lookup
+    /// failure that should trigger the silent-clear (backspace) path.
+    pub(crate) fn is_not_found(&self) -> bool {
+        matches!(self, Self::NotFound { .. })
+    }
+}
+
+impl std::fmt::Display for DirectInsertLookupError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoContentIds => {
+                write!(f, "No content IDs found in *- or =- trigger.")
+            }
+            Self::NotFound { rapid_id } => write!(
+                f,
+                "{prefix}{rapid_id}{suffix}",
+                prefix = DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX,
+                suffix = DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX,
+            ),
+            Self::DatabaseError(msg) => write!(f, "{msg}"),
+            Self::Other(msg) => write!(f, "{msg}"),
+        }
+    }
+}
+
 pub(crate) fn load_auto_append_combo_space_from_db<R: Runtime>(app_handle: &AppHandle<R>) -> bool {
     let raw_value = crate::services::get_setting(app_handle, AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
         .ok()
@@ -172,6 +223,10 @@ fn build_direct_insert_parts_from_contents(
         template_values,
     )?;
 
+    if sequence_parts.is_empty() {
+        return Err("Assembled direct insert content is empty".to_string());
+    }
+
     Ok(sequence_parts)
 }
 
@@ -216,18 +271,21 @@ fn renderable_text_for_content(content: &crate::database::Content) -> Option<&st
 fn lookup_direct_insert_context<R: Runtime>(
     app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
-) -> Result<DirectInsertLookupContext, String> {
+) -> Result<DirectInsertLookupContext, DirectInsertLookupError> {
     if rapid_ids.is_empty() {
-        return Err("No content IDs found in *- or =- trigger.".to_string());
+        return Err(DirectInsertLookupError::NoContentIds);
     }
 
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
-    let contents = crate::services::get_contents_by_rapid_ids(app_handle, rapid_ids)?;
+    let contents = crate::services::get_contents_by_rapid_ids(app_handle, rapid_ids)
+        .map_err(DirectInsertLookupError::DatabaseError)?;
 
     for rapid_id in rapid_ids {
         if !contents.iter().any(|content| content.rapid_id == *rapid_id) {
-            return Err(format!("Content ID {} was not found.", rapid_id));
+            return Err(DirectInsertLookupError::NotFound {
+                rapid_id: *rapid_id,
+            });
         }
     }
 
@@ -237,33 +295,30 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
-pub(crate) fn should_clear_invalid_direct_insert_input(error: &str) -> bool {
-    error.starts_with("Content ID ") && error.ends_with(" was not found.")
-}
-
 pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
-    should_clear_invalid_direct_insert_input(error)
+    (error.starts_with(DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX)
+        && error.ends_with(DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX))
         || error == DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
 }
 
 fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
-    lookup_result: Result<T, String>,
+    lookup_result: Result<T, DirectInsertLookupError>,
     token_length: usize,
     simulate_backspace: &B,
-) -> (Result<T, String>, bool)
+) -> (Result<T, DirectInsertLookupError>, bool)
 where
     B: Fn(usize) -> Result<(), String>,
 {
     match lookup_result {
-        Ok(sequence_parts) => (Ok(sequence_parts), false),
+        Ok(value) => (Ok(value), false),
         Err(error) => {
-            if should_clear_invalid_direct_insert_input(&error) {
+            if error.is_not_found() {
                 match simulate_backspace(token_length) {
                     Ok(()) => (Err(error), true),
                     Err(clear_error) => (
-                        Err(format!(
+                        Err(DirectInsertLookupError::Other(format!(
                             "{error} Failed to clear invalid *-/=- input: {clear_error}"
-                        )),
+                        ))),
                         false,
                     ),
                 }
@@ -358,8 +413,9 @@ where
             if did_clear_input {
                 emit_direct_insert_cleared_event(app_handle);
             }
-            shortcut_state.error(&e);
-            return Err(e);
+            let error_string = e.to_string();
+            shortcut_state.error(&error_string);
+            return Err(error_string);
         }
     };
     let template_values = match request_direct_insert_template_values(
