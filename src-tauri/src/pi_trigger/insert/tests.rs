@@ -416,3 +416,92 @@ fn derive_direct_insert_target_preserves_strength() {
         }
     );
 }
+
+#[test]
+fn pending_template_job_preserves_lookup_context() {
+    let contents = vec![make_content(
+        1,
+        crate::database::ContentType::Text,
+        Some("hello {{name}}"),
+        None,
+    )];
+
+    let pending = super::PendingTemplateJob {
+        rapid_ids: vec![1],
+        target: Some(InsertTargetIdentity {
+            key: "focus:0xabc".to_string(),
+            strength: InsertTargetStrength::Strong,
+        }),
+        lookup_context: super::DirectInsertLookupContext {
+            contents,
+            auto_append_space: true,
+        },
+        request_id: "direct-insert-template-1".to_string(),
+        created_at: std::time::Instant::now(),
+    };
+
+    assert_eq!(pending.rapid_ids, vec![1]);
+    assert_eq!(pending.request_id, "direct-insert-template-1");
+    assert_eq!(pending.lookup_context.contents.len(), 1);
+    assert_eq!(pending.target.as_ref().unwrap().key, "focus:0xabc");
+}
+
+#[test]
+fn pending_template_job_store_insert_remove_cancel() {
+    use crate::pi_trigger::template::PendingTemplateJobStore;
+
+    let store = PendingTemplateJobStore::new();
+
+    let job = super::PendingTemplateJob {
+        rapid_ids: vec![42],
+        target: Some(InsertTargetIdentity {
+            key: "focus:test".to_string(),
+            strength: InsertTargetStrength::Strong,
+        }),
+        lookup_context: super::DirectInsertLookupContext {
+            contents: vec![],
+            auto_append_space: false,
+        },
+        request_id: "test-req-1".to_string(),
+        created_at: std::time::Instant::now(),
+    };
+
+    // Insert
+    store.insert(job).expect("insert should succeed");
+
+    // Remove returns the job
+    let removed = store
+        .remove("test-req-1")
+        .expect("remove should succeed")
+        .expect("job should exist");
+    assert_eq!(removed.rapid_ids, vec![42]);
+
+    // Second remove returns None
+    let none = store
+        .remove("test-req-1")
+        .expect("remove should succeed");
+    assert!(none.is_none());
+
+    // Cancel on non-existent returns false
+    let cancelled = store
+        .cancel("nonexistent")
+        .expect("cancel should succeed");
+    assert!(!cancelled);
+
+    // Cancel on existing returns true
+    let job2 = super::PendingTemplateJob {
+        rapid_ids: vec![99],
+        target: None,
+        lookup_context: super::DirectInsertLookupContext {
+            contents: vec![],
+            auto_append_space: false,
+        },
+        request_id: "test-req-2".to_string(),
+        created_at: std::time::Instant::now(),
+    };
+    store.insert(job2).expect("insert should succeed");
+    let cancelled = store
+        .cancel("test-req-2")
+        .expect("cancel should succeed");
+    assert!(cancelled);
+}
