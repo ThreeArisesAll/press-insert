@@ -713,3 +713,65 @@ fn phase2_focus_target_pid_handle_rejects_different_pid() {
     let current = fg_info(Some("pid:99999"), None);
     assert!(!super::validate_phase2_focus_target(&target, &current));
 }
+
+// ── restore_focus_and_backspace safety tests ──
+
+#[test]
+fn restore_focus_and_backspace_calls_backspace_when_no_previous_window() {
+    // When there is no recorded previous_window, the function should
+    // proceed directly to simulate_backspace without any focus checks.
+    use crate::insert_session::ShortcutGlobalState;
+
+    let state = ShortcutGlobalState::new();
+    let backspace_count = RefCell::new(Vec::new());
+
+    let result = super::restore_focus_and_backspace(&state, 7, &|count| {
+        backspace_count.borrow_mut().push(count);
+        Ok(())
+    });
+
+    assert!(result.is_ok());
+    assert_eq!(*backspace_count.borrow(), vec![7]);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
+    // Regression test for P1-2: if restore_focus_to_previous_window "succeeds"
+    // (osascript exits 0) but the target app is not actually focused
+    // afterwards, backspace must be skipped to avoid deleting text in the
+    // wrong application.
+    //
+    // We point previous_window at a nonexistent bundle id. Native activation
+    // will fail, the osascript fallback will run (Cmd+Tab side-effect is
+    // acceptable for this test), but the post-restoration focus check will
+    // fail because no real app matches the handle.
+    use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
+
+    let state = ShortcutGlobalState::new();
+    *state.previous_window.lock().unwrap() = Some(ForegroundWindowInfo {
+        window_title: None,
+        process_name: None,
+        window_handle: Some("bundle:com.pressinsert.nonexistent.test.app".to_string()),
+        focus_handle: None,
+    });
+
+    let backspace_called = RefCell::new(false);
+    let result = super::restore_focus_and_backspace(&state, 5, &|_count| {
+        *backspace_called.borrow_mut() = true;
+        Ok(())
+    });
+
+    assert!(
+        result.is_err(),
+        "should return Err when focus cannot be restored to target"
+    );
+    assert!(
+        result.unwrap_err().contains("Focus restoration failed"),
+        "error message should mention focus restoration failure"
+    );
+    assert!(
+        !*backspace_called.borrow(),
+        "backspace must NOT be called when focus restoration failed"
+    );
+}

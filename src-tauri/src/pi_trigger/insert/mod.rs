@@ -386,11 +386,48 @@ where
                 );
                 if !is_focused {
                     tracing::warn!(handle = %handle, "macOS: focus not on target before backspace, restoring");
-                    let _ = crate::shortcut::restore_focus_to_previous_window(
+                    match crate::shortcut::restore_focus_to_previous_window(
                         handle,
                         prev_window.focus_handle.as_deref(),
-                    );
-                    thread::sleep(Duration::from_millis(50));
+                    ) {
+                        Ok(()) => {
+                            thread::sleep(Duration::from_millis(50));
+                            // Re-verify: restore_focus_to_previous_window may
+                            // report success (e.g. osascript exit code 0) even
+                            // when the wrong window ended up foreground. If we
+                            // cannot confirm the target is focused, skip the
+                            // backspace rather than risk deleting text in the
+                            // wrong application.
+                            let post_fg = crate::shortcut::get_foreground_window_info_internal();
+                            let now_focused =
+                                crate::insert_session::foreground_matches_previous_window(
+                                    &prev_window,
+                                    &post_fg,
+                                );
+                            if !now_focused {
+                                tracing::error!(
+                                    handle = %handle,
+                                    "macOS: focus still not on target after restore, \
+                                     skipping backspace to avoid deleting in wrong window"
+                                );
+                                return Err("Focus restoration failed, trigger token may remain"
+                                    .to_string());
+                            }
+                        }
+                        Err(e) => {
+                            tracing::error!(
+                                error = %e,
+                                handle = %handle,
+                                "macOS: failed to restore focus, skipping backspace to \
+                                 avoid deleting in wrong window"
+                            );
+                            // Do NOT execute backspace — let the trigger token
+                            // remain rather than deleting text in the wrong app.
+                            return Err(
+                                "Focus restoration failed, trigger token may remain".to_string()
+                            );
+                        }
+                    }
                 }
             }
         }
@@ -637,11 +674,7 @@ pub(crate) fn validate_phase2_focus_target(
         // Fall back: strip "#window:..." and compare app-level part with
         // current's window_handle. This handles the case where the current
         // foreground couldn't resolve its own window title.
-        let app_part = expected
-            .split("#window:")
-            .next()
-            .unwrap_or("")
-            .trim();
+        let app_part = expected.split("#window:").next().unwrap_or("").trim();
         return trim_non_empty(current.window_handle.as_deref())
             .map(|current_window_handle| current_window_handle == app_part)
             .unwrap_or(false);
@@ -702,9 +735,8 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
             let current_fg = crate::shortcut::get_foreground_window_info_internal();
             if !validate_phase2_focus_target(target, &current_fg) {
                 tracing::warn!(target = %target.key, "Phase 2: focus drifted during template wait, aborting insert");
-                shortcut_state.error(
-                    "Focus changed during template input. Re-enter the *- or =- trigger.",
-                );
+                shortcut_state
+                    .error("Focus changed during template input. Re-enter the *- or =- trigger.");
                 return Err("Focus changed during template input.".to_string());
             }
         }
