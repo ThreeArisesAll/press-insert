@@ -235,9 +235,14 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
     ];
 
     let template_values = empty_template_values();
-    let error =
-        build_direct_insert_parts_from_contents(&[84, 80], &contents, true, &template_values, false)
-            .expect_err("all unavailable media payloads should produce an empty-content error");
+    let error = build_direct_insert_parts_from_contents(
+        &[84, 80],
+        &contents,
+        true,
+        &template_values,
+        false,
+    )
+    .expect_err("all unavailable media payloads should produce an empty-content error");
 
     assert!(
         error.contains("empty"),
@@ -253,8 +258,9 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
     ];
 
     let template_values = empty_template_values();
-    let error = build_direct_insert_parts_from_contents(&[1, 2], &contents, true, &template_values, false)
-        .expect_err("all empty/None text values should produce an empty-content error");
+    let error =
+        build_direct_insert_parts_from_contents(&[1, 2], &contents, true, &template_values, false)
+            .expect_err("all empty/None text values should produce an empty-content error");
 
     assert!(
         error.contains("empty"),
@@ -270,9 +276,14 @@ fn build_direct_insert_parts_respects_auto_space_toggle() {
     ];
 
     let template_values = empty_template_values();
-    let parts =
-        build_direct_insert_parts_from_contents(&[11, 12], &contents, false, &template_values, false)
-            .expect("text-only sequence should assemble");
+    let parts = build_direct_insert_parts_from_contents(
+        &[11, 12],
+        &contents,
+        false,
+        &template_values,
+        false,
+    )
+    .expect("text-only sequence should assemble");
 
     assert_eq!(parts, vec![DirectInsertPart::Text("AB".to_string())]);
 }
@@ -298,9 +309,14 @@ fn build_direct_insert_parts_renders_template_variables() {
         ("team".to_string(), "Support".to_string()),
     ]);
 
-    let parts =
-        build_direct_insert_parts_from_contents(&[11, 12], &contents, true, &template_values, false)
-            .expect("template text should render");
+    let parts = build_direct_insert_parts_from_contents(
+        &[11, 12],
+        &contents,
+        true,
+        &template_values,
+        false,
+    )
+    .expect("template text should render");
 
     assert_eq!(
         parts,
@@ -319,10 +335,8 @@ fn build_direct_insert_parts_sanitizes_control_chars_for_terminal() {
         None,
     )];
     // Simulate a malicious value containing newline injection
-    let template_values = HashMap::from([(
-        "cmd".to_string(),
-        "hello; rm -rf /\nmalicious".to_string(),
-    )]);
+    let template_values =
+        HashMap::from([("cmd".to_string(), "hello; rm -rf /\nmalicious".to_string())]);
 
     let parts = build_direct_insert_parts_from_contents(
         &[11],
@@ -350,10 +364,8 @@ fn build_direct_insert_parts_preserves_newlines_for_non_terminal() {
         Some("Address: {{addr}}"),
         None,
     )];
-    let template_values = HashMap::from([(
-        "addr".to_string(),
-        "123 Main St\nSuite 100".to_string(),
-    )]);
+    let template_values =
+        HashMap::from([("addr".to_string(), "123 Main St\nSuite 100".to_string())]);
 
     let parts = build_direct_insert_parts_from_contents(
         &[11],
@@ -382,23 +394,13 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
     )];
     let template_values = HashMap::from([("val".to_string(), "a\rb\r".to_string())]);
 
-    let terminal_parts = build_direct_insert_parts_from_contents(
-        &[11],
-        &contents,
-        true,
-        &template_values,
-        true,
-    )
-    .expect("terminal mode should render");
+    let terminal_parts =
+        build_direct_insert_parts_from_contents(&[11], &contents, true, &template_values, true)
+            .expect("terminal mode should render");
 
-    let non_terminal_parts = build_direct_insert_parts_from_contents(
-        &[11],
-        &contents,
-        true,
-        &template_values,
-        false,
-    )
-    .expect("non-terminal mode should render");
+    let non_terminal_parts =
+        build_direct_insert_parts_from_contents(&[11], &contents, true, &template_values, false)
+            .expect("non-terminal mode should render");
 
     assert_eq!(
         terminal_parts,
@@ -539,11 +541,14 @@ fn pending_template_job_preserves_lookup_context() {
             contents,
             auto_append_space: true,
         },
-        request_id: "direct-insert-template-1".to_string(),
+        request_id: "direct-insert-template-a1b2c3d4-e5f6-7890-abcd-ef1234567890".to_string(),
     };
 
     assert_eq!(pending.rapid_ids, vec![1]);
-    assert_eq!(pending.request_id, "direct-insert-template-1");
+    assert_eq!(
+        pending.request_id,
+        "direct-insert-template-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+    );
     assert_eq!(pending.lookup_context.contents.len(), 1);
     assert_eq!(pending.target.as_ref().unwrap().key, "focus:0xabc");
 }
@@ -604,10 +609,7 @@ fn pending_template_job_store_insert_remove_cancel() {
 
 use crate::insert_session::ForegroundWindowInfo;
 
-fn fg_info(
-    window_handle: Option<&str>,
-    focus_handle: Option<&str>,
-) -> ForegroundWindowInfo {
+fn fg_info(window_handle: Option<&str>, focus_handle: Option<&str>) -> ForegroundWindowInfo {
     ForegroundWindowInfo {
         window_title: None,
         process_name: None,

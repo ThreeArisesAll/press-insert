@@ -5,8 +5,27 @@
 //! directly. They verify that the backend emits the correct IPC events for the
 //! full direct-insert lifecycle: missing content, template cancellation, and
 //! successful insertion.
+//!
+//! # Parallelism note
+//!
+//! Tests that exercise the full paste pipeline (`execute_insert_sequence`)
+//! touch shared macOS system resources — `NSPasteboard`, `NSWorkspace`, and
+//! `osascript` subprocesses. Concurrent access to these Objective-C APIs from
+//! multiple threads causes intermittent `EXC_BAD_ACCESS` (SIGSEGV) inside
+//! `objc_msgSend` because autoreleased objects from one thread can be drained
+//! by another thread's autorelease pool.
+//!
+//! [`SYSTEM_RESOURCE_LOCK`] serializes these tests to prevent the race.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+/// Process-wide mutex that serializes tests touching macOS system resources
+/// (clipboard, foreground-window tracking, paste simulation).
+///
+/// Tests guarded by this lock must not run concurrently with each other.
+/// Tests that only exercise database/event logic (no clipboard, no paste,
+/// no foreground queries) do not need the guard and can run in parallel.
+static SYSTEM_RESOURCE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 use press_insert_lib::database::DatabaseState;
 use press_insert_lib::events::{
@@ -190,6 +209,9 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
 
 #[test]
 fn successful_text_insert_emits_insert_success() {
+    // Guards clipboard, focus, and paste simulation — see SYSTEM_RESOURCE_LOCK.
+    let _system_guard = SYSTEM_RESOURCE_LOCK.lock().unwrap();
+
     let (app, app_handle) = create_test_app();
     seed_text_content(&app, 7, "world");
 
@@ -222,6 +244,9 @@ fn successful_text_insert_emits_insert_success() {
 
 #[test]
 fn template_resolved_executes_phase2_insert() {
+    // Guards clipboard, focus, and paste simulation — see SYSTEM_RESOURCE_LOCK.
+    let _system_guard = SYSTEM_RESOURCE_LOCK.lock().unwrap();
+
     let (app, app_handle) = create_test_app();
     seed_text_content(&app, 55, "hello {{name}}");
 

@@ -9,39 +9,42 @@
 //! There is no timeout — the job lives until the user resolves or cancels
 //! the template dialog, or a new insert operation supersedes it.
 //!
-//! [`DirectInsertTemplateState`] is the shared state (behind a Tauri managed
-//! state) that coordinates in-flight requests via an atomic request-ID
-//! counter.
+//! [`DirectInsertTemplateState`] allocates cryptographically random
+//! request IDs (UUID v4) so that a malicious webview cannot enumerate or
+//! guess a valid `request_id` to forge an IPC `resolve` call.
 
 use std::collections::HashMap;
-use std::sync::{
-    atomic::{AtomicU64, Ordering},
-    Mutex,
-};
+use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Runtime};
+use uuid::Uuid;
 
 use super::insert::PendingTemplateJob;
 use super::types::{
     DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
 };
 
-pub struct DirectInsertTemplateState {
-    next_request_id: AtomicU64,
-}
+/// Managed state that allocates unguessable request IDs for template-value
+/// requests.
+///
+/// The struct itself is a zero-sized type — all allocation logic is
+/// stateless, using `uuid::Uuid::new_v4()` for each call. The type still
+/// exists as a Tauri managed state so that `request_direct_insert_template_values`
+/// can access it via `app_handle.state::<DirectInsertTemplateState>()`.
+pub struct DirectInsertTemplateState;
 
 impl DirectInsertTemplateState {
     pub fn new() -> Self {
-        Self {
-            next_request_id: AtomicU64::new(1),
-        }
+        Self
     }
 
+    /// Allocate a cryptographically random request ID.
+    ///
+    /// Uses UUID v4 (122 bits of entropy) so that a malicious webview
+    /// cannot enumerate or predict valid request IDs to forge IPC
+    /// `resolve` calls (P0-3 fix).
     fn allocate_request_id(&self) -> String {
-        format!(
-            "direct-insert-template-{}",
-            self.next_request_id.fetch_add(1, Ordering::Relaxed)
-        )
+        format!("direct-insert-template-{}", Uuid::new_v4())
     }
 }
 
@@ -136,4 +139,65 @@ pub(crate) fn request_direct_insert_template_values<R: Runtime>(
     }
 
     Ok(request_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DirectInsertTemplateState;
+
+    #[test]
+    fn allocate_request_id_has_correct_prefix() {
+        let state = DirectInsertTemplateState::new();
+        let id = state.allocate_request_id();
+        assert!(
+            id.starts_with("direct-insert-template-"),
+            "request_id should start with 'direct-insert-template-', got: {id}"
+        );
+    }
+
+    #[test]
+    fn allocate_request_id_contains_valid_uuid_v4() {
+        let state = DirectInsertTemplateState::new();
+        let id = state.allocate_request_id();
+        let uuid_part = id
+            .strip_prefix("direct-insert-template-")
+            .expect("prefix should be present");
+        let parsed: uuid::Uuid = uuid_part
+            .parse()
+            .expect("UUID part should parse as a valid UUID");
+        assert_eq!(
+            parsed.get_version(),
+            Some(uuid::Version::Random),
+            "UUID should be version 4 (random)"
+        );
+    }
+
+    #[test]
+    fn allocate_request_id_is_not_sequential() {
+        let state = DirectInsertTemplateState::new();
+        let id1 = state.allocate_request_id();
+        let id2 = state.allocate_request_id();
+        assert_ne!(id1, id2, "consecutive request IDs must not be identical");
+        // Neither should be a simple numeric suffix like "direct-insert-template-1"
+        let suffix1 = id1.strip_prefix("direct-insert-template-").unwrap();
+        let suffix2 = id2.strip_prefix("direct-insert-template-").unwrap();
+        assert!(
+            !suffix1.chars().all(|c| c.is_ascii_digit()),
+            "suffix should not be purely numeric (old sequential format), got: {suffix1}"
+        );
+        assert!(
+            !suffix2.chars().all(|c| c.is_ascii_digit()),
+            "suffix should not be purely numeric (old sequential format), got: {suffix2}"
+        );
+    }
+
+    #[test]
+    fn allocate_many_request_ids_are_all_unique() {
+        let state = DirectInsertTemplateState::new();
+        let mut seen = std::collections::HashSet::new();
+        for _ in 0..1000 {
+            let id = state.allocate_request_id();
+            assert!(seen.insert(id), "duplicate request_id detected");
+        }
+    }
 }
