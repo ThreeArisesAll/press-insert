@@ -6,8 +6,8 @@
 //! event and returns immediately. The caller stores the request context in
 //! [`PendingTemplateJobStore`]; Phase 2 is triggered when the frontend
 //! resolves the request via `resolve_pi_direct_insert_template_values`.
-//! There is no timeout — the job lives until the user resolves or cancels
-//! the template dialog, or a new insert operation supersedes it.
+//! Jobs are evicted automatically after a TTL (see [`PendingTemplateJobStore`])
+//! to prevent unbounded accumulation from orphaned requests (P1-4 fix).
 //!
 //! [`DirectInsertTemplateState`] allocates cryptographically random
 //! request IDs (UUID v4) so that a malicious webview cannot enumerate or
@@ -15,6 +15,7 @@
 
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Runtime};
 use uuid::Uuid;
@@ -56,33 +57,140 @@ pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
 ///
 /// Phase 1 inserts a [`PendingTemplateJob`] keyed by `request_id`. Phase 2
 /// (triggered by `resolve_pi_direct_insert_template_values`) removes and
-/// consumes it. There is no timeout — the job lives until the user resolves
-/// or cancels the template dialog, or a new insert operation supersedes it.
+/// consumes it.
+///
+/// # Eviction (P1-4 fix)
+///
+/// To prevent orphan jobs from accumulating indefinitely (e.g. when the
+/// frontend fails to call `resolve`, the app crashes, or the event listener
+/// is never registered), the store enforces two safeguards:
+///
+/// * **TTL** — jobs older than [`PendingTemplateJobStore::TTL`] are evicted
+///   lazily on every `insert` and `remove` call, and can be evicted
+///   explicitly via [`PendingTemplateJobStore::cleanup_expired`].
+/// * **Capacity cap** — at most [`PendingTemplateJobStore::MAX_JOBS`] pending
+///   jobs may exist simultaneously. An `insert` that would exceed this limit
+///   is rejected with an error.
 pub struct PendingTemplateJobStore {
     jobs: Mutex<HashMap<String, PendingTemplateJob>>,
 }
 
 impl PendingTemplateJobStore {
+    /// Maximum time a pending job may live before it is eligible for eviction.
+    ///
+    /// 5 minutes is generous enough for a user to fill in template variables,
+    /// while ensuring that orphaned jobs (crash, IPC failure, missing listener)
+    /// are eventually reclaimed.
+    pub const TTL: Duration = Duration::from_secs(300);
+
+    /// Maximum number of concurrently pending jobs.
+    ///
+    /// In normal usage there is at most one pending job at a time (the user
+    /// triggers one template insert, fills the dialog, then triggers the next).
+    /// A small cap of 10 bounds memory usage in pathological scenarios.
+    pub const MAX_JOBS: usize = 10;
+
     pub fn new() -> Self {
         Self {
             jobs: Mutex::new(HashMap::new()),
         }
     }
 
+    /// Insert a pending job, first evicting any expired entries and enforcing
+    /// the capacity cap.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Err` if the store is at capacity after eviction, or if the
+    /// mutex is poisoned.
     pub fn insert(&self, job: PendingTemplateJob) -> Result<(), String> {
-        self.jobs
+        let mut jobs = self
+            .jobs
             .lock()
-            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?
-            .insert(job.request_id.clone(), job);
+            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
+
+        // Evict expired jobs on every insert so orphans don't accumulate.
+        Self::evict_expired_internal(&mut jobs);
+
+        if jobs.len() >= Self::MAX_JOBS {
+            return Err(format!(
+                "Too many pending template requests (max {}). Rejecting new request {}.",
+                Self::MAX_JOBS,
+                job.request_id
+            ));
+        }
+
+        jobs.insert(job.request_id.clone(), job);
         Ok(())
     }
 
+    /// Remove and return a pending job by `request_id`.
+    ///
+    /// If the job exists but has exceeded the TTL, it is treated as expired
+    /// and `None` is returned (the stale entry is also removed).
     pub fn remove(&self, request_id: &str) -> Result<Option<PendingTemplateJob>, String> {
-        Ok(self
+        let mut jobs = self
             .jobs
             .lock()
-            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?
-            .remove(request_id))
+            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
+
+        match jobs.remove(request_id) {
+            Some(job) if job.created_at.elapsed() < Self::TTL => Ok(Some(job)),
+            Some(_) => {
+                // Job existed but is expired — treat as not found.
+                Ok(None)
+            }
+            None => Ok(None),
+        }
+    }
+
+    /// Return all non-expired pending requests **without removing them** from
+    /// the store.
+    ///
+    /// Used by the `check_pending_template_requests` Tauri command to let the
+    /// frontend recover template-value requests that were emitted before its
+    /// event listener was registered (P1-5 race-condition fix). The jobs
+    /// remain in the store so that the subsequent `resolve_pi_direct_insert_template_values`
+    /// call can still find and consume them.
+    ///
+    /// Expired jobs are evicted as a side effect.
+    pub fn peek_pending_requests(&self) -> Result<Vec<DirectInsertTemplateValuesRequest>, String> {
+        let mut jobs = self
+            .jobs
+            .lock()
+            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
+
+        // Evict expired jobs so the frontend doesn't receive stale requests.
+        Self::evict_expired_internal(&mut jobs);
+
+        Ok(jobs
+            .values()
+            .map(|job| DirectInsertTemplateValuesRequest {
+                request_id: job.request_id.clone(),
+                variables: job.variables.clone(),
+            })
+            .collect())
+    }
+
+    /// Evict all expired jobs from the store. Returns the number of jobs
+    /// removed.
+    ///
+    /// This is called automatically by [`insert`](Self::insert), but can be
+    /// invoked explicitly for deterministic cleanup (e.g. in tests or periodic
+    /// maintenance).
+    pub fn cleanup_expired(&self) -> Result<usize, String> {
+        let mut jobs = self
+            .jobs
+            .lock()
+            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
+        Ok(Self::evict_expired_internal(&mut jobs))
+    }
+
+    /// Evict expired entries from the map (caller must hold the lock).
+    fn evict_expired_internal(jobs: &mut HashMap<String, PendingTemplateJob>) -> usize {
+        let before = jobs.len();
+        jobs.retain(|_, job| job.created_at.elapsed() < Self::TTL);
+        before - jobs.len()
     }
 
     /// Cancel and remove a pending job by request_id. Returns `true` if a job

@@ -28,6 +28,7 @@ import {
   extractTemplateVariables,
   renderTemplateText,
   resolveDirectInsertTemplateValues,
+  checkPendingTemplateRequests,
   // License
   activateLicense,
   validateLicense,
@@ -435,6 +436,28 @@ describe("tauri API template operations", () => {
     expect(mockInvoke).toHaveBeenCalledWith("resolve_pi_direct_insert_template_values", {
       input: { requestId: "req-1", values: null, error: "User cancelled" },
     });
+  });
+
+  it("checkPendingTemplateRequests returns pending requests", async () => {
+    const pending = [
+      { requestId: "req-1", variables: ["name"] },
+      { requestId: "req-2", variables: ["greeting", "name"] },
+    ];
+    mockInvoke.mockResolvedValueOnce(pending);
+
+    const result = await checkPendingTemplateRequests();
+
+    expect(mockInvoke).toHaveBeenCalledWith("check_pending_template_requests");
+    expect(result).toEqual(pending);
+  });
+
+  it("checkPendingTemplateRequests returns empty array when no pending requests", async () => {
+    mockInvoke.mockResolvedValueOnce([]);
+
+    const result = await checkPendingTemplateRequests();
+
+    expect(mockInvoke).toHaveBeenCalledWith("check_pending_template_requests");
+    expect(result).toEqual([]);
   });
 });
 

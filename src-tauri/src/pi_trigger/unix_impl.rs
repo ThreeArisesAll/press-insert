@@ -436,7 +436,6 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     // Clone the snapshot for use in the focus validation closure.
     let snapshot_for_validation = focus_snapshot.clone();
 
-    let _capture_guard = InputCaptureSuspendGuard::new();
     execute_trigger_job(
         app_handle,
         &rapid_ids,
@@ -753,6 +752,36 @@ mod tests {
         assert_eq!(map_keypress_to_char(None, Key::Num8, true), Some('*'));
         assert_eq!(map_keypress_to_char(None, Key::Minus, false), Some('-'));
     }
+
+    // ── InputCaptureSuspendGuard leak/resume tests ──
+    //
+    // In the test environment, `PI_TRIGGER_STATE` is not initialized, so
+    // `InputCaptureSuspendGuard::new()` returns `resume_needed: false` and
+    // `resume_input_capture()` is a no-op. These tests verify the methods
+    // don't panic and the leak/drop interaction is correct.
+
+    #[test]
+    fn input_capture_suspend_guard_new_without_state_is_noop() {
+        // Without PI_TRIGGER_STATE initialized, new() should return
+        // resume_needed: false (no-op guard).
+        let guard = super::InputCaptureSuspendGuard::new();
+        // Drop should be safe — resume_needed is false.
+        drop(guard);
+    }
+
+    #[test]
+    fn input_capture_suspend_guard_leak_prevents_drop_resume() {
+        let mut guard = super::InputCaptureSuspendGuard::new();
+        guard.leak();
+        // After leak, resume_needed is false — drop is a no-op.
+        drop(guard);
+    }
+
+    #[test]
+    fn resume_input_capture_does_not_panic_without_state() {
+        // Without PI_TRIGGER_STATE initialized, this should be a safe no-op.
+        super::resume_input_capture();
+    }
 }
 
 fn is_current_process_foreground_macos() -> bool {
@@ -873,6 +902,21 @@ impl InputCaptureSuspendGuard {
         }
         Self { resume_needed }
     }
+
+    /// Prevent the `Drop` impl from resuming capture.
+    ///
+    /// Used by Phase 1 of the two-phase async template insert to keep
+    /// `capture_suspended = true` across the Phase 1 → Phase 2 gap.
+    /// Phase 2 creates its own guard (which "takes ownership" of the
+    /// suspend state), and its `Drop` resumes capture when Phase 2
+    /// completes.
+    ///
+    /// If Phase 2 never runs (cancel, timeout, or expired job),
+    /// [`resume_input_capture`] must be called explicitly to resume
+    /// capture.
+    pub(crate) fn leak(&mut self) {
+        self.resume_needed = false;
+    }
 }
 
 impl Drop for InputCaptureSuspendGuard {
@@ -886,6 +930,23 @@ impl Drop for InputCaptureSuspendGuard {
                 .capture_suspended
                 .store(false, Ordering::Release);
         }
+    }
+}
+
+/// Resume keyboard capture after a leaked `InputCaptureSuspendGuard`.
+///
+/// This is the counterpart to [`InputCaptureSuspendGuard::leak`]. It is
+/// called when Phase 2 of the two-phase async template insert does not run
+/// (user cancels, job expires, or the frontend never resolves the request).
+///
+/// On non-macOS platforms or when the listener is not initialized, this
+/// is a no-op.
+pub(crate) fn resume_input_capture() {
+    if let Some(state) = PI_TRIGGER_STATE.get() {
+        state
+            .runtime
+            .capture_suspended
+            .store(false, Ordering::Release);
     }
 }
 

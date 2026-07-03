@@ -11,6 +11,7 @@ import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import { useNotificationStore, useSelectionStore, useTemplateVariablesStore } from "./store";
+import { checkPendingTemplateRequests } from "./api";
 import { hasTauriEventBridge } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { playSound } from "./utils/sound";
@@ -53,6 +54,27 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       clearOrderedSelection();
     }
   }, [clearOrderedSelection, isSearchActive, selectionScope]);
+
+  // P1-5 fix: Recover template-value requests that were emitted before the
+  // event listener registered. On mount, proactively pull any pending requests
+  // from the backend and process them through the same handler as live events.
+  // The dedup guard in `handleDirectInsertTemplateValuesRequest` prevents
+  // double-processing if the event also arrives via the listener.
+  useEffect(() => {
+    if (!hasTauriEventBridge()) {
+      return;
+    }
+    void (async () => {
+      try {
+        const pendingRequests = await checkPendingTemplateRequests();
+        for (const request of pendingRequests) {
+          void handleDirectInsertTemplateValuesRequest(request);
+        }
+      } catch (error) {
+        console.error("[AppInitializer] Failed to check pending template requests:", error);
+      }
+    })();
+  }, []);
 
   // Tauri event listeners
   useTauriEventListener<string>(

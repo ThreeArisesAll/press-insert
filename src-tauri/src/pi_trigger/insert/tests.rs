@@ -542,6 +542,8 @@ fn pending_template_job_preserves_lookup_context() {
             auto_append_space: true,
         },
         request_id: "direct-insert-template-a1b2c3d4-e5f6-7890-abcd-ef1234567890".to_string(),
+        variables: vec!["name".to_string()],
+        created_at: std::time::Instant::now(),
     };
 
     assert_eq!(pending.rapid_ids, vec![1]);
@@ -551,6 +553,7 @@ fn pending_template_job_preserves_lookup_context() {
     );
     assert_eq!(pending.lookup_context.contents.len(), 1);
     assert_eq!(pending.target.as_ref().unwrap().key, "focus:0xabc");
+    assert_eq!(pending.variables, vec!["name"]);
 }
 
 #[test]
@@ -570,6 +573,8 @@ fn pending_template_job_store_insert_remove_cancel() {
             auto_append_space: false,
         },
         request_id: "test-req-1".to_string(),
+        variables: vec![],
+        created_at: std::time::Instant::now(),
     };
 
     // Insert
@@ -599,10 +604,210 @@ fn pending_template_job_store_insert_remove_cancel() {
             auto_append_space: false,
         },
         request_id: "test-req-2".to_string(),
+        variables: vec![],
+        created_at: std::time::Instant::now(),
     };
     store.insert(job2).expect("insert should succeed");
     let cancelled = store.cancel("test-req-2").expect("cancel should succeed");
     assert!(cancelled);
+}
+
+// ── PendingTemplateJobStore TTL & capacity tests ──
+
+use crate::pi_trigger::template::PendingTemplateJobStore;
+use std::time::{Duration, Instant};
+
+/// Create a minimal `PendingTemplateJob` with the given `request_id` and
+/// `created_at` timestamp.
+fn make_pending_job(request_id: &str, created_at: Instant) -> super::PendingTemplateJob {
+    super::PendingTemplateJob {
+        rapid_ids: vec![1],
+        target: None,
+        lookup_context: super::DirectInsertLookupContext {
+            contents: vec![],
+            auto_append_space: false,
+        },
+        request_id: request_id.to_string(),
+        variables: vec![],
+        created_at,
+    }
+}
+
+/// Helper: an `Instant` that is definitely older than the TTL (301 s > 300 s).
+///
+/// Uses `checked_sub` to avoid underflow panic on systems that were just
+/// booted; if the subtraction would underflow, falls back to a 1 ms-old
+/// instant and the test is skipped.
+fn expired_instant() -> Option<Instant> {
+    Instant::now().checked_sub(Duration::from_secs(301))
+}
+
+#[test]
+fn store_evicts_expired_jobs_on_insert() {
+    let store = PendingTemplateJobStore::new();
+
+    let Some(expired) = expired_instant() else {
+        eprintln!("Skipping: system uptime < 301 s, cannot create expired Instant");
+        return;
+    };
+
+    // Insert a fresh job and an expired job. The expired job survives this
+    // insert because eviction runs *before* insertion, not after.
+    let fresh = make_pending_job("fresh-1", Instant::now());
+    store.insert(fresh).expect("fresh insert should succeed");
+
+    let stale = make_pending_job("stale-1", expired);
+    store.insert(stale).expect("stale insert should succeed");
+
+    // Inserting a new job should evict the expired one but keep the fresh one.
+    let trigger = make_pending_job("trigger-1", Instant::now());
+    store
+        .insert(trigger)
+        .expect("trigger insert should succeed");
+
+    // The stale job should have been evicted — remove returns None.
+    let removed = store.remove("stale-1").expect("remove should succeed");
+    assert!(
+        removed.is_none(),
+        "expired job should have been evicted on insert"
+    );
+
+    // The fresh job should still be present.
+    let removed = store.remove("fresh-1").expect("remove should succeed");
+    assert!(
+        removed.is_some(),
+        "fresh job should still be present after eviction sweep"
+    );
+}
+
+#[test]
+fn store_remove_returns_none_for_expired_job() {
+    let store = PendingTemplateJobStore::new();
+
+    let Some(expired) = expired_instant() else {
+        eprintln!("Skipping: system uptime < 301 s, cannot create expired Instant");
+        return;
+    };
+
+    // Insert an already-expired job (simulating a job that has aged past TTL
+    // without any new insert triggering eviction).
+    let stale = make_pending_job("stale-2", expired);
+    store.insert(stale).expect("insert should succeed");
+
+    // remove should treat it as expired → None.
+    let removed = store.remove("stale-2").expect("remove should succeed");
+    assert!(
+        removed.is_none(),
+        "remove should return None for an expired job"
+    );
+}
+
+#[test]
+fn store_rejects_insert_at_capacity() {
+    let store = PendingTemplateJobStore::new();
+    let now = Instant::now();
+
+    // Fill the store to MAX_JOBS.
+    for i in 0..PendingTemplateJobStore::MAX_JOBS {
+        let job = make_pending_job(&format!("capacity-{i}"), now);
+        store
+            .insert(job)
+            .expect("insert within capacity should succeed");
+    }
+
+    // The next insert should fail.
+    let overflow = make_pending_job("capacity-overflow", now);
+    let result = store.insert(overflow);
+    assert!(result.is_err(), "insert at capacity should return an error");
+    let err_msg = result.unwrap_err();
+    assert!(
+        err_msg.contains("Too many pending template requests"),
+        "error message should mention capacity, got: {err_msg}"
+    );
+}
+
+#[test]
+fn store_eviction_runs_before_capacity_check() {
+    // Eviction must run BEFORE the capacity check, otherwise a store full of
+    // expired jobs would reject new inserts even though space could be freed.
+    //
+    // We can't fill the store with expired jobs through insert() (each insert
+    // evicts previous expired jobs first), so we test the invariant indirectly:
+    // 1. Insert 1 expired job.
+    // 2. Insert MAX_JOBS fresh jobs — the first fresh insert evicts the
+    //    expired job, so all MAX_JOBS fit.
+    // 3. Insert 1 more fresh job — should fail (at capacity).
+    let store = PendingTemplateJobStore::new();
+    let now = Instant::now();
+
+    let Some(expired) = expired_instant() else {
+        eprintln!("Skipping: system uptime < 301 s, cannot create expired Instant");
+        return;
+    };
+
+    // Insert 1 expired job.
+    store
+        .insert(make_pending_job("expired-1", expired))
+        .expect("insert should succeed");
+
+    // Insert MAX_JOBS fresh jobs. The first insert evicts "expired-1".
+    for i in 0..PendingTemplateJobStore::MAX_JOBS {
+        store
+            .insert(make_pending_job(&format!("fresh-{i}"), now))
+            .expect("fresh insert should succeed");
+    }
+
+    // Store is now at capacity. Next insert should fail.
+    let result = store.insert(make_pending_job("overflow", now));
+    assert!(
+        result.is_err(),
+        "insert at capacity should fail even after prior eviction"
+    );
+}
+
+#[test]
+fn store_cleanup_expired_returns_count() {
+    let store = PendingTemplateJobStore::new();
+    let now = Instant::now();
+
+    let Some(expired) = expired_instant() else {
+        eprintln!("Skipping: system uptime < 301 s, cannot create expired Instant");
+        return;
+    };
+
+    // Insert 1 fresh job first, then 1 expired job.
+    // The expired job survives this insert because eviction only removes
+    // jobs that were *already* in the store — the new job is added after
+    // the eviction sweep.
+    store
+        .insert(make_pending_job("fresh-1", now))
+        .expect("insert should succeed");
+    store
+        .insert(make_pending_job("exp-1", expired))
+        .expect("insert should succeed");
+
+    // cleanup_expired should evict the 1 expired job.
+    let evicted = store.cleanup_expired().expect("cleanup should succeed");
+    assert_eq!(evicted, 1, "cleanup_expired should report 1 evicted job");
+
+    // Calling cleanup_expired again should return 0 (nothing left to evict).
+    let evicted = store.cleanup_expired().expect("cleanup should succeed");
+    assert_eq!(
+        evicted, 0,
+        "cleanup_expired should report 0 on a second call"
+    );
+
+    // Fresh job should still be present.
+    assert!(
+        store.remove("fresh-1").expect("remove").is_some(),
+        "fresh-1 should survive cleanup"
+    );
+
+    // Expired job should be gone.
+    assert!(
+        store.remove("exp-1").expect("remove").is_none(),
+        "exp-1 should have been evicted by cleanup"
+    );
 }
 
 // ── Phase 2 focus target validation tests ──
@@ -773,5 +978,120 @@ fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
     assert!(
         !*backspace_called.borrow(),
         "backspace must NOT be called when focus restoration failed"
+    );
+}
+
+// ── peek_pending_requests tests (P1-5 fix) ──
+
+#[test]
+fn peek_pending_requests_returns_all_jobs_without_removing() {
+    let store = PendingTemplateJobStore::new();
+    let now = Instant::now();
+
+    // Insert two jobs with different variables.
+    let job1 = super::PendingTemplateJob {
+        rapid_ids: vec![1],
+        target: None,
+        lookup_context: super::DirectInsertLookupContext {
+            contents: vec![],
+            auto_append_space: false,
+        },
+        request_id: "req-peek-1".to_string(),
+        variables: vec!["name".to_string(), "team".to_string()],
+        created_at: now,
+    };
+    let job2 = super::PendingTemplateJob {
+        rapid_ids: vec![2],
+        target: None,
+        lookup_context: super::DirectInsertLookupContext {
+            contents: vec![],
+            auto_append_space: false,
+        },
+        request_id: "req-peek-2".to_string(),
+        variables: vec!["greeting".to_string()],
+        created_at: now,
+    };
+    store.insert(job1).expect("insert job1 should succeed");
+    store.insert(job2).expect("insert job2 should succeed");
+
+    // Peek should return both requests.
+    let requests = store.peek_pending_requests().expect("peek should succeed");
+    assert_eq!(
+        requests.len(),
+        2,
+        "peek should return both pending requests"
+    );
+
+    // Collect request IDs and verify both are present.
+    let ids: std::collections::HashSet<&str> =
+        requests.iter().map(|r| r.request_id.as_str()).collect();
+    assert!(ids.contains("req-peek-1"), "should contain req-peek-1");
+    assert!(ids.contains("req-peek-2"), "should contain req-peek-2");
+
+    // Verify variables are returned correctly.
+    for req in &requests {
+        if req.request_id == "req-peek-1" {
+            assert_eq!(req.variables, vec!["name", "team"]);
+        } else if req.request_id == "req-peek-2" {
+            assert_eq!(req.variables, vec!["greeting"]);
+        }
+    }
+
+    // Jobs should still be in the store (peek does NOT remove).
+    let removed = store
+        .remove("req-peek-1")
+        .expect("remove should succeed")
+        .expect("job should still exist after peek");
+    assert_eq!(removed.rapid_ids, vec![1]);
+
+    let removed = store
+        .remove("req-peek-2")
+        .expect("remove should succeed")
+        .expect("job should still exist after peek");
+    assert_eq!(removed.rapid_ids, vec![2]);
+}
+
+#[test]
+fn peek_pending_requests_evicts_expired_jobs() {
+    let store = PendingTemplateJobStore::new();
+
+    let Some(expired) = expired_instant() else {
+        eprintln!("Skipping: system uptime < 301 s, cannot create expired Instant");
+        return;
+    };
+
+    // Insert one expired and one fresh job.
+    store
+        .insert(make_pending_job("expired-peek", expired))
+        .expect("insert expired should succeed");
+    store
+        .insert(make_pending_job("fresh-peek", Instant::now()))
+        .expect("insert fresh should succeed");
+
+    // Peek should evict the expired job and only return the fresh one.
+    let requests = store.peek_pending_requests().expect("peek should succeed");
+    assert_eq!(
+        requests.len(),
+        1,
+        "peek should only return non-expired jobs"
+    );
+    assert_eq!(requests[0].request_id, "fresh-peek");
+
+    // The expired job should have been evicted.
+    assert!(
+        store.remove("expired-peek").expect("remove").is_none(),
+        "expired job should have been evicted by peek"
+    );
+}
+
+#[test]
+fn peek_pending_requests_returns_empty_for_empty_store() {
+    let store = PendingTemplateJobStore::new();
+    let requests = store
+        .peek_pending_requests()
+        .expect("peek on empty store should succeed");
+    assert!(
+        requests.is_empty(),
+        "peek on empty store should return empty vec"
     );
 }

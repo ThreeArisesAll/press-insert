@@ -44,8 +44,8 @@ use tauri::{AppHandle, Emitter, Runtime};
 
 use insert::should_suppress_lookup_failed_event;
 use types::{
-    ResolveDirectInsertTemplateValuesInput, DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT,
-    LOOKUP_FAILED_EVENT,
+    DirectInsertTemplateValuesRequest, ResolveDirectInsertTemplateValuesInput,
+    DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT, LOOKUP_FAILED_EVENT,
 };
 
 pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
@@ -111,6 +111,27 @@ pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     emit_direct_insert_cleared_event_impl(app_handle)
 }
 
+/// Resume keyboard capture after a leaked `InputCaptureSuspendGuard`.
+///
+/// On macOS, this sets `capture_suspended = false` in the keyboard hook
+/// runtime. On other platforms, it is a no-op (Windows uses `LLKHF_INJECTED`
+/// to filter injected keystrokes and does not have a capture-suspend
+/// mechanism).
+///
+/// Called when Phase 2 of the two-phase async template insert does not run:
+/// - User cancels the template dialog (`resolve_pi_direct_insert_template_values`
+///   with no values)
+/// - Job not found or expired (`pending_store.remove` returns `None`)
+/// - Frontend reloads with no pending jobs (`check_pending_template_requests`
+///   returns empty after eviction)
+#[cfg(target_os = "macos")]
+pub(crate) fn resume_input_capture() {
+    unix_impl::resume_input_capture();
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn resume_input_capture() {}
+
 /// Worker loop that receives trigger jobs and dispatches them.
 ///
 /// Intentionally uses a concrete `AppHandle` (not `AppHandle<R: Runtime>`) because
@@ -146,9 +167,15 @@ pub async fn resolve_pi_direct_insert_template_values(
 ) -> Result<(), String> {
     use insert::execute_trigger_job_phase2;
 
-    let pending_job = pending_store
-        .remove(&input.request_id)?
-        .ok_or_else(|| "Template request not found or already resolved.".to_string())?;
+    let pending_job = match pending_store.remove(&input.request_id)? {
+        Some(job) => job,
+        None => {
+            // Job not found or expired. Phase 1 leaked the capture guard,
+            // so we must resume capture explicitly — Phase 2 will not run.
+            resume_input_capture();
+            return Err("Template request not found or already resolved.".to_string());
+        }
+    };
 
     let has_values = input.values.is_some();
 
@@ -156,6 +183,10 @@ pub async fn resolve_pi_direct_insert_template_values(
         // User cancelled or an error occurred — no insert to perform.
         // The trigger token was already cleaned in Phase 1, so we just
         // emit the cleared event for audible feedback.
+        //
+        // Phase 1 leaked the capture guard, and Phase 2 will not run,
+        // so we must resume capture explicitly.
+        resume_input_capture();
         emit_direct_insert_cleared_event(&app_handle);
         return Ok(());
     }
@@ -173,6 +204,29 @@ pub async fn resolve_pi_direct_insert_template_values(
     });
 
     Ok(())
+}
+
+/// Check for pending template-value requests that were emitted before the
+/// frontend event listener was registered (P1-5 race-condition fix).
+///
+/// Called by the frontend on mount. Returns all non-expired pending requests
+/// without removing them from the store — the frontend processes each one via
+/// `handleDirectInsertTemplateValuesRequest`, which eventually calls
+/// `resolve_pi_direct_insert_template_values` to consume the job.
+#[tauri::command]
+pub fn check_pending_template_requests(
+    pending_store: tauri::State<'_, PendingTemplateJobStore>,
+) -> Result<Vec<DirectInsertTemplateValuesRequest>, String> {
+    let requests = pending_store.peek_pending_requests()?;
+    // If there are no pending jobs, resume keyboard capture. This handles
+    // the case where Phase 1 leaked the InputCaptureSuspendGuard but the
+    // frontend never resolved the request (crash, IPC failure, etc.) and
+    // the job has since expired. With no pending jobs, there's no reason
+    // to keep capture suspended.
+    if requests.is_empty() {
+        resume_input_capture();
+    }
+    Ok(requests)
 }
 
 pub fn init_pi_trigger_listener(app_handle: &AppHandle) {

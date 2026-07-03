@@ -4,6 +4,7 @@ import { resolveDirectInsertTemplateValues } from "../api";
 import { useTemplateVariablesStore } from "../store";
 import { handleDirectInsertTemplateValuesRequest } from "../utils/directInsertTemplateBridge";
 import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
+import type { TemplateValues } from "../api";
 
 vi.mock("../api", () => ({ resolveDirectInsertTemplateValues: vi.fn() }));
 vi.mock("../utils/templateVariablesDetachedDialog", () => ({
@@ -85,5 +86,50 @@ describe("directInsertTemplateBridge", () => {
       expect.stringContaining("Failed to report template values error to backend"),
       expect.any(Error),
     );
+  });
+
+  it("skips duplicate request IDs while the first call is still in-flight (dedup guard)", async () => {
+    // Create a controllable promise for the detached dialog so the first call
+    // stays in-flight while we trigger the second.
+    let resolveDetached!: (value: TemplateValues | null) => void;
+    const detachedPromise = new Promise<TemplateValues | null>((resolve) => {
+      resolveDetached = resolve;
+    });
+    vi.mocked(requestTemplateVariablesDetached).mockReturnValueOnce(detachedPromise);
+
+    // Start the first call — it will hang on the detached dialog.
+    const firstCall = handleDirectInsertTemplateValuesRequest({ requestId: "req-dedup", variables: ["name"] });
+    // Let microtasks settle so the first call reaches requestTemplateVariablesDetached.
+    await vi.waitFor(() => {
+      expect(requestTemplateVariablesDetached).toHaveBeenCalledTimes(1);
+    });
+
+    // While the first call is in-flight, attempt a second call with the same requestId.
+    await handleDirectInsertTemplateValuesRequest({ requestId: "req-dedup", variables: ["name"] });
+
+    // The second call should have been skipped — requestTemplateVariablesDetached
+    // should still only have been called once.
+    expect(requestTemplateVariablesDetached).toHaveBeenCalledTimes(1);
+
+    // Resolve the first call.
+    resolveDetached({ name: "Alice" });
+    await firstCall;
+
+    // Only one resolve call should have happened (from the first call).
+    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledTimes(1);
+    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-dedup", { name: "Alice" });
+  });
+
+  it("allows the same request ID to be processed again after the first call completes", async () => {
+    // First call completes normally.
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ name: "Alice" });
+    await handleDirectInsertTemplateValuesRequest({ requestId: "req-reuse", variables: ["name"] });
+    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-reuse", { name: "Alice" });
+
+    // Second call with the same requestId should also be processed (dedup set
+    // was cleaned up in the finally block).
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ name: "Bob" });
+    await handleDirectInsertTemplateValuesRequest({ requestId: "req-reuse", variables: ["name"] });
+    expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-reuse", { name: "Bob" });
   });
 });

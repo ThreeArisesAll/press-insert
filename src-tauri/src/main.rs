@@ -123,7 +123,7 @@ fn main() {
     // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
     let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
-let pending_template_job_store = pi_trigger::init_pending_template_job_store();
+    let pending_template_job_store = pi_trigger::init_pending_template_job_store();
 
     // ── PressInsert: Initialize Coordinator ──
     let coordinator = Arc::new(coordinator::Coordinator::new());
@@ -192,7 +192,7 @@ let pending_template_job_store = pi_trigger::init_pending_template_job_store();
     let app = builder
         .manage(shortcut_state)
         .manage(direct_insert_template_state)
-.manage(pending_template_job_store)
+        .manage(pending_template_job_store)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
         // PressInsert state management
@@ -442,6 +442,7 @@ let pending_template_job_store = pi_trigger::init_pending_template_job_store();
             ai_engine::ai_cancel_task,
             ai_engine::ai_validate_provider,
             pi_trigger::resolve_pi_direct_insert_template_values,
+            pi_trigger::check_pending_template_requests,
             // ── PressInsert: Data exchange commands ──
             data_exchange::export_custom_libraries_json,
             data_exchange::export_custom_libraries_to_file,

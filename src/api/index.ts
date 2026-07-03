@@ -67,7 +67,12 @@ export {
 } from "./insert";
 
 // Template
-export { extractTemplateVariables, renderTemplateText, resolveDirectInsertTemplateValues } from "./template";
+export {
+  extractTemplateVariables,
+  renderTemplateText,
+  resolveDirectInsertTemplateValues,
+  checkPendingTemplateRequests,
+} from "./template";
 
 // License
 export { activateLicense, validateLicense, getMachineCode, checkIsPro, getLicenseInfo } from "./license";

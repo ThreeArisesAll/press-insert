@@ -12,7 +12,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -51,6 +51,14 @@ pub struct PendingTemplateJob {
     pub lookup_context: DirectInsertLookupContext,
     /// The template request ID assigned by `DirectInsertTemplateState`.
     pub request_id: String,
+    /// The template variable names that the frontend must fill in.
+    ///
+    /// Stored so that [`PendingTemplateJobStore::peek_pending_requests`] can
+    /// return them to the frontend on mount-time recovery (P1-5 fix), without
+    /// needing to re-derive them from `lookup_context.contents`.
+    pub variables: Vec<String>,
+    /// When the job was created, used for TTL eviction by `PendingTemplateJobStore`.
+    pub created_at: Instant,
 }
 
 /// Shared prefix/suffix for the "Content ID not found" error message.
@@ -453,6 +461,24 @@ where
     let template_state = app_handle.state::<DirectInsertTemplateState>();
     let pending_store = app_handle.state::<PendingTemplateJobStore>();
 
+    // Suspend keyboard capture for the entire trigger execution (macOS).
+    // Previously this guard was created in `process_trigger_job` (platform
+    // code). Moving it here gives `execute_trigger_job` full control over
+    // the guard's lifecycle, allowing the async template path to `leak()`
+    // the guard so capture stays suspended across the Phase 1 → Phase 2 gap.
+    //
+    // Lifecycle:
+    // - Sync path (no template variables): guard stays on the stack through
+    //   `execute_trigger_job_sync`, drops after paste → capture resumes.
+    // - Async path (template variables): guard is `leak()`ed before return →
+    //   capture stays suspended. Phase 2 creates its own guard (which
+    //   "takes ownership" of the suspend state) and drops it after paste →
+    //   capture resumes. If Phase 2 never runs (cancel/timeout),
+    //   `resume_input_capture()` is called explicitly.
+    // - Error paths: guard drops normally → capture resumes.
+    #[cfg(target_os = "macos")]
+    let mut _capture_guard = crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new();
+
     let _session_guard = InsertSessionGuard::new(
         shortcut_state.inner(),
         InsertSessionOwner::DirectInsert,
@@ -509,10 +535,13 @@ where
 
     // ── Async path: template variables present → two-phase split ──
     // Phase 1: emit request, clean up token, store context, release session.
+    // Clone variables so they can be stored in the pending job for mount-time
+    // recovery (P1-5 fix: `check_pending_template_requests` returns them to
+    // the frontend if the event was lost before the listener registered).
     let request_id = match request_direct_insert_template_values(
         app_handle,
         template_state.inner(),
-        variables,
+        variables.clone(),
     ) {
         Ok(id) => id,
         Err(e) => {
@@ -536,11 +565,20 @@ where
         target: target.clone(),
         lookup_context,
         request_id: request_id.clone(),
+        variables,
+        created_at: Instant::now(),
     };
     if let Err(e) = pending_store.insert(pending_job) {
         shortcut_state.error(&e);
         return Err(e);
     }
+
+    // Leak the capture guard so keyboard capture stays suspended across
+    // the Phase 1 → Phase 2 gap. Phase 2 will create its own guard (whose
+    // Drop resumes capture). If Phase 2 never runs, `resume_input_capture`
+    // is called in the cancel/timeout paths.
+    #[cfg(target_os = "macos")]
+    _capture_guard.leak();
 
     // Release the session guard explicitly — Phase 2 will re-acquire.
     drop(_session_guard);
@@ -699,6 +737,20 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
 ) -> Result<(), String> {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
 
+    // Suspend keyboard capture at the very beginning of Phase 2 (macOS).
+    //
+    // Phase 1 `leak()`ed its InputCaptureSuspendGuard, so `capture_suspended`
+    // is still `true`. This `new()` call is effectively a no-op for the
+    // `capture_suspended` flag (it's already `true`), but it sets
+    // `resume_needed = true` so that this guard's `Drop` will resume capture.
+    //
+    // Creating the guard here (before session acquisition and focus
+    // validation) ensures that ALL error paths in Phase 2 will drop the
+    // guard and resume capture — preventing a permanently-suspended state
+    // if Phase 2 fails early (session conflict, focus drift, etc.).
+    #[cfg(target_os = "macos")]
+    let _capture_guard = crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new();
+
     // ── Re-acquire session lock ──
     // The session was released at the end of Phase 1. Another insert may have
     // acquired it in the meantime. If so, we must abort.
@@ -789,13 +841,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // ── Execute paste (no backspace needed — token was cleaned in Phase 1) ──
     let _clipboard_guard =
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
-
-    // Suspend keyboard capture during paste (macOS). Phase 1 released the
-    // InputCaptureSuspendGuard created by process_trigger_job. Phase 2 must
-    // create its own to prevent rdev from intercepting simulated paste
-    // keystrokes.
-    #[cfg(target_os = "macos")]
-    let _capture_guard = crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new();
 
     shortcut_state.begin_clipboard_wait();
     shortcut_state.begin_focus_prepare();
