@@ -6,8 +6,8 @@
 //! event and returns immediately. The caller stores the request context in
 //! [`PendingTemplateJobStore`]; Phase 2 is triggered when the frontend
 //! resolves the request via `resolve_pi_direct_insert_template_values`.
-//! A background timer expires the job after
-//! [`PENDING_TEMPLATE_JOB_TIMEOUT`] (120 seconds).
+//! There is no timeout — the job lives until the user resolves or cancels
+//! the template dialog, or a new insert operation supersedes it.
 //!
 //! [`DirectInsertTemplateState`] is the shared state (behind a Tauri managed
 //! state) that coordinates in-flight requests via an atomic request-ID
@@ -18,7 +18,6 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
     Mutex,
 };
-use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Runtime};
 
@@ -50,17 +49,12 @@ pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
     DirectInsertTemplateState::new()
 }
 
-/// Maximum time a pending template job lives before being expired by a
-/// background timer. Because the worker thread is no longer blocked, this
-/// can be generous without impacting system responsiveness.
-pub(crate) const PENDING_TEMPLATE_JOB_TIMEOUT: Duration = Duration::from_secs(120);
-
 /// Thread-safe store for Phase 1 → Phase 2 context handoff.
 ///
 /// Phase 1 inserts a [`PendingTemplateJob`] keyed by `request_id`. Phase 2
 /// (triggered by `resolve_pi_direct_insert_template_values`) removes and
-/// consumes it. A background timer thread calls [`PendingTemplateJobStore::cancel`]
-/// on expiry to clean up abandoned jobs.
+/// consumes it. There is no timeout — the job lives until the user resolves
+/// or cancels the template dialog, or a new insert operation supersedes it.
 pub struct PendingTemplateJobStore {
     jobs: Mutex<HashMap<String, PendingTemplateJob>>,
 }
@@ -89,8 +83,12 @@ impl PendingTemplateJobStore {
     }
 
     /// Cancel and remove a pending job by request_id. Returns `true` if a job
-    /// was found and removed (used by the timeout timer to decide whether to
-    /// emit a `direct_insert_cleared` event).
+    /// was found and removed.
+    ///
+    /// This is functionally equivalent to `remove(...).is_some()` but returns
+    /// a `bool` for callers that only need to know whether a job existed.
+    /// Used by tests; production code uses `remove`.
+    #[cfg(test)]
     pub fn cancel(&self, request_id: &str) -> Result<bool, String> {
         Ok(self
             .jobs

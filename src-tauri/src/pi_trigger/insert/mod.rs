@@ -25,7 +25,6 @@ use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{
     request_direct_insert_template_values, DirectInsertTemplateState, PendingTemplateJobStore,
-    PENDING_TEMPLATE_JOB_TIMEOUT,
 };
 use super::types::{
     parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
@@ -496,9 +495,6 @@ where
         return Err(e);
     }
 
-    // Schedule a background timeout cleaner (does not block the worker).
-    schedule_template_job_timeout(app_handle.clone(), request_id);
-
     // Release the session guard explicitly — Phase 2 will re-acquire.
     drop(_session_guard);
 
@@ -512,7 +508,7 @@ where
     // cancel sound in the frontend; Phase 1's backspace cleanup is a normal
     // flow step, not a cancellation. The `direct_insert_cleared` event is
     // only emitted when the user cancels (resolve_pi_direct_insert_template_values
-    // with no values) or when the timeout fires.
+    // with no values).
 
     Ok(())
 }
@@ -713,43 +709,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     shortcut_state.reset_to_idle();
     emit_insert_success_event(app_handle);
     Ok(())
-}
-
-/// Schedule a background thread to expire a pending template job after
-/// `PENDING_TEMPLATE_JOB_TIMEOUT`. Does not block the caller.
-///
-/// On expiry, removes the job from the store and emits
-/// `pi://direct_insert_cleared` so the frontend can close its dialog
-/// and play the cancel sound.
-fn schedule_template_job_timeout<R: Runtime>(app_handle: AppHandle<R>, request_id: String) {
-    std::thread::spawn(move || {
-        std::thread::sleep(PENDING_TEMPLATE_JOB_TIMEOUT);
-
-        let pending_store = match app_handle.try_state::<PendingTemplateJobStore>() {
-            Some(store) => store,
-            None => {
-                tracing::warn!("PendingTemplateJobStore not available at timeout check");
-                return;
-            }
-        };
-
-        match pending_store.cancel(&request_id) {
-            Ok(true) => {
-                tracing::warn!(
-                    request_id = %request_id,
-                    "Pending template job expired after {}s",
-                    PENDING_TEMPLATE_JOB_TIMEOUT.as_secs()
-                );
-                emit_direct_insert_cleared_event(&app_handle);
-            }
-            Ok(false) => {
-                // Job was already consumed by Phase 2 — nothing to do.
-            }
-            Err(e) => {
-                tracing::error!(error = %e, "Failed to check pending template job expiry");
-            }
-        }
-    });
 }
 
 #[cfg_attr(not(test), allow(dead_code))]

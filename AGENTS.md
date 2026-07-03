@@ -220,6 +220,42 @@ useStore(selector, shallow);
 - **约束**：不得在 `build_direct_insert_parts_from_contents` 中添加去重逻辑，除非有明确的用户需求要求改变此行为。
 - **审查提示**：后续鲁棒性/对抗性审查不应再将"重复 Rapid ID 不去重"列为风险项。
 
+### ADR-0004：模板弹窗无超时——事件驱动终止，非定时器清理
+
+- **日期**：2026-07-03
+- **来源**：`docs/superpowers/reports/2026-07-03-template-async-two-phase-adversarial-review.md` → 用户决策
+- **决策**：两阶段异步模板解析中，`PendingTemplateJob` 不设超时。不使用后台定时器线程（`schedule_template_job_timeout`）或超时常量（`PENDING_TEMPLATE_JOB_TIMEOUT`）清理过期任务。弹窗一直等待，直到用户主动操作或新的插入操作接管。
+- **终止条件**（覆盖所有实际场景）：
+  1. 用户填完模板点插入 → `resolve_pi_direct_insert_template_values` → `pending_store.remove()`
+  2. 用户关闭弹窗 / 按 Escape → 弹窗 destroyed → bridge 调 `resolve(id, null)` → `remove()`
+  3. 新的直接插入（带模板）→ `requestTemplateVariablesDetached` 先调 `closeExistingDialogWindow()`，旧弹窗关闭触发清理链
+  4. 新的直接插入（无模板）/ 组合插入 / 快速插入 → `EVENT_PI_INSERT_SUCCESS` → `cancelInflightDetached()`
+  5. 查找失败 → `EVENT_PI_LOOKUP_FAILED` → `cancelInflightDetached()`
+- **理由**：
+  - `PendingTemplateJob` 是轻量数据结构（几个 i64 + String + Vec<Content>），即使无限期驻留内存占用可忽略。
+  - 强制超时（无论 120s 还是 300s）要求用户在固定时间内完成填写，体验不佳。
+  - 事件驱动终止覆盖所有实际使用场景；唯一"永不终止"的场景是用户走开且永不回来，此时内存占用仍可忽略，应用重启自动清零。
+- **约束**：不得重新引入超时常量或后台定时器清理机制。如需限制 pending job 生命周期，应通过增加新的终止事件（而非定时器）实现。
+- **审查提示**：后续鲁棒性/对抗性审查不应再将"无超时导致资源泄漏"列为风险项。
+
+### ADR-0005：Phase 2 焦点重新校验——平台对等性要求
+
+- **日期**：2026-07-03
+- **来源**：`docs/superpowers/reports/2026-07-03-template-async-two-phase-adversarial-review.md` P1
+- **决策**：`execute_trigger_job_phase2`（`src-tauri/src/pi_trigger/insert/mod.rs`）在执行粘贴前必须重新校验前台窗口焦点。macOS 使用 `foreground_matches_previous_window` 比较 `previous_window` 快照；Windows 使用 `is_same_foreground_window` 比较触发时捕获的 HWND（从 `pending_job.target.key` 提取）。
+- **理由**：模板弹窗期间用户可能切换窗口。若不校验，Phase 2 粘贴会注入到错误窗口，造成数据泄露或误操作。`InsertSessionGuard` 仅检查 session 冲突，不比较 target 与当前前台窗口，不能替代焦点校验。
+- **约束**：Phase 2 焦点校验必须同时覆盖 macOS 和 Windows。新增平台支持时必须提供等价校验。不得移除焦点校验或将其降级为仅 `InsertSessionGuard` 的 target 检查。
+- **审查提示**：后续鲁棒性/对抗性审查不应将"Phase 2 焦点漂移"列为风险项（已有防御），但应检查平台覆盖完整性。
+
+### ADR-0006：Phase 1 显式重置 coordinator 状态——状态机一致性
+
+- **日期**：2026-07-03
+- **来源**：`docs/superpowers/reports/2026-07-03-template-async-two-phase-adversarial-review.md` P0
+- **决策**：`execute_trigger_job`（`src-tauri/src/pi_trigger/insert/mod.rs`）在异步路径（有模板变量）返回 `Ok(())` 前，必须调用 `shortcut_state.reset_to_idle()`。Phase 2 的所有错误出口路径必须调用 `shortcut_state.error(&e)`（`Error → Idle` 转换）。
+- **理由**：Phase 1 调用 `begin_clipboard_prepare()` 进入 `PreparingClipboard` 状态，但 Phase 1 不执行任何剪贴板操作——它只存储上下文后立即返回。若不重置，coordinator 永久停留在 `PreparingClipboard`，前端观察到错误的状态，后续行为不可预测。
+- **约束**：任何修改 Phase 1/Phase 2 控制流的代码必须保证所有出口路径（成功、失败、取消）都正确恢复 coordinator 到 `Idle`。不得在 `begin_clipboard_prepare()` 之后、`reset_to_idle()` 之前引入新的提前返回路径。
+- **审查提示**：后续审查应验证 Phase 1/Phase 2 所有 `return` 语句前 coordinator 状态是否一致。
+
 ---
 
 ## 测试

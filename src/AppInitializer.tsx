@@ -81,14 +81,13 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     EVENT_PI_DIRECT_INSERT_CLEARED,
     () => {
       // Backend removed the trigger token via backspace on a "silent clear"
-      // failure (Content ID not found, template dialog cancel, or the
-      // 120-second pending-job timeout). Play the cancel sound so the
-      // user gets audible feedback that their input was consumed without a
-      // notification popup.
+      // failure (Content ID not found) or the user cancelled the template
+      // dialog. Play the cancel sound so the user gets audible feedback
+      // that their input was consumed without a notification popup.
       playSound("/sounds/cancel-2.mp3");
-      // The pending template job has expired or been cancelled. Close any
-      // detached template popup so the user cannot keep typing into a
-      // dialog whose results would be silently discarded by the backend.
+      // The pending template job has been cancelled. Close any detached
+      // template popup so the user cannot keep typing into a dialog whose
+      // results would be silently discarded by the backend.
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
@@ -116,6 +115,10 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     EVENT_PI_INSERT_SUCCESS,
     () => {
       playSound("/sounds/success-2.mp3");
+      // A successful insert (direct, combo, or quick) supersedes any
+      // in-flight template popup from a previous trigger. Close it so
+      // the user is not left typing into a stale dialog.
+      useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
       enabled: hasTauriEventBridge(),

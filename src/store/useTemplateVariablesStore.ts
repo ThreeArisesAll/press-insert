@@ -36,9 +36,9 @@ interface TemplateVariablesStore {
   confirm: () => void;
   cancel: () => void;
   // Close an in-flight detached popup when the backend has given up waiting
-  // (timeout / channel disconnect, surfaced via pi://lookup_failed). Without
+  // (surfacened via pi://lookup_failed or pi://insert_success). Without
   // this the popup stays open and any later user input is silently discarded
-  // because the backend sender was already removed.
+  // because the backend has already moved on.
   cancelInflightDetached: () => void;
 }
 
@@ -143,9 +143,9 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
     }
 
     // Close any in-flight detached popup before starting a new request. The
-    // backend serializes direct-inserts (InsertSessionGuard + recv_timeout), so
-    // at most one detached request is in-flight at a time; this guards the edge
-    // case where a UI inline insert is triggered while the detached prompt is
+    // backend serializes direct-inserts (InsertSessionGuard), so at most one
+    // detached request is in-flight at a time; this guards the edge case
+    // where a UI inline insert is triggered while the detached prompt is
     // still open, which would otherwise leave two dialogs up and race on
     // recentValues.
     if (get().inflightDetached) {
@@ -155,10 +155,10 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
     const initialValues = createDialogValues(variables, get().recentValues);
 
     if (mode === "detached") {
-      // Direct-insert runs with the main window hidden; the inline modal would
-      // be invisible and hang until the backend's 300s timeout. So detached
-      // failures must propagate to the bridge (which reports them to the
-      // backend) rather than fall back to an inline modal nobody can see.
+      // Direct-insert runs with the main window hidden; the inline modal
+      // would be invisible. So detached failures must propagate to the
+      // bridge (which reports them to the backend) rather than fall back
+      // to an inline modal nobody can see.
       set({ inflightDetached: true });
       try {
         const resolvedValues = await requestTemplateVariablesDetached(variables, initialValues);
