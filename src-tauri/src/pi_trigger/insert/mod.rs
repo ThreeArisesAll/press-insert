@@ -655,6 +655,13 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     let _clipboard_guard =
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
+    // Suspend keyboard capture during paste (macOS). Phase 1 released the
+    // InputCaptureSuspendGuard created by process_trigger_job. Phase 2 must
+    // create its own to prevent rdev from intercepting simulated paste
+    // keystrokes.
+    #[cfg(target_os = "macos")]
+    let _capture_guard = crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new();
+
     shortcut_state.begin_clipboard_wait();
     shortcut_state.begin_focus_prepare();
     shortcut_state.begin_inserting();

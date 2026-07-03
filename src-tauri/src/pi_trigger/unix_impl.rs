@@ -816,12 +816,12 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
     }
 }
 
-struct InputCaptureSuspendGuard {
+pub(crate) struct InputCaptureSuspendGuard {
     resume_needed: bool,
 }
 
 impl InputCaptureSuspendGuard {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let mut resume_needed = false;
         if let Some(state) = PI_TRIGGER_STATE.get() {
             state
