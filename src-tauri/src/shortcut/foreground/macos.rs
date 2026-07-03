@@ -218,6 +218,90 @@ fn query_window_bounds_by_pid(pid: i32, window_title: Option<&str>) -> Option<Fo
     }
 }
 
+/// Query the front window title of a specific process by PID, using the
+/// CGWindowList API.
+///
+/// Unlike `macos_front_window_title()` (which spawns an osascript subprocess
+/// and queries the *current* frontmost app), this function:
+/// 1. Is faster — no subprocess fork/exec overhead.
+/// 2. Queries by PID — always returns the title of the *specified* process,
+///    not whatever happens to be frontmost at call time. This is critical
+///    when the foreground may have already changed between trigger and
+///    worker-thread processing.
+/// 3. Uses the public CGWindowList API — no accessibility permissions required.
+///
+/// Returns the first on-screen (layer 0) window title for the given PID,
+/// normalized via `normalize_window_title`.
+pub(crate) fn macos_front_window_title_for_pid(pid: i32) -> Option<String> {
+    use cocoa::base::{id, nil};
+    use cocoa::foundation::NSString;
+    use objc::{msg_send, sel, sel_impl};
+
+    if pid <= 0 {
+        return None;
+    }
+
+    unsafe {
+        let window_list_raw = CGWindowListCopyWindowInfo(1, 0);
+        if window_list_raw.is_null() {
+            return None;
+        }
+        let window_list: id = window_list_raw as id;
+        if window_list == nil {
+            return None;
+        }
+
+        let count: usize = msg_send![window_list, count];
+        let mut best_title: Option<String> = None;
+
+        for i in 0..count {
+            let info: id = msg_send![window_list, objectAtIndex: i];
+            if info == nil {
+                continue;
+            }
+
+            // Filter by owner PID.
+            let owner_pid_key: id = NSString::alloc(nil).init_str("kCGWindowOwnerPID");
+            let owner_pid: id = msg_send![info, objectForKey: owner_pid_key];
+            if owner_pid == nil {
+                continue;
+            }
+            let owner_pid_value: i32 = msg_send![owner_pid, intValue];
+            if owner_pid_value != pid {
+                continue;
+            }
+
+            // Only consider on-screen windows (layer 0).
+            let layer_key: id = NSString::alloc(nil).init_str("kCGWindowLayer");
+            let layer_val: id = msg_send![info, objectForKey: layer_key];
+            if layer_val != nil {
+                let layer: i32 = msg_send![layer_val, intValue];
+                if layer != 0 {
+                    continue;
+                }
+            }
+
+            // Extract window name (title).
+            let name_key: id = NSString::alloc(nil).init_str("kCGWindowName");
+            let name_val: id = msg_send![info, objectForKey: name_key];
+            if name_val == nil {
+                continue;
+            }
+
+            let raw_title = nsstring_to_string(name_val);
+            if let Some(title) =
+                crate::insert_session::normalize_window_title(raw_title.as_deref())
+            {
+                best_title = Some(title);
+                break;
+            }
+        }
+
+        CFRelease(window_list_raw as *const c_void);
+        best_title
+    }
+}
+
 fn get_macos_monitor_work_area_containing_point(x: i32, y: i32) -> Option<FocusAnchorRect> {
     use cocoa::base::{id, nil};
     use objc::{class, msg_send, sel, sel_impl};

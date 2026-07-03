@@ -342,27 +342,55 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         focus_snapshot,
     } = job;
 
+    // Resolve window_title on the worker thread (not in the hook callback).
+    //
+    // The keyboard hook callback (`capture_focus_snapshot`) intentionally skips
+    // window_title because osascript/CGWindowList would be too slow for a
+    // keyboard hook. Here on the worker thread we can afford the latency.
+    //
+    // We use `macos_front_window_title_for_pid` (CGWindowList API) rather than
+    // `macos_front_window_title()` (osascript) because:
+    // 1. It's faster — no subprocess fork/exec overhead.
+    // 2. It queries by PID — always returns the title of the process that was
+    //    frontmost at trigger time, even if the foreground has since changed.
+    // 3. No accessibility permissions required (public CGWindowList API).
+    let resolved_window_title = focus_snapshot.as_ref().and_then(|snapshot| {
+        if snapshot.window_title.is_some() {
+            snapshot.window_title.clone()
+        } else {
+            crate::shortcut::foreground::macos_front_window_title_for_pid(snapshot.process_id)
+        }
+    });
+
     // Build InsertTarget from the focus snapshot captured in the keyboard hook callback.
     // This mirrors the Windows approach where foreground_hwnd is captured in the hook
     // and passed directly to execute_trigger_job, rather than re-querying focus here
     // on the worker thread where it may have already changed.
+    //
+    // Prefer a window-level focus_handle (bundle:xxx#window:Title) when the
+    // window title was resolved. Fall back to an app-level window_handle
+    // (bundle:xxx or pid:xxx) when the title could not be resolved.
     let focus_target = focus_snapshot
         .as_ref()
         .and_then(|snapshot| {
-            // Build a window_handle from snapshot (bundle:xxx or pid:xxx) and
-            // use derive_direct_insert_target with Strong strength, just like Windows.
-            let handle = crate::insert_session::build_macos_application_handle(
+            let app_handle = crate::insert_session::build_macos_application_handle(
                 snapshot.bundle_identifier.as_deref(),
                 Some(snapshot.process_id),
             )?;
+            let focus_handle = crate::insert_session::build_macos_focus_handle(
+                Some(app_handle.as_str()),
+                resolved_window_title.as_deref(),
+            );
+            // Prefer window-level focus_handle; fall back to app-level app_handle.
+            let handle = focus_handle.as_deref().or(Some(app_handle.as_str()));
             Some(super::insert::derive_direct_insert_target(
-                Some(&handle),
+                handle,
                 InsertTargetStrength::Strong,
             ))
         })
         .flatten();
 
-    tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, "Processing trigger job");
+    tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
 
     // Set previous_window in ShortcutGlobalState from the focus snapshot.
     // This is critical for macOS: the paste flow (execute_insert_sequence →
@@ -370,20 +398,33 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     // before pasting. Without this, the focus restoration mechanisms
     // (ensure_focus_on_previous_window, has_previous_window_focus,
     // is_focus_confirmation_supported) have no target to restore to.
+    //
+    // We also populate focus_handle (window-level) so that
+    // `has_previous_window_focus` and `is_focus_confirmation_supported` can
+    // perform window-level comparison during the paste flow. Note that
+    // `restore_focus_to_previous_window` on macOS ignores focus_handle (it
+    // only uses window_handle for app-level activation), so this doesn't
+    // affect how focus is restored — only how it is validated.
     if let Some(snapshot) = &focus_snapshot {
         let window_handle = crate::insert_session::build_macos_application_handle(
             snapshot.bundle_identifier.as_deref(),
             Some(snapshot.process_id),
         );
+        let focus_handle = crate::insert_session::build_macos_focus_handle(
+            window_handle.as_deref(),
+            resolved_window_title.as_deref(),
+        );
         if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
             let previous_window = crate::insert_session::ForegroundWindowInfo {
-                window_title: snapshot.window_title.clone(),
+                window_title: resolved_window_title
+                    .clone()
+                    .or_else(|| snapshot.window_title.clone()),
                 process_name: snapshot
                     .bundle_identifier
                     .clone()
                     .or_else(|| Some(format!("PID: {}", snapshot.process_id))),
                 window_handle: window_handle.clone(),
-                focus_handle: None, // focus_handle requires window_title which we skip in snapshot
+                focus_handle,
             };
             if let Ok(mut guard) = state.previous_window.lock() {
                 tracing::debug!(window = ?previous_window, "Setting previous_window for focus restoration");

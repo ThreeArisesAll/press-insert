@@ -17,8 +17,8 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::insert_session::{
-    InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity, InsertTargetStrength,
-    ShortcutGlobalState,
+    trim_non_empty, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
+    InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
 };
 
 use super::emit_direct_insert_cleared_event;
@@ -581,6 +581,65 @@ where
     Ok(())
 }
 
+/// Validate that the current foreground window matches the focus target
+/// captured at trigger time.
+///
+/// This replaces the previous approach of reading from `previous_window`
+/// (a shared mutable state that can be overwritten by concurrent insert flows
+/// during the Phase 1 → Phase 2 gap). Instead, it uses the per-job `target`
+/// stored in `PendingTemplateJob`, which is immutable once captured.
+///
+/// The target key has the format `focus:<handle>` where `<handle>` is either:
+/// - A window-level focus handle: `bundle:com.example#window:Title`
+/// - An app-level window handle: `bundle:com.example` or `pid:12345`
+///
+/// When a window-level handle is available, it is compared against the current
+/// foreground's `focus_handle`. If the current foreground lacks a `focus_handle`
+/// (e.g. window title could not be resolved at re-validation time), the
+/// comparison falls back to the app-level `window_handle` by stripping the
+/// `#window:...` suffix from the expected handle.
+///
+/// Returns `true` if the focus matches or if the target format is unrecognised
+/// (defensive: better to allow the insert than to block on a parsing edge case).
+#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+pub(crate) fn validate_phase2_focus_target(
+    target: &InsertTargetIdentity,
+    current: &ForegroundWindowInfo,
+) -> bool {
+    let Some(expected) = target.key.strip_prefix("focus:") else {
+        // Unknown target format — cannot validate, allow the insert.
+        return true;
+    };
+    let expected = expected.trim();
+    if expected.is_empty() {
+        return true;
+    }
+
+    // Window-level handle (e.g. "bundle:com.example#window:Title").
+    if expected.contains("#window:") {
+        // Prefer focus_handle comparison for window-level precision.
+        if let Some(current_focus) = trim_non_empty(current.focus_handle.as_deref()) {
+            return current_focus == expected;
+        }
+        // Fall back: strip "#window:..." and compare app-level part with
+        // current's window_handle. This handles the case where the current
+        // foreground couldn't resolve its own window title.
+        let app_part = expected
+            .split("#window:")
+            .next()
+            .unwrap_or("")
+            .trim();
+        return trim_non_empty(current.window_handle.as_deref())
+            .map(|current_window_handle| current_window_handle == app_part)
+            .unwrap_or(false);
+    }
+
+    // App-level handle (e.g. "bundle:com.example" or "pid:12345").
+    trim_non_empty(current.window_handle.as_deref())
+        .map(|current_window_handle| current_window_handle == expected)
+        .unwrap_or(false)
+}
+
 /// Phase 2 of the two-phase async template insert.
 ///
 /// Called by `resolve_pi_direct_insert_template_values` on a background
@@ -612,30 +671,28 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // ── Re-validate focus ──
     // The user may have switched windows during template input. We cannot
     // re-run the original `validate_focus` closure (it was consumed in Phase 1),
-    // but the InsertSessionGuard already checked the target identity. For
-    // an additional safety check, verify the previous_window still matches
-    // on macOS.
+    // but the InsertSessionGuard already checked the target identity.
+    //
+    // On macOS, re-validate using the per-job `target` stored in
+    // `PendingTemplateJob`. This is preferable to reading from
+    // `previous_window` (a shared mutable state that may have been overwritten
+    // by a concurrent insert flow during the Phase 1 → Phase 2 gap).
+    //
+    // The target key may contain a window-level focus_handle
+    // (`focus:bundle:com.example#window:Title`) when the window title was
+    // resolved at trigger time, or an app-level window_handle
+    // (`focus:bundle:com.example`) as a fallback. The validation function
+    // handles both cases with appropriate fallback logic.
     #[cfg(target_os = "macos")]
     {
-        if let Some(prev_window) = shortcut_state
-            .previous_window
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone())
-        {
-            if let Some(handle) = &prev_window.window_handle {
-                let current_fg = crate::shortcut::get_foreground_window_info_internal();
-                let is_focused = crate::insert_session::foreground_matches_previous_window(
-                    &prev_window,
-                    &current_fg,
+        if let Some(target) = &pending_job.target {
+            let current_fg = crate::shortcut::get_foreground_window_info_internal();
+            if !validate_phase2_focus_target(target, &current_fg) {
+                tracing::warn!(target = %target.key, "Phase 2: focus drifted during template wait, aborting insert");
+                shortcut_state.error(
+                    "Focus changed during template input. Re-enter the *- or =- trigger.",
                 );
-                if !is_focused {
-                    tracing::warn!(handle = %handle, "Phase 2: focus drifted during template wait, aborting insert");
-                    shortcut_state.error(
-                        "Focus changed during template input. Re-enter the *- or =- trigger.",
-                    );
-                    return Err("Focus changed during template input.".to_string());
-                }
+                return Err("Focus changed during template input.".to_string());
             }
         }
     }

@@ -496,3 +496,115 @@ fn pending_template_job_store_insert_remove_cancel() {
     let cancelled = store.cancel("test-req-2").expect("cancel should succeed");
     assert!(cancelled);
 }
+
+// ── Phase 2 focus target validation tests ──
+
+use crate::insert_session::ForegroundWindowInfo;
+
+fn fg_info(
+    window_handle: Option<&str>,
+    focus_handle: Option<&str>,
+) -> ForegroundWindowInfo {
+    ForegroundWindowInfo {
+        window_title: None,
+        process_name: None,
+        window_handle: window_handle.map(|s| s.to_string()),
+        focus_handle: focus_handle.map(|s| s.to_string()),
+    }
+}
+
+fn focus_target(key: &str) -> InsertTargetIdentity {
+    InsertTargetIdentity {
+        key: key.to_string(),
+        strength: InsertTargetStrength::Strong,
+    }
+}
+
+#[test]
+fn phase2_focus_target_matches_window_level_handle() {
+    // Target captured a window-level focus_handle; current foreground has the same.
+    let target = focus_target("focus:bundle:com.apple.Terminal#window:server1");
+    let current = fg_info(
+        Some("bundle:com.apple.Terminal"),
+        Some("bundle:com.apple.Terminal#window:server1"),
+    );
+    assert!(super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_rejects_same_app_different_window() {
+    // THE KEY BUG-FIX: same bundle_id (app-level match) but different window title.
+    // Old code using previous_window + window_handle would pass; new code using
+    // per-job target with focus_handle correctly rejects.
+    let target = focus_target("focus:bundle:com.apple.Terminal#window:server1");
+    let current = fg_info(
+        Some("bundle:com.apple.Terminal"),
+        Some("bundle:com.apple.Terminal#window:server2"),
+    );
+    assert!(!super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_falls_back_to_window_handle_when_current_lacks_focus() {
+    // Target has window-level handle, but current foreground couldn't resolve
+    // its focus_handle (e.g. accessibility denied). Fall back to app-level
+    // comparison by stripping "#window:...".
+    let target = focus_target("focus:bundle:com.apple.Terminal#window:server1");
+    let current = fg_info(Some("bundle:com.apple.Terminal"), None);
+    assert!(super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_fallback_rejects_different_app() {
+    // Target has window-level handle, current has no focus_handle, and the
+    // app-level handles don't match.
+    let target = focus_target("focus:bundle:com.apple.Terminal#window:server1");
+    let current = fg_info(Some("bundle:com.googlecode.iterm2"), None);
+    assert!(!super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_matches_app_level_handle() {
+    // Target only has app-level handle (window title wasn't resolved at trigger
+    // time either). Compare window_handle to window_handle.
+    let target = focus_target("focus:bundle:com.apple.Terminal");
+    let current = fg_info(Some("bundle:com.apple.Terminal"), None);
+    assert!(super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_rejects_different_app_app_level() {
+    let target = focus_target("focus:bundle:com.apple.Terminal");
+    let current = fg_info(Some("bundle:com.apple.Safari"), None);
+    assert!(!super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_allows_unknown_prefix() {
+    // If the target key doesn't use "focus:" prefix, we can't validate — allow.
+    let target = focus_target("window:bundle:com.apple.Terminal");
+    let current = fg_info(Some("bundle:com.apple.Safari"), None);
+    assert!(super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_allows_empty_handle() {
+    let target = focus_target("focus:");
+    let current = fg_info(Some("bundle:com.apple.Safari"), None);
+    assert!(super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_pid_handle_matches() {
+    // Fallback to PID when bundle_id wasn't available.
+    let target = focus_target("focus:pid:12345");
+    let current = fg_info(Some("pid:12345"), None);
+    assert!(super::validate_phase2_focus_target(&target, &current));
+}
+
+#[test]
+fn phase2_focus_target_pid_handle_rejects_different_pid() {
+    let target = focus_target("focus:pid:12345");
+    let current = fg_info(Some("pid:99999"), None);
+    assert!(!super::validate_phase2_focus_target(&target, &current));
+}

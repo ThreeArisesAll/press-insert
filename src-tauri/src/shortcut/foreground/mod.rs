@@ -110,7 +110,7 @@ pub use macos::restore_focus_to_previous_window;
 #[cfg(target_os = "macos")]
 pub(crate) use macos::{
     get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
-    has_previous_window_focus, is_focus_confirmation_supported,
+    has_previous_window_focus, is_focus_confirmation_supported, macos_front_window_title_for_pid,
 };
 
 // ---------------------------------------------------------------------------
