@@ -27,8 +27,6 @@ pub(crate) use crate::events::{
 };
 pub const DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE: &str =
     "Direct Insert template input was cancelled.";
-pub const DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT: std::time::Duration =
-    std::time::Duration::from_secs(300);
 pub const FOCUS_CHANGED_ERROR_MESSAGE: &str =
     "Focus changed before insertion finished. Re-enter the *- or =- trigger.";
 pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
