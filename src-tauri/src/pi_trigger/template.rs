@@ -3,48 +3,38 @@
 //! When a trigger expression references template variables
 //! (`*-123 {{name}}`), the backend emits a
 //! [`pi://template_values_requested`](super::types::DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT)
-//! event and **blocks** the insert on an mpsc channel until the frontend
-//! responds with resolved values (or cancels / times out after
-//! 300 seconds).
+//! event and returns immediately. The caller stores the request context in
+//! [`PendingTemplateJobStore`]; Phase 2 is triggered when the frontend
+//! resolves the request via `resolve_pi_direct_insert_template_values`.
+//! A background timer expires the job after
+//! [`PENDING_TEMPLATE_JOB_TIMEOUT`] (120 seconds).
 //!
 //! [`DirectInsertTemplateState`] is the shared state (behind a Tauri managed
-//! state) that coordinates in-flight requests via an atomic request-ID counter
-//! and a `HashMap` of pending senders.
+//! state) that coordinates in-flight requests via an atomic request-ID
+//! counter.
 
 use std::collections::HashMap;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
-    mpsc, Mutex,
+    Mutex,
 };
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Runtime};
 
 use super::insert::PendingTemplateJob;
 use super::types::{
-    DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
-    DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT, DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT,
+    DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
 };
-
-#[derive(Debug)]
-pub(super) enum DirectInsertTemplateResolution {
-    Submitted(HashMap<String, String>),
-    Cancelled,
-    Failed(String),
-}
-
-type PendingDirectInsertTemplateRequestSender = mpsc::SyncSender<DirectInsertTemplateResolution>;
 
 pub struct DirectInsertTemplateState {
     next_request_id: AtomicU64,
-    pending_requests: Mutex<HashMap<String, PendingDirectInsertTemplateRequestSender>>,
 }
 
 impl DirectInsertTemplateState {
     pub fn new() -> Self {
         Self {
             next_request_id: AtomicU64::new(1),
-            pending_requests: Mutex::new(HashMap::new()),
         }
     }
 
@@ -115,59 +105,23 @@ pub fn init_pending_template_job_store() -> PendingTemplateJobStore {
     PendingTemplateJobStore::new()
 }
 
-fn insert_pending_direct_insert_template_request(
-    state: &DirectInsertTemplateState,
-    request_id: &str,
-    sender: PendingDirectInsertTemplateRequestSender,
-) -> Result<(), String> {
-    state
-        .pending_requests
-        .lock()
-        .map_err(|error| format!("Failed to lock Direct Insert template requests: {}", error))?
-        .insert(request_id.to_string(), sender);
-    Ok(())
-}
-
-pub(crate) fn remove_pending_direct_insert_template_request(
-    state: &DirectInsertTemplateState,
-    request_id: &str,
-) -> Result<Option<PendingDirectInsertTemplateRequestSender>, String> {
-    Ok(state
-        .pending_requests
-        .lock()
-        .map_err(|error| format!("Failed to lock Direct Insert template requests: {}", error))?
-        .remove(request_id))
-}
-
-/// Cancels an in-flight template request by ID.
+/// Emit a template-values request event and return the allocated `request_id`.
 ///
-/// Intended for integration tests that need to simulate a user cancelling the
-/// template dialog without going through the frontend command layer.
-#[cfg_attr(not(feature = "tauri-test"), allow(dead_code))]
-pub fn cancel_direct_insert_template_request(
-    state: &DirectInsertTemplateState,
-    request_id: &str,
-) -> Result<(), String> {
-    if let Some(sender) = remove_pending_direct_insert_template_request(state, request_id)? {
-        sender
-            .send(DirectInsertTemplateResolution::Cancelled)
-            .map_err(|_| "Failed to send template cancellation".to_string())?;
-    }
-    Ok(())
-}
-
+/// Does **not** block — the caller (Phase 1) stores the `request_id` in a
+/// [`PendingTemplateJobStore`] and returns immediately. Phase 2 is triggered
+/// when the frontend calls `resolve_pi_direct_insert_template_values`.
 pub(crate) fn request_direct_insert_template_values<R: Runtime>(
     app_handle: &AppHandle<R>,
     template_state: &DirectInsertTemplateState,
     variables: Vec<String>,
-) -> Result<HashMap<String, String>, String> {
+) -> Result<String, String> {
     if variables.is_empty() {
-        return Ok(HashMap::new());
+        // No variables → caller should not call this function at all,
+        // but handle defensively by returning a sentinel empty request_id.
+        return Ok(String::new());
     }
 
     let request_id = template_state.allocate_request_id();
-    let (sender, receiver) = mpsc::sync_channel::<DirectInsertTemplateResolution>(1);
-    insert_pending_direct_insert_template_request(template_state, &request_id, sender)?;
 
     let emit_result = app_handle.emit(
         DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
@@ -177,29 +131,11 @@ pub(crate) fn request_direct_insert_template_values<R: Runtime>(
         },
     );
     if let Err(error) = emit_result {
-        let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
         return Err(format!(
             "Failed to request Direct Insert template values: {}",
             error
         ));
     }
 
-    match receiver.recv_timeout(DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT) {
-        Ok(DirectInsertTemplateResolution::Submitted(values)) => Ok(values),
-        Ok(DirectInsertTemplateResolution::Cancelled) => {
-            Err(DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE.to_string())
-        }
-        Ok(DirectInsertTemplateResolution::Failed(error)) => Err(format!(
-            "Failed to resolve Direct Insert template values: {}",
-            error
-        )),
-        Err(mpsc::RecvTimeoutError::Timeout) => {
-            let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
-            Err("Timed out waiting for Direct Insert template input.".to_string())
-        }
-        Err(mpsc::RecvTimeoutError::Disconnected) => {
-            let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
-            Err("Direct Insert template input channel closed unexpectedly.".to_string())
-        }
-    }
+    Ok(request_id)
 }

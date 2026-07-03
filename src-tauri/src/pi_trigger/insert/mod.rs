@@ -23,7 +23,10 @@ use crate::insert_session::{
 
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
-use super::template::{request_direct_insert_template_values, DirectInsertTemplateState};
+use super::template::{
+    request_direct_insert_template_values, DirectInsertTemplateState, PendingTemplateJobStore,
+    PENDING_TEMPLATE_JOB_TIMEOUT,
+};
 use super::types::{
     parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
     AUTO_APPEND_COMBO_SPACE_SETTING_KEY, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
@@ -404,11 +407,12 @@ where
 {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
     let template_state = app_handle.state::<DirectInsertTemplateState>();
+    let pending_store = app_handle.state::<PendingTemplateJobStore>();
 
     let _session_guard = InsertSessionGuard::new(
         shortcut_state.inner(),
         InsertSessionOwner::DirectInsert,
-        target,
+        target.clone(),
     )?;
 
     shortcut_state.begin_clipboard_prepare();
@@ -417,6 +421,8 @@ where
         shortcut_state.error("focus validation failed");
         return Err(e);
     }
+
+    // ── Lookup phase (shared by both paths) ──
     let (lookup_outcome, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
         lookup_direct_insert_context(app_handle, rapid_ids),
         token_length,
@@ -425,10 +431,6 @@ where
     let lookup_context = match lookup_outcome {
         Ok(ctx) => ctx,
         Err(e) => {
-            // The lookup function may have already removed the trigger token
-            // for a silent-clear failure (Content ID not found). Notify the
-            // frontend so it can play the cancel sound; the lookup_failed
-            // event is suppressed for this case.
             if did_clear_input {
                 emit_direct_insert_cleared_event(app_handle);
             }
@@ -437,44 +439,103 @@ where
             return Err(error_string);
         }
     };
-    let template_values = match request_direct_insert_template_values(
-        app_handle,
-        template_state.inner(),
-        match collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents) {
-            Ok(vars) => vars,
-            Err(e) => {
-                shortcut_state.error("template values cancelled");
-                return Err(e);
-            }
-        },
-    ) {
-        Ok(values) => values,
+
+    // ── Collect template variables ──
+    let variables = match collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents)
+    {
+        Ok(vars) => vars,
         Err(e) => {
-            shortcut_state.error("template values cancelled");
-            // The trigger token (*-/=-ID) is already in the user's input
-            // field. Since the insert will not proceed (cancel/timeout),
-            // remove it so the user is not left to clean up manually.
-            match restore_focus_and_backspace(
-                shortcut_state.inner(),
-                token_length,
-                &simulate_backspace,
-            ) {
-                Ok(()) if should_suppress_lookup_failed_event(&e) => {
-                    // Backspace succeeded on a silent-clear failure
-                    // (currently: user cancelled the template dialog). Notify
-                    // the frontend so it can play the cancel sound; the
-                    // lookup_failed event is suppressed for this case.
-                    emit_direct_insert_cleared_event(app_handle);
-                }
-                Ok(()) => {}
-                Err(clear_error) => {
-                    tracing::warn!(error = %clear_error, "Failed to clear trigger token after template values failure");
-                    return Err(format!("{e} Failed to clear trigger token: {clear_error}"));
-                }
-            }
+            shortcut_state.error("template variable collection failed");
             return Err(e);
         }
     };
+
+    if variables.is_empty() {
+        // ── Fast path: no template variables → execute synchronously ──
+        return execute_trigger_job_sync(
+            app_handle,
+            shortcut_state.inner(),
+            rapid_ids,
+            &lookup_context,
+            token_length,
+            &simulate_backspace,
+            _session_guard,
+        );
+    }
+
+    // ── Async path: template variables present → two-phase split ──
+    // Phase 1: emit request, clean up token, store context, release session.
+    let request_id = match request_direct_insert_template_values(
+        app_handle,
+        template_state.inner(),
+        variables,
+    ) {
+        Ok(id) => id,
+        Err(e) => {
+            shortcut_state.error("template request emission failed");
+            return Err(e);
+        }
+    };
+
+    // Clean up the trigger token immediately — don't leave *-123 in the
+    // user's input field during the entire template-wait period.
+    if let Err(clear_error) = restore_focus_and_backspace(
+        shortcut_state.inner(),
+        token_length,
+        &simulate_backspace,
+    ) {
+        tracing::warn!(error = %clear_error, "Failed to clear trigger token before template wait");
+        // Non-fatal: the token may remain, but Phase 2 can still proceed.
+    }
+
+    // Store Phase 2 context.
+    let pending_job = PendingTemplateJob {
+        rapid_ids: rapid_ids.to_vec(),
+        target: target.clone(),
+        lookup_context,
+        request_id: request_id.clone(),
+        created_at: std::time::Instant::now(),
+    };
+    if let Err(e) = pending_store.insert(pending_job) {
+        shortcut_state.error(&e);
+        return Err(e);
+    }
+
+    // Schedule a background timeout cleaner (does not block the worker).
+    schedule_template_job_timeout(app_handle.clone(), request_id);
+
+    // Release the session guard explicitly — Phase 2 will re-acquire.
+    drop(_session_guard);
+
+    // NOTE: Do NOT emit `direct_insert_cleared` here. That event triggers a
+    // cancel sound in the frontend; Phase 1's backspace cleanup is a normal
+    // flow step, not a cancellation. The `direct_insert_cleared` event is
+    // only emitted when the user cancels (resolve_pi_direct_insert_template_values
+    // with no values) or when the timeout fires.
+
+    Ok(())
+}
+
+/// Synchronous insert path for triggers without template variables.
+///
+/// Called by Phase 1 when `collect_direct_insert_template_variables` returns
+/// an empty Vec. Executes the full insert pipeline in one shot: build parts,
+/// backspace token, paste, emit success.
+fn execute_trigger_job_sync<R, B>(
+    app_handle: &AppHandle<R>,
+    shortcut_state: &ShortcutGlobalState,
+    rapid_ids: &[i64],
+    lookup_context: &DirectInsertLookupContext,
+    token_length: usize,
+    simulate_backspace: &B,
+    _session_guard: InsertSessionGuard<'_>,
+) -> Result<(), String>
+where
+    R: Runtime,
+    B: Fn(usize) -> Result<(), String>,
+{
+    let template_values = HashMap::new();
+
     let sequence_parts = match build_direct_insert_parts_from_contents(
         rapid_ids,
         &lookup_context.contents,
@@ -492,11 +553,10 @@ where
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
     shortcut_state.begin_clipboard_wait();
-
     shortcut_state.begin_focus_prepare();
 
     if let Err(e) =
-        restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
+        restore_focus_and_backspace(shortcut_state, token_length, simulate_backspace)
     {
         shortcut_state.error(&e);
         return Err(e);
@@ -508,7 +568,7 @@ where
     let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
         &sequence_parts,
         app_handle,
-        shortcut_state.inner(),
+        shortcut_state,
         "[pi_trigger]",
         "insert part",
         false,
@@ -522,9 +582,140 @@ where
     }
 
     shortcut_state.reset_to_idle();
-
     emit_insert_success_event(app_handle);
     Ok(())
+}
+
+/// Phase 2 of the two-phase async template insert.
+///
+/// Called by `resolve_pi_direct_insert_template_values` on a background
+/// thread after the frontend submits template values. Re-acquires the
+/// session lock, re-validates focus, builds parts, and executes the paste.
+#[cfg_attr(not(feature = "tauri-test"), allow(dead_code))]
+pub fn execute_trigger_job_phase2<R: Runtime>(
+    app_handle: &AppHandle<R>,
+    pending_job: PendingTemplateJob,
+    template_values: HashMap<String, String>,
+) -> Result<(), String> {
+    let shortcut_state = app_handle.state::<ShortcutGlobalState>();
+
+    // ── Re-acquire session lock ──
+    // The session was released at the end of Phase 1. Another insert may have
+    // acquired it in the meantime. If so, we must abort.
+    let _session_guard = InsertSessionGuard::new(
+        shortcut_state.inner(),
+        InsertSessionOwner::DirectInsert,
+        pending_job.target.clone(),
+    )?;
+
+    // ── Re-validate focus ──
+    // The user may have switched windows during template input. We cannot
+    // re-run the original `validate_focus` closure (it was consumed in Phase 1),
+    // but the InsertSessionGuard already checked the target identity. For
+    // an additional safety check, verify the previous_window still matches
+    // on macOS.
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(prev_window) = shortcut_state
+            .previous_window
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+        {
+            if let Some(handle) = &prev_window.window_handle {
+                let current_fg = crate::shortcut::get_foreground_window_info_internal();
+                let is_focused = crate::insert_session::foreground_matches_previous_window(
+                    &prev_window,
+                    &current_fg,
+                );
+                if !is_focused {
+                    tracing::warn!(handle = %handle, "Phase 2: focus drifted during template wait, aborting insert");
+                    shortcut_state.error("Focus changed during template input. Re-enter the *- or =- trigger.");
+                    return Err("Focus changed during template input.".to_string());
+                }
+            }
+        }
+    }
+
+    // ── Build parts ──
+    let sequence_parts = match build_direct_insert_parts_from_contents(
+        &pending_job.rapid_ids,
+        &pending_job.lookup_context.contents,
+        pending_job.lookup_context.auto_append_space,
+        &template_values,
+    ) {
+        Ok(parts) => parts,
+        Err(e) => {
+            shortcut_state.error(&e);
+            return Err(e);
+        }
+    };
+
+    // ── Execute paste (no backspace needed — token was cleaned in Phase 1) ──
+    let _clipboard_guard =
+        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
+
+    shortcut_state.begin_clipboard_wait();
+    shortcut_state.begin_focus_prepare();
+    shortcut_state.begin_inserting();
+
+    thread::sleep(Duration::from_millis(20));
+    let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
+        &sequence_parts,
+        app_handle,
+        shortcut_state.inner(),
+        "[pi_trigger]",
+        "insert part",
+        false,
+        pending_job.lookup_context.auto_append_space,
+    ));
+    shortcut_state.begin_restoring();
+
+    if let Some(error) = paste_error {
+        shortcut_state.error(&error);
+        return Err(error);
+    }
+
+    shortcut_state.reset_to_idle();
+    emit_insert_success_event(app_handle);
+    Ok(())
+}
+
+/// Schedule a background thread to expire a pending template job after
+/// `PENDING_TEMPLATE_JOB_TIMEOUT`. Does not block the caller.
+///
+/// On expiry, removes the job from the store and emits
+/// `pi://direct_insert_cleared` so the frontend can close its dialog
+/// and play the cancel sound.
+fn schedule_template_job_timeout<R: Runtime>(app_handle: AppHandle<R>, request_id: String) {
+    std::thread::spawn(move || {
+        std::thread::sleep(PENDING_TEMPLATE_JOB_TIMEOUT);
+
+        let pending_store = match app_handle.try_state::<PendingTemplateJobStore>() {
+            Some(store) => store,
+            None => {
+                tracing::warn!("PendingTemplateJobStore not available at timeout check");
+                return;
+            }
+        };
+
+        match pending_store.cancel(&request_id) {
+            Ok(true) => {
+                tracing::warn!(
+                    request_id = %request_id,
+                    "Pending template job expired after {}s",
+                    PENDING_TEMPLATE_JOB_TIMEOUT.as_secs()
+                );
+                emit_direct_insert_cleared_event(&app_handle);
+            }
+            Ok(false) => {
+                // Job was already consumed by Phase 2 — nothing to do.
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "Failed to check pending template job expiry");
+            }
+        }
+    });
 }
 
 #[cfg_attr(not(test), allow(dead_code))]

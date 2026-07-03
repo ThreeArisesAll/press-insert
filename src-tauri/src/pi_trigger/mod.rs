@@ -8,7 +8,7 @@
 //! * [`insert`] — executes a trigger job: looks up content by rapid-ID, resolves
 //!   template variables, builds the insert payload.
 //! * [`template`] — manages in-flight template-value requests
-//!   (`{{variable_name}}`) with mpsc-based await and a 300s timeout.
+//!   (`{{variable_name}}`) with two-phase async resolution via PendingTemplateJobStore.
 //! * Platform backends — [`unix_impl`] (macOS, `rdev` crate) and
 //!   [`windows_impl`] (Win32 `WH_KEYBOARD_LL` hook) provide the low-level
 //!   keyboard listener.
@@ -24,6 +24,9 @@ mod types;
 pub(crate) use insert::execute_trigger_job;
 #[cfg(feature = "tauri-test")]
 pub use insert::execute_trigger_job;
+
+#[cfg(feature = "tauri-test")]
+pub use insert::execute_trigger_job_phase2;
 
 pub use template::DirectInsertTemplateState;
 pub use template::{init_pending_template_job_store, PendingTemplateJobStore};
@@ -46,12 +49,6 @@ use types::{
 };
 
 pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
-
-#[cfg(not(feature = "tauri-test"))]
-#[allow(unused_imports)]
-pub(crate) use template::cancel_direct_insert_template_request;
-#[cfg(feature = "tauri-test")]
-pub use template::cancel_direct_insert_template_request;
 
 pub use template::init_direct_insert_template_state;
 pub use types::DirectInsertListenerStatus;
@@ -135,28 +132,46 @@ fn run_trigger_worker_loop<T, F>(
 }
 
 /// Resolve a pending direct-insert template request with values or error.
+///
+/// Called by the frontend after the user fills (or cancels) the template
+/// variables dialog. Retrieves the Phase 1 context from
+/// [`PendingTemplateJobStore`] and either:
+/// - Spawns a Phase 2 thread to execute the insert (on success), or
+/// - Emits `direct_insert_cleared` (on cancel/failure).
 #[tauri::command]
 pub async fn resolve_pi_direct_insert_template_values(
     input: ResolveDirectInsertTemplateValuesInput,
-    state: tauri::State<'_, DirectInsertTemplateState>,
+    pending_store: tauri::State<'_, PendingTemplateJobStore>,
+    app_handle: AppHandle,
 ) -> Result<(), String> {
-    use template::{remove_pending_direct_insert_template_request, DirectInsertTemplateResolution};
+    use insert::execute_trigger_job_phase2;
 
-    let Some(sender) =
-        remove_pending_direct_insert_template_request(state.inner(), &input.request_id)?
-    else {
+    let pending_job = pending_store
+        .remove(&input.request_id)?
+        .ok_or_else(|| "Template request not found or already resolved.".to_string())?;
+
+    let has_values = input.values.is_some();
+
+    if !has_values {
+        // User cancelled or an error occurred — no insert to perform.
+        // The trigger token was already cleaned in Phase 1, so we just
+        // emit the cleared event for audible feedback.
+        emit_direct_insert_cleared_event(&app_handle);
         return Ok(());
-    };
+    }
 
-    let resolution = match (input.values, input.error.as_deref().map(str::trim)) {
-        (Some(values), _) => DirectInsertTemplateResolution::Submitted(values),
-        (_, Some(error)) if !error.is_empty() => {
-            DirectInsertTemplateResolution::Failed(error.to_string())
+    let values = input.values.unwrap();
+
+    // Spawn Phase 2 on a background thread so the IPC handler returns
+    // immediately. Phase 2 re-acquires the session lock and may fail if
+    // another insert has taken over.
+    let app = app_handle.clone();
+    std::thread::spawn(move || {
+        if let Err(error) = execute_trigger_job_phase2(&app, pending_job, values) {
+            emit_lookup_failed_event(&app, error);
         }
-        _ => DirectInsertTemplateResolution::Cancelled,
-    };
+    });
 
-    let _ = sender.send(resolution);
     Ok(())
 }
 
