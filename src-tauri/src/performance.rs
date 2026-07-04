@@ -14,7 +14,6 @@ pub struct PerformanceMetrics {
     pub database_init_ms: u128,
     pub clipboard_init_ms: u128,
     pub window_init_ms: u128,
-    pub memory_usage_mb: Option<u64>,
 }
 
 /// Performance monitor for tracking application metrics
@@ -81,27 +80,7 @@ impl PerformanceMonitor {
                 .get("window_init")
                 .map(|d| d.as_millis())
                 .unwrap_or(0),
-            memory_usage_mb: self.get_memory_usage(),
         }
-    }
-
-    /// Get current memory usage (platform-specific)
-    #[cfg(target_os = "windows")]
-    fn get_memory_usage(&self) -> Option<u64> {
-        // On Windows, we could use the windows API to get memory info
-        // For now, return None as a placeholder
-        None
-    }
-
-    #[cfg(target_os = "macos")]
-    fn get_memory_usage(&self) -> Option<u64> {
-        // On macOS, we could use libc functions
-        None
-    }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    fn get_memory_usage(&self) -> Option<u64> {
-        None
     }
 
     /// Log performance metrics
@@ -112,7 +91,6 @@ impl PerformanceMonitor {
             database_init_ms = metrics.database_init_ms,
             clipboard_init_ms = metrics.clipboard_init_ms,
             window_init_ms = metrics.window_init_ms,
-            memory_usage_mb = metrics.memory_usage_mb,
             "Performance Metrics"
         );
     }
@@ -121,20 +99,6 @@ impl PerformanceMonitor {
 impl Default for PerformanceMonitor {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// Configuration for startup diagnostics
-#[derive(Debug, Clone)]
-pub struct StartupConfig {
-    pub log_performance: bool,
-}
-
-impl Default for StartupConfig {
-    fn default() -> Self {
-        Self {
-            log_performance: cfg!(debug_assertions),
-        }
     }
 }
 
@@ -324,12 +288,5 @@ mod tests {
         std::thread::sleep(Duration::from_millis(10));
         let elapsed = monitor.total_elapsed();
         assert!(elapsed >= Duration::from_millis(10));
-    }
-
-    #[test]
-    fn test_startup_config_default() {
-        let config = StartupConfig::default();
-        let expected = cfg!(debug_assertions);
-        assert_eq!(config.log_performance, expected);
     }
 }
