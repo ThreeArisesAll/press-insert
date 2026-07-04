@@ -147,7 +147,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       return;
     }
 
-    const matchedContent = findContentByRapidIdIndexed(contentIndex, latestContents, targetId);
+    const matchedContent = findContentByRapidIdIndexed(contentIndex, targetId);
 
     if (!matchedContent) {
       store.setError({ key: "inputIndicator.notFound", params: { id: String(targetId) } });
@@ -339,7 +339,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     if (isNaN(targetId)) {
       return null;
     }
-    return findContentByRapidIdIndexed(contentIndex, contents, targetId);
+    return findContentByRapidIdIndexed(contentIndex, targetId);
   }, [quickInsertState, inputBuffer, contentIndex, contents]);
 
   const previewText = useMemo(() => {

@@ -7,7 +7,7 @@ import { DefaultThumbnail } from "../DefaultThumbnail";
 import { Refresh } from "../Icon";
 import { ActionButtonTooltip } from "./TooltipComponents";
 import { resolveImageSrc } from "../../utils/imageSrc";
-import { openExternalUrl } from "../../utils/externalLinks";
+import { openExternal } from "../../lib/ipc";
 import { smartTruncate } from "../../utils/textTruncation";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
@@ -118,7 +118,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
       if (!content.url_value) {
         return;
       }
-      openExternalUrl(content.url_value);
+      openExternal(content.url_value);
     },
     [content.url_value],
   );

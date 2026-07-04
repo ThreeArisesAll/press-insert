@@ -1,22 +1,20 @@
 //! Temporary system-output mute while recording.
 
 pub struct AudioMuteGuard {
-    inner: Option<platform::PlatformMuteGuard>,
+    inner: platform::PlatformMuteGuard,
 }
 
 impl AudioMuteGuard {
     pub fn activate() -> Result<Self, String> {
         Ok(Self {
-            inner: Some(platform::activate()?),
+            inner: platform::activate()?,
         })
     }
 }
 
 impl Drop for AudioMuteGuard {
     fn drop(&mut self) {
-        if let Some(inner) = self.inner.take() {
-            inner.restore();
-        }
+        self.inner.restore();
     }
 }
 
@@ -44,7 +42,7 @@ mod platform {
     }
 
     impl PlatformMuteGuard {
-        pub fn restore(self) {
+        pub fn restore(&mut self) {
             if let Err(err) = set_endpoint_muted(self.was_muted) {
                 log::warn!("[audio-mute] restore endpoint mute failed: {err}");
             }
@@ -116,7 +114,7 @@ mod platform {
     }
 
     impl PlatformMuteGuard {
-        pub fn restore(self) {
+        pub fn restore(&mut self) {
             if let Err(err) = set_output_muted(self.was_muted) {
                 log::warn!("[audio-mute] restore output mute failed: {err}");
             }

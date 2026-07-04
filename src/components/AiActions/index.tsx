@@ -5,7 +5,6 @@ import { useAiActions } from "./useAiActions";
 import { AiActionTrigger } from "./AiActionTrigger";
 import { AiActionMenu } from "./AiActionMenu";
 import { AiResultPanel } from "./AiResultPanel";
-export { resolveOverlayDirection } from "./layout";
 import type { AiActionsProps, AiActionsHandle } from "./types";
 export { resolveAiMenuOptions } from "./menuOptions";
 export type { AiActionsHandle, AiActionsProps };

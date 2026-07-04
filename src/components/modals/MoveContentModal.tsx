@@ -4,7 +4,7 @@ import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
 import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
@@ -172,7 +172,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
           }
         </div>
 
-        <ModalFieldGroup>
+        <ModalSection>
           {availableTargetLibraries.length > 0 ?
             <div className="relative overflow-hidden rounded-xl">
               <TopContentIndicator
@@ -225,7 +225,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
               />
             </div>
           : <ModalAlert>{t("moveContent.noLibrary")}</ModalAlert>}
-        </ModalFieldGroup>
+        </ModalSection>
 
         {errorMessage && <ModalAlert>{errorMessage}</ModalAlert>}
       </ModalSection>

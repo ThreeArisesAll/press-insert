@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
@@ -90,7 +90,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       {!showLimitAlert ?
         <>
           <ModalSection>
-            <ModalFieldGroup>
+            <ModalSection>
               <input
                 id="library-name"
                 type="text"
@@ -121,7 +121,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                   {t("createLibrary.charCount", { length: libraryName.length, max: MAX_LIBRARY_NAME })}
                 </p>
               </div>
-            </ModalFieldGroup>
+            </ModalSection>
 
             {error && <ModalAlert>{error}</ModalAlert>}
           </ModalSection>

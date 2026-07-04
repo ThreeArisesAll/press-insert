@@ -8,7 +8,7 @@ import { DefaultThumbnail } from "../../DefaultThumbnail";
 import { useI18n } from "../../../i18n";
 import FilePreviewDialog from "../FilePreviewDialog";
 import { getPreviewCategory } from "../../../utils/filePreview";
-import { openExternalUrl } from "../../../utils/externalLinks";
+import { openExternal } from "../../../lib/ipc";
 
 export interface ContentPreviewCardProps {
   content: Content;
@@ -85,7 +85,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
     (e: React.MouseEvent) => {
       e.stopPropagation();
       if (!content.url_value) return;
-      openExternalUrl(content.url_value);
+      openExternal(content.url_value);
     },
     [content.url_value],
   );

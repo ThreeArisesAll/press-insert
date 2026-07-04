@@ -27,11 +27,7 @@ export function findContentByRapidId(contents: Content[], rapidId: number): Cont
   return contents.find((content) => getContentRapidId(content) === rapidId) ?? null;
 }
 
-export function findContentByRapidIdIndexed(
-  index: ContentRapidIdIndex,
-  _contents: Content[],
-  rapidId: number,
-): Content | null {
+export function findContentByRapidIdIndexed(index: ContentRapidIdIndex, rapidId: number): Content | null {
   // ponytail: fallback to linear search removed — index is always built from the same contents array
   return index.get(rapidId) ?? null;
 }

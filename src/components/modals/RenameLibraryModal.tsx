@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
 import { playSound } from "../../utils/sound";
@@ -49,7 +49,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
       maxWidth="lg"
     >
       <ModalSection>
-        <ModalFieldGroup>
+        <ModalSection>
           <input
             id="library-name"
             type="text"
@@ -63,7 +63,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
           <p className="text-xs text-foreground-variant text-right">
             {t("renameLibrary.charCount", { length: newName.length, max: MAX_LIBRARY_NAME })}
           </p>
-        </ModalFieldGroup>
+        </ModalSection>
       </ModalSection>
 
       <ModalActions>

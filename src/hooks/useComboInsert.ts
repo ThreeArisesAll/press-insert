@@ -45,7 +45,7 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
   const { contents } = useContentDataStore.getState();
   const contentIndex = buildContentRapidIdIndex(contents);
   const orderedContents = comboItems
-    .map((item) => findContentByRapidIdIndexed(contentIndex, contents, item.id))
+    .map((item) => findContentByRapidIdIndexed(contentIndex, item.id))
     .filter((content): content is Content => Boolean(content));
 
   return buildOrderedContentInsertPayload(orderedContents);
@@ -169,7 +169,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       return false;
     }
 
-    const content = findContentByRapidIdIndexed(contentIndex, contents, targetId);
+    const content = findContentByRapidIdIndexed(contentIndex, targetId);
 
     if (content) {
       clearIdBuffer();
@@ -358,7 +358,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       return null;
     }
 
-    const content = findContentByRapidIdIndexed(contentIndex, contents, targetId);
+    const content = findContentByRapidIdIndexed(contentIndex, targetId);
     if (!content) {
       return null;
     }

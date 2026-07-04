@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
@@ -94,7 +94,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
       </p>
 
       <ModalSection>
-        <ModalFieldGroup>
+        <ModalSection>
           <input
             id="confirm-name"
             type="text"
@@ -104,7 +104,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
             className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
             autoFocus
           />
-        </ModalFieldGroup>
+        </ModalSection>
 
         <ModalAlert>{t("deleteLibrary.warnPermanent")}</ModalAlert>
       </ModalSection>

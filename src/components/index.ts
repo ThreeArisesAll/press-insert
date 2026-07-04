@@ -22,7 +22,6 @@ export { LoadingState, ContentItemSkeleton, LibraryItemSkeleton } from "./Loadin
 export { UserGuideModal } from "./modals/UserGuideModal";
 export { NotificationCenter } from "./NotificationCenter";
 export { Select } from "./ui/Select";
-export { Toggle } from "./ui/Toggle";
 export { SettingsSwitch } from "./ui/SettingsSwitch";
 export { SegmentedControl } from "./ui/SegmentedControl";
 

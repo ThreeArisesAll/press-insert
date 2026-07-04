@@ -223,10 +223,6 @@ export const ModalSection: React.FC<ModalSectionProps> = ({ children, className 
   return <div className={`space-y-4 ${className}`}>{children}</div>;
 };
 
-export const ModalFieldGroup: React.FC<ModalSectionProps> = ({ children, className = "" }) => {
-  return <div className={`space-y-4 ${className}`}>{children}</div>;
-};
-
 export interface ModalActionsProps {
   children: ReactNode;
   align?: "left" | "center" | "right";

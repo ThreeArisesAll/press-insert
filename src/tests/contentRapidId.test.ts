@@ -115,14 +115,14 @@ describe("contentRapidId utils", () => {
       ];
       const index = buildContentRapidIdIndex(contents);
 
-      expect(findContentByRapidIdIndexed(index, contents, 10)?.id).toBe(1);
+      expect(findContentByRapidIdIndexed(index, 10)?.id).toBe(1);
     });
 
     it("returns null when not found in index", () => {
       const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(10) })];
       const index = buildContentRapidIdIndex(contents);
 
-      expect(findContentByRapidIdIndexed(index, contents, 99)).toBe(null);
+      expect(findContentByRapidIdIndexed(index, 99)).toBe(null);
     });
   });
 });
