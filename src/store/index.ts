@@ -51,7 +51,7 @@ export {
   useThemeSync,
 } from "./useUiPreferencesStore";
 export type { UiPreferencesStoreState } from "./useUiPreferencesStore";
-export { useInputModeStore, useInputMode, useInputBuffer, useIsLocateMode, useInputActions } from "./useInputModeStore";
+export { useInputModeStore } from "./useInputModeStore";
 export type { InputModeStoreState } from "./useInputModeStore";
 export { useLicenseStore, useLicense, useIsPro, useLicenseActions } from "./useLicenseStore";
 export type { LicenseStoreState } from "./useLicenseStore";

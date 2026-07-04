@@ -56,8 +56,7 @@ describe("5-store split — independent state", () => {
   });
 
   it("useInputModeStore tracks typed buffer and locate mode", () => {
-    useInputModeStore.getState().appendInputBuffer("a");
-    useInputModeStore.getState().appendInputBuffer("b");
+    useInputModeStore.getState().setInputBuffer("ab");
     useInputModeStore.getState().setIsLocateMode(true);
 
     expect(useInputModeStore.getState().inputBuffer).toBe("ab");
@@ -100,9 +99,15 @@ describe("cross-store setState and cascade behavior", () => {
   });
 
   it("deleteLibrary cascades content removal", () => {
-    useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1) }), createLibrary({ id: asLibraryId(2) })], selectedLibraryId: asLibraryId(1) });
+    useLibraryStore.setState({
+      libraries: [createLibrary({ id: asLibraryId(1) }), createLibrary({ id: asLibraryId(2) })],
+      selectedLibraryId: asLibraryId(1),
+    });
     useContentDataStore.setState({
-      contents: [createContent({ id: asContentId(10), library_id: asLibraryId(1) }), createContent({ id: asContentId(20), library_id: asLibraryId(2) })],
+      contents: [
+        createContent({ id: asContentId(10), library_id: asLibraryId(1) }),
+        createContent({ id: asContentId(20), library_id: asLibraryId(2) }),
+      ],
       selectedContentId: asContentId(10),
     });
 
