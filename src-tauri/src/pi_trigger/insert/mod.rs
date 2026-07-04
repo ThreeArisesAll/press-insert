@@ -17,15 +17,13 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::insert_session::{
-    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
-    InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity,
+    InsertTargetStrength, ShortcutGlobalState,
 };
 
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
-use super::template::{
-    allocate_request_id, emit_template_values_request, PendingTemplateJobStore,
-};
+use super::template::{allocate_request_id, emit_template_values_request, PendingTemplateJobStore};
 use super::types::{
     parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
     AUTO_APPEND_COMBO_SPACE_SETTING_KEY,
@@ -73,42 +71,43 @@ pub struct PendingTemplateJob {
 
 /// Shared prefix/suffix for the "Content ID not found" error message.
 ///
-/// The [`DirectInsertLookupError::NotFound`] `Display` impl references these
+/// The [`DirectInsertError::NotFound`] `Display` impl references these
 /// constants so that format changes stay in sync.
 pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX: &str = "Content ID ";
 pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX: &str = " was not found.";
 
-/// Structured error for the direct-insert content-lookup phase.
+// ponytail: DirectInsertLookupError merged into DirectInsertError — two-layer
+// enum nesting added wrapping/unwrapping cost with zero consumer value.
+/// Structured error for the entire direct-insert pipeline.
 ///
-/// Replaces fragile `starts_with` / `ends_with` string matching with a
-/// type-safe `is_not_found()` predicate.
+/// # Suppression semantics
+///
+/// | Variant | Suppressed? | Reason |
+/// |---------|-------------|--------|
+/// | `NotFound` | yes | Silent-clear (backspace) already handled it |
+/// | `NoContentIds` | no | Needs user attention |
+/// | `DatabaseError` | no | Database errors need user attention |
+/// | `FocusDrift` | yes | Common user behaviour (Alt-Tab); logged as warning |
+/// | `Other` | no | Unknown errors need user attention |
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DirectInsertLookupError {
-    /// The trigger expression contained no Rapid IDs.
+pub enum DirectInsertError {
     NoContentIds,
-    /// A Rapid ID was not found in the database.
     NotFound { rapid_id: i64 },
-    /// A database query failed.
     DatabaseError(String),
-    /// Any other error (e.g. backspace-clear failure appended to a
-    /// `NotFound` error).
+    FocusDrift,
     Other(String),
 }
 
-impl DirectInsertLookupError {
-    /// Returns `true` when the error is a "Content ID not found" lookup
-    /// failure that should trigger the silent-clear (backspace) path.
-    pub fn is_not_found(&self) -> bool {
-        matches!(self, Self::NotFound { .. })
+impl DirectInsertError {
+    pub(crate) fn should_suppress_notification(&self) -> bool {
+        matches!(self, Self::NotFound { .. } | Self::FocusDrift)
     }
 }
 
-impl std::fmt::Display for DirectInsertLookupError {
+impl std::fmt::Display for DirectInsertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NoContentIds => {
-                write!(f, "No content IDs found in *- or -- trigger.")
-            }
+            Self::NoContentIds => write!(f, "No content IDs found in *- or -- trigger."),
             Self::NotFound { rapid_id } => write!(
                 f,
                 "{prefix}{rapid_id}{suffix}",
@@ -116,65 +115,6 @@ impl std::fmt::Display for DirectInsertLookupError {
                 suffix = DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX,
             ),
             Self::DatabaseError(msg) => write!(f, "{msg}"),
-            Self::Other(msg) => write!(f, "{msg}"),
-        }
-    }
-}
-
-/// Structured error for the entire direct-insert pipeline.
-///
-/// Replaces fragile string matching in [`should_suppress_lookup_failed_event`]
-/// with a type-safe [`DirectInsertError::should_suppress_notification`]
-/// predicate. Each error variant corresponds to a distinct failure mode whose
-/// suppression behaviour is determined at construction time, not by inspecting
-/// the formatted message text.
-///
-/// # Suppression semantics
-///
-/// | Variant | Suppressed? | Reason |
-/// |---------|-------------|--------|
-/// | `Lookup(NotFound)` | yes | Silent-clear (backspace) already handled it |
-/// | `Lookup(_)` | no | Database errors need user attention |
-/// | `FocusDrift` | yes | Common user behaviour (Alt-Tab); logged as warning |
-/// | `Other` | no | Unknown errors need user attention |
-#[derive(Debug, Clone)]
-pub enum DirectInsertError {
-    /// Content-lookup phase failure (database, not-found, etc.).
-    Lookup(DirectInsertLookupError),
-    /// Focus drifted away from the target window during the insert pipeline.
-    ///
-    /// This is common user behaviour (Alt-Tab during the 20 ms paste window)
-    /// and does not warrant a notification. The coordinator already logged a
-    /// warning.
-    FocusDrift,
-    /// Any other error that does not fit the categories above.
-    Other(String),
-}
-
-impl DirectInsertError {
-    /// Returns `true` when this error should **not** be surfaced to the user
-    /// via the `lookup_failed` notification event.
-    ///
-    /// This replaces the old `should_suppress_lookup_failed_event(&str)`
-    /// string-matching predicate with a compile-time-safe variant check.
-    pub(crate) fn should_suppress_notification(&self) -> bool {
-        matches!(
-            self,
-            Self::Lookup(DirectInsertLookupError::NotFound { .. }) | Self::FocusDrift
-        )
-    }
-}
-
-impl From<DirectInsertLookupError> for DirectInsertError {
-    fn from(e: DirectInsertLookupError) -> Self {
-        Self::Lookup(e)
-    }
-}
-
-impl std::fmt::Display for DirectInsertError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Lookup(e) => write!(f, "{e}"),
             Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
             Self::Other(msg) => write!(f, "{msg}"),
         }
@@ -381,19 +321,19 @@ fn renderable_text_for_content(content: &crate::database::Content) -> Option<&st
 fn lookup_direct_insert_context<R: Runtime>(
     app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
-) -> Result<DirectInsertLookupContext, DirectInsertLookupError> {
+) -> Result<DirectInsertLookupContext, DirectInsertError> {
     if rapid_ids.is_empty() {
-        return Err(DirectInsertLookupError::NoContentIds);
+        return Err(DirectInsertError::NoContentIds);
     }
 
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
     let contents = crate::services::get_contents_by_rapid_ids(app_handle, rapid_ids)
-        .map_err(DirectInsertLookupError::DatabaseError)?;
+        .map_err(DirectInsertError::DatabaseError)?;
 
     for rapid_id in rapid_ids {
         if !contents.iter().any(|content| content.rapid_id == *rapid_id) {
-            return Err(DirectInsertLookupError::NotFound {
+            return Err(DirectInsertError::NotFound {
                 rapid_id: *rapid_id,
             });
         }
@@ -405,23 +345,22 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
-
 fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
-    lookup_result: Result<T, DirectInsertLookupError>,
+    lookup_result: Result<T, DirectInsertError>,
     token_length: usize,
     simulate_backspace: &B,
-) -> (Result<T, DirectInsertLookupError>, bool)
+) -> (Result<T, DirectInsertError>, bool)
 where
     B: Fn(usize) -> Result<(), String>,
 {
     match lookup_result {
         Ok(value) => (Ok(value), false),
         Err(error) => {
-            if error.is_not_found() {
+            if matches!(error, DirectInsertError::NotFound { .. }) {
                 match simulate_backspace(token_length) {
                     Ok(()) => (Err(error), true),
                     Err(clear_error) => (
-                        Err(DirectInsertLookupError::Other(format!(
+                        Err(DirectInsertError::Other(format!(
                             "{error} Failed to clear invalid *-/-- input: {clear_error}"
                         ))),
                         false,
@@ -454,20 +393,21 @@ where
 
     if let Some(prev_window) = prev_window {
         if let Some(handle) = &prev_window.window_handle {
-            // ponytail: platform difference abstracted into a closure —
-            // both platforms share the same restore-then-reverify flow.
-            let check_focus = || {
+            // ponytail: return in each cfg branch — rust-analyzer treats
+            // non-last sequential #[cfg] blocks as statements (expecting ()),
+            // so explicit return makes the intent unambiguous.
+            let check_focus = || -> bool {
                 #[cfg(target_os = "macos")]
                 {
                     let current_fg = crate::shortcut::get_foreground_window_info_internal();
-                    crate::insert_session::foreground_matches_previous_window(
+                    return crate::insert_session::foreground_matches_previous_window(
                         &prev_window,
                         &current_fg,
-                    )
+                    );
                 }
                 #[cfg(windows)]
                 {
-                    crate::shortcut::foreground::has_previous_window_focus(shortcut_state)
+                    return crate::shortcut::foreground::has_previous_window_focus(shortcut_state);
                 }
                 #[cfg(not(any(target_os = "macos", windows)))]
                 {
@@ -475,7 +415,11 @@ where
                 }
             };
 
-            let platform = if cfg!(target_os = "macos") { "macOS" } else { "Windows" };
+            let platform = if cfg!(target_os = "macos") {
+                "macOS"
+            } else {
+                "Windows"
+            };
 
             if !check_focus() {
                 tracing::warn!(handle = %handle, "{platform}: focus not on target before backspace, restoring");
@@ -492,7 +436,7 @@ where
                                  skipping backspace to avoid deleting in wrong window"
                             );
                             return Err(
-                                "Focus restoration failed, trigger token may remain".to_string(),
+                                "Focus restoration failed, trigger token may remain".to_string()
                             );
                         }
                     }
@@ -503,7 +447,7 @@ where
                             "{platform}: failed to restore focus, skipping backspace"
                         );
                         return Err(
-                            "Focus restoration failed, trigger token may remain".to_string(),
+                            "Focus restoration failed, trigger token may remain".to_string()
                         );
                     }
                 }
@@ -514,17 +458,17 @@ where
     simulate_backspace(token_length)
 }
 
-pub fn execute_trigger_job<R, F, B>(
+// ponytail: validate_focus closure removed — restore_focus_and_backspace
+// already checks + restores focus, the pre-check was redundant.
+pub fn execute_trigger_job<R, B>(
     app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
     token_length: usize,
     target: Option<InsertTargetIdentity>,
-    validate_focus: F,
     simulate_backspace: B,
 ) -> Result<(), DirectInsertError>
 where
     R: Runtime,
-    F: FnOnce() -> Result<(), String>,
     B: Fn(usize) -> Result<(), String>,
 {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
@@ -568,14 +512,6 @@ where
     // touch the clipboard. Clipboard operations occur only in the sync path
     // (`execute_trigger_job_sync`) and Phase 2 (`execute_trigger_job_phase2`).
 
-    if let Err(_e) = validate_focus() {
-        // validate_focus closures (macOS and Windows) only return
-        // FOCUS_CHANGED_ERROR_MESSAGE on failure — a focus-drift error.
-        // Construct the variant directly instead of going through
-        // from_string string matching (A-3 fix).
-        return Err(DirectInsertError::FocusDrift);
-    }
-
     // ── Lookup phase (shared by both paths) ──
     let (lookup_outcome, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
         lookup_direct_insert_context(app_handle, rapid_ids),
@@ -588,7 +524,7 @@ where
             if did_clear_input {
                 emit_direct_insert_cleared_event(app_handle);
             }
-            return Err(DirectInsertError::Lookup(e));
+            return Err(e);
         }
     };
 
@@ -637,11 +573,8 @@ where
         return Err(DirectInsertError::Other(clear_error));
     }
 
-    // C2 fix: insert into the pending store BEFORE emitting the event. If the
-    // store rejects (capacity cap), the event is never emitted and the
-    // frontend never opens a dialog for a request that doesn't exist on the
-    // backend. If the emit itself fails after a successful insert, we roll
-    // back the store so no orphan job lingers.
+    // C2 fix: insert into the pending store BEFORE emitting the event.
+    // If the emit fails after a successful insert, we roll back the store.
     let request_id = allocate_request_id();
 
     let pending_job = PendingTemplateJob {
@@ -651,16 +584,10 @@ where
         lookup_context,
         request_id: request_id.clone(),
         variables: variables.clone(),
-        // ponytail: guard moved into job as token — drops automatically on
-        // eviction/cancel, consumed by Phase 2.
         capture_guard: _capture_guard,
     };
-    match pending_store.insert(pending_job) {
-        Ok(()) => {}
-        Err(e) => {
-            return Err(DirectInsertError::Other(e));
-        }
-    }
+    // ponytail: MAX_JOBS removed — insert always succeeds.
+    pending_store.insert(pending_job);
 
     if let Err(e) = emit_template_values_request(app_handle, &request_id, variables) {
         // Roll back the store insert so the pending job doesn't linger.
@@ -924,11 +851,10 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     {
         if let Some(ref prev_window) = pending_job.previous_window {
             let current_fg = crate::shortcut::get_foreground_window_info_internal();
-            if !crate::insert_session::foreground_matches_previous_window(prev_window, &current_fg) {
+            if !crate::insert_session::foreground_matches_previous_window(prev_window, &current_fg)
+            {
                 _clipboard_guard.restore_clipboard();
-                tracing::warn!(
-                    "Phase 2: focus drifted just before paste, aborting"
-                );
+                tracing::warn!("Phase 2: focus drifted just before paste, aborting");
                 return Err(DirectInsertError::FocusDrift);
             }
         }

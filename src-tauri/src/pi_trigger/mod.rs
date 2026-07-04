@@ -25,9 +25,7 @@ mod types;
 pub use insert::execute_trigger_job;
 pub use insert::execute_trigger_job_phase2;
 pub use insert::DirectInsertError;
-pub use insert::DirectInsertLookupError;
 pub use template::PendingTemplateJobStore;
-pub use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
 
 #[cfg(windows)]
 mod windows_impl;
@@ -47,7 +45,9 @@ pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from
 
 pub use types::DirectInsertListenerStatus;
 
-fn emit_lookup_failed_event_impl<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
+// ponytail: merged _impl wrappers — tauri-test cfg gates were removed,
+// the split was pure forwarding boilerplate.
+pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
     tracing::warn!(message = %error, "lookup_failed");
     if error.should_suppress_notification() {
         return;
@@ -57,22 +57,14 @@ fn emit_lookup_failed_event_impl<R: Runtime>(app_handle: &AppHandle<R>, error: D
     }
 }
 
-pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
-    emit_lookup_failed_event_impl(app_handle, error)
-}
-
-fn emit_insert_success_event_impl<R: Runtime>(app_handle: &AppHandle<R>) {
+pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("insert_success");
     if let Err(error) = app_handle.emit(INSERT_SUCCESS_EVENT, ()) {
         tracing::error!(event = INSERT_SUCCESS_EVENT, error = %error, "Failed to emit event");
     }
 }
 
-pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
-    emit_insert_success_event_impl(app_handle)
-}
-
-fn emit_direct_insert_cleared_event_impl<R: Runtime>(app_handle: &AppHandle<R>) {
+pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("direct_insert_cleared");
     if let Err(error) = app_handle.emit(DIRECT_INSERT_CLEARED_EVENT, ()) {
         tracing::error!(
@@ -81,10 +73,6 @@ fn emit_direct_insert_cleared_event_impl<R: Runtime>(app_handle: &AppHandle<R>) 
             "Failed to emit event"
         );
     }
-}
-
-pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
-    emit_direct_insert_cleared_event_impl(app_handle)
 }
 
 /// Forcefully reset the capture suspend count to 0.

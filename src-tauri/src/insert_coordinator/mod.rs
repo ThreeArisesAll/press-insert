@@ -69,10 +69,8 @@ impl ShortcutGlobalState {
         ensure_insert_session_available(self, owner)
     }
 
-    /// Clear the insert session for the given owner.
-    pub(crate) fn clear_session(&self, owner: InsertSessionOwner) -> Result<(), String> {
-        clear_insert_session(self, owner)
-    }
+    // ponytail: clear_session removed — was only used in tests,
+    // clear_insert_session free function is the canonical path.
 
     // ── Window visibility ─────────────────────────────────────────────
 
@@ -107,13 +105,9 @@ impl ShortcutGlobalState {
             .clone()
     }
 
-    // ── Combined operations (convenience wrappers) ────────────────────
-
-    /// End the main window input flow: mark window invisible + clear session.
-    pub fn end_main_window_input_flow(&self) -> Result<(), String> {
-        self.set_window_visible(false)?;
-        self.clear_session(InsertSessionOwner::MainWindow)
-    }
+    // ponytail: end_main_window_input_flow method removed — the free function
+    // in insert_session.rs is the canonical implementation (5 production callers).
+    // The method was a newtype-era leftover with only 1 test caller.
 
     /// Check if the previous window has a strong target identity.
     pub fn previous_window_has_strong_target(&self) -> bool {
@@ -140,7 +134,11 @@ impl ShortcutGlobalState {
         content_id: i64,
         template_values: Option<std::collections::HashMap<String, String>>,
     ) -> Result<CopyPasteResult, String> {
-        tracing::debug!(context = "[coordinator]", stage = "clipboard_prepare", "Insert phase");
+        tracing::debug!(
+            context = "[coordinator]",
+            stage = "clipboard_prepare",
+            "Insert phase"
+        );
 
         match self
             .execute_single_insert_inner(app_handle, content_id, template_values)
@@ -203,7 +201,11 @@ impl ShortcutGlobalState {
         timing.is_file_content = is_file_content;
 
         // ── Focus prepare ─────────────────────────────────────────────
-        tracing::debug!(context = "[coordinator]", stage = "focus_prepare", "Insert phase");
+        tracing::debug!(
+            context = "[coordinator]",
+            stage = "focus_prepare",
+            "Insert phase"
+        );
         let prepared_insert = prepare_main_window_insert(
             app_handle,
             self,
@@ -273,12 +275,13 @@ impl ShortcutGlobalState {
             }
             Some(e) => {
                 log_stage_timing("[coordinator]", "total", op_started_at);
-                let paste_hotkey_label = if crate::shortcut::foreground::is_foreground_terminal_app() {
-                    PasteHotkeyMode::CtrlShiftV
-                } else {
-                    PasteHotkeyMode::Standard
-                }
-                .effective_paste_label();
+                let paste_hotkey_label =
+                    if crate::shortcut::foreground::is_foreground_terminal_app() {
+                        PasteHotkeyMode::CtrlShiftV
+                    } else {
+                        PasteHotkeyMode::Standard
+                    }
+                    .effective_paste_label();
                 Ok(build_manual_paste_result(format!(
                     "Copied to clipboard, please use {} to paste manually. ({})",
                     paste_hotkey_label, e

@@ -14,7 +14,7 @@ use press_insert_lib::events::{
 };
 use press_insert_lib::pi_trigger::{
     emit_direct_insert_cleared_event, emit_insert_success_event, emit_lookup_failed_event,
-    DirectInsertError, DirectInsertLookupError,
+    DirectInsertError,
 };
 use std::sync::Arc;
 use tauri::{Listener, Manager};
@@ -101,14 +101,12 @@ fn suppresses_lookup_failed_event_for_silent_clear_errors() {
         })
     };
 
-    // These two errors are "silent clear" failures: the backend removes the
-    // trigger token via backspace and relies on pi://direct_insert_cleared for
-    // audible feedback instead of lookup_failed.
+    // ponytail: TemplateCancelled variant was deleted — only NotFound is
+    // suppressed now. FocusDrift is also suppressed but tested separately.
     emit_lookup_failed_event(
         app.app_handle(),
-        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 888 }),
+        DirectInsertError::NotFound { rapid_id: 888 },
     );
-    emit_lookup_failed_event(app.app_handle(), DirectInsertError::TemplateCancelled);
 
     assert!(
         received.lock().unwrap().is_empty(),

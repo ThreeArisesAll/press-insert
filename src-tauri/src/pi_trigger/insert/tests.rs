@@ -1,9 +1,8 @@
-use super::super::types::{DirectInsertPart, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE};
+use super::super::types::DirectInsertPart;
 use super::{
     build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
     derive_direct_insert_target, join_combo_text_parts,
     resolve_direct_insert_lookup_or_clear_invalid_input, DirectInsertError,
-    DirectInsertLookupError,
 };
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 use std::cell::RefCell;
@@ -41,7 +40,7 @@ fn make_content(
 fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
     let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
-        Err(DirectInsertLookupError::NotFound { rapid_id: 888 }),
+        Err(DirectInsertError::NotFound { rapid_id: 888 }),
         8,
         &|count| {
             cleared.borrow_mut().push(count);
@@ -49,10 +48,7 @@ fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
         },
     );
 
-    assert_eq!(
-        result,
-        Err(DirectInsertLookupError::NotFound { rapid_id: 888 })
-    );
+    assert_eq!(result, Err(DirectInsertError::NotFound { rapid_id: 888 }));
     assert_eq!(*cleared.borrow(), vec![8]);
     assert!(did_clear_input);
 }
@@ -61,7 +57,7 @@ fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
 fn non_lookup_errors_do_not_clear_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
     let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
-        Err(DirectInsertLookupError::DatabaseError(
+        Err(DirectInsertError::DatabaseError(
             "Failed to load contents by Rapid ID: db unavailable".to_string(),
         )),
         8,
@@ -71,10 +67,7 @@ fn non_lookup_errors_do_not_clear_direct_insert_input() {
         },
     );
 
-    assert!(matches!(
-        result,
-        Err(DirectInsertLookupError::DatabaseError(_))
-    ));
+    assert!(matches!(result, Err(DirectInsertError::DatabaseError(_))));
     assert!(cleared.borrow().is_empty());
     assert!(!did_clear_input);
 }
@@ -82,63 +75,48 @@ fn non_lookup_errors_do_not_clear_direct_insert_input() {
 #[test]
 fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
     let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
-        Err(DirectInsertLookupError::NotFound { rapid_id: 888 }),
+        Err(DirectInsertError::NotFound { rapid_id: 888 }),
         8,
         &|_| Err("backspace failed".to_string()),
     );
 
-    // The backspace failure rewrites the error into `Other` so that
-    // `is_not_found()` returns false and the error is no longer suppressed.
-    assert!(matches!(result, Err(DirectInsertLookupError::Other(_))));
+    // The backspace failure rewrites the error into `Other` so that it
+    // is no longer suppressed.
+    assert!(matches!(result, Err(DirectInsertError::Other(_))));
     assert!(!did_clear_input);
 }
 
-#[test]
-fn direct_insert_lookup_error_is_not_found_predicate() {
-    assert!(DirectInsertLookupError::NotFound { rapid_id: 888 }.is_not_found());
-    assert!(!DirectInsertLookupError::NoContentIds.is_not_found());
-    assert!(!DirectInsertLookupError::DatabaseError("db unavailable".to_string()).is_not_found());
-    assert!(!DirectInsertLookupError::Other("rewritten error".to_string()).is_not_found());
-}
+// ponytail: is_not_found() test removed — method deleted with DirectInsertLookupError.
 
 #[test]
 fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
     // Lookup NotFound errors are suppressed (silent-clear via backspace).
-    assert!(
-        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 888 })
-            .should_suppress_notification()
-    );
+    assert!(DirectInsertError::NotFound { rapid_id: 888 }.should_suppress_notification());
     // Template cancellation is no longer a DirectInsertError variant —
     // the cancel path emits `direct_insert_cleared` directly without going
     // through the error type.
     // Database errors are NOT suppressed — the user needs to know.
-    assert!(
-        !DirectInsertError::Lookup(DirectInsertLookupError::DatabaseError(
-            "Failed to load contents by Rapid ID: db unavailable".to_string()
-        ))
-        .should_suppress_notification()
-    );
+    assert!(!DirectInsertError::DatabaseError(
+        "Failed to load contents by Rapid ID: db unavailable".to_string()
+    )
+    .should_suppress_notification());
 }
 
 #[test]
 fn silent_clear_backspace_failures_are_not_suppressed() {
     // If the backend fails to remove the trigger token via backspace, the
     // user must receive *some* feedback. The rewritten error is
-    // `DirectInsertLookupError::Other(...)`, which is NOT suppressed.
-    assert!(
-        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 888 })
-            .should_suppress_notification()
-    );
-    assert!(!DirectInsertError::Lookup(DirectInsertLookupError::Other(
+    // `DirectInsertError::Other(...)`, which is NOT suppressed.
+    assert!(DirectInsertError::NotFound { rapid_id: 888 }.should_suppress_notification());
+    assert!(!DirectInsertError::Other(
         "Content ID 888 was not found. Failed to clear invalid *-/-- input: backspace failed"
             .to_string()
-    ))
+    )
     .should_suppress_notification());
 
     assert!(!DirectInsertError::Other(
-        format!(
-            "{DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE} Failed to clear trigger token: backspace failed"
-        )
+        "Direct Insert template input was cancelled. Failed to clear trigger token: backspace failed"
+            .to_string()
     )
     .should_suppress_notification());
 }
@@ -177,7 +155,7 @@ fn direct_insert_error_display_preserves_messages() {
     // Display impl must produce readable strings for logging and event
     // emission.
     assert_eq!(
-        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 42 }).to_string(),
+        DirectInsertError::NotFound { rapid_id: 42 }.to_string(),
         "Content ID 42 was not found."
     );
     assert_eq!(
@@ -611,8 +589,8 @@ fn pending_template_job_preserves_lookup_context() {
             strength: InsertTargetStrength::Strong,
         }),
         previous_window: None,
-    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-    lookup_context: super::DirectInsertLookupContext {
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        lookup_context: super::DirectInsertLookupContext {
             contents,
             auto_append_space: true,
         },
@@ -643,8 +621,8 @@ fn pending_template_job_store_insert_remove_cancel() {
             strength: InsertTargetStrength::Strong,
         }),
         previous_window: None,
-    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-    lookup_context: super::DirectInsertLookupContext {
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
@@ -653,7 +631,7 @@ fn pending_template_job_store_insert_remove_cancel() {
     };
 
     // Insert
-    store.insert(job).expect("insert should succeed");
+    store.insert(job);
 
     // Remove returns the job
     let removed = store
@@ -675,15 +653,15 @@ fn pending_template_job_store_insert_remove_cancel() {
         rapid_ids: vec![99],
         target: None,
         previous_window: None,
-    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-    lookup_context: super::DirectInsertLookupContext {
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
         request_id: "test-req-2".to_string(),
         variables: vec![],
     };
-    store.insert(job2).expect("insert should succeed");
+    store.insert(job2);
     let cancelled = store.cancel("test-req-2").expect("cancel should succeed");
     assert!(cancelled);
 }
@@ -770,8 +748,8 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         rapid_ids: vec![1],
         target: None,
         previous_window: None,
-    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-    lookup_context: super::DirectInsertLookupContext {
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
@@ -782,16 +760,16 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         rapid_ids: vec![2],
         target: None,
         previous_window: None,
-    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-    lookup_context: super::DirectInsertLookupContext {
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
         request_id: "req-peek-2".to_string(),
         variables: vec!["greeting".to_string()],
     };
-    store.insert(job1).expect("insert job1 should succeed");
-    store.insert(job2).expect("insert job2 should succeed");
+    store.insert(job1);
+    store.insert(job2);
 
     // Peek should return both requests.
     let requests = store.peek_pending_requests().expect("peek should succeed");
@@ -882,8 +860,8 @@ fn check_pending_template_requests_no_longer_calls_resume_input_capture() {
         rapid_ids: vec![42],
         target: None,
         previous_window: None,
-    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-    lookup_context: super::DirectInsertLookupContext {
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
@@ -891,7 +869,7 @@ fn check_pending_template_requests_no_longer_calls_resume_input_capture() {
         variables: vec!["name".to_string()],
     };
 
-    store.insert(job).expect("insert should succeed");
+    store.insert(job);
 
     let requests = store.peek_pending_requests().expect("peek should succeed");
     assert_eq!(requests.len(), 1);

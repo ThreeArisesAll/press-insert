@@ -9,8 +9,7 @@
 //!
 //! Per ADR-0004, pending jobs have **no TTL and no background timer** — they
 //! are terminated exclusively by user-driven events (resolve, cancel, new
-//! trigger, lookup failure). A capacity cap (`MAX_JOBS`) bounds memory usage
-//! in pathological scenarios.
+//! trigger, lookup failure). Normal usage has at most one pending job.
 //!
 //! Request IDs are cryptographically random (UUID v4) so that a malicious
 //! webview cannot enumerate or guess a valid `request_id` to forge an IPC
@@ -42,20 +41,13 @@ pub(crate) fn allocate_request_id() -> String {
 /// (triggered by `resolve_pi_direct_insert_template_values`) removes and
 /// consumes it.
 ///
-/// ponytail: no eviction logic — normal usage has at most one pending job.
-/// A debug_assert guards against pathological accumulation.
+/// ponytail: no eviction logic, no capacity cap — normal usage has at most
+/// one pending job.
 pub struct PendingTemplateJobStore {
     jobs: Mutex<HashMap<String, PendingTemplateJob>>,
 }
 
 impl PendingTemplateJobStore {
-    /// Maximum number of concurrently pending jobs.
-    ///
-    /// In normal usage there is at most one pending job at a time (the user
-    /// triggers one template insert, fills the dialog, then triggers the next).
-    /// A small cap of 10 bounds memory usage in pathological scenarios.
-    pub const MAX_JOBS: usize = 10;
-
     pub fn new() -> Self {
         Self {
             jobs: Mutex::new(HashMap::new()),
@@ -64,22 +56,10 @@ impl PendingTemplateJobStore {
 
     /// Insert a pending job.
     ///
-    /// ponytail: no eviction — normal usage has at most one pending job.
-    /// A debug_assert guards against pathological accumulation.
-    pub fn insert(&self, job: PendingTemplateJob) -> Result<(), String> {
-        let mut jobs = self
-            .jobs
-            .lock()
-            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
-
-        debug_assert!(
-            jobs.len() < Self::MAX_JOBS,
-            "Pending template job store exceeds {} jobs — possible frontend deadlock",
-            Self::MAX_JOBS
-        );
-
+    // ponytail: MAX_JOBS + debug_assert removed — false capacity protection.
+    pub fn insert(&self, job: PendingTemplateJob) {
+        let mut jobs = self.jobs.lock().unwrap_or_else(|e| e.into_inner());
         jobs.insert(job.request_id.clone(), job);
-        Ok(())
     }
 
     /// Remove and return a pending job by `request_id`.
@@ -138,8 +118,8 @@ impl PendingTemplateJobStore {
 /// 2. `PendingTemplateJobStore::insert(...)` — store the job
 /// 3. `emit_template_values_request(...)` — notify the frontend (this fn)
 ///
-/// The store-insert happens **before** the emit so that a capacity-rejection
-/// from the store never reaches the frontend as an orphan request. If the
+/// The store-insert happens **before** the emit so that the frontend never
+/// opens a dialog for a request that doesn't exist on the backend. If the
 /// emit itself fails, the caller must roll back the store insert.
 ///
 /// Does **not** block — Phase 1 returns immediately after emit. Phase 2 is

@@ -25,12 +25,8 @@ pub(crate) use crate::events::{
     PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT,
     PI_TEMPLATE_VALUES_REQUESTED as DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
 };
-// ponytail: only used in tests — TemplateCancelled variant was deleted.
-#[allow(dead_code)]
-pub const DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE: &str =
-    "Direct Insert template input was cancelled.";
-pub const FOCUS_CHANGED_ERROR_MESSAGE: &str =
-    "Focus changed before insertion finished. Re-enter the *- or -- trigger.";
+// ponytail: FOCUS_CHANGED_ERROR_MESSAGE removed — validate_focus closures
+// deleted, no remaining consumers.
 pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
 
 // Re-exported from the shared `insert_types` module.

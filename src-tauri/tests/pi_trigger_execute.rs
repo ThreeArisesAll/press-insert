@@ -100,17 +100,10 @@ fn missing_rapid_id_emits_direct_insert_cleared() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[999],
-        5,
-        None,
-        || Ok(()),
-        |count| {
-            assert_eq!(count, 5);
-            Ok(())
-        },
-    );
+    let result = execute_trigger_job(&app_handle, &[999], 5, None, |count| {
+        assert_eq!(count, 5);
+        Ok(())
+    });
 
     assert!(result.is_err());
     assert_eq!(*cleared_count.lock().unwrap(), 1);
@@ -136,7 +129,7 @@ fn non_silent_lookup_error_does_not_emit_direct_insert_cleared() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[], 3, None, || Ok(()), |_count| Ok(()));
+    let result = execute_trigger_job(&app_handle, &[], 3, None, |_count| Ok(()));
 
     assert!(result.is_err());
     assert_eq!(*cleared_count.lock().unwrap(), 0);
@@ -167,17 +160,10 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[42],
-        5,
-        None,
-        || Ok(()),
-        |count| {
-            assert_eq!(count, 5);
-            Ok(())
-        },
-    );
+    let result = execute_trigger_job(&app_handle, &[42], 5, None, |count| {
+        assert_eq!(count, 5);
+        Ok(())
+    });
 
     // Phase 1 returns Ok(()) immediately — it doesn't wait for template resolution.
     assert!(result.is_ok(), "Phase 1 should return Ok for template path");
@@ -220,17 +206,10 @@ fn successful_text_insert_emits_insert_success() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[7],
-        2,
-        None,
-        || Ok(()),
-        |count| {
-            assert_eq!(count, 2);
-            Ok(())
-        },
-    );
+    let result = execute_trigger_job(&app_handle, &[7], 2, None, |count| {
+        assert_eq!(count, 2);
+        Ok(())
+    });
 
     assert!(result.is_ok());
     assert_eq!(*success_count.lock().unwrap(), 1);
@@ -267,7 +246,7 @@ fn template_resolved_executes_phase2_insert() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[55], 4, None, || Ok(()), |_count| Ok(()));
+    let result = execute_trigger_job(&app_handle, &[55], 4, None, |_count| Ok(()));
 
     assert!(result.is_ok(), "Phase 1 should succeed");
 
@@ -333,7 +312,7 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[77], 4, None, || Ok(()), |_count| Ok(()));
+    let result = execute_trigger_job(&app_handle, &[77], 4, None, |_count| Ok(()));
     assert!(result.is_ok());
 
     let id = {

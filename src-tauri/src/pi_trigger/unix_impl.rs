@@ -28,8 +28,6 @@ use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::types::FOCUS_CHANGED_ERROR_MESSAGE;
-
 #[derive(Debug, Clone)]
 struct TriggerJob {
     rapid_ids: Vec<i64>,
@@ -43,13 +41,12 @@ struct TriggerJob {
 /// This mirrors the Windows approach of storing `foreground_hwnd` in the TriggerJob,
 /// but uses macOS-specific identifiers (bundle identifier, process id) instead.
 #[derive(Debug, Clone)]
+// ponytail: window_title removed — was always None, dead if/else branch.
 struct FocusSnapshot {
     bundle_identifier: Option<String>,
     process_id: i32,
-    window_title: Option<String>,
     /// Stable per-window identifier (`kCGWindowNumber`), captured at trigger
-    /// time for cross-Phase identity comparison (P1-3 fix). Unlike
-    /// `window_title`, this ID is stable for the window's lifetime.
+    /// time for cross-Phase identity comparison (P1-3 fix).
     window_id: Option<u32>,
 }
 
@@ -387,21 +384,14 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     // Resolve window_title on the worker thread (not in the hook callback).
     //
-    // The keyboard hook callback (`capture_focus_snapshot`) intentionally skips
-    // window_title because osascript/CGWindowList would be too slow for a
-    // keyboard hook. Here on the worker thread we can afford the latency.
-    //
     // We use `macos_front_window_title_for_pid` (CGWindowList API) rather than
     // `macos_front_window_title()` (osascript) because:
     // 1. It's faster — no subprocess fork/exec overhead.
     // 2. It queries by PID — always returns the title of the process that was
     //    frontmost at trigger time, even if the foreground has since changed.
     // 3. No accessibility permissions required (public CGWindowList API).
-    let resolved_window_title = if focus_snapshot.window_title.is_some() {
-        focus_snapshot.window_title.clone()
-    } else {
-        crate::shortcut::foreground::macos_front_window_title_for_pid(focus_snapshot.process_id)
-    };
+    let resolved_window_title =
+        crate::shortcut::foreground::macos_front_window_title_for_pid(focus_snapshot.process_id);
 
     // Build the macOS application handle and focus handle once from the
     // focus snapshot captured in the keyboard hook callback. These are reused
@@ -445,9 +435,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     // affect how focus is restored — only how it is validated.
     if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
         let previous_window = crate::insert_session::ForegroundWindowInfo {
-            window_title: resolved_window_title
-                .clone()
-                .or_else(|| focus_snapshot.window_title.clone()),
+            window_title: resolved_window_title,
             process_name: focus_snapshot
                 .bundle_identifier
                 .clone()
@@ -462,44 +450,11 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         }
     }
 
-    // Clone the snapshot for use in the focus validation closure.
-    let snapshot_for_validation = focus_snapshot.clone();
-
     execute_trigger_job(
         app_handle,
         &rapid_ids,
         token_length,
         focus_target.clone(),
-        move || {
-            // Validate focus by comparing the current foreground application's
-            // window_handle against the snapshot captured at trigger time.
-            //
-            // Previous implementation compared InsertTargetIdentity keys, but this
-            // always failed because the keys used different prefixes:
-            // - Expected: derive_direct_insert_target → "focus:bundle:com.example"
-            // - Current:  derive_focus_target → "focus:bundle:com.example#wid:<u32>"
-            //            or "window:bundle:com.example"
-            // By comparing window_handle strings directly (both built via
-            // build_macos_application_handle), we get a reliable application-level
-            // comparison that correctly detects when the user has switched apps.
-            let expected = &snapshot_for_validation;
-            let expected_app_handle = crate::insert_session::build_macos_application_handle(
-                expected.bundle_identifier.as_deref(),
-                Some(expected.process_id),
-            );
-            let current_foreground = crate::shortcut::get_foreground_window_info_internal();
-            let current_app_handle = current_foreground.window_handle.as_deref();
-
-            match (expected_app_handle.as_deref(), current_app_handle) {
-                (Some(expected_handle), Some(current_handle))
-                    if expected_handle == current_handle => {}
-                (None, None) => {}
-                _ => {
-                    return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
-                }
-            }
-            Ok(())
-        },
         simulate_backspace,
     )
 }
@@ -1010,16 +965,10 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
         let snapshot = FocusSnapshot {
             bundle_identifier,
             process_id,
-            // NOTE: We intentionally do NOT call macos_front_window_title() here
-            // because it spawns an osascript subprocess, which is too slow for a
-            // keyboard hook callback. The window_title is optional and can be
-            // resolved later if needed for focus_handle construction.
-            window_title: None,
             // Capture the stable kCGWindowNumber at trigger time for cross-Phase
             // identity comparison (P1-3 fix). CGWindowList is a direct
             // CoreGraphics call (no subprocess), fast enough for the hook
-            // callback. Unlike window_title, this ID is stable for the window's
-            // lifetime and does not change on save / dirty marker / tab switch.
+            // callback.
             window_id: crate::shortcut::foreground::capture_frontmost_window_id(process_id),
         };
 

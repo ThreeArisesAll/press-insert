@@ -16,7 +16,7 @@ use super::parsing::{
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
     touch_last_input as shared_touch_last_input,
 };
-use super::types::{parse_bool_setting, DirectInsertListenerStatus, FOCUS_CHANGED_ERROR_MESSAGE};
+use super::types::{parse_bool_setting, DirectInsertListenerStatus};
 use crate::insert_session::InsertTargetStrength;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -212,12 +212,6 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
             Some(&foreground_hwnd.to_string()),
             InsertTargetStrength::Strong,
         ),
-        move || {
-            if !is_same_foreground_window(foreground_hwnd) {
-                return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
-            }
-            Ok(())
-        },
         simulate_backspace,
     )
 }

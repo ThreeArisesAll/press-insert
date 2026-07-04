@@ -5,7 +5,8 @@
 
 use super::ShortcutGlobalState;
 use crate::insert_session::{
-    active_insert_session, begin_insert_session, ForegroundWindowInfo, InsertSessionOwner,
+    active_insert_session, begin_insert_session, clear_insert_session,
+    end_main_window_input_flow, ForegroundWindowInfo, InsertSessionOwner,
 };
 
 #[test]
@@ -27,8 +28,7 @@ fn session_lifecycle() {
     assert_eq!(session.owner, InsertSessionOwner::MainWindow);
 
     // Clear the session
-    coordinator
-        .clear_session(InsertSessionOwner::MainWindow)
+    clear_insert_session(&coordinator, InsertSessionOwner::MainWindow)
         .unwrap();
     assert!(active_insert_session(&coordinator).unwrap().is_none());
 }
@@ -86,7 +86,7 @@ fn end_main_window_input_flow_clears_state() {
     begin_insert_session(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
     coordinator.set_window_visible(true).unwrap();
 
-    coordinator.end_main_window_input_flow().unwrap();
+    end_main_window_input_flow(&coordinator).unwrap();
 
     assert!(!coordinator.is_window_visible());
     assert!(active_insert_session(&coordinator).unwrap().is_none());
