@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { showInsertWindow, hideInsertWindow, type ForegroundWindowInfo } from "../api";
+import { showInsertWindow, hideInsertWindow } from "../api";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { playSound } from "../utils/sound";
@@ -20,18 +20,11 @@ import { playSound } from "../utils/sound";
 // ============================================================================
 
 /**
- * Quick insert state
- */
-export type QuickInsertState = "hidden" | "showing" | "visible" | "hiding";
-
-/**
  * Hook configuration options
  */
 export interface UseQuickInsertWindowOptions {
   /** Callback when Insert key is pressed */
   onInsertPressed?: () => void;
-  /** Callback after window is shown */
-  onWindowShown?: (previousWindow: ForegroundWindowInfo) => void;
   /** Callback after window is hidden */
   onWindowHidden?: () => void;
   /** Whether shortcuts are enabled */
@@ -42,12 +35,8 @@ export interface UseQuickInsertWindowOptions {
  * Hook return value
  */
 export interface UseQuickInsertWindowReturn {
-  /** Current state */
-  state: QuickInsertState;
-  /** Foreground window info */
-  foregroundWindow: ForegroundWindowInfo | null;
-  /** Previous application window info */
-  previousWindow: ForegroundWindowInfo | null;
+  /** Whether the insert window is currently visible */
+  isVisible: boolean;
   /** Show insert window. Resolves true on success, false on failure. */
   showWindow: () => Promise<boolean>;
   /** Hide insert window */
@@ -55,7 +44,6 @@ export interface UseQuickInsertWindowReturn {
 }
 
 const INSERT_LISTENER_RETRY_DELAY_MS = 1000;
-const WINDOW_STATE_TRANSITION_DELAY_MS = 200;
 
 // ============================================================================
 // Hook Implementation
@@ -63,32 +51,15 @@ const WINDOW_STATE_TRANSITION_DELAY_MS = 200;
 
 /**
  * Quick insert window Hook
- *
- * @example
- * ```tsx
- * const quickInsert = useQuickInsertWindow({
- *   onWindowShown: (prevWindow) => {
- *     console.log('Window shown, previous app:', prevWindow.window_title);
- *   },
- *   onContentInserted: (result) => {
- *     if (result.needs_manual_paste) {
- *       toast.info(result.message);
- *     }
- *   },
- * });
- * ```
  */
 export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}): UseQuickInsertWindowReturn {
-  const { onInsertPressed, onWindowShown, onWindowHidden, enabled = true } = options;
+  const { onInsertPressed, onWindowHidden, enabled = true } = options;
 
   // State
-  const [state, setState] = useState<QuickInsertState>("hidden");
-  const [foregroundWindow, setForegroundWindow] = useState<ForegroundWindowInfo | null>(null);
-  const [previousWindow, setPreviousWindow] = useState<ForegroundWindowInfo | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
   const inputMode = useInputModeStore((state) => state.inputMode);
 
   // Refs
-  const stateTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const listenerRetryTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isMountedRef = useRef(true);
   const unlistenRef = useRef<(() => void) | null>(null);
@@ -96,9 +67,6 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
   // Cleanup timers and event listeners
   useEffect(() => {
     return () => {
-      if (stateTimeoutRef.current) {
-        clearTimeout(stateTimeoutRef.current);
-      }
       if (listenerRetryTimeoutRef.current) {
         clearTimeout(listenerRetryTimeoutRef.current);
       }
@@ -118,31 +86,19 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
     if (!enabled || !isMountedRef.current) return false;
 
     try {
-      setState("showing");
-
       // Call backend command to show window
-      const prevWindow: ForegroundWindowInfo = await showInsertWindow();
+      await showInsertWindow();
 
       if (!isMountedRef.current) return false;
 
-      setPreviousWindow(prevWindow);
-      setForegroundWindow(prevWindow);
-
-      // Set to visible after 200ms animation
-      stateTimeoutRef.current = setTimeout(() => {
-        if (isMountedRef.current) {
-          setState("visible");
-          onWindowShown?.(prevWindow);
-        }
-      }, WINDOW_STATE_TRANSITION_DELAY_MS);
-
+      setIsVisible(true);
       return true;
     } catch (error) {
       console.error("Failed to show insert window:", error);
-      setState("hidden");
+      setIsVisible(false);
       return false;
     }
-  }, [enabled, onWindowShown]);
+  }, [enabled]);
 
   /**
    * Hide insert window
@@ -151,22 +107,16 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
     if (!isMountedRef.current) return;
 
     try {
-      setState("hiding");
-
       // Call backend command to hide window
       await hideInsertWindow();
 
-      // Set to hidden after 200ms animation
-      stateTimeoutRef.current = setTimeout(() => {
-        if (isMountedRef.current) {
-          setState("hidden");
-          setForegroundWindow(null);
-          onWindowHidden?.();
-        }
-      }, WINDOW_STATE_TRANSITION_DELAY_MS);
+      if (!isMountedRef.current) return;
+
+      setIsVisible(false);
+      onWindowHidden?.();
     } catch (error) {
       console.error("Failed to hide insert window:", error);
-      setState("hidden");
+      setIsVisible(false);
     }
   }, [onWindowHidden]);
 
@@ -253,7 +203,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
 
   const handleEscToHide = useCallback(
     (event: KeyboardEvent): void => {
-      if (state === "hidden" || inputMode !== "normal" || event.key !== "Escape") {
+      if (!isVisible || inputMode !== "normal" || event.key !== "Escape") {
         return;
       }
 
@@ -262,10 +212,10 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
 
       void hideWindow();
     },
-    [hideWindow, state, inputMode],
+    [hideWindow, isVisible, inputMode],
   );
 
   useGlobalKeydown(handleEscToHide, { enabled, priority: 80 });
 
-  return { state, foregroundWindow, previousWindow, showWindow, hideWindow };
+  return { isVisible, showWindow, hideWindow };
 }

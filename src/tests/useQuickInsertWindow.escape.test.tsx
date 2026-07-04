@@ -39,10 +39,9 @@ describe("useQuickInsertWindow Escape handling", () => {
       await hookResult.current.showWindow();
     });
     await act(async () => {
-      vi.advanceTimersByTime(300);
       await Promise.resolve();
     });
-    expect(hookResult.current.state).toBe("visible");
+    expect(hookResult.current.isVisible).toBe(true);
   };
 
   const dispatchEscape = () => {
@@ -92,6 +91,10 @@ describe("useQuickInsertWindow Escape handling", () => {
       useInputModeStore.getState().setInputMode("normal");
     });
     dispatchEscape();
+
+    await act(async () => {
+      await Promise.resolve();
+    });
 
     expect(getInvokedCommands()).toEqual(["show_insert_window", "hide_insert_window"]);
     unmount();

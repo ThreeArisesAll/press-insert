@@ -8,7 +8,7 @@ export {
 export { useComboInsert, type ComboInsertCallbacks } from "./useComboInsert";
 
 export { useQuickInsertWindow } from "./useQuickInsertWindow";
-export type { QuickInsertState, UseQuickInsertWindowOptions, UseQuickInsertWindowReturn } from "./useQuickInsertWindow";
+export type { UseQuickInsertWindowOptions, UseQuickInsertWindowReturn } from "./useQuickInsertWindow";
 // ForegroundWindowInfo, registerGlobalShortcut, unregisterGlobalShortcut
 // are re-exported from api/index.ts (canonical source)
 export type { ForegroundWindowInfo } from "../api";

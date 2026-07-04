@@ -1,17 +1,12 @@
-import React, { useEffect } from "react";
-import { useQuickInsertWindow, QuickInsertState } from "../hooks/useQuickInsertWindow";
+import React from "react";
+import { useQuickInsertWindow } from "../hooks/useQuickInsertWindow";
 
 export interface InsertWindowProps {
   children: React.ReactNode;
-  onStateChange?: (state: QuickInsertState) => void;
 }
 
-export const InsertWindow: React.FC<InsertWindowProps> = ({ children, onStateChange }) => {
-  const quickInsert = useQuickInsertWindow();
-
-  useEffect(() => {
-    onStateChange?.(quickInsert.state);
-  }, [onStateChange, quickInsert.state]);
+export const InsertWindow: React.FC<InsertWindowProps> = ({ children }) => {
+  useQuickInsertWindow();
 
   return (
     <div className="insert-window" style={{ minHeight: "100vh", minWidth: "100vw" }}>

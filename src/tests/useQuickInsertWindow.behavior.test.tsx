@@ -9,6 +9,8 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockLi
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: vi.fn() }));
+
 describe("useQuickInsertWindow behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -32,37 +34,20 @@ describe("useQuickInsertWindow behavior", () => {
     vi.useRealTimers();
   });
 
-  it("showWindow transitions to visible and fires callback with previous window info", async () => {
-    const onWindowShown = vi.fn();
-    const { result } = renderHook(() => useQuickInsertWindow({ onWindowShown }));
+  it("showWindow sets isVisible to true", async () => {
+    const { result } = renderHook(() => useQuickInsertWindow());
 
     await act(async () => {
       await result.current.showWindow();
     });
-
-    expect(result.current.state).toBe("showing");
-
     await act(async () => {
-      vi.advanceTimersByTime(300);
       await Promise.resolve();
     });
 
-    expect(result.current.state).toBe("visible");
-    expect(result.current.previousWindow).toEqual({
-      window_title: "Editor",
-      process_name: "editor.exe",
-      window_handle: "0x001",
-      focus_handle: "0x002",
-    });
-    expect(onWindowShown).toHaveBeenCalledWith({
-      window_title: "Editor",
-      process_name: "editor.exe",
-      window_handle: "0x001",
-      focus_handle: "0x002",
-    });
+    expect(result.current.isVisible).toBe(true);
   });
 
-  it("hideWindow transitions to hidden and clears foreground window", async () => {
+  it("hideWindow sets isVisible to false and fires callback", async () => {
     const onWindowHidden = vi.fn();
     const { result } = renderHook(() => useQuickInsertWindow({ onWindowHidden }));
 
@@ -70,23 +55,18 @@ describe("useQuickInsertWindow behavior", () => {
       await result.current.showWindow();
     });
     await act(async () => {
-      vi.advanceTimersByTime(300);
       await Promise.resolve();
     });
-    expect(result.current.state).toBe("visible");
+    expect(result.current.isVisible).toBe(true);
 
     await act(async () => {
       await result.current.hideWindow();
     });
-    expect(result.current.state).toBe("hiding");
-
     await act(async () => {
-      vi.advanceTimersByTime(300);
       await Promise.resolve();
     });
 
-    expect(result.current.state).toBe("hidden");
-    expect(result.current.foregroundWindow).toBeNull();
+    expect(result.current.isVisible).toBe(false);
     expect(onWindowHidden).toHaveBeenCalledTimes(1);
   });
 
@@ -100,7 +80,7 @@ describe("useQuickInsertWindow behavior", () => {
 
     expect(mockListen).not.toHaveBeenCalled();
     expect(mockInvoke).not.toHaveBeenCalled();
-    expect(result.current.state).toBe("hidden");
+    expect(result.current.isVisible).toBe(false);
   });
 
   it("insert-key listener triggers callback and shows window", async () => {
@@ -124,13 +104,12 @@ describe("useQuickInsertWindow behavior", () => {
       await insertHandler?.();
     });
     await act(async () => {
-      vi.advanceTimersByTime(300);
       await Promise.resolve();
     });
 
     expect(onInsertPressed).toHaveBeenCalledTimes(1);
     expect(mockInvoke).toHaveBeenCalledWith("show_insert_window");
-    expect(result.current.state).toBe("visible");
+    expect(result.current.isVisible).toBe(true);
   });
 
   it("retries insert-key listener registration after transient failure", async () => {
@@ -163,13 +142,12 @@ describe("useQuickInsertWindow behavior", () => {
       await insertHandler?.();
     });
     await act(async () => {
-      vi.advanceTimersByTime(300);
       await Promise.resolve();
     });
 
     expect(onInsertPressed).toHaveBeenCalledTimes(1);
     expect(mockInvoke).toHaveBeenCalledWith("show_insert_window");
-    expect(result.current.state).toBe("visible");
+    expect(result.current.isVisible).toBe(true);
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
