@@ -280,7 +280,10 @@ fn handle_key_press(
             if let Some(app) = SHORTCUT_HANDLE.get() {
                 let _ = app.emit(crate::events::INSERT_KEY_PRESSED, ());
             }
-            // Don't swallow — let the key pass through to the foreground app
+            // Swallow the key so Ctrl+Alt+I does not propagate to the target app.
+            // On macOS, Ctrl+I is the Tab character (ASCII 0x09); without
+            // swallowing, the target text field inserts a Tab when the shortcut fires.
+            return true;
         }
     }
 
@@ -947,9 +950,9 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
         let snapshot = FocusSnapshot {
             bundle_identifier,
             process_id,
-        // Capture the stable kCGWindowNumber at trigger time for cross-Phase
-        // identity comparison. CGWindowList is a direct CoreGraphics call
-        // (no subprocess), fast enough for the hook callback.
+            // Capture the stable kCGWindowNumber at trigger time for cross-Phase
+            // identity comparison. CGWindowList is a direct CoreGraphics call
+            // (no subprocess), fast enough for the hook callback.
             window_id: crate::shortcut::foreground::capture_frontmost_window_id(process_id),
         };
 
