@@ -14,7 +14,11 @@ import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
-import { buildOrderedContentInsertPayload, executeOrderedInsertPayload } from "../utils/insertExecution";
+import {
+  buildOrderedContentInsertPayload,
+  executeOrderedInsertPayload,
+  createComboPreviewItem,
+} from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import {
   buildComboKeyContext,
@@ -35,18 +39,6 @@ import { useLibraryChangeReset } from "./useLibraryChangeReset";
 import { useRapidIdNotFoundDebounce, type IdInputError } from "./useRapidIdNotFoundDebounce";
 
 export type { ComboInsertCallbacks } from "./comboInsertKeyHandlers";
-
-function createComboPreviewItem(id: number, content: Content): ComboItem {
-  return {
-    id,
-    content,
-    isFile: content.content_type === CONTENT_TYPE.FILE,
-    preview:
-      content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
-      : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
-      : getContentPlaceholder(content.content_type),
-  };
-}
 
 function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
   const { contents } = useContentDataStore.getState();

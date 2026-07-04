@@ -83,7 +83,10 @@ describe("contentRapidId utils", () => {
 
   describe("findContentByRapidId", () => {
     it("finds content by rapid_id", () => {
-      const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(10) }), createContent({ id: asContentId(2), rapid_id: asContentId(20) })];
+      const contents = [
+        createContent({ id: asContentId(1), rapid_id: asContentId(10) }),
+        createContent({ id: asContentId(2), rapid_id: asContentId(20) }),
+      ];
       expect(findContentByRapidId(contents, 10)?.id).toBe(1);
     });
 
@@ -106,20 +109,16 @@ describe("contentRapidId utils", () => {
 
   describe("findContentByRapidIdIndexed", () => {
     it("finds content from index first", () => {
-      const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(10) }), createContent({ id: asContentId(2), rapid_id: asContentId(20) })];
+      const contents = [
+        createContent({ id: asContentId(1), rapid_id: asContentId(10) }),
+        createContent({ id: asContentId(2), rapid_id: asContentId(20) }),
+      ];
       const index = buildContentRapidIdIndex(contents);
 
       expect(findContentByRapidIdIndexed(index, contents, 10)?.id).toBe(1);
     });
 
-    it("falls back to linear search when not in index", () => {
-      const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(10) }), createContent({ id: asContentId(2), rapid_id: asContentId(20) })];
-      const index = buildContentRapidIdIndex([contents[0]]);
-
-      expect(findContentByRapidIdIndexed(index, contents, 20)?.id).toBe(2);
-    });
-
-    it("returns null when not found anywhere", () => {
+    it("returns null when not found in index", () => {
       const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(10) })];
       const index = buildContentRapidIdIndex(contents);
 
