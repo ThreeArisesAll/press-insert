@@ -10,7 +10,7 @@
 //!   foreground app) while a trigger is being typed.
 //! * **Listen** (passive fallback) — only monitors keys without interception.
 
-use super::insert::execute_trigger_job;
+use super::insert::{execute_trigger_job, DirectInsertError};
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
@@ -360,7 +360,7 @@ fn handle_key_press(
     false
 }
 
-fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
+fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), DirectInsertError> {
     let TriggerJob {
         rapid_ids,
         token_length,
@@ -379,7 +379,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     //
     // Abort instead: no safe focus target means no safe paste target.
     let focus_snapshot = focus_snapshot.ok_or_else(|| {
-        "Failed to capture focus snapshot at trigger time. Aborting insert to avoid pasting to the wrong window.".to_string()
+        DirectInsertError::Other("Failed to capture focus snapshot at trigger time. Aborting insert to avoid pasting to the wrong window.".to_string())
     })?;
 
     // Resolve window_title on the worker thread (not in the hook callback).

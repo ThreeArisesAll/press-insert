@@ -21,6 +21,15 @@ mod types;
 
 #[cfg(not(feature = "tauri-test"))]
 #[allow(unused_imports)]
+pub(crate) use insert::DirectInsertError;
+#[cfg(feature = "tauri-test")]
+pub use insert::DirectInsertError;
+
+#[cfg(feature = "tauri-test")]
+pub use insert::DirectInsertLookupError;
+
+#[cfg(not(feature = "tauri-test"))]
+#[allow(unused_imports)]
 pub(crate) use insert::execute_trigger_job;
 #[cfg(feature = "tauri-test")]
 pub use insert::execute_trigger_job;
@@ -42,7 +51,6 @@ mod unix_impl;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-use insert::should_suppress_lookup_failed_event;
 use types::{
     DirectInsertTemplateValuesRequest, ResolveDirectInsertTemplateValuesInput,
     DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT, LOOKUP_FAILED_EVENT,
@@ -53,24 +61,27 @@ pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from
 pub use template::init_direct_insert_template_state;
 pub use types::DirectInsertListenerStatus;
 
-fn emit_lookup_failed_event_impl<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
-    tracing::warn!(message = %message, "lookup_failed");
-    if should_suppress_lookup_failed_event(&message) {
+fn emit_lookup_failed_event_impl<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
+    tracing::warn!(message = %error, "lookup_failed");
+    if error.should_suppress_notification() {
         return;
     }
-    if let Err(error) = app_handle.emit(LOOKUP_FAILED_EVENT, message.clone()) {
-        tracing::error!(event = LOOKUP_FAILED_EVENT, error = %error, "Failed to emit event");
+    if let Err(emit_error) = app_handle.emit(LOOKUP_FAILED_EVENT, error.to_string()) {
+        tracing::error!(event = LOOKUP_FAILED_EVENT, error = %emit_error, "Failed to emit event");
     }
 }
 
 #[cfg(not(feature = "tauri-test"))]
-pub(crate) fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
-    emit_lookup_failed_event_impl(app_handle, message)
+pub(crate) fn emit_lookup_failed_event<R: Runtime>(
+    app_handle: &AppHandle<R>,
+    error: DirectInsertError,
+) {
+    emit_lookup_failed_event_impl(app_handle, error)
 }
 
 #[cfg(feature = "tauri-test")]
-pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, message: String) {
-    emit_lookup_failed_event_impl(app_handle, message)
+pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
+    emit_lookup_failed_event_impl(app_handle, error)
 }
 
 fn emit_insert_success_event_impl<R: Runtime>(app_handle: &AppHandle<R>) {
@@ -143,7 +154,7 @@ fn run_trigger_worker_loop<T, F>(
     receiver: std::sync::mpsc::Receiver<T>,
     process_job: F,
 ) where
-    F: Fn(&AppHandle, T) -> Result<(), String>,
+    F: Fn(&AppHandle, T) -> Result<(), DirectInsertError>,
 {
     while let Ok(job) = receiver.recv() {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -167,7 +178,9 @@ fn run_trigger_worker_loop<T, F>(
                 resume_input_capture();
                 emit_lookup_failed_event(
                     &app_handle,
-                    "Internal error during insert. Please try again.".to_string(),
+                    DirectInsertError::Other(
+                        "Internal error during insert. Please try again.".to_string(),
+                    ),
                 );
             }
         }
@@ -254,7 +267,10 @@ pub async fn resolve_pi_direct_insert_template_values(
                 error = %error_message,
                 "Template values resolution failed"
             );
-            emit_lookup_failed_event(&app_handle, error_message.to_string());
+            emit_lookup_failed_event(
+                &app_handle,
+                DirectInsertError::Other(error_message.to_string()),
+            );
         } else {
             // User cancelled — emit `direct_insert_cleared` for audible
             // feedback without a notification popup.
@@ -298,7 +314,9 @@ pub async fn resolve_pi_direct_insert_template_values(
                 resume_input_capture();
                 emit_lookup_failed_event(
                     &app,
-                    "Internal error during insert. Please try again.".to_string(),
+                    DirectInsertError::Other(
+                        "Internal error during insert. Please try again.".to_string(),
+                    ),
                 );
             }
         }

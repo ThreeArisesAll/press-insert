@@ -64,9 +64,12 @@ pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
 /// # Capacity cap
 ///
 /// At most [`PendingTemplateJobStore::MAX_JOBS`] pending jobs may exist
-/// simultaneously. An `insert` that would exceed this limit is rejected
-/// with an error. This bounds memory usage in pathological scenarios
-/// without violating ADR-0004 (no timeout-based eviction).
+/// simultaneously. When the store is full, `insert` **evicts the oldest
+/// pending job** (by `created_at`) to make room, returning it to the caller
+/// so it can emit a `lookup_failed` event for the evicted job. This prevents
+/// unbounded accumulation of unresolved jobs when the frontend is
+/// unresponsive (P2-6 fix), without violating ADR-0004 (no timeout-based
+/// eviction).
 pub struct PendingTemplateJobStore {
     jobs: Mutex<HashMap<String, PendingTemplateJob>>,
 }
@@ -85,27 +88,52 @@ impl PendingTemplateJobStore {
         }
     }
 
-    /// Insert a pending job, enforcing the capacity cap.
+    /// Insert a pending job, enforcing the capacity cap by evicting the
+    /// oldest job when the store is full (P2-6 fix).
+    ///
+    /// When the store is at capacity, the oldest pending job (by
+    /// `created_at`) is removed to make room. The evicted job is returned
+    /// to the caller so it can emit a `lookup_failed` event, allowing the
+    /// frontend to dismiss any stale dialog and notify the user.
+    ///
+    /// # Returns
+    ///
+    /// - `Ok(Some(evicted_job))` — the store was full; the oldest job was
+    ///   evicted and is returned for cleanup.
+    /// - `Ok(None)` — the job was inserted without eviction.
     ///
     /// # Errors
     ///
-    /// Returns `Err` if the store is at capacity, or if the mutex is poisoned.
-    pub fn insert(&self, job: PendingTemplateJob) -> Result<(), String> {
+    /// Returns `Err` only if the mutex is poisoned.
+    pub fn insert(&self, job: PendingTemplateJob) -> Result<Option<PendingTemplateJob>, String> {
         let mut jobs = self
             .jobs
             .lock()
             .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
 
-        if jobs.len() >= Self::MAX_JOBS {
-            return Err(format!(
-                "Too many pending template requests (max {}). Rejecting new request {}.",
-                Self::MAX_JOBS,
-                job.request_id
-            ));
-        }
+        let evicted = if jobs.len() >= Self::MAX_JOBS {
+            // Evict the oldest job (by created_at) to make room.
+            let oldest_id = jobs
+                .iter()
+                .min_by_key(|(_, j)| j.created_at)
+                .map(|(k, _)| k.clone());
+
+            if let Some(id) = oldest_id {
+                tracing::warn!(
+                    request_id = %id,
+                    max_jobs = Self::MAX_JOBS,
+                    "Evicting oldest pending template job to make room (store at capacity)"
+                );
+                jobs.remove(&id)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
 
         jobs.insert(job.request_id.clone(), job);
-        Ok(())
+        Ok(evicted)
     }
 
     /// Remove and return a pending job by `request_id`.

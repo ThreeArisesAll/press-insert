@@ -14,6 +14,7 @@ use press_insert_lib::events::{
 };
 use press_insert_lib::pi_trigger::{
     emit_direct_insert_cleared_event, emit_insert_success_event, emit_lookup_failed_event,
+    DirectInsertError, DirectInsertLookupError,
 };
 use std::sync::Arc;
 use tauri::{Listener, Manager};
@@ -79,7 +80,7 @@ fn emits_lookup_failed_event_for_non_suppressed_errors() {
     };
 
     let message = "Failed to load contents by Rapid ID: db unavailable".to_string();
-    emit_lookup_failed_event(app.app_handle(), message.clone());
+    emit_lookup_failed_event(app.app_handle(), DirectInsertError::Other(message.clone()));
 
     let events = received.lock().unwrap();
     assert_eq!(events.len(), 1, "lookup_failed should be emitted once");
@@ -105,12 +106,9 @@ fn suppresses_lookup_failed_event_for_silent_clear_errors() {
     // audible feedback instead of lookup_failed.
     emit_lookup_failed_event(
         app.app_handle(),
-        "Content ID 888 was not found.".to_string(),
+        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 888 }),
     );
-    emit_lookup_failed_event(
-        app.app_handle(),
-        "Direct Insert template input was cancelled.".to_string(),
-    );
+    emit_lookup_failed_event(app.app_handle(), DirectInsertError::TemplateCancelled);
 
     assert!(
         received.lock().unwrap().is_empty(),

@@ -2,7 +2,7 @@ use super::super::types::DirectInsertPart;
 use super::{
     build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
     derive_direct_insert_target, is_paste_simulation_error, join_combo_text_parts,
-    resolve_direct_insert_lookup_or_clear_invalid_input, should_suppress_lookup_failed_event,
+    resolve_direct_insert_lookup_or_clear_invalid_input, DirectInsertError,
     DirectInsertLookupError, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
 };
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
@@ -103,42 +103,67 @@ fn direct_insert_lookup_error_is_not_found_predicate() {
 
 #[test]
 fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
-    assert!(should_suppress_lookup_failed_event(
-        "Content ID 888 was not found."
-    ));
-    assert!(should_suppress_lookup_failed_event(
-        DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
-    ));
-    assert!(!should_suppress_lookup_failed_event(
-        "Failed to load contents by Rapid ID: db unavailable"
-    ));
+    // Lookup NotFound errors are suppressed (silent-clear via backspace).
+    assert!(
+        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 888 })
+            .should_suppress_notification()
+    );
+    // Template cancellation is suppressed (user-initiated).
+    assert!(DirectInsertError::TemplateCancelled.should_suppress_notification());
+    // Database errors are NOT suppressed — the user needs to know.
+    assert!(
+        !DirectInsertError::Lookup(DirectInsertLookupError::DatabaseError(
+            "Failed to load contents by Rapid ID: db unavailable".to_string()
+        ))
+        .should_suppress_notification()
+    );
 }
 
 #[test]
 fn silent_clear_backspace_failures_are_not_suppressed() {
     // If the backend fails to remove the trigger token via backspace, the
-    // user must receive *some* feedback. The rewritten error message no longer
-    // matches the suppression predicate, so lookup_failed is emitted and the
-    // frontend plays the cancel sound.
-    let content_id_error = "Content ID 888 was not found.";
-    assert!(should_suppress_lookup_failed_event(content_id_error));
-    let content_id_rewritten =
-        format!("{content_id_error} Failed to clear invalid *-/-- input: backspace failed");
-    assert!(!should_suppress_lookup_failed_event(&content_id_rewritten));
+    // user must receive *some* feedback. The rewritten error is
+    // `DirectInsertLookupError::Other(...)`, which is NOT suppressed.
+    assert!(
+        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 888 })
+            .should_suppress_notification()
+    );
+    assert!(!DirectInsertError::Lookup(DirectInsertLookupError::Other(
+        "Content ID 888 was not found. Failed to clear invalid *-/-- input: backspace failed"
+            .to_string()
+    ))
+    .should_suppress_notification());
 
-    let template_cancel_error = DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
-    assert!(should_suppress_lookup_failed_event(template_cancel_error));
-    let template_cancel_rewritten =
-        format!("{template_cancel_error} Failed to clear trigger token: backspace failed");
-    assert!(!should_suppress_lookup_failed_event(
-        &template_cancel_rewritten
-    ));
+    // Template cancelled is suppressed, but a rewritten error with appended
+    // backspace failure is NOT (it becomes `Other`).
+    assert!(DirectInsertError::TemplateCancelled.should_suppress_notification());
+    assert!(!DirectInsertError::Other(
+        format!(
+            "{DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE} Failed to clear trigger token: backspace failed"
+        )
+    )
+    .should_suppress_notification());
 }
 
 #[test]
 fn focus_drift_errors_are_suppressed() {
     // M3 fix: focus drift is common user behaviour (Alt-Tab during the
     // 20ms paste window) and should not produce a lookup_failed notification.
+    assert!(DirectInsertError::FocusDrift.should_suppress_notification());
+    // Format errors are not focus drift — they indicate a bug and should
+    // still surface to the user.
+    assert!(
+        !DirectInsertError::Other("Invalid focus target format in Phase 2.".to_string())
+            .should_suppress_notification()
+    );
+}
+
+#[test]
+fn from_string_classifies_focus_drift_errors() {
+    // Regression protection: the from_string classifier must correctly
+    // identify focus-drift string errors produced by closures and external
+    // modules that still return String.
+    use super::should_suppress_lookup_failed_event;
     assert!(should_suppress_lookup_failed_event(
         "Focus changed before paste."
     ));
@@ -148,8 +173,7 @@ fn focus_drift_errors_are_suppressed() {
     assert!(should_suppress_lookup_failed_event(
         crate::pi_trigger::types::FOCUS_CHANGED_ERROR_MESSAGE
     ));
-    // Format errors are not focus drift — they indicate a bug and should
-    // still surface to the user.
+    // Format errors are not focus drift.
     assert!(!should_suppress_lookup_failed_event(
         "Invalid focus target format in Phase 2."
     ));
@@ -175,6 +199,74 @@ fn is_paste_simulation_error_matches_centralised_patterns() {
         "Failed to load contents by Rapid ID"
     ));
     assert!(!is_paste_simulation_error("Focus changed before paste."));
+}
+
+#[test]
+fn paste_simulation_failed_variant_is_suppressed() {
+    // PasteSimulationFailed errors are suppressed because the content is
+    // already in the clipboard — the user can paste manually.
+    assert!(DirectInsertError::PasteSimulationFailed(
+        "Failed to paste insert part 1: hotkey blocked".to_string()
+    )
+    .should_suppress_notification());
+    assert!(DirectInsertError::PasteSimulationFailed(
+        "Failed to send all input events".to_string()
+    )
+    .should_suppress_notification());
+}
+
+#[test]
+fn from_string_classifies_paste_simulation_errors() {
+    // Regression protection: the from_string classifier must correctly
+    // identify paste-simulation string errors and classify them as
+    // PasteSimulationFailed (which is suppressed).
+    use super::should_suppress_lookup_failed_event;
+    assert!(should_suppress_lookup_failed_event(
+        "Failed to paste insert part 1: hotkey blocked"
+    ));
+    assert!(should_suppress_lookup_failed_event(
+        "Failed to send all input events"
+    ));
+    assert!(should_suppress_lookup_failed_event("AppleScript failed"));
+    // Unrelated errors are NOT suppressed.
+    assert!(!should_suppress_lookup_failed_event(
+        "Failed to load contents by Rapid ID"
+    ));
+}
+
+#[test]
+fn other_variant_is_not_suppressed() {
+    // Unknown errors must surface to the user.
+    assert!(
+        !DirectInsertError::Other("Some unexpected error".to_string())
+            .should_suppress_notification()
+    );
+}
+
+#[test]
+fn direct_insert_error_display_preserves_messages() {
+    // Display impl must produce readable strings for logging and event
+    // emission.
+    assert_eq!(
+        DirectInsertError::Lookup(DirectInsertLookupError::NotFound { rapid_id: 42 }).to_string(),
+        "Content ID 42 was not found."
+    );
+    assert_eq!(
+        DirectInsertError::TemplateCancelled.to_string(),
+        DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
+    );
+    assert_eq!(
+        DirectInsertError::PasteSimulationFailed("AppleScript failed".to_string()).to_string(),
+        "AppleScript failed"
+    );
+    assert_eq!(
+        DirectInsertError::FocusDrift.to_string(),
+        "Focus changed before insertion finished."
+    );
+    assert_eq!(
+        DirectInsertError::Other("custom error".to_string()).to_string(),
+        "custom error"
+    );
 }
 
 #[test]
@@ -603,6 +695,7 @@ fn pending_template_job_preserves_lookup_context() {
         },
         request_id: "direct-insert-template-a1b2c3d4-e5f6-7890-abcd-ef1234567890".to_string(),
         variables: vec!["name".to_string()],
+        created_at: std::time::Instant::now(),
     };
 
     assert_eq!(pending.rapid_ids, vec![1]);
@@ -633,6 +726,7 @@ fn pending_template_job_store_insert_remove_cancel() {
         },
         request_id: "test-req-1".to_string(),
         variables: vec![],
+        created_at: std::time::Instant::now(),
     };
 
     // Insert
@@ -663,6 +757,7 @@ fn pending_template_job_store_insert_remove_cancel() {
         },
         request_id: "test-req-2".to_string(),
         variables: vec![],
+        created_at: std::time::Instant::now(),
     };
     store.insert(job2).expect("insert should succeed");
     let cancelled = store.cancel("test-req-2").expect("cancel should succeed");
@@ -684,30 +779,59 @@ fn make_pending_job(request_id: &str) -> super::PendingTemplateJob {
         },
         request_id: request_id.to_string(),
         variables: vec![],
+        created_at: std::time::Instant::now(),
     }
 }
 
 #[test]
-fn store_rejects_insert_at_capacity() {
+fn store_evicts_oldest_at_capacity() {
     let store = PendingTemplateJobStore::new();
 
-    // Fill the store to MAX_JOBS.
+    // Fill the store to MAX_JOBS with jobs that have distinct, ordered
+    // created_at timestamps (capacity-0 is the oldest).
+    let base = std::time::Instant::now();
     for i in 0..PendingTemplateJobStore::MAX_JOBS {
-        let job = make_pending_job(&format!("capacity-{i}"));
+        let mut job = make_pending_job(&format!("capacity-{i}"));
+        job.created_at = base + std::time::Duration::from_millis(i as u64);
         store
             .insert(job)
             .expect("insert within capacity should succeed");
     }
 
-    // The next insert should fail.
+    // The next insert should succeed by evicting the oldest job.
     let overflow = make_pending_job("capacity-overflow");
     let result = store.insert(overflow);
-    assert!(result.is_err(), "insert at capacity should return an error");
-    let err_msg = result.unwrap_err();
     assert!(
-        err_msg.contains("Too many pending template requests"),
-        "error message should mention capacity, got: {err_msg}"
+        result.is_ok(),
+        "insert at capacity should succeed by evicting oldest"
     );
+    let evicted = result
+        .expect("insert should succeed")
+        .expect("oldest job should be evicted");
+    assert_eq!(
+        evicted.request_id, "capacity-0",
+        "the oldest job (capacity-0) should be evicted"
+    );
+
+    // The new job should be in the store.
+    let new_job = store
+        .remove("capacity-overflow")
+        .expect("remove should succeed")
+        .expect("new job should exist in store");
+    assert_eq!(new_job.request_id, "capacity-overflow");
+
+    // The evicted job should NOT be in the store.
+    let gone = store.remove("capacity-0").expect("remove should succeed");
+    assert!(gone.is_none(), "evicted job should no longer be in store");
+
+    // All other jobs should still be present.
+    for i in 1..PendingTemplateJobStore::MAX_JOBS {
+        let job = store
+            .remove(&format!("capacity-{i}"))
+            .expect("remove should succeed")
+            .expect("non-evicted job should still exist");
+        assert_eq!(job.request_id, format!("capacity-{i}"));
+    }
 }
 
 // ── Phase 2 focus target validation tests ──
@@ -924,6 +1048,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         },
         request_id: "req-peek-1".to_string(),
         variables: vec!["name".to_string(), "team".to_string()],
+        created_at: std::time::Instant::now(),
     };
     let job2 = super::PendingTemplateJob {
         rapid_ids: vec![2],
@@ -934,6 +1059,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         },
         request_id: "req-peek-2".to_string(),
         variables: vec!["greeting".to_string()],
+        created_at: std::time::Instant::now(),
     };
     store.insert(job1).expect("insert job1 should succeed");
     store.insert(job2).expect("insert job2 should succeed");
@@ -1032,6 +1158,7 @@ fn check_pending_template_requests_no_longer_calls_resume_input_capture() {
         },
         request_id: "test-job".to_string(),
         variables: vec!["name".to_string()],
+        created_at: std::time::Instant::now(),
     };
 
     store.insert(job).expect("insert should succeed");

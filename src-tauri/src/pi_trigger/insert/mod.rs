@@ -23,6 +23,7 @@ use crate::insert_session::{
 
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
+use super::emit_lookup_failed_event;
 use super::template::{
     emit_template_values_request, DirectInsertTemplateState, PendingTemplateJobStore,
 };
@@ -57,6 +58,13 @@ pub struct PendingTemplateJob {
     /// return them to the frontend on mount-time recovery (P1-5 fix), without
     /// needing to re-derive them from `lookup_context.contents`.
     pub variables: Vec<String>,
+    /// Monotonic timestamp recording when the job was created.
+    ///
+    /// Used by [`PendingTemplateJobStore::insert`] to identify the oldest
+    /// pending job for eviction when the store is at capacity (P2-6 fix).
+    /// This prevents unbounded accumulation of unresolved jobs when the
+    /// frontend is unresponsive.
+    pub created_at: std::time::Instant,
 }
 
 /// Shared prefix/suffix for the "Content ID not found" error message.
@@ -72,7 +80,7 @@ pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX: &str = " was not found.";
 /// Replaces fragile `starts_with` / `ends_with` string matching with a
 /// type-safe `is_not_found()` predicate.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum DirectInsertLookupError {
+pub enum DirectInsertLookupError {
     /// The trigger expression contained no Rapid IDs.
     NoContentIds,
     /// A Rapid ID was not found in the database.
@@ -87,7 +95,7 @@ pub(crate) enum DirectInsertLookupError {
 impl DirectInsertLookupError {
     /// Returns `true` when the error is a "Content ID not found" lookup
     /// failure that should trigger the silent-clear (backspace) path.
-    pub(crate) fn is_not_found(&self) -> bool {
+    pub fn is_not_found(&self) -> bool {
         matches!(self, Self::NotFound { .. })
     }
 }
@@ -105,6 +113,106 @@ impl std::fmt::Display for DirectInsertLookupError {
                 suffix = DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX,
             ),
             Self::DatabaseError(msg) => write!(f, "{msg}"),
+            Self::Other(msg) => write!(f, "{msg}"),
+        }
+    }
+}
+
+/// Structured error for the entire direct-insert pipeline.
+///
+/// Replaces fragile string matching in [`should_suppress_lookup_failed_event`]
+/// with a type-safe [`DirectInsertError::should_suppress_notification`]
+/// predicate. Each error variant corresponds to a distinct failure mode whose
+/// suppression behaviour is determined at construction time, not by inspecting
+/// the formatted message text.
+///
+/// # Suppression semantics
+///
+/// | Variant | Suppressed? | Reason |
+/// |---------|-------------|--------|
+/// | `Lookup(NotFound)` | yes | Silent-clear (backspace) already handled it |
+/// | `Lookup(_)` | no | Database errors need user attention |
+/// | `TemplateCancelled` | yes | User-initiated cancel, not an error |
+/// | `PasteSimulationFailed` | yes | Content is in clipboard; user can paste manually |
+/// | `FocusDrift` | yes | Common user behaviour (Alt-Tab); logged as warning |
+/// | `Other` | no | Unknown errors need user attention |
+#[derive(Debug, Clone)]
+pub enum DirectInsertError {
+    /// Content-lookup phase failure (database, not-found, etc.).
+    Lookup(DirectInsertLookupError),
+    /// The user cancelled the template-values dialog.
+    #[allow(dead_code)]
+    TemplateCancelled,
+    /// Paste keystroke simulation failed after clipboard write succeeded.
+    ///
+    /// The content is already in the clipboard, so the user can paste
+    /// manually. The inner string preserves the original error message for
+    /// diagnostics.
+    PasteSimulationFailed(String),
+    /// Focus drifted away from the target window during the insert pipeline.
+    ///
+    /// This is common user behaviour (Alt-Tab during the 20 ms paste window)
+    /// and does not warrant a notification. The coordinator already logged a
+    /// warning.
+    FocusDrift,
+    /// Any other error that does not fit the categories above.
+    Other(String),
+}
+
+impl DirectInsertError {
+    /// Returns `true` when this error should **not** be surfaced to the user
+    /// via the `lookup_failed` notification event.
+    ///
+    /// This replaces the old `should_suppress_lookup_failed_event(&str)`
+    /// string-matching predicate with a compile-time-safe variant check.
+    pub(crate) fn should_suppress_notification(&self) -> bool {
+        matches!(
+            self,
+            Self::Lookup(DirectInsertLookupError::NotFound { .. })
+                | Self::TemplateCancelled
+                | Self::PasteSimulationFailed(_)
+                | Self::FocusDrift
+        )
+    }
+
+    /// Classify a string error (from a closure or external module that returns
+    /// `String`) into the appropriate [`DirectInsertError`] variant.
+    ///
+    /// This is a bridge for error sources whose return type cannot be changed
+    /// to `DirectInsertError` (e.g. `validate_focus` / `simulate_backspace`
+    /// closures, or `execute_insert_sequence` in the `shortcut` module). It
+    /// uses the existing [`is_focus_drift_error`] / [`is_paste_simulation_error`]
+    /// string matchers as a best-effort classifier.
+    ///
+    /// The suppression decision is still made by
+    /// [`should_suppress_notification`] on the resulting variant, not by string
+    /// matching at the call site.
+    pub(crate) fn from_string(error: String) -> Self {
+        if is_focus_drift_error(&error) {
+            return Self::FocusDrift;
+        }
+        if is_paste_simulation_error(&error) {
+            return Self::PasteSimulationFailed(error);
+        }
+        Self::Other(error)
+    }
+}
+
+impl From<DirectInsertLookupError> for DirectInsertError {
+    fn from(e: DirectInsertLookupError) -> Self {
+        Self::Lookup(e)
+    }
+}
+
+impl std::fmt::Display for DirectInsertError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Lookup(e) => write!(f, "{e}"),
+            Self::TemplateCancelled => {
+                write!(f, "{DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE}")
+            }
+            Self::PasteSimulationFailed(msg) => write!(f, "{msg}"),
+            Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
             Self::Other(msg) => write!(f, "{msg}"),
         }
     }
@@ -334,15 +442,16 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
+/// Backward-compatible wrapper that classifies a string error via
+/// [`DirectInsertError::from_string`] and checks suppression via
+/// [`DirectInsertError::should_suppress_notification`].
+///
+/// Production code should construct `DirectInsertError` variants directly
+/// instead of passing strings through this function. Retained for test
+/// coverage of the `from_string` classifier and as a migration aid.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
-    (error.starts_with(DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX)
-        && error.ends_with(DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX))
-        || error == DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
-        || is_paste_simulation_error(error)
-        // M3 fix: focus drift is common user behaviour (Alt-Tab during the
-        // 20ms paste window) and does not warrant a notification. The
-        // coordinator already logged a warning.
-        || is_focus_drift_error(error)
+    DirectInsertError::from_string(error.to_string()).should_suppress_notification()
 }
 
 /// Identify focus-drift errors that should be silently suppressed rather
@@ -541,7 +650,7 @@ pub fn execute_trigger_job<R, F, B>(
     target: Option<InsertTargetIdentity>,
     validate_focus: F,
     simulate_backspace: B,
-) -> Result<(), String>
+) -> Result<(), DirectInsertError>
 where
     R: Runtime,
     F: FnOnce() -> Result<(), String>,
@@ -573,7 +682,8 @@ where
         shortcut_state.inner(),
         InsertSessionOwner::DirectInsert,
         target.clone(),
-    )?;
+    )
+    .map_err(DirectInsertError::from_string)?;
 
     // NOTE: `begin_clipboard_prepare()` is intentionally NOT called here.
     // The shared lookup/validation/variable-collection steps below do not
@@ -587,7 +697,7 @@ where
 
     if let Err(e) = validate_focus() {
         shortcut_state.error("focus validation failed");
-        return Err(e);
+        return Err(DirectInsertError::from_string(e));
     }
 
     // ── Lookup phase (shared by both paths) ──
@@ -604,7 +714,7 @@ where
             }
             let error_string = e.to_string();
             shortcut_state.error(&error_string);
-            return Err(error_string);
+            return Err(DirectInsertError::Lookup(e));
         }
     };
 
@@ -614,7 +724,7 @@ where
             Ok(vars) => vars,
             Err(e) => {
                 shortcut_state.error("template variable collection failed");
-                return Err(e);
+                return Err(DirectInsertError::Other(e));
             }
         };
 
@@ -649,7 +759,7 @@ where
         restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
     {
         shortcut_state.error(&clear_error);
-        return Err(clear_error);
+        return Err(DirectInsertError::from_string(clear_error));
     }
 
     // C2 fix: insert into the pending store BEFORE emitting the event. If the
@@ -665,17 +775,41 @@ where
         lookup_context,
         request_id: request_id.clone(),
         variables: variables.clone(),
+        created_at: std::time::Instant::now(),
     };
-    if let Err(e) = pending_store.insert(pending_job) {
-        shortcut_state.error(&e);
-        return Err(e);
+    match pending_store.insert(pending_job) {
+        Ok(Some(evicted)) => {
+            // The store was at capacity and the oldest pending job was
+            // evicted to make room (P2-6 fix). Emit `lookup_failed` so the
+            // frontend can dismiss any stale dialog and notify the user.
+            // The evicted job's Phase 1 leaked a capture guard, but since
+            // `capture_suspended` is a boolean flag (not a counter), the
+            // current Phase 1's guard lifecycle will manage it correctly.
+            tracing::warn!(
+                evicted_request_id = %evicted.request_id,
+                new_request_id = %request_id,
+                "Evicted oldest pending template job to make room"
+            );
+            emit_lookup_failed_event(
+                app_handle,
+                DirectInsertError::Other(format!(
+                    "Template request {} was cancelled to make room for a new request.",
+                    evicted.request_id
+                )),
+            );
+        }
+        Ok(None) => {}
+        Err(e) => {
+            shortcut_state.error(&e);
+            return Err(DirectInsertError::Other(e));
+        }
     }
 
     if let Err(e) = emit_template_values_request(app_handle, &request_id, variables) {
         // Roll back the store insert so the pending job doesn't linger.
         let _ = pending_store.remove(&request_id);
         shortcut_state.error("template request emission failed");
-        return Err(e);
+        return Err(DirectInsertError::Other(e));
     }
 
     // Leak the capture guard so keyboard capture stays suspended across
@@ -722,7 +856,7 @@ fn execute_trigger_job_sync<R, B>(
     simulate_backspace: &B,
     _session_guard: InsertSessionGuard<'_>,
     target: &Option<InsertTargetIdentity>,
-) -> Result<(), String>
+) -> Result<(), DirectInsertError>
 where
     R: Runtime,
     B: Fn(usize) -> Result<(), String>,
@@ -747,7 +881,7 @@ where
         Ok(parts) => parts,
         Err(e) => {
             shortcut_state.error(&e);
-            return Err(e);
+            return Err(DirectInsertError::Other(e));
         }
     };
 
@@ -765,7 +899,7 @@ where
     if let Err(e) = restore_focus_and_backspace(shortcut_state, token_length, simulate_backspace) {
         _clipboard_guard.restore_clipboard();
         shortcut_state.error(&e);
-        return Err(e);
+        return Err(DirectInsertError::from_string(e));
     }
 
     shortcut_state.begin_inserting();
@@ -788,7 +922,7 @@ where
                     "[pi_trigger] sync path: focus drifted before paste, aborting"
                 );
                 shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
-                return Err("Focus changed before paste.".to_string());
+                return Err(DirectInsertError::FocusDrift);
             }
         }
     }
@@ -820,7 +954,7 @@ where
                     "[pi_trigger] sync path: aborting — {}", error_msg
                 );
                 shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
-                return Err(error_msg.to_string());
+                return Err(DirectInsertError::from_string(error_msg.to_string()));
             }
         }
     }
@@ -851,7 +985,7 @@ where
         _clipboard_guard.restore_clipboard();
         tracing::error!(error = %error, "[pi_trigger] Insert failed, no content in clipboard");
         shortcut_state.error(&error);
-        return Err(error);
+        return Err(DirectInsertError::Other(error));
     }
 
     shortcut_state.reset_to_idle();
@@ -1034,7 +1168,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     app_handle: &AppHandle<R>,
     pending_job: PendingTemplateJob,
     template_values: HashMap<String, String>,
-) -> Result<(), String> {
+) -> Result<(), DirectInsertError> {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
 
     // Suspend keyboard capture at the very beginning of Phase 2 (macOS).
@@ -1062,7 +1196,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         Ok(guard) => guard,
         Err(e) => {
             shortcut_state.error(&e);
-            return Err(e);
+            return Err(DirectInsertError::Other(e));
         }
     };
 
@@ -1090,7 +1224,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                 tracing::warn!(target = %target.key, "Phase 2: focus drifted during template wait, aborting insert");
                 shortcut_state
                     .error("Focus changed during template input. Re-enter the *- or -- trigger.");
-                return Err("Focus changed during template input.".to_string());
+                return Err(DirectInsertError::FocusDrift);
             }
         }
     }
@@ -1124,7 +1258,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                 tracing::warn!(target = %target.key, "Phase 2: aborting insert — {}", error_msg);
                 shortcut_state
                     .error("Focus changed during template input. Re-enter the *- or -- trigger.");
-                return Err(error_msg.to_string());
+                return Err(DirectInsertError::from_string(error_msg.to_string()));
             }
         }
     }
@@ -1167,7 +1301,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         Ok(parts) => parts,
         Err(e) => {
             shortcut_state.error(&e);
-            return Err(e);
+            return Err(DirectInsertError::Other(e));
         }
     };
 
@@ -1195,7 +1329,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                     "Phase 2: focus drifted just before paste, aborting"
                 );
                 shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
-                return Err("Focus changed before paste.".to_string());
+                return Err(DirectInsertError::FocusDrift);
             }
         }
     }
@@ -1241,7 +1375,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         _clipboard_guard.restore_clipboard();
         tracing::error!(error = %error, "[pi_trigger] Phase 2 insert failed, no content in clipboard");
         shortcut_state.error(&error);
-        return Err(error);
+        return Err(DirectInsertError::Other(error));
     }
 
     shortcut_state.reset_to_idle();

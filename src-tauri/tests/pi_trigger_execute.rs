@@ -313,7 +313,8 @@ fn template_resolved_executes_phase2_insert() {
             );
         }
         Err(err) => {
-            assert!(!err.is_empty(), "Phase 2 error should be non-empty");
+            let err_msg = err.to_string();
+            assert!(!err_msg.is_empty(), "Phase 2 error should be non-empty");
         }
     }
 

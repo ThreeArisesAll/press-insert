@@ -10,7 +10,7 @@
 //! Keyboard modifier state (Shift, Ctrl, Alt) is tracked to avoid emitting
 //! extraneous keystrokes while modifiers are held.
 
-use super::insert::{derive_direct_insert_target, execute_trigger_job};
+use super::insert::{derive_direct_insert_target, execute_trigger_job, DirectInsertError};
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
@@ -173,7 +173,7 @@ pub(super) fn init(app_handle: &AppHandle) {
     tracing::info!("Global trigger listener initialized");
 }
 
-fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
+fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), DirectInsertError> {
     let TriggerJob {
         rapid_ids,
         token_length,
