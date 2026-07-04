@@ -34,13 +34,13 @@ use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-/// Propagate `Result::Err` through the coordinator's error state before returning.
+/// Propagate `Result::Err` with a warning log before returning.
 macro_rules! track_err {
     ($state:expr, $expr:expr) => {
         match $expr {
             Ok(val) => val,
             Err(e) => {
-                $state.coordinator.error(&e);
+                tracing::warn!(context = "[combo_perform_insert]", error = %e, "Insert stage failed");
                 return Err(e);
             }
         }
@@ -452,7 +452,7 @@ pub async fn combo_perform_insert(
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
 ) -> Result<CopyPasteResult, String> {
-    state.coordinator.begin_clipboard_prepare();
+    tracing::debug!(context = "[combo_perform_insert]", stage = "clipboard_prepare", "Insert phase");
 
     track_err!(
         state,
@@ -492,7 +492,7 @@ pub async fn combo_perform_insert(
         begin_main_window_insert_guard(&state, &previous_window_snapshot)
     );
 
-    state.coordinator.begin_focus_prepare();
+    tracing::debug!(context = "[combo_perform_insert]", stage = "focus_prepare", "Insert phase");
     let prepared_insert = track_err!(state, prepare_main_window_insert(
         &app_handle,
         &state,
@@ -511,7 +511,7 @@ pub async fn combo_perform_insert(
     timing.record_window_action(prepared_insert.window_action_started_at);
     timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
-    state.coordinator.begin_inserting();
+    tracing::debug!(context = "[combo_perform_insert]", stage = "paste", "Insert phase");
     let paste_dispatch_started_at = std::time::Instant::now();
     let paste_error = execute_insert_sequence(
         &sequence_parts,
@@ -525,7 +525,7 @@ pub async fn combo_perform_insert(
     .await;
     timing.record_paste_dispatch(paste_dispatch_started_at);
 
-    state.coordinator.begin_restoring();
+    tracing::debug!(context = "[combo_perform_insert]", stage = "restore", "Insert phase");
     let post_paste_restore_started_at = std::time::Instant::now();
     prepared_insert
         .window_session
@@ -538,7 +538,7 @@ pub async fn combo_perform_insert(
         .await;
     timing.record_post_paste_restore_wait(post_paste_restore_started_at);
 
-    state.coordinator.reset_to_idle();
+    tracing::debug!(context = "[combo_perform_insert]", stage = "done", "Insert phase");
 
     let timing_outcome = match &paste_error {
         None => crate::performance::InsertOutcome::Success,

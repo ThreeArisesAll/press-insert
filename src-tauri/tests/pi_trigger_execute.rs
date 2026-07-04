@@ -35,8 +35,7 @@ use press_insert_lib::events::{
 };
 use press_insert_lib::insert_coordinator::ShortcutGlobalState;
 use press_insert_lib::pi_trigger::{
-    execute_trigger_job, execute_trigger_job_phase2, DirectInsertTemplateState,
-    PendingTemplateJobStore,
+    execute_trigger_job, execute_trigger_job_phase2, PendingTemplateJobStore,
 };
 use std::sync::Arc;
 use tauri::{Listener, Manager};
@@ -54,10 +53,7 @@ fn create_test_app() -> (
     let shortcut_state = ShortcutGlobalState::new();
     app.manage(shortcut_state);
 
-    let template_state = DirectInsertTemplateState::new();
-    app.manage(template_state);
-
-    let pending_store = press_insert_lib::pi_trigger::init_pending_template_job_store();
+    let pending_store = PendingTemplateJobStore::new();
     app.manage(pending_store);
 
     (app, app_handle)

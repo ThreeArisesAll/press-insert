@@ -12,9 +12,9 @@
 //! trigger, lookup failure). A capacity cap (`MAX_JOBS`) bounds memory usage
 //! in pathological scenarios.
 //!
-//! [`DirectInsertTemplateState`] allocates cryptographically random
-//! request IDs (UUID v4) so that a malicious webview cannot enumerate or
-//! guess a valid `request_id` to forge an IPC `resolve` call.
+//! Request IDs are cryptographically random (UUID v4) so that a malicious
+//! webview cannot enumerate or guess a valid `request_id` to forge an IPC
+//! `resolve` call.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -27,32 +27,13 @@ use super::types::{
     DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
 };
 
-/// Managed state that allocates unguessable request IDs for template-value
-/// requests.
+/// Allocate a cryptographically random request ID.
 ///
-/// The struct itself is a zero-sized type — all allocation logic is
-/// stateless, using `uuid::Uuid::new_v4()` for each call. The type still
-/// exists as a Tauri managed state so that [`DirectInsertTemplateState::allocate_request_id`]
-/// can access it via `app_handle.state::<DirectInsertTemplateState>()`.
-pub struct DirectInsertTemplateState;
-
-impl DirectInsertTemplateState {
-    pub fn new() -> Self {
-        Self
-    }
-
-    /// Allocate a cryptographically random request ID.
-    ///
-    /// Uses UUID v4 (122 bits of entropy) so that a malicious webview
-    /// cannot enumerate or predict valid request IDs to forge IPC
-    /// `resolve` calls (P0-3 fix).
-    pub(crate) fn allocate_request_id(&self) -> String {
-        format!("direct-insert-template-{}", Uuid::new_v4())
-    }
-}
-
-pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
-    DirectInsertTemplateState::new()
+/// Uses UUID v4 (122 bits of entropy) so that a malicious webview
+/// cannot enumerate or predict valid request IDs to forge IPC
+/// `resolve` calls (P0-3 fix).
+pub(crate) fn allocate_request_id() -> String {
+    format!("direct-insert-template-{}", Uuid::new_v4())
 }
 
 /// Thread-safe store for Phase 1 → Phase 2 context handoff.
@@ -61,15 +42,8 @@ pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
 /// (triggered by `resolve_pi_direct_insert_template_values`) removes and
 /// consumes it.
 ///
-/// # Capacity cap
-///
-/// At most [`PendingTemplateJobStore::MAX_JOBS`] pending jobs may exist
-/// simultaneously. When the store is full, `insert` **evicts the oldest
-/// pending job** (by `created_at`) to make room, returning it to the caller
-/// so it can emit a `lookup_failed` event for the evicted job. This prevents
-/// unbounded accumulation of unresolved jobs when the frontend is
-/// unresponsive (P2-6 fix), without violating ADR-0004 (no timeout-based
-/// eviction).
+/// ponytail: no eviction logic — normal usage has at most one pending job.
+/// A debug_assert guards against pathological accumulation.
 pub struct PendingTemplateJobStore {
     jobs: Mutex<HashMap<String, PendingTemplateJob>>,
 }
@@ -88,52 +62,24 @@ impl PendingTemplateJobStore {
         }
     }
 
-    /// Insert a pending job, enforcing the capacity cap by evicting the
-    /// oldest job when the store is full (P2-6 fix).
+    /// Insert a pending job.
     ///
-    /// When the store is at capacity, the oldest pending job (by
-    /// `created_at`) is removed to make room. The evicted job is returned
-    /// to the caller so it can emit a `lookup_failed` event, allowing the
-    /// frontend to dismiss any stale dialog and notify the user.
-    ///
-    /// # Returns
-    ///
-    /// - `Ok(Some(evicted_job))` — the store was full; the oldest job was
-    ///   evicted and is returned for cleanup.
-    /// - `Ok(None)` — the job was inserted without eviction.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Err` only if the mutex is poisoned.
-    pub fn insert(&self, job: PendingTemplateJob) -> Result<Option<PendingTemplateJob>, String> {
+    /// ponytail: no eviction — normal usage has at most one pending job.
+    /// A debug_assert guards against pathological accumulation.
+    pub fn insert(&self, job: PendingTemplateJob) -> Result<(), String> {
         let mut jobs = self
             .jobs
             .lock()
             .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
 
-        let evicted = if jobs.len() >= Self::MAX_JOBS {
-            // Evict the oldest job (by created_at) to make room.
-            let oldest_id = jobs
-                .iter()
-                .min_by_key(|(_, j)| j.created_at)
-                .map(|(k, _)| k.clone());
-
-            if let Some(id) = oldest_id {
-                tracing::warn!(
-                    request_id = %id,
-                    max_jobs = Self::MAX_JOBS,
-                    "Evicting oldest pending template job to make room (store at capacity)"
-                );
-                jobs.remove(&id)
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+        debug_assert!(
+            jobs.len() < Self::MAX_JOBS,
+            "Pending template job store exceeds {} jobs — possible frontend deadlock",
+            Self::MAX_JOBS
+        );
 
         jobs.insert(job.request_id.clone(), job);
-        Ok(evicted)
+        Ok(())
     }
 
     /// Remove and return a pending job by `request_id`.
@@ -185,14 +131,10 @@ impl PendingTemplateJobStore {
     }
 }
 
-pub fn init_pending_template_job_store() -> PendingTemplateJobStore {
-    PendingTemplateJobStore::new()
-}
-
 /// Emit a `template_values_requested` event for a pre-allocated `request_id`.
 ///
 /// This is the emit half of the two-step Phase 1 flow (C2 fix):
-/// 1. `DirectInsertTemplateState::allocate_request_id()` — allocate the ID
+/// 1. `allocate_request_id()` — allocate the ID
 /// 2. `PendingTemplateJobStore::insert(...)` — store the job
 /// 3. `emit_template_values_request(...)` — notify the frontend (this fn)
 ///
@@ -224,12 +166,11 @@ pub(crate) fn emit_template_values_request<R: Runtime>(
 
 #[cfg(test)]
 mod tests {
-    use super::DirectInsertTemplateState;
+    use super::allocate_request_id;
 
     #[test]
     fn allocate_request_id_has_correct_prefix() {
-        let state = DirectInsertTemplateState::new();
-        let id = state.allocate_request_id();
+        let id = allocate_request_id();
         assert!(
             id.starts_with("direct-insert-template-"),
             "request_id should start with 'direct-insert-template-', got: {id}"
@@ -238,8 +179,7 @@ mod tests {
 
     #[test]
     fn allocate_request_id_contains_valid_uuid_v4() {
-        let state = DirectInsertTemplateState::new();
-        let id = state.allocate_request_id();
+        let id = allocate_request_id();
         let uuid_part = id
             .strip_prefix("direct-insert-template-")
             .expect("prefix should be present");
@@ -255,11 +195,9 @@ mod tests {
 
     #[test]
     fn allocate_request_id_is_not_sequential() {
-        let state = DirectInsertTemplateState::new();
-        let id1 = state.allocate_request_id();
-        let id2 = state.allocate_request_id();
+        let id1 = allocate_request_id();
+        let id2 = allocate_request_id();
         assert_ne!(id1, id2, "consecutive request IDs must not be identical");
-        // Neither should be a simple numeric suffix like "direct-insert-template-1"
         let suffix1 = id1.strip_prefix("direct-insert-template-").unwrap();
         let suffix2 = id2.strip_prefix("direct-insert-template-").unwrap();
         assert!(
@@ -274,10 +212,9 @@ mod tests {
 
     #[test]
     fn allocate_many_request_ids_are_all_unique() {
-        let state = DirectInsertTemplateState::new();
         let mut seen = std::collections::HashSet::new();
         for _ in 0..1000 {
-            let id = state.allocate_request_id();
+            let id = allocate_request_id();
             assert!(seen.insert(id), "duplicate request_id detected");
         }
     }

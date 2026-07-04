@@ -37,8 +37,7 @@ pub use insert::execute_trigger_job;
 #[cfg(feature = "tauri-test")]
 pub use insert::execute_trigger_job_phase2;
 
-pub use template::DirectInsertTemplateState;
-pub use template::{init_pending_template_job_store, PendingTemplateJobStore};
+pub use template::PendingTemplateJobStore;
 #[cfg(not(feature = "tauri-test"))]
 #[allow(unused_imports)]
 pub(crate) use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
@@ -59,7 +58,6 @@ use types::{
 
 pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
 
-pub use template::init_direct_insert_template_state;
 pub use types::DirectInsertListenerStatus;
 
 fn emit_lookup_failed_event_impl<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {

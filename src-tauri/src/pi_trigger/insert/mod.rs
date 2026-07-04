@@ -23,13 +23,12 @@ use crate::insert_session::{
 
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
-use super::emit_lookup_failed_event;
 use super::template::{
-    emit_template_values_request, DirectInsertTemplateState, PendingTemplateJobStore,
+    allocate_request_id, emit_template_values_request, PendingTemplateJobStore,
 };
 use super::types::{
     parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
-    AUTO_APPEND_COMBO_SPACE_SETTING_KEY, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
+    AUTO_APPEND_COMBO_SPACE_SETTING_KEY,
 };
 
 #[derive(Debug, Clone)]
@@ -50,7 +49,7 @@ pub struct PendingTemplateJob {
     pub target: Option<InsertTargetIdentity>,
     /// Lookup results from Phase 1 (contents + auto_append_space setting).
     pub lookup_context: DirectInsertLookupContext,
-    /// The template request ID assigned by `DirectInsertTemplateState`.
+    /// The template request ID allocated by `allocate_request_id`.
     pub request_id: String,
     /// The template variable names that the frontend must fill in.
     ///
@@ -58,20 +57,12 @@ pub struct PendingTemplateJob {
     /// return them to the frontend on mount-time recovery (P1-5 fix), without
     /// needing to re-derive them from `lookup_context.contents`.
     pub variables: Vec<String>,
-    /// Monotonic timestamp recording when the job was created.
-    ///
-    /// Used by [`PendingTemplateJobStore::insert`] to identify the oldest
-    /// pending job for eviction when the store is at capacity (P2-6 fix).
-    /// This prevents unbounded accumulation of unresolved jobs when the
-    /// frontend is unresponsive.
-    pub created_at: std::time::Instant,
 }
 
 /// Shared prefix/suffix for the "Content ID not found" error message.
 ///
-/// Both the [`DirectInsertLookupError::NotFound`] `Display` impl and
-/// [`should_suppress_lookup_failed_event`] reference these constants so that
-/// format changes stay in sync.
+/// The [`DirectInsertLookupError::NotFound`] `Display` impl references these
+/// constants so that format changes stay in sync.
 pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX: &str = "Content ID ";
 pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX: &str = " was not found.";
 
@@ -132,23 +123,12 @@ impl std::fmt::Display for DirectInsertLookupError {
 /// |---------|-------------|--------|
 /// | `Lookup(NotFound)` | yes | Silent-clear (backspace) already handled it |
 /// | `Lookup(_)` | no | Database errors need user attention |
-/// | `TemplateCancelled` | yes | User-initiated cancel, not an error |
-/// | `PasteSimulationFailed` | yes | Content is in clipboard; user can paste manually |
 /// | `FocusDrift` | yes | Common user behaviour (Alt-Tab); logged as warning |
 /// | `Other` | no | Unknown errors need user attention |
 #[derive(Debug, Clone)]
 pub enum DirectInsertError {
     /// Content-lookup phase failure (database, not-found, etc.).
     Lookup(DirectInsertLookupError),
-    /// The user cancelled the template-values dialog.
-    #[allow(dead_code)]
-    TemplateCancelled,
-    /// Paste keystroke simulation failed after clipboard write succeeded.
-    ///
-    /// The content is already in the clipboard, so the user can paste
-    /// manually. The inner string preserves the original error message for
-    /// diagnostics.
-    PasteSimulationFailed(String),
     /// Focus drifted away from the target window during the insert pipeline.
     ///
     /// This is common user behaviour (Alt-Tab during the 20 ms paste window)
@@ -168,36 +148,8 @@ impl DirectInsertError {
     pub(crate) fn should_suppress_notification(&self) -> bool {
         matches!(
             self,
-            Self::Lookup(DirectInsertLookupError::NotFound { .. })
-                | Self::TemplateCancelled
-                | Self::PasteSimulationFailed(_)
-                | Self::FocusDrift
+            Self::Lookup(DirectInsertLookupError::NotFound { .. }) | Self::FocusDrift
         )
-    }
-
-    /// Classify a string error (from a closure or external module that returns
-    /// `String`) into the appropriate [`DirectInsertError`] variant.
-    ///
-    /// This is a **test-only** bridge retained for coverage of the string-based
-    /// error classification path. Production code constructs `DirectInsertError`
-    /// variants directly at each call site, avoiding the fragility of string
-    /// matching (A-3 fix). The only remaining production string-matching path
-    /// is [`is_paste_simulation_error`], which classifies errors from
-    /// `execute_insert_sequence` — an external module whose return type cannot
-    /// be changed to `DirectInsertError` without a cross-module refactoring.
-    ///
-    /// The suppression decision is always made by
-    /// [`should_suppress_notification`] on the resulting variant, not by string
-    /// matching at the call site.
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) fn from_string(error: String) -> Self {
-        if is_focus_drift_error(&error) {
-            return Self::FocusDrift;
-        }
-        if is_paste_simulation_error(&error) {
-            return Self::PasteSimulationFailed(error);
-        }
-        Self::Other(error)
     }
 }
 
@@ -211,10 +163,6 @@ impl std::fmt::Display for DirectInsertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Lookup(e) => write!(f, "{e}"),
-            Self::TemplateCancelled => {
-                write!(f, "{DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE}")
-            }
-            Self::PasteSimulationFailed(msg) => write!(f, "{msg}"),
             Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
             Self::Other(msg) => write!(f, "{msg}"),
         }
@@ -445,34 +393,6 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
-/// Test-only wrapper that classifies a string error via
-/// [`DirectInsertError::from_string`] and checks suppression via
-/// [`DirectInsertError::should_suppress_notification`].
-///
-/// Production code constructs `DirectInsertError` variants directly at each
-/// call site (A-3 fix). This function is retained solely for test coverage
-/// of the `from_string` string-matching classifier.
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
-    DirectInsertError::from_string(error.to_string()).should_suppress_notification()
-}
-
-/// Identify focus-drift errors that should be silently suppressed rather
-/// than surfaced to the user via `lookup_failed` notifications.
-///
-/// Focus drift happens when the user Alt-Tabs during the small window
-/// between trigger detection and paste execution. Treating it as a
-/// notification-worthy error creates noise on a normal user action.
-///
-/// This function is **test-only**: production code constructs
-/// `DirectInsertError::FocusDrift` directly at call sites where focus drift
-/// is the expected error type (A-3 fix). It is retained for the
-/// `from_string` classifier's test coverage.
-#[cfg_attr(not(test), allow(dead_code))]
-fn is_focus_drift_error(error: &str) -> bool {
-    error.starts_with("Focus changed") || error == super::types::FOCUS_CHANGED_ERROR_MESSAGE
-}
-
 /// Substrings that identify a paste-simulation failure.
 ///
 /// Centralised so that message-text changes stay in one place: if a producer
@@ -529,7 +449,7 @@ where
     }
 }
 
-// Restore focus to the target window (macOS) and delete the *-/-- trigger
+// Restore focus to the target window and delete the *-/-- trigger
 // text via backspace. Shared by the happy path and the template-values
 // failure path so a cancelled/timed-out trigger does not leave its token
 // behind in the user's input field.
@@ -541,108 +461,65 @@ fn restore_focus_and_backspace<B>(
 where
     B: Fn(usize) -> Result<(), String>,
 {
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(prev_window) = shortcut_state
-            .previous_window
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone())
-        {
-            if let Some(handle) = &prev_window.window_handle {
-                let current_fg = crate::shortcut::get_foreground_window_info_internal();
-                let is_focused = crate::insert_session::foreground_matches_previous_window(
-                    &prev_window,
-                    &current_fg,
-                );
-                if !is_focused {
-                    tracing::warn!(handle = %handle, "macOS: focus not on target before backspace, restoring");
-                    match crate::shortcut::restore_focus_to_previous_window(
-                        handle,
-                        prev_window.focus_handle.as_deref(),
-                    ) {
-                        Ok(()) => {
-                            thread::sleep(Duration::from_millis(50));
-                            // Re-verify: restore_focus_to_previous_window may
-                            // report success (e.g. osascript exit code 0) even
-                            // when the wrong window ended up foreground. If we
-                            // cannot confirm the target is focused, skip the
-                            // backspace rather than risk deleting text in the
-                            // wrong application.
-                            let post_fg = crate::shortcut::get_foreground_window_info_internal();
-                            let now_focused =
-                                crate::insert_session::foreground_matches_previous_window(
-                                    &prev_window,
-                                    &post_fg,
-                                );
-                            if !now_focused {
-                                tracing::error!(
-                                    handle = %handle,
-                                    "macOS: focus still not on target after restore, \
-                                     skipping backspace to avoid deleting in wrong window"
-                                );
-                                return Err("Focus restoration failed, trigger token may remain"
-                                    .to_string());
-                            }
-                        }
-                        Err(e) => {
+    let prev_window = shortcut_state
+        .previous_window
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+
+    if let Some(prev_window) = prev_window {
+        if let Some(handle) = &prev_window.window_handle {
+            // ponytail: platform difference abstracted into a closure —
+            // both platforms share the same restore-then-reverify flow.
+            let check_focus = || {
+                #[cfg(target_os = "macos")]
+                {
+                    let current_fg = crate::shortcut::get_foreground_window_info_internal();
+                    crate::insert_session::foreground_matches_previous_window(
+                        &prev_window,
+                        &current_fg,
+                    )
+                }
+                #[cfg(windows)]
+                {
+                    crate::shortcut::foreground::has_previous_window_focus(shortcut_state)
+                }
+                #[cfg(not(any(target_os = "macos", windows)))]
+                {
+                    true
+                }
+            };
+
+            let platform = if cfg!(target_os = "macos") { "macOS" } else { "Windows" };
+
+            if !check_focus() {
+                tracing::warn!(handle = %handle, "{platform}: focus not on target before backspace, restoring");
+                match crate::shortcut::restore_focus_to_previous_window(
+                    handle,
+                    prev_window.focus_handle.as_deref(),
+                ) {
+                    Ok(()) => {
+                        thread::sleep(Duration::from_millis(50));
+                        if !check_focus() {
                             tracing::error!(
-                                error = %e,
                                 handle = %handle,
-                                "macOS: failed to restore focus, skipping backspace to \
-                                 avoid deleting in wrong window"
+                                "{platform}: focus still not on target after restore, \
+                                 skipping backspace to avoid deleting in wrong window"
                             );
-                            // Do NOT execute backspace — let the trigger token
-                            // remain rather than deleting text in the wrong app.
                             return Err(
-                                "Focus restoration failed, trigger token may remain".to_string()
+                                "Focus restoration failed, trigger token may remain".to_string(),
                             );
                         }
                     }
-                }
-            }
-        }
-    }
-
-    #[cfg(windows)]
-    {
-        if let Some(prev_window) = shortcut_state
-            .previous_window
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone())
-        {
-            if let Some(handle) = &prev_window.window_handle {
-                if !crate::shortcut::foreground::has_previous_window_focus(shortcut_state) {
-                    tracing::warn!(handle = %handle, "Windows: focus not on target before backspace, restoring");
-                    match crate::shortcut::restore_focus_to_previous_window(
-                        handle,
-                        prev_window.focus_handle.as_deref(),
-                    ) {
-                        Ok(()) => {
-                            thread::sleep(Duration::from_millis(50));
-                            if !crate::shortcut::foreground::has_previous_window_focus(
-                                shortcut_state,
-                            ) {
-                                tracing::error!(
-                                    handle = %handle,
-                                    "Windows: focus still not on target after restore, \
-                                     skipping backspace to avoid deleting in wrong window"
-                                );
-                                return Err("Focus restoration failed, trigger token may remain"
-                                    .to_string());
-                            }
-                        }
-                        Err(e) => {
-                            tracing::error!(
-                                error = %e,
-                                handle = %handle,
-                                "Windows: failed to restore focus, skipping backspace"
-                            );
-                            return Err(
-                                "Focus restoration failed, trigger token may remain".to_string()
-                            );
-                        }
+                    Err(e) => {
+                        tracing::error!(
+                            error = %e,
+                            handle = %handle,
+                            "{platform}: failed to restore focus, skipping backspace"
+                        );
+                        return Err(
+                            "Focus restoration failed, trigger token may remain".to_string(),
+                        );
                     }
                 }
             }
@@ -666,7 +543,6 @@ where
     B: Fn(usize) -> Result<(), String>,
 {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
-    let template_state = app_handle.state::<DirectInsertTemplateState>();
     let pending_store = app_handle.state::<PendingTemplateJobStore>();
 
     // Suspend keyboard capture for the entire trigger execution (macOS).
@@ -698,16 +574,10 @@ where
 
     // NOTE: `begin_clipboard_prepare()` is intentionally NOT called here.
     // The shared lookup/validation/variable-collection steps below do not
-    // touch the clipboard. Calling `begin_clipboard_prepare()` here would
-    // emit a transient, inaccurate `PreparingClipboard` phase in the async
-    // path (template variables present), where no clipboard operation
-    // occurs until Phase 2. Instead, `begin_clipboard_prepare()` is called
-    // inside `execute_trigger_job_sync` — the only path that actually
-    // prepares clipboard content. This keeps the coordinator phase
-    // accurate in both paths (P2-5 fix).
+    // touch the clipboard. Clipboard operations occur only in the sync path
+    // (`execute_trigger_job_sync`) and Phase 2 (`execute_trigger_job_phase2`).
 
     if let Err(_e) = validate_focus() {
-        shortcut_state.error("focus validation failed");
         // validate_focus closures (macOS and Windows) only return
         // FOCUS_CHANGED_ERROR_MESSAGE on failure — a focus-drift error.
         // Construct the variant directly instead of going through
@@ -727,8 +597,6 @@ where
             if did_clear_input {
                 emit_direct_insert_cleared_event(app_handle);
             }
-            let error_string = e.to_string();
-            shortcut_state.error(&error_string);
             return Err(DirectInsertError::Lookup(e));
         }
     };
@@ -738,7 +606,6 @@ where
         match collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents) {
             Ok(vars) => vars,
             Err(e) => {
-                shortcut_state.error("template variable collection failed");
                 return Err(DirectInsertError::Other(e));
             }
         };
@@ -773,7 +640,6 @@ where
     if let Err(clear_error) =
         restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
     {
-        shortcut_state.error(&clear_error);
         // restore_focus_and_backspace returns focus-restoration failures
         // ("Focus restoration failed, trigger token may remain"), not
         // focus-drift or paste-simulation errors.
@@ -785,7 +651,7 @@ where
     // frontend never opens a dialog for a request that doesn't exist on the
     // backend. If the emit itself fails after a successful insert, we roll
     // back the store so no orphan job lingers.
-    let request_id = template_state.allocate_request_id();
+    let request_id = allocate_request_id();
 
     let pending_job = PendingTemplateJob {
         rapid_ids: rapid_ids.to_vec(),
@@ -793,39 +659,10 @@ where
         lookup_context,
         request_id: request_id.clone(),
         variables: variables.clone(),
-        created_at: std::time::Instant::now(),
     };
     match pending_store.insert(pending_job) {
-        Ok(Some(evicted)) => {
-            // The store was at capacity and the oldest pending job was
-            // evicted to make room (P2-6 fix). Emit `lookup_failed` so the
-            // frontend can dismiss any stale dialog and notify the user.
-            //
-            // C-1 fix: The evicted job's Phase 1 leaked a capture guard
-            // (incremented `capture_suspend_count`). Decrement it now so the
-            // count accurately reflects only the current job's suspension.
-            // With the old boolean flag, this was skipped because the current
-            // Phase 1's guard "managed" the flag — but that meant the evicted
-            // job's leaked guard was never cleaned up, and a subsequent
-            // `resolve` for the evicted job would prematurely resume capture.
-            tracing::warn!(
-                evicted_request_id = %evicted.request_id,
-                new_request_id = %request_id,
-                "Evicted oldest pending template job to make room"
-            );
-            #[cfg(target_os = "macos")]
-            crate::pi_trigger::resume_input_capture();
-            emit_lookup_failed_event(
-                app_handle,
-                DirectInsertError::Other(format!(
-                    "Template request {} was cancelled to make room for a new request.",
-                    evicted.request_id
-                )),
-            );
-        }
-        Ok(None) => {}
+        Ok(()) => {}
         Err(e) => {
-            shortcut_state.error(&e);
             return Err(DirectInsertError::Other(e));
         }
     }
@@ -833,7 +670,6 @@ where
     if let Err(e) = emit_template_values_request(app_handle, &request_id, variables) {
         // Roll back the store insert so the pending job doesn't linger.
         let _ = pending_store.remove(&request_id);
-        shortcut_state.error("template request emission failed");
         return Err(DirectInsertError::Other(e));
     }
 
@@ -847,16 +683,6 @@ where
 
     // Release the session guard explicitly — Phase 2 will re-acquire.
     drop(_session_guard);
-
-    // Phase 1 does not perform any clipboard operation — it only stores
-    // context for Phase 2. Since `begin_clipboard_prepare()` was moved to
-    // the sync path, the coordinator is still in `Idle` here. The
-    // `reset_to_idle()` call is retained as a defensive no-op: if a future
-    // code change introduces a phase transition earlier in this function,
-    // this ensures the coordinator is always restored to `Idle` before
-    // returning. Phase 2 will drive the state machine through its own
-    // lifecycle.
-    shortcut_state.reset_to_idle();
 
     // NOTE: Do NOT emit `direct_insert_cleared` here. That event triggers a
     // cancel sound in the frontend; Phase 1's backspace cleanup is a normal
@@ -881,19 +707,13 @@ fn execute_trigger_job_sync<R, B>(
     token_length: usize,
     simulate_backspace: &B,
     _session_guard: InsertSessionGuard<'_>,
-    target: &Option<InsertTargetIdentity>,
+    #[cfg_attr(not(windows), allow(unused_variables))] target: &Option<InsertTargetIdentity>,
 ) -> Result<(), DirectInsertError>
 where
     R: Runtime,
     B: Fn(usize) -> Result<(), String>,
 {
     let template_values = HashMap::new();
-
-    // Enter the clipboard-prepare phase now — this is the point where
-    // actual clipboard-related work begins (building insert parts, then
-    // writing to clipboard). Moved here from `execute_trigger_job` so the
-    // async (template) path never enters `PreparingClipboard` (P2-5 fix).
-    shortcut_state.begin_clipboard_prepare();
 
     // Sync path has no template variables, so target_is_terminal is
     // irrelevant — sanitize_template_values is a no-op on an empty map.
@@ -906,7 +726,6 @@ where
     ) {
         Ok(parts) => parts,
         Err(e) => {
-            shortcut_state.error(&e);
             return Err(DirectInsertError::Other(e));
         }
     };
@@ -914,46 +733,16 @@ where
     let mut _clipboard_guard =
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
-    // Phase sequence: PreparingClipboard → PreparingFocus → Inserting → Restoring → Idle
-    // Note: `execute_insert_sequence` handles clipboard write + wait + paste
-    // internally, so we do NOT emit `WaitingClipboardReady` here — that phase
-    // would be misleading because the clipboard hasn't been written yet at
-    // this point. The `PreparingFocus` phase correctly reflects the
-    // focus-restore + backspace operation that follows.
-    shortcut_state.begin_focus_prepare();
-
     if let Err(e) = restore_focus_and_backspace(shortcut_state, token_length, simulate_backspace) {
         _clipboard_guard.restore_clipboard();
-        shortcut_state.error(&e);
         // restore_focus_and_backspace returns focus-restoration failures,
         // not focus-drift or paste-simulation errors.
         return Err(DirectInsertError::Other(e));
     }
 
-    shortcut_state.begin_inserting();
-
-    // H1 fix: re-validate focus immediately before paste.
-    //
-    // `restore_focus_and_backspace` already verifies the focus target, but
-    // there is a time window between its success and the actual paste
-    // (thread::sleep + execute_insert_sequence setup). The user could
-    // Alt-Tab during this window. Phase 2 already has this re-validation;
-    // the sync path must match for parity (see audit report H1).
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(target) = target {
-            let current_fg = crate::shortcut::get_foreground_window_info_internal();
-            if !validate_phase2_focus_target(target, &current_fg) {
-                _clipboard_guard.restore_clipboard();
-                tracing::warn!(
-                    target = %target.key,
-                    "[pi_trigger] sync path: focus drifted before paste, aborting"
-                );
-                shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
-                return Err(DirectInsertError::FocusDrift);
-            }
-        }
-    }
+    // ponytail: redundant focus re-validation removed —
+    // execute_insert_sequence has per-part focus check.
+    // restore_focus_and_backspace already verified focus before backspace.
 
     // M2 fix: fail-closed on Windows sync path — match Phase 2's defensive
     // parsing. If the target format is unexpected, abort rather than silently
@@ -988,7 +777,6 @@ where
                     target = %target.key,
                     "[pi_trigger] sync path: aborting — {}", error
                 );
-                shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
                 return Err(error);
             }
         }
@@ -1004,14 +792,12 @@ where
         false,
         lookup_context.auto_append_space,
     ));
-    shortcut_state.begin_restoring();
 
     if let Some(error) = paste_error {
         if is_paste_simulation_error(&error) {
             // Paste simulation failed — content is already in the clipboard.
             // Treat as a degraded success: the user can paste manually.
             tracing::warn!(error = %error, "[pi_trigger] Paste simulation failed, content is in clipboard");
-            shortcut_state.reset_to_idle();
             emit_insert_success_event(app_handle);
             return Ok(());
         }
@@ -1019,11 +805,9 @@ where
         // clipboard. Restore the user's original clipboard and report failure.
         _clipboard_guard.restore_clipboard();
         tracing::error!(error = %error, "[pi_trigger] Insert failed, no content in clipboard");
-        shortcut_state.error(&error);
         return Err(DirectInsertError::Other(error));
     }
 
-    shortcut_state.reset_to_idle();
     emit_insert_success_event(app_handle);
     Ok(())
 }
@@ -1236,7 +1020,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     ) {
         Ok(guard) => guard,
         Err(e) => {
-            shortcut_state.error(&e);
             return Err(DirectInsertError::Other(e));
         }
     };
@@ -1257,68 +1040,10 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // title-based handle which broke on title changes), or an app-level
     // window_handle (`focus:bundle:com.example`) as a fallback. The validation
     // function handles both cases with appropriate fallback logic.
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(target) = &pending_job.target {
-            let current_fg = crate::shortcut::get_foreground_window_info_internal();
-            if !validate_phase2_focus_target(target, &current_fg) {
-                tracing::warn!(target = %target.key, "Phase 2: focus drifted during template wait, aborting insert");
-                shortcut_state
-                    .error("Focus changed during template input. Re-enter the *- or -- trigger.");
-                return Err(DirectInsertError::FocusDrift);
-            }
-        }
-    }
-
-    // On Windows, re-validate focus by comparing the current foreground HWND
-    // against the one captured at trigger time (stored in pending_job.target).
-    // The target key is `focus:<hwnd>` (see derive_direct_insert_target).
-    //
-    // M2 fix: fail-closed when the target format is unrecognised or the hwnd
-    // cannot be parsed. Previously the nested `if let` silently passed through
-    // on parse failure, which would let the paste proceed without any focus
-    // validation.
-    #[cfg(windows)]
-    {
-        if let Some(target) = &pending_job.target {
-            // Construct the error variant directly instead of going through
-            // from_string string matching (A-3 fix).
-            let validation_error: Option<DirectInsertError> =
-                match target.key.strip_prefix("focus:") {
-                    Some(hwnd_str) => match hwnd_str.parse::<isize>() {
-                        Ok(expected_hwnd)
-                            if !crate::pi_trigger::windows_impl::is_same_foreground_window(
-                                expected_hwnd,
-                            ) =>
-                        {
-                            Some(DirectInsertError::FocusDrift)
-                        }
-                        Ok(_) => None,
-                        Err(_) => Some(DirectInsertError::Other(
-                            "Invalid focus target format in Phase 2.".to_string(),
-                        )),
-                    },
-                    None => Some(DirectInsertError::Other(
-                        "Phase 2 target missing focus: prefix.".to_string(),
-                    )),
-                };
-            if let Some(error) = validation_error {
-                tracing::warn!(target = %target.key, "Phase 2: aborting insert — {}", error);
-                shortcut_state
-                    .error("Focus changed during template input. Re-enter the *- or -- trigger.");
-                return Err(error);
-            }
-        }
-    }
+    // ponytail: initial focus re-validation removed — execute_insert_sequence
+    // has per-part focus check. The pre-paste validation below is sufficient.
 
     // ── Build parts ──
-    // Enter the clipboard-prepare phase now — this is the point where actual
-    // clipboard-related work begins (building insert parts, then writing to
-    // clipboard). Mirrors the sync path (`execute_trigger_job_sync`) so Phase 2
-    // observes the same complete state-machine sequence:
-    // PreparingClipboard → PreparingFocus → Inserting → Restoring → Idle.
-    shortcut_state.begin_clipboard_prepare();
-
     // Determine if the paste target is a terminal so that template variable
     // values can be sanitized (\n → space, \t → space) to prevent command
     // injection via newline injection in terminal apps.
@@ -1348,7 +1073,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     ) {
         Ok(parts) => parts,
         Err(e) => {
-            shortcut_state.error(&e);
             return Err(DirectInsertError::Other(e));
         }
     };
@@ -1356,12 +1080,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // ── Execute paste (no backspace needed — token was cleaned in Phase 1) ──
     let mut _clipboard_guard =
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
-
-    // Phase sequence: PreparingFocus → Inserting → Restoring → Idle.
-    // `execute_insert_sequence` handles clipboard write + wait + paste
-    // internally, so we skip `WaitingClipboardReady` (same as sync path).
-    shortcut_state.begin_focus_prepare();
-    shortcut_state.begin_inserting();
 
     // Re-verify focus immediately before paste.  The user may have switched
     // windows during the time between the initial focus validation above and
@@ -1376,7 +1094,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                     target = %target.key,
                     "Phase 2: focus drifted just before paste, aborting"
                 );
-                shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
                 return Err(DirectInsertError::FocusDrift);
             }
         }
@@ -1407,14 +1124,12 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         false,
         pending_job.lookup_context.auto_append_space,
     ));
-    shortcut_state.begin_restoring();
 
     if let Some(error) = paste_error {
         if is_paste_simulation_error(&error) {
             // Paste simulation failed — content is already in the clipboard.
             // Treat as a degraded success: the user can paste manually.
             tracing::warn!(error = %error, "[pi_trigger] Phase 2 paste simulation failed, content is in clipboard");
-            shortcut_state.reset_to_idle();
             emit_insert_success_event(app_handle);
             return Ok(());
         }
@@ -1422,11 +1137,9 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         // clipboard. Restore the user's original clipboard and report failure.
         _clipboard_guard.restore_clipboard();
         tracing::error!(error = %error, "[pi_trigger] Phase 2 insert failed, no content in clipboard");
-        shortcut_state.error(&error);
         return Err(DirectInsertError::Other(error));
     }
 
-    shortcut_state.reset_to_idle();
     emit_insert_success_event(app_handle);
     Ok(())
 }

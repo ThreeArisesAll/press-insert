@@ -21,7 +21,6 @@ use press_insert_lib::{
     dispatch_cli_intent,
     hide_main_window,
     init_file_logger,
-    insert_session,
     license,
     machine_id,
     make_qa_window_draggable_macos,
@@ -122,8 +121,7 @@ fn main() {
 
     // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
-    let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
-    let pending_template_job_store = pi_trigger::init_pending_template_job_store();
+    let pending_template_job_store = pi_trigger::PendingTemplateJobStore::new();
 
     // ── PressInsert: Initialize Coordinator ──
     let coordinator = Arc::new(coordinator::Coordinator::new());
@@ -191,7 +189,6 @@ fn main() {
 
     let app = builder
         .manage(shortcut_state)
-        .manage(direct_insert_template_state)
         .manage(pending_template_job_store)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
@@ -223,10 +220,6 @@ fn main() {
             // Phase 1: Critical initialization
             // ========================================
             perf_monitor.checkpoint("setup_start");
-
-            // Initialize the coordinator's AppHandle for event emission
-            let coord_state = app.state::<insert_session::ShortcutGlobalState>();
-            coord_state.set_app_handle(app.handle().clone());
 
             // PressInsert: Bind coordinator to AppHandle
             coordinator.bind_app(app.handle().clone());
