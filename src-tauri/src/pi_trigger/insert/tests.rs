@@ -86,15 +86,12 @@ fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
     assert!(!did_clear_input);
 }
 
-// ponytail: is_not_found() test removed — method deleted with DirectInsertLookupError.
+// is_not_found() test removed — method deleted with DirectInsertLookupError.
 
 #[test]
 fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
     // Lookup NotFound errors are suppressed (silent-clear via backspace).
     assert!(DirectInsertError::NotFound { rapid_id: 888 }.should_suppress_notification());
-    // Template cancellation is no longer a DirectInsertError variant —
-    // the cancel path emits `direct_insert_cleared` directly without going
-    // through the error type.
     // Database errors are NOT suppressed — the user needs to know.
     assert!(!DirectInsertError::DatabaseError(
         "Failed to load contents by Rapid ID: db unavailable".to_string()
@@ -104,9 +101,6 @@ fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
 
 #[test]
 fn silent_clear_backspace_failures_are_not_suppressed() {
-    // If the backend fails to remove the trigger token via backspace, the
-    // user must receive *some* feedback. The rewritten error is
-    // `DirectInsertError::Other(...)`, which is NOT suppressed.
     assert!(DirectInsertError::NotFound { rapid_id: 888 }.should_suppress_notification());
     assert!(!DirectInsertError::Other(
         "Content ID 888 was not found. Failed to clear invalid *-/-- input: backspace failed"
@@ -181,7 +175,7 @@ fn join_combo_text_parts_matches_frontend_spacing_rules() {
 
 #[test]
 fn join_combo_text_parts_skips_pure_whitespace_parts() {
-    // L1 fix: pure-whitespace parts no longer produce trailing/double spaces.
+    // Pure-whitespace parts no longer produce trailing/double spaces.
     assert_eq!(
         join_combo_text_parts(&["hello".into(), " ".into()], true),
         "hello"
@@ -670,9 +664,8 @@ fn pending_template_job_store_insert_remove_cancel() {
 
 use crate::pi_trigger::template::PendingTemplateJobStore;
 
-// ponytail: store_evicts_oldest_at_capacity test removed — eviction logic
-// deleted. Normal usage has at most one pending job; debug_assert guards
-// against pathological accumulation.
+// store_evicts_oldest_at_capacity test removed — eviction logic
+// deleted. Normal usage has at most one pending job.
 
 // ── restore_focus_and_backspace safety tests ──
 

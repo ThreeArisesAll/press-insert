@@ -49,7 +49,6 @@ pub struct PendingTemplateJob {
     ///
     /// Phase 2 writes this into `shortcut_state.previous_window` before paste
     /// so `execute_insert_sequence` restores focus to the correct window.
-    /// ponytail: replaces rebuild_previous_window_from_target string parsing.
     pub previous_window: Option<ForegroundWindowInfo>,
     /// Lookup results from Phase 1 (contents + auto_append_space setting).
     pub lookup_context: DirectInsertLookupContext,
@@ -65,7 +64,6 @@ pub struct PendingTemplateJob {
     /// Phase 1 → Phase 2 gap. Phase 2 takes ownership and lets it drop
     /// after paste. If Phase 2 never runs, the guard drops when the
     /// job is evicted or cancelled — automatically resuming capture.
-    /// ponytail: replaces manual leak()/resume_input_capture() pattern.
     pub capture_guard: crate::pi_trigger::InputCaptureSuspendGuard,
 }
 
@@ -76,8 +74,6 @@ pub struct PendingTemplateJob {
 pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX: &str = "Content ID ";
 pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX: &str = " was not found.";
 
-// ponytail: DirectInsertLookupError merged into DirectInsertError — two-layer
-// enum nesting added wrapping/unwrapping cost with zero consumer value.
 /// Structured error for the entire direct-insert pipeline.
 ///
 /// # Suppression semantics
@@ -132,10 +128,9 @@ pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -
     let mut combined = String::new();
 
     for part in parts {
-        // L1 fix: skip parts that are empty or pure whitespace. A pure-space
+        // Skip parts that are empty or pure whitespace. A pure-space
         // part combined with `auto_append_space` produced trailing/double
-        // spaces in the output. Real content parts always have non-whitespace
-        // characters, so this filter is safe.
+        // spaces in the output.
         if part.trim().is_empty() {
             continue;
         }
@@ -393,35 +388,13 @@ where
 
     if let Some(prev_window) = prev_window {
         if let Some(handle) = &prev_window.window_handle {
-            // ponytail: return in each cfg branch — rust-analyzer treats
-            // non-last sequential #[cfg] blocks as statements (expecting ()),
-            // so explicit return makes the intent unambiguous.
-            let check_focus = || -> bool {
-                #[cfg(target_os = "macos")]
-                {
-                    let current_fg = crate::shortcut::get_foreground_window_info_internal();
-                    return crate::insert_session::foreground_matches_previous_window(
-                        &prev_window,
-                        &current_fg,
-                    );
-                }
-                #[cfg(windows)]
-                {
-                    return crate::shortcut::foreground::has_previous_window_focus(shortcut_state);
-                }
-                #[cfg(not(any(target_os = "macos", windows)))]
-                {
-                    true
-                }
-            };
-
             let platform = if cfg!(target_os = "macos") {
                 "macOS"
             } else {
                 "Windows"
             };
 
-            if !check_focus() {
+            if !crate::shortcut::foreground::has_previous_window_focus(shortcut_state) {
                 tracing::warn!(handle = %handle, "{platform}: focus not on target before backspace, restoring");
                 match crate::shortcut::restore_focus_to_previous_window(
                     handle,
@@ -429,7 +402,7 @@ where
                 ) {
                     Ok(()) => {
                         thread::sleep(Duration::from_millis(50));
-                        if !check_focus() {
+                        if !crate::shortcut::foreground::has_previous_window_focus(shortcut_state) {
                             tracing::error!(
                                 handle = %handle,
                                 "{platform}: focus still not on target after restore, \
@@ -458,8 +431,6 @@ where
     simulate_backspace(token_length)
 }
 
-// ponytail: validate_focus closure removed — restore_focus_and_backspace
-// already checks + restores focus, the pre-check was redundant.
 pub fn execute_trigger_job<R, B>(
     app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
@@ -474,30 +445,9 @@ where
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
     let pending_store = app_handle.state::<PendingTemplateJobStore>();
 
-    // Suspend keyboard capture for the entire trigger execution (macOS).
-    // Previously this guard was created in `process_trigger_job` (platform
-    // code). Moving it here gives `execute_trigger_job` full control over
-    // the guard's lifecycle, allowing the async template path to `leak()`
-    // the guard so capture stays suspended across the Phase 1 → Phase 2 gap.
-    //
-    // Lifecycle (C-1 fix: `capture_suspend_count` is a reference count, not
-    // a boolean):
-    // - Sync path (no template variables): guard stays on the stack through
-    //   `execute_trigger_job_sync`, drops after paste → count decrements to 0.
-    // - Async path (template variables): guard is `leak()`ed before return →
-    //   count stays at 1 (capture remains suspended). Phase 2 calls
-    //   `resume_input_capture()` to consume the leaked count, then creates
-    //   its own guard → count goes 0→1. Phase 2's guard drops after paste →
-    //   count decrements to 0. If Phase 2 never runs (cancel/eviction),
-    //   `resume_input_capture()` is called explicitly to decrement.
-    // ponytail: capture guard is now a cross-platform RAII token.
-    // - Sync path: guard stays on the stack through execute_trigger_job_sync,
-    //   drops after paste → capture resumes.
-    // - Async path: guard is moved into PendingTemplateJob → stays alive across
-    //   the Phase 1 → Phase 2 gap. Phase 2 takes it from the job. If Phase 2
-    //   never runs (cancel/eviction), the job's Drop fires the guard's Drop →
-    //   capture resumes automatically.
-    // - Error paths: guard drops normally → capture resumes.
+    // Capture guard lifecycle: RAII token, drops → capture resumes.
+    // Sync: on stack through execute_trigger_job_sync.
+    // Async: moved into PendingTemplateJob, drops on consume/evict/cancel.
     let _capture_guard = crate::pi_trigger::InputCaptureSuspendGuard::new();
 
     let _session_guard = InsertSessionGuard::new(
@@ -555,15 +505,12 @@ where
     // Phase 1: clean up trigger token, store context, emit request, release
     // session.
     //
-    // P1-1 fix: clean up the trigger token BEFORE storing the pending job or
-    // emitting the template-values request. If focus restoration fails (user
-    // Alt-Tabbed between typing *-123 and Phase 1 execution), abort the
-    // entire flow — Phase 2 assumes the token was already cleaned (line 1161:
-    // "no backspace needed — token was cleaned in Phase 1") and will not
-    // clean it up. Aborting before the emit avoids a race where the frontend
-    // opens a dialog for a job that will never exist. This matches the sync
-    // path's behavior (line 759-762), which also treats backspace failure as
-    // fatal.
+    // Clean up the trigger token BEFORE storing the pending job or emitting
+    // the template-values request. If focus restoration fails (user Alt-Tabbed
+    // between typing *-123 and Phase 1 execution), abort the entire flow —
+    // Phase 2 assumes the token was already cleaned and will not clean it up.
+    // Aborting before the emit avoids a race where the frontend opens a dialog
+    // for a job that will never exist.
     if let Err(clear_error) =
         restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
     {
@@ -573,7 +520,7 @@ where
         return Err(DirectInsertError::Other(clear_error));
     }
 
-    // C2 fix: insert into the pending store BEFORE emitting the event.
+    // Insert into the pending store BEFORE emitting the event.
     // If the emit fails after a successful insert, we roll back the store.
     let request_id = allocate_request_id();
 
@@ -586,7 +533,6 @@ where
         variables: variables.clone(),
         capture_guard: _capture_guard,
     };
-    // ponytail: MAX_JOBS removed — insert always succeeds.
     pending_store.insert(pending_job);
 
     if let Err(e) = emit_template_values_request(app_handle, &request_id, variables) {
@@ -594,9 +540,6 @@ where
         let _ = pending_store.remove(&request_id);
         return Err(DirectInsertError::Other(e));
     }
-
-    // ponytail: capture guard is now in the PendingTemplateJob — no leak()
-    // needed. It drops automatically if the job is evicted or cancelled.
 
     // Release the session guard explicitly — Phase 2 will re-acquire.
     drop(_session_guard);
@@ -616,7 +559,6 @@ where
 /// Shared by the sync path and Phase 2. Handles paste-simulation failures
 /// (degraded success — content is in clipboard) vs clipboard failures
 /// (restore original clipboard, report error).
-// ponytail: extracted from execute_trigger_job_sync and execute_trigger_job_phase2
 fn execute_paste_and_emit<R: Runtime>(
     app_handle: &AppHandle<R>,
     shortcut_state: &ShortcutGlobalState,
@@ -701,18 +643,12 @@ where
         return Err(DirectInsertError::Other(e));
     }
 
-    // ponytail: redundant focus re-validation removed —
-    // execute_insert_sequence has per-part focus check.
-    // restore_focus_and_backspace already verified focus before backspace.
-
-    // M2 fix: fail-closed on Windows sync path — match Phase 2's defensive
-    // parsing. If the target format is unexpected, abort rather than silently
-    // proceeding without focus validation.
+    // Fail-closed on Windows sync path: if the target format is unexpected,
+    // abort rather than silently proceeding without focus validation.
     #[cfg(windows)]
     {
         if let Some(target) = target {
-            // Construct the error variant directly instead of going through
-            // from_string string matching (A-3 fix).
+            // Construct the error variant directly.
             let validation_error: Option<DirectInsertError> =
                 match target.key.strip_prefix("focus:") {
                     Some(hwnd_str) => match hwnd_str.parse::<isize>() {
@@ -765,10 +701,8 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
 ) -> Result<(), DirectInsertError> {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
 
-    // ponytail: take the capture guard from the job — no resume_input_capture()
-    // + new() dance needed. The guard was moved into the job by Phase 1 and
-    // stays alive across the gap. Its Drop fires when Phase 2 completes
-    // (success or error), resuming capture.
+    // Take the capture guard from the job — its Drop fires when Phase 2
+    // completes (success or error), resuming capture.
     let _capture_guard = pending_job.capture_guard;
 
     // ── Re-acquire session lock ──
@@ -786,9 +720,8 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     };
 
     // ── Re-validate focus ──
-    // The user may have switched windows during template input. We cannot
-    // re-run the original `validate_focus` closure (it was consumed in Phase 1),
-    // but the InsertSessionGuard already checked the target identity.
+    // The user may have switched windows during template input. The
+    // InsertSessionGuard already checked the target identity.
     //
     // On macOS, re-validate using the per-job `target` stored in
     // `PendingTemplateJob`. This is preferable to reading from
@@ -797,12 +730,8 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     //
     // The target key may contain a window-level focus_handle
     // (`focus:bundle:com.example#wid:<u32>`) when the window ID was resolved
-    // at trigger time (P1-3 fix: stable kCGWindowNumber replaces the previous
-    // title-based handle which broke on title changes), or an app-level
-    // window_handle (`focus:bundle:com.example`) as a fallback. The validation
-    // function handles both cases with appropriate fallback logic.
-    // ponytail: initial focus re-validation removed — execute_insert_sequence
-    // has per-part focus check. The pre-paste validation below is sufficient.
+    // at trigger time, or an app-level window_handle
+    // (`focus:bundle:com.example`) as a fallback.
 
     // ── Build parts ──
     // Determine if the paste target is a terminal so that template variable
@@ -842,11 +771,9 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     let mut _clipboard_guard =
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
-    // Re-verify focus immediately before paste.  The user may have switched
+    // Re-verify focus immediately before paste. The user may have switched
     // windows during the time between the initial focus validation above and
     // the actual paste (building parts, pausing clipboard monitor, etc.).
-    // ponytail: uses foreground_matches_previous_window (typed comparison)
-    // instead of validate_phase2_focus_target (string prefix parsing).
     #[cfg(target_os = "macos")]
     {
         if let Some(ref prev_window) = pending_job.previous_window {
@@ -866,8 +793,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // which reads `shortcut_state.previous_window`. Between Phase 1 and
     // Phase 2, another insert flow may have overwritten it. Use the
     // immutable snapshot captured at trigger time.
-    // ponytail: was rebuild_previous_window_from_target (string parsing),
-    // now direct typed assignment.
     if let Ok(mut guard) = shortcut_state.previous_window.lock() {
         *guard = pending_job.previous_window.clone();
     }

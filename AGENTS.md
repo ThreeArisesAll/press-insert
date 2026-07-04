@@ -295,10 +295,10 @@ useStore(selector, shallow);
 
 ### 平台差异文件
 
-| 模块       | macOS                     | Windows                          |
-| ---------- | ------------------------- | -------------------------------- |
-| 快捷键触发 | `pi_trigger/unix_impl.rs` | `pi_trigger/windows_impl.rs`     |
-| 依赖       | `objc`, `cocoa`, `rdev`   | `clipboard-win`, `windows` crate |
+| 模块       | macOS                      | Windows                          |
+| ---------- | -------------------------- | -------------------------------- |
+| 快捷键触发 | `pi_trigger/macos_impl.rs` | `pi_trigger/windows_impl.rs`     |
+| 依赖       | `objc`, `cocoa`, `rdev`    | `clipboard-win`, `windows` crate |
 
 ### 同步检查清单
 

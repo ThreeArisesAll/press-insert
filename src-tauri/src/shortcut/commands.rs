@@ -52,7 +52,7 @@ macro_rules! track_err {
 ///
 /// On macOS this function is only used on non-macOS platforms (see
 /// [`register_insert_shortcut`]). The actual macOS shortcut handling is done
-/// via `rdev::grab` in `pi_trigger/unix_impl.rs` because Carbon's
+/// via `rdev::grab` in `pi_trigger/macos_impl.rs` because Carbon's
 /// `RegisterEventHotKey` does not deliver events on macOS 26+ in a Tauri context.
 fn ctrl_alt_i_shortcut() -> Shortcut {
     Shortcut::new(

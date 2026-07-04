@@ -1,7 +1,4 @@
 //! Tests for ShortcutGlobalState — session and window state.
-//!
-//! ponytail: InsertPhase state machine tests removed — the state machine
-//! was deleted. Only session/window/state tests remain.
 
 use super::ShortcutGlobalState;
 use crate::insert_session::{

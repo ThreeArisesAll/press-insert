@@ -1,5 +1,4 @@
-//! macOS (and generic Unix) keyboard-hook implementation using the `rdev`
-//! crate.
+//! macOS keyboard-hook implementation using the `rdev` crate.
 //!
 //! Spawns a background thread that listens for global key events, builds a
 //! character buffer, and detects PI trigger patterns (`*-` / `--`). When a
@@ -41,7 +40,6 @@ struct TriggerJob {
 /// This mirrors the Windows approach of storing `foreground_hwnd` in the TriggerJob,
 /// but uses macOS-specific identifiers (bundle identifier, process id) instead.
 #[derive(Debug, Clone)]
-// ponytail: window_title removed — was always None, dead if/else branch.
 struct FocusSnapshot {
     bundle_identifier: Option<String>,
     process_id: i32,
@@ -80,13 +78,13 @@ struct PiTriggerRuntime {
 /// `pi_trigger::init_pi_trigger_listener(app_handle)` in `main.rs` setup.
 /// **Shutdown**: `shutdown()` is called during exit via
 /// `pi_trigger::shutdown_pi_trigger_listener()`.
-struct UnixPiTriggerState {
+struct MacosPiTriggerState {
     runtime: PiTriggerRuntime,
     listener_status: Mutex<DirectInsertListenerStatus>,
     listener_join_handle: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
-static PI_TRIGGER_STATE: OnceLock<UnixPiTriggerState> = OnceLock::new();
+static PI_TRIGGER_STATE: OnceLock<MacosPiTriggerState> = OnceLock::new();
 
 /// AppHandle used by the grab callback to emit Insert/Ctrl+Alt+I shortcut events.
 static SHORTCUT_HANDLE: OnceLock<AppHandle> = OnceLock::new();
@@ -132,7 +130,7 @@ pub(super) fn init(app_handle: &AppHandle) {
     let _ = SHORTCUT_HANDLE.set(app_handle.clone());
 
     if PI_TRIGGER_STATE
-        .set(UnixPiTriggerState {
+        .set(MacosPiTriggerState {
             runtime: PiTriggerRuntime {
                 sender,
                 input_buffer: Mutex::new(String::new()),
@@ -367,17 +365,8 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         focus_snapshot,
     } = job;
 
-    // H3 fix: fail-closed when focus snapshot could not be captured.
-    //
-    // `capture_focus_snapshot` returns None when NSWorkspace.frontmostApplication
-    // is nil, the Objective-C bridge panics, or the app handle is unavailable.
-    // Previously the function continued with `focus_target = None`, which
-    // caused every downstream focus check to be skipped (validate_focus
-    // closure, InsertSessionGuard target comparison, restore_focus_and_backspace
-    // guard). The paste would then inject into whatever window happened to be
-    // foreground at execution time — a fail-open security gap.
-    //
-    // Abort instead: no safe focus target means no safe paste target.
+    // Abort if focus snapshot could not be captured: no safe focus target
+    // means no safe paste target.
     let focus_snapshot = focus_snapshot.ok_or_else(|| {
         DirectInsertError::Other("Failed to capture focus snapshot at trigger time. Aborting insert to avoid pasting to the wrong window.".to_string())
     })?;
@@ -395,9 +384,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     // Build the macOS application handle and focus handle once from the
     // focus snapshot captured in the keyboard hook callback. These are reused
-    // for both `focus_target` derivation and `previous_window` population,
-    // avoiding redundant calls to `build_macos_application_handle` /
-    // `build_macos_focus_handle` (A-2 fix).
+    // for both `focus_target` derivation and `previous_window` population.
     //
     // Prefer a window-level focus_handle (bundle:xxx#wid:<u32>) when the
     // window ID was resolved. Fall back to an app-level window_handle
@@ -676,7 +663,6 @@ fn is_non_text_key(key: Key) -> bool {
         key,
         Key::Alt
             | Key::AltGr
-            | Key::Backspace
             | Key::CapsLock
             | Key::ControlLeft
             | Key::ControlRight
@@ -698,9 +684,7 @@ fn is_non_text_key(key: Key) -> bool {
             | Key::F12
             | Key::Function
             | Key::Home
-            | Key::Insert
             | Key::KpDelete
-            | Key::KpReturn
             | Key::LeftArrow
             | Key::MetaLeft
             | Key::MetaRight
@@ -709,7 +693,6 @@ fn is_non_text_key(key: Key) -> bool {
             | Key::PageUp
             | Key::Pause
             | Key::PrintScreen
-            | Key::Return
             | Key::RightArrow
             | Key::ScrollLock
             | Key::ShiftLeft
@@ -870,7 +853,6 @@ mod tests {
 
     #[test]
     fn input_capture_suspend_guard_drops_safely_without_state() {
-        // ponytail: leak() removed — guard is now moved into PendingTemplateJob.
         // Without PI_TRIGGER_STATE, new() returns a no-op guard (resume_needed: false).
         let guard = super::InputCaptureSuspendGuard::new();
         drop(guard);
@@ -965,10 +947,9 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
         let snapshot = FocusSnapshot {
             bundle_identifier,
             process_id,
-            // Capture the stable kCGWindowNumber at trigger time for cross-Phase
-            // identity comparison (P1-3 fix). CGWindowList is a direct
-            // CoreGraphics call (no subprocess), fast enough for the hook
-            // callback.
+        // Capture the stable kCGWindowNumber at trigger time for cross-Phase
+        // identity comparison. CGWindowList is a direct CoreGraphics call
+        // (no subprocess), fast enough for the hook callback.
             window_id: crate::shortcut::foreground::capture_frontmost_window_id(process_id),
         };
 
@@ -1002,9 +983,9 @@ impl InputCaptureSuspendGuard {
         }
         Self { resume_needed }
     }
-    // ponytail: leak() removed — the guard is now moved into PendingTemplateJob
-    // as a token. When the job is dropped (evicted, cancelled), the guard's
-    // Drop fires automatically, resuming capture.
+    // ponytail: leak() removed — guard is moved into PendingTemplateJob.
+    // When the job is dropped (evicted, cancelled), the guard's Drop fires
+    // automatically, resuming capture.
 }
 
 impl Drop for InputCaptureSuspendGuard {

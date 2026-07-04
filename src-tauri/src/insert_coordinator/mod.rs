@@ -1,10 +1,4 @@
 //! Insert flow coordinator — session and window state for the insert pipeline.
-//!
-//! ponytail: InsertPhase state machine removed — it was pure diagnostics
-//! with no production consumers. Phase tracking replaced by tracing::debug!
-//! at call sites.
-//! ponytail: ShortcutGlobalState newtype wrapper removed — it had zero
-//! own methods, only a Deref to InsertCoordinator. Merged into one struct.
 
 #[cfg(test)]
 mod tests;
@@ -56,7 +50,6 @@ impl ShortcutGlobalState {
     }
 
     /// Cancel any active session — used by panic recovery paths.
-    /// ponytail: was a 2-step phase transition, now just clears the session.
     pub fn cancel(&self) {
         let _ = clear_insert_session(self, InsertSessionOwner::DirectInsert);
         let _ = clear_insert_session(self, InsertSessionOwner::MainWindow);
@@ -68,9 +61,6 @@ impl ShortcutGlobalState {
     pub(crate) fn ensure_session_available(&self, owner: InsertSessionOwner) -> Result<(), String> {
         ensure_insert_session_available(self, owner)
     }
-
-    // ponytail: clear_session removed — was only used in tests,
-    // clear_insert_session free function is the canonical path.
 
     // ── Window visibility ─────────────────────────────────────────────
 
@@ -104,10 +94,6 @@ impl ShortcutGlobalState {
             .unwrap_or_else(|e| e.into_inner())
             .clone()
     }
-
-    // ponytail: end_main_window_input_flow method removed — the free function
-    // in insert_session.rs is the canonical implementation (5 production callers).
-    // The method was a newtype-era leftover with only 1 test caller.
 
     /// Check if the previous window has a strong target identity.
     pub fn previous_window_has_strong_target(&self) -> bool {
@@ -229,8 +215,6 @@ impl ShortcutGlobalState {
         timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
         // ── Paste via execute_insert_sequence ──────────────────────────
-        // ponytail: unified to use execute_insert_sequence — handles clipboard
-        // write, readiness wait, per-part focus check, and paste simulation.
         tracing::debug!(context = "[coordinator]", stage = "paste", "Insert phase");
         let paste_dispatch_started_at = std::time::Instant::now();
         let sequence_parts = vec![insert_part];

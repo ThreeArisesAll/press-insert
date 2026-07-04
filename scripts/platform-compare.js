@@ -25,7 +25,7 @@ const docs = join(root, "docs", "platform-sync");
 
 /** Known file pairs: [<macos_file>, <windows_file>] */
 const KNOWN_PAIRS = [
-  [join(src, "pi_trigger", "unix_impl.rs"), join(src, "pi_trigger", "windows_impl.rs")],
+  [join(src, "pi_trigger", "macos_impl.rs"), join(src, "pi_trigger", "windows_impl.rs")],
   [join(src, "screenshot", "macos_impl.rs"), join(src, "screenshot", "windows_impl.rs")],
   [join(src, "clipboard", "manager", "macos.rs"), join(src, "clipboard", "manager", "windows.rs")],
   [join(src, "shortcut", "foreground", "macos.rs"), join(src, "shortcut", "foreground", "windows.rs")],

@@ -9,13 +9,10 @@
 //!   template variables, builds the insert payload.
 //! * [`template`] — manages in-flight template-value requests
 //!   (`{{variable_name}}`) with two-phase async resolution via PendingTemplateJobStore.
-//! * Platform backends — [`unix_impl`] (macOS, `rdev` crate) and
+//! * Platform backends — [`macos_impl`] (macOS, `rdev` crate) and
 //!   [`windows_impl`] (Win32 `WH_KEYBOARD_LL` hook) provide the low-level
 //!   keyboard listener.
 //! * [`types`] — shared constants, event names, and status types.
-
-// ponytail: tauri-test visibility gates removed — these are pub items in a
-// pub mod, the cfg gates were pure boilerplate with zero behavioral difference.
 
 mod insert;
 mod parsing;
@@ -31,7 +28,7 @@ pub use template::PendingTemplateJobStore;
 mod windows_impl;
 
 #[cfg(target_os = "macos")]
-mod unix_impl;
+mod macos_impl;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
@@ -45,8 +42,6 @@ pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from
 
 pub use types::DirectInsertListenerStatus;
 
-// ponytail: merged _impl wrappers — tauri-test cfg gates were removed,
-// the split was pure forwarding boilerplate.
 pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
     tracing::warn!(message = %error, "lookup_failed");
     if error.should_suppress_notification() {
@@ -81,18 +76,17 @@ pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
 /// In normal operation, prefer [`resume_input_capture`] which decrements by 1.
 #[cfg(target_os = "macos")]
 pub(crate) fn force_resume_input_capture() {
-    unix_impl::force_resume_input_capture();
+    macos_impl::force_resume_input_capture();
 }
 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn force_resume_input_capture() {}
 
-// ponytail: InputCaptureSuspendGuard is a cross-platform RAII guard.
-// macOS version lives in unix_impl.rs; non-macOS is a no-op defined here.
-// The guard is moved into PendingTemplateJob as a token — no manual
-// leak()/resume_input_capture() needed.
+// InputCaptureSuspendGuard is a cross-platform RAII guard.
+// macOS version lives in macos_impl.rs; non-macOS is a no-op defined here.
+// The guard is moved into PendingTemplateJob as a token.
 #[cfg(target_os = "macos")]
-pub use unix_impl::InputCaptureSuspendGuard;
+pub use macos_impl::InputCaptureSuspendGuard;
 
 #[cfg(not(target_os = "macos"))]
 #[derive(Debug)]
@@ -299,7 +293,7 @@ pub async fn resolve_pi_direct_insert_template_values(
 }
 
 /// Check for pending template-value requests that were emitted before the
-/// frontend event listener was registered (P1-5 race-condition fix).
+/// frontend event listener was registered (race-condition fix).
 ///
 /// Called by the frontend on mount. Returns all non-expired pending requests
 /// without removing them from the store — the frontend processes each one via
@@ -318,7 +312,7 @@ pub fn init_pi_trigger_listener(app_handle: &AppHandle) {
     windows_impl::init(app_handle);
 
     #[cfg(target_os = "macos")]
-    unix_impl::init(app_handle);
+    macos_impl::init(app_handle);
 
     #[cfg(not(any(windows, target_os = "macos")))]
     let _ = app_handle;
@@ -329,7 +323,7 @@ pub fn shutdown_pi_trigger_listener() {
     windows_impl::shutdown();
 
     #[cfg(target_os = "macos")]
-    unix_impl::shutdown();
+    macos_impl::shutdown();
 }
 
 pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {
@@ -340,7 +334,7 @@ pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {
 
     #[cfg(target_os = "macos")]
     {
-        return unix_impl::listener_status();
+        return macos_impl::listener_status();
     }
 
     #[cfg(not(any(windows, target_os = "macos")))]

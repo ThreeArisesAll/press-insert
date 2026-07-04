@@ -183,7 +183,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     tracing::debug!(ids = ?rapid_ids, token_length = token_length, hwnd = format!("0x{:x}", foreground_hwnd), "Processing trigger job");
 
     // Populate previous_window from the trigger-time foreground_hwnd, mirroring
-    // the macOS implementation (unix_impl.rs process_trigger_job). This is
+    // the macOS implementation (macos_impl.rs process_trigger_job). This is
     // critical: restore_focus_and_backspace's Windows branch reads
     // state.previous_window to restore focus before backspace. Without this,
     // the focus restoration block is skipped (when previous_window is None)

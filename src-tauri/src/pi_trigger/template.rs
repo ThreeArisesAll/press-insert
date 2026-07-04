@@ -55,8 +55,6 @@ impl PendingTemplateJobStore {
     }
 
     /// Insert a pending job.
-    ///
-    // ponytail: MAX_JOBS + debug_assert removed — false capacity protection.
     pub fn insert(&self, job: PendingTemplateJob) {
         let mut jobs = self.jobs.lock().unwrap_or_else(|e| e.into_inner());
         jobs.insert(job.request_id.clone(), job);
