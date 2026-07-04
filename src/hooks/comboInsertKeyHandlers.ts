@@ -18,8 +18,8 @@ import type { ComboState, ComboItem } from "../store/useComboStore";
 import { useComboStore } from "../store/useComboStore";
 import { stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { playSound } from "../utils/sound";
-import { DIGIT_KEY_MAP } from "../utils/digitKeys";
 import { isComboActivationKey } from "../utils/comboInsertKeys";
+// ponytail: digitKeys removed — inline regex used instead
 
 /** Stable callback container passed to useComboInsert callers. */
 export interface ComboInsertCallbacks {
@@ -226,7 +226,7 @@ export function handleDigitKey(e: KeyboardEvent, key: string, ctx: ComboKeyHandl
   e.preventDefault();
   e.stopPropagation();
 
-  const digit = DIGIT_KEY_MAP[key];
+  const digit = key;
   const comboStore = useComboStore.getState();
   const shouldReplaceInvalidBuffer = comboStore.error !== null && ctx.idBuffer.hasValue();
   ctx.idBuffer.appendDigit(digit, { replace: shouldReplaceInvalidBuffer });

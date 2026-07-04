@@ -8,7 +8,7 @@ import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
 import { findContentByRapidIdIndexed } from "../utils/contentRapidId";
-import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
+// ponytail: DIGIT_KEY_MAP and isDigitKey removed — inline regex used instead
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { executeContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
@@ -215,7 +215,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       // ── Digit key ────────────────────────────────────────────────────────
-      if (isDigitKey(key)) {
+      if (/^[0-9]$/.test(key)) {
         if (latestInputMode === "combo") {
           return;
         }
@@ -233,7 +233,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           activateInputMode();
         }
 
-        const digit = DIGIT_KEY_MAP[key];
+        const digit = key;
         const shouldReplaceBuffer = store.error !== null;
         const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceBuffer });
 

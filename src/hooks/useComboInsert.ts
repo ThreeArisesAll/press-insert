@@ -7,7 +7,7 @@ import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore, type ComboError, type ComboItem, type ComboResult } from "../store/useComboStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
-import { isDigitKey } from "../utils/digitKeys";
+// ponytail: digitKeys removed — inline regex used instead
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
@@ -307,7 +307,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       if (key === "Enter") return handleEnterKey(e, latestComboState, ctx);
       if (isComboSeparatorKey(key) && latestComboState === "combo-input") return handleSeparatorKey(e, ctx);
       if (isPlusKey(key) && latestComboState === "assemble") return handlePlusKey(e, ctx);
-      if (isDigitKey(key) && latestComboState === "combo-input") return handleDigitKey(e, key, ctx);
+      if (/^[0-9]$/.test(key) && latestComboState === "combo-input") return handleDigitKey(e, key, ctx);
     },
     [
       setInputMode,
