@@ -172,6 +172,34 @@ fn run_trigger_worker_loop<T, F>(
             }
         }
     }
+
+    // The channel sender was dropped, so `recv()` returned `Err` and the loop
+    // exited. The sender lives inside `PiTriggerRuntime` (held by a platform
+    // `OnceLock`), so this only happens when the runtime is destroyed —
+    // typically a listener panic that tore down the runtime, or process exit.
+    //
+    // On process exit the frontend is already gone and the `emit` below is a
+    // harmless no-op. In the panic scenario, however, the worker thread is now
+    // permanently dead: every subsequent trigger will be silently ignored by
+    // the keyboard hook (`sender.send(job).is_ok()` returns `false`, so Enter
+    // is not swallowed and the trigger token is left in the input field).
+    //
+    // Surface this to the user so they know Direct Insert is disabled and a
+    // restart is needed, rather than leaving them with no feedback.
+    tracing::error!(
+        "Trigger worker loop exited: channel sender dropped. Direct Insert is now disabled."
+    );
+    if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
+        state.reset_to_idle();
+    }
+    resume_input_capture();
+    if let Err(error) = app_handle.emit(crate::events::PI_LISTENER_DIED, ()) {
+        tracing::error!(
+            event = crate::events::PI_LISTENER_DIED,
+            error = %error,
+            "Failed to emit event"
+        );
+    }
 }
 
 /// Resolve a pending direct-insert template request with values or error.
@@ -291,14 +319,6 @@ pub fn check_pending_template_requests(
     pending_store: tauri::State<'_, PendingTemplateJobStore>,
 ) -> Result<Vec<DirectInsertTemplateValuesRequest>, String> {
     let requests = pending_store.peek_pending_requests()?;
-    // If there are no pending jobs, resume keyboard capture. This handles
-    // the case where Phase 1 leaked the InputCaptureSuspendGuard but the
-    // frontend never resolved the request (crash, IPC failure, etc.) and
-    // the job has since expired. With no pending jobs, there's no reason
-    // to keep capture suspended.
-    if requests.is_empty() {
-        resume_input_capture();
-    }
     Ok(requests)
 }
 

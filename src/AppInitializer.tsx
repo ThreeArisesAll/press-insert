@@ -20,6 +20,7 @@ import {
   EVENT_PI_TEMPLATE_VALUES_REQUESTED,
   EVENT_PI_INSERT_SUCCESS,
   EVENT_PI_DIRECT_INSERT_CLEARED,
+  EVENT_PI_LISTENER_DIED,
 } from "./constants/tauriEvents";
 
 interface AppInitializerProps {
@@ -146,6 +147,29 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       enabled: hasTauriEventBridge(),
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_INSERT_SUCCESS:", error);
+      },
+    },
+  );
+
+  // P2-2 fix: The trigger worker thread exited because the channel sender was
+  // dropped (e.g. a listener panic destroyed the PiTriggerRuntime). Direct
+  // Insert is now permanently disabled until the app is restarted. Surface a
+  // user-facing notification so the user knows to restart, instead of leaving
+  // them with silently-ignored triggers and residual trigger tokens.
+  useTauriEventListener(
+    EVENT_PI_LISTENER_DIED,
+    () => {
+      showAppNotice(
+        "Direct Insert has stopped working due to an internal error. Please restart the app to restore it.",
+        "error",
+      );
+      playSound("/sounds/cancel-2.mp3");
+      useTemplateVariablesStore.getState().cancelInflightDetached();
+    },
+    {
+      enabled: hasTauriEventBridge(),
+      onError: (error) => {
+        console.error("[AppInitializer] Failed to listen for EVENT_PI_LISTENER_DIED:", error);
       },
     },
   );

@@ -51,6 +51,12 @@ pub const PI_INSERT_SUCCESS: &str = "pi://insert_success";
 /// notification popup.
 /// Source: `pi_trigger/insert/mod.rs`
 pub const PI_DIRECT_INSERT_CLEARED: &str = "pi://direct_insert_cleared";
+/// The trigger worker thread has exited because the channel sender was
+/// dropped (e.g. listener panic destroyed the `PiTriggerRuntime`). Direct
+/// Insert is now permanently disabled until the app is restarted. The
+/// frontend should surface a user-facing notification advising a restart.
+/// Source: `pi_trigger/mod.rs`
+pub const PI_LISTENER_DIED: &str = "pi://listener_died";
 
 // ── AI Engine ────────────────────────────────────────────────────────
 /// Streaming AI response chunk.

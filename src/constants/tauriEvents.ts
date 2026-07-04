@@ -30,6 +30,7 @@ export const EVENT_PI_LOOKUP_FAILED = "pi://lookup_failed";
 export const EVENT_PI_TEMPLATE_VALUES_REQUESTED = "pi://template_values_requested";
 export const EVENT_PI_INSERT_SUCCESS = "pi://insert_success";
 export const EVENT_PI_DIRECT_INSERT_CLEARED = "pi://direct_insert_cleared";
+export const EVENT_PI_LISTENER_DIED = "pi://listener_died";
 
 /**
  * Frontend-only event (no backend counterpart). Dispatched on `window` when
