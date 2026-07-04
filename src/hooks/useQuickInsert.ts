@@ -103,10 +103,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   // ── Guards & indices ───────────────────────────────────────────────────────
   const shouldSkipKeyEvent = useKeyboardInputGuard();
   const contentIndex = useContentRapidIdIndex(contents);
-  const contentIndexRef = useRef(contentIndex);
-  useEffect(() => {
-    contentIndexRef.current = contentIndex;
-  }, [contentIndex]);
 
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
@@ -151,7 +147,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       return;
     }
 
-    const matchedContent = findContentByRapidIdIndexed(contentIndexRef.current, latestContents, targetId);
+    const matchedContent = findContentByRapidIdIndexed(contentIndex, latestContents, targetId);
 
     if (!matchedContent) {
       store.setError({ key: "inputIndicator.notFound", params: { id: String(targetId) } });
@@ -179,7 +175,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     } finally {
       useQuickInsertStore.getState().returnToNormal();
     }
-  }, [cancel, contentIndexRef, setInputBuffer, enqueueNotification]);
+  }, [cancel, contentIndex, setInputBuffer, enqueueNotification]);
 
   // ============================================================================
   // Key Handler
