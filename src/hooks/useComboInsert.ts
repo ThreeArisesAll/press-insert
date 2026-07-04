@@ -41,10 +41,11 @@ import { useRapidIdNotFoundDebounce, type IdInputError } from "./useRapidIdNotFo
 export type { ComboInsertCallbacks } from "./comboInsertKeyHandlers";
 
 function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
+  // ponytail: removed ?? item.content fallback — if content was deleted from the store, drop it
   const { contents } = useContentDataStore.getState();
   const contentIndex = buildContentRapidIdIndex(contents);
   const orderedContents = comboItems
-    .map((item) => findContentByRapidIdIndexed(contentIndex, contents, item.id) ?? item.content)
+    .map((item) => findContentByRapidIdIndexed(contentIndex, contents, item.id))
     .filter((content): content is Content => Boolean(content));
 
   return buildOrderedContentInsertPayload(orderedContents);
