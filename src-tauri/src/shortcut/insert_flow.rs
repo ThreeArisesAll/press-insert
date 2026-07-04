@@ -32,6 +32,26 @@ use crate::shortcut::types::{
 use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
 
+/// Typed error from `execute_insert_sequence`.
+///
+/// Replaces string matching via `is_paste_simulation_error`.
+/// ponytail: callers match on the variant instead of grepping error text.
+#[derive(Debug, Clone)]
+pub enum InsertSequenceError {
+    /// Paste simulation failed — content IS in clipboard, user can paste manually.
+    PasteSimulation(String),
+    /// Clipboard copy failed or all parts skipped — content is NOT in clipboard.
+    ClipboardCopy(String),
+}
+
+impl std::fmt::Display for InsertSequenceError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PasteSimulation(msg) | Self::ClipboardCopy(msg) => f.write_str(msg),
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Window transition helpers
 // ---------------------------------------------------------------------------
@@ -575,7 +595,7 @@ pub async fn execute_insert_sequence<R: Runtime>(
     error_part_label: &str,
     focus_confirm_supported: bool,
     auto_append_space: bool,
-) -> Option<String> {
+) -> Option<InsertSequenceError> {
     let steps = plan_insert_sequence(sequence_parts, auto_append_space);
     let mut pasted_parts = 0usize;
     let mut skipped_parts = 0usize;
@@ -607,10 +627,18 @@ pub async fn execute_insert_sequence<R: Runtime>(
                     // pasted so the user understands the partial state.
                     let total_parts = steps.len();
                     return Some(if pasted_parts > 0 {
-                        format!(
+                        let msg = format!(
                             "{} ({} of {} parts pasted successfully before failure)",
                             error, pasted_parts, total_parts
-                        )
+                        );
+                        match error {
+                            InsertSequenceError::PasteSimulation(_) => {
+                                InsertSequenceError::PasteSimulation(msg)
+                            }
+                            InsertSequenceError::ClipboardCopy(_) => {
+                                InsertSequenceError::ClipboardCopy(msg)
+                            }
+                        }
                     } else {
                         error
                     });
@@ -636,10 +664,10 @@ pub async fn execute_insert_sequence<R: Runtime>(
             skipped = skipped_parts,
             "All parts were skipped due to unavailable file payloads"
         );
-        return Some(format!(
+        return Some(InsertSequenceError::ClipboardCopy(format!(
             "All {} part(s) were skipped due to unavailable file payloads",
             skipped_parts
-        ));
+        )));
     } else if skipped_parts > 0 {
         tracing::info!(
             context = log_prefix,
@@ -766,18 +794,15 @@ async fn paste_sequence_part<R: Runtime>(
     error_part_label: &str,
     part_index: usize,
     focus_confirm_supported: bool,
-) -> Result<(), String> {
+) -> Result<(), InsertSequenceError> {
     let part_is_file = part.is_file();
     let part_thresholds = get_insert_flow_thresholds(part_is_file);
 
     let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(part) {
         Ok(mode) => mode,
         Err(error) => {
-            return Err(format_insert_sequence_part_error(
-                "copy",
-                error_part_label,
-                part_index,
-                &error,
+            return Err(InsertSequenceError::ClipboardCopy(
+                format_insert_sequence_part_error("copy", error_part_label, part_index, &error),
             ));
         }
     };
@@ -857,22 +882,16 @@ async fn paste_sequence_part<R: Runtime>(
                     part_index = part_index,
                     "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
                 );
-                return Err(format_insert_sequence_part_error(
-                    "paste",
-                    error_part_label,
-                    part_index,
-                    error_message,
+                return Err(InsertSequenceError::PasteSimulation(
+                    format_insert_sequence_part_error("paste", error_part_label, part_index, error_message),
                 ));
             }
         }
     }
 
     if let Err(error) = simulate_paste_for_app() {
-        return Err(format_insert_sequence_part_error(
-            "paste",
-            error_part_label,
-            part_index,
-            &error.to_string(),
+        return Err(InsertSequenceError::PasteSimulation(
+            format_insert_sequence_part_error("paste", error_part_label, part_index, &error.to_string()),
         ));
     }
 

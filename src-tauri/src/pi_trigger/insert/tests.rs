@@ -1,7 +1,7 @@
 use super::super::types::{DirectInsertPart, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE};
 use super::{
     build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
-    derive_direct_insert_target, is_paste_simulation_error, join_combo_text_parts,
+    derive_direct_insert_target, join_combo_text_parts,
     resolve_direct_insert_lookup_or_clear_invalid_input, DirectInsertError,
     DirectInsertLookupError,
 };
@@ -154,28 +154,6 @@ fn focus_drift_errors_are_suppressed() {
         !DirectInsertError::Other("Invalid focus target format in Phase 2.".to_string())
             .should_suppress_notification()
     );
-}
-
-#[test]
-fn is_paste_simulation_error_matches_centralised_patterns() {
-    // M5 fix: the three producer strings live as named constants in
-    // PASTE_SIMULATION_ERROR_PATTERNS. If a producer rewords its message, this
-    // test fails and forces the constant to be updated in lockstep.
-    assert!(is_paste_simulation_error(
-        "Failed to paste insert part 1: hotkey blocked"
-    ));
-    assert!(is_paste_simulation_error("Failed to send all input events"));
-    assert!(is_paste_simulation_error("AppleScript failed"));
-    // Substring match: the pattern can appear mid-message (e.g. when the
-    // error is wrapped by an outer context).
-    assert!(is_paste_simulation_error(
-        "Phase 2 failed: Failed to paste insert part 2: timeout"
-    ));
-    // Unrelated errors must not match.
-    assert!(!is_paste_simulation_error(
-        "Failed to load contents by Rapid ID"
-    ));
-    assert!(!is_paste_simulation_error("Focus changed before paste."));
 }
 
 #[test]
@@ -632,7 +610,9 @@ fn pending_template_job_preserves_lookup_context() {
             key: "focus:0xabc".to_string(),
             strength: InsertTargetStrength::Strong,
         }),
-        lookup_context: super::DirectInsertLookupContext {
+        previous_window: None,
+    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+    lookup_context: super::DirectInsertLookupContext {
             contents,
             auto_append_space: true,
         },
@@ -662,7 +642,9 @@ fn pending_template_job_store_insert_remove_cancel() {
             key: "focus:test".to_string(),
             strength: InsertTargetStrength::Strong,
         }),
-        lookup_context: super::DirectInsertLookupContext {
+        previous_window: None,
+    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+    lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
@@ -692,7 +674,9 @@ fn pending_template_job_store_insert_remove_cancel() {
     let job2 = super::PendingTemplateJob {
         rapid_ids: vec![99],
         target: None,
-        lookup_context: super::DirectInsertLookupContext {
+        previous_window: None,
+    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+    lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
@@ -711,141 +695,6 @@ use crate::pi_trigger::template::PendingTemplateJobStore;
 // ponytail: store_evicts_oldest_at_capacity test removed — eviction logic
 // deleted. Normal usage has at most one pending job; debug_assert guards
 // against pathological accumulation.
-
-// ── Phase 2 focus target validation tests ──
-
-use crate::insert_session::ForegroundWindowInfo;
-
-fn fg_info(
-    window_handle: Option<&str>,
-    focus_handle: Option<&str>,
-    window_id: Option<u32>,
-) -> ForegroundWindowInfo {
-    ForegroundWindowInfo {
-        window_title: None,
-        process_name: None,
-        window_handle: window_handle.map(|s| s.to_string()),
-        focus_handle: focus_handle.map(|s| s.to_string()),
-        window_id,
-    }
-}
-
-fn focus_target(key: &str) -> InsertTargetIdentity {
-    InsertTargetIdentity {
-        key: key.to_string(),
-        strength: InsertTargetStrength::Strong,
-    }
-}
-
-#[test]
-fn phase2_focus_target_matches_window_level_handle() {
-    // Target captured a window-level focus_handle (P1-3: kCGWindowNumber);
-    // current foreground has the same window_id.
-    let target = focus_target("focus:bundle:com.apple.Terminal#wid:42");
-    let current = fg_info(
-        Some("bundle:com.apple.Terminal"),
-        Some("bundle:com.apple.Terminal#wid:42"),
-        Some(42),
-    );
-    assert!(super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_rejects_same_app_different_window() {
-    // THE KEY BUG-FIX: same bundle_id (app-level match) but different window_id.
-    // Old code using previous_window + window_handle would pass; new code using
-    // per-job target with focus_handle correctly rejects.
-    let target = focus_target("focus:bundle:com.apple.Terminal#wid:42");
-    let current = fg_info(
-        Some("bundle:com.apple.Terminal"),
-        Some("bundle:com.apple.Terminal#wid:99"),
-        Some(99),
-    );
-    assert!(!super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_accepts_same_wid_different_title() {
-    // P1-3 Option C: window title is mutable display text (save/dirty markers,
-    // tab navigation, URL changes). kCGWindowNumber is stable for window
-    // lifetime. Same window_id MUST be accepted even when title drifted.
-    let target = focus_target("focus:bundle:com.apple.Terminal#wid:42");
-    let current = fg_info(
-        Some("bundle:com.apple.Terminal"),
-        Some("bundle:com.apple.Terminal#wid:42"),
-        Some(42),
-    );
-    // Even if current carried a different window_title (which fg_info sets to
-    // None), the integer wid comparison accepts — this is the core P1-3 fix.
-    assert!(super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_falls_back_to_window_handle_when_current_lacks_focus() {
-    // Target has window-level handle, but current foreground couldn't resolve
-    // its focus_handle (e.g. accessibility denied). Fall back to app-level
-    // comparison by stripping "#wid:...".
-    let target = focus_target("focus:bundle:com.apple.Terminal#wid:42");
-    let current = fg_info(Some("bundle:com.apple.Terminal"), None, None);
-    assert!(super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_fallback_rejects_different_app() {
-    // Target has window-level handle, current has no focus_handle, and the
-    // app-level handles don't match.
-    let target = focus_target("focus:bundle:com.apple.Terminal#wid:42");
-    let current = fg_info(Some("bundle:com.googlecode.iterm2"), None, None);
-    assert!(!super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_matches_app_level_handle() {
-    // Target only has app-level handle (window title wasn't resolved at trigger
-    // time either). Compare window_handle to window_handle.
-    let target = focus_target("focus:bundle:com.apple.Terminal");
-    let current = fg_info(Some("bundle:com.apple.Terminal"), None, None);
-    assert!(super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_rejects_different_app_app_level() {
-    let target = focus_target("focus:bundle:com.apple.Terminal");
-    let current = fg_info(Some("bundle:com.apple.Safari"), None, None);
-    assert!(!super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_rejects_unknown_prefix() {
-    // M1 fix: unknown target format is fail-closed — refuse to validate
-    // rather than silently allowing the insert.
-    let target = focus_target("custom:bundle:com.apple.Terminal");
-    let current = fg_info(Some("bundle:com.apple.Safari"), None, None);
-    assert!(!super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_rejects_empty_handle() {
-    // M1 fix: empty handle after "focus:" prefix is fail-closed.
-    let target = focus_target("focus:");
-    let current = fg_info(Some("bundle:com.apple.Safari"), None, None);
-    assert!(!super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_pid_handle_matches() {
-    // Fallback to PID when bundle_id wasn't available.
-    let target = focus_target("focus:pid:12345");
-    let current = fg_info(Some("pid:12345"), None, None);
-    assert!(super::validate_phase2_focus_target(&target, &current));
-}
-
-#[test]
-fn phase2_focus_target_pid_handle_rejects_different_pid() {
-    let target = focus_target("focus:pid:12345");
-    let current = fg_info(Some("pid:99999"), None, None);
-    assert!(!super::validate_phase2_focus_target(&target, &current));
-}
 
 // ── restore_focus_and_backspace safety tests ──
 
@@ -920,7 +769,9 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
     let job1 = super::PendingTemplateJob {
         rapid_ids: vec![1],
         target: None,
-        lookup_context: super::DirectInsertLookupContext {
+        previous_window: None,
+    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+    lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
@@ -930,7 +781,9 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
     let job2 = super::PendingTemplateJob {
         rapid_ids: vec![2],
         target: None,
-        lookup_context: super::DirectInsertLookupContext {
+        previous_window: None,
+    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+    lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },
@@ -1028,7 +881,9 @@ fn check_pending_template_requests_no_longer_calls_resume_input_capture() {
     let job = super::PendingTemplateJob {
         rapid_ids: vec![42],
         target: None,
-        lookup_context: super::DirectInsertLookupContext {
+        previous_window: None,
+    capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+    lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
             auto_append_space: false,
         },

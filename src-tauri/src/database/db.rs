@@ -60,17 +60,7 @@ impl DatabaseState {
     ///
     /// Primarily intended for integration tests that need to seed data directly
     /// without going through the command layer.
-    #[cfg(not(feature = "tauri-test"))]
-    #[allow(dead_code)]
-    pub(crate) fn with_connection<T, F>(&self, operation: F) -> Result<T, PressInsertError>
-    where
-        F: FnOnce(&rusqlite::Connection) -> Result<T, PressInsertError>,
-    {
-        let db = self.lock()?;
-        operation(db.conn())
-    }
-
-    #[cfg(feature = "tauri-test")]
+    // ponytail: tauri-test visibility gate removed.
     pub fn with_connection<T, F>(&self, operation: F) -> Result<T, PressInsertError>
     where
         F: FnOnce(&rusqlite::Connection) -> Result<T, PressInsertError>,

@@ -1,22 +1,22 @@
-//! Tests for InsertCoordinator — session and window state.
+//! Tests for ShortcutGlobalState — session and window state.
 //!
 //! ponytail: InsertPhase state machine tests removed — the state machine
 //! was deleted. Only session/window/state tests remain.
 
-use super::{InsertCoordinator, ShortcutGlobalState};
+use super::ShortcutGlobalState;
 use crate::insert_session::{
     active_insert_session, begin_insert_session, ForegroundWindowInfo, InsertSessionOwner,
 };
 
 #[test]
 fn new_coordinator_has_no_active_session() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
     assert!(active_insert_session(&coordinator).unwrap().is_none());
 }
 
 #[test]
 fn session_lifecycle() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
 
     // No session initially
     assert!(active_insert_session(&coordinator).unwrap().is_none());
@@ -35,7 +35,7 @@ fn session_lifecycle() {
 
 #[test]
 fn conflict_detection() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
 
     // Begin Main Window session
     begin_insert_session(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
@@ -51,7 +51,7 @@ fn conflict_detection() {
 
 #[test]
 fn window_visibility_tracking() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
 
     assert!(!coordinator.is_window_visible());
     coordinator.set_window_visible(true).unwrap();
@@ -62,7 +62,7 @@ fn window_visibility_tracking() {
 
 #[test]
 fn previous_window_snapshot() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
 
     assert!(coordinator.previous_window_snapshot().is_none());
 
@@ -81,7 +81,7 @@ fn previous_window_snapshot() {
 
 #[test]
 fn end_main_window_input_flow_clears_state() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
 
     begin_insert_session(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
     coordinator.set_window_visible(true).unwrap();
@@ -94,7 +94,7 @@ fn end_main_window_input_flow_clears_state() {
 
 #[test]
 fn previous_window_strong_target() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
 
     // No window → no strong target
     assert!(!coordinator.previous_window_has_strong_target());
@@ -122,7 +122,7 @@ fn shortcut_global_state_wraps_coordinator() {
 
 #[test]
 fn cancel_clears_sessions() {
-    let coordinator = InsertCoordinator::new();
+    let coordinator = ShortcutGlobalState::new();
 
     begin_insert_session(&coordinator, InsertSessionOwner::DirectInsert, None).unwrap();
     assert!(active_insert_session(&coordinator).unwrap().is_some());

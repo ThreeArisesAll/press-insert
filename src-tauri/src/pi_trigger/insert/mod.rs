@@ -17,7 +17,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::insert_session::{
-    trim_non_empty, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
     InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
 };
 
@@ -42,11 +42,17 @@ pub struct DirectInsertLookupContext {
 /// Created by Phase 1 (worker thread) when the trigger expression contains
 /// template variables. Consumed by Phase 2 (resolve callback thread) after
 /// the frontend submits template values.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct PendingTemplateJob {
     pub rapid_ids: Vec<i64>,
     /// Snapshot of the focus target at trigger time, for Phase 2 re-validation.
     pub target: Option<InsertTargetIdentity>,
+    /// Snapshot of the foreground window at trigger time.
+    ///
+    /// Phase 2 writes this into `shortcut_state.previous_window` before paste
+    /// so `execute_insert_sequence` restores focus to the correct window.
+    /// ponytail: replaces rebuild_previous_window_from_target string parsing.
+    pub previous_window: Option<ForegroundWindowInfo>,
     /// Lookup results from Phase 1 (contents + auto_append_space setting).
     pub lookup_context: DirectInsertLookupContext,
     /// The template request ID allocated by `allocate_request_id`.
@@ -57,6 +63,12 @@ pub struct PendingTemplateJob {
     /// return them to the frontend on mount-time recovery (P1-5 fix), without
     /// needing to re-derive them from `lookup_context.contents`.
     pub variables: Vec<String>,
+    /// RAII guard that keeps keyboard capture suspended across the
+    /// Phase 1 → Phase 2 gap. Phase 2 takes ownership and lets it drop
+    /// after paste. If Phase 2 never runs, the guard drops when the
+    /// job is evicted or cancelled — automatically resuming capture.
+    /// ponytail: replaces manual leak()/resume_input_capture() pattern.
+    pub capture_guard: crate::pi_trigger::InputCaptureSuspendGuard,
 }
 
 /// Shared prefix/suffix for the "Content ID not found" error message.
@@ -393,33 +405,6 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
-/// Substrings that identify a paste-simulation failure.
-///
-/// Centralised so that message-text changes stay in one place: if a producer
-/// in `shortcut/paste.rs` or `shortcut/insert_flow.rs` rewords its error, the
-/// constant here must be updated in lockstep, and the dedicated test
-/// (`is_paste_simulation_error_matches_centralised_patterns`) will fail.
-const PASTE_SIMULATION_ERROR_PATTERNS: &[&str] = &[
-    // `format_insert_sequence_part_error("paste", "insert part", n, inner)` in
-    // shortcut/insert_flow.rs produces "Failed to paste insert part N: ...".
-    "Failed to paste",
-    // Windows SendInput under-delivery in shortcut/paste.rs.
-    "Failed to send all input events",
-    // macOS osascript non-zero exit in shortcut/paste.rs.
-    "AppleScript failed",
-];
-
-/// Check whether a string error originated from a paste-simulation failure.
-///
-/// Paste failures are non-fatal: the content has already been written to the
-/// clipboard, so the user can paste manually.  Callers use this predicate to
-/// decide whether to emit `insert_success` (content is in clipboard) instead
-/// of `lookup_failed` (which implies nothing was inserted).
-pub(crate) fn is_paste_simulation_error(error: &str) -> bool {
-    PASTE_SIMULATION_ERROR_PATTERNS
-        .iter()
-        .any(|pattern| error.contains(*pattern))
-}
 
 fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
     lookup_result: Result<T, DirectInsertLookupError>,
@@ -561,9 +546,15 @@ where
     //   its own guard → count goes 0→1. Phase 2's guard drops after paste →
     //   count decrements to 0. If Phase 2 never runs (cancel/eviction),
     //   `resume_input_capture()` is called explicitly to decrement.
-    // - Error paths: guard drops normally → count decrements.
-    #[cfg(target_os = "macos")]
-    let mut _capture_guard = crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new();
+    // ponytail: capture guard is now a cross-platform RAII token.
+    // - Sync path: guard stays on the stack through execute_trigger_job_sync,
+    //   drops after paste → capture resumes.
+    // - Async path: guard is moved into PendingTemplateJob → stays alive across
+    //   the Phase 1 → Phase 2 gap. Phase 2 takes it from the job. If Phase 2
+    //   never runs (cancel/eviction), the job's Drop fires the guard's Drop →
+    //   capture resumes automatically.
+    // - Error paths: guard drops normally → capture resumes.
+    let _capture_guard = crate::pi_trigger::InputCaptureSuspendGuard::new();
 
     let _session_guard = InsertSessionGuard::new(
         shortcut_state.inner(),
@@ -656,9 +647,13 @@ where
     let pending_job = PendingTemplateJob {
         rapid_ids: rapid_ids.to_vec(),
         target: target.clone(),
+        previous_window: shortcut_state.previous_window_snapshot(),
         lookup_context,
         request_id: request_id.clone(),
         variables: variables.clone(),
+        // ponytail: guard moved into job as token — drops automatically on
+        // eviction/cancel, consumed by Phase 2.
+        capture_guard: _capture_guard,
     };
     match pending_store.insert(pending_job) {
         Ok(()) => {}
@@ -673,13 +668,8 @@ where
         return Err(DirectInsertError::Other(e));
     }
 
-    // Leak the capture guard so keyboard capture stays suspended across
-    // the Phase 1 → Phase 2 gap. The `capture_suspend_count` stays at 1;
-    // Phase 2 will call `resume_input_capture()` to consume it, then create
-    // its own guard. If Phase 2 never runs, `resume_input_capture` is called
-    // in the cancel/eviction/not-found paths to decrement the count.
-    #[cfg(target_os = "macos")]
-    _capture_guard.leak();
+    // ponytail: capture guard is now in the PendingTemplateJob — no leak()
+    // needed. It drops automatically if the job is evicted or cancelled.
 
     // Release the session guard explicitly — Phase 2 will re-acquire.
     drop(_session_guard);
@@ -691,6 +681,50 @@ where
     // with no values and no error). System errors (error field present) emit
     // `lookup_failed` instead, so the user sees a notification.
 
+    Ok(())
+}
+
+/// Execute paste via `execute_insert_sequence` and emit the result event.
+///
+/// Shared by the sync path and Phase 2. Handles paste-simulation failures
+/// (degraded success — content is in clipboard) vs clipboard failures
+/// (restore original clipboard, report error).
+// ponytail: extracted from execute_trigger_job_sync and execute_trigger_job_phase2
+fn execute_paste_and_emit<R: Runtime>(
+    app_handle: &AppHandle<R>,
+    shortcut_state: &ShortcutGlobalState,
+    sequence_parts: &[DirectInsertPart],
+    auto_append_space: bool,
+    clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
+    phase_label: &str,
+) -> Result<(), DirectInsertError> {
+    thread::sleep(Duration::from_millis(20));
+    let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
+        sequence_parts,
+        app_handle,
+        shortcut_state,
+        "[pi_trigger]",
+        "insert part",
+        false,
+        auto_append_space,
+    ));
+
+    if let Some(error) = paste_error {
+        match error {
+            crate::shortcut::insert_flow::InsertSequenceError::PasteSimulation(msg) => {
+                tracing::warn!(error = %msg, "[pi_trigger] {} paste simulation failed, content is in clipboard", phase_label);
+                emit_insert_success_event(app_handle);
+                return Ok(());
+            }
+            crate::shortcut::insert_flow::InsertSequenceError::ClipboardCopy(msg) => {
+                clipboard_guard.restore_clipboard();
+                tracing::error!(error = %msg, "[pi_trigger] {} insert failed, no content in clipboard", phase_label);
+                return Err(DirectInsertError::Other(msg));
+            }
+        }
+    }
+
+    emit_insert_success_event(app_handle);
     Ok(())
 }
 
@@ -782,197 +816,14 @@ where
         }
     }
 
-    thread::sleep(Duration::from_millis(20));
-    let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
-        &sequence_parts,
+    execute_paste_and_emit(
         app_handle,
         shortcut_state,
-        "[pi_trigger]",
-        "insert part",
-        false,
+        &sequence_parts,
         lookup_context.auto_append_space,
-    ));
-
-    if let Some(error) = paste_error {
-        if is_paste_simulation_error(&error) {
-            // Paste simulation failed — content is already in the clipboard.
-            // Treat as a degraded success: the user can paste manually.
-            tracing::warn!(error = %error, "[pi_trigger] Paste simulation failed, content is in clipboard");
-            emit_insert_success_event(app_handle);
-            return Ok(());
-        }
-        // Clipboard copy failed or all parts skipped — content is NOT in the
-        // clipboard. Restore the user's original clipboard and report failure.
-        _clipboard_guard.restore_clipboard();
-        tracing::error!(error = %error, "[pi_trigger] Insert failed, no content in clipboard");
-        return Err(DirectInsertError::Other(error));
-    }
-
-    emit_insert_success_event(app_handle);
-    Ok(())
-}
-
-/// Validate that the current foreground window matches the focus target
-/// captured at trigger time.
-///
-/// This replaces the previous approach of reading from `previous_window`
-/// (a shared mutable state that can be overwritten by concurrent insert flows
-/// during the Phase 1 → Phase 2 gap). Instead, it uses the per-job `target`
-/// stored in `PendingTemplateJob`, which is immutable once captured.
-///
-/// The target key has the format `focus:<handle>` where `<handle>` is either:
-/// - A window-level focus handle: `bundle:com.example#wid:<u32>` (macOS,
-///   carries the stable `kCGWindowNumber`; P1-3 fix — replaces the previous
-///   title-based `#window:Title` which broke on title changes)
-/// - An app-level window handle: `bundle:com.example` or `pid:12345`
-///
-/// When a window-level handle (`#wid:<u32>`) is available, the expected
-/// window ID is compared against `current.window_id`. If the current
-/// foreground lacks `window_id` (e.g. CGWindowList failed to resolve it at
-/// re-validation time), the comparison falls back to the app-level
-/// `window_handle` by stripping the `#wid:...` suffix.
-///
-/// Returns `true` only if the focus positively matches. Empty handles or
-/// unrecognised target formats return `false` (fail-closed: M1 fix). The
-/// upstream `derive_direct_insert_target` already filters empty tokens, so
-/// this is a defensive guard against future regressions.
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-pub(crate) fn validate_phase2_focus_target(
-    target: &InsertTargetIdentity,
-    current: &ForegroundWindowInfo,
-) -> bool {
-    // Handle `focus:` prefix (from focus_handle — the strongest target).
-    if let Some(expected) = target.key.strip_prefix("focus:") {
-        let expected = expected.trim();
-        if expected.is_empty() {
-            return false;
-        }
-
-        // Window-level handle (e.g. "bundle:com.example#wid:42").
-        if let Some(wid_str) = expected.split("#wid:").nth(1) {
-            let expected_wid = wid_str.trim().parse::<u32>().ok();
-            let app_part = expected.split("#wid:").next().unwrap_or("").trim();
-
-            // Prefer window_id comparison for window-level precision.
-            if let Some(expected_wid) = expected_wid {
-                if let Some(current_wid) = current.window_id {
-                    return current_wid == expected_wid;
-                }
-            }
-            // Fall back: compare app-level part with current's window_handle.
-            // This handles the case where the current foreground couldn't
-            // resolve its own window_id (CGWindowList returned None).
-            return trim_non_empty(current.window_handle.as_deref())
-                .map(|current_window_handle| current_window_handle == app_part)
-                .unwrap_or(false);
-        }
-
-        // App-level handle (e.g. "bundle:com.example" or "pid:12345").
-        return trim_non_empty(current.window_handle.as_deref())
-            .map(|current_window_handle| current_window_handle == expected)
-            .unwrap_or(false);
-    }
-
-    // Handle `window:` prefix (from window_handle — strong target).
-    if let Some(expected) = target.key.strip_prefix("window:") {
-        let expected = expected.trim();
-        if expected.is_empty() {
-            return false;
-        }
-        return trim_non_empty(current.window_handle.as_deref())
-            .map(|current_window_handle| current_window_handle == expected)
-            .unwrap_or(false);
-    }
-
-    // Handle `process:` prefix (from process_name — weak target).
-    // This is a coarse match: same process, but potentially different window.
-    // Better than no validation at all.
-    if let Some(expected) = target.key.strip_prefix("process:") {
-        let expected = expected.trim();
-        if expected.is_empty() {
-            return false;
-        }
-        return trim_non_empty(current.process_name.as_deref())
-            .map(|current_process| current_process == expected)
-            .unwrap_or(false);
-    }
-
-    // Unknown target format — fail-closed (M1 fix): refuse to validate
-    // rather than silently allowing the insert.
-    false
-}
-
-/// Rebuild a [`ForegroundWindowInfo`] from a Phase 1 [`InsertTargetIdentity`].
-///
-/// C1 fix: Phase 2 must not rely on the shared `previous_window` state when
-/// restoring focus before paste. Between Phase 1 and Phase 2, another insert
-/// flow (combo insert, middle-click insert, main window insert) may have
-/// overwritten `previous_window` with a completely different target. This
-/// helper parses the per-job `target` (immutable since capture) so
-/// `execute_insert_sequence`'s `ensure_focus_on_previous_window` restores
-/// focus to the correct window.
-///
-/// Returns `None` if the target format is unrecognised, in which case the
-/// caller should clear `previous_window` to `None` (making
-/// `ensure_focus_on_previous_window` a no-op) rather than risk using a
-/// stale value from another flow.
-#[cfg_attr(not(any(test, feature = "tauri-test")), allow(dead_code))]
-pub(crate) fn rebuild_previous_window_from_target(
-    target: &InsertTargetIdentity,
-) -> Option<ForegroundWindowInfo> {
-    let handle = target.key.strip_prefix("focus:")?;
-    let handle = handle.trim();
-    if handle.is_empty() {
-        return None;
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        // macOS handle formats (built by process_trigger_job via
-        // build_macos_application_handle + build_macos_focus_handle):
-        // - "bundle:com.app#wid:<u32>" (window-level focus_handle, P1-3 fix)
-        // - "bundle:com.app" or "pid:12345" (app-level window_handle)
-        return if let Some(wid_str) = handle.split("#wid:").nth(1) {
-            let app_part = handle.split("#wid:").next().unwrap_or("").trim();
-            let window_id = wid_str.trim().parse::<u32>().ok();
-            Some(ForegroundWindowInfo {
-                window_title: None,
-                process_name: None,
-                window_handle: if app_part.is_empty() {
-                    None
-                } else {
-                    Some(app_part.to_string())
-                },
-                focus_handle: Some(handle.to_string()),
-                window_id,
-            })
-        } else {
-            Some(ForegroundWindowInfo {
-                window_title: None,
-                process_name: None,
-                window_handle: Some(handle.to_string()),
-                focus_handle: None,
-                window_id: None,
-            })
-        };
-    }
-
-    #[cfg(windows)]
-    {
-        // target.key stores the decimal hwnd (foreground_hwnd.to_string()).
-        // parse_window_handle_to_hwnd accepts both decimal and hex, so pass
-        // the original string directly — no decimal→hex round-trip.
-        return Some(ForegroundWindowInfo {
-            window_title: None,
-            process_name: None,
-            window_handle: Some(handle.to_string()),
-            focus_handle: None,
-            window_id: None,
-        });
-    }
-
-    #[cfg(not(any(target_os = "macos", windows)))]
-    None
+        &mut _clipboard_guard,
+        "sync",
+    )
 }
 
 /// Phase 2 of the two-phase async template insert.
@@ -980,7 +831,6 @@ pub(crate) fn rebuild_previous_window_from_target(
 /// Called by `resolve_pi_direct_insert_template_values` on a background
 /// thread after the frontend submits template values. Re-acquires the
 /// session lock, re-validates focus, builds parts, and executes the paste.
-#[cfg_attr(not(feature = "tauri-test"), allow(dead_code))]
 pub fn execute_trigger_job_phase2<R: Runtime>(
     app_handle: &AppHandle<R>,
     pending_job: PendingTemplateJob,
@@ -988,27 +838,11 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
 ) -> Result<(), DirectInsertError> {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
 
-    // Suspend keyboard capture at the very beginning of Phase 2 (macOS).
-    //
-    // C-1/H-1 fix: Phase 1 `leak()`ed its guard, leaving
-    // `capture_suspend_count` at 1. We first call `resume_input_capture()`
-    // to consume that leaked count, then create our own guard (count 0→1).
-    // Our guard's `Drop` will decrement the count back to 0 when Phase 2
-    // completes (success or error), correctly resuming capture.
-    //
-    // The window between the two atomic operations (~nanoseconds) is
-    // harmless: only non-Return keypresses can be processed, and no insert
-    // can trigger without a Return key.
-    //
-    // Creating the guard here (before session acquisition and focus
-    // validation) ensures that ALL error paths in Phase 2 will drop the
-    // guard and resume capture — preventing a permanently-suspended state
-    // if Phase 2 fails early (session conflict, focus drift, etc.).
-    #[cfg(target_os = "macos")]
-    let _capture_guard = {
-        crate::pi_trigger::resume_input_capture();
-        crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new()
-    };
+    // ponytail: take the capture guard from the job — no resume_input_capture()
+    // + new() dance needed. The guard was moved into the job by Phase 1 and
+    // stays alive across the gap. Its Drop fires when Phase 2 completes
+    // (success or error), resuming capture.
+    let _capture_guard = pending_job.capture_guard;
 
     // ── Re-acquire session lock ──
     // The session was released at the end of Phase 1. Another insert may have
@@ -1084,14 +918,15 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // Re-verify focus immediately before paste.  The user may have switched
     // windows during the time between the initial focus validation above and
     // the actual paste (building parts, pausing clipboard monitor, etc.).
+    // ponytail: uses foreground_matches_previous_window (typed comparison)
+    // instead of validate_phase2_focus_target (string prefix parsing).
     #[cfg(target_os = "macos")]
     {
-        if let Some(target) = &pending_job.target {
+        if let Some(ref prev_window) = pending_job.previous_window {
             let current_fg = crate::shortcut::get_foreground_window_info_internal();
-            if !validate_phase2_focus_target(target, &current_fg) {
+            if !crate::insert_session::foreground_matches_previous_window(prev_window, &current_fg) {
                 _clipboard_guard.restore_clipboard();
                 tracing::warn!(
-                    target = %target.key,
                     "Phase 2: focus drifted just before paste, aborting"
                 );
                 return Err(DirectInsertError::FocusDrift);
@@ -1099,49 +934,26 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         }
     }
 
-    // C1 fix: rebuild previous_window from per-job target before paste.
+    // Restore previous_window from the per-job snapshot before paste.
     //
     // `execute_insert_sequence` calls `ensure_focus_on_previous_window`,
     // which reads `shortcut_state.previous_window`. Between Phase 1 and
-    // Phase 2, another insert flow (combo insert, middle-click insert,
-    // main window insert) may have overwritten `previous_window` with a
-    // different target. Using that stale value would restore focus to the
-    // wrong window. Rebuild from this job's immutable `target` instead.
+    // Phase 2, another insert flow may have overwritten it. Use the
+    // immutable snapshot captured at trigger time.
+    // ponytail: was rebuild_previous_window_from_target (string parsing),
+    // now direct typed assignment.
     if let Ok(mut guard) = shortcut_state.previous_window.lock() {
-        *guard = pending_job
-            .target
-            .as_ref()
-            .and_then(rebuild_previous_window_from_target);
+        *guard = pending_job.previous_window.clone();
     }
 
-    thread::sleep(Duration::from_millis(20));
-    let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
-        &sequence_parts,
+    execute_paste_and_emit(
         app_handle,
         shortcut_state.inner(),
-        "[pi_trigger]",
-        "insert part",
-        false,
+        &sequence_parts,
         pending_job.lookup_context.auto_append_space,
-    ));
-
-    if let Some(error) = paste_error {
-        if is_paste_simulation_error(&error) {
-            // Paste simulation failed — content is already in the clipboard.
-            // Treat as a degraded success: the user can paste manually.
-            tracing::warn!(error = %error, "[pi_trigger] Phase 2 paste simulation failed, content is in clipboard");
-            emit_insert_success_event(app_handle);
-            return Ok(());
-        }
-        // Clipboard copy failed or all parts skipped — content is NOT in the
-        // clipboard. Restore the user's original clipboard and report failure.
-        _clipboard_guard.restore_clipboard();
-        tracing::error!(error = %error, "[pi_trigger] Phase 2 insert failed, no content in clipboard");
-        return Err(DirectInsertError::Other(error));
-    }
-
-    emit_insert_success_event(app_handle);
-    Ok(())
+        &mut _clipboard_guard,
+        "Phase 2",
+    )
 }
 
 #[cfg_attr(not(test), allow(dead_code))]

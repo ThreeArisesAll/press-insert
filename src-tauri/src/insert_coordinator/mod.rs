@@ -3,6 +3,8 @@
 //! ponytail: InsertPhase state machine removed — it was pure diagnostics
 //! with no production consumers. Phase tracking replaced by tracing::debug!
 //! at call sites.
+//! ponytail: ShortcutGlobalState newtype wrapper removed — it had zero
+//! own methods, only a Deref to InsertCoordinator. Merged into one struct.
 
 #[cfg(test)]
 mod tests;
@@ -27,11 +29,9 @@ use crate::shortcut::types::{
 use crate::ErrorContext;
 use tauri::AppHandle;
 
-/// Insert flow coordinator — the central state holder for the entire
-/// insert pipeline.
-///
-/// Holds session state, previous window info, and window visibility.
-pub struct InsertCoordinator {
+/// Global state for the insert pipeline — session, window, and previous-window
+/// tracking. Registered as a Tauri managed state.
+pub struct ShortcutGlobalState {
     /// Active insert session (if any).
     pub(crate) active_insert_session: Mutex<Option<InsertSession>>,
     /// Previously focused window (paste target).
@@ -40,13 +40,13 @@ pub struct InsertCoordinator {
     pub(crate) is_window_visible: Mutex<bool>,
 }
 
-impl Default for InsertCoordinator {
+impl Default for ShortcutGlobalState {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl InsertCoordinator {
+impl ShortcutGlobalState {
     pub fn new() -> Self {
         Self {
             active_insert_session: Mutex::new(None),
@@ -134,21 +134,16 @@ impl InsertCoordinator {
     ///
     /// Orchestrates: session check → clipboard write → clipboard wait →
     /// focus prepare → paste simulation → window restore.
-    ///
-    /// `state` is needed because existing `insert_flow` / `foreground` functions
-    /// take `&ShortcutGlobalState`. The coordinator accesses its own fields
-    /// through `state` (Deref).
     pub(crate) async fn execute_single_insert(
         &self,
         app_handle: &AppHandle,
-        state: &ShortcutGlobalState,
         content_id: i64,
         template_values: Option<std::collections::HashMap<String, String>>,
     ) -> Result<CopyPasteResult, String> {
         tracing::debug!(context = "[coordinator]", stage = "clipboard_prepare", "Insert phase");
 
         match self
-            .execute_single_insert_inner(app_handle, state, content_id, template_values)
+            .execute_single_insert_inner(app_handle, content_id, template_values)
             .await
         {
             Ok(result) => Ok(result),
@@ -162,7 +157,6 @@ impl InsertCoordinator {
     async fn execute_single_insert_inner(
         &self,
         app_handle: &AppHandle,
-        state: &ShortcutGlobalState,
         content_id: i64,
         template_values: Option<std::collections::HashMap<String, String>>,
     ) -> Result<CopyPasteResult, String> {
@@ -180,8 +174,8 @@ impl InsertCoordinator {
             "[coordinator::execute_single_insert]",
         );
 
-        let prev_snapshot = previous_window_snapshot(state)?;
-        let _session_guard = begin_main_window_insert_guard(state, &prev_snapshot)?;
+        let prev_snapshot = previous_window_snapshot(self)?;
+        let _session_guard = begin_main_window_insert_guard(self, &prev_snapshot)?;
 
         let content = crate::services::get_content(app_handle, content_id)?;
         let template_values = template_values.unwrap_or_default();
@@ -212,7 +206,7 @@ impl InsertCoordinator {
         tracing::debug!(context = "[coordinator]", stage = "focus_prepare", "Insert phase");
         let prepared_insert = prepare_main_window_insert(
             app_handle,
-            state,
+            self,
             InsertFlowKind::Single,
             is_file_content,
             "[coordinator]",
@@ -241,7 +235,7 @@ impl InsertCoordinator {
         let paste_error = execute_insert_sequence(
             &sequence_parts,
             app_handle,
-            state,
+            self,
             "[coordinator]",
             "insert part",
             prepared_insert.focus_confirm_supported,
@@ -258,7 +252,7 @@ impl InsertCoordinator {
             .window_session
             .restore_if_needed(
                 app_handle,
-                state,
+                self,
                 thresholds.post_paste_restore_delay_ms,
                 "[coordinator]",
             )
@@ -290,39 +284,6 @@ impl InsertCoordinator {
                     paste_hotkey_label, e
                 )))
             }
-        }
-    }
-}
-
-/// `ShortcutGlobalState` is a thin newtype wrapper around `InsertCoordinator`.
-///
-/// This preserves backward compatibility with Tauri's `State<'_, ShortcutGlobalState>`
-/// injection.
-///
-/// The `Deref` impl allows existing code that accesses `previous_window` and
-/// `is_window_visible` fields to continue working without changes.
-pub struct ShortcutGlobalState {
-    pub(crate) coordinator: InsertCoordinator,
-}
-
-impl std::ops::Deref for ShortcutGlobalState {
-    type Target = InsertCoordinator;
-
-    fn deref(&self) -> &Self::Target {
-        &self.coordinator
-    }
-}
-
-impl Default for ShortcutGlobalState {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl ShortcutGlobalState {
-    pub fn new() -> Self {
-        Self {
-            coordinator: InsertCoordinator::new(),
         }
     }
 }

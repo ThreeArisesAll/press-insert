@@ -914,17 +914,11 @@ mod tests {
     }
 
     #[test]
-    fn input_capture_suspend_guard_leak_prevents_drop_resume() {
-        let mut guard = super::InputCaptureSuspendGuard::new();
-        guard.leak();
-        // After leak, resume_needed is false — drop is a no-op.
+    fn input_capture_suspend_guard_drops_safely_without_state() {
+        // ponytail: leak() removed — guard is now moved into PendingTemplateJob.
+        // Without PI_TRIGGER_STATE, new() returns a no-op guard (resume_needed: false).
+        let guard = super::InputCaptureSuspendGuard::new();
         drop(guard);
-    }
-
-    #[test]
-    fn resume_input_capture_does_not_panic_without_state() {
-        // Without PI_TRIGGER_STATE initialized, this should be a safe no-op.
-        super::resume_input_capture();
     }
 
     #[test]
@@ -1042,12 +1036,13 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
     }
 }
 
-pub(crate) struct InputCaptureSuspendGuard {
+#[derive(Debug)]
+pub struct InputCaptureSuspendGuard {
     resume_needed: bool,
 }
 
 impl InputCaptureSuspendGuard {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         let mut resume_needed = false;
         if let Some(state) = PI_TRIGGER_STATE.get() {
             state
@@ -1058,20 +1053,9 @@ impl InputCaptureSuspendGuard {
         }
         Self { resume_needed }
     }
-
-    /// Prevent the `Drop` impl from decrementing the suspend count.
-    ///
-    /// Used by Phase 1 of the two-phase async template insert to keep
-    /// capture suspended across the Phase 1 → Phase 2 gap. The count
-    /// stays incremented; Phase 2 must call [`resume_input_capture`] to
-    /// consume it before creating its own guard.
-    ///
-    /// If Phase 2 never runs (cancel, eviction, or expired job),
-    /// [`resume_input_capture`] must be called explicitly to decrement
-    /// the count and resume capture.
-    pub(crate) fn leak(&mut self) {
-        self.resume_needed = false;
-    }
+    // ponytail: leak() removed — the guard is now moved into PendingTemplateJob
+    // as a token. When the job is dropped (evicted, cancelled), the guard's
+    // Drop fires automatically, resuming capture.
 }
 
 impl Drop for InputCaptureSuspendGuard {
@@ -1085,26 +1069,6 @@ impl Drop for InputCaptureSuspendGuard {
                 .capture_suspend_count
                 .fetch_sub(1, Ordering::AcqRel);
         }
-    }
-}
-
-/// Decrement the capture suspend count by 1 (saturating, never below 0).
-///
-/// This is the counterpart to [`InputCaptureSuspendGuard::leak`]. It is
-/// called when Phase 2 of the two-phase async template insert does not run
-/// (user cancels, job is evicted, or the frontend never resolves the request),
-/// and by Phase 2 itself to consume Phase 1's leaked count before creating
-/// a new guard.
-///
-/// On non-macOS platforms or when the listener is not initialized, this
-/// is a no-op.
-pub(crate) fn resume_input_capture() {
-    if let Some(state) = PI_TRIGGER_STATE.get() {
-        let _ = state.runtime.capture_suspend_count.fetch_update(
-            Ordering::AcqRel,
-            Ordering::Acquire,
-            |v| if v > 0 { Some(v - 1) } else { None },
-        );
     }
 }
 

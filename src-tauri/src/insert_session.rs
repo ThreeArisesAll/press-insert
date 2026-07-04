@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub use crate::insert_coordinator::{InsertCoordinator, ShortcutGlobalState};
+pub use crate::insert_coordinator::ShortcutGlobalState;
 use crate::ErrorContext;
 
 pub(crate) const DIRECT_INSERT_CONFLICT_MESSAGE: &str =
@@ -150,7 +150,7 @@ pub(crate) fn derive_focus_target(window: &ForegroundWindowInfo) -> Option<Inser
 }
 
 pub(crate) fn lock_active_session(
-    state: &InsertCoordinator,
+    state: &ShortcutGlobalState,
 ) -> Result<std::sync::MutexGuard<'_, Option<InsertSession>>, String> {
     state
         .active_insert_session
@@ -159,13 +159,13 @@ pub(crate) fn lock_active_session(
 }
 
 pub(crate) fn active_insert_session(
-    state: &InsertCoordinator,
+    state: &ShortcutGlobalState,
 ) -> Result<Option<InsertSession>, String> {
     Ok(lock_active_session(state)?.clone())
 }
 
 pub(crate) fn begin_insert_session(
-    state: &InsertCoordinator,
+    state: &ShortcutGlobalState,
     owner: InsertSessionOwner,
     target: Option<InsertTargetIdentity>,
 ) -> Result<(), String> {
@@ -182,7 +182,7 @@ pub(crate) fn begin_insert_session(
 /// both passing the availability check and then overwriting each other's
 /// session.
 pub(crate) fn begin_insert_session_atomic(
-    state: &InsertCoordinator,
+    state: &ShortcutGlobalState,
     owner: InsertSessionOwner,
     target: Option<InsertTargetIdentity>,
 ) -> Result<(), String> {
@@ -200,7 +200,7 @@ pub(crate) fn begin_insert_session_atomic(
 }
 
 pub(crate) fn clear_insert_session(
-    state: &InsertCoordinator,
+    state: &ShortcutGlobalState,
     owner: InsertSessionOwner,
 ) -> Result<(), String> {
     let mut guard = lock_active_session(state)?;
@@ -211,7 +211,7 @@ pub(crate) fn clear_insert_session(
 }
 
 pub(crate) fn set_main_window_visibility(
-    state: &InsertCoordinator,
+    state: &ShortcutGlobalState,
     visible: bool,
 ) -> Result<(), String> {
     *state
@@ -221,13 +221,13 @@ pub(crate) fn set_main_window_visibility(
     Ok(())
 }
 
-pub(crate) fn end_main_window_input_flow(state: &InsertCoordinator) -> Result<(), String> {
+pub(crate) fn end_main_window_input_flow(state: &ShortcutGlobalState) -> Result<(), String> {
     set_main_window_visibility(state, false)?;
     clear_insert_session(state, InsertSessionOwner::MainWindow)
 }
 
 pub(crate) fn ensure_insert_session_available(
-    state: &InsertCoordinator,
+    state: &ShortcutGlobalState,
     owner: InsertSessionOwner,
 ) -> Result<(), String> {
     let active_session = active_insert_session(state)?;
@@ -241,13 +241,13 @@ pub(crate) fn ensure_insert_session_available(
 }
 
 pub struct InsertSessionGuard<'a> {
-    state: &'a InsertCoordinator,
+    state: &'a ShortcutGlobalState,
     owner: InsertSessionOwner,
 }
 
 impl<'a> InsertSessionGuard<'a> {
     pub fn new(
-        state: &'a InsertCoordinator,
+        state: &'a ShortcutGlobalState,
         owner: InsertSessionOwner,
         target: Option<InsertTargetIdentity>,
     ) -> Result<Self, String> {
@@ -293,7 +293,7 @@ pub(crate) fn foreground_matches_previous_window(
         .unwrap_or(false)
 }
 
-pub(crate) fn previous_window_has_strong_target(state: &InsertCoordinator) -> Result<bool, String> {
+pub(crate) fn previous_window_has_strong_target(state: &ShortcutGlobalState) -> Result<bool, String> {
     let guard = state
         .previous_window
         .lock()

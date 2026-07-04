@@ -14,33 +14,20 @@
 //!   keyboard listener.
 //! * [`types`] — shared constants, event names, and status types.
 
+// ponytail: tauri-test visibility gates removed — these are pub items in a
+// pub mod, the cfg gates were pure boilerplate with zero behavioral difference.
+
 mod insert;
 mod parsing;
 mod template;
 mod types;
 
-#[cfg(not(feature = "tauri-test"))]
-#[allow(unused_imports)]
-pub(crate) use insert::DirectInsertError;
-#[cfg(feature = "tauri-test")]
-pub use insert::DirectInsertError;
-
-#[cfg(feature = "tauri-test")]
-pub use insert::DirectInsertLookupError;
-
-#[cfg(not(feature = "tauri-test"))]
-#[allow(unused_imports)]
-pub(crate) use insert::execute_trigger_job;
-#[cfg(feature = "tauri-test")]
 pub use insert::execute_trigger_job;
-
-#[cfg(feature = "tauri-test")]
 pub use insert::execute_trigger_job_phase2;
-
+pub use insert::DirectInsertError;
+pub use insert::DirectInsertLookupError;
 pub use template::PendingTemplateJobStore;
-#[cfg(not(feature = "tauri-test"))]
-#[allow(unused_imports)]
-pub(crate) use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
+pub use types::DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE;
 
 #[cfg(windows)]
 mod windows_impl;
@@ -70,15 +57,6 @@ fn emit_lookup_failed_event_impl<R: Runtime>(app_handle: &AppHandle<R>, error: D
     }
 }
 
-#[cfg(not(feature = "tauri-test"))]
-pub(crate) fn emit_lookup_failed_event<R: Runtime>(
-    app_handle: &AppHandle<R>,
-    error: DirectInsertError,
-) {
-    emit_lookup_failed_event_impl(app_handle, error)
-}
-
-#[cfg(feature = "tauri-test")]
 pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
     emit_lookup_failed_event_impl(app_handle, error)
 }
@@ -90,12 +68,6 @@ fn emit_insert_success_event_impl<R: Runtime>(app_handle: &AppHandle<R>) {
     }
 }
 
-#[cfg(not(feature = "tauri-test"))]
-pub(crate) fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
-    emit_insert_success_event_impl(app_handle)
-}
-
-#[cfg(feature = "tauri-test")]
 pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
     emit_insert_success_event_impl(app_handle)
 }
@@ -111,37 +83,9 @@ fn emit_direct_insert_cleared_event_impl<R: Runtime>(app_handle: &AppHandle<R>) 
     }
 }
 
-#[cfg(not(feature = "tauri-test"))]
-pub(crate) fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
-    emit_direct_insert_cleared_event_impl(app_handle)
-}
-
-#[cfg(feature = "tauri-test")]
 pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     emit_direct_insert_cleared_event_impl(app_handle)
 }
-
-/// Decrement the capture suspend count by 1 (saturating, never below 0).
-///
-/// On macOS, this decrements `capture_suspend_count` in the keyboard hook
-/// runtime. On other platforms, it is a no-op (Windows uses `LLKHF_INJECTED`
-/// to filter injected keystrokes and does not have a capture-suspend
-/// mechanism).
-///
-/// Called when Phase 2 of the two-phase async template insert does not run:
-/// - User cancels the template dialog (`resolve_pi_direct_insert_template_values`
-///   with no values)
-/// - Job not found or expired (`pending_store.remove` returns `None`)
-/// - Job is evicted from the pending store (capacity cap)
-/// Also called by Phase 2 itself to consume Phase 1's leaked count before
-/// creating its own guard.
-#[cfg(target_os = "macos")]
-pub(crate) fn resume_input_capture() {
-    unix_impl::resume_input_capture();
-}
-
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn resume_input_capture() {}
 
 /// Forcefully reset the capture suspend count to 0.
 ///
@@ -154,6 +98,29 @@ pub(crate) fn force_resume_input_capture() {
 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn force_resume_input_capture() {}
+
+// ponytail: InputCaptureSuspendGuard is a cross-platform RAII guard.
+// macOS version lives in unix_impl.rs; non-macOS is a no-op defined here.
+// The guard is moved into PendingTemplateJob as a token — no manual
+// leak()/resume_input_capture() needed.
+#[cfg(target_os = "macos")]
+pub use unix_impl::InputCaptureSuspendGuard;
+
+#[cfg(not(target_os = "macos"))]
+#[derive(Debug)]
+pub struct InputCaptureSuspendGuard;
+
+#[cfg(not(target_os = "macos"))]
+impl InputCaptureSuspendGuard {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+impl Drop for InputCaptureSuspendGuard {
+    fn drop(&mut self) {}
+}
 
 /// Worker loop that receives trigger jobs and dispatches them.
 ///
@@ -245,20 +212,17 @@ pub async fn resolve_pi_direct_insert_template_values(
     use insert::execute_trigger_job_phase2;
 
     // H-1: Validate frontend input at the IPC trust boundary before any state
-    // mutation. `resume_input_capture` is saturating (never below 0), so it is
-    // safe to call here regardless of whether the pending job still exists —
-    // Phase 1 leaked the capture guard and Phase 2 will not run on rejection.
+    // mutation. If validation fails, the pending job stays in the store with
+    // its capture guard — the guard drops when the job is eventually evicted.
     if let Err(e) = validate_resolve_input(&input) {
-        resume_input_capture();
         return Err(e);
     }
 
     let pending_job = match pending_store.remove(&input.request_id)? {
         Some(job) => job,
         None => {
-            // Job not found or expired. Phase 1 leaked the capture guard,
-            // so we must resume capture explicitly — Phase 2 will not run.
-            resume_input_capture();
+            // Job not found or expired — it was already evicted, and its
+            // capture guard already dropped. No manual resume needed.
             return Err("Template request not found or already resolved.".to_string());
         }
     };
@@ -269,9 +233,9 @@ pub async fn resolve_pi_direct_insert_template_values(
         // No values — either the user cancelled the template dialog or
         // a system error occurred while collecting values.
         //
-        // Phase 1 leaked the capture guard, and Phase 2 will not run,
-        // so we must resume capture explicitly.
-        resume_input_capture();
+        // The pending job (with its capture guard) was just removed from the
+        // store above. It goes out of scope here, dropping the guard and
+        // automatically resuming capture. No manual resume needed.
 
         if let Some(error_message) = input
             .error

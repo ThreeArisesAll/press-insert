@@ -397,7 +397,7 @@ pub async fn get_previous_focus_anchor_context(
 
 /// Copy content to clipboard and simulate a paste into the previous foreground window.
 ///
-/// Delegates to [`InsertCoordinator::execute_single_insert`] for the full pipeline:
+/// Delegates to [`ShortcutGlobalState::execute_single_insert`] for the full pipeline:
 /// clipboard write, focus restore, paste simulation, and post-paste window restore.
 #[tauri::command]
 pub async fn copy_and_paste_content(
@@ -408,8 +408,7 @@ pub async fn copy_and_paste_content(
 ) -> Result<CopyPasteResult, String> {
     tracing::info!(content_id = content_id, "Starting copy_and_paste operation");
     state
-        .coordinator
-        .execute_single_insert(&app_handle, &state, content_id, template_values)
+        .execute_single_insert(&app_handle, content_id, template_values)
         .await
 }
 
