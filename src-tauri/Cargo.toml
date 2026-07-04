@@ -45,18 +45,14 @@ jpeg-decoder = "0.3"
 mp4parse = "0.17"
 keyring = "3.6.3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
-bzip2 = "0.4"
-tar = "0.4"
 thiserror = "2"
 anyhow = "1"
 log = "0.4"
-env_logger = "0.11"
 percent-encoding = "2"
 simplelog = "0.12"
 parking_lot = "0.12"
 once_cell = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
-bytes = "1"
 url = "2"
 raw-window-handle = "0.6"
 ferrous-opencc = "0.4"
@@ -71,6 +67,7 @@ tracing-appender = "0.2"
 [dev-dependencies]
 tempfile = "3"
 filetime = "0.2"
+env_logger = "0.11"
 
 # Clipboard and system dependencies - platform specific
 [target.'cfg(windows)'.dependencies]
@@ -134,8 +131,6 @@ rdev = { version = "0.5.3", features = ["unstable_grab"] }
 libc = "0.2"
 block = "0.1"
 block2 = "0.5"
-core-foundation = "0.10"
-core-graphics = "0.24"
 objc2 = "0.5"
 objc2-foundation = "0.2"
 objc2-app-kit = "0.2"

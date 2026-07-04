@@ -6,25 +6,12 @@ use std::process::Command;
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
 /// Machine ID error types
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum MachineIdError {
-    IoError(std::io::Error),
+    #[error("IO error: {0}")]
+    IoError(#[from] std::io::Error),
+    #[error("Unsupported platform")]
     UnsupportedPlatform,
-}
-
-impl std::fmt::Display for MachineIdError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            MachineIdError::IoError(e) => write!(f, "IO error: {}", e),
-            MachineIdError::UnsupportedPlatform => write!(f, "Unsupported platform"),
-        }
-    }
-}
-
-impl From<std::io::Error> for MachineIdError {
-    fn from(error: std::io::Error) -> Self {
-        MachineIdError::IoError(error)
-    }
 }
 
 /// Result type for machine ID operations
