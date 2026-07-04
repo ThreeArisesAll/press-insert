@@ -10,11 +10,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { showInsertWindow, hideInsertWindow, type ForegroundWindowInfo, type CopyPasteResult } from "../api";
+import { showInsertWindow, hideInsertWindow, type ForegroundWindowInfo } from "../api";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
-import { executeContentInsert } from "../utils/insertExecution";
-
 import { playSound } from "../utils/sound";
 
 // ============================================================================
@@ -36,8 +34,6 @@ export interface UseQuickInsertWindowOptions {
   onWindowShown?: (previousWindow: ForegroundWindowInfo) => void;
   /** Callback after window is hidden */
   onWindowHidden?: () => void;
-  /** Callback after content is inserted */
-  onContentInserted?: (result: CopyPasteResult) => void;
   /** Whether shortcuts are enabled */
   enabled?: boolean;
 }
@@ -56,10 +52,6 @@ export interface UseQuickInsertWindowReturn {
   showWindow: () => Promise<boolean>;
   /** Hide insert window */
   hideWindow: () => Promise<void>;
-  /** Copy and paste content */
-  copyAndPasteContent: (contentId: number) => Promise<CopyPasteResult>;
-  /** Whether processing */
-  isProcessing: boolean;
 }
 
 const INSERT_LISTENER_RETRY_DELAY_MS = 1000;
@@ -87,13 +79,12 @@ const WINDOW_STATE_TRANSITION_DELAY_MS = 200;
  * ```
  */
 export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}): UseQuickInsertWindowReturn {
-  const { onInsertPressed, onWindowShown, onWindowHidden, onContentInserted, enabled = true } = options;
+  const { onInsertPressed, onWindowShown, onWindowHidden, enabled = true } = options;
 
   // State
   const [state, setState] = useState<QuickInsertState>("hidden");
   const [foregroundWindow, setForegroundWindow] = useState<ForegroundWindowInfo | null>(null);
   const [previousWindow, setPreviousWindow] = useState<ForegroundWindowInfo | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
   const inputMode = useInputModeStore((state) => state.inputMode);
 
   // Refs
@@ -178,52 +169,6 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
       setState("hidden");
     }
   }, [onWindowHidden]);
-
-  /**
-   * Copy and paste content
-   */
-  const copyAndPasteContent = useCallback(
-    async (contentId: number): Promise<CopyPasteResult> => {
-      if (!isMountedRef.current) {
-        return { success: false, message: "Component unmounted", needs_manual_paste: false };
-      }
-
-      setIsProcessing(true);
-
-      try {
-        const result = await executeContentInsert(contentId, {
-          cancelledResult: { success: false, message: "Insertion canceled.", needs_manual_paste: false },
-        });
-        if (!result) {
-          return { success: false, message: "Insertion canceled.", needs_manual_paste: false };
-        }
-
-        if (isMountedRef.current) {
-          onContentInserted?.(result);
-        }
-
-        return result;
-      } catch (error) {
-        console.error("Failed to copy and paste content:", error);
-        // Sanitize error message to avoid exposing sensitive system information
-        const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
-        const errorResult: CopyPasteResult = {
-          success: false,
-          message: `Copy failed: ${errorMessage}`,
-          needs_manual_paste: true,
-        };
-        if (isMountedRef.current) {
-          onContentInserted?.(errorResult);
-        }
-        return errorResult;
-      } finally {
-        if (isMountedRef.current) {
-          setIsProcessing(false);
-        }
-      }
-    },
-    [onContentInserted],
-  );
 
   // Listen for Insert key events
   useEffect(() => {
@@ -322,5 +267,5 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
 
   useGlobalKeydown(handleEscToHide, { enabled, priority: 80 });
 
-  return { state, foregroundWindow, previousWindow, showWindow, hideWindow, copyAndPasteContent, isProcessing };
+  return { state, foregroundWindow, previousWindow, showWindow, hideWindow };
 }

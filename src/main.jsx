@@ -10,7 +10,7 @@ import "@fontsource-variable/outfit";
 import "@fontsource-variable/space-grotesk";
 import "./index.css";
 
-import { initializeThemeFromStore, useNotificationStore } from "./store";
+import { initializeThemeFromStore } from "./store";
 import { HotkeySettingsProvider } from "./state/HotkeySettingsContext";
 initializeThemeFromStore();
 
@@ -50,18 +50,7 @@ function resolveWindowComponent() {
       }
       return (
         <HotkeySettingsProvider>
-          <InsertWindow
-            onContentInserted={(message, needsManualPaste) => {
-              if (needsManualPaste) {
-                useNotificationStore
-                  .getState()
-                  .enqueue({
-                    message: message || "Manual paste required. Press your configured paste shortcut to paste.",
-                    type: "info",
-                  });
-              }
-            }}
-          >
+          <InsertWindow>
             <App />
           </InsertWindow>
         </HotkeySettingsProvider>
