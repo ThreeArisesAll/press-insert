@@ -24,7 +24,7 @@ use crate::insert_session::{
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{
-    request_direct_insert_template_values, DirectInsertTemplateState, PendingTemplateJobStore,
+    emit_template_values_request, DirectInsertTemplateState, PendingTemplateJobStore,
 };
 use super::types::{
     parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
@@ -121,7 +121,11 @@ pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -
     let mut combined = String::new();
 
     for part in parts {
-        if part.is_empty() {
+        // L1 fix: skip parts that are empty or pure whitespace. A pure-space
+        // part combined with `auto_append_space` produced trailing/double
+        // spaces in the output. Real content parts always have non-whitespace
+        // characters, so this filter is safe.
+        if part.trim().is_empty() {
             continue;
         }
 
@@ -335,7 +339,37 @@ pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
         && error.ends_with(DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX))
         || error == DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
         || is_paste_simulation_error(error)
+        // M3 fix: focus drift is common user behaviour (Alt-Tab during the
+        // 20ms paste window) and does not warrant a notification. The
+        // coordinator already logged a warning.
+        || is_focus_drift_error(error)
 }
+
+/// Identify focus-drift errors that should be silently suppressed rather
+/// than surfaced to the user via `lookup_failed` notifications.
+///
+/// Focus drift happens when the user Alt-Tabs during the small window
+/// between trigger detection and paste execution. Treating it as a
+/// notification-worthy error creates noise on a normal user action.
+fn is_focus_drift_error(error: &str) -> bool {
+    error.starts_with("Focus changed") || error == super::types::FOCUS_CHANGED_ERROR_MESSAGE
+}
+
+/// Substrings that identify a paste-simulation failure.
+///
+/// Centralised so that message-text changes stay in one place: if a producer
+/// in `shortcut/paste.rs` or `shortcut/insert_flow.rs` rewords its error, the
+/// constant here must be updated in lockstep, and the dedicated test
+/// (`is_paste_simulation_error_matches_centralised_patterns`) will fail.
+const PASTE_SIMULATION_ERROR_PATTERNS: &[&str] = &[
+    // `format_insert_sequence_part_error("paste", "insert part", n, inner)` in
+    // shortcut/insert_flow.rs produces "Failed to paste insert part N: ...".
+    "Failed to paste",
+    // Windows SendInput under-delivery in shortcut/paste.rs.
+    "Failed to send all input events",
+    // macOS osascript non-zero exit in shortcut/paste.rs.
+    "AppleScript failed",
+];
 
 /// Check whether a string error originated from a paste-simulation failure.
 ///
@@ -344,9 +378,9 @@ pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
 /// decide whether to emit `insert_success` (content is in clipboard) instead
 /// of `lookup_failed` (which implies nothing was inserted).
 pub(crate) fn is_paste_simulation_error(error: &str) -> bool {
-    error.contains("Failed to paste")
-        || error.contains("Failed to send all input events")
-        || error.contains("AppleScript failed")
+    PASTE_SIMULATION_ERROR_PATTERNS
+        .iter()
+        .any(|pattern| error.contains(*pattern))
 }
 
 fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
@@ -594,43 +628,41 @@ where
             token_length,
             &simulate_backspace,
             _session_guard,
+            &target,
         );
     }
 
     // ── Async path: template variables present → two-phase split ──
-    // Phase 1: emit request, clean up token, store context, release session.
-    // Clone variables so they can be stored in the pending job for mount-time
-    // recovery (P1-5 fix: `check_pending_template_requests` returns them to
-    // the frontend if the event was lost before the listener registered).
-    let request_id = match request_direct_insert_template_values(
-        app_handle,
-        template_state.inner(),
-        variables.clone(),
-    ) {
-        Ok(id) => id,
-        Err(e) => {
-            shortcut_state.error("template request emission failed");
-            return Err(e);
-        }
-    };
+    // Phase 1: allocate request_id, store context, emit request, clean up
+    // token, release session.
+    //
+    // C2 fix: insert into the pending store BEFORE emitting the event. If the
+    // store rejects (capacity cap), the event is never emitted and the
+    // frontend never opens a dialog for a request that doesn't exist on the
+    // backend. If the emit itself fails after a successful insert, we roll
+    // back the store so no orphan job lingers.
+    let request_id = template_state.allocate_request_id();
 
-    // Store Phase 2 context BEFORE cleaning up the trigger token.
-    // If `insert` fails (e.g. store at capacity), the token remains in the
-    // user's input field so they can see that something went wrong and retry.
-    // Deleting the token first would silently lose the user's input on failure.
     let pending_job = PendingTemplateJob {
         rapid_ids: rapid_ids.to_vec(),
         target: target.clone(),
         lookup_context,
         request_id: request_id.clone(),
-        variables,
+        variables: variables.clone(),
     };
     if let Err(e) = pending_store.insert(pending_job) {
         shortcut_state.error(&e);
         return Err(e);
     }
 
-    // Pending job stored successfully — now safe to clean up the trigger
+    if let Err(e) = emit_template_values_request(app_handle, &request_id, variables) {
+        // Roll back the store insert so the pending job doesn't linger.
+        let _ = pending_store.remove(&request_id);
+        shortcut_state.error("template request emission failed");
+        return Err(e);
+    }
+
+    // Pending job stored and event emitted — now safe to clean up the trigger
     // token.  Don't leave *-123 in the user's input field during the entire
     // template-wait period.
     if let Err(clear_error) =
@@ -683,6 +715,7 @@ fn execute_trigger_job_sync<R, B>(
     token_length: usize,
     simulate_backspace: &B,
     _session_guard: InsertSessionGuard<'_>,
+    target: &Option<InsertTargetIdentity>,
 ) -> Result<(), String>
 where
     R: Runtime,
@@ -730,6 +763,61 @@ where
     }
 
     shortcut_state.begin_inserting();
+
+    // H1 fix: re-validate focus immediately before paste.
+    //
+    // `restore_focus_and_backspace` already verifies the focus target, but
+    // there is a time window between its success and the actual paste
+    // (thread::sleep + execute_insert_sequence setup). The user could
+    // Alt-Tab during this window. Phase 2 already has this re-validation;
+    // the sync path must match for parity (see audit report H1).
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(target) = target {
+            let current_fg = crate::shortcut::get_foreground_window_info_internal();
+            if !validate_phase2_focus_target(target, &current_fg) {
+                _clipboard_guard.restore_clipboard();
+                tracing::warn!(
+                    target = %target.key,
+                    "[pi_trigger] sync path: focus drifted before paste, aborting"
+                );
+                shortcut_state.error("Focus changed before paste. Re-enter the *- or =- trigger.");
+                return Err("Focus changed before paste.".to_string());
+            }
+        }
+    }
+
+    // M2 fix: fail-closed on Windows sync path — match Phase 2's defensive
+    // parsing. If the target format is unexpected, abort rather than silently
+    // proceeding without focus validation.
+    #[cfg(windows)]
+    {
+        if let Some(target) = target {
+            let validation_error = match target.key.strip_prefix("focus:") {
+                Some(hwnd_str) => match hwnd_str.parse::<isize>() {
+                    Ok(expected_hwnd)
+                        if !crate::pi_trigger::windows_impl::is_same_foreground_window(
+                            expected_hwnd,
+                        ) =>
+                    {
+                        Some("Focus changed before paste.")
+                    }
+                    Ok(_) => None,
+                    Err(_) => Some("Invalid focus target format in sync path."),
+                },
+                None => Some("Sync path target missing focus: prefix."),
+            };
+            if let Some(error_msg) = validation_error {
+                _clipboard_guard.restore_clipboard();
+                tracing::warn!(
+                    target = %target.key,
+                    "[pi_trigger] sync path: aborting — {}", error_msg
+                );
+                shortcut_state.error("Focus changed before paste. Re-enter the *- or =- trigger.");
+                return Err(error_msg.to_string());
+            }
+        }
+    }
 
     thread::sleep(Duration::from_millis(20));
     let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
@@ -783,8 +871,10 @@ where
 /// comparison falls back to the app-level `window_handle` by stripping the
 /// `#window:...` suffix from the expected handle.
 ///
-/// Returns `true` if the focus matches or if the target format is unrecognised
-/// (defensive: better to allow the insert than to block on a parsing edge case).
+/// Returns `true` only if the focus positively matches. Empty handles or
+/// unrecognised target formats return `false` (fail-closed: M1 fix). The
+/// upstream `derive_direct_insert_target` already filters empty tokens, so
+/// this is a defensive guard against future regressions.
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
 pub(crate) fn validate_phase2_focus_target(
     target: &InsertTargetIdentity,
@@ -794,7 +884,7 @@ pub(crate) fn validate_phase2_focus_target(
     if let Some(expected) = target.key.strip_prefix("focus:") {
         let expected = expected.trim();
         if expected.is_empty() {
-            return true;
+            return false;
         }
 
         // Window-level handle (e.g. "bundle:com.example#window:Title").
@@ -822,7 +912,7 @@ pub(crate) fn validate_phase2_focus_target(
     if let Some(expected) = target.key.strip_prefix("window:") {
         let expected = expected.trim();
         if expected.is_empty() {
-            return true;
+            return false;
         }
         return trim_non_empty(current.window_handle.as_deref())
             .map(|current_window_handle| current_window_handle == expected)
@@ -835,15 +925,91 @@ pub(crate) fn validate_phase2_focus_target(
     if let Some(expected) = target.key.strip_prefix("process:") {
         let expected = expected.trim();
         if expected.is_empty() {
-            return true;
+            return false;
         }
         return trim_non_empty(current.process_name.as_deref())
             .map(|current_process| current_process == expected)
             .unwrap_or(false);
     }
 
-    // Unknown target format — cannot validate, allow the insert.
-    true
+    // Unknown target format — fail-closed (M1 fix): refuse to validate
+    // rather than silently allowing the insert.
+    false
+}
+
+/// Rebuild a [`ForegroundWindowInfo`] from a Phase 1 [`InsertTargetIdentity`].
+///
+/// C1 fix: Phase 2 must not rely on the shared `previous_window` state when
+/// restoring focus before paste. Between Phase 1 and Phase 2, another insert
+/// flow (combo insert, middle-click insert, main window insert) may have
+/// overwritten `previous_window` with a completely different target. This
+/// helper parses the per-job `target` (immutable since capture) so
+/// `execute_insert_sequence`'s `ensure_focus_on_previous_window` restores
+/// focus to the correct window.
+///
+/// Returns `None` if the target format is unrecognised, in which case the
+/// caller should clear `previous_window` to `None` (making
+/// `ensure_focus_on_previous_window` a no-op) rather than risk using a
+/// stale value from another flow.
+#[cfg_attr(not(any(test, feature = "tauri-test")), allow(dead_code))]
+pub(crate) fn rebuild_previous_window_from_target(
+    target: &InsertTargetIdentity,
+) -> Option<ForegroundWindowInfo> {
+    let handle = target.key.strip_prefix("focus:")?;
+    let handle = handle.trim();
+    if handle.is_empty() {
+        return None;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        // macOS handle formats (built by process_trigger_job via
+        // build_macos_application_handle + build_macos_focus_handle):
+        // - "bundle:com.app#window:Title" (window-level focus_handle)
+        // - "bundle:com.app" or "pid:12345" (app-level window_handle)
+        return if handle.contains("#window:") {
+            let app_part = handle.split("#window:").next().unwrap_or("").trim();
+            let window_title = handle
+                .split("#window:")
+                .nth(1)
+                .map(|s| s.trim().to_string());
+            Some(ForegroundWindowInfo {
+                window_title,
+                process_name: None,
+                window_handle: if app_part.is_empty() {
+                    None
+                } else {
+                    Some(app_part.to_string())
+                },
+                focus_handle: Some(handle.to_string()),
+            })
+        } else {
+            Some(ForegroundWindowInfo {
+                window_title: None,
+                process_name: None,
+                window_handle: Some(handle.to_string()),
+                focus_handle: None,
+            })
+        };
+    }
+
+    #[cfg(windows)]
+    {
+        // Windows handle format: decimal hwnd string (from
+        // foreground_hwnd.to_string() in process_trigger_job).
+        // parse_window_handle_to_hwnd expects hex with "0x" prefix.
+        let hwnd_isize = handle.parse::<isize>().ok()?;
+        let window_handle = format!("0x{:x}", hwnd_isize as usize);
+        return Some(ForegroundWindowInfo {
+            window_title: None,
+            process_name: None,
+            window_handle: Some(window_handle),
+            focus_handle: None,
+        });
+    }
+
+    #[cfg(not(any(target_os = "macos", windows)))]
+    None
 }
 
 /// Phase 2 of the two-phase async template insert.
@@ -919,19 +1085,33 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // On Windows, re-validate focus by comparing the current foreground HWND
     // against the one captured at trigger time (stored in pending_job.target).
     // The target key is `focus:<hwnd>` (see derive_direct_insert_target).
+    //
+    // M2 fix: fail-closed when the target format is unrecognised or the hwnd
+    // cannot be parsed. Previously the nested `if let` silently passed through
+    // on parse failure, which would let the paste proceed without any focus
+    // validation.
     #[cfg(windows)]
     {
         if let Some(target) = &pending_job.target {
-            if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
-                if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
-                    if !crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
-                        tracing::warn!(target = %target.key, "Phase 2: focus drifted during template wait, aborting insert");
-                        shortcut_state.error(
-                            "Focus changed during template input. Re-enter the *- or =- trigger.",
-                        );
-                        return Err("Focus changed during template input.".to_string());
+            let validation_error = match target.key.strip_prefix("focus:") {
+                Some(hwnd_str) => match hwnd_str.parse::<isize>() {
+                    Ok(expected_hwnd)
+                        if !crate::pi_trigger::windows_impl::is_same_foreground_window(
+                            expected_hwnd,
+                        ) =>
+                    {
+                        Some("Focus changed during template input.")
                     }
-                }
+                    Ok(_) => None,
+                    Err(_) => Some("Invalid focus target format in Phase 2."),
+                },
+                None => Some("Phase 2 target missing focus: prefix."),
+            };
+            if let Some(error_msg) = validation_error {
+                tracing::warn!(target = %target.key, "Phase 2: aborting insert — {}", error_msg);
+                shortcut_state
+                    .error("Focus changed during template input. Re-enter the *- or =- trigger.");
+                return Err(error_msg.to_string());
             }
         }
     }
@@ -1005,6 +1185,21 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                 return Err("Focus changed before paste.".to_string());
             }
         }
+    }
+
+    // C1 fix: rebuild previous_window from per-job target before paste.
+    //
+    // `execute_insert_sequence` calls `ensure_focus_on_previous_window`,
+    // which reads `shortcut_state.previous_window`. Between Phase 1 and
+    // Phase 2, another insert flow (combo insert, middle-click insert,
+    // main window insert) may have overwritten `previous_window` with a
+    // different target. Using that stale value would restore focus to the
+    // wrong window. Rebuild from this job's immutable `target` instead.
+    if let Ok(mut guard) = shortcut_state.previous_window.lock() {
+        *guard = pending_job
+            .target
+            .as_ref()
+            .and_then(rebuild_previous_window_from_target);
     }
 
     thread::sleep(Duration::from_millis(20));

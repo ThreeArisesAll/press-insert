@@ -10,6 +10,15 @@
 //!   the max buffer length ([`PI_TRIGGER_MAX_BUFFER_LEN`]).
 
 use super::types::{PI_TRIGGER_MAX_BUFFER_LEN, TRIGGER_PREFIXES};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+/// Idle interval after which the input buffer is cleared on the next keystroke.
+///
+/// Shared by macOS and Windows to keep platform behaviour symmetric. A user
+/// who types `*-123`, walks away, and returns to type `+456\n` should not
+/// trigger an insert based on the stale prefix.
+pub(crate) const BUFFER_IDLE_RESET: Duration = Duration::from_secs(8);
 
 pub(crate) fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<i64>, usize)> {
     // Find the rightmost occurrence of any trigger prefix in the buffer.
@@ -83,10 +92,42 @@ pub(crate) fn extract_trigger_from_runtime_chars(chars: &str) -> Option<(Vec<i64
 
 pub(crate) fn clear_runtime_input_buffer<T>(
     runtime: &T,
-    input_buffer: impl Fn(&T) -> &std::sync::Mutex<String>,
+    input_buffer: impl Fn(&T) -> &Mutex<String>,
 ) {
     if let Ok(mut buffer) = input_buffer(runtime).lock() {
         buffer.clear();
+    }
+}
+
+/// Update the last-input timestamp to now. Called on every keystroke so
+/// [`reset_buffer_if_idle`] can detect idle gaps.
+pub(crate) fn touch_last_input<T>(
+    runtime: &T,
+    last_input_at: impl Fn(&T) -> &Mutex<Option<Instant>>,
+) {
+    if let Ok(mut guard) = last_input_at(runtime).lock() {
+        *guard = Some(Instant::now());
+    }
+}
+
+/// Clear the input buffer if the last keystroke happened more than
+/// [`BUFFER_IDLE_RESET`] ago. Called at the top of each keypress handler
+/// before appending new input.
+pub(crate) fn reset_buffer_if_idle<T>(
+    runtime: &T,
+    last_input_at: impl Fn(&T) -> &Mutex<Option<Instant>>,
+    input_buffer: impl Fn(&T) -> &Mutex<String>,
+) {
+    let should_reset = if let Ok(guard) = last_input_at(runtime).lock() {
+        guard
+            .map(|instant| instant.elapsed() > BUFFER_IDLE_RESET)
+            .unwrap_or(false)
+    } else {
+        false
+    };
+
+    if should_reset {
+        clear_runtime_input_buffer(runtime, input_buffer);
     }
 }
 

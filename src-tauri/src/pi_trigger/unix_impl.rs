@@ -13,6 +13,8 @@
 use super::insert::execute_trigger_job;
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
+    reset_buffer_if_idle as shared_reset_buffer_if_idle,
+    touch_last_input as shared_touch_last_input,
 };
 use super::types::DirectInsertListenerStatus;
 use crate::insert_session::InsertTargetStrength;
@@ -27,8 +29,6 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::types::FOCUS_CHANGED_ERROR_MESSAGE;
-
-const BUFFER_IDLE_RESET: Duration = Duration::from_secs(8);
 
 #[derive(Debug, Clone)]
 struct TriggerJob {
@@ -363,6 +363,21 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         focus_snapshot,
     } = job;
 
+    // H3 fix: fail-closed when focus snapshot could not be captured.
+    //
+    // `capture_focus_snapshot` returns None when NSWorkspace.frontmostApplication
+    // is nil, the Objective-C bridge panics, or the app handle is unavailable.
+    // Previously the function continued with `focus_target = None`, which
+    // caused every downstream focus check to be skipped (validate_focus
+    // closure, InsertSessionGuard target comparison, restore_focus_and_backspace
+    // guard). The paste would then inject into whatever window happened to be
+    // foreground at execution time — a fail-open security gap.
+    //
+    // Abort instead: no safe focus target means no safe paste target.
+    let focus_snapshot = focus_snapshot.ok_or_else(|| {
+        "Failed to capture focus snapshot at trigger time. Aborting insert to avoid pasting to the wrong window.".to_string()
+    })?;
+
     // Resolve window_title on the worker thread (not in the hook callback).
     //
     // The keyboard hook callback (`capture_focus_snapshot`) intentionally skips
@@ -375,13 +390,11 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     // 2. It queries by PID — always returns the title of the process that was
     //    frontmost at trigger time, even if the foreground has since changed.
     // 3. No accessibility permissions required (public CGWindowList API).
-    let resolved_window_title = focus_snapshot.as_ref().and_then(|snapshot| {
-        if snapshot.window_title.is_some() {
-            snapshot.window_title.clone()
-        } else {
-            crate::shortcut::foreground::macos_front_window_title_for_pid(snapshot.process_id)
-        }
-    });
+    let resolved_window_title = if focus_snapshot.window_title.is_some() {
+        focus_snapshot.window_title.clone()
+    } else {
+        crate::shortcut::foreground::macos_front_window_title_for_pid(focus_snapshot.process_id)
+    };
 
     // Build InsertTarget from the focus snapshot captured in the keyboard hook callback.
     // This mirrors the Windows approach where foreground_hwnd is captured in the hook
@@ -391,25 +404,19 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     // Prefer a window-level focus_handle (bundle:xxx#window:Title) when the
     // window title was resolved. Fall back to an app-level window_handle
     // (bundle:xxx or pid:xxx) when the title could not be resolved.
-    let focus_target = focus_snapshot
-        .as_ref()
-        .and_then(|snapshot| {
-            let app_handle = crate::insert_session::build_macos_application_handle(
-                snapshot.bundle_identifier.as_deref(),
-                Some(snapshot.process_id),
-            )?;
-            let focus_handle = crate::insert_session::build_macos_focus_handle(
-                Some(app_handle.as_str()),
-                resolved_window_title.as_deref(),
-            );
-            // Prefer window-level focus_handle; fall back to app-level app_handle.
-            let handle = focus_handle.as_deref().or(Some(app_handle.as_str()));
-            Some(super::insert::derive_direct_insert_target(
-                handle,
-                InsertTargetStrength::Strong,
-            ))
-        })
-        .flatten();
+    let focus_target = (|| {
+        let app_handle = crate::insert_session::build_macos_application_handle(
+            focus_snapshot.bundle_identifier.as_deref(),
+            Some(focus_snapshot.process_id),
+        )?;
+        let focus_handle = crate::insert_session::build_macos_focus_handle(
+            Some(app_handle.as_str()),
+            resolved_window_title.as_deref(),
+        );
+        // Prefer window-level focus_handle; fall back to app-level app_handle.
+        let handle = focus_handle.as_deref().or(Some(app_handle.as_str()));
+        super::insert::derive_direct_insert_target(handle, InsertTargetStrength::Strong)
+    })();
 
     tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
 
@@ -426,10 +433,10 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     // `restore_focus_to_previous_window` on macOS ignores focus_handle (it
     // only uses window_handle for app-level activation), so this doesn't
     // affect how focus is restored — only how it is validated.
-    if let Some(snapshot) = &focus_snapshot {
+    {
         let window_handle = crate::insert_session::build_macos_application_handle(
-            snapshot.bundle_identifier.as_deref(),
-            Some(snapshot.process_id),
+            focus_snapshot.bundle_identifier.as_deref(),
+            Some(focus_snapshot.process_id),
         );
         let focus_handle = crate::insert_session::build_macos_focus_handle(
             window_handle.as_deref(),
@@ -439,11 +446,11 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
             let previous_window = crate::insert_session::ForegroundWindowInfo {
                 window_title: resolved_window_title
                     .clone()
-                    .or_else(|| snapshot.window_title.clone()),
-                process_name: snapshot
+                    .or_else(|| focus_snapshot.window_title.clone()),
+                process_name: focus_snapshot
                     .bundle_identifier
                     .clone()
-                    .or_else(|| Some(format!("PID: {}", snapshot.process_id))),
+                    .or_else(|| Some(format!("PID: {}", focus_snapshot.process_id))),
                 window_handle: window_handle.clone(),
                 focus_handle,
             };
@@ -474,21 +481,20 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
             // By comparing window_handle strings directly (both built via
             // build_macos_application_handle), we get a reliable application-level
             // comparison that correctly detects when the user has switched apps.
-            if let Some(expected) = &snapshot_for_validation {
-                let expected_app_handle = crate::insert_session::build_macos_application_handle(
-                    expected.bundle_identifier.as_deref(),
-                    Some(expected.process_id),
-                );
-                let current_foreground = crate::shortcut::get_foreground_window_info_internal();
-                let current_app_handle = current_foreground.window_handle.as_deref();
+            let expected = &snapshot_for_validation;
+            let expected_app_handle = crate::insert_session::build_macos_application_handle(
+                expected.bundle_identifier.as_deref(),
+                Some(expected.process_id),
+            );
+            let current_foreground = crate::shortcut::get_foreground_window_info_internal();
+            let current_app_handle = current_foreground.window_handle.as_deref();
 
-                match (expected_app_handle.as_deref(), current_app_handle) {
-                    (Some(expected_handle), Some(current_handle))
-                        if expected_handle == current_handle => {}
-                    (None, None) => {}
-                    _ => {
-                        return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
-                    }
+            match (expected_app_handle.as_deref(), current_app_handle) {
+                (Some(expected_handle), Some(current_handle))
+                    if expected_handle == current_handle => {}
+                (None, None) => {}
+                _ => {
+                    return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
                 }
             }
             Ok(())
@@ -679,23 +685,11 @@ fn simulate_backspace_with_osascript(count: usize) -> Result<(), String> {
 }
 
 fn touch_last_input(runtime: &PiTriggerRuntime) {
-    if let Ok(mut last_input_at) = runtime.last_input_at.lock() {
-        *last_input_at = Some(Instant::now());
-    }
+    shared_touch_last_input(runtime, |rt| &rt.last_input_at);
 }
 
 fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
-    let should_reset = if let Ok(last_input_at) = runtime.last_input_at.lock() {
-        last_input_at
-            .map(|instant| instant.elapsed() > BUFFER_IDLE_RESET)
-            .unwrap_or(false)
-    } else {
-        false
-    };
-
-    if should_reset {
-        clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
-    }
+    shared_reset_buffer_if_idle(runtime, |rt| &rt.last_input_at, |rt| &rt.input_buffer);
 }
 
 fn has_blocking_modifier(runtime: &PiTriggerRuntime) -> bool {
@@ -819,8 +813,13 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
     // where * is typed as Shift+8 on a US keyboard. Normally this path is not
     // reached because CGEventKeyboardGetUnicodeString correctly returns the
     // layout-aware character.
+    //
+    // M4 fix: this fallback is US-layout only. On non-US layouts (e.g. German
+    // where Shift+8 is also '*', but French where Shift+8 is '_'), this can
+    // produce wrong characters. Log a warning when the fallback fires so
+    // non-US users can diagnose trigger-detection issues.
     fn map_shifted_digit_key(key: Key) -> Option<char> {
-        match key {
+        let mapped = match key {
             Key::Num1 => Some('!'),
             Key::Num2 => Some('@'),
             Key::Num3 => Some('#'),
@@ -832,7 +831,16 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
             Key::Num9 => Some('('),
             Key::Num0 => Some(')'),
             _ => None,
+        };
+        if mapped.is_some() {
+            tracing::warn!(
+                key = ?key,
+                mapped = ?mapped,
+                "US-layout fallback fired (CGEventKeyboardGetUnicodeString returned empty); \
+                 character may be wrong on non-US keyboards"
+            );
         }
+        mapped
     }
 
     match key {

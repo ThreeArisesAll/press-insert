@@ -32,7 +32,7 @@ use super::types::{
 ///
 /// The struct itself is a zero-sized type — all allocation logic is
 /// stateless, using `uuid::Uuid::new_v4()` for each call. The type still
-/// exists as a Tauri managed state so that `request_direct_insert_template_values`
+/// exists as a Tauri managed state so that [`DirectInsertTemplateState::allocate_request_id`]
 /// can access it via `app_handle.state::<DirectInsertTemplateState>()`.
 pub struct DirectInsertTemplateState;
 
@@ -46,7 +46,7 @@ impl DirectInsertTemplateState {
     /// Uses UUID v4 (122 bits of entropy) so that a malicious webview
     /// cannot enumerate or predict valid request IDs to forge IPC
     /// `resolve` calls (P0-3 fix).
-    fn allocate_request_id(&self) -> String {
+    pub(crate) fn allocate_request_id(&self) -> String {
         format!("direct-insert-template-{}", Uuid::new_v4())
     }
 }
@@ -161,39 +161,37 @@ pub fn init_pending_template_job_store() -> PendingTemplateJobStore {
     PendingTemplateJobStore::new()
 }
 
-/// Emit a template-values request event and return the allocated `request_id`.
+/// Emit a `template_values_requested` event for a pre-allocated `request_id`.
 ///
-/// Does **not** block — the caller (Phase 1) stores the `request_id` in a
-/// [`PendingTemplateJobStore`] and returns immediately. Phase 2 is triggered
-/// when the frontend calls `resolve_pi_direct_insert_template_values`.
-pub(crate) fn request_direct_insert_template_values<R: Runtime>(
+/// This is the emit half of the two-step Phase 1 flow (C2 fix):
+/// 1. `DirectInsertTemplateState::allocate_request_id()` — allocate the ID
+/// 2. `PendingTemplateJobStore::insert(...)` — store the job
+/// 3. `emit_template_values_request(...)` — notify the frontend (this fn)
+///
+/// The store-insert happens **before** the emit so that a capacity-rejection
+/// from the store never reaches the frontend as an orphan request. If the
+/// emit itself fails, the caller must roll back the store insert.
+///
+/// Does **not** block — Phase 1 returns immediately after emit. Phase 2 is
+/// triggered when the frontend calls `resolve_pi_direct_insert_template_values`.
+pub(crate) fn emit_template_values_request<R: Runtime>(
     app_handle: &AppHandle<R>,
-    template_state: &DirectInsertTemplateState,
+    request_id: &str,
     variables: Vec<String>,
-) -> Result<String, String> {
+) -> Result<(), String> {
     if variables.is_empty() {
-        // No variables → caller should not call this function at all,
-        // but handle defensively by returning a sentinel empty request_id.
-        return Ok(String::new());
+        return Ok(());
     }
 
-    let request_id = template_state.allocate_request_id();
-
-    let emit_result = app_handle.emit(
-        DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
-        DirectInsertTemplateValuesRequest {
-            request_id: request_id.clone(),
-            variables,
-        },
-    );
-    if let Err(error) = emit_result {
-        return Err(format!(
-            "Failed to request Direct Insert template values: {}",
-            error
-        ));
-    }
-
-    Ok(request_id)
+    app_handle
+        .emit(
+            DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
+            DirectInsertTemplateValuesRequest {
+                request_id: request_id.to_string(),
+                variables,
+            },
+        )
+        .map_err(|error| format!("Failed to request Direct Insert template values: {}", error))
 }
 
 #[cfg(test)]

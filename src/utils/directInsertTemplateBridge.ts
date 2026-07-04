@@ -1,5 +1,9 @@
 import { resolveDirectInsertTemplateValues, type DirectInsertTemplateValuesRequest } from "../api";
 import { useTemplateVariablesStore } from "../store";
+import {
+  EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED,
+  type DirectInsertBridgeDisconnectedDetail,
+} from "../constants/tauriEvents";
 
 /**
  * Set of request IDs currently being processed.
@@ -42,13 +46,24 @@ export async function handleDirectInsertTemplateValuesRequest(
     await resolveDirectInsertTemplateValues(requestId, values);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // If reporting the error also fails (e.g. IPC down), swallow it here so
-    // the caller's `void` does not produce an unhandled rejection. The
-    // pending job will remain in the store until the user retries or the
-    // app restarts; the frontend stays stable.
-    await resolveDirectInsertTemplateValues(requestId, null, message).catch((resolveError) => {
-      console.error("[directInsertTemplateBridge] Failed to report template values error to backend:", resolveError);
-    });
+    // H4 fix: if the error-report fallback also fails, the backend's pending
+    // job is orphaned (IPC truly unavailable). Per ADR-0004, dispatch a new
+    // termination event so app-level listeners can surface a recovery prompt
+    // (e.g. "restart the app"). This is not a timer-based cleanup — it is an
+    // event-driven signal fired at the moment the orphan is detected.
+    try {
+      await resolveDirectInsertTemplateValues(requestId, null, message);
+    } catch (resolveError) {
+      console.error(
+        "[directInsertTemplateBridge] Both resolve and error-report IPC calls failed; pending job is orphaned:",
+        { requestId, originalError: message, resolveError },
+      );
+      window.dispatchEvent(
+        new CustomEvent<DirectInsertBridgeDisconnectedDetail>(EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED, {
+          detail: { requestId, lastError: message },
+        }),
+      );
+    }
   } finally {
     inFlightRequestIds.delete(requestId);
   }

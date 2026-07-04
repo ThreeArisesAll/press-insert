@@ -31,6 +31,23 @@ export const EVENT_PI_TEMPLATE_VALUES_REQUESTED = "pi://template_values_requeste
 export const EVENT_PI_INSERT_SUCCESS = "pi://insert_success";
 export const EVENT_PI_DIRECT_INSERT_CLEARED = "pi://direct_insert_cleared";
 
+/**
+ * Frontend-only event (no backend counterpart). Dispatched on `window` when
+ * the direct-insert template bridge detects that IPC is unavailable — i.e.
+ * both the success-path resolve call AND the error-report fallback failed.
+ *
+ * Per ADR-0004, this is a new termination event (not a timer-based cleanup):
+ * it signals that a pending job is orphaned on the backend and the user
+ * likely needs to restart the app to recover. Listeners (e.g. a recovery
+ * toast) can subscribe to surface this to the user.
+ */
+export const EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED = "pi://direct_insert_bridge_disconnected";
+
+export interface DirectInsertBridgeDisconnectedDetail {
+  requestId: string;
+  lastError: string;
+}
+
 // ── AI Engine (ai_engine/mod.rs) ──────────────────────────────────
 export const EVENT_AI_STREAM = "ai://stream";
 export const EVENT_AI_COMPLETED = "ai://completed";

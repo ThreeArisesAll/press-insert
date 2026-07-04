@@ -1,7 +1,7 @@
 use super::super::types::DirectInsertPart;
 use super::{
     build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
-    derive_direct_insert_target, join_combo_text_parts,
+    derive_direct_insert_target, is_paste_simulation_error, join_combo_text_parts,
     resolve_direct_insert_lookup_or_clear_invalid_input, should_suppress_lookup_failed_event,
     DirectInsertLookupError, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
 };
@@ -136,6 +136,46 @@ fn silent_clear_backspace_failures_are_not_suppressed() {
 }
 
 #[test]
+fn focus_drift_errors_are_suppressed() {
+    // M3 fix: focus drift is common user behaviour (Alt-Tab during the
+    // 20ms paste window) and should not produce a lookup_failed notification.
+    assert!(should_suppress_lookup_failed_event(
+        "Focus changed before paste."
+    ));
+    assert!(should_suppress_lookup_failed_event(
+        "Focus changed during template input."
+    ));
+    assert!(should_suppress_lookup_failed_event(
+        crate::pi_trigger::types::FOCUS_CHANGED_ERROR_MESSAGE
+    ));
+    // Format errors are not focus drift — they indicate a bug and should
+    // still surface to the user.
+    assert!(!should_suppress_lookup_failed_event(
+        "Invalid focus target format in Phase 2."
+    ));
+}
+
+#[test]
+fn is_paste_simulation_error_matches_centralised_patterns() {
+    // M5 fix: the three producer strings live as named constants in
+    // PASTE_SIMULATION_ERROR_PATTERNS. If a producer rewords its message, this
+    // test fails and forces the constant to be updated in lockstep.
+    assert!(is_paste_simulation_error(
+        "Failed to paste insert part 1: hotkey blocked"
+    ));
+    assert!(is_paste_simulation_error("Failed to send all input events"));
+    assert!(is_paste_simulation_error("AppleScript failed"));
+    // Substring match: the pattern can appear mid-message (e.g. when the
+    // error is wrapped by an outer context).
+    assert!(is_paste_simulation_error(
+        "Phase 2 failed: Failed to paste insert part 2: timeout"
+    ));
+    // Unrelated errors must not match.
+    assert!(!is_paste_simulation_error("Failed to load contents by Rapid ID"));
+    assert!(!is_paste_simulation_error("Focus changed before paste."));
+}
+
+#[test]
 fn join_combo_text_parts_matches_frontend_spacing_rules() {
     let with_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], true);
     let without_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], false);
@@ -144,6 +184,24 @@ fn join_combo_text_parts_matches_frontend_spacing_rules() {
     assert_eq!(with_space, "Alpha Beta");
     assert_eq!(without_space, "AlphaBeta");
     assert_eq!(prefixed_space, "Alpha Beta");
+}
+
+#[test]
+fn join_combo_text_parts_skips_pure_whitespace_parts() {
+    // L1 fix: pure-whitespace parts no longer produce trailing/double spaces.
+    assert_eq!(
+        join_combo_text_parts(&["hello".into(), " ".into()], true),
+        "hello"
+    );
+    assert_eq!(
+        join_combo_text_parts(&["hello".into(), " ".into(), "world".into()], true),
+        "hello world"
+    );
+    // Parts with leading/trailing whitespace but real content are preserved.
+    assert_eq!(
+        join_combo_text_parts(&["hello ".into(), "world".into()], true),
+        "hello world"
+    );
 }
 
 #[test]
@@ -730,19 +788,20 @@ fn phase2_focus_target_rejects_different_app_app_level() {
 }
 
 #[test]
-fn phase2_focus_target_allows_unknown_prefix() {
-    // If the target key uses a truly unrecognised prefix (not focus:/window:/process:),
-    // we can't validate — allow.
+fn phase2_focus_target_rejects_unknown_prefix() {
+    // M1 fix: unknown target format is fail-closed — refuse to validate
+    // rather than silently allowing the insert.
     let target = focus_target("custom:bundle:com.apple.Terminal");
     let current = fg_info(Some("bundle:com.apple.Safari"), None);
-    assert!(super::validate_phase2_focus_target(&target, &current));
+    assert!(!super::validate_phase2_focus_target(&target, &current));
 }
 
 #[test]
-fn phase2_focus_target_allows_empty_handle() {
+fn phase2_focus_target_rejects_empty_handle() {
+    // M1 fix: empty handle after "focus:" prefix is fail-closed.
     let target = focus_target("focus:");
     let current = fg_info(Some("bundle:com.apple.Safari"), None);
-    assert!(super::validate_phase2_focus_target(&target, &current));
+    assert!(!super::validate_phase2_focus_target(&target, &current));
 }
 
 #[test]

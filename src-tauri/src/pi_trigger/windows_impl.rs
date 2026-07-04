@@ -13,6 +13,8 @@
 use super::insert::{derive_direct_insert_target, execute_trigger_job};
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
+    reset_buffer_if_idle as shared_reset_buffer_if_idle,
+    touch_last_input as shared_touch_last_input,
 };
 use super::types::{parse_bool_setting, DirectInsertListenerStatus, FOCUS_CHANGED_ERROR_MESSAGE};
 use crate::insert_session::InsertTargetStrength;
@@ -20,6 +22,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
+use std::time::Instant;
 use tauri::AppHandle;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -59,6 +62,7 @@ struct PiTriggerRuntime {
     sender: Sender<TriggerJob>,
     input_buffer: Mutex<String>,
     last_foreground_hwnd: Mutex<isize>,
+    last_input_at: Mutex<Option<Instant>>,
 }
 
 struct HookLoopState {
@@ -144,6 +148,7 @@ pub(super) fn init(app_handle: &AppHandle) {
                 sender,
                 input_buffer: Mutex::new(String::new()),
                 last_foreground_hwnd: Mutex::new(0),
+                last_input_at: Mutex::new(None),
             },
             hook_loop: HookLoopState {
                 thread_id: AtomicU32::new(0),
@@ -318,11 +323,19 @@ unsafe extern "system" fn low_level_keyboard_proc(
 
     if is_current_process_foreground_window() {
         clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
+        // Match macOS: refresh the idle timestamp so the next keystroke after
+        // leaving the app window is not falsely treated as post-idle input.
+        touch_last_input(runtime);
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
     let foreground_hwnd = GetForegroundWindow().0 as isize;
     refresh_foreground_window(runtime, foreground_hwnd);
+
+    // H2 fix: clear the buffer if the previous keystroke was more than
+    // BUFFER_IDLE_RESET ago. Mirrors the macOS implementation so Windows
+    // users get the same "stale prefix forgotten after 8s idle" behaviour.
+    reset_buffer_if_idle(runtime);
 
     let vk_code = keyboard.vkCode;
 
@@ -344,6 +357,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
             buffer.clear();
         }
 
+        touch_last_input(runtime);
         if swallow_enter {
             return LRESULT(1);
         }
@@ -351,6 +365,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
     }
 
     if is_shortcut_modifier_pressed() {
+        touch_last_input(runtime);
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
@@ -358,6 +373,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             buffer.pop();
         }
+        touch_last_input(runtime);
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
@@ -367,6 +383,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
         }
     }
 
+    touch_last_input(runtime);
     CallNextHookEx(None, n_code, w_param, l_param)
 }
 
@@ -377,6 +394,14 @@ fn refresh_foreground_window(runtime: &PiTriggerRuntime, foreground_hwnd: isize)
             clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
         }
     }
+}
+
+fn touch_last_input(runtime: &PiTriggerRuntime) {
+    shared_touch_last_input(runtime, |rt| &rt.last_input_at);
+}
+
+fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
+    shared_reset_buffer_if_idle(runtime, |rt| &rt.last_input_at, |rt| &rt.input_buffer);
 }
 
 fn map_vk_to_char(vk_code: u32, shift_pressed: bool) -> Option<char> {

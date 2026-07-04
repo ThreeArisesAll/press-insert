@@ -4,6 +4,7 @@ import { resolveDirectInsertTemplateValues } from "../api";
 import { useTemplateVariablesStore } from "../store";
 import { handleDirectInsertTemplateValuesRequest } from "../utils/directInsertTemplateBridge";
 import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
+import { EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED } from "../constants/tauriEvents";
 import type { TemplateValues } from "../api";
 
 vi.mock("../api", () => ({ resolveDirectInsertTemplateValues: vi.fn() }));
@@ -72,20 +73,34 @@ describe("directInsertTemplateBridge", () => {
     expect(resolveDirectInsertTemplateValues).toHaveBeenCalledWith("req-3", null, "detached failed");
   });
 
-  it("swallows secondary resolve failure without producing an unhandled rejection", async () => {
+  it("swallows secondary resolve failure and dispatches bridge-disconnected event when both IPC calls fail", async () => {
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ name: "Alice" });
     vi.mocked(resolveDirectInsertTemplateValues)
       .mockRejectedValueOnce(new Error("ipc down"))
       .mockRejectedValueOnce(new Error("ipc down 2"));
 
-    await expect(
-      handleDirectInsertTemplateValuesRequest({ requestId: "req-4", variables: ["name"] }),
-    ).resolves.toBeUndefined();
+    const eventSpy = vi.fn();
+    window.addEventListener(EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED, eventSpy);
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.stringContaining("Failed to report template values error to backend"),
-      expect.any(Error),
-    );
+    try {
+      await expect(
+        handleDirectInsertTemplateValuesRequest({ requestId: "req-4", variables: ["name"] }),
+      ).resolves.toBeUndefined();
+
+      // H4: structured error log replaces the old string-only message.
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Both resolve and error-report IPC calls failed; pending job is orphaned"),
+        expect.objectContaining({ requestId: "req-4", originalError: "ipc down" }),
+      );
+
+      // H4: a termination event is dispatched so app-level listeners can
+      // surface a recovery prompt (per ADR-0004, this is an event, not a timer).
+      expect(eventSpy).toHaveBeenCalledTimes(1);
+      const detail = (eventSpy.mock.calls[0][0] as CustomEvent).detail;
+      expect(detail).toEqual({ requestId: "req-4", lastError: "ipc down" });
+    } finally {
+      window.removeEventListener(EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED, eventSpy);
+    }
   });
 
   it("skips duplicate request IDs while the first call is still in-flight (dedup guard)", async () => {
