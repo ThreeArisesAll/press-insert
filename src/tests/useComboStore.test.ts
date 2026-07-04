@@ -82,20 +82,6 @@ describe("useComboStore", () => {
       expect(state.error).toEqual({ key: "comboIndicator.notFound" });
     });
 
-    it("enters insert state", () => {
-      act(() => {
-        useComboStore.getState().activateComboMode();
-      });
-
-      act(() => {
-        useComboStore.getState().enterInsertState();
-      });
-
-      expect(useComboStore.getState().comboState).toBe("insert");
-      expect(useComboStore.getState().isInserting).toBe(true);
-      expect(useComboStore.getState().error).toBeNull();
-    });
-
     it("returns to normal state", () => {
       act(() => {
         useComboStore.getState().activateComboMode();
@@ -209,79 +195,6 @@ describe("useComboStore", () => {
       expect(state.comboItems).toHaveLength(1);
       expect(state.error).toBeNull();
     });
-
-    it("removes specified ID by value", () => {
-      act(() => {
-        const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
-        store.addSelectedId(2, createContent({ id: asContentId(2), text_value: "B" }));
-        store.addSelectedId(3, createContent({ id: asContentId(3), text_value: "C" }));
-      });
-
-      act(() => {
-        useComboStore.getState().removeSelectedId(2);
-      });
-
-      const state = useComboStore.getState();
-      expect(state.selectedIds).toEqual([1, 3]);
-      expect(state.comboItems).toHaveLength(2);
-      expect(state.error).toBeNull();
-    });
-
-    it("returns to normal state when the last selected id is removed", () => {
-      act(() => {
-        const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: asContentId(1) }));
-        store.removeSelectedId(1);
-      });
-
-      const state = useComboStore.getState();
-      expect(state.selectedIds).toEqual([]);
-      expect(state.comboItems).toEqual([]);
-      expect(state.comboState).toBe("normal");
-    });
-
-    it("clears all selected IDs", () => {
-      act(() => {
-        const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
-        store.addSelectedId(2, createContent({ id: asContentId(2), text_value: "B" }));
-      });
-
-      act(() => {
-        useComboStore.getState().clearSelectedIds();
-      });
-
-      const state = useComboStore.getState();
-      expect(state.selectedIds).toEqual([]);
-      expect(state.comboItems).toEqual([]);
-      expect(state.comboResult).toBeNull();
-      expect(state.isInserting).toBe(false);
-      expect(state.error).toBeNull();
-    });
-
-    it("checks if ID is selected", () => {
-      act(() => {
-        useComboStore.getState().addSelectedId(1, createContent({ id: asContentId(1) }));
-      });
-
-      expect(useComboStore.getState().isIdSelected(1)).toBe(true);
-      expect(useComboStore.getState().isIdSelected(2)).toBe(false);
-    });
-
-    it("gets last selected ID", () => {
-      act(() => {
-        const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: asContentId(1) }));
-        store.addSelectedId(2, createContent({ id: asContentId(2) }));
-      });
-
-      expect(useComboStore.getState().getLastSelectedId()).toBe(2);
-    });
-
-    it("returns null for last selected ID when empty", () => {
-      expect(useComboStore.getState().getLastSelectedId()).toBeNull();
-    });
   });
 
   // ========================================================================
@@ -323,22 +236,6 @@ describe("useComboStore", () => {
       });
 
       expect(useComboStore.getState().error).toBeNull();
-    });
-
-    it("counts combo items by type", () => {
-      act(() => {
-        const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
-        store.addSelectedId(
-          2,
-          createContent({ id: asContentId(2), content_type: "file", text_value: null, file_path: "/tmp/img.png" }),
-        );
-        store.addSelectedId(3, createContent({ id: asContentId(3), text_value: "B" }));
-      });
-
-      expect(useComboStore.getState().getComboItemCount()).toBe(3);
-      expect(useComboStore.getState().getTextItemCount()).toBe(2);
-      expect(useComboStore.getState().getFileItemCount()).toBe(1);
     });
   });
 });

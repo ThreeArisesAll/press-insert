@@ -120,9 +120,6 @@ interface ComboStore {
   /** Enter assemble state with a pre-built combo result */
   enterAssembleState: (comboResult: ComboResult) => void;
 
-  /** Enter insert state */
-  enterInsertState: () => void;
-
   /** Return to normal state */
   returnToNormal: () => void;
 
@@ -139,18 +136,6 @@ interface ComboStore {
   /** Remove last selected ID */
   removeLastSelectedId: () => void;
 
-  /** Remove specified ID */
-  removeSelectedId: (id: number) => void;
-
-  /** Clear all selected IDs */
-  clearSelectedIds: () => void;
-
-  /** Check if ID is selected */
-  isIdSelected: (id: number) => boolean;
-
-  /** Get last selected ID */
-  getLastSelectedId: () => number | null;
-
   // ------------------------------------------------------------------------
   // Utility Methods
   // ------------------------------------------------------------------------
@@ -163,15 +148,6 @@ interface ComboStore {
 
   /** Set advisory error (display-only; set by debounced not-found detection) */
   setAdvisoryError: (error: ComboError | null) => void;
-
-  /** Get combo item count */
-  getComboItemCount: () => number;
-
-  /** Get text item count */
-  getTextItemCount: () => number;
-
-  /** Get file item count */
-  getFileItemCount: () => number;
 }
 
 // ============================================================================
@@ -250,11 +226,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
       set({ comboResult, comboState: "assemble", isInserting: false, error: null, advisoryError: null });
     },
     /**
-     * Enter insert state
-     */
-    enterInsertState: () => set({ comboState: "insert", isInserting: true, error: null }),
-
-    /**
      * Return to normal state
      */
     returnToNormal: () => {
@@ -304,49 +275,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
       normalizeComboStateIfSelectionEmpty();
     },
 
-    /**
-     * Remove selected ID by ID
-     */
-    removeSelectedId: (id: number) => {
-      const state = get();
-      const idIndex = state.selectedIds.indexOf(id);
-      if (idIndex === -1) {
-        return;
-      }
-
-      const newSelectedIds = [...state.selectedIds];
-      const newComboItems = [...state.comboItems];
-      newSelectedIds.splice(idIndex, 1);
-      newComboItems.splice(idIndex, 1);
-
-      set({ selectedIds: newSelectedIds, comboItems: newComboItems, error: null });
-
-      normalizeComboStateIfSelectionEmpty();
-    },
-
-    /**
-     * Clear all selected IDs
-     */
-    clearSelectedIds: () => {
-      clearComboSelection();
-    },
-
-    /**
-     * Check if ID is selected
-     */
-    isIdSelected: (id) => {
-      const state = get();
-      return state.selectedIds.includes(id);
-    },
-
-    /**
-     * Get last selected ID
-     */
-    getLastSelectedId: () => {
-      const state = get();
-      return state.selectedIds[state.selectedIds.length - 1] || null;
-    },
-
     // ====================================================================
     // Utility Methods
     // ====================================================================
@@ -371,116 +299,8 @@ export const useComboStore = create<ComboStore>((set, get) => {
     setAdvisoryError: (advisoryError) => {
       set({ advisoryError });
     },
-
-    /**
-     * Get combo item count
-     */
-    getComboItemCount: () => {
-      const state = get();
-      return state.comboItems.length;
-    },
-
-    /**
-     * Get text item count
-     */
-    getTextItemCount: () => {
-      const state = get();
-      return state.comboItems.filter((item) => !item.isFile).length;
-    },
-
-    /**
-     * Get file item count
-     */
-    getFileItemCount: () => {
-      const state = get();
-      return state.comboItems.filter((item) => item.isFile).length;
-    },
   };
 });
 
 // Note: Combo state is runtime-only and should not be persisted
 // Persist middleware is not used to avoid unnecessary localStorage operations
-
-// ============================================================================
-// Selector Hooks
-// ============================================================================
-
-/**
- * Get combo insert state
- */
-export const useComboState = () => useComboStore((state) => state.comboState);
-
-/**
- * Get selected ID list
- */
-export const useComboSelectedIds = () => useComboStore((state) => state.selectedIds);
-
-/**
- * Get combo item list
- */
-export const useComboItems = () => useComboStore((state) => state.comboItems);
-
-/**
- * Get combo result
- */
-export const useComboResult = () => useComboStore((state) => state.comboResult);
-
-/**
- * Get combo insert mode error message
- */
-export const useComboError = () => useComboStore((state) => state.error);
-
-/**
- * Get whether inserting
- */
-export const useIsInserting = () => useComboStore((state) => state.isInserting);
-
-/**
- * Get whether in combo input mode
- */
-export const useIsComboInputMode = () => useComboStore((state) => state.comboState === "combo-input");
-
-/**
- * Get whether in assemble state
- */
-export const useIsAssembleState = () => useComboStore((state) => state.comboState === "assemble");
-
-/**
- * Get whether in insert state
- */
-export const useIsInsertState = () => useComboStore((state) => state.comboState === "insert");
-
-// ============================================================================
-// Action Hooks
-// ============================================================================
-
-/**
- * Combo insert actions
- */
-export const useComboActions = () =>
-  useComboStore((state) => ({
-    activateComboMode: state.activateComboMode,
-    exitComboMode: state.exitComboMode,
-    enterAssembleState: state.enterAssembleState,
-    enterInsertState: state.enterInsertState,
-    returnToNormal: state.returnToNormal,
-    returnToComboInput: state.returnToComboInput,
-    addSelectedId: state.addSelectedId,
-    removeLastSelectedId: state.removeLastSelectedId,
-    removeSelectedId: state.removeSelectedId,
-    clearSelectedIds: state.clearSelectedIds,
-    isIdSelected: state.isIdSelected,
-    resetComboState: state.resetComboState,
-    setError: state.setError,
-  }));
-
-/**
- * Combo insert statistics
- */
-export const useComboStats = () =>
-  useComboStore((state) => {
-    const items = state.comboItems;
-    const textItems = items.filter((item) => !item.isFile).length;
-    const fileItems = items.length - textItems;
-    return { totalItems: items.length, textItems, fileItems };
-  });

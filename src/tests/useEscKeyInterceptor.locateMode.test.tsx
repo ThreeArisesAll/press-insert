@@ -391,7 +391,7 @@ describe("useEscKeyInterceptor combo mode passthrough", () => {
         contentIds: [1],
         parts: [{ kind: "text", text: "Test" }],
       });
-    useComboStore.getState().enterInsertState();
+    useComboStore.setState({ comboState: "insert", isInserting: true, error: null });
 
     renderHook(() => useEscKeyInterceptor());
 
