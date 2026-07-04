@@ -49,6 +49,55 @@ pub struct ResolveDirectInsertTemplateValuesInput {
     pub error: Option<String>,
 }
 
+/// Per-value length cap for template values submitted by the frontend.
+///
+/// 100 KB is far above any realistic snippet/template variable payload while
+/// bounding the O(n) cost of [`sanitize_template_values`] → `render_text` →
+/// clipboard write (H-1: DoS hardening at the IPC trust boundary).
+pub const MAX_TEMPLATE_VALUE_LEN: usize = 100_000;
+/// Maximum number of template key/value pairs accepted in one resolve call.
+pub const MAX_TEMPLATE_VALUES_COUNT: usize = 50;
+/// Maximum length of the frontend-supplied `error` string (log-bloat bound).
+pub const MAX_ERROR_LEN: usize = 1_000;
+
+/// Validate a frontend-supplied [`ResolveDirectInsertTemplateValuesInput`]
+/// at the IPC trust boundary (H-1).
+///
+/// Bounds the number of template values, the length of each value, and the
+/// length of the `error` field so a misbehaving webview cannot exhaust memory,
+/// freeze the UI, or bloat logs. Pure function — no app state — so it is
+/// directly unit-testable.
+pub fn validate_resolve_input(
+    input: &ResolveDirectInsertTemplateValuesInput,
+) -> Result<(), String> {
+    if let Some(ref values) = input.values {
+        if values.len() > MAX_TEMPLATE_VALUES_COUNT {
+            return Err(format!(
+                "Too many template values ({} > {MAX_TEMPLATE_VALUES_COUNT}).",
+                values.len()
+            ));
+        }
+        for (k, v) in values {
+            if v.len() > MAX_TEMPLATE_VALUE_LEN {
+                return Err(format!(
+                    "Template value '{}' exceeds maximum length ({} > {MAX_TEMPLATE_VALUE_LEN}).",
+                    k,
+                    v.len()
+                ));
+            }
+        }
+    }
+    if let Some(ref error) = input.error {
+        if error.len() > MAX_ERROR_LEN {
+            return Err(format!(
+                "Error message too long ({} > {MAX_ERROR_LEN}).",
+                error.len()
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) use crate::insert_types::InsertPart as DirectInsertPart;
 
 pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
@@ -71,5 +120,78 @@ pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool)
         }
         Some(_) => default_value,
         None => default_value,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn input(request_id: &str) -> ResolveDirectInsertTemplateValuesInput {
+        ResolveDirectInsertTemplateValuesInput {
+            request_id: request_id.to_string(),
+            values: None,
+            error: None,
+        }
+    }
+
+    #[test]
+    fn accepts_empty_input() {
+        assert!(validate_resolve_input(&input("req-1")).is_ok());
+    }
+
+    #[test]
+    fn accepts_values_within_limits() {
+        let mut values = HashMap::new();
+        values.insert("name".to_string(), "Alice".to_string());
+        let mut i = input("req-1");
+        i.values = Some(values);
+        assert!(validate_resolve_input(&i).is_ok());
+    }
+
+    #[test]
+    fn rejects_too_many_values() {
+        let mut values = HashMap::new();
+        for n in 0..(MAX_TEMPLATE_VALUES_COUNT + 1) {
+            values.insert(format!("k{n}"), "v".to_string());
+        }
+        let mut i = input("req-1");
+        i.values = Some(values);
+        let err = validate_resolve_input(&i).unwrap_err();
+        assert!(err.contains("Too many template values"), "{err}");
+    }
+
+    #[test]
+    fn rejects_oversized_value() {
+        let mut values = HashMap::new();
+        values.insert("big".to_string(), "x".repeat(MAX_TEMPLATE_VALUE_LEN + 1));
+        let mut i = input("req-1");
+        i.values = Some(values);
+        let err = validate_resolve_input(&i).unwrap_err();
+        assert!(
+            err.contains("'big'") && err.contains("maximum length"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn rejects_oversized_error() {
+        let mut i = input("req-1");
+        i.error = Some("e".repeat(MAX_ERROR_LEN + 1));
+        let err = validate_resolve_input(&i).unwrap_err();
+        assert!(err.contains("Error message too long"), "{err}");
+    }
+
+    #[test]
+    fn boundary_values_are_accepted() {
+        let mut values = HashMap::new();
+        for n in 0..MAX_TEMPLATE_VALUES_COUNT {
+            values.insert(format!("k{n}"), "x".repeat(MAX_TEMPLATE_VALUE_LEN));
+        }
+        let mut i = input("req-1");
+        i.values = Some(values);
+        i.error = Some("e".repeat(MAX_ERROR_LEN));
+        assert!(validate_resolve_input(&i).is_ok());
     }
 }

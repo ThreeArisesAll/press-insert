@@ -52,8 +52,9 @@ mod unix_impl;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use types::{
-    DirectInsertTemplateValuesRequest, ResolveDirectInsertTemplateValuesInput,
-    DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT, LOOKUP_FAILED_EVENT,
+    validate_resolve_input, DirectInsertTemplateValuesRequest,
+    ResolveDirectInsertTemplateValuesInput, DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT,
+    LOOKUP_FAILED_EVENT,
 };
 
 pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
@@ -244,6 +245,15 @@ pub async fn resolve_pi_direct_insert_template_values(
     app_handle: AppHandle,
 ) -> Result<(), String> {
     use insert::execute_trigger_job_phase2;
+
+    // H-1: Validate frontend input at the IPC trust boundary before any state
+    // mutation. `resume_input_capture` is saturating (never below 0), so it is
+    // safe to call here regardless of whether the pending job still exists —
+    // Phase 1 leaked the capture guard and Phase 2 will not run on rejection.
+    if let Err(e) = validate_resolve_input(&input) {
+        resume_input_capture();
+        return Err(e);
+    }
 
     let pending_job = match pending_store.remove(&input.request_id)? {
         Some(job) => job,
