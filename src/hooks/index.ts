@@ -3,9 +3,6 @@ export {
   type QuickInsertFlowState,
   type QuickInsertError,
   type QuickInsertCallbacks,
-  isValidContentId,
-  getContentByIndex,
-  formatInputBuffer,
 } from "./useQuickInsert";
 
 export { useComboInsert, type ComboInsertCallbacks } from "./useComboInsert";

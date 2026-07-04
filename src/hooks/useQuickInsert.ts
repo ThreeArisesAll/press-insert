@@ -7,7 +7,7 @@ import { useQuickInsertStore, type QuickInsertFlowState, type QuickInsertError }
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
-import { findContentByRapidId, findContentByRapidIdIndexed, getContentRapidId } from "../utils/contentRapidId";
+import { findContentByRapidIdIndexed } from "../utils/contentRapidId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { executeContentInsert } from "../utils/insertExecution";
@@ -399,23 +399,4 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     isFile,
     cancel,
   };
-}
-
-// ============================================================================
-// Utility Functions (kept for backward compatibility)
-// ============================================================================
-
-export function isValidContentId(id: number, contents: Content[]): boolean {
-  return contents.some((c) => getContentRapidId(c) === id);
-}
-
-export function getContentByIndex(index: number, contents: Content[]): Content | null {
-  return findContentByRapidId(contents, index);
-}
-
-export function formatInputBuffer(buffer: string, maxLength = 10): string {
-  if (buffer.length <= maxLength) {
-    return buffer;
-  }
-  return buffer.slice(0, maxLength) + "...";
 }
