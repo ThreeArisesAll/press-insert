@@ -25,7 +25,6 @@ import {
   type ComboInsertCallbacks,
   type ComboKeyHandlerContext,
 } from "../hooks/comboInsertKeyHandlers";
-import type { RapidIdBufferController } from "../utils/rapidIdBuffer";
 import { useComboStore } from "../store/useComboStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import type { ComboState } from "../store/useComboStore";
@@ -48,25 +47,16 @@ vi.mock("../hooks/useGlobalKeydown", () => ({
   stopGlobalKeydownDispatch: (...args: unknown[]) => mockStopGlobalKeydownDispatch(...args),
 }));
 
-function makeBuffer(initialValue: string = ""): RapidIdBufferController {
+interface BufferMock {
+  getCurrentBuffer: () => string;
+  setBuffer: (v: string) => void;
+}
+
+function makeBuffer(initialValue: string = ""): BufferMock {
   let value = initialValue;
   return {
-    appendDigit: (digit, options) => {
-      const next = options?.replace ? digit : value + digit;
-      value = next;
-      return next;
-    },
-    backspace: () => {
-      value = value.slice(0, -1);
-      return value;
-    },
-    clear: () => {
-      value = "";
-    },
-    getValue: () => value,
-    hasValue: () => value.length > 0,
-    parseRapidId: () => (value ? Number.parseInt(value, 10) : null),
-    setValue: (next) => {
+    getCurrentBuffer: () => value,
+    setBuffer: (next: string) => {
       value = next;
     },
   };
@@ -75,8 +65,10 @@ function makeBuffer(initialValue: string = ""): RapidIdBufferController {
 function makeContext(overrides: Partial<ComboKeyHandlerContext> = {}): ComboKeyHandlerContext {
   const isHandlingActionRef: MutableRefObject<boolean> = { current: false };
   const callbacksRef: MutableRefObject<ComboInsertCallbacks | undefined> = { current: undefined };
+  const buf = makeBuffer();
   const base = {
-    idBuffer: makeBuffer(),
+    getCurrentBuffer: buf.getCurrentBuffer,
+    setBuffer: buf.setBuffer,
     isHandlingActionRef,
     callbacksRef,
     clearIdBuffer: vi.fn(),
@@ -152,15 +144,15 @@ describe("handleEscapeKey", () => {
 
 describe("handleBackspaceKey", () => {
   it("edits the buffer when it has a value and clears error", () => {
-    const idBuffer = makeBuffer("12");
-    const ctx = makeContext({ idBuffer });
+    const buf = makeBuffer("12");
+    const ctx = makeContext({ getCurrentBuffer: buf.getCurrentBuffer, setBuffer: buf.setBuffer });
     useComboStore.getState().setError({ key: "previous-error" });
     const e = makeEvent();
 
     handleBackspaceKey(e, ctx);
 
     expect(e.preventDefault).toHaveBeenCalled();
-    expect(idBuffer.getValue()).toBe("1");
+    expect(buf.getCurrentBuffer()).toBe("1");
     expect(useComboStore.getState().error).toBeNull();
     expect(ctx.removeLastSelectedId).not.toHaveBeenCalled();
   });
@@ -233,38 +225,43 @@ describe("handlePlusKey", () => {
 
 describe("handleDigitKey", () => {
   it("appends digit to an empty buffer", () => {
-    const idBuffer = makeBuffer("");
-    const ctx = makeContext({ idBuffer });
+    const buf = makeBuffer("");
+    const ctx = makeContext({ getCurrentBuffer: buf.getCurrentBuffer, setBuffer: buf.setBuffer });
     const e = makeEvent();
     handleDigitKey(e, "1", ctx);
     expect(e.preventDefault).toHaveBeenCalled();
     expect(e.stopPropagation).toHaveBeenCalled();
-    expect(idBuffer.getValue()).toBe("1");
+    expect(buf.getCurrentBuffer()).toBe("1");
   });
 
   it("replaces the buffer when a previous not-found error exists", () => {
-    const idBuffer = makeBuffer("9999");
-    const ctx = makeContext({ idBuffer });
+    const buf = makeBuffer("9999");
+    const ctx = makeContext({ getCurrentBuffer: buf.getCurrentBuffer, setBuffer: buf.setBuffer });
     useComboStore.getState().setError({ key: "comboIndicator.notFound" });
     const e = makeEvent();
     handleDigitKey(e, "2", ctx);
-    expect(idBuffer.getValue()).toBe("2");
+    expect(buf.getCurrentBuffer()).toBe("2");
     expect(useComboStore.getState().error).toBeNull();
   });
 
   it("appends to existing buffer when there is no error", () => {
-    const idBuffer = makeBuffer("12");
-    const ctx = makeContext({ idBuffer });
+    const buf = makeBuffer("12");
+    const ctx = makeContext({ getCurrentBuffer: buf.getCurrentBuffer, setBuffer: buf.setBuffer });
     const e = makeEvent();
     handleDigitKey(e, "3", ctx);
-    expect(idBuffer.getValue()).toBe("123");
+    expect(buf.getCurrentBuffer()).toBe("123");
   });
 });
 
 describe("handleEnterKey - combo-input branch", () => {
   it("flushes pending buffer, enters assemble, and runs insert", async () => {
     useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
-    const ctx = makeContext({ idBuffer: makeBuffer("1"), flushIdBuffer: vi.fn().mockReturnValue(true) });
+    const buf = makeBuffer("1");
+    const ctx = makeContext({
+      getCurrentBuffer: buf.getCurrentBuffer,
+      setBuffer: buf.setBuffer,
+      flushIdBuffer: vi.fn().mockReturnValue(true),
+    });
     const e = makeEvent({ key: "Enter" });
 
     handleEnterKey(e, "combo-input", ctx);
@@ -293,7 +290,12 @@ describe("handleEnterKey - combo-input branch", () => {
 
   it("aborts when flush cannot resolve the current ID", () => {
     useComboStore.setState({ selectedIds: [], comboItems: [], comboResult: null });
-    const ctx = makeContext({ idBuffer: makeBuffer("99"), flushIdBuffer: vi.fn().mockReturnValue(false) });
+    const buf = makeBuffer("99");
+    const ctx = makeContext({
+      getCurrentBuffer: buf.getCurrentBuffer,
+      setBuffer: buf.setBuffer,
+      flushIdBuffer: vi.fn().mockReturnValue(false),
+    });
     handleEnterKey(makeEvent({ key: "Enter" }), "combo-input", ctx);
     expect(ctx.enterAssembleState).not.toHaveBeenCalled();
     expect(ctx.performInsert).not.toHaveBeenCalled();
@@ -302,7 +304,12 @@ describe("handleEnterKey - combo-input branch", () => {
   it("triggers onAssemble callback when transitioning to assemble", () => {
     useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
     const onAssemble = vi.fn();
-    const ctx = makeContext({ idBuffer: makeBuffer(""), callbacksRef: { current: { onAssemble } } });
+    const buf = makeBuffer("");
+    const ctx = makeContext({
+      getCurrentBuffer: buf.getCurrentBuffer,
+      setBuffer: buf.setBuffer,
+      callbacksRef: { current: { onAssemble } },
+    });
     handleEnterKey(makeEvent({ key: "Enter" }), "combo-input", ctx);
     expect(onAssemble).toHaveBeenCalled();
   });
@@ -357,8 +364,10 @@ describe("executeInsertFromTemplate", () => {
 
 describe("buildComboKeyContext", () => {
   it("returns the deps as-is", () => {
+    const buf = makeBuffer();
     const deps = {
-      idBuffer: makeBuffer(),
+      getCurrentBuffer: buf.getCurrentBuffer,
+      setBuffer: buf.setBuffer,
       isHandlingActionRef: { current: false } as MutableRefObject<boolean>,
       callbacksRef: { current: undefined } as MutableRefObject<ComboInsertCallbacks | undefined>,
       clearIdBuffer: vi.fn(),

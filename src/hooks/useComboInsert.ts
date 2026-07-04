@@ -8,7 +8,7 @@ import { useComboStore, type ComboError, type ComboItem, type ComboResult } from
 import { joinComboTextParts } from "../utils/comboInsertText";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 // ponytail: digitKeys removed — inline regex used instead
-import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
+// ponytail: RapidIdBufferController removed — inline buffer operations
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
@@ -139,9 +139,6 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     currentIdBufferRef.current = nextBuffer;
     setCurrentIdBuffer(nextBuffer);
   }, []);
-  const idBuffer = useMemo(() => {
-    return createRapidIdBufferController({ getValue: getCurrentIdBuffer, setValue: setCurrentIdBufferValue });
-  }, [getCurrentIdBuffer, setCurrentIdBufferValue]);
 
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
@@ -151,8 +148,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   // ============================================================================
 
   const clearIdBuffer = useCallback(() => {
-    idBuffer.clear();
-  }, [idBuffer]);
+    setCurrentIdBufferValue("");
+  }, [setCurrentIdBufferValue]);
 
   const shouldSkipAction = useCallback((e: KeyboardEvent): boolean => {
     if (isHandlingActionRef.current || useComboStore.getState().isInserting) {
@@ -163,11 +160,11 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   }, []);
 
   const flushIdBuffer = useCallback(() => {
-    const buffer = idBuffer.getValue();
+    const buffer = currentIdBufferRef.current;
     if (!buffer) return false;
 
-    const targetId = idBuffer.parseRapidId();
-    if (targetId === null) {
+    const targetId = parseInt(buffer, 10);
+    if (Number.isNaN(targetId)) {
       return false;
     }
 
@@ -182,7 +179,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       setError({ key: "comboIndicator.notFound", params: { id: String(targetId) } });
       return false;
     }
-  }, [idBuffer, contentIndex, contents, clearIdBuffer]);
+  }, [contentIndex, contents, clearIdBuffer]);
 
   const cancelCombo = useCallback(() => {
     clearIdBuffer();
@@ -279,7 +276,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       }
 
       const ctx = buildComboKeyContext({
-        idBuffer,
+        getCurrentBuffer: getCurrentIdBuffer,
+        setBuffer: setCurrentIdBufferValue,
         isHandlingActionRef,
         callbacksRef,
         clearIdBuffer,
@@ -309,7 +307,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       removeLastSelectedId,
       performComboInsert,
       flushIdBuffer,
-      idBuffer,
+      getCurrentIdBuffer,
+      setCurrentIdBufferValue,
       cancelCombo,
       clearIdBuffer,
       shouldSkipAction,
@@ -353,8 +352,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       return null;
     }
 
-    const targetId = idBuffer.parseRapidId();
-    if (targetId === null) {
+    const targetId = parseInt(currentIdBuffer, 10);
+    if (Number.isNaN(targetId)) {
       return null;
     }
 
@@ -364,7 +363,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     }
 
     return createComboPreviewItem(targetId, content);
-  }, [idBuffer, comboState, currentIdBuffer, contentIndex, contents]);
+  }, [comboState, currentIdBuffer, contentIndex, contents]);
 
   const previewItems = useMemo(() => {
     if (comboState !== "combo-input" || !pendingPreviewItem) {

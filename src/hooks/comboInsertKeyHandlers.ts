@@ -11,7 +11,6 @@
  */
 
 import type { MutableRefObject } from "react";
-import type { RapidIdBufferController } from "../utils/rapidIdBuffer";
 import type { TemplateValues } from "../utils/templateInsert";
 import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/templateInsert";
 import type { ComboState, ComboItem } from "../store/useComboStore";
@@ -38,7 +37,8 @@ export type AppInputMode = "normal" | "combo" | "locate";
  * a plain object without React.
  */
 export interface ComboKeyHandlerContext {
-  idBuffer: RapidIdBufferController;
+  getCurrentBuffer: () => string;
+  setBuffer: (v: string) => void;
   isHandlingActionRef: MutableRefObject<boolean>;
   callbacksRef: MutableRefObject<ComboInsertCallbacks | undefined>;
   clearIdBuffer: () => void;
@@ -89,8 +89,9 @@ export function handleEscapeKey(e: KeyboardEvent, ctx: ComboKeyHandlerContext): 
  */
 export function handleBackspaceKey(e: KeyboardEvent, ctx: ComboKeyHandlerContext): void {
   e.preventDefault();
-  if (ctx.idBuffer.hasValue()) {
-    ctx.idBuffer.backspace();
+  if (ctx.getCurrentBuffer().length > 0) {
+    const buf = ctx.getCurrentBuffer();
+    ctx.setBuffer(buf.slice(0, -1));
     const comboStore = useComboStore.getState();
     comboStore.setError(null);
     if (comboStore.advisoryError) {
@@ -140,7 +141,7 @@ export function handleEnterKey(e: KeyboardEvent, latestComboState: ComboState, c
   if (latestComboState === "combo-input") {
     ctx.isHandlingActionRef.current = true;
 
-    const hadPendingBuffer = ctx.idBuffer.hasValue();
+    const hadPendingBuffer = ctx.getCurrentBuffer().length > 0;
     const didFlushCurrentBuffer = hadPendingBuffer ? ctx.flushIdBuffer() : false;
     const latestSelectedIds = useComboStore.getState().selectedIds;
 
@@ -228,8 +229,13 @@ export function handleDigitKey(e: KeyboardEvent, key: string, ctx: ComboKeyHandl
 
   const digit = key;
   const comboStore = useComboStore.getState();
-  const shouldReplaceInvalidBuffer = comboStore.error !== null && ctx.idBuffer.hasValue();
-  ctx.idBuffer.appendDigit(digit, { replace: shouldReplaceInvalidBuffer });
+  const hasBuffer = ctx.getCurrentBuffer().length > 0;
+  const shouldReplaceInvalidBuffer = comboStore.error !== null && hasBuffer;
+  const buf = ctx.getCurrentBuffer();
+  const newBuf = shouldReplaceInvalidBuffer ? digit : buf + digit;
+  if (newBuf.length <= 16) {
+    ctx.setBuffer(newBuf);
+  }
   comboStore.setError(null);
   if (comboStore.advisoryError) {
     comboStore.setAdvisoryError(null);
@@ -241,7 +247,8 @@ export function handleDigitKey(e: KeyboardEvent, key: string, ctx: ComboKeyHandl
  * sub-handlers. Hoisted to keep useComboInsert's dispatcher readable.
  */
 export function buildComboKeyContext(deps: {
-  idBuffer: RapidIdBufferController;
+  getCurrentBuffer: () => string;
+  setBuffer: (v: string) => void;
   isHandlingActionRef: MutableRefObject<boolean>;
   callbacksRef: MutableRefObject<ComboInsertCallbacks | undefined>;
   clearIdBuffer: () => void;

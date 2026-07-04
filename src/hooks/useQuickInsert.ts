@@ -9,7 +9,7 @@ import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
 import { findContentByRapidIdIndexed } from "../utils/contentRapidId";
 // ponytail: DIGIT_KEY_MAP and isDigitKey removed — inline regex used instead
-import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
+// ponytail: RapidIdBufferController removed — inline buffer operations
 import { executeContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
@@ -108,19 +108,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     contentIndexRef.current = contentIndex;
   }, [contentIndex]);
 
-  // ── Buffer controller ──────────────────────────────────────────────────────
-  const getLocateBuffer = useCallback((): string => useInputModeStore.getState().inputBuffer, []);
-  const setLocateBuffer = useCallback(
-    (nextBuffer: string): void => {
-      setInputBuffer(nextBuffer);
-    },
-    [setInputBuffer],
-  );
-  const idBuffer = useMemo(
-    () => createRapidIdBufferController({ getValue: getLocateBuffer, setValue: setLocateBuffer }),
-    [getLocateBuffer, setLocateBuffer],
-  );
-
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
 
@@ -133,12 +120,12 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     if (store.quickInsertState === "normal" || store.isInserting) {
       return;
     }
-    idBuffer.clear();
+    setInputBuffer("");
     setIsLocateMode(false);
     setInputMode("normal");
     store.returnToNormal();
     callbacksRef.current?.onCancelled?.();
-  }, [idBuffer, setIsLocateMode, setInputMode]);
+  }, [setInputBuffer, setIsLocateMode, setInputMode]);
 
   // ============================================================================
   // Commit Insert (on Enter) — resolve + insert in a single step
@@ -151,15 +138,15 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     const latestContents = useContentDataStore.getState().contents;
-    const currentBuffer = idBuffer.getValue();
+    const currentBuffer = useInputModeStore.getState().inputBuffer;
 
     if (!currentBuffer) {
       cancel();
       return;
     }
 
-    const targetId = idBuffer.parseRapidId();
-    if (targetId === null) {
+    const targetId = parseInt(currentBuffer, 10);
+    if (Number.isNaN(targetId)) {
       store.setError({ key: "inputIndicator.invalidId" });
       return;
     }
@@ -174,7 +161,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
     // Found — enter insert state and execute (no "located" intermediate state)
     store.enterInsertState();
-    idBuffer.clear();
+    setInputBuffer("");
 
     try {
       const result = await executeContentInsert(matchedContent.id, { content: matchedContent });
@@ -192,7 +179,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     } finally {
       useQuickInsertStore.getState().returnToNormal();
     }
-  }, [cancel, contentIndexRef, idBuffer, enqueueNotification]);
+  }, [cancel, contentIndexRef, setInputBuffer, enqueueNotification]);
 
   // ============================================================================
   // Key Handler
@@ -235,7 +222,11 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
         const digit = key;
         const shouldReplaceBuffer = store.error !== null;
-        const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceBuffer });
+        const currentBuf = useInputModeStore.getState().inputBuffer;
+        const newBuffer = shouldReplaceBuffer ? digit : currentBuf + digit;
+        if (newBuffer.length <= 16) {
+          setInputBuffer(newBuffer);
+        }
 
         // Clear error on new digit, ensure inputting state
         if (store.error) {
@@ -248,8 +239,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           store.activateInputMode();
         }
 
-        // inputBuffer in useInputModeStore is updated by idBuffer.appendDigit;
-        // live preview (matchedContent) is computed via useMemo from inputBuffer
         void newBuffer; // buffer already stored in useInputModeStore
         return;
       }
@@ -277,10 +266,10 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       // ── Backspace ────────────────────────────────────────────────────────
       if (key === BACKSPACE_KEY && store.quickInsertState !== "normal") {
         e.preventDefault();
-        const currentBuffer = idBuffer.getValue();
+        const currentBuffer = useInputModeStore.getState().inputBuffer;
 
         if (currentBuffer.length > 1) {
-          idBuffer.backspace();
+          setInputBuffer(currentBuffer.slice(0, -1));
           if (store.error) {
             store.setError(null);
           }
@@ -299,7 +288,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         void commitInsert();
       }
     },
-    [shouldSkipKeyEvent, setIsLocateMode, setInputMode, activateInputMode, idBuffer, cancel, commitInsert],
+    [shouldSkipKeyEvent, setIsLocateMode, setInputMode, activateInputMode, setInputBuffer, cancel, commitInsert],
   );
 
   useGlobalKeydown(handleKeyDown, { priority: 60 });
@@ -310,7 +299,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
   useEffect(() => {
     if (quickInsertState === "normal") {
-      idBuffer.clear();
+      setInputBuffer("");
       const inputModeState = useInputModeStore.getState();
       if (inputModeState.isLocateMode) {
         setIsLocateMode(false);
@@ -319,7 +308,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         setInputMode("normal");
       }
     }
-  }, [quickInsertState, idBuffer, setIsLocateMode, setInputMode]);
+  }, [quickInsertState, setInputBuffer, setIsLocateMode, setInputMode]);
 
   // ============================================================================
   // Library change reset
@@ -328,10 +317,14 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const handleLibraryChange = useCallback(() => {
     const store = useQuickInsertStore.getState();
     const inputModeState = useInputModeStore.getState();
-    if (store.quickInsertState !== "normal" || idBuffer.hasValue() || inputModeState.inputMode === "locate") {
+    if (
+      store.quickInsertState !== "normal" ||
+      useInputModeStore.getState().inputBuffer.length > 0 ||
+      inputModeState.inputMode === "locate"
+    ) {
       cancel();
     }
-  }, [cancel, idBuffer]);
+  }, [cancel]);
 
   useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
 
