@@ -273,6 +273,34 @@ fn focus_timeout_recovery() {
 }
 
 #[test]
+fn direct_idle_only_from_preparing_clipboard_restoring_cancelled_error() {
+    use InsertPhase::*;
+
+    // Early-exit: PreparingClipboard → Idle is legal
+    assert!(InsertCoordinator::is_valid_transition(
+        PreparingClipboard,
+        Idle
+    ));
+    // Normal completion: Restoring → Idle is legal
+    assert!(InsertCoordinator::is_valid_transition(Restoring, Idle));
+    // Recovery: Cancelled → Idle and Error → Idle are legal
+    assert!(InsertCoordinator::is_valid_transition(Cancelled, Idle));
+    assert!(InsertCoordinator::is_valid_transition(Error, Idle));
+
+    // Direct jump from mid-pipeline phases to Idle is NOT legal —
+    // recovery must route through Cancelled or Error.
+    assert!(!InsertCoordinator::is_valid_transition(
+        WaitingClipboardReady,
+        Idle
+    ));
+    assert!(!InsertCoordinator::is_valid_transition(
+        PreparingFocus,
+        Idle
+    ));
+    assert!(!InsertCoordinator::is_valid_transition(Inserting, Idle));
+}
+
+#[test]
 fn phase_event_serialization() {
     let event = InsertPhaseEvent {
         phase: InsertPhase::PreparingClipboard,

@@ -178,15 +178,18 @@ impl DirectInsertError {
     /// Classify a string error (from a closure or external module that returns
     /// `String`) into the appropriate [`DirectInsertError`] variant.
     ///
-    /// This is a bridge for error sources whose return type cannot be changed
-    /// to `DirectInsertError` (e.g. `validate_focus` / `simulate_backspace`
-    /// closures, or `execute_insert_sequence` in the `shortcut` module). It
-    /// uses the existing [`is_focus_drift_error`] / [`is_paste_simulation_error`]
-    /// string matchers as a best-effort classifier.
+    /// This is a **test-only** bridge retained for coverage of the string-based
+    /// error classification path. Production code constructs `DirectInsertError`
+    /// variants directly at each call site, avoiding the fragility of string
+    /// matching (A-3 fix). The only remaining production string-matching path
+    /// is [`is_paste_simulation_error`], which classifies errors from
+    /// `execute_insert_sequence` — an external module whose return type cannot
+    /// be changed to `DirectInsertError` without a cross-module refactoring.
     ///
-    /// The suppression decision is still made by
+    /// The suppression decision is always made by
     /// [`should_suppress_notification`] on the resulting variant, not by string
     /// matching at the call site.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn from_string(error: String) -> Self {
         if is_focus_drift_error(&error) {
             return Self::FocusDrift;
@@ -442,13 +445,13 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
-/// Backward-compatible wrapper that classifies a string error via
+/// Test-only wrapper that classifies a string error via
 /// [`DirectInsertError::from_string`] and checks suppression via
 /// [`DirectInsertError::should_suppress_notification`].
 ///
-/// Production code should construct `DirectInsertError` variants directly
-/// instead of passing strings through this function. Retained for test
-/// coverage of the `from_string` classifier and as a migration aid.
+/// Production code constructs `DirectInsertError` variants directly at each
+/// call site (A-3 fix). This function is retained solely for test coverage
+/// of the `from_string` string-matching classifier.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
     DirectInsertError::from_string(error.to_string()).should_suppress_notification()
@@ -460,6 +463,12 @@ pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
 /// Focus drift happens when the user Alt-Tabs during the small window
 /// between trigger detection and paste execution. Treating it as a
 /// notification-worthy error creates noise on a normal user action.
+///
+/// This function is **test-only**: production code constructs
+/// `DirectInsertError::FocusDrift` directly at call sites where focus drift
+/// is the expected error type (A-3 fix). It is retained for the
+/// `from_string` classifier's test coverage.
+#[cfg_attr(not(test), allow(dead_code))]
 fn is_focus_drift_error(error: &str) -> bool {
     error.starts_with("Focus changed") || error == super::types::FOCUS_CHANGED_ERROR_MESSAGE
 }
@@ -666,15 +675,17 @@ where
     // the guard's lifecycle, allowing the async template path to `leak()`
     // the guard so capture stays suspended across the Phase 1 → Phase 2 gap.
     //
-    // Lifecycle:
+    // Lifecycle (C-1 fix: `capture_suspend_count` is a reference count, not
+    // a boolean):
     // - Sync path (no template variables): guard stays on the stack through
-    //   `execute_trigger_job_sync`, drops after paste → capture resumes.
+    //   `execute_trigger_job_sync`, drops after paste → count decrements to 0.
     // - Async path (template variables): guard is `leak()`ed before return →
-    //   capture stays suspended. Phase 2 creates its own guard (which
-    //   "takes ownership" of the suspend state) and drops it after paste →
-    //   capture resumes. If Phase 2 never runs (cancel/timeout),
-    //   `resume_input_capture()` is called explicitly.
-    // - Error paths: guard drops normally → capture resumes.
+    //   count stays at 1 (capture remains suspended). Phase 2 calls
+    //   `resume_input_capture()` to consume the leaked count, then creates
+    //   its own guard → count goes 0→1. Phase 2's guard drops after paste →
+    //   count decrements to 0. If Phase 2 never runs (cancel/eviction),
+    //   `resume_input_capture()` is called explicitly to decrement.
+    // - Error paths: guard drops normally → count decrements.
     #[cfg(target_os = "macos")]
     let mut _capture_guard = crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new();
 
@@ -683,7 +694,7 @@ where
         InsertSessionOwner::DirectInsert,
         target.clone(),
     )
-    .map_err(DirectInsertError::from_string)?;
+    .map_err(DirectInsertError::Other)?;
 
     // NOTE: `begin_clipboard_prepare()` is intentionally NOT called here.
     // The shared lookup/validation/variable-collection steps below do not
@@ -695,9 +706,13 @@ where
     // prepares clipboard content. This keeps the coordinator phase
     // accurate in both paths (P2-5 fix).
 
-    if let Err(e) = validate_focus() {
+    if let Err(_e) = validate_focus() {
         shortcut_state.error("focus validation failed");
-        return Err(DirectInsertError::from_string(e));
+        // validate_focus closures (macOS and Windows) only return
+        // FOCUS_CHANGED_ERROR_MESSAGE on failure — a focus-drift error.
+        // Construct the variant directly instead of going through
+        // from_string string matching (A-3 fix).
+        return Err(DirectInsertError::FocusDrift);
     }
 
     // ── Lookup phase (shared by both paths) ──
@@ -759,7 +774,10 @@ where
         restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
     {
         shortcut_state.error(&clear_error);
-        return Err(DirectInsertError::from_string(clear_error));
+        // restore_focus_and_backspace returns focus-restoration failures
+        // ("Focus restoration failed, trigger token may remain"), not
+        // focus-drift or paste-simulation errors.
+        return Err(DirectInsertError::Other(clear_error));
     }
 
     // C2 fix: insert into the pending store BEFORE emitting the event. If the
@@ -782,14 +800,21 @@ where
             // The store was at capacity and the oldest pending job was
             // evicted to make room (P2-6 fix). Emit `lookup_failed` so the
             // frontend can dismiss any stale dialog and notify the user.
-            // The evicted job's Phase 1 leaked a capture guard, but since
-            // `capture_suspended` is a boolean flag (not a counter), the
-            // current Phase 1's guard lifecycle will manage it correctly.
+            //
+            // C-1 fix: The evicted job's Phase 1 leaked a capture guard
+            // (incremented `capture_suspend_count`). Decrement it now so the
+            // count accurately reflects only the current job's suspension.
+            // With the old boolean flag, this was skipped because the current
+            // Phase 1's guard "managed" the flag — but that meant the evicted
+            // job's leaked guard was never cleaned up, and a subsequent
+            // `resolve` for the evicted job would prematurely resume capture.
             tracing::warn!(
                 evicted_request_id = %evicted.request_id,
                 new_request_id = %request_id,
                 "Evicted oldest pending template job to make room"
             );
+            #[cfg(target_os = "macos")]
+            crate::pi_trigger::resume_input_capture();
             emit_lookup_failed_event(
                 app_handle,
                 DirectInsertError::Other(format!(
@@ -813,9 +838,10 @@ where
     }
 
     // Leak the capture guard so keyboard capture stays suspended across
-    // the Phase 1 → Phase 2 gap. Phase 2 will create its own guard (whose
-    // Drop resumes capture). If Phase 2 never runs, `resume_input_capture`
-    // is called in the cancel/timeout paths.
+    // the Phase 1 → Phase 2 gap. The `capture_suspend_count` stays at 1;
+    // Phase 2 will call `resume_input_capture()` to consume it, then create
+    // its own guard. If Phase 2 never runs, `resume_input_capture` is called
+    // in the cancel/eviction/not-found paths to decrement the count.
     #[cfg(target_os = "macos")]
     _capture_guard.leak();
 
@@ -899,7 +925,9 @@ where
     if let Err(e) = restore_focus_and_backspace(shortcut_state, token_length, simulate_backspace) {
         _clipboard_guard.restore_clipboard();
         shortcut_state.error(&e);
-        return Err(DirectInsertError::from_string(e));
+        // restore_focus_and_backspace returns focus-restoration failures,
+        // not focus-drift or paste-simulation errors.
+        return Err(DirectInsertError::Other(e));
     }
 
     shortcut_state.begin_inserting();
@@ -933,28 +961,35 @@ where
     #[cfg(windows)]
     {
         if let Some(target) = target {
-            let validation_error = match target.key.strip_prefix("focus:") {
-                Some(hwnd_str) => match hwnd_str.parse::<isize>() {
-                    Ok(expected_hwnd)
-                        if !crate::pi_trigger::windows_impl::is_same_foreground_window(
-                            expected_hwnd,
-                        ) =>
-                    {
-                        Some("Focus changed before paste.")
-                    }
-                    Ok(_) => None,
-                    Err(_) => Some("Invalid focus target format in sync path."),
-                },
-                None => Some("Sync path target missing focus: prefix."),
-            };
-            if let Some(error_msg) = validation_error {
+            // Construct the error variant directly instead of going through
+            // from_string string matching (A-3 fix).
+            let validation_error: Option<DirectInsertError> =
+                match target.key.strip_prefix("focus:") {
+                    Some(hwnd_str) => match hwnd_str.parse::<isize>() {
+                        Ok(expected_hwnd)
+                            if !crate::pi_trigger::windows_impl::is_same_foreground_window(
+                                expected_hwnd,
+                            ) =>
+                        {
+                            Some(DirectInsertError::FocusDrift)
+                        }
+                        Ok(_) => None,
+                        Err(_) => Some(DirectInsertError::Other(
+                            "Invalid focus target format in sync path.".to_string(),
+                        )),
+                    },
+                    None => Some(DirectInsertError::Other(
+                        "Sync path target missing focus: prefix.".to_string(),
+                    )),
+                };
+            if let Some(error) = validation_error {
                 _clipboard_guard.restore_clipboard();
                 tracing::warn!(
                     target = %target.key,
-                    "[pi_trigger] sync path: aborting — {}", error_msg
+                    "[pi_trigger] sync path: aborting — {}", error
                 );
                 shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
-                return Err(DirectInsertError::from_string(error_msg.to_string()));
+                return Err(error);
             }
         }
     }
@@ -1140,15 +1175,13 @@ pub(crate) fn rebuild_previous_window_from_target(
 
     #[cfg(windows)]
     {
-        // Windows handle format: decimal hwnd string (from
-        // foreground_hwnd.to_string() in process_trigger_job).
-        // parse_window_handle_to_hwnd expects hex with "0x" prefix.
-        let hwnd_isize = handle.parse::<isize>().ok()?;
-        let window_handle = format!("0x{:x}", hwnd_isize as usize);
+        // target.key stores the decimal hwnd (foreground_hwnd.to_string()).
+        // parse_window_handle_to_hwnd accepts both decimal and hex, so pass
+        // the original string directly — no decimal→hex round-trip.
         return Some(ForegroundWindowInfo {
             window_title: None,
             process_name: None,
-            window_handle: Some(window_handle),
+            window_handle: Some(handle.to_string()),
             focus_handle: None,
             window_id: None,
         });
@@ -1173,17 +1206,25 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
 
     // Suspend keyboard capture at the very beginning of Phase 2 (macOS).
     //
-    // Phase 1 `leak()`ed its InputCaptureSuspendGuard, so `capture_suspended`
-    // is still `true`. This `new()` call is effectively a no-op for the
-    // `capture_suspended` flag (it's already `true`), but it sets
-    // `resume_needed = true` so that this guard's `Drop` will resume capture.
+    // C-1/H-1 fix: Phase 1 `leak()`ed its guard, leaving
+    // `capture_suspend_count` at 1. We first call `resume_input_capture()`
+    // to consume that leaked count, then create our own guard (count 0→1).
+    // Our guard's `Drop` will decrement the count back to 0 when Phase 2
+    // completes (success or error), correctly resuming capture.
+    //
+    // The window between the two atomic operations (~nanoseconds) is
+    // harmless: only non-Return keypresses can be processed, and no insert
+    // can trigger without a Return key.
     //
     // Creating the guard here (before session acquisition and focus
     // validation) ensures that ALL error paths in Phase 2 will drop the
     // guard and resume capture — preventing a permanently-suspended state
     // if Phase 2 fails early (session conflict, focus drift, etc.).
     #[cfg(target_os = "macos")]
-    let _capture_guard = crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new();
+    let _capture_guard = {
+        crate::pi_trigger::resume_input_capture();
+        crate::pi_trigger::unix_impl::InputCaptureSuspendGuard::new()
+    };
 
     // ── Re-acquire session lock ──
     // The session was released at the end of Phase 1. Another insert may have
@@ -1240,25 +1281,32 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     #[cfg(windows)]
     {
         if let Some(target) = &pending_job.target {
-            let validation_error = match target.key.strip_prefix("focus:") {
-                Some(hwnd_str) => match hwnd_str.parse::<isize>() {
-                    Ok(expected_hwnd)
-                        if !crate::pi_trigger::windows_impl::is_same_foreground_window(
-                            expected_hwnd,
-                        ) =>
-                    {
-                        Some("Focus changed during template input.")
-                    }
-                    Ok(_) => None,
-                    Err(_) => Some("Invalid focus target format in Phase 2."),
-                },
-                None => Some("Phase 2 target missing focus: prefix."),
-            };
-            if let Some(error_msg) = validation_error {
-                tracing::warn!(target = %target.key, "Phase 2: aborting insert — {}", error_msg);
+            // Construct the error variant directly instead of going through
+            // from_string string matching (A-3 fix).
+            let validation_error: Option<DirectInsertError> =
+                match target.key.strip_prefix("focus:") {
+                    Some(hwnd_str) => match hwnd_str.parse::<isize>() {
+                        Ok(expected_hwnd)
+                            if !crate::pi_trigger::windows_impl::is_same_foreground_window(
+                                expected_hwnd,
+                            ) =>
+                        {
+                            Some(DirectInsertError::FocusDrift)
+                        }
+                        Ok(_) => None,
+                        Err(_) => Some(DirectInsertError::Other(
+                            "Invalid focus target format in Phase 2.".to_string(),
+                        )),
+                    },
+                    None => Some(DirectInsertError::Other(
+                        "Phase 2 target missing focus: prefix.".to_string(),
+                    )),
+                };
+            if let Some(error) = validation_error {
+                tracing::warn!(target = %target.key, "Phase 2: aborting insert — {}", error);
                 shortcut_state
                     .error("Focus changed during template input. Re-enter the *- or -- trigger.");
-                return Err(DirectInsertError::from_string(error_msg.to_string()));
+                return Err(error);
             }
         }
     }

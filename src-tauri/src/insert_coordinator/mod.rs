@@ -8,12 +8,20 @@
 //! ## State transitions
 //!
 //! ```text
-//! Idle → PreparingClipboard → WaitingClipboardReady → PreparingFocus
+//! Idle → PreparingClipboard → [WaitingClipboardReady] → PreparingFocus
 //!      → Inserting → Restoring → Idle
 //!
 //! Any phase → Cancelled → Idle
 //! Any phase → Error → Idle
 //! ```
+//!
+//! `WaitingClipboardReady` is **optional**: the main-window insert flow
+//! emits it (clipboard write → poll → focus prepare), but the direct-insert
+//! sync path and Phase 2 path skip it because `execute_insert_sequence`
+//! handles clipboard write and readiness polling internally. Frontend code
+//! that consumes `insert_coordinator:phase_changed` events must not assume
+//! `WaitingClipboardReady` will always be emitted between `PreparingClipboard`
+//! and `PreparingFocus`.
 //!
 //! ## Architecture
 //!
@@ -224,10 +232,16 @@ impl InsertCoordinator {
     /// machine specification.
     ///
     /// Legal transitions:
-    /// - Forward: Idle → PreparingClipboard → WaitingClipboardReady →
-    ///   PreparingFocus → Inserting → Restoring → Idle
+    /// - Forward (full path): Idle → PreparingClipboard →
+    ///   WaitingClipboardReady → PreparingFocus → Inserting → Restoring → Idle
+    /// - Forward (direct-insert shortcut): Idle → PreparingClipboard →
+    ///   PreparingFocus → Inserting → Restoring → Idle (skips
+    ///   WaitingClipboardReady because `execute_insert_sequence` handles
+    ///   clipboard readiness internally)
     /// - Recovery: any phase → Cancelled → Idle
     /// - Error: any phase → Error → Idle
+    /// - Early exit: PreparingClipboard → Idle (skip-path when file prep or
+    ///   clipboard copy is skipped, e.g. `should_skip_file_prepare_error`)
     /// - Direct shortcuts: Idle/Restoring → PreparingClipboard (new insert)
     ///
     /// In debug builds, an assertion catches illegal transitions.  In
@@ -249,10 +263,10 @@ impl InsertCoordinator {
             (Cancelled, Idle) => true,
             (_, Error) => true,
             (Error, Idle) => true,
-            // Allow direct reset to Idle from any phase (used by early-exit
-            // success paths like `should_skip_file_prepare_error` and
-            // defensive `reset_to_idle()` calls).
-            (_, Idle) => true,
+            // Early-exit success paths (e.g. `should_skip_file_prepare_error`)
+            // skip the rest of the pipeline and reset directly from clipboard
+            // prep. Panic/error recovery routes through Cancelled/Error instead.
+            (PreparingClipboard, Idle) => true,
             // Allow re-entering PreparingClipboard from Restoring (combo path)
             (Restoring, PreparingClipboard) => true,
             _ => false,

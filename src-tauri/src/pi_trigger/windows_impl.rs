@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tauri::AppHandle;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -222,6 +222,17 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     )
 }
 
+/// Maximum retry attempts for `SendInput` when it under-delivers events.
+///
+/// `SendInput` can partially fail (return fewer events than requested) due to
+/// transient input-queue saturation. Retrying the unsent portion improves
+/// reliability. (UIPI blocks are permanent, not transient — retrying won't
+/// help those, but the cost is only a few ms.)
+const SEND_INPUT_RETRY_MAX: usize = 3;
+
+/// Delay between `SendInput` retry attempts.
+const SEND_INPUT_RETRY_DELAY: Duration = Duration::from_millis(5);
+
 fn simulate_backspace(count: usize) -> Result<(), String> {
     if count == 0 {
         return Ok(());
@@ -252,12 +263,36 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
         inputs.push(up);
     }
 
-    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
-    if sent as usize == inputs.len() {
-        Ok(())
-    } else {
-        Err("Failed to remove *-/-- trigger text from target input".to_string())
+    // ponytail: no osascript-style fallback — Windows has no alternative to
+    // SendInput. Retry on partial delivery instead.
+    let mut remaining = inputs.as_slice();
+    for attempt in 0..SEND_INPUT_RETRY_MAX {
+        if remaining.is_empty() {
+            return Ok(());
+        }
+        let sent = unsafe { SendInput(remaining, std::mem::size_of::<INPUT>() as i32) };
+        if sent as usize == remaining.len() {
+            return Ok(());
+        }
+        remaining = &remaining[sent as usize..];
+        tracing::warn!(
+            attempt = attempt + 1,
+            max_attempts = SEND_INPUT_RETRY_MAX,
+            remaining = remaining.len(),
+            "SendInput under-delivered backspace events, retrying"
+        );
+        if attempt + 1 < SEND_INPUT_RETRY_MAX {
+            thread::sleep(SEND_INPUT_RETRY_DELAY);
+        }
     }
+
+    Err(format!(
+        "Failed to remove trigger text from target input after {} attempts \
+         ({} of {} backspace events delivered)",
+        SEND_INPUT_RETRY_MAX,
+        inputs.len() - remaining.len(),
+        inputs.len()
+    ))
 }
 
 fn install_keyboard_hook_loop() {

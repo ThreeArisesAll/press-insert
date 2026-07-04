@@ -1120,10 +1120,10 @@ fn check_pending_template_requests_no_longer_calls_resume_input_capture() {
     // Regression test for P2-1: check_pending_template_requests should not
     // unconditionally call resume_input_capture() when the store is empty.
     // This prevents a race condition where:
-    // 1. Phase 1 starts executing (capture_suspended = true)
+    // 1. Phase 1 starts executing (capture_suspend_count = 1)
     // 2. Frontend reloads during Phase 1 execution (within 10-30ms window)
     // 3. check_pending_template_requests is called with empty store
-    // 4. Unconditional resume_input_capture() sets capture_suspended = false
+    // 4. Unconditional resume_input_capture() decrements count to 0
     // 5. Phase 1 continues and leaks the guard (resume_needed = false)
     // 6. Result: template popup shows but keyboard capture is NOT suspended
     //

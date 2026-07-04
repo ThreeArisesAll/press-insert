@@ -21,7 +21,7 @@ use crate::insert_session::InsertTargetStrength;
 use rdev::{grab, listen, simulate, Event, EventType, Key};
 use std::panic::{self, AssertUnwindSafe};
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
@@ -61,7 +61,10 @@ const MOD_SHIFT: u8 = 1 << 3;
 struct PiTriggerRuntime {
     sender: Sender<TriggerJob>,
     input_buffer: Mutex<String>,
-    capture_suspended: AtomicBool,
+    /// Reference count of active capture suspensions. Capture is suspended
+    /// when this is > 0. Replaces the previous `capture_suspended: AtomicBool`
+    /// to correctly track multiple concurrently-leaked guards (C-1 fix).
+    capture_suspend_count: AtomicU32,
     modifiers: AtomicU8,
     last_input_at: Mutex<Option<Instant>>,
     shutdown_requested: AtomicBool,
@@ -136,7 +139,7 @@ pub(super) fn init(app_handle: &AppHandle) {
             runtime: PiTriggerRuntime {
                 sender,
                 input_buffer: Mutex::new(String::new()),
-                capture_suspended: AtomicBool::new(false),
+                capture_suspend_count: AtomicU32::new(0),
                 modifiers: AtomicU8::new(0),
                 last_input_at: Mutex::new(None),
                 shutdown_requested: AtomicBool::new(false),
@@ -247,7 +250,7 @@ fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
             can_swallow_enter,
         ),
         EventType::KeyRelease(key) => {
-            if state.runtime.capture_suspended.load(Ordering::Acquire) {
+            if state.runtime.capture_suspend_count.load(Ordering::Acquire) > 0 {
                 return false;
             }
             update_modifier_state(&state.runtime, key, false);
@@ -263,7 +266,7 @@ fn handle_key_press(
     key_name: Option<&str>,
     can_swallow_enter: bool,
 ) -> bool {
-    if runtime.capture_suspended.load(Ordering::Acquire) {
+    if runtime.capture_suspend_count.load(Ordering::Acquire) > 0 {
         return false;
     }
 
@@ -400,31 +403,34 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         crate::shortcut::foreground::macos_front_window_title_for_pid(focus_snapshot.process_id)
     };
 
-    // Build InsertTarget from the focus snapshot captured in the keyboard hook callback.
-    // This mirrors the Windows approach where foreground_hwnd is captured in the hook
-    // and passed directly to execute_trigger_job, rather than re-querying focus here
-    // on the worker thread where it may have already changed.
+    // Build the macOS application handle and focus handle once from the
+    // focus snapshot captured in the keyboard hook callback. These are reused
+    // for both `focus_target` derivation and `previous_window` population,
+    // avoiding redundant calls to `build_macos_application_handle` /
+    // `build_macos_focus_handle` (A-2 fix).
     //
     // Prefer a window-level focus_handle (bundle:xxx#wid:<u32>) when the
     // window ID was resolved. Fall back to an app-level window_handle
     // (bundle:xxx or pid:xxx) when the ID could not be resolved.
-    let focus_target = (|| {
-        let app_handle = crate::insert_session::build_macos_application_handle(
-            focus_snapshot.bundle_identifier.as_deref(),
-            Some(focus_snapshot.process_id),
-        )?;
-        let focus_handle = crate::insert_session::build_macos_focus_handle(
-            Some(app_handle.as_str()),
-            focus_snapshot.window_id,
-        );
-        // Prefer window-level focus_handle; fall back to app-level app_handle.
-        let handle = focus_handle.as_deref().or(Some(app_handle.as_str()));
+    let window_handle = crate::insert_session::build_macos_application_handle(
+        focus_snapshot.bundle_identifier.as_deref(),
+        Some(focus_snapshot.process_id),
+    );
+    let focus_handle = crate::insert_session::build_macos_focus_handle(
+        window_handle.as_deref(),
+        focus_snapshot.window_id,
+    );
+
+    // Derive the InsertTargetIdentity for focus validation (Phase 2
+    // re-validation and InsertSessionGuard target comparison).
+    let focus_target = {
+        let handle = focus_handle.as_deref().or(window_handle.as_deref());
         super::insert::derive_direct_insert_target(handle, InsertTargetStrength::Strong)
-    })();
+    };
 
     tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
 
-    // Set previous_window in ShortcutGlobalState from the focus snapshot.
+    // Set previous_window in ShortcutGlobalState from the same handles.
     // This is critical for macOS: the paste flow (execute_insert_sequence →
     // paste_sequence_part) relies on state.previous_window to restore focus
     // before pasting. Without this, the focus restoration mechanisms
@@ -437,32 +443,22 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     // `restore_focus_to_previous_window` on macOS ignores focus_handle (it
     // only uses window_handle for app-level activation), so this doesn't
     // affect how focus is restored — only how it is validated.
-    {
-        let window_handle = crate::insert_session::build_macos_application_handle(
-            focus_snapshot.bundle_identifier.as_deref(),
-            Some(focus_snapshot.process_id),
-        );
-        let focus_handle = crate::insert_session::build_macos_focus_handle(
-            window_handle.as_deref(),
-            focus_snapshot.window_id,
-        );
-        if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-            let previous_window = crate::insert_session::ForegroundWindowInfo {
-                window_title: resolved_window_title
-                    .clone()
-                    .or_else(|| focus_snapshot.window_title.clone()),
-                process_name: focus_snapshot
-                    .bundle_identifier
-                    .clone()
-                    .or_else(|| Some(format!("PID: {}", focus_snapshot.process_id))),
-                window_handle: window_handle.clone(),
-                focus_handle,
-                window_id: focus_snapshot.window_id,
-            };
-            if let Ok(mut guard) = state.previous_window.lock() {
-                tracing::debug!(window = ?previous_window, "Setting previous_window for focus restoration");
-                *guard = Some(previous_window);
-            }
+    if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
+        let previous_window = crate::insert_session::ForegroundWindowInfo {
+            window_title: resolved_window_title
+                .clone()
+                .or_else(|| focus_snapshot.window_title.clone()),
+            process_name: focus_snapshot
+                .bundle_identifier
+                .clone()
+                .or_else(|| Some(format!("PID: {}", focus_snapshot.process_id))),
+            window_handle: window_handle.clone(),
+            focus_handle: focus_handle.clone(),
+            window_id: focus_snapshot.window_id,
+        };
+        if let Ok(mut guard) = state.previous_window.lock() {
+            tracing::debug!(window = ?previous_window, "Setting previous_window for focus restoration");
+            *guard = Some(previous_window);
         }
     }
 
@@ -930,6 +926,12 @@ mod tests {
         // Without PI_TRIGGER_STATE initialized, this should be a safe no-op.
         super::resume_input_capture();
     }
+
+    #[test]
+    fn force_resume_input_capture_does_not_panic_without_state() {
+        // Without PI_TRIGGER_STATE initialized, this should be a safe no-op.
+        super::force_resume_input_capture();
+    }
 }
 
 fn is_current_process_foreground_macos() -> bool {
@@ -1050,24 +1052,23 @@ impl InputCaptureSuspendGuard {
         if let Some(state) = PI_TRIGGER_STATE.get() {
             state
                 .runtime
-                .capture_suspended
-                .store(true, Ordering::Release);
+                .capture_suspend_count
+                .fetch_add(1, Ordering::AcqRel);
             resume_needed = true;
         }
         Self { resume_needed }
     }
 
-    /// Prevent the `Drop` impl from resuming capture.
+    /// Prevent the `Drop` impl from decrementing the suspend count.
     ///
     /// Used by Phase 1 of the two-phase async template insert to keep
-    /// `capture_suspended = true` across the Phase 1 → Phase 2 gap.
-    /// Phase 2 creates its own guard (which "takes ownership" of the
-    /// suspend state), and its `Drop` resumes capture when Phase 2
-    /// completes.
+    /// capture suspended across the Phase 1 → Phase 2 gap. The count
+    /// stays incremented; Phase 2 must call [`resume_input_capture`] to
+    /// consume it before creating its own guard.
     ///
-    /// If Phase 2 never runs (cancel, timeout, or expired job),
-    /// [`resume_input_capture`] must be called explicitly to resume
-    /// capture.
+    /// If Phase 2 never runs (cancel, eviction, or expired job),
+    /// [`resume_input_capture`] must be called explicitly to decrement
+    /// the count and resume capture.
     pub(crate) fn leak(&mut self) {
         self.resume_needed = false;
     }
@@ -1081,26 +1082,42 @@ impl Drop for InputCaptureSuspendGuard {
         if let Some(state) = PI_TRIGGER_STATE.get() {
             state
                 .runtime
-                .capture_suspended
-                .store(false, Ordering::Release);
+                .capture_suspend_count
+                .fetch_sub(1, Ordering::AcqRel);
         }
     }
 }
 
-/// Resume keyboard capture after a leaked `InputCaptureSuspendGuard`.
+/// Decrement the capture suspend count by 1 (saturating, never below 0).
 ///
 /// This is the counterpart to [`InputCaptureSuspendGuard::leak`]. It is
 /// called when Phase 2 of the two-phase async template insert does not run
-/// (user cancels, job expires, or the frontend never resolves the request).
+/// (user cancels, job is evicted, or the frontend never resolves the request),
+/// and by Phase 2 itself to consume Phase 1's leaked count before creating
+/// a new guard.
 ///
 /// On non-macOS platforms or when the listener is not initialized, this
 /// is a no-op.
 pub(crate) fn resume_input_capture() {
     if let Some(state) = PI_TRIGGER_STATE.get() {
+        let _ = state.runtime.capture_suspend_count.fetch_update(
+            Ordering::AcqRel,
+            Ordering::Acquire,
+            |v| if v > 0 { Some(v - 1) } else { None },
+        );
+    }
+}
+
+/// Forcefully reset the capture suspend count to 0.
+///
+/// Used by panic handlers where the exact number of leaked guards is unknown.
+/// In normal operation, prefer [`resume_input_capture`] which decrements by 1.
+pub(crate) fn force_resume_input_capture() {
+    if let Some(state) = PI_TRIGGER_STATE.get() {
         state
             .runtime
-            .capture_suspended
-            .store(false, Ordering::Release);
+            .capture_suspend_count
+            .store(0, Ordering::Release);
     }
 }
 

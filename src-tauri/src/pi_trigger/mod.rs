@@ -122,9 +122,9 @@ pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     emit_direct_insert_cleared_event_impl(app_handle)
 }
 
-/// Resume keyboard capture after a leaked `InputCaptureSuspendGuard`.
+/// Decrement the capture suspend count by 1 (saturating, never below 0).
 ///
-/// On macOS, this sets `capture_suspended = false` in the keyboard hook
+/// On macOS, this decrements `capture_suspend_count` in the keyboard hook
 /// runtime. On other platforms, it is a no-op (Windows uses `LLKHF_INJECTED`
 /// to filter injected keystrokes and does not have a capture-suspend
 /// mechanism).
@@ -133,8 +133,9 @@ pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
 /// - User cancels the template dialog (`resolve_pi_direct_insert_template_values`
 ///   with no values)
 /// - Job not found or expired (`pending_store.remove` returns `None`)
-/// - Frontend reloads with no pending jobs (`check_pending_template_requests`
-///   returns empty after eviction)
+/// - Job is evicted from the pending store (capacity cap)
+/// Also called by Phase 2 itself to consume Phase 1's leaked count before
+/// creating its own guard.
 #[cfg(target_os = "macos")]
 pub(crate) fn resume_input_capture() {
     unix_impl::resume_input_capture();
@@ -142,6 +143,18 @@ pub(crate) fn resume_input_capture() {
 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn resume_input_capture() {}
+
+/// Forcefully reset the capture suspend count to 0.
+///
+/// Used by panic handlers where the exact number of leaked guards is unknown.
+/// In normal operation, prefer [`resume_input_capture`] which decrements by 1.
+#[cfg(target_os = "macos")]
+pub(crate) fn force_resume_input_capture() {
+    unix_impl::force_resume_input_capture();
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn force_resume_input_capture() {}
 
 /// Worker loop that receives trigger jobs and dispatches them.
 ///
@@ -173,9 +186,9 @@ fn run_trigger_worker_loop<T, F>(
                 if let Some(state) =
                     app_handle.try_state::<crate::insert_session::ShortcutGlobalState>()
                 {
-                    state.reset_to_idle();
+                    state.cancel();
                 }
-                resume_input_capture();
+                force_resume_input_capture();
                 emit_lookup_failed_event(
                     &app_handle,
                     DirectInsertError::Other(
@@ -203,9 +216,9 @@ fn run_trigger_worker_loop<T, F>(
         "Trigger worker loop exited: channel sender dropped. Direct Insert is now disabled."
     );
     if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-        state.reset_to_idle();
+        state.cancel();
     }
-    resume_input_capture();
+    force_resume_input_capture();
     if let Err(error) = app_handle.emit(crate::events::PI_LISTENER_DIED, ()) {
         tracing::error!(
             event = crate::events::PI_LISTENER_DIED,
@@ -309,9 +322,9 @@ pub async fn resolve_pi_direct_insert_template_values(
                 // panicked mid-transition, leaving the coordinator in a non-Idle
                 // phase and keyboard capture suspended.
                 if let Some(state) = app.try_state::<crate::insert_session::ShortcutGlobalState>() {
-                    state.reset_to_idle();
+                    state.cancel();
                 }
-                resume_input_capture();
+                force_resume_input_capture();
                 emit_lookup_failed_event(
                     &app,
                     DirectInsertError::Other(

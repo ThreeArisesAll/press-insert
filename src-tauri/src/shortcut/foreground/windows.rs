@@ -7,8 +7,17 @@ use crate::shortcut::types::FocusAnchorRect;
 fn parse_window_handle_to_hwnd(
     window_handle: &str,
 ) -> Result<windows::Win32::Foundation::HWND, String> {
-    let hwnd_value = usize::from_str_radix(window_handle.trim_start_matches("0x"), 16)
-        .map_err(|e| format!("Failed to parse window handle: {}", e))?;
+    // Accept both hex ("0x...") and decimal. The canonical window_handle
+    // (from format!("{:p}", hwnd.0)) is hex; rebuild_previous_window_from_target
+    // passes the decimal string from target.key (foreground_hwnd.to_string())
+    // directly, avoiding a decimal→hex round-trip.
+    let trimmed = window_handle.trim();
+    let hwnd_value = if let Some(hex) = trimmed.strip_prefix("0x") {
+        usize::from_str_radix(hex, 16)
+    } else {
+        trimmed.parse::<usize>()
+    }
+    .map_err(|e| format!("Failed to parse window handle: {}", e))?;
     Ok(windows::Win32::Foundation::HWND(hwnd_value as *mut _))
 }
 
@@ -344,6 +353,15 @@ mod tests {
             crate::shortcut::foreground::is_foreground_window_owned_by_app(&info),
             "matching PID should detect app window even without title match"
         );
+    }
+
+    #[test]
+    fn parse_window_handle_accepts_hex_and_decimal() {
+        // Same value: 0x1234 == 4660
+        let hex = parse_window_handle_to_hwnd("0x1234").unwrap();
+        let dec = parse_window_handle_to_hwnd("4660").unwrap();
+        assert_eq!(hex.0 as usize, dec.0 as usize);
+        assert_eq!(hex.0 as usize, 0x1234);
     }
 
     #[test]
