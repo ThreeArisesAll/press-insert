@@ -240,11 +240,11 @@ useStore(selector, shallow);
 
 ### ADR-0005：Phase 2 焦点重新校验——平台对等性要求
 
-- **日期**：2026-07-03
+- **日期**：2026-07-03（2026-07-04 更新：同步 ADR-0007 实现细节）
 - **来源**：`docs/superpowers/reports/2026-07-03-template-async-two-phase-adversarial-review.md` P1
-- **决策**：`execute_trigger_job_phase2`（`src-tauri/src/pi_trigger/insert/mod.rs`）在执行粘贴前必须重新校验前台窗口焦点。macOS 使用 `foreground_matches_previous_window` 比较 `previous_window` 快照；Windows 使用 `is_same_foreground_window` 比较触发时捕获的 HWND（从 `pending_job.target.key` 提取）。
+- **决策**：`execute_trigger_job_phase2`（`src-tauri/src/pi_trigger/insert/mod.rs`）在执行粘贴前必须重新校验前台窗口焦点。macOS 使用 `validate_phase2_focus_target` 比较 `pending_job.target` 中记录的触发时稳定窗口标识符（`kCGWindowNumber`，格式 `focus:bundle:com.app#wid:<u32>`，见 ADR-0007）与当前前台窗口；Windows 使用 `is_same_foreground_window` 比较触发时捕获的 HWND（从 `pending_job.target.key` 提取）。
 - **理由**：模板弹窗期间用户可能切换窗口。若不校验，Phase 2 粘贴会注入到错误窗口，造成数据泄露或误操作。`InsertSessionGuard` 仅检查 session 冲突，不比较 target 与当前前台窗口，不能替代焦点校验。
-- **约束**：Phase 2 焦点校验必须同时覆盖 macOS 和 Windows。新增平台支持时必须提供等价校验。不得移除焦点校验或将其降级为仅 `InsertSessionGuard` 的 target 检查。
+- **约束**：Phase 2 焦点校验必须同时覆盖 macOS 和 Windows。macOS 校验必须使用稳定窗口标识符（`kCGWindowNumber`），不得回退到可变窗口标题比较（见 ADR-0007）。新增平台支持时必须提供等价校验。不得移除焦点校验或将其降级为仅 `InsertSessionGuard` 的 target 检查。
 - **审查提示**：后续鲁棒性/对抗性审查不应将"Phase 2 焦点漂移"列为风险项（已有防御），但应检查平台覆盖完整性。
 
 ### ADR-0006：Phase 1 coordinator 状态一致性——根因修复（P2-5）
@@ -255,6 +255,15 @@ useStore(selector, shallow);
 - **理由**：原设计在 `execute_trigger_job` 入口处调用 `begin_clipboard_prepare()`，导致异步路径在 `PreparingClipboard` 状态下停留整个 Phase 1 期间（lookup、收集变量、发射请求、backspace、存储 job），但实际上没有剪贴板操作。根因修复将 `begin_clipboard_prepare()` 移至 `execute_trigger_job_sync`，使 coordinator phase 在两条路径中都准确反映实际操作。
 - **约束**：任何修改 Phase 1/Phase 2 控制流的代码必须保证所有出口路径（成功、失败、取消）都正确恢复 coordinator 到 `Idle`。不得在 `begin_clipboard_prepare()` 之后、`reset_to_idle()` 之前引入新的提前返回路径（同步路径内）。异步路径不得调用 `begin_clipboard_prepare()`。
 - **审查提示**：后续审查应验证 Phase 1/Phase 2 所有 `return` 语句前 coordinator 状态是否一致。异步路径不应观察到 `PreparingClipboard` 状态。
+
+### ADR-0007：macOS 窗口身份使用 `kCGWindowNumber` 而非窗口标题
+
+- **日期**：2026-07-04
+- **来源**：`docs/直接插入功能第一性原理对抗审查报告-20260704.md` P1-3
+- **决策**：macOS 使用 `kCGWindowNumber`（`CGWindowListCopyWindowInfo` 返回的稳定整数窗口 ID）作为窗口身份标识，替代可变的窗口标题文本。`ForegroundWindowInfo` 新增 `window_id: Option<u32>` 字段承载该 ID；`focus_handle` 格式从 `bundle:com.app#window:Title` 改为 `bundle:com.app#wid:<u32>`；`validate_phase2_focus_target` 比较整数 `wid` 而非标题字符串。Windows 已使用稳定 `HWND`（`window_handle`），策略保持不变，`window_id` 在 Windows 上为 `None`。
+- **理由**：窗口标题是可变显示文本，保存文件、显示脏标记、切换标签页、导航 URL 等都会使其变化，不能作为稳定的窗口身份依据。`kCGWindowNumber` 在窗口生命周期内稳定，且与 Windows 使用 `HWND` 的策略对等，使跨平台焦点校验都基于 OS 提供的稳定标识符。
+- **约束**：不得将窗口标题重新作为 macOS Phase 2 焦点校验的主要依据；不得在 `#wid:` 格式之外重新引入 `#window:Title` 作为窗口身份标识；新增平台支持时必须提供等价稳定窗口标识符，并在 `window_id`/`window_handle` 中承载。`is_terminal_target` 等依赖 `focus_handle` 后缀的解析逻辑必须使用 `split('#')` 等通用方式剥离后缀，不得硬编码 `#window:`。
+- **审查提示**：后续鲁棒性/对抗性审查不应再将"macOS 窗口标题变化导致 Phase 2 焦点校验失败"列为风险项。
 
 ---
 

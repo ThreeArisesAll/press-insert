@@ -522,12 +522,14 @@ fn keep_existing_previous_window_when_observed_foreground_is_app_window() {
         process_name: Some("PID: 999999".to_string()),
         window_handle: Some("0x123".to_string()),
         focus_handle: Some("0xabc".to_string()),
+        window_id: None,
     };
     let app_window = ForegroundWindowInfo {
         window_title: Some("PressInsert".to_string()),
         process_name: Some(format!("PID: {}", std::process::id())),
         window_handle: Some("0x456".to_string()),
         focus_handle: Some("0xdef".to_string()),
+        window_id: None,
     };
 
     let first = update_previous_window_from_observed(&state, external_window.clone(), "[test]")
@@ -546,6 +548,7 @@ fn derive_focus_target_prefers_focus_handle() {
         process_name: Some("PID: 42".to_string()),
         window_handle: Some("0x111".to_string()),
         focus_handle: Some("0x222".to_string()),
+        window_id: None,
     };
 
     assert_eq!(
@@ -564,6 +567,7 @@ fn derive_focus_target_falls_back_to_strong_window_handle() {
         process_name: Some("PID: 42".to_string()),
         window_handle: Some("0x111".to_string()),
         focus_handle: Some("   ".to_string()),
+        window_id: None,
     };
 
     assert_eq!(
@@ -582,6 +586,7 @@ fn derive_focus_target_marks_process_only_identity_as_weak() {
         process_name: Some("12345".to_string()),
         window_handle: None,
         focus_handle: None,
+        window_id: None,
     };
 
     let target = derive_focus_target(&window).expect("process-only identity should exist");
@@ -597,6 +602,7 @@ fn derive_focus_target_rejects_blank_values() {
         process_name: Some("   ".to_string()),
         window_handle: Some("   ".to_string()),
         focus_handle: Some("   ".to_string()),
+        window_id: None,
     };
 
     assert_eq!(derive_focus_target(&window), None);
@@ -610,6 +616,7 @@ fn previous_window_requires_strong_target_for_focus_confirmation() {
         process_name: Some("12345".to_string()),
         window_handle: None,
         focus_handle: None,
+        window_id: None,
     });
 
     assert!(
@@ -636,13 +643,15 @@ fn macos_application_handle_falls_back_to_pid() {
 }
 
 #[test]
-fn macos_focus_handle_requires_app_handle_and_window_title() {
+fn macos_focus_handle_requires_app_handle_and_window_id() {
+    // P1-3 Option C: focus_handle now uses kCGWindowNumber (stable integer
+    // window ID) instead of mutable window title.
     assert_eq!(
-        build_macos_focus_handle(Some("bundle:com.apple.TextEdit"), Some("  Notes  ")),
-        Some("bundle:com.apple.TextEdit#window:Notes".to_string())
+        build_macos_focus_handle(Some("bundle:com.apple.TextEdit"), Some(42)),
+        Some("bundle:com.apple.TextEdit#wid:42".to_string())
     );
     assert_eq!(
-        build_macos_focus_handle(Some("bundle:com.apple.TextEdit"), Some("   ")),
+        build_macos_focus_handle(Some("bundle:com.apple.TextEdit"), None),
         None
     );
 }
@@ -722,13 +731,15 @@ fn foreground_matching_prefers_focus_handle_when_available() {
         window_title: Some("Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
-        focus_handle: Some("bundle:com.apple.TextEdit#window:Draft".to_string()),
+        focus_handle: Some("bundle:com.apple.TextEdit#wid:42".to_string()),
+        window_id: Some(42),
     };
     let current_window = ForegroundWindowInfo {
         window_title: Some("Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
-        focus_handle: Some("bundle:com.apple.TextEdit#window:Draft".to_string()),
+        focus_handle: Some("bundle:com.apple.TextEdit#wid:42".to_string()),
+        window_id: Some(42),
     };
 
     assert!(foreground_matches_previous_window(
@@ -744,12 +755,14 @@ fn foreground_matching_falls_back_to_window_handle() {
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: Some("   ".to_string()),
+        window_id: None,
     };
     let current_window = ForegroundWindowInfo {
         window_title: Some("Another Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: None,
+        window_id: None,
     };
 
     assert!(foreground_matches_previous_window(
@@ -1024,6 +1037,7 @@ fn non_windows_focus_checks_reject_blank_previous_window_handle() {
         process_name: Some("PID: 1".to_string()),
         window_handle: Some("   ".to_string()),
         focus_handle: None,
+        window_id: None,
     });
 
     assert!(

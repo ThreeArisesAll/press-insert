@@ -1091,7 +1091,7 @@ export const zhCN = {
       "在应用程序界面中按 - 键将打开组合插入弹窗；输入 Rapid ID 将定位到对应的内容；按 +（或 ,）键添加更多 Rapid ID 即可编排多项内容形成组合；按 Backspace 键可以移除最后一项内容；启用自动空格功能可在组合插入项之间自动添加空格作为间隔。",
     step4Title: "直接插入",
     step4Desc:
-      "在任意输入框内输入 *- 或 =- 将激活直接插入功能，紧接着输入 Rapid ID，然后按 Enter 键即可直接插入对应的内容；直接插入模式同样支持组合插入。",
+      "在任意输入框内输入 *- 或 -- 将激活直接插入功能，紧接着输入 Rapid ID，然后按 Enter 键即可直接插入对应的内容；直接插入模式同样支持组合插入。",
     step5Title: "常用的快捷键",
     step5Items: [
       { keys: "Insert", desc: "随时唤起快速插入弹窗" },
@@ -1112,7 +1112,7 @@ export const zhCN = {
       { keys: "+ / ,", desc: "组合插入：添加下一个 Rapid ID（也可用小键盘 Add）" },
       { keys: "Enter", desc: "组合插入：确认并插入组合内容" },
       { keys: "Backspace", desc: "组合插入：删除最后一个 Rapid ID" },
-      { keys: "*- 或 =-", desc: "直接插入：在任意输入框中输入触发符 + Rapid ID" },
+      { keys: "*- 或 --", desc: "直接插入：在任意输入框中输入触发符 + Rapid ID" },
       { keys: "Enter", desc: "直接插入：确认并在光标处插入内容" },
       { keys: "↑ / ↓", desc: "上下移动选区（按 Shift 可扩展选区）" },
       { keys: "Home / End", desc: "跳到第一项 / 最后一项" },

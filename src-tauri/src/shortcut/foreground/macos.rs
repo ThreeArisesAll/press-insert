@@ -12,6 +12,11 @@ struct MacOsForegroundSnapshot {
     localized_name: Option<String>,
     process_id: i32,
     focused_window_title: Option<String>,
+    /// Stable per-window identifier (`kCGWindowNumber`) from CGWindowList.
+    /// Used for identity comparison across Phase 1 → Phase 2 (P1-3 fix):
+    /// unlike `focused_window_title`, this ID is stable for the window's
+    /// lifetime and does not change on save / dirty marker / tab navigation.
+    window_id: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,13 +63,18 @@ extern "C" {
     fn CFRelease(cf: *const c_void);
 }
 
-fn resolve_macos_handle_to_pid_and_title(handle: &str) -> Option<(i32, Option<String>)> {
-    let window_title = handle.split("#window:").nth(1).map(|s| s.to_string());
-    let handle_base = handle.split("#window:").next().unwrap_or(handle);
+fn resolve_macos_handle_to_pid_and_window_id(handle: &str) -> Option<(i32, Option<u32>)> {
+    // Handle format: "bundle:com.app#wid:42" or "pid:12345" (no window suffix).
+    // The "#wid:<u32>" suffix carries the stable kCGWindowNumber (P1-3 fix).
+    let window_id = handle
+        .split("#wid:")
+        .nth(1)
+        .and_then(|s| s.trim().parse::<u32>().ok());
+    let handle_base = handle.split('#').next().unwrap_or(handle);
 
     if let Some(pid_str) = handle_base.strip_prefix("pid:") {
         let pid = pid_str.trim().parse::<i32>().ok().filter(|&p| p > 0)?;
-        return Some((pid, window_title));
+        return Some((pid, window_id));
     }
 
     if let Some(bundle_id) = handle_base.strip_prefix("bundle:") {
@@ -73,7 +83,7 @@ fn resolve_macos_handle_to_pid_and_title(handle: &str) -> Option<(i32, Option<St
             return None;
         }
         let pid = resolve_bundle_id_to_pid(bundle_id)?;
-        return Some((pid, window_title));
+        return Some((pid, window_id));
     }
 
     None
@@ -107,7 +117,7 @@ fn resolve_bundle_id_to_pid(bundle_id: &str) -> Option<i32> {
 }
 
 #[allow(unused_imports)]
-fn query_window_bounds_by_pid(pid: i32, window_title: Option<&str>) -> Option<FocusAnchorRect> {
+fn query_window_bounds_by_pid(pid: i32, window_id: Option<u32>) -> Option<FocusAnchorRect> {
     use cocoa::base::{id, nil};
     use cocoa::foundation::NSString;
     use objc::{class, msg_send, sel, sel_impl};
@@ -150,6 +160,22 @@ fn query_window_bounds_by_pid(pid: i32, window_title: Option<&str>) -> Option<Fo
                 }
             }
 
+            // When window_id is provided, match precisely by kCGWindowNumber
+            // (stable per-window ID). This is more reliable than title matching
+            // and correctly identifies the same window even after title changes
+            // (P1-3 fix).
+            if let Some(expected_id) = window_id {
+                let number_key: id = NSString::alloc(nil).init_str("kCGWindowNumber");
+                let number_val: id = msg_send![info, objectForKey: number_key];
+                if number_val == nil {
+                    continue;
+                }
+                let window_number: i32 = msg_send![number_val, intValue];
+                if window_number as u32 != expected_id {
+                    continue;
+                }
+            }
+
             let bounds_key: id = NSString::alloc(nil).init_str("kCGWindowBounds");
             let bounds: id = msg_send![info, objectForKey: bounds_key];
             if bounds == nil {
@@ -179,38 +205,16 @@ fn query_window_bounds_by_pid(pid: i32, window_title: Option<&str>) -> Option<Fo
                 continue;
             }
 
-            if let Some(title) = &window_title {
-                let name_key: id = NSString::alloc(nil).init_str("kCGWindowName");
-                let name_val: id = msg_send![info, objectForKey: name_key];
-                if name_val != nil {
-                    let window_name = nsstring_to_string(name_val).unwrap_or_default();
-                    if window_name.contains(title) || title.contains(&window_name) {
-                        best_match = Some(FocusAnchorRect {
-                            x,
-                            y,
-                            width,
-                            height,
-                        });
-                        break;
-                    }
-                }
-                if best_match.is_none() {
-                    best_match = Some(FocusAnchorRect {
-                        x,
-                        y,
-                        width,
-                        height,
-                    });
-                }
-            } else {
-                best_match = Some(FocusAnchorRect {
-                    x,
-                    y,
-                    width,
-                    height,
-                });
-                break;
-            }
+            best_match = Some(FocusAnchorRect {
+                x,
+                y,
+                width,
+                height,
+            });
+            // When window_id is specified, this is a precise match — break
+            // immediately. When window_id is None, take the first normal-layer
+            // window of the PID (frontmost, since the list is front-to-back).
+            break;
         }
 
         CFRelease(window_list_raw as *const c_void);
@@ -289,8 +293,7 @@ pub(crate) fn macos_front_window_title_for_pid(pid: i32) -> Option<String> {
             }
 
             let raw_title = nsstring_to_string(name_val);
-            if let Some(title) =
-                crate::insert_session::normalize_window_title(raw_title.as_deref())
+            if let Some(title) = crate::insert_session::normalize_window_title(raw_title.as_deref())
             {
                 best_title = Some(title);
                 break;
@@ -299,6 +302,86 @@ pub(crate) fn macos_front_window_title_for_pid(pid: i32) -> Option<String> {
 
         CFRelease(window_list_raw as *const c_void);
         best_title
+    }
+}
+
+/// Capture the `kCGWindowNumber` of the frontmost on-screen normal-layer
+/// window owned by `pid`.
+///
+/// `kCGWindowNumber` is a stable per-window integer ID (see
+/// [CGWindowID](https://developer.apple.com/documentation/coregraphics/cgwindowid))
+/// that does not change for the lifetime of the window. Unlike the window
+/// title, it is unaffected by save / dirty marker / tab navigation / URL
+/// changes, making it the correct identifier for cross-Phase identity
+/// comparison (P1-3 fix).
+///
+/// The window list returned by `CGWindowListCopyWindowInfo(1, 0)` is sorted
+/// front-to-back, so the first window matching the PID at layer 0 is the
+/// frontmost window of that application. Unlike
+/// [`macos_front_window_title_for_pid`], this function does NOT require the
+/// window to have a title — windows without titles still have valid window
+/// numbers and are valid targets.
+pub(crate) fn capture_frontmost_window_id(pid: i32) -> Option<u32> {
+    use cocoa::base::{id, nil};
+    use cocoa::foundation::NSString;
+    use objc::{msg_send, sel, sel_impl};
+
+    if pid <= 0 {
+        return None;
+    }
+
+    unsafe {
+        let window_list_raw = CGWindowListCopyWindowInfo(1, 0);
+        if window_list_raw.is_null() {
+            return None;
+        }
+        let window_list: id = window_list_raw as id;
+        if window_list == nil {
+            return None;
+        }
+
+        let count: usize = msg_send![window_list, count];
+        let mut result: Option<u32> = None;
+
+        for i in 0..count {
+            let info: id = msg_send![window_list, objectAtIndex: i];
+            if info == nil {
+                continue;
+            }
+
+            let owner_pid_key: id = NSString::alloc(nil).init_str("kCGWindowOwnerPID");
+            let owner_pid: id = msg_send![info, objectForKey: owner_pid_key];
+            if owner_pid == nil {
+                continue;
+            }
+            let owner_pid_value: i32 = msg_send![owner_pid, intValue];
+            if owner_pid_value != pid {
+                continue;
+            }
+
+            let layer_key: id = NSString::alloc(nil).init_str("kCGWindowLayer");
+            let layer_val: id = msg_send![info, objectForKey: layer_key];
+            if layer_val != nil {
+                let layer: i32 = msg_send![layer_val, intValue];
+                if layer != 0 {
+                    continue;
+                }
+            }
+
+            let number_key: id = NSString::alloc(nil).init_str("kCGWindowNumber");
+            let number_val: id = msg_send![info, objectForKey: number_key];
+            if number_val == nil {
+                continue;
+            }
+            let window_number: i32 = msg_send![number_val, intValue];
+            if window_number > 0 {
+                result = Some(window_number as u32);
+                break;
+            }
+        }
+
+        CFRelease(window_list_raw as *const c_void);
+        result
     }
 }
 
@@ -363,8 +446,8 @@ fn get_macos_monitor_work_area_containing_point(x: i32, y: i32) -> Option<FocusA
 }
 
 pub(crate) fn get_focus_anchor_rect_from_handle(window_handle: &str) -> Option<FocusAnchorRect> {
-    let (pid, window_title) = resolve_macos_handle_to_pid_and_title(window_handle)?;
-    query_window_bounds_by_pid(pid, window_title.as_deref())
+    let (pid, window_id) = resolve_macos_handle_to_pid_and_window_id(window_handle)?;
+    query_window_bounds_by_pid(pid, window_id)
 }
 
 pub(crate) fn get_monitor_work_area_from_handle(window_handle: &str) -> Option<FocusAnchorRect> {
@@ -463,6 +546,7 @@ fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
             ),
             process_id,
             focused_window_title: macos_front_window_title(),
+            window_id: capture_frontmost_window_id(process_id),
         };
 
         let _: () = msg_send![pool, drain];
@@ -542,7 +626,7 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
         );
         let focus_handle = crate::insert_session::build_macos_focus_handle(
             window_handle.as_deref(),
-            snapshot.focused_window_title.as_deref(),
+            snapshot.window_id,
         );
 
         ForegroundWindowInfo {
@@ -558,6 +642,7 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
                 .or_else(|| Some(format!("PID: {}", snapshot.process_id))),
             window_handle,
             focus_handle,
+            window_id: snapshot.window_id,
         }
     } else {
         ForegroundWindowInfo {
@@ -565,6 +650,7 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
             process_name: None,
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         }
     }
 }
@@ -654,24 +740,25 @@ mod tests {
     }
 
     #[test]
-    fn resolve_macos_handle_extracts_pid_and_window_title() {
-        let (pid, title) = resolve_macos_handle_to_pid_and_title("pid:42#window:My Document")
-            .expect("should resolve");
+    fn resolve_macos_handle_extracts_pid_and_window_id() {
+        let (pid, window_id) =
+            resolve_macos_handle_to_pid_and_window_id("pid:42#wid:12345").expect("should resolve");
         assert_eq!(pid, 42);
-        assert_eq!(title, Some("My Document".to_string()));
+        assert_eq!(window_id, Some(12345));
     }
 
     #[test]
-    fn resolve_macos_handle_pid_without_window() {
-        let (pid, title) = resolve_macos_handle_to_pid_and_title("pid:42").expect("should resolve");
+    fn resolve_macos_handle_pid_without_window_id() {
+        let (pid, window_id) =
+            resolve_macos_handle_to_pid_and_window_id("pid:42").expect("should resolve");
         assert_eq!(pid, 42);
-        assert_eq!(title, None);
+        assert_eq!(window_id, None);
     }
 
     #[test]
     fn resolve_macos_handle_rejects_zero_pid() {
         assert_eq!(
-            resolve_macos_handle_to_pid_and_title("pid:0"),
+            resolve_macos_handle_to_pid_and_window_id("pid:0"),
             None,
             "pid:0 should be rejected"
         );
@@ -680,7 +767,7 @@ mod tests {
     #[test]
     fn resolve_macos_handle_rejects_empty_bundle_id() {
         assert_eq!(
-            resolve_macos_handle_to_pid_and_title("bundle:"),
+            resolve_macos_handle_to_pid_and_window_id("bundle:"),
             None,
             "empty bundle identifier should be rejected"
         );
@@ -689,7 +776,7 @@ mod tests {
     #[test]
     fn resolve_macos_handle_rejects_unknown_prefix() {
         assert_eq!(
-            resolve_macos_handle_to_pid_and_title("unknown:42"),
+            resolve_macos_handle_to_pid_and_window_id("unknown:42"),
             None,
             "unknown prefix should be rejected"
         );

@@ -142,6 +142,7 @@ fn previous_window_snapshot() {
         process_name: Some("test".to_string()),
         window_handle: Some("handle:123".to_string()),
         focus_handle: Some("focus:456".to_string()),
+        window_id: None,
     };
     coordinator.set_previous_window(Some(window.clone()));
 
@@ -177,6 +178,7 @@ fn previous_window_strong_target() {
         process_name: Some("test".to_string()),
         window_handle: Some("handle:123".to_string()),
         focus_handle: Some("focus:456".to_string()),
+        window_id: None,
     };
     coordinator.set_previous_window(Some(window));
     assert!(coordinator.previous_window_has_strong_target());

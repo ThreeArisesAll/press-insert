@@ -96,7 +96,7 @@ impl std::fmt::Display for DirectInsertLookupError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NoContentIds => {
-                write!(f, "No content IDs found in *- or =- trigger.")
+                write!(f, "No content IDs found in *- or -- trigger.")
             }
             Self::NotFound { rapid_id } => write!(
                 f,
@@ -399,7 +399,7 @@ where
                     Ok(()) => (Err(error), true),
                     Err(clear_error) => (
                         Err(DirectInsertLookupError::Other(format!(
-                            "{error} Failed to clear invalid *-/=- input: {clear_error}"
+                            "{error} Failed to clear invalid *-/-- input: {clear_error}"
                         ))),
                         false,
                     ),
@@ -411,7 +411,7 @@ where
     }
 }
 
-// Restore focus to the target window (macOS) and delete the *-/=- trigger
+// Restore focus to the target window (macOS) and delete the *-/-- trigger
 // text via backspace. Shared by the happy path and the template-values
 // failure path so a cancelled/timed-out trigger does not leave its token
 // behind in the user's input field.
@@ -633,9 +633,25 @@ where
     }
 
     // ── Async path: template variables present → two-phase split ──
-    // Phase 1: allocate request_id, store context, emit request, clean up
-    // token, release session.
+    // Phase 1: clean up trigger token, store context, emit request, release
+    // session.
     //
+    // P1-1 fix: clean up the trigger token BEFORE storing the pending job or
+    // emitting the template-values request. If focus restoration fails (user
+    // Alt-Tabbed between typing *-123 and Phase 1 execution), abort the
+    // entire flow — Phase 2 assumes the token was already cleaned (line 1161:
+    // "no backspace needed — token was cleaned in Phase 1") and will not
+    // clean it up. Aborting before the emit avoids a race where the frontend
+    // opens a dialog for a job that will never exist. This matches the sync
+    // path's behavior (line 759-762), which also treats backspace failure as
+    // fatal.
+    if let Err(clear_error) =
+        restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
+    {
+        shortcut_state.error(&clear_error);
+        return Err(clear_error);
+    }
+
     // C2 fix: insert into the pending store BEFORE emitting the event. If the
     // store rejects (capacity cap), the event is never emitted and the
     // frontend never opens a dialog for a request that doesn't exist on the
@@ -660,16 +676,6 @@ where
         let _ = pending_store.remove(&request_id);
         shortcut_state.error("template request emission failed");
         return Err(e);
-    }
-
-    // Pending job stored and event emitted — now safe to clean up the trigger
-    // token.  Don't leave *-123 in the user's input field during the entire
-    // template-wait period.
-    if let Err(clear_error) =
-        restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
-    {
-        tracing::warn!(error = %clear_error, "Failed to clear trigger token before template wait");
-        // Non-fatal: the token may remain, but Phase 2 can still proceed.
     }
 
     // Leak the capture guard so keyboard capture stays suspended across
@@ -781,7 +787,7 @@ where
                     target = %target.key,
                     "[pi_trigger] sync path: focus drifted before paste, aborting"
                 );
-                shortcut_state.error("Focus changed before paste. Re-enter the *- or =- trigger.");
+                shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
                 return Err("Focus changed before paste.".to_string());
             }
         }
@@ -813,7 +819,7 @@ where
                     target = %target.key,
                     "[pi_trigger] sync path: aborting — {}", error_msg
                 );
-                shortcut_state.error("Focus changed before paste. Re-enter the *- or =- trigger.");
+                shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
                 return Err(error_msg.to_string());
             }
         }
@@ -862,14 +868,16 @@ where
 /// stored in `PendingTemplateJob`, which is immutable once captured.
 ///
 /// The target key has the format `focus:<handle>` where `<handle>` is either:
-/// - A window-level focus handle: `bundle:com.example#window:Title`
+/// - A window-level focus handle: `bundle:com.example#wid:<u32>` (macOS,
+///   carries the stable `kCGWindowNumber`; P1-3 fix — replaces the previous
+///   title-based `#window:Title` which broke on title changes)
 /// - An app-level window handle: `bundle:com.example` or `pid:12345`
 ///
-/// When a window-level handle is available, it is compared against the current
-/// foreground's `focus_handle`. If the current foreground lacks a `focus_handle`
-/// (e.g. window title could not be resolved at re-validation time), the
-/// comparison falls back to the app-level `window_handle` by stripping the
-/// `#window:...` suffix from the expected handle.
+/// When a window-level handle (`#wid:<u32>`) is available, the expected
+/// window ID is compared against `current.window_id`. If the current
+/// foreground lacks `window_id` (e.g. CGWindowList failed to resolve it at
+/// re-validation time), the comparison falls back to the app-level
+/// `window_handle` by stripping the `#wid:...` suffix.
 ///
 /// Returns `true` only if the focus positively matches. Empty handles or
 /// unrecognised target formats return `false` (fail-closed: M1 fix). The
@@ -887,16 +895,20 @@ pub(crate) fn validate_phase2_focus_target(
             return false;
         }
 
-        // Window-level handle (e.g. "bundle:com.example#window:Title").
-        if expected.contains("#window:") {
-            // Prefer focus_handle comparison for window-level precision.
-            if let Some(current_focus) = trim_non_empty(current.focus_handle.as_deref()) {
-                return current_focus == expected;
+        // Window-level handle (e.g. "bundle:com.example#wid:42").
+        if let Some(wid_str) = expected.split("#wid:").nth(1) {
+            let expected_wid = wid_str.trim().parse::<u32>().ok();
+            let app_part = expected.split("#wid:").next().unwrap_or("").trim();
+
+            // Prefer window_id comparison for window-level precision.
+            if let Some(expected_wid) = expected_wid {
+                if let Some(current_wid) = current.window_id {
+                    return current_wid == expected_wid;
+                }
             }
-            // Fall back: strip "#window:..." and compare app-level part with
-            // current's window_handle. This handles the case where the current
-            // foreground couldn't resolve its own window title.
-            let app_part = expected.split("#window:").next().unwrap_or("").trim();
+            // Fall back: compare app-level part with current's window_handle.
+            // This handles the case where the current foreground couldn't
+            // resolve its own window_id (CGWindowList returned None).
             return trim_non_empty(current.window_handle.as_deref())
                 .map(|current_window_handle| current_window_handle == app_part)
                 .unwrap_or(false);
@@ -965,16 +977,13 @@ pub(crate) fn rebuild_previous_window_from_target(
     {
         // macOS handle formats (built by process_trigger_job via
         // build_macos_application_handle + build_macos_focus_handle):
-        // - "bundle:com.app#window:Title" (window-level focus_handle)
+        // - "bundle:com.app#wid:<u32>" (window-level focus_handle, P1-3 fix)
         // - "bundle:com.app" or "pid:12345" (app-level window_handle)
-        return if handle.contains("#window:") {
-            let app_part = handle.split("#window:").next().unwrap_or("").trim();
-            let window_title = handle
-                .split("#window:")
-                .nth(1)
-                .map(|s| s.trim().to_string());
+        return if let Some(wid_str) = handle.split("#wid:").nth(1) {
+            let app_part = handle.split("#wid:").next().unwrap_or("").trim();
+            let window_id = wid_str.trim().parse::<u32>().ok();
             Some(ForegroundWindowInfo {
-                window_title,
+                window_title: None,
                 process_name: None,
                 window_handle: if app_part.is_empty() {
                     None
@@ -982,6 +991,7 @@ pub(crate) fn rebuild_previous_window_from_target(
                     Some(app_part.to_string())
                 },
                 focus_handle: Some(handle.to_string()),
+                window_id,
             })
         } else {
             Some(ForegroundWindowInfo {
@@ -989,6 +999,7 @@ pub(crate) fn rebuild_previous_window_from_target(
                 process_name: None,
                 window_handle: Some(handle.to_string()),
                 focus_handle: None,
+                window_id: None,
             })
         };
     }
@@ -1005,6 +1016,7 @@ pub(crate) fn rebuild_previous_window_from_target(
             process_name: None,
             window_handle: Some(window_handle),
             focus_handle: None,
+            window_id: None,
         });
     }
 
@@ -1065,10 +1077,11 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // by a concurrent insert flow during the Phase 1 → Phase 2 gap).
     //
     // The target key may contain a window-level focus_handle
-    // (`focus:bundle:com.example#window:Title`) when the window title was
-    // resolved at trigger time, or an app-level window_handle
-    // (`focus:bundle:com.example`) as a fallback. The validation function
-    // handles both cases with appropriate fallback logic.
+    // (`focus:bundle:com.example#wid:<u32>`) when the window ID was resolved
+    // at trigger time (P1-3 fix: stable kCGWindowNumber replaces the previous
+    // title-based handle which broke on title changes), or an app-level
+    // window_handle (`focus:bundle:com.example`) as a fallback. The validation
+    // function handles both cases with appropriate fallback logic.
     #[cfg(target_os = "macos")]
     {
         if let Some(target) = &pending_job.target {
@@ -1076,7 +1089,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
             if !validate_phase2_focus_target(target, &current_fg) {
                 tracing::warn!(target = %target.key, "Phase 2: focus drifted during template wait, aborting insert");
                 shortcut_state
-                    .error("Focus changed during template input. Re-enter the *- or =- trigger.");
+                    .error("Focus changed during template input. Re-enter the *- or -- trigger.");
                 return Err("Focus changed during template input.".to_string());
             }
         }
@@ -1110,7 +1123,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
             if let Some(error_msg) = validation_error {
                 tracing::warn!(target = %target.key, "Phase 2: aborting insert — {}", error_msg);
                 shortcut_state
-                    .error("Focus changed during template input. Re-enter the *- or =- trigger.");
+                    .error("Focus changed during template input. Re-enter the *- or -- trigger.");
                 return Err(error_msg.to_string());
             }
         }
@@ -1181,7 +1194,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                     target = %target.key,
                     "Phase 2: focus drifted just before paste, aborting"
                 );
-                shortcut_state.error("Focus changed before paste. Re-enter the *- or =- trigger.");
+                shortcut_state.error("Focus changed before paste. Re-enter the *- or -- trigger.");
                 return Err("Focus changed before paste.".to_string());
             }
         }

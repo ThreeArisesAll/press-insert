@@ -107,22 +107,28 @@ fn get_gui_thread_focus_handle(thread_id: u32) -> Option<String> {
     }
 }
 
-pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
+/// Capture full `ForegroundWindowInfo` for a specific HWND.
+///
+/// Used by `pi_trigger::windows_impl::process_trigger_job` to populate
+/// `previous_window` from the trigger-time `foreground_hwnd`, mirroring the
+/// macOS implementation. This is critical: `restore_focus_and_backspace`'s
+/// Windows branch reads `previous_window` to restore focus before backspace;
+/// without it, the focus restoration block is skipped and backspace can go to
+/// the wrong window if focus drifts between `validate_focus` and
+/// `restore_focus_and_backspace`.
+pub(crate) fn get_window_info_for_hwnd(hwnd: HWND) -> ForegroundWindowInfo {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
-    };
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowTextW, GetWindowThreadProcessId};
 
     unsafe {
-        let hwnd = GetForegroundWindow();
-
         if hwnd.is_invalid() {
             return ForegroundWindowInfo {
                 window_title: None,
                 process_name: None,
                 window_handle: None,
                 focus_handle: None,
+                window_id: None,
             };
         }
 
@@ -144,8 +150,16 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
             process_name: Some(format!("PID: {}", process_id)),
             window_handle: Some(format!("{:p}", hwnd.0)),
             focus_handle,
+            // Windows uses HWND (in window_handle) for stable window identity;
+            // window_id is macOS-specific (kCGWindowNumber).
+            window_id: None,
         }
     }
+}
+
+pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    unsafe { get_window_info_for_hwnd(GetForegroundWindow()) }
 }
 
 pub fn restore_focus_to_previous_window(
@@ -324,6 +338,7 @@ mod tests {
             process_name: Some(format!("PID: {}", std::process::id())),
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
         assert!(
             crate::shortcut::foreground::is_foreground_window_owned_by_app(&info),
@@ -338,6 +353,7 @@ mod tests {
             process_name: Some("PID: 99999999".to_string()),
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
         assert!(
             !crate::shortcut::foreground::is_foreground_window_owned_by_app(&info),

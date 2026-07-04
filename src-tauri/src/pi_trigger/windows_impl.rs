@@ -4,7 +4,7 @@
 //!
 //! Runs a dedicated message-pump thread that intercepts low-level keyboard
 //! events, builds a character buffer, detects PI trigger patterns (`*-` /
-//! `=-`), and dispatches trigger jobs. Injected keystrokes (e.g. from
+//! `--`), and dispatches trigger jobs. Injected keystrokes (e.g. from
 //! `SendInput` during paste) are filtered out via the `LLKHF_INJECTED` flag.
 //!
 //! Keyboard modifier state (Shift, Ctrl, Alt) is tracked to avoid emitting
@@ -27,7 +27,8 @@ use tauri::AppHandle;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, SendInput, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
+    GetAsyncKeyState, GetKeyboardLayout, SendInput, ToUnicodeEx, INPUT, INPUT_KEYBOARD, KEYBDINPUT,
+    KEYEVENTF_KEYUP, VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
@@ -48,8 +49,6 @@ const VK_RWIN_CODE: i32 = 0x5C;
 const VK_SUBTRACT_CODE: u32 = 0x6D;
 const VK_ADD_CODE: u32 = 0x6B;
 const VK_MULTIPLY_CODE: u32 = 0x6A;
-const VK_OEM_MINUS_CODE: u32 = 0xBD;
-const VK_OEM_PLUS_CODE: u32 = 0xBB;
 
 #[derive(Debug, Clone)]
 struct TriggerJob {
@@ -183,6 +182,28 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
 
     tracing::debug!(ids = ?rapid_ids, token_length = token_length, hwnd = format!("0x{:x}", foreground_hwnd), "Processing trigger job");
 
+    // Populate previous_window from the trigger-time foreground_hwnd, mirroring
+    // the macOS implementation (unix_impl.rs process_trigger_job). This is
+    // critical: restore_focus_and_backspace's Windows branch reads
+    // state.previous_window to restore focus before backspace. Without this,
+    // the focus restoration block is skipped (when previous_window is None)
+    // or restores to a stale target (when previous_window holds a value left
+    // by a prior main-window insert), causing backspace to land in the wrong
+    // window if focus drifts between validate_focus and restore_focus_and_backspace.
+    {
+        let hwnd = HWND(foreground_hwnd as *mut _);
+        let previous_window = crate::shortcut::foreground::get_window_info_for_hwnd(hwnd);
+        if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
+            if let Ok(mut guard) = state.previous_window.lock() {
+                tracing::debug!(
+                    window = ?previous_window,
+                    "Setting previous_window for focus restoration"
+                );
+                *guard = Some(previous_window);
+            }
+        }
+    }
+
     execute_trigger_job(
         app_handle,
         &rapid_ids,
@@ -235,7 +256,7 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
     if sent as usize == inputs.len() {
         Ok(())
     } else {
-        Err("Failed to remove *-/=- trigger text from target input".to_string())
+        Err("Failed to remove *-/-- trigger text from target input".to_string())
     }
 }
 
@@ -351,7 +372,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
                     foreground_hwnd,
                 };
                 swallow_enter = runtime.sender.send(job).is_ok();
-            } else if captured_buffer.contains("*-") || captured_buffer.contains("=-") {
+            } else if captured_buffer.contains("*-") || captured_buffer.contains("--") {
                 tracing::debug!(buffer = ?captured_buffer, injected = is_injected, "Enter did not match trigger");
             }
             buffer.clear();
@@ -377,7 +398,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
-    if let Some(ch) = map_vk_to_char(vk_code, is_shift_pressed()) {
+    if let Some(ch) = map_vk_to_char(vk_code, keyboard.scanCode, is_shift_pressed()) {
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             append_buffer_char_with_limit(&mut buffer, ch);
         }
@@ -404,26 +425,51 @@ fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
     shared_reset_buffer_if_idle(runtime, |rt| &rt.last_input_at, |rt| &rt.input_buffer);
 }
 
-fn map_vk_to_char(vk_code: u32, shift_pressed: bool) -> Option<char> {
-    const SHIFTED_DIGITS: [char; 10] = [')', '!', '@', '#', '$', '%', '^', '&', '*', '('];
-
+fn map_vk_to_char(vk_code: u32, scan_code: u32, shift_pressed: bool) -> Option<char> {
     match vk_code {
-        0x30..=0x39 => {
-            let digit = (vk_code - 0x30) as usize;
-            Some(if shift_pressed {
-                SHIFTED_DIGITS[digit]
-            } else {
-                (b'0' + digit as u8) as char
-            })
-        }
-        0x41..=0x5A => Some((vk_code as u8 as char).to_ascii_lowercase()),
         0x60..=0x69 => Some((b'0' + (vk_code - 0x60) as u8) as char),
-        VK_OEM_MINUS_CODE | VK_SUBTRACT_CODE => Some('-'),
+        VK_SUBTRACT_CODE => Some('-'),
         VK_ADD_CODE => Some('+'),
         VK_MULTIPLY_CODE => Some('*'),
-        VK_OEM_PLUS_CODE => Some(if shift_pressed { '+' } else { '=' }),
         VK_SPACE_CODE => Some(' '),
-        _ => None,
+        _ => map_vk_to_char_layout_aware(vk_code, scan_code, shift_pressed),
+    }
+}
+
+/// Translate a virtual key to a character using the foreground window's
+/// keyboard layout via `ToUnicodeEx`.
+///
+/// This replaces the previous US-QWERTY hardcoded mapping (`SHIFTED_DIGITS`,
+/// `VK_OEM_PLUS` → `=`), which made trigger detection (`*-` / `--`) impossible
+/// on non-US layouts (German QWERTZ, French AZERTY, etc.). With
+/// `ToUnicodeEx`, the character is determined by the active keyboard layout,
+/// so `*` is recognized regardless of which physical key produces it.
+fn map_vk_to_char_layout_aware(vk_code: u32, scan_code: u32, shift_pressed: bool) -> Option<char> {
+    let mut keyboard_state = [0u8; 256];
+    if shift_pressed {
+        keyboard_state[VK_SHIFT_CODE as usize] = 0x80;
+    }
+
+    let foreground = unsafe { GetForegroundWindow() };
+    let thread_id = unsafe { GetWindowThreadProcessId(foreground, None) };
+    let layout = unsafe { GetKeyboardLayout(thread_id) };
+
+    let mut chars = [0u16; 8];
+    let result = unsafe {
+        ToUnicodeEx(
+            vk_code,
+            scan_code,
+            &keyboard_state,
+            &mut chars,
+            0,
+            Some(layout),
+        )
+    };
+
+    if result > 0 {
+        char::from_u32(chars[0] as u32)
+    } else {
+        None
     }
 }
 

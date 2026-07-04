@@ -2,7 +2,7 @@
 //! crate.
 //!
 //! Spawns a background thread that listens for global key events, builds a
-//! character buffer, and detects PI trigger patterns (`*-` / `=-`). When a
+//! character buffer, and detects PI trigger patterns (`*-` / `--`). When a
 //! trigger is found, it spawns a [`TriggerJob`] for execution.
 //!
 //! The listener supports two modes:
@@ -47,6 +47,10 @@ struct FocusSnapshot {
     bundle_identifier: Option<String>,
     process_id: i32,
     window_title: Option<String>,
+    /// Stable per-window identifier (`kCGWindowNumber`), captured at trigger
+    /// time for cross-Phase identity comparison (P1-3 fix). Unlike
+    /// `window_title`, this ID is stable for the window's lifetime.
+    window_id: Option<u32>,
 }
 
 const MOD_CTRL: u8 = 1 << 0;
@@ -401,9 +405,9 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     // and passed directly to execute_trigger_job, rather than re-querying focus here
     // on the worker thread where it may have already changed.
     //
-    // Prefer a window-level focus_handle (bundle:xxx#window:Title) when the
-    // window title was resolved. Fall back to an app-level window_handle
-    // (bundle:xxx or pid:xxx) when the title could not be resolved.
+    // Prefer a window-level focus_handle (bundle:xxx#wid:<u32>) when the
+    // window ID was resolved. Fall back to an app-level window_handle
+    // (bundle:xxx or pid:xxx) when the ID could not be resolved.
     let focus_target = (|| {
         let app_handle = crate::insert_session::build_macos_application_handle(
             focus_snapshot.bundle_identifier.as_deref(),
@@ -411,7 +415,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         )?;
         let focus_handle = crate::insert_session::build_macos_focus_handle(
             Some(app_handle.as_str()),
-            resolved_window_title.as_deref(),
+            focus_snapshot.window_id,
         );
         // Prefer window-level focus_handle; fall back to app-level app_handle.
         let handle = focus_handle.as_deref().or(Some(app_handle.as_str()));
@@ -440,7 +444,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         );
         let focus_handle = crate::insert_session::build_macos_focus_handle(
             window_handle.as_deref(),
-            resolved_window_title.as_deref(),
+            focus_snapshot.window_id,
         );
         if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
             let previous_window = crate::insert_session::ForegroundWindowInfo {
@@ -453,6 +457,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
                     .or_else(|| Some(format!("PID: {}", focus_snapshot.process_id))),
                 window_handle: window_handle.clone(),
                 focus_handle,
+                window_id: focus_snapshot.window_id,
             };
             if let Ok(mut guard) = state.previous_window.lock() {
                 tracing::debug!(window = ?previous_window, "Setting previous_window for focus restoration");
@@ -476,7 +481,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
             // Previous implementation compared InsertTargetIdentity keys, but this
             // always failed because the keys used different prefixes:
             // - Expected: derive_direct_insert_target → "focus:bundle:com.example"
-            // - Current:  derive_focus_target → "focus:bundle:com.example#window:Title"
+            // - Current:  derive_focus_target → "focus:bundle:com.example#wid:<u32>"
             //            or "window:bundle:com.example"
             // By comparing window_handle strings directly (both built via
             // build_macos_application_handle), we get a reliable application-level
@@ -1014,6 +1019,12 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
             // keyboard hook callback. The window_title is optional and can be
             // resolved later if needed for focus_handle construction.
             window_title: None,
+            // Capture the stable kCGWindowNumber at trigger time for cross-Phase
+            // identity comparison (P1-3 fix). CGWindowList is a direct
+            // CoreGraphics call (no subprocess), fast enough for the hook
+            // callback. Unlike window_title, this ID is stable for the window's
+            // lifetime and does not change on save / dirty marker / tab switch.
+            window_id: crate::shortcut::foreground::capture_frontmost_window_id(process_id),
         };
 
         let _: () = msg_send![pool, drain];

@@ -1148,7 +1148,7 @@ export const en: typeof zhCN = {
       "Press the - key in the app to open the Combo Insert panel. Enter a Rapid ID to locate content, then press + (or ,) to add more Rapid IDs and compose multiple items into a combo. Press Backspace to remove the last item. Enable Auto-Space to automatically insert spaces between combo items.",
     step4Title: "Direct Insert",
     step4Desc:
-      "Type *- or =- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. Direct Insert also supports combo insert.",
+      "Type *- or -- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. Direct Insert also supports combo insert.",
     step5Title: "Common Shortcuts",
     step5Items: [
       { keys: "Insert", desc: "Open the Quick Insert window from anywhere" },
@@ -1169,7 +1169,7 @@ export const en: typeof zhCN = {
       { keys: "+ / ,", desc: "Combo Insert — add another Rapid ID (numpad Add also works)" },
       { keys: "Enter", desc: "Combo Insert — confirm and insert the combo" },
       { keys: "Backspace", desc: "Combo Insert — remove the last Rapid ID" },
-      { keys: "*- or =-", desc: "Direct Insert — in any input field, type a trigger then a Rapid ID" },
+      { keys: "*- or --", desc: "Direct Insert — in any input field, type a trigger then a Rapid ID" },
       { keys: "Enter", desc: "Direct Insert — confirm and insert at the cursor" },
       { keys: "ArrowUp / ArrowDown", desc: "Move selection in lists (Shift to extend the range)" },
       { keys: "Home / End", desc: "Jump to the first / last item" },

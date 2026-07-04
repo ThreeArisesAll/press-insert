@@ -99,7 +99,7 @@ pub use windows::get_foreground_window_info_internal;
 pub use windows::restore_focus_to_previous_window;
 #[cfg(windows)]
 pub(crate) use windows::{
-    get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
+    get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle, get_window_info_for_hwnd,
     has_previous_window_focus, is_focus_confirmation_supported,
 };
 
@@ -109,8 +109,9 @@ pub use macos::get_foreground_window_info_internal;
 pub use macos::restore_focus_to_previous_window;
 #[cfg(target_os = "macos")]
 pub(crate) use macos::{
-    get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
-    has_previous_window_focus, is_focus_confirmation_supported, macos_front_window_title_for_pid,
+    capture_frontmost_window_id, get_focus_anchor_rect_from_handle,
+    get_monitor_work_area_from_handle, has_previous_window_focus, is_focus_confirmation_supported,
+    macos_front_window_title_for_pid,
 };
 
 // ---------------------------------------------------------------------------
@@ -157,10 +158,10 @@ pub(crate) fn is_foreground_terminal_app() -> bool {
 ///
 /// Accepts the following formats (all used by different parts of the insert
 /// pipeline):
-/// - `focus:bundle:com.apple.Terminal#window:Title` — Phase 2 target key
+/// - `focus:bundle:com.apple.Terminal#wid:<u32>` — Phase 2 target key (P1-3)
 /// - `focus:bundle:com.apple.Terminal` — target key (app-level only)
 /// - `bundle:com.apple.Terminal` — `ForegroundWindowInfo.window_handle`
-/// - `bundle:com.apple.Terminal#window:Title` — `focus_handle`
+/// - `bundle:com.apple.Terminal#wid:<u32>` — `focus_handle` (P1-3)
 ///
 /// On **macOS**, extracts the bundle ID and checks it against
 /// [`TERMINAL_BUNDLE_IDS`].
@@ -182,10 +183,11 @@ pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
 
     #[cfg(target_os = "macos")]
     {
-        // Extract bundle ID from "bundle:<id>" or "bundle:<id>#window:<title>".
+        // Extract bundle ID from "bundle:<id>", stripping any "#wid:<u32>"
+        // window-level suffix (P1-3 fix) by splitting on '#'.
         let bundle_id = handle
             .strip_prefix("bundle:")
-            .map(|s| s.split("#window:").next().unwrap_or(s))
+            .map(|s| s.split('#').next().unwrap_or(s))
             .unwrap_or("");
         if bundle_id.is_empty() {
             return false;
@@ -221,6 +223,7 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
         process_name: None,
         window_handle: None,
         focus_handle: None,
+        window_id: None,
     }
 }
 
@@ -255,6 +258,7 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
         assert!(
             is_foreground_window_owned_by_app(&info),
@@ -269,6 +273,7 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
         assert!(
             is_foreground_window_owned_by_app(&info),
@@ -283,6 +288,7 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
         assert!(
             !is_foreground_window_owned_by_app(&info),
@@ -297,6 +303,7 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
         assert!(
             !is_foreground_window_owned_by_app(&info),
@@ -326,6 +333,7 @@ mod tests {
             process_name: Some("com.test.app".to_string()),
             window_handle: Some("bundle:com.test.app".to_string()),
             focus_handle: None,
+            window_id: None,
         };
         *state.previous_window.lock().expect("lock should succeed") = Some(window);
 
@@ -352,6 +360,7 @@ mod tests {
             process_name: Some("com.apple.Safari".to_string()),
             window_handle: Some("bundle:com.apple.Safari".to_string()),
             focus_handle: None,
+            window_id: None,
         };
 
         let result = update_previous_window_from_observed(&state, external.clone(), "[test]")
@@ -374,12 +383,14 @@ mod tests {
             process_name: Some("com.apple.Safari".to_string()),
             window_handle: Some("bundle:com.apple.Safari".to_string()),
             focus_handle: None,
+            window_id: None,
         };
         let app_window = ForegroundWindowInfo {
             window_title: Some("PressInsert".to_string()),
             process_name: None,
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
 
         update_previous_window_from_observed(&state, external.clone(), "[test]")
@@ -401,6 +412,7 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
+            window_id: None,
         };
 
         let result = update_previous_window_from_observed(&state, app_window.clone(), "[test]")
@@ -426,9 +438,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn is_terminal_target_detects_terminal_with_focus_prefix() {
-        assert!(is_terminal_target(Some(
-            "focus:bundle:com.apple.Terminal"
-        )));
+        assert!(is_terminal_target(Some("focus:bundle:com.apple.Terminal")));
         assert!(is_terminal_target(Some(
             "focus:bundle:com.apple.Terminal#window:server1"
         )));

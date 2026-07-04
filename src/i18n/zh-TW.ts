@@ -1099,7 +1099,7 @@ export const zhTW: typeof zhCN = {
       "在應用程式界面中按 - 鍵將開啟組合插入彈窗；輸入 Rapid ID 將定位到對應的內容；按 +（或 ,）鍵添加更多 Rapid ID 即可編排多項內容形成組合；按 Backspace 鍵可以移除最後一項內容；啟用自動空格功能可在組合插入項之間自動添加空格作為間隔。",
     step4Title: "直接插入",
     step4Desc:
-      "在任意輸入框內輸入 *- 或 =- 將啟用直接插入功能，緊接著輸入 Rapid ID，然後按 Enter 鍵即可直接插入對應的內容；直接插入模式同樣支援組合插入。",
+      "在任意輸入框內輸入 *- 或 -- 將啟用直接插入功能，緊接著輸入 Rapid ID，然後按 Enter 鍵即可直接插入對應的內容；直接插入模式同樣支援組合插入。",
     step5Title: "常用的快捷鍵",
     step5Items: [
       { keys: "Insert", desc: "隨時喚起快速插入彈窗" },
@@ -1120,7 +1120,7 @@ export const zhTW: typeof zhCN = {
       { keys: "+ / ,", desc: "組合插入：添加下一個 Rapid ID（也可用小鍵盤 Add）" },
       { keys: "Enter", desc: "組合插入：確認並插入組合內容" },
       { keys: "Backspace", desc: "組合插入：刪除最後一個 Rapid ID" },
-      { keys: "*- 或 =-", desc: "直接插入：在任意輸入框中輸入觸發符 + Rapid ID" },
+      { keys: "*- 或 --", desc: "直接插入：在任意輸入框中輸入觸發符 + Rapid ID" },
       { keys: "Enter", desc: "直接插入：確認並在游標處插入內容" },
       { keys: "↑ / ↓", desc: "上下移動選區（按 Shift 可擴展選區）" },
       { keys: "Home / End", desc: "跳到第一項 / 最後一項" },

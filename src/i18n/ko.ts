@@ -1124,7 +1124,7 @@ export const ko: typeof zhCN = {
       "앱 인터페이스에서 - 키를 누르면 조합 삽입 팝업이 열립니다. Rapid ID를 입력하면 해당 콘텐츠를 찾고, +(또는 ,) 키로 더 많은 Rapid ID를 추가하여 여러 콘텐츠를 조합할 수 있습니다. Backspace 키로 마지막 항목을 제거할 수 있습니다. 자동 공백 기능을 활성화하면 조합 삽입 항목 사이에 자동으로 공백이 추가됩니다.",
     step4Title: "직접 삽입",
     step4Desc:
-      "아무 입력란에 *- 또는 =- 를 입력하면 직접 삽입 기능이 활성화됩니다. 이어서 Rapid ID를 입력하고 Enter 키를 누르면 해당 콘텐츠가 직접 삽입됩니다. 직접 삽입 모드도 조합 삽입을 지원합니다.",
+      "아무 입력란에 *- 또는 -- 를 입력하면 직접 삽입 기능이 활성화됩니다. 이어서 Rapid ID를 입력하고 Enter 키를 누르면 해당 콘텐츠가 직접 삽입됩니다. 직접 삽입 모드도 조합 삽입을 지원합니다.",
     step5Title: "자주 쓰는 단축키",
     step5Items: [
       { keys: "Insert", desc: "언제든 빠른 삽입 팝업 열기" },
@@ -1145,7 +1145,7 @@ export const ko: typeof zhCN = {
       { keys: "+ / ,", desc: "조합 삽입: 다음 Rapid ID 추가(키패드 Add도 가능)" },
       { keys: "Enter", desc: "조합 삽입: 조합 콘텐츠 확인 및 삽입" },
       { keys: "Backspace", desc: "조합 삽입: 마지막 Rapid ID 삭제" },
-      { keys: "*- 또는 =-", desc: "직접 삽입: 아무 입력란에서 트리거 + Rapid ID 입력" },
+      { keys: "*- 또는 --", desc: "직접 삽입: 아무 입력란에서 트리거 + Rapid ID 입력" },
       { keys: "Enter", desc: "직접 삽입: 확인 후 커서 위치에 콘텐츠 삽입" },
       { keys: "↑ / ↓", desc: "선택 영역 위아래 이동(Shift로 확장)" },
       { keys: "Home / End", desc: "첫 항목 / 마지막 항목으로 이동" },

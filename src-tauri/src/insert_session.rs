@@ -4,17 +4,26 @@ pub use crate::insert_coordinator::{InsertCoordinator, ShortcutGlobalState};
 use crate::ErrorContext;
 
 pub(crate) const DIRECT_INSERT_CONFLICT_MESSAGE: &str =
-    "Main window input flow is active. Finish or cancel it, then re-enter the *- or =- trigger.";
+    "Main window input flow is active. Finish or cancel it, then re-enter the *- or -- trigger.";
 pub(crate) const MAIN_WINDOW_INSERT_CONFLICT_MESSAGE: &str =
-    "Direct Insert is active in another window. Re-trigger insertion after the current *-/=- flow finishes.";
+    "Direct Insert is active in another window. Re-trigger insertion after the current *-/-- flow finishes.";
 
 /// Information about the foreground window.
+///
+/// `window_id` is a stable OS-provided window identifier used for identity
+/// comparison across Phase 1 → Phase 2 (P1-3 fix):
+/// - macOS: `kCGWindowNumber` (per-window integer, stable for window lifetime)
+/// - Windows: `None` (Windows uses HWND in `window_handle` for the same purpose)
+///
+/// `window_title` is mutable display text and must NOT be used for identity
+/// comparison — it changes on save, dirty marker, tab switch, navigation, etc.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ForegroundWindowInfo {
     pub window_title: Option<String>,
     pub process_name: Option<String>,
     pub window_handle: Option<String>,
     pub focus_handle: Option<String>,
+    pub window_id: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,11 +105,11 @@ pub(crate) fn build_macos_application_handle(
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
 pub(crate) fn build_macos_focus_handle(
     application_handle: Option<&str>,
-    window_title: Option<&str>,
+    window_id: Option<u32>,
 ) -> Option<String> {
     let application_handle = trim_non_empty(application_handle)?;
-    let window_title = normalize_window_title(window_title)?;
-    Some(format!("{application_handle}#window:{window_title}"))
+    let window_id = window_id?;
+    Some(format!("{application_handle}#wid:{window_id}"))
 }
 
 pub(crate) fn build_insert_session(
@@ -181,12 +190,8 @@ pub(crate) fn begin_insert_session_atomic(
     if let Some(session) = guard.as_ref() {
         if session.owner != owner {
             return Err(match owner {
-                InsertSessionOwner::MainWindow => {
-                    MAIN_WINDOW_INSERT_CONFLICT_MESSAGE.to_string()
-                }
-                InsertSessionOwner::DirectInsert => {
-                    DIRECT_INSERT_CONFLICT_MESSAGE.to_string()
-                }
+                InsertSessionOwner::MainWindow => MAIN_WINDOW_INSERT_CONFLICT_MESSAGE.to_string(),
+                InsertSessionOwner::DirectInsert => DIRECT_INSERT_CONFLICT_MESSAGE.to_string(),
             });
         }
     }
