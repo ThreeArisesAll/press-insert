@@ -136,7 +136,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     idBuffer.clear();
     setIsLocateMode(false);
     setInputMode("normal");
-    store.resetState();
+    store.returnToNormal();
     callbacksRef.current?.onCancelled?.();
   }, [idBuffer, setIsLocateMode, setInputMode]);
 

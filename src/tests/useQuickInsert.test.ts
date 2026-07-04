@@ -46,7 +46,7 @@ describe("Architecture: Direct insert on Enter (no locate intermediate state)", 
     const store = useInputModeStore.getState();
     store.setInputMode("normal");
     store.setInputBuffer("");
-    useQuickInsertStore.getState().resetState();
+    useQuickInsertStore.getState().returnToNormal();
   });
 
   it("verifies useQuickInsertStore has correct initial state", () => {
@@ -74,7 +74,7 @@ describe("Combo insert mode protection: Number keys should not activate quick in
     const store = useInputModeStore.getState();
     store.setInputMode("normal");
     store.setInputBuffer("");
-    useQuickInsertStore.getState().resetState();
+    useQuickInsertStore.getState().returnToNormal();
   });
 
   it("should not activate quick insert mode when inputMode is combo", () => {

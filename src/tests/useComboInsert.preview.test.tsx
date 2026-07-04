@@ -41,7 +41,7 @@ describe("useComboInsert Combined Preview", () => {
       useInputModeStore.getState().setIsLocateMode(false);
 
       useComboStore.getState().resetComboState();
-      useQuickInsertStore.getState().resetState();
+      useQuickInsertStore.getState().returnToNormal();
     });
   });
 

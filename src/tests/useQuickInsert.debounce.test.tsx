@@ -35,14 +35,14 @@ describe("useQuickInsert flow (no debounce)", () => {
       useInputModeStore.getState().setIsLocateMode(false);
       useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
-      useQuickInsertStore.getState().resetState();
+      useQuickInsertStore.getState().returnToNormal();
     });
   });
 
   afterEach(() => {
     act(() => {
       useNotificationStore.getState().clear();
-      useQuickInsertStore.getState().resetState();
+      useQuickInsertStore.getState().returnToNormal();
       useInputModeStore.getState().setIsLocateMode(false);
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
@@ -438,7 +438,7 @@ describe("useQuickInsert debounced not-found detection (no Enter needed)", () =>
       useInputModeStore.getState().setIsLocateMode(false);
       useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
-      useQuickInsertStore.getState().resetState();
+      useQuickInsertStore.getState().returnToNormal();
     });
   });
 

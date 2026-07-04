@@ -63,10 +63,5 @@ export type { AppLibraryViewData, LibraryListDataItem } from "./libraryViewData"
 export { useComboStore } from "./useComboStore";
 export type { ComboState, ComboItem, ComboResult } from "./useComboStore";
 
-export {
-  useQuickInsertStore,
-  useQuickInsertFlowState,
-  useQuickInsertError,
-  useIsQuickInserting,
-} from "./useQuickInsertStore";
+export { useQuickInsertStore } from "./useQuickInsertStore";
 export type { QuickInsertFlowState, QuickInsertError } from "./useQuickInsertStore";

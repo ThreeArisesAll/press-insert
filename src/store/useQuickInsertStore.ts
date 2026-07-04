@@ -79,9 +79,6 @@ interface QuickInsertStore {
 
   /** Set advisory error (display-only; does not trigger replace-on-error) */
   setAdvisoryError: (error: QuickInsertError | null) => void;
-
-  /** Reset all quick insert state */
-  resetState: () => void;
 }
 
 // ============================================================================
@@ -126,17 +123,5 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
     setAdvisoryError: (advisoryError) => {
       set({ advisoryError });
     },
-
-    resetState: () => {
-      resetFlow();
-    },
   };
 });
-
-// ============================================================================
-// Selector Hooks
-// ============================================================================
-
-export const useQuickInsertFlowState = () => useQuickInsertStore((state) => state.quickInsertState);
-export const useQuickInsertError = () => useQuickInsertStore((state) => state.error);
-export const useIsQuickInserting = () => useQuickInsertStore((state) => state.isInserting);
