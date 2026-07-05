@@ -67,13 +67,6 @@ pub struct PendingTemplateJob {
     pub capture_guard: crate::pi_trigger::InputCaptureSuspendGuard,
 }
 
-/// Shared prefix/suffix for the "Content ID not found" error message.
-///
-/// The [`DirectInsertError::NotFound`] `Display` impl references these
-/// constants so that format changes stay in sync.
-pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX: &str = "Content ID ";
-pub(crate) const DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX: &str = " was not found.";
-
 /// Structured error for the entire direct-insert pipeline.
 ///
 /// # Suppression semantics
@@ -104,12 +97,7 @@ impl std::fmt::Display for DirectInsertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NoContentIds => write!(f, "No content IDs found in *- or -- trigger."),
-            Self::NotFound { rapid_id } => write!(
-                f,
-                "{prefix}{rapid_id}{suffix}",
-                prefix = DIRECT_INSERT_NOT_FOUND_ERROR_PREFIX,
-                suffix = DIRECT_INSERT_NOT_FOUND_ERROR_SUFFIX,
-            ),
+            Self::NotFound { rapid_id } => write!(f, "Content ID {rapid_id} was not found."),
             Self::DatabaseError(msg) => write!(f, "{msg}"),
             Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
             Self::Other(msg) => write!(f, "{msg}"),
@@ -171,15 +159,6 @@ pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -
     combined
 }
 
-fn build_direct_media_insert_part(content: &crate::database::Content) -> Option<DirectInsertPart> {
-    match content.content_type {
-        crate::database::ContentType::File => Some(DirectInsertPart::FilePath(
-            crate::insert_session::trim_non_empty(content.file_path.as_deref())?,
-        )),
-        _ => None,
-    }
-}
-
 /// Assemble per-content [`DirectInsertPart`]s from rapid IDs.
 ///
 /// Text/Url contents become individual `InsertPart::Text` parts after template
@@ -206,8 +185,8 @@ fn build_direct_insert_parts_from_contents(
             .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
 
         match content.content_type {
-            crate::database::ContentType::Text => {
-                if let Some(text) = content.text_value.as_deref() {
+            crate::database::ContentType::Text | crate::database::ContentType::Url => {
+                if let Some(text) = renderable_text_for_content(content) {
                     if !text.is_empty() {
                         let rendered = crate::template::render_text(text, &sanitized_values)
                             .map_err(|e| format!("Template rendering failed: {}", e))?;
@@ -217,20 +196,11 @@ fn build_direct_insert_parts_from_contents(
                     }
                 }
             }
-            crate::database::ContentType::Url => {
-                if let Some(url) = content.url_value.as_deref() {
-                    if !url.is_empty() {
-                        let rendered = crate::template::render_text(url, &sanitized_values)
-                            .map_err(|e| format!("Template rendering failed: {}", e))?;
-                        if !rendered.is_empty() {
-                            sequence_parts.push(DirectInsertPart::Text(rendered));
-                        }
-                    }
-                }
-            }
             crate::database::ContentType::File => {
-                if let Some(media_part) = build_direct_media_insert_part(content) {
-                    sequence_parts.push(media_part);
+                if let Some(path) =
+                    crate::insert_session::trim_non_empty(content.file_path.as_deref())
+                {
+                    sequence_parts.push(DirectInsertPart::FilePath(path));
                 }
             }
         }

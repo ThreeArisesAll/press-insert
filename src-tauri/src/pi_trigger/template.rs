@@ -111,10 +111,6 @@ pub(crate) fn emit_template_values_request<R: Runtime>(
     request_id: &str,
     variables: Vec<String>,
 ) -> Result<(), String> {
-    if variables.is_empty() {
-        return Ok(());
-    }
-
     app_handle
         .emit(
             DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,

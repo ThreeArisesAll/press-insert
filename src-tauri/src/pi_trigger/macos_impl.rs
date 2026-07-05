@@ -579,7 +579,7 @@ fn simulate_with_retry(
     for attempt in 0..SIMULATE_RETRY_MAX {
         match simulate(event_type) {
             Ok(()) => return Ok(()),
-            Err(error) => {
+            Err(_) => {
                 if attempt + 1 < SIMULATE_RETRY_MAX {
                     tracing::warn!(
                         attempt = attempt + 1,
@@ -591,7 +591,7 @@ fn simulate_with_retry(
                     );
                     thread::sleep(SIMULATE_RETRY_DELAY);
                 } else {
-                    return Err(map_simulate_error(stage)(error));
+                    return Err(format!("Failed to simulate {}", stage));
                 }
             }
         }
@@ -601,10 +601,6 @@ fn simulate_with_retry(
         "Failed to simulate {} after {} retries",
         stage, SIMULATE_RETRY_MAX
     ))
-}
-
-fn map_simulate_error(stage: &'static str) -> impl Fn(rdev::SimulateError) -> String {
-    move |_| format!("Failed to simulate {}", stage)
 }
 
 #[cfg(target_os = "macos")]
