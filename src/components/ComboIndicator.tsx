@@ -69,8 +69,6 @@ function getStatusSubtext(
       return t("comboIndicator.comboInsert", { count: selectedCount });
     case "assemble":
       return t("comboIndicator.readyToInsert");
-    case "insert":
-      return t("comboIndicator.inserting");
     default:
       return "";
   }
@@ -135,7 +133,7 @@ export function ComboIndicator({
 
   const isError = error !== null;
   const rapidIds = getRapidIds(comboState, selectedIds, currentIdBuffer);
-  const canCancel = Boolean(cancel) && !isInserting && comboState !== "insert";
+  const canCancel = Boolean(cancel) && !isInserting;
   const keyHints = canCancel ? resolveKeyHints(comboState, t) : [];
   const statusText = getStatusText(isError, t);
   const statusSubtext = getStatusSubtext(comboState, isError, displayCount, error, t);

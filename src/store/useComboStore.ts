@@ -1,7 +1,7 @@
 /**
  * Combo insert state management Store
  * Implements state machine for combo insert functionality:
- * Normal → ComboInput → Assemble → Insert
+ * Normal → ComboInput → Assemble
  *
  * Features:
  * - selectedIds array management
@@ -25,8 +25,7 @@ import { createComboPreviewItem } from "../utils/insertExecution";
 export type ComboState =
   | "normal" // Normal state
   | "combo-input" // Combo input state (accumulating IDs)
-  | "assemble" // Assemble state (previewing combo content)
-  | "insert"; // Insert state (executing insert and returning to normal)
+  | "assemble"; // Assemble state (previewing combo content)
 
 /**
  * Combo insert content item
@@ -166,10 +165,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
       advisoryError: null,
       ...overrides,
     });
-  };
-
-  const clearComboSelection = () => {
-    set({ selectedIds: [], comboItems: [], comboResult: null, isInserting: false, error: null, advisoryError: null });
   };
 
   const setComboErrorState = (error: ComboError | null) => {
