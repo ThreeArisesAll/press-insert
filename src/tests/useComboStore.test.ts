@@ -44,7 +44,7 @@ describe("useComboStore", () => {
       });
 
       act(() => {
-        useComboStore.getState().exitComboMode();
+        useComboStore.getState().resetComboState();
       });
 
       const state = useComboStore.getState();
@@ -88,7 +88,7 @@ describe("useComboStore", () => {
       });
 
       act(() => {
-        useComboStore.getState().returnToNormal();
+        useComboStore.getState().resetComboState();
       });
 
       expect(useComboStore.getState().comboState).toBe("normal");

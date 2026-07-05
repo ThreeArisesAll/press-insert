@@ -113,14 +113,8 @@ interface ComboStore {
   /** Activate combo input mode */
   activateComboMode: () => void;
 
-  /** Exit combo insert mode, return to normal state */
-  exitComboMode: () => void;
-
   /** Enter assemble state with a pre-built combo result */
   enterAssembleState: (comboResult: ComboResult) => void;
-
-  /** Return to normal state */
-  returnToNormal: () => void;
 
   /** Return to combo input state (from assemble state) */
   returnToComboInput: () => void;
@@ -202,13 +196,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
     },
 
     /**
-     * Exit combo insert mode, return to normal state
-     */
-    exitComboMode: () => {
-      resetComboFlow();
-    },
-
-    /**
      * Enter assemble state with a pre-built combo result
      */
     enterAssembleState: (comboResult: ComboResult) => {
@@ -219,12 +206,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
       }
 
       set({ comboResult, comboState: "assemble", isInserting: false, error: null, advisoryError: null });
-    },
-    /**
-     * Return to normal state
-     */
-    returnToNormal: () => {
-      resetComboFlow();
     },
 
     /**

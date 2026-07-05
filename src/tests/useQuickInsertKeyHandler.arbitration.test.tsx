@@ -40,7 +40,10 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
       useInputModeStore.getState().setInputBuffer("");
       useContentDataStore
         .getState()
-        .setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1) }), createContent({ id: asContentId(2), rapid_id: asContentId(2) })]);
+        .setContents([
+          createContent({ id: asContentId(1), rapid_id: asContentId(1) }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(2) }),
+        ]);
       useContentDataStore.getState().setSelectedContentId(asContentId(1));
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
@@ -250,7 +253,10 @@ describe("quick insert vs combo insert priority", () => {
       useInputModeStore.getState().setInputBuffer("");
       useContentDataStore
         .getState()
-        .setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1) }), createContent({ id: asContentId(2), rapid_id: asContentId(2) })]);
+        .setContents([
+          createContent({ id: asContentId(1), rapid_id: asContentId(1) }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(2) }),
+        ]);
       useContentDataStore.getState().setSelectedContentId(null);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
@@ -281,7 +287,7 @@ describe("quick insert vs combo insert priority", () => {
 
     // Cancel via Escape
     act(() => {
-      useComboStore.getState().exitComboMode();
+      useComboStore.getState().resetComboState();
     });
 
     expect(useComboStore.getState().comboState).toBe("normal");
@@ -303,7 +309,10 @@ describe("defaultPrevented handoff", () => {
       useInputModeStore.getState().setInputMode("normal");
       useContentDataStore
         .getState()
-        .setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1) }), createContent({ id: asContentId(2), rapid_id: asContentId(2) })]);
+        .setContents([
+          createContent({ id: asContentId(1), rapid_id: asContentId(1) }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(2) }),
+        ]);
       useContentDataStore.getState().setSelectedContentId(asContentId(1));
       useSelectionStore.getState().clearSelection();
     });

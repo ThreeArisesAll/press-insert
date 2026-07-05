@@ -117,9 +117,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const advisoryError = useComboStore((state) => state.advisoryError);
 
   const activateComboMode = useComboStore((state) => state.activateComboMode);
-  const exitComboMode = useComboStore((state) => state.exitComboMode);
   const enterAssembleStateStore = useComboStore((state) => state.enterAssembleState);
-  const returnToNormal = useComboStore((state) => state.returnToNormal);
   const returnToComboInput = useComboStore((state) => state.returnToComboInput);
 
   const removeLastSelectedId = useComboStore((state) => state.removeLastSelectedId);
@@ -184,10 +182,10 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   const cancelCombo = useCallback(() => {
     clearIdBuffer();
-    exitComboMode();
+    useComboStore.getState().resetComboState();
     setInputMode("normal");
     callbacksRef.current?.onCancelled?.();
-  }, [clearIdBuffer, exitComboMode, setInputMode]);
+  }, [clearIdBuffer, setInputMode]);
 
   const performComboInsert = useCallback(async (templateValues?: TemplateValues): Promise<void> => {
     const store = useComboStore.getState();
@@ -234,7 +232,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         playSound("/sounds/success-2.mp3");
         store.resetComboState();
       } else if (result.needs_manual_paste) {
-        store.exitComboMode();
+        useComboStore.getState().resetComboState();
         const manualPasteError: ComboError = { key: result.message };
         useComboStore.setState({ error: manualPasteError });
         // Schedule error clear after 3 seconds
@@ -335,11 +333,11 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     clearIdBuffer();
 
     if (useComboStore.getState().comboState !== "normal") {
-      returnToNormal();
+      useComboStore.getState().resetComboState();
       setInputMode("normal");
       callbacksRef.current?.onCancelled?.();
     }
-  }, [clearIdBuffer, returnToNormal, setInputMode]);
+  }, [clearIdBuffer, setInputMode]);
 
   useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
 
