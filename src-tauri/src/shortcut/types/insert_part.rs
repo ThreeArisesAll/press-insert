@@ -83,33 +83,23 @@ pub(crate) fn prepare_insert_part_from_combo_input(
     }
 }
 
-/// Assemble a sequence of [`InsertPart`]s from combo insert parameters.
+/// Assemble a sequence of [`InsertPart`]s from combo insert parts.
 ///
-/// Falls back to a single text part if no explicit parts are provided.
+/// Returns an error if all parts are filtered out (e.g. blank text/file paths).
 pub(crate) fn prepare_combo_insert_parts(
-    text: Option<String>,
-    parts: Option<Vec<InsertPartInput>>,
+    parts: Vec<InsertPartInput>,
     template_values: &HashMap<String, String>,
 ) -> Result<Vec<InsertPart>, String> {
-    let capacity = parts.as_ref().map_or(0, |v| v.len());
-    let mut sequence_parts = Vec::with_capacity(capacity);
+    let mut sequence_parts = Vec::with_capacity(parts.len());
 
-    if let Some(parts) = parts {
-        for part in parts {
-            if let Some(insert_part) = prepare_insert_part_from_combo_input(part, template_values)?
-            {
-                sequence_parts.push(insert_part);
-            }
+    for part in parts {
+        if let Some(insert_part) = prepare_insert_part_from_combo_input(part, template_values)? {
+            sequence_parts.push(insert_part);
         }
     }
 
     if sequence_parts.is_empty() {
-        let text = text.ok_or_else(|| "No combo content provided for insert".to_string())?;
-        let rendered_text = render_template_text(&text, template_values)?;
-        if rendered_text.trim().is_empty() {
-            return Err("Assembled content is empty".to_string());
-        }
-        sequence_parts.push(InsertPart::Text(rendered_text));
+        return Err("No combo content provided for insert".to_string());
     }
 
     Ok(sequence_parts)
@@ -341,7 +331,7 @@ mod tests {
             },
         ];
         let template_values = HashMap::new();
-        let result = prepare_combo_insert_parts(None, Some(parts), &template_values)
+        let result = prepare_combo_insert_parts(parts, &template_values)
             .expect("combo with parts should resolve");
         assert_eq!(result.len(), 2);
         assert_eq!(result[0], InsertPart::Text("hello".to_string()));
@@ -349,9 +339,9 @@ mod tests {
     }
 
     #[test]
-    fn prepare_combo_insert_parts_rejects_no_content_at_all() {
+    fn prepare_combo_insert_parts_rejects_empty_parts() {
         let template_values = HashMap::new();
-        let error = prepare_combo_insert_parts(None, None, &template_values)
+        let error = prepare_combo_insert_parts(vec![], &template_values)
             .expect_err("no content should fail");
         assert!(error.contains("No combo content provided"));
     }

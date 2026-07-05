@@ -445,8 +445,7 @@ pub async fn combo_return_to_previous_window(
 /// clipboard write/paste sequencing, and post-paste window behavior restore.
 #[tauri::command]
 pub async fn combo_perform_insert(
-    text: Option<String>,
-    parts: Option<Vec<InsertPartInput>>,
+    parts: Vec<InsertPartInput>,
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
@@ -475,7 +474,7 @@ pub async fn combo_perform_insert(
     let op_started_at = std::time::Instant::now();
     let sequence_parts = track_err!(
         state,
-        prepare_combo_insert_parts(text, parts, &sanitized_values)
+        prepare_combo_insert_parts(parts, &sanitized_values)
     );
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());

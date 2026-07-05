@@ -313,29 +313,6 @@ fn reject_combo_part_with_unsupported_kind() {
 }
 
 #[test]
-fn prepare_combo_insert_parts_falls_back_to_text_input() {
-    let template_values = make_template_values(&[("name", "world")]);
-
-    let sequence_parts =
-        prepare_combo_insert_parts(Some("hello {{name}}".to_string()), None, &template_values)
-            .expect("combo fallback text should resolve");
-
-    assert_eq!(
-        sequence_parts,
-        vec![InsertPart::Text("hello world".to_string())]
-    );
-}
-
-#[test]
-fn reject_combo_insert_parts_when_fallback_text_is_blank_after_trim() {
-    let template_values = HashMap::new();
-    let error = prepare_combo_insert_parts(Some("   ".to_string()), None, &template_values)
-        .expect_err("blank fallback text should fail");
-
-    assert!(error.contains("Assembled content is empty"));
-}
-
-#[test]
 fn format_insert_sequence_part_error_preserves_caller_specific_wording() {
     assert_eq!(
         format_insert_sequence_part_error("copy", "combo part", 2, "clipboard denied"),
@@ -432,16 +409,23 @@ fn file_prepare_failures_are_skippable_for_single_insert() {
 
 #[test]
 fn prepare_combo_insert_parts_matches_single_insert_text_normalization() {
-    let content = make_content(ContentType::Text, Some("hello {{name}}"), None);
-    let template_values = make_template_values(&[("name", "world")]);
+let content = make_content(ContentType::Text, Some("hello {{name}}"), None);
+let template_values = make_template_values(&[("name", "world")]);
 
-    let single_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("single insert text should resolve");
-    let combo_parts =
-        prepare_combo_insert_parts(Some("hello {{name}}".to_string()), None, &template_values)
-            .expect("combo insert text should resolve");
+let single_part = prepare_insert_part_from_content(&content, &template_values)
+.expect("single insert text should resolve");
+let combo_parts =
+prepare_combo_insert_parts(
+vec![InsertPartInput {
+kind: "text".to_string(),
+text: Some("hello {{name}}".to_string()),
+file_path: None,
+}],
+&template_values,
+)
+.expect("combo insert text should resolve");
 
-    assert_eq!(combo_parts, vec![single_part]);
+assert_eq!(combo_parts, vec![single_part]);
 }
 
 #[test]
