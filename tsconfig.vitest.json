@@ -8,16 +8,9 @@
     "esModuleInterop": true,
     "allowJs": true,
     "strict": false,
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "target": "ESNext",
-    "lib": [
-      "ESNext"
-    ]
+    "lib": ["ESNext"]
   },
-  "include": [
-    "vitest.config.js",
-    "vitest.config.ts"
-  ]
+  "include": ["vitest.config.ts"]
 }

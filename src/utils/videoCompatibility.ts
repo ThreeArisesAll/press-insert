@@ -30,16 +30,8 @@ export const VIDEO_EXTENSIONS = new Set<string>([
   "ogv",
 ]);
 
-function detectPlatform(): "macos" | "windows" | "other" {
-  switch (detectOS()) {
-    case "mac":
-      return "macos";
-    case "win":
-      return "windows";
-  }
-}
-
-const PLATFORM_CACHE = detectPlatform();
+// ponytail: detectOS() only returns "mac" | "win" — no "other" platform exists
+const IS_MAC = detectOS() === "mac";
 
 /**
  * Video container extensions decodable by the current platform's webview.
@@ -47,14 +39,7 @@ const PLATFORM_CACHE = detectPlatform();
  * src-tauri/src/file_utils.rs.
  */
 export function platformSupportedVideoExtensions(): string[] {
-  switch (PLATFORM_CACHE) {
-    case "macos":
-      return ["mp4", "mov", "m4v"];
-    case "windows":
-      return ["mp4", "mov", "m4v", "webm", "mkv", "avi"];
-    default:
-      return ["mp4", "webm"];
-  }
+  return IS_MAC ? ["mp4", "mov", "m4v"] : ["mp4", "mov", "m4v", "webm", "mkv", "avi"];
 }
 
 /**

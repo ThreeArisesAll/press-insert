@@ -4,73 +4,62 @@
 //! - macOS: use CoreGraphics CGEvent to directly post Cmd+V.
 //! - Windows: use enigo to simulate `PasteShortcut`.
 
+// ponytail: was a zero-field struct TextInserter with methods that never read self — converted to free functions.
+
 use crate::types::{InsertStatus, PasteShortcut};
 
-pub struct TextInserter;
-
-impl TextInserter {
-    pub fn new() -> Self {
-        Self
+/// Platform-specific insert: write clipboard + simulate paste.
+#[cfg(target_os = "windows")]
+pub fn insert(text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
+    if text.is_empty() {
+        return InsertStatus::CopiedFallback;
     }
+    insert_via_clipboard(text, paste_shortcut)
+}
 
-    /// Windows path: write clipboard + simulate `paste_shortcut`.
-    /// - `paste_shortcut`: paste shortcut to simulate (e.g. terminal may need Ctrl+Shift+V).
-    #[cfg(target_os = "windows")]
-    pub fn insert(&self, text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
-        if text.is_empty() {
-            return InsertStatus::CopiedFallback;
-        }
-        insert_via_clipboard(text, paste_shortcut)
+#[cfg(not(target_os = "macos"))]
+pub fn insert_via_clipboard_fallback(text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
+    if text.is_empty() {
+        return InsertStatus::CopiedFallback;
     }
+    insert_via_clipboard(text, paste_shortcut)
+}
 
-    #[cfg(not(target_os = "macos"))]
-    pub fn insert_via_clipboard_fallback(
-        &self,
-        text: &str,
-        paste_shortcut: PasteShortcut,
-    ) -> InsertStatus {
-        if text.is_empty() {
-            return InsertStatus::CopiedFallback;
-        }
-        insert_via_clipboard(text, paste_shortcut)
+#[cfg(target_os = "windows")]
+pub fn insert_via_unicode_keystrokes(text: &str) -> InsertStatus {
+    if text.is_empty() {
+        return InsertStatus::CopiedFallback;
     }
-
-    #[cfg(target_os = "windows")]
-    pub fn insert_via_unicode_keystrokes(&self, text: &str) -> InsertStatus {
-        if text.is_empty() {
-            return InsertStatus::CopiedFallback;
-        }
-        match windows_unicode::send_text(text) {
-            Ok(()) => InsertStatus::Inserted,
-            Err(err) => {
-                log::warn!("[insertion] Unicode SendInput failed: {err}");
-                InsertStatus::CopiedFallback
-            }
-        }
-    }
-
-    /// macOS path: write clipboard + post Cmd+V.
-    #[cfg(target_os = "macos")]
-    pub fn insert(&self, text: &str, _paste_shortcut: PasteShortcut) -> InsertStatus {
-        if text.is_empty() {
-            return InsertStatus::CopiedFallback;
-        }
-        if !copy_to_clipboard(text) {
-            return InsertStatus::Failed;
-        }
-        macos_insert_status_after_paste(simulate_paste())
-    }
-
-    /// Write clipboard only, no simulated paste. Fallback path for when target control active state cannot be verified.
-    pub fn copy_fallback(&self, text: &str) -> InsertStatus {
-        if text.is_empty() {
-            return InsertStatus::CopiedFallback;
-        }
-        if copy_to_clipboard(text) {
+    match windows_unicode::send_text(text) {
+        Ok(()) => InsertStatus::Inserted,
+        Err(err) => {
+            log::warn!("[insertion] Unicode SendInput failed: {err}");
             InsertStatus::CopiedFallback
-        } else {
-            InsertStatus::Failed
         }
+    }
+}
+
+/// macOS path: write clipboard + post Cmd+V.
+#[cfg(target_os = "macos")]
+pub fn insert(text: &str, _paste_shortcut: PasteShortcut) -> InsertStatus {
+    if text.is_empty() {
+        return InsertStatus::CopiedFallback;
+    }
+    if !copy_to_clipboard(text) {
+        return InsertStatus::Failed;
+    }
+    macos_insert_status_after_paste(simulate_paste())
+}
+
+/// Write clipboard only, no simulated paste. Fallback path for when target control active state cannot be verified.
+pub fn copy_fallback(text: &str) -> InsertStatus {
+    if text.is_empty() {
+        return InsertStatus::CopiedFallback;
+    }
+    if copy_to_clipboard(text) {
+        InsertStatus::CopiedFallback
+    } else {
+        InsertStatus::Failed
     }
 }
 
@@ -82,12 +71,6 @@ fn macos_insert_status_after_paste(result: Result<(), String>) -> InsertStatus {
             log::warn!("[insertion] simulated paste failed: {}", err);
             InsertStatus::CopiedFallback
         }
-    }
-}
-
-impl Default for TextInserter {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -348,20 +331,18 @@ mod tests {
 
     #[test]
     fn empty_insertions_never_touch_clipboard_or_paste_path() {
-        let inserter = TextInserter::new();
-
         assert_eq!(
-            inserter.insert("", PasteShortcut::CtrlV),
+            insert("", PasteShortcut::CtrlV),
             InsertStatus::CopiedFallback
         );
         #[cfg(not(target_os = "macos"))]
         {
             assert_eq!(
-                inserter.insert_via_clipboard_fallback("", PasteShortcut::CtrlV),
+                insert_via_clipboard_fallback("", PasteShortcut::CtrlV),
                 InsertStatus::CopiedFallback
             );
         }
-        assert_eq!(inserter.copy_fallback(""), InsertStatus::CopiedFallback);
+        assert_eq!(copy_fallback(""), InsertStatus::CopiedFallback);
     }
 
     #[test]

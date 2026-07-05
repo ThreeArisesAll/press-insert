@@ -1,19 +1,18 @@
 import { asContentId } from "../types";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
-  getSelectedContentIdFromStore,
-  setSelectedContentIdInStores,
-  clearSelectedContentIdInStores,
-  clearContentSelectionInStores,
-  selectSingleContentInStores,
-  toggleSingleContentInStores,
-  toggleCtrlSelectedContentInStores,
-  pruneSelectedContentIdsInStores,
-  toggleSelectedContentIdInStores,
-  selectRangeContentInStores,
-  extendRangeContentInStores,
-  selectAllContentInStores,
-} from "../store/selectedContentSync";
+  getSelectedContentId as getSelectedContentIdFromStore,
+  setSelectedContentId as setSelectedContentIdInStores,
+  clearContentSelection as clearContentSelectionInStores,
+  selectSingleContent as selectSingleContentInStores,
+  toggleSingleContent as toggleSingleContentInStores,
+  toggleCtrlSelectedContent as toggleCtrlSelectedContentInStores,
+  pruneSelectedContentIds as pruneSelectedContentIdsInStores,
+  toggleSelectedContentId as toggleSelectedContentIdInStores,
+  selectRangeContent as selectRangeContentInStores,
+  extendRangeContent as extendRangeContentInStores,
+  selectAllContent as selectAllContentInStores,
+} from "../store/stateActions";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 
@@ -72,9 +71,10 @@ describe("selectedContentSync", () => {
   });
 
   describe("clearSelectedContentIdInStores", () => {
+    // ponytail: tests the setSelectedContentId(null) inline
     it("clears the selected content ID", () => {
       useContentDataStore.setState({ selectedContentId: asContentId(42) });
-      clearSelectedContentIdInStores();
+      setSelectedContentIdInStores(null);
       expect(useContentDataStore.getState().selectedContentId).toBeNull();
       expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
     });

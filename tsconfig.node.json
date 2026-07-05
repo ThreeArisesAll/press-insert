@@ -9,17 +9,9 @@
     "esModuleInterop": true,
     "allowJs": true,
     "strict": false,
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "target": "ESNext",
-    "lib": [
-      "ESNext"
-    ]
+    "lib": ["ESNext"]
   },
-  "include": [
-    "vite.config.js",
-    "vitest.config.js",
-    "vitest.config.ts"
-  ]
+  "include": ["vite.config.js", "vitest.config.ts"]
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getOrCreateAudio, playSound } from "../utils/sound";
+import { playSound } from "../utils/sound";
 
 // ---------------------------------------------------------------------------
 // Helpers to control useUiPreferencesStore state from tests.
@@ -48,37 +48,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-});
-
-describe("getOrCreateAudio", () => {
-  it("creates a new Audio element on first call", () => {
-    const path = uniquePath();
-    const audio = getOrCreateAudio(path);
-
-    expect(audio).toBeDefined();
-    expect(audio.src).toBe(path);
-    expect(audio.preload).toBe("auto");
-    expect(audioInstances).toHaveLength(1);
-  });
-
-  it("returns the cached Audio element and does not create a new one on subsequent calls with the same path", () => {
-    const path = uniquePath();
-
-    const first = getOrCreateAudio(path);
-    const second = getOrCreateAudio(path);
-
-    expect(second).toBe(first);
-    // Only one Audio instance created because the second call hit the cache
-    expect(audioInstances).toHaveLength(1);
-  });
-
-  it("creates separate Audio instances for different paths", () => {
-    const a = getOrCreateAudio(uniquePath());
-    const b = getOrCreateAudio(uniquePath());
-
-    expect(a).not.toBe(b);
-    expect(audioInstances).toHaveLength(2);
-  });
 });
 
 describe("playSound", () => {

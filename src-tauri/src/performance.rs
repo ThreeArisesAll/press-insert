@@ -2,28 +2,24 @@
 // Tracks startup and initialization timing metrics.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 /// Named startup checkpoints tracked by [`PerformanceMonitor`].
+// ponytail: was mirrored 1:1 by a CheckpointData struct + two match blocks — now a HashMap key.
+#[derive(Hash, Eq, PartialEq, Clone, Copy)]
 pub enum Checkpoint {
     DatabaseInit,
     ClipboardInit,
     WindowInit,
 }
 
-#[derive(Default)]
-struct CheckpointData {
-    database_init: Option<Duration>,
-    clipboard_init: Option<Duration>,
-    window_init: Option<Duration>,
-}
-
 /// Performance monitor for tracking application metrics
 pub struct PerformanceMonitor {
     start_time: Instant,
-    data: Mutex<CheckpointData>,
+    data: Mutex<HashMap<Checkpoint, Duration>>,
 }
 
 impl PerformanceMonitor {
@@ -31,11 +27,11 @@ impl PerformanceMonitor {
     pub fn new() -> Self {
         Self {
             start_time: Instant::now(),
-            data: Mutex::new(CheckpointData::default()),
+            data: Mutex::new(HashMap::new()),
         }
     }
 
-    fn lock_data(&self) -> std::sync::MutexGuard<'_, CheckpointData> {
+    fn lock_data(&self) -> std::sync::MutexGuard<'_, HashMap<Checkpoint, Duration>> {
         match self.data.lock() {
             Ok(guard) => guard,
             Err(poisoned) => {
@@ -48,23 +44,13 @@ impl PerformanceMonitor {
     /// Record a checkpoint with the current elapsed time
     pub fn checkpoint(&self, cp: Checkpoint) {
         let elapsed = self.start_time.elapsed();
-        let mut data = self.lock_data();
-        match cp {
-            Checkpoint::DatabaseInit => data.database_init = Some(elapsed),
-            Checkpoint::ClipboardInit => data.clipboard_init = Some(elapsed),
-            Checkpoint::WindowInit => data.window_init = Some(elapsed),
-        }
+        self.lock_data().insert(cp, elapsed);
     }
 
     /// Get the elapsed time at a specific checkpoint
     #[cfg(test)]
     pub fn time_since_checkpoint(&self, cp: Checkpoint) -> Option<Duration> {
-        let data = self.lock_data();
-        match cp {
-            Checkpoint::DatabaseInit => data.database_init,
-            Checkpoint::ClipboardInit => data.clipboard_init,
-            Checkpoint::WindowInit => data.window_init,
-        }
+        self.lock_data().get(&cp).copied()
     }
 
     /// Get the total elapsed time since start
@@ -79,9 +65,9 @@ impl PerformanceMonitor {
         let startup = self.start_time.elapsed();
         tracing::info!(
             total_ms = startup.as_millis(),
-            database_init_ms = data.database_init.map(|d| d.as_millis()).unwrap_or(0),
-            clipboard_init_ms = data.clipboard_init.map(|d| d.as_millis()).unwrap_or(0),
-            window_init_ms = data.window_init.map(|d| d.as_millis()).unwrap_or(0),
+            database_init_ms = data.get(&Checkpoint::DatabaseInit).map(|d| d.as_millis()).unwrap_or(0),
+            clipboard_init_ms = data.get(&Checkpoint::ClipboardInit).map(|d| d.as_millis()).unwrap_or(0),
+            window_init_ms = data.get(&Checkpoint::WindowInit).map(|d| d.as_millis()).unwrap_or(0),
             "Performance Metrics"
         );
     }

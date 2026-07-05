@@ -6,11 +6,12 @@
  * adding any DOM elements.
  */
 
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
-import { useNotificationStore, useSelectionStore, useTemplateVariablesStore } from "./store";
+import { useAppNotice } from "./hooks/useAppNotice";
+import { useSelectionStore, useTemplateVariablesStore } from "./store";
 import { checkPendingTemplateRequests } from "./api";
 import { checkTauriInternals } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
@@ -32,13 +33,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   useWindowBehaviorSync();
   useInsertTimingLog();
 
-  const enqueueNotification = useNotificationStore((state) => state.enqueue);
-  const showAppNotice = useCallback(
-    (message: string, type: "info" | "error" = "info") => {
-      enqueueNotification({ message, type });
-    },
-    [enqueueNotification],
-  );
+  const showAppNotice = useAppNotice();
 
   // Selection scope sync — clear selection when switching between search and content-list
   const selectionScope = useSelectionStore((state) => state.selectionScope);

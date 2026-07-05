@@ -8,7 +8,7 @@ export function getLastPlayedSoundPath(): string | null {
   return lastPlayedSoundPath;
 }
 
-export function getOrCreateAudio(path: string): HTMLAudioElement {
+function getOrCreateAudio(path: string): HTMLAudioElement {
   let audio = audioCache.get(path);
   if (!audio) {
     audio = new Audio(path);

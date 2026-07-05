@@ -131,8 +131,8 @@ pub(crate) fn insert_via_non_tsf_fallback(
     _paste_shortcut: PasteShortcut,
 ) -> InsertStatus {
     let status = finish_non_tsf_insertion_fallback(
-        || inner.inserter.insert_via_unicode_keystrokes(polished),
-        || inner.inserter.copy_fallback(polished),
+        || crate::insertion::insert_via_unicode_keystrokes(polished),
+        || crate::insertion::copy_fallback(polished),
     );
 
     match status {

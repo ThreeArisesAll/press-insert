@@ -21,7 +21,6 @@ use crate::coordinator_state::{
     BeginOutcome, SessionId, SessionPhase, SessionState, StartupRaceStatus,
 };
 use crate::hotkey::{HotkeyEvent, HotkeyMonitor};
-use crate::insertion::TextInserter;
 use crate::persistence::{
     CorrectionRuleStore, CredentialAccount, CredentialsVault, DictionaryStore, HistoryStore,
     PreferencesStore, StylePackStore,
@@ -130,7 +129,6 @@ pub(crate) struct Inner {
     style_packs: StylePackStore,
     vocab: DictionaryStore,
     correction_rules: CorrectionRuleStore,
-    inserter: TextInserter,
     #[cfg(target_os = "windows")]
     windows_ime: WindowsImeSessionController,
     #[cfg(target_os = "windows")]
@@ -185,7 +183,6 @@ impl Coordinator {
                 style_packs,
                 vocab,
                 correction_rules,
-                inserter: TextInserter::new(),
                 #[cfg(target_os = "windows")]
                 windows_ime: WindowsImeSessionController::new(),
                 #[cfg(target_os = "windows")]

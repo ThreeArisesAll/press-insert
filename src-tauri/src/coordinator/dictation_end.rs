@@ -458,7 +458,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
         #[cfg(not(target_os = "windows"))]
         {
-            inner.inserter.insert(&polished, paste_shortcut)
+            crate::insertion::insert(&polished, paste_shortcut)
         }
     } else {
         {
@@ -466,7 +466,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 "[coord] original insertion target is not foreground; copied output without paste"
             );
             if allow_non_tsf_insertion_fallback {
-                inner.inserter.copy_fallback(&polished)
+                crate::insertion::copy_fallback(&polished)
             } else {
                 InsertStatus::Failed
             }

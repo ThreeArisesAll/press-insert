@@ -13,14 +13,6 @@ use crate::error::PressInsertError;
 /// Name of the clipboard-history library.
 const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 
-/// Read-through delegation: wraps `with_database_read` + error conversion.
-macro_rules! db_read {
-    ($app_handle:expr, |$db:ident| $body:expr) => {
-        database::with_database_read($app_handle, |$db| $body.map_err(PressInsertError::Database))
-            .map_err(|e| e.to_string())
-    };
-}
-
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /// Get the clipboard library ID, creating the library if it does not exist.
