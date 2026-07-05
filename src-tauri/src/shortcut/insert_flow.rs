@@ -684,108 +684,6 @@ pub async fn execute_insert_sequence<R: Runtime>(
 // Per-part focus verification (multi-part insert safety)
 // ---------------------------------------------------------------------------
 
-/// Whether the per-part focus check must re-verify focus *after* a restore
-/// attempt and abort if focus is still wrong.
-///
-/// On Windows, a multi-part insert can paste content into the wrong window if
-/// the user Alt-Tabs between parts. After attempting to restore focus, we
-/// re-verify and abort if focus is still on the wrong window. On macOS, the
-/// paste mechanism (osascript) targets the frontmost app, so restoring focus
-/// is sufficient and we proceed optimistically after a restore attempt.
-#[cfg(windows)]
-pub(crate) const PER_PART_FOCUS_REQUIRES_POST_RESTORE_VERIFY: bool = true;
-#[cfg(not(windows))]
-pub(crate) const PER_PART_FOCUS_REQUIRES_POST_RESTORE_VERIFY: bool = false;
-
-/// Error message returned when focus drift is detected during a multi-part
-/// insert on Windows and the paste is aborted to prevent content leakage.
-pub(crate) const PER_PART_FOCUS_DRIFT_ERROR: &str =
-    "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window";
-
-/// Decide whether to abort a paste after a per-part focus check and optional
-/// restore attempt.
-///
-/// Parameters:
-/// * `focus_on_target_before` — whether focus was on the target window before
-///   any restore attempt.
-/// * `focus_on_target_after_restore` — whether focus is on the target window
-///   after a restore attempt (only meaningful when
-///   `focus_on_target_before` is false).
-/// * `require_post_restore_verify` — platform flag indicating whether
-///   post-restore re-verification is required (see
-///   [`PER_PART_FOCUS_REQUIRES_POST_RESTORE_VERIFY`]).
-///
-/// Returns `Some(error_message)` if the paste should be aborted, or `None` if
-/// it should proceed.
-fn decide_per_part_focus_abort(
-    focus_on_target_before: bool,
-    focus_on_target_after_restore: bool,
-    require_post_restore_verify: bool,
-) -> Option<&'static str> {
-    if focus_on_target_before {
-        return None;
-    }
-    if !require_post_restore_verify {
-        return None;
-    }
-    if focus_on_target_after_restore {
-        None
-    } else {
-        Some(PER_PART_FOCUS_DRIFT_ERROR)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // ── decide_per_part_focus_abort ───────────────────────────────────
-
-    #[test]
-    fn proceed_when_focus_already_on_target() {
-        // Focus is on the target window — no restore needed, proceed.
-        assert_eq!(
-            decide_per_part_focus_abort(true, false, true),
-            None,
-            "should proceed when focus is already on target"
-        );
-    }
-
-    #[test]
-    fn proceed_on_non_windows_after_restore_attempt() {
-        // macOS: proceed optimistically even if restore might have failed.
-        // The paste mechanism targets the frontmost app, so the restore
-        // attempt is best-effort.
-        assert_eq!(
-            decide_per_part_focus_abort(false, false, false),
-            None,
-            "non-Windows should proceed optimistically after restore attempt"
-        );
-    }
-
-    #[test]
-    fn abort_on_windows_when_restore_failed() {
-        // Windows: focus drifted and could not be restored — abort to
-        // prevent pasting into the wrong window (data leakage risk).
-        let result = decide_per_part_focus_abort(false, false, true);
-        assert_eq!(
-            result,
-            Some(PER_PART_FOCUS_DRIFT_ERROR),
-            "Windows should abort when focus restore failed"
-        );
-    }
-
-    #[test]
-    fn proceed_on_windows_when_restore_succeeded() {
-        // Windows: focus drifted but was successfully restored — proceed.
-        assert_eq!(
-            decide_per_part_focus_abort(false, true, true),
-            None,
-            "Windows should proceed when focus was successfully restored"
-        );
-    }
-}
-
 async fn paste_sequence_part<R: Runtime>(
     part: &InsertPart,
     _app_handle: &AppHandle<R>,
@@ -872,18 +770,25 @@ async fn paste_sequence_part<R: Runtime>(
             // Allow a brief moment for the target application to become active
             tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-            if let Some(error_message) = decide_per_part_focus_abort(
-                focus_on_target,
-                has_previous_window_focus(state),
-                PER_PART_FOCUS_REQUIRES_POST_RESTORE_VERIFY,
-            ) {
+            // On Windows, re-verify focus after the restore attempt. If the
+            // target window is still not focused, abort the paste to prevent
+            // content leakage into the wrong window (P2-3 fix).
+            // On macOS, proceed optimistically — the paste mechanism (osascript)
+            // targets the frontmost app, so the restore attempt is best-effort.
+            #[cfg(windows)]
+            if !has_previous_window_focus(state) {
                 tracing::warn!(
                     context = log_prefix,
                     part_index = part_index,
                     "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
                 );
                 return Err(InsertSequenceError::PasteSimulation(
-                    format_insert_sequence_part_error("paste", error_part_label, part_index, error_message),
+                    format_insert_sequence_part_error(
+                        "paste",
+                        error_part_label,
+                        part_index,
+                        "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window",
+                    ),
                 ));
             }
         }
