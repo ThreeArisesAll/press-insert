@@ -54,6 +54,12 @@ export interface ComboKeyHandlerContext {
 
 const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
+/** Clear both confirmed and advisory errors in one call. */
+function clearComboErrors(store: ReturnType<typeof useComboStore.getState>): void {
+  store.setError(null);
+  store.setAdvisoryError(null);
+}
+
 /**
  * Pure predicate: should the activation key (e.g. `-` / `Subtract`) start
  * combo mode right now? Extracted so the dispatcher and tests share one
@@ -92,22 +98,13 @@ export function handleBackspaceKey(e: KeyboardEvent, ctx: ComboKeyHandlerContext
   if (ctx.getCurrentBuffer().length > 0) {
     const buf = ctx.getCurrentBuffer();
     ctx.setBuffer(buf.slice(0, -1));
-    const comboStore = useComboStore.getState();
-    comboStore.setError(null);
-    if (comboStore.advisoryError) {
-      comboStore.setAdvisoryError(null);
-    }
+    clearComboErrors(useComboStore.getState());
     return;
   }
 
   const comboStore = useComboStore.getState();
   if (comboStore.selectedIds.length === 0) {
-    if (comboStore.error) {
-      comboStore.setError(null);
-    }
-    if (comboStore.advisoryError) {
-      comboStore.setAdvisoryError(null);
-    }
+    clearComboErrors(comboStore);
     return;
   }
 
@@ -125,6 +122,21 @@ export async function executeInsertFromTemplate(ctx: ComboKeyHandlerContext, sou
     return;
   }
   await ctx.performInsert(templateValues);
+}
+
+/**
+ * Shared promise tail for Enter-key insert: on success optionally reset
+ * input mode; on failure set error; always release the action guard.
+ */
+function runInsertWithGuard(ctx: ComboKeyHandlerContext, insertPromise: Promise<void>, onSuccess: () => void): void {
+  insertPromise
+    .then(onSuccess)
+    .catch((err) => {
+      useComboStore.getState().setError({ key: err.message || "Insert operation failed" });
+    })
+    .finally(() => {
+      ctx.isHandlingActionRef.current = false;
+    });
 }
 
 /**
@@ -161,37 +173,18 @@ export function handleEnterKey(e: KeyboardEvent, latestComboState: ComboState, c
     ctx.callbacksRef.current?.onAssemble?.();
 
     const sourceText = useComboStore.getState().comboResult?.templateText ?? "";
-    executeInsertFromTemplate(ctx, sourceText)
-      .then(() => {
-        ctx.setInputMode("normal");
-      })
-      .catch((err) => {
-        const { setError } = useComboStore.getState();
-        setError({ key: err.message || "Insert operation failed" });
-      })
-      .finally(() => {
-        ctx.isHandlingActionRef.current = false;
-      });
+    runInsertWithGuard(ctx, executeInsertFromTemplate(ctx, sourceText), () => ctx.setInputMode("normal"));
     return;
   }
 
   if (latestComboState === "assemble") {
     ctx.isHandlingActionRef.current = true;
     const sourceText = useComboStore.getState().comboResult?.templateText ?? "";
-    executeInsertFromTemplate(ctx, sourceText)
-      .then(() => {
-        const latestState = useComboStore.getState();
-        if (latestState.comboState === "normal") {
-          ctx.setInputMode("normal");
-        }
-      })
-      .catch((err) => {
-        const { setError } = useComboStore.getState();
-        setError({ key: err.message || "Insert operation failed" });
-      })
-      .finally(() => {
-        ctx.isHandlingActionRef.current = false;
-      });
+    runInsertWithGuard(ctx, executeInsertFromTemplate(ctx, sourceText), () => {
+      if (useComboStore.getState().comboState === "normal") {
+        ctx.setInputMode("normal");
+      }
+    });
   }
 }
 
@@ -236,10 +229,7 @@ export function handleDigitKey(e: KeyboardEvent, key: string, ctx: ComboKeyHandl
   if (newBuf.length <= 16) {
     ctx.setBuffer(newBuf);
   }
-  comboStore.setError(null);
-  if (comboStore.advisoryError) {
-    comboStore.setAdvisoryError(null);
-  }
+  clearComboErrors(comboStore);
 }
 
 // Re-export for callers that import ComboItem alongside callbacks.
