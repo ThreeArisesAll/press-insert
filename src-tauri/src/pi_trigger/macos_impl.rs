@@ -519,24 +519,14 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
         "rdev backspace failed, falling back to osascript"
     );
 
-    #[cfg(target_os = "macos")]
-    {
-        return simulate_backspace_with_osascript(count).map_err(|fallback_error| {
-            format!(
-                "Failed to clear trigger token ({} characters). \
-                 rdev: {}; osascript fallback: {}. \
-                 The trigger token may remain in the input field.",
-                count, primary_error, fallback_error,
-            )
-        });
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    Err(format!(
-        "Failed to clear trigger token ({} characters): {}. \
-         The trigger token may remain in the input field.",
-        count, primary_error,
-    ))
+    simulate_backspace_with_osascript(count).map_err(|fallback_error| {
+        format!(
+            "Failed to clear trigger token ({} characters). \
+             rdev: {}; osascript fallback: {}. \
+             The trigger token may remain in the input field.",
+            count, primary_error, fallback_error,
+        )
+    })
 }
 
 fn simulate_backspace_with_rdev(count: usize) -> Result<(), String> {
@@ -595,14 +585,11 @@ fn simulate_with_retry(
             }
         }
     }
-    // Unreachable: the loop returns Ok on success or Err on the final attempt.
-    Err(format!(
-        "Failed to simulate {} after {} retries",
-        stage, SIMULATE_RETRY_MAX
-    ))
+    // Unreachable: the loop returns Ok on success or Err on the final attempt
+    // (attempt+1 == SIMULATE_RETRY_MAX). Kept as a type-satisfying tail.
+    unreachable!("simulate_with_retry loop must return within SIMULATE_RETRY_MAX iterations")
 }
 
-#[cfg(target_os = "macos")]
 fn simulate_backspace_with_osascript(count: usize) -> Result<(), String> {
     let script = format!(
         "tell application \"System Events\"\nrepeat {} times\nkey code 51\nend repeat\nend tell",
