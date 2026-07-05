@@ -77,7 +77,7 @@ pub struct PendingTemplateJob {
 /// | `DatabaseError` | no | Database errors need user attention |
 /// | `FocusDrift` | yes | Common user behaviour (Alt-Tab); logged as warning |
 /// | `Other` | no | Unknown errors need user attention |
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum DirectInsertError {
     NotFound { rapid_id: i64 },
     DatabaseError(String),
