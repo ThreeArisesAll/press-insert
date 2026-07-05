@@ -4,7 +4,7 @@
  * Normal → ComboInput → Assemble
  *
  * Features:
- * - selectedIds array management
+ * - comboItems array management
  * - Press `-` key to activate combo insert mode
  * - Backspace to remove last selection
  * - Content assembly logic
@@ -69,9 +69,6 @@ interface ComboStore {
   /** Current combo insert state */
   comboState: ComboState;
 
-  /** Selected content ID list */
-  selectedIds: number[];
-
   /** Combo content item list */
   comboItems: ComboItem[];
 
@@ -130,15 +127,7 @@ interface ComboStore {
 
 export const useComboStore = create<ComboStore>((set, get) => {
   const resetComboFlow = (comboState: ComboState = "normal") => {
-    set({
-      comboState,
-      selectedIds: [],
-      comboItems: [],
-      comboResult: null,
-      isInserting: false,
-      error: null,
-      advisoryError: null,
-    });
+    set({ comboState, comboItems: [], comboResult: null, isInserting: false, error: null, advisoryError: null });
   };
 
   const setComboErrorState = (error: ComboError | null) => {
@@ -151,7 +140,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
     // ====================================================================
 
     comboState: "normal",
-    selectedIds: [],
     comboItems: [],
     comboResult: null,
     isInserting: false,
@@ -203,7 +191,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
         content ? createComboPreviewItem(id, content) : { id, content, isFile: false, preview: "" };
 
       set({
-        selectedIds: [...state.selectedIds, id],
         comboItems: [...state.comboItems, comboItem],
         comboState: "combo-input",
         error: null,
@@ -216,13 +203,13 @@ export const useComboStore = create<ComboStore>((set, get) => {
      */
     removeLastSelectedId: () => {
       const state = get();
-      if (state.selectedIds.length === 0) {
+      if (state.comboItems.length === 0) {
         return;
       }
 
-      set({ selectedIds: state.selectedIds.slice(0, -1), comboItems: state.comboItems.slice(0, -1), error: null });
+      set({ comboItems: state.comboItems.slice(0, -1), error: null });
 
-      if (get().selectedIds.length === 0) {
+      if (get().comboItems.length === 0) {
         set({ comboState: "normal" });
       }
     },

@@ -30,7 +30,6 @@ describe("useComboStore", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("combo-input");
-      expect(useComboStore.getState().selectedIds).toEqual([]);
       expect(useComboStore.getState().comboItems).toEqual([]);
       expect(useComboStore.getState().comboResult).toBeNull();
       expect(useComboStore.getState().error).toBeNull();
@@ -49,7 +48,6 @@ describe("useComboStore", () => {
 
       const state = useComboStore.getState();
       expect(state.comboState).toBe("normal");
-      expect(state.selectedIds).toEqual([]);
       expect(state.comboItems).toEqual([]);
       expect(state.comboResult).toBeNull();
       expect(state.error).toBeNull();
@@ -125,7 +123,7 @@ describe("useComboStore", () => {
       });
 
       const state = useComboStore.getState();
-      expect(state.selectedIds).toEqual([1]);
+      expect(state.comboItems.map((i) => i.id)).toEqual([1]);
       expect(state.comboItems).toHaveLength(1);
       expect(state.comboItems[0].id).toBe(1);
       expect(state.comboItems[0].preview).toBe("Hello");
@@ -140,7 +138,7 @@ describe("useComboStore", () => {
       });
 
       const state = useComboStore.getState();
-      expect(state.selectedIds).toEqual([5]);
+      expect(state.comboItems.map((i) => i.id)).toEqual([5]);
       expect(state.comboItems[0].content).toBeNull();
       expect(state.comboItems[0].isFile).toBe(false);
       expect(state.comboItems[0].preview).toBe("");
@@ -191,7 +189,7 @@ describe("useComboStore", () => {
       });
 
       const state = useComboStore.getState();
-      expect(state.selectedIds).toEqual([1]);
+      expect(state.comboItems.map((i) => i.id)).toEqual([1]);
       expect(state.comboItems).toHaveLength(1);
       expect(state.error).toBeNull();
     });
@@ -216,7 +214,6 @@ describe("useComboStore", () => {
 
       const state = useComboStore.getState();
       expect(state.comboState).toBe("normal");
-      expect(state.selectedIds).toEqual([]);
       expect(state.comboItems).toEqual([]);
       expect(state.comboResult).toBeNull();
       expect(state.isInserting).toBe(false);

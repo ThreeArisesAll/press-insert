@@ -502,7 +502,7 @@ describe("useComboInsert complete state machine", () => {
       // After successful insert, combo state is reset (normal state, cleared selections)
       expect(useComboStore.getState().comboState).toBe("normal");
       // comboItems and selectedIds are cleared after resetComboFlow
-      expect(useComboStore.getState().selectedIds).toEqual([]);
+      expect(useComboStore.getState().comboItems).toEqual([]);
     });
 
     it("keeps interactive correction when Enter cannot resolve the current Rapid ID", async () => {
@@ -521,7 +521,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("combo-input");
-      expect(useComboStore.getState().selectedIds).toEqual([1]);
+      expect(useComboStore.getState().comboItems.map((i) => i.id)).toEqual([1]);
       expect(useComboStore.getState().error).toEqual({ key: "comboIndicator.notFound", params: { id: "9" } });
       expect(useInputModeStore.getState().inputMode).toBe("combo");
       expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
@@ -806,7 +806,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       // Should be blocked - buffer should be empty since operation was in progress
-      expect(useComboStore.getState().selectedIds).toHaveLength(1);
+      expect(useComboStore.getState().comboItems).toHaveLength(1);
 
       vi.useRealTimers();
     });
@@ -856,7 +856,6 @@ describe("useComboInsert complete state machine", () => {
       const state = useComboStore.getState();
       expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Alpha" }], {});
       expect(state.comboState).toBe("normal");
-      expect(state.selectedIds).toEqual([]);
       expect(state.comboItems).toEqual([]);
       expect(state.comboResult).toBeNull();
       expect(state.error).toBeNull();
@@ -1031,7 +1030,6 @@ describe("useComboInsert complete state machine", () => {
       const state = useComboStore.getState();
       expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
       expect(state.comboState).toBe("normal");
-      expect(state.selectedIds).toEqual([]);
       expect(state.comboItems).toEqual([]);
       expect(state.comboResult).toBeNull();
       expect(state.error).toBeNull();

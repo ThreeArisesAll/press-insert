@@ -24,7 +24,7 @@ describe("joinComboTextParts", () => {
   });
 
   it("can disable auto-space injection", () => {
-    expect(joinComboTextParts(["Alpha", "Beta"], { autoAppendSpace: false })).toBe("AlphaBeta");
-    expect(joinComboTextParts(["Alpha ", "Beta"], { autoAppendSpace: false })).toBe("Alpha Beta");
+    expect(joinComboTextParts(["Alpha", "Beta"], false)).toBe("AlphaBeta");
+    expect(joinComboTextParts(["Alpha ", "Beta"], false)).toBe("Alpha Beta");
   });
 });

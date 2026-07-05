@@ -158,8 +158,11 @@ describe("handleBackspaceKey", () => {
 
   it("removes the last selected id when buffer is empty", () => {
     useComboStore.setState({
-      selectedIds: [asContentId(1), asContentId(2), asContentId(3)],
-      comboItems: [],
+      comboItems: [
+        { id: 1, content: null, isFile: false, preview: "" },
+        { id: 2, content: null, isFile: false, preview: "" },
+        { id: 3, content: null, isFile: false, preview: "" },
+      ],
       comboResult: null,
     });
     const ctx = makeContext();
@@ -254,7 +257,7 @@ describe("handleDigitKey", () => {
 
 describe("handleEnterKey - combo-input branch", () => {
   it("flushes pending buffer, enters assemble, and runs insert", async () => {
-    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
+    useComboStore.setState({ comboItems: [{ id: 1, content: null, isFile: false, preview: "" }], comboResult: null });
     const buf = makeBuffer("1");
     const ctx = makeContext({
       getCurrentBuffer: buf.getCurrentBuffer,
@@ -271,7 +274,7 @@ describe("handleEnterKey - combo-input branch", () => {
   });
 
   it("shows not-found error when no selections exist", () => {
-    useComboStore.setState({ selectedIds: [], comboItems: [], comboResult: null });
+    useComboStore.setState({ comboItems: [], comboResult: null });
     const ctx = makeContext();
     const e = makeEvent({ key: "Enter" });
 
@@ -288,7 +291,7 @@ describe("handleEnterKey - combo-input branch", () => {
   });
 
   it("aborts when flush cannot resolve the current ID", () => {
-    useComboStore.setState({ selectedIds: [], comboItems: [], comboResult: null });
+    useComboStore.setState({ comboItems: [], comboResult: null });
     const buf = makeBuffer("99");
     const ctx = makeContext({
       getCurrentBuffer: buf.getCurrentBuffer,
@@ -301,7 +304,7 @@ describe("handleEnterKey - combo-input branch", () => {
   });
 
   it("triggers onAssemble callback when transitioning to assemble", () => {
-    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
+    useComboStore.setState({ comboItems: [{ id: 1, content: null, isFile: false, preview: "" }], comboResult: null });
     const onAssemble = vi.fn();
     const buf = makeBuffer("");
     const ctx = makeContext({
@@ -316,7 +319,7 @@ describe("handleEnterKey - combo-input branch", () => {
 
 describe("handleEnterKey - assemble branch", () => {
   it("re-runs insert and resets input mode when state returns to normal", async () => {
-    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
+    useComboStore.setState({ comboItems: [{ id: 1, content: null, isFile: false, preview: "" }], comboResult: null });
     const ctx = makeContext();
     const e = makeEvent({ key: "Enter" });
 
@@ -331,7 +334,7 @@ describe("handleEnterKey - assemble branch", () => {
   });
 
   it("captures insert errors into combo error state", async () => {
-    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
+    useComboStore.setState({ comboItems: [{ id: 1, content: null, isFile: false, preview: "" }], comboResult: null });
     const ctx = makeContext({ performInsert: vi.fn().mockRejectedValue(new Error("Insert failed")) });
     handleEnterKey(makeEvent({ key: "Enter" }), "assemble", ctx);
     await vi.waitFor(() => expect(useComboStore.getState().error).toEqual({ key: "Insert failed" }));

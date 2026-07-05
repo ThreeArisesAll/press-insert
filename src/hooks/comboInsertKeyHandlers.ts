@@ -103,7 +103,7 @@ export function handleBackspaceKey(e: KeyboardEvent, ctx: ComboKeyHandlerContext
   }
 
   const comboStore = useComboStore.getState();
-  if (comboStore.selectedIds.length === 0) {
+  if (comboStore.comboItems.length === 0) {
     clearComboErrors(comboStore);
     return;
   }
@@ -155,14 +155,13 @@ export function handleEnterKey(e: KeyboardEvent, latestComboState: ComboState, c
 
     const hadPendingBuffer = ctx.getCurrentBuffer().length > 0;
     const didFlushCurrentBuffer = hadPendingBuffer ? ctx.flushIdBuffer() : false;
-    const latestSelectedIds = useComboStore.getState().selectedIds;
 
     if (hadPendingBuffer && !didFlushCurrentBuffer) {
       ctx.isHandlingActionRef.current = false;
       return;
     }
 
-    if (latestSelectedIds.length === 0) {
+    if (useComboStore.getState().comboItems.length === 0) {
       const { setError } = useComboStore.getState();
       setError({ key: "comboIndicator.notFound" });
       ctx.isHandlingActionRef.current = false;

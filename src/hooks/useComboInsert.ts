@@ -295,8 +295,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
 
-  const selectedIds = useComboStore((state) => state.selectedIds);
   const comboItems = useComboStore((state) => state.comboItems);
+  const selectedIds = comboItems.map((item) => item.id);
   const comboResult = useComboStore((state) => state.comboResult);
   const isInserting = useComboStore((state) => state.isInserting);
 
