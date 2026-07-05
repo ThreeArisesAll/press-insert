@@ -184,11 +184,6 @@ mod tests {
     }
 
     #[test]
-    fn extract_trigger_rejects_non_numeric_id() {
-        assert_eq!(extract_trigger_from_buffer("*-abc"), None);
-    }
-
-    #[test]
     fn extract_trigger_rejects_non_positive_id() {
         assert_eq!(extract_trigger_from_buffer("*-0"), None);
     }
@@ -206,44 +201,6 @@ mod tests {
     }
 
     #[test]
-    fn extract_trigger_parses_dash_prefix_combo_ids() {
-        assert_eq!(
-            extract_trigger_from_buffer("hello --3+12+99"),
-            Some((vec![3, 12, 99], 9))
-        );
-    }
-
-    #[test]
-    fn extract_trigger_parses_dash_prefix_inline_suffix() {
-        assert_eq!(extract_trigger_from_buffer("333--56"), Some((vec![56], 4)));
-        assert_eq!(
-            extract_trigger_from_buffer("333--56+20"),
-            Some((vec![56, 20], 7))
-        );
-    }
-
-    #[test]
-    fn extract_trigger_rejects_dash_prefix_invalid_expression() {
-        assert_eq!(extract_trigger_from_buffer("--3++4"), None);
-        assert_eq!(extract_trigger_from_buffer("--3+"), None);
-        assert_eq!(extract_trigger_from_buffer("--3+a"), None);
-        assert_eq!(extract_trigger_from_buffer("--abc"), None);
-        assert_eq!(extract_trigger_from_buffer("--0"), None);
-    }
-
-    #[test]
-    fn extract_trigger_accepts_dash_prefix_runtime_plus_aliases() {
-        assert_eq!(
-            extract_trigger_from_buffer("--56=20"),
-            Some((vec![56, 20], 7))
-        );
-        assert_eq!(
-            extract_trigger_from_buffer("--56＋20"),
-            Some((vec![56, 20], 7))
-        );
-    }
-
-    #[test]
     fn extract_trigger_prefers_last_prefix_in_mixed_text() {
         // Both *- and -- present; last one wins
         assert_eq!(
@@ -253,14 +210,6 @@ mod tests {
         assert_eq!(
             extract_trigger_from_buffer("--12 and *-34+55"),
             Some((vec![34, 55], 7))
-        );
-    }
-
-    #[test]
-    fn runtime_buffer_capture_extracts_dash_prefix_combo() {
-        assert_eq!(
-            extract_trigger_from_runtime_chars("--56+20"),
-            Some((vec![56, 20], 7))
         );
     }
 

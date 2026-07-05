@@ -388,7 +388,6 @@ unsafe extern "system" fn low_level_keyboard_proc(
     if vk_code == VK_RETURN_CODE {
         let mut swallow_enter = false;
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            let captured_buffer = buffer.clone();
             if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
                 tracing::debug!(ids = ?rapid_ids, token_length = token_length, injected = is_injected, "Enter matched trigger");
                 let job = TriggerJob {
@@ -397,8 +396,6 @@ unsafe extern "system" fn low_level_keyboard_proc(
                     foreground_hwnd,
                 };
                 swallow_enter = runtime.sender.send(job).is_ok();
-            } else if captured_buffer.contains("*-") || captured_buffer.contains("--") {
-                tracing::debug!(buffer = ?captured_buffer, injected = is_injected, "Enter did not match trigger");
             }
             buffer.clear();
         }

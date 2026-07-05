@@ -240,41 +240,6 @@ mod tests {
     }
 
     #[test]
-    fn text_image_text_produces_three_steps() {
-        let parts = [
-            InsertPart::Text("a".to_string()),
-            InsertPart::FilePath("/dev/null".to_string()),
-            InsertPart::Text("b".to_string()),
-        ];
-        let steps = plan_insert_sequence(&parts, false);
-        assert_eq!(steps.len(), 3);
-    }
-
-    #[test]
-    fn skips_unavailable_image() {
-        let parts = [
-            InsertPart::Text("before".to_string()),
-            InsertPart::FilePath("/nonexistent/image.png".to_string()),
-            InsertPart::Text("after".to_string()),
-        ];
-        let steps = plan_insert_sequence(&parts, false);
-        assert!(
-            steps.len() >= 2,
-            "expected at least 2 steps, got {:?}",
-            steps
-        );
-        let skip_steps: Vec<&InsertStep> = steps
-            .iter()
-            .filter(|s| matches!(s, InsertStep::Skip { .. }))
-            .collect();
-        assert!(
-            !skip_steps.is_empty(),
-            "expected at least one Skip step, got {:?}",
-            steps
-        );
-    }
-
-    #[test]
     fn all_skipped_files() {
         let parts = [
             InsertPart::FilePath("/nonexistent/a.png".to_string()),

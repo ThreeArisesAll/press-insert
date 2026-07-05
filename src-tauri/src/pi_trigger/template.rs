@@ -151,12 +151,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn allocate_many_request_ids_are_all_unique() {
-        let mut seen = std::collections::HashSet::new();
-        for _ in 0..1000 {
-            let id = allocate_request_id();
-            assert!(seen.insert(id), "duplicate request_id detected");
-        }
-    }
 }

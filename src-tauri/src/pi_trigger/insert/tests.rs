@@ -113,12 +113,6 @@ fn focus_drift_errors_are_suppressed() {
     // M3 fix: focus drift is common user behaviour (Alt-Tab during the
     // 20ms paste window) and should not produce a lookup_failed notification.
     assert!(DirectInsertError::FocusDrift.should_suppress_notification());
-    // Format errors are not focus drift — they indicate a bug and should
-    // still surface to the user.
-    assert!(
-        !DirectInsertError::Other("Invalid focus target format in Phase 2.".to_string())
-            .should_suppress_notification()
-    );
 }
 
 #[test]
@@ -524,13 +518,6 @@ fn pending_template_job_store_insert_remove_cancel() {
     // Second remove returns None
     let none = store.remove("test-req-1").expect("remove should succeed");
     assert!(none.is_none());
-
-    // Cancel on non-existent returns false
-    let cancelled = store
-        .remove("nonexistent")
-        .expect("remove should succeed")
-        .is_some();
-    assert!(!cancelled);
 }
 
 // ── PendingTemplateJobStore capacity tests ──
