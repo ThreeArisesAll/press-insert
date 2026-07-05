@@ -4,12 +4,7 @@
  * - Never append any punctuation automatically.
  */
 
-interface JoinComboTextPartsOptions {
-  autoAppendSpace?: boolean;
-}
-
-export function joinComboTextParts(parts: string[], options: JoinComboTextPartsOptions = {}): string {
-  const autoAppendSpace = options.autoAppendSpace ?? true;
+export function joinComboTextParts(parts: string[], autoAppendSpace: boolean = true): string {
   let combinedText = "";
 
   parts.forEach((part) => {

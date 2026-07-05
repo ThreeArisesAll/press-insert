@@ -35,7 +35,7 @@ function flushPendingTextParts(
     return;
   }
 
-  const text = joinComboTextParts(pendingTextParts, { autoAppendSpace });
+  const text = joinComboTextParts(pendingTextParts, autoAppendSpace);
   pendingTextParts.length = 0;
 
   if (!text) {
@@ -70,9 +70,9 @@ export async function executeContentInsert(
  */
 export function buildOrderedContentInsertPayload(
   contents: Array<Content | null | undefined>,
-  options: { autoAppendSpace?: boolean } = {},
+  autoAppendSpace?: boolean,
 ): OrderedContentInsertPayload {
-  const autoAppendSpace = options.autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendComboSpace;
+  const autoAppendSpaceValue = autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendComboSpace;
   const parts: ComboInsertPart[] = [];
   const pendingTextParts: string[] = [];
   const previewParts: string[] = [];
@@ -84,7 +84,7 @@ export function buildOrderedContentInsertPayload(
     }
 
     if (isFileContent(content)) {
-      flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
+      flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpaceValue);
 
       const filePath = content.file_path?.trim();
       if (filePath) {
@@ -101,7 +101,7 @@ export function buildOrderedContentInsertPayload(
     }
   }
 
-  flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
+  flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpaceValue);
 
   return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), parts };
 }
@@ -111,14 +111,14 @@ export function buildOrderedContentInsertPayload(
  */
 export async function executeOrderedInsertPayload(
   payload: OrderedContentInsertPayload,
-  options: { templateValues?: TemplateValues } = {},
+  templateValuesOverride?: TemplateValues,
 ): Promise<CopyPasteResult | null> {
   if (payload.parts.length === 0) {
     return null;
   }
 
   const templateValues =
-    options.templateValues ??
+    templateValuesOverride ??
     (payload.templateText.trim().length > 0 ?
       await resolveTemplateValuesForText(payload.templateText)
     : EMPTY_TEMPLATE_VALUES);

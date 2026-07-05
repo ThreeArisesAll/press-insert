@@ -177,7 +177,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
       const result = await executeOrderedInsertPayload(
         { text: store.comboResult.text, templateText: store.comboResult.templateText, parts },
-        { templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES },
+        templateValues ?? EMPTY_TEMPLATE_VALUES,
       );
 
       if (!result) {
@@ -334,7 +334,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       const contents = previewItems
         .map((item) => item.content)
         .filter((content): content is Content => Boolean(content));
-      return buildOrderedContentInsertPayload(contents, { autoAppendSpace: autoAppendComboSpace }).text;
+      return buildOrderedContentInsertPayload(contents, autoAppendComboSpace).text;
     }
 
     return comboResult?.text ?? "";
