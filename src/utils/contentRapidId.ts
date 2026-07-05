@@ -21,12 +21,8 @@ export function buildContentRapidIdIndex(contents: Content[]): ContentRapidIdInd
 }
 
 /**
- * Finds content by user-visible ID in a specific list.
+ * Finds content by user-visible ID using a pre-built index.
  */
-export function findContentByRapidId(contents: Content[], rapidId: number): Content | null {
-  return contents.find((content) => getContentRapidId(content) === rapidId) ?? null;
-}
-
 export function findContentByRapidIdIndexed(index: ContentRapidIdIndex, rapidId: number): Content | null {
   // ponytail: fallback to linear search removed — index is always built from the same contents array
   return index.get(rapidId) ?? null;

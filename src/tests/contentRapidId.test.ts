@@ -1,12 +1,7 @@
 import { asContentId, asLibraryId } from "../types";
 import { describe, expect, it } from "vitest";
 import type { Content } from "../types";
-import {
-  buildContentRapidIdIndex,
-  findContentByRapidId,
-  findContentByRapidIdIndexed,
-  getContentRapidId,
-} from "../utils/contentRapidId";
+import { buildContentRapidIdIndex, findContentByRapidIdIndexed, getContentRapidId } from "../utils/contentRapidId";
 import { createContent } from "./helpers/contentFactory";
 
 describe("contentRapidId utils", () => {
@@ -78,32 +73,6 @@ describe("contentRapidId utils", () => {
     it("handles empty contents array", () => {
       const index = buildContentRapidIdIndex([]);
       expect(index.size).toBe(0);
-    });
-  });
-
-  describe("findContentByRapidId", () => {
-    it("finds content by rapid_id", () => {
-      const contents = [
-        createContent({ id: asContentId(1), rapid_id: asContentId(10) }),
-        createContent({ id: asContentId(2), rapid_id: asContentId(20) }),
-      ];
-      expect(findContentByRapidId(contents, 10)?.id).toBe(1);
-    });
-
-    it("finds content by fallback id", () => {
-      const content = createContent({ id: asContentId(3) });
-      delete content.rapid_id;
-      const contents = [content];
-      expect(findContentByRapidId(contents, 3)?.id).toBe(3);
-    });
-
-    it("returns null when not found", () => {
-      const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(10) })];
-      expect(findContentByRapidId(contents, 99)).toBe(null);
-    });
-
-    it("handles empty contents array", () => {
-      expect(findContentByRapidId([], 10)).toBe(null);
     });
   });
 
