@@ -154,12 +154,6 @@ export const useComboStore = create<ComboStore>((set, get) => {
     set({ isInserting: false, error });
   };
 
-  const normalizeComboStateIfSelectionEmpty = () => {
-    if (get().selectedIds.length === 0) {
-      set({ comboState: "normal" });
-    }
-  };
-
   return {
     // ====================================================================
     // Initial State
@@ -237,7 +231,9 @@ export const useComboStore = create<ComboStore>((set, get) => {
 
       set({ selectedIds: state.selectedIds.slice(0, -1), comboItems: state.comboItems.slice(0, -1), error: null });
 
-      normalizeComboStateIfSelectionEmpty();
+      if (get().selectedIds.length === 0) {
+        set({ comboState: "normal" });
+      }
     },
 
     // ====================================================================
