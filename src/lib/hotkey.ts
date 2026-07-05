@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { detectOS } from "./detectOS";
 import type { ComboBinding, HotkeyBinding, HotkeyTrigger, QaHotkeyBinding, ShortcutBinding } from "./types";
 
 export function defaultQaShortcut(): ShortcutBinding {
@@ -223,13 +224,8 @@ export function formatComboLabelParts(binding: ComboBinding | QaHotkeyBinding | 
 }
 
 export function currentPlatform(): { isMac: boolean; isWindows: boolean } {
-  const nav = typeof navigator === "undefined" ? null : navigator;
-  const platform = nav?.platform || "";
-  const userAgent = nav?.userAgent || "";
-  return {
-    isMac: platform.includes("Mac") || userAgent.includes("Mac"),
-    isWindows: platform.includes("Win") || userAgent.includes("Windows"),
-  };
+  const os = detectOS();
+  return { isMac: os === "mac", isWindows: os === "win" };
 }
 
 function modifierDisplayName(tag: string, platform: { isMac: boolean; isWindows: boolean }): string {

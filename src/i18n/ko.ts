@@ -512,9 +512,6 @@ export const ko: typeof zhCN = {
       modeDesc: "토글 방식 = 한 번 누르면 시작, 다시 누르면 종료; 눌러서 말하기 = 누르고 있는 동안만 녹음.",
       modeToggle: "토글 방식",
       modeHold: "눌러서 말하기",
-      migrationNoticeTitle: "기본값이 토글 방식으로 변경됨",
-      migrationNoticeDesc:
-        '이전에 트리거 방식을 변경했다면 여기서 다시 한 번 확인해 주세요. 이번 업데이트는 단축키 방식의 기본값과 읽기 로직을 조정했습니다. "눌러서 말하기"가 더 익숙하다면 다시 전환할 수 있습니다.',
       microphoneLabel: "기본 선택 마이크",
       microphoneDesc:
         "우선 사용할 입력 장치를 선택합니다. 장치를 일시적으로 사용할 수 없으면 시스템 기본 마이크를 사용하고, 다시 연결되면 자동으로 우선 장치로 돌아갑니다.",

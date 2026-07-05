@@ -68,22 +68,6 @@ export interface ContentItemTooltipProps extends Omit<TooltipProps, "children"> 
   children: React.ReactElement;
 }
 
-/**
- * Tooltip for action bar buttons - always enabled regardless of global tooltip setting.
- * Action buttons are functional controls that should always have tooltips available.
- */
-export interface ActionButtonTooltipProps {
-  children: React.ReactElement;
-  content: TooltipProps["content"];
-  placement?: TooltipProps["placement"];
-  delay?: TooltipProps["delay"];
-  className?: TooltipProps["className"];
-  wrapperClassName?: TooltipProps["wrapperClassName"];
-  wrapperStyle?: TooltipProps["wrapperStyle"];
-  triggerAnchor?: TooltipProps["triggerAnchor"];
-  anchorSelector?: TooltipProps["anchorSelector"];
-}
-
 export interface BaseContentItemBodyProps {
   content: Content;
   isSelected: boolean;

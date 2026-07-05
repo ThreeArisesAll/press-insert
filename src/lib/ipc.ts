@@ -26,6 +26,7 @@ import type {
 } from "./types";
 import { OL_DATA } from "./mockData";
 import { defaultQaShortcut, formatComboLabel } from "./hotkey";
+import { checkTauriInternals } from "../utils/tauriEnvironment";
 
 declare global {
   interface Window {
@@ -33,7 +34,7 @@ declare global {
   }
 }
 
-const isTauri = globalThis.window !== undefined && "__TAURI_INTERNALS__" in globalThis.window;
+const isTauri = checkTauriInternals();
 
 export async function invokeOrMock<T>(
   cmd: string,

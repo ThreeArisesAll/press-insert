@@ -40,10 +40,7 @@ vi.mock("../api", () => ({
 
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
-vi.mock("../components/ScrollEdgeIndicators", () => ({
-  TopContentIndicator: () => null,
-  MoreContentIndicator: () => null,
-}));
+vi.mock("../components/ScrollEdgeIndicators", () => ({ ScrollEdgeIndicators: () => null }));
 
 vi.mock("../components/ContentList/VirtualizedContentRow", () => ({
   VirtualizedContentRow: (props: VirtualizedRowProps & { index: number }) => {
@@ -166,7 +163,10 @@ describe("ContentList swap execute", () => {
     });
 
     it("rolls back store contents when API call fails", async () => {
-      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
+      const contents = [
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+      ];
       seedStores(contents, 1);
       mockUpdateContentsPositions.mockRejectedValue(new Error("API failure"));
 
@@ -192,7 +192,10 @@ describe("ContentList swap execute", () => {
     });
 
     it("does nothing when target content is in source group", async () => {
-      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
+      const contents = [
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+      ];
       seedStores(contents, 1);
 
       render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
@@ -301,7 +304,9 @@ describe("ContentList swap execute", () => {
 
       useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
 
-      render(<ContentList contents={contents.filter((c) => c.library_id === 1)} libraryId={asLibraryId(1)} height={200} />);
+      render(
+        <ContentList contents={contents.filter((c) => c.library_id === 1)} libraryId={asLibraryId(1)} height={200} />,
+      );
 
       act(() => {
         capturedRowProps!.onSwapActivate(asContentId(1));
@@ -321,7 +326,10 @@ describe("ContentList swap execute", () => {
 
   describe("handleSwapActivate", () => {
     it("sets single item as swap source", () => {
-      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
+      const contents = [
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+      ];
       seedStores(contents, 1);
 
       render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
@@ -336,7 +344,10 @@ describe("ContentList swap execute", () => {
     });
 
     it("toggles off when activating the same single item again", () => {
-      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
+      const contents = [
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+      ];
       seedStores(contents, 1);
 
       render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
@@ -429,7 +440,10 @@ describe("ContentList swap execute", () => {
 
   describe("Escape key clears swap mode", () => {
     it("clears swap state and shared store when Escape is pressed during swap mode", () => {
-      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
+      const contents = [
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+      ];
       seedStores(contents, 1);
 
       render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);

@@ -501,9 +501,6 @@ export const zhTW: typeof zhCN = {
       modeDesc: "切換式 = 按一次開始、再按一次結束；按住說話 = 按住開始、鬆開結束。",
       modeToggle: "切換式",
       modeHold: "按住說話",
-      migrationNoticeTitle: "默認已改爲切換式說話",
-      migrationNoticeDesc:
-        "如果你之前改過快捷鍵觸發方式，請在這裏手動確認一次。本次更新調整了快捷鍵方式的默認值與讀取邏輯；如果你更習慣按住說話，可以重新切回「按住說話」。",
       comboRecordLabel: "錄製快捷鍵",
       comboRecordDesc: "點擊後按下你想要的快捷鍵組合（如 ⌘⇧D），支援 Toggle 與 Hold 模式。",
       comboRecordBtn: "錄製快捷鍵",

@@ -8,7 +8,8 @@ import { TagsInput } from "./shared/TagsInput";
 import { useContentForm } from "./shared/useContentForm";
 import { useEditContentForm } from "./shared/useEditContentForm";
 import { EditTextContentForm } from "./shared/EditTextContentForm";
-import { EditFileContentForm } from "./EditFileContentForm";
+import { MediaContentField } from "./shared/ContentMediaFields";
+import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
 import { EditUrlContentForm } from "./shared/EditUrlContentForm";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { resolveImageSrc } from "../../utils/imageSrc";
@@ -142,22 +143,31 @@ export function EditContentModal(): React.JSX.Element | null {
         )}
 
         {contentType === CONTENT_TYPE.FILE && (
-          <EditFileContentForm
-            content={editingContent}
+          <MediaContentField
+            key={`file-${editingContent.id}`}
+            inputId="file-upload-edit"
             inputRef={fileInputRef}
+            accept="*"
             onFileChange={handleFileSelect}
-            filePath={filePath}
-            filePreviewUrl={filePreviewUrl}
-            onOpenPreview={(src) => openPreview(src, filePath)}
-            onMediaError={() => setFilePreviewUrl("")}
+            hasPreview={Boolean(filePreviewUrl)}
+            renderPreviewTrigger={() => (
+              <MediaPreviewTrigger
+                contentType={CONTENT_TYPE.FILE}
+                filePath={filePath}
+                src={resolveImageSrc(filePreviewUrl)}
+                onOpenPreview={() => openPreview(resolveImageSrc(filePreviewUrl), filePath)}
+                ariaLabel={t("editContent.filePreview")}
+                onMediaError={() => setFilePreviewUrl("")}
+              />
+            )}
             onOpenFilePicker={handleDesktopFilePicker}
             onUploadClick={handleDesktopFilePicker}
             uploadLabel={t("editContent.uploadFile")}
-            ariaLabel={t("editContent.filePreview")}
-            changeFileLabel={t("editContent.changeFile")}
+            changeButtonAriaLabel={t("editContent.changeFile")}
             noteValue={noteText}
             onNoteChange={setNoteText}
             notePlaceholder={t("contentMedia.textNotePlaceholder")}
+            autoFocusNoteInput
             error={fileTypeError}
           />
         )}

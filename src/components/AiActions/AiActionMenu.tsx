@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
+import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
 import type { AiMenuOption, MenuLayout } from "./types";
 
 export interface AiActionMenuProps {
@@ -68,12 +68,7 @@ export function AiActionMenu({
           );
         })}
       </div>
-      <TopContentIndicator
-        scrollContainer={activeMenuScrollContainer}
-        isEmpty={menuOptions.length === 0}
-        backgroundColor="hsl(var(--surface-variant))"
-      />
-      <MoreContentIndicator
+      <ScrollEdgeIndicators
         scrollContainer={activeMenuScrollContainer}
         isEmpty={menuOptions.length === 0}
         backgroundColor="hsl(var(--surface-variant))"

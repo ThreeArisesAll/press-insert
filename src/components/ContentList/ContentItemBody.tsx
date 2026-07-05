@@ -4,7 +4,7 @@ import { useNotificationStore } from "../../store";
 import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin } from "../Icon";
 import AiActions, { type AiActionsHandle } from "../AiActions";
 import { playSound } from "../../utils/sound";
-import { ActionButtonTooltip } from "./TooltipComponents";
+import { Tooltip } from "../Tooltip";
 import { RapidIdInlineEditor } from "./RapidIdInlineEditor";
 import { ContentPreview } from "./ContentPreview";
 import { ContentItemContextMenu } from "./ContentItemContextMenu";
@@ -58,7 +58,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
         {showActionButtons && (
           <div className="flex items-center">
-            <ActionButtonTooltip content={defaultStarActionLabel}>
+            <Tooltip content={defaultStarActionLabel}>
               <button
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
@@ -79,10 +79,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   />
                 : <Star className="w-4 h-4" />}
               </button>
-            </ActionButtonTooltip>
+            </Tooltip>
 
             {contentSortMode === "manual" && (
-              <ActionButtonTooltip
+              <Tooltip
                 content={
                   isSwapSource ? t("contentItem.cancelSwap")
                   : isSwapPending ?
@@ -114,10 +114,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 >
                   <MapPin className="w-4 h-4" />
                 </button>
-              </ActionButtonTooltip>
+              </Tooltip>
             )}
 
-            <ActionButtonTooltip content={t("contentItem.edit")}>
+            <Tooltip content={t("contentItem.edit")}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}
@@ -129,9 +129,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               >
                 <Edit className="w-4 h-4" />
               </button>
-            </ActionButtonTooltip>
+            </Tooltip>
 
-            <ActionButtonTooltip content={t("contentItem.moveToLibrary")}>
+            <Tooltip content={t("contentItem.moveToLibrary")}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}
@@ -143,7 +143,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               >
                 <MoveIcon className="w-4 h-4" />
               </button>
-            </ActionButtonTooltip>
+            </Tooltip>
 
             <AiActions
               ref={aiActionsRef}
@@ -155,7 +155,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               onSaveAsNewContent={actions.onSaveAsNewContent}
             />
 
-            <ActionButtonTooltip content={t("contentItem.delete")}>
+            <Tooltip content={t("contentItem.delete")}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}
@@ -167,7 +167,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               >
                 <Trash className="w-4 h-4" />
               </button>
-            </ActionButtonTooltip>
+            </Tooltip>
           </div>
         )}
 

@@ -7,7 +7,6 @@ export type {
   ContentItemActions,
   BaseContentItemProps,
   ContentItemTooltipProps,
-  ActionButtonTooltipProps,
   BaseContentItemBodyProps,
   VirtualizedRowProps,
 } from "./ContentList/types";

@@ -3,7 +3,6 @@
  *
  * This module contains Tooltip components related to content items:
  * - ContentItemTooltip: Tooltip for content items, supports text truncation
- * - ActionButtonTooltip: Tooltip for action buttons, always enabled
  *
  * @module ContentList/TooltipComponents
  */
@@ -11,7 +10,7 @@
 import React from "react";
 import { Tooltip } from "../Tooltip";
 import { smartTruncate } from "../../utils/textTruncation";
-import type { ContentItemTooltipProps, ActionButtonTooltipProps } from "./types";
+import type { ContentItemTooltipProps } from "./types";
 import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from "./constants";
 
 // ============================================================
@@ -65,19 +64,4 @@ export const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
       {children}
     </Tooltip>
   );
-};
-
-// ============================================================
-// ActionButtonTooltip
-// ============================================================
-
-/**
- * Action button Tooltip component
- *
- * Features:
- * - Always enabled, not affected by global tooltip settings
- * - Action buttons are functional controls and should always provide tooltips
- */
-export const ActionButtonTooltip: React.FC<ActionButtonTooltipProps> = ({ children, ...tooltipProps }) => {
-  return <Tooltip {...tooltipProps}>{children}</Tooltip>;
 };

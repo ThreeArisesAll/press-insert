@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
-import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
+import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
 import { Tooltip } from "../Tooltip";
 import type { AllLibrariesDropdownProps } from "./types";
 import { blurAllFocusableElements } from "../../utils/domFocus";
@@ -165,7 +165,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           {visibleLibraries.length === 0 ?
             <p className="px-3 py-2 text-xs text-foreground">{t("libraryList.noResults")}</p>
           : <div className="relative">
-              <TopContentIndicator
+              <ScrollEdgeIndicators
                 scrollContainer={resolveActiveScrollContainer()}
                 isEmpty={false}
                 backgroundColor="hsl(var(--surface-variant))"
@@ -195,11 +195,6 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                   );
                 })}
               </ul>
-              <MoreContentIndicator
-                scrollContainer={resolveActiveScrollContainer()}
-                isEmpty={false}
-                backgroundColor="hsl(var(--surface-variant))"
-              />
             </div>
           }
         </div>

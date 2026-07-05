@@ -11,6 +11,8 @@
  *     vs. fall back to "open in system".
  */
 
+import { detectOS } from "../lib/detectOS";
+
 // Must mirror `CANONICAL_VIDEO_EXTENSIONS` in src-tauri/src/file_utils.rs.
 export const VIDEO_EXTENSIONS = new Set<string>([
   "mp4",
@@ -28,18 +30,13 @@ export const VIDEO_EXTENSIONS = new Set<string>([
   "ogv",
 ]);
 
-/**
- * Platform detection — Tauri exposes OS via `navigator.userAgent` in webview,
- * but the more reliable signal is `window.__TAURI_INTERNALS__` plus the
- * `os` plugin. To avoid an async import for a hot-path utility, we sniff
- * the userAgent which Tauri sets to "Macintosh" or "Windows NT".
- */
 function detectPlatform(): "macos" | "windows" | "other" {
-  if (typeof navigator === "undefined") return "other";
-  const ua = navigator.userAgent.toLowerCase();
-  if (ua.includes("macintosh") || ua.includes("mac os x")) return "macos";
-  if (ua.includes("windows")) return "windows";
-  return "other";
+  switch (detectOS()) {
+    case "mac":
+      return "macos";
+    case "win":
+      return "windows";
+  }
 }
 
 const PLATFORM_CACHE = detectPlatform();

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useModalStore, useContentDataStore, useLibraryStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
-import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
+import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
@@ -175,7 +175,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
         <ModalSection>
           {availableTargetLibraries.length > 0 ?
             <div className="relative overflow-hidden rounded-xl">
-              <TopContentIndicator
+              <ScrollEdgeIndicators
                 scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
                 isEmpty={false}
                 height={80}
@@ -217,12 +217,6 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                   );
                 })}
               </div>
-              <MoreContentIndicator
-                scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
-                isEmpty={false}
-                height={80}
-                backgroundColor="hsl(var(--surface))"
-              />
             </div>
           : <ModalAlert>{t("moveContent.noLibrary")}</ModalAlert>}
         </ModalSection>

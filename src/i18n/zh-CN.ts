@@ -496,8 +496,6 @@ export const zhCN = {
       modeDesc: "开关切换按一次开始、再按一次结束；按住说话按下保持、松开结束。",
       modeToggle: "开关切换",
       modeHold: "按住说话",
-      migrationNoticeTitle: "默认已改为开关切换说话",
-      migrationNoticeDesc: "本次更新调整了默认值，如果习惯按住说话，请在此处切回。",
       microphoneLabel: "首选麦克风",
       microphoneDesc: "选择首选输入设备，此设备断开时将自动切换到系统默认输入设备。",
       microphoneDefault: "系统默认麦克风",

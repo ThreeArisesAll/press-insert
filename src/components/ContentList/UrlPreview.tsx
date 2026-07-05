@@ -5,7 +5,7 @@ import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import { Refresh } from "../Icon";
-import { ActionButtonTooltip } from "./TooltipComponents";
+import { Tooltip } from "../Tooltip";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { openExternal } from "../../lib/ipc";
 import { smartTruncate } from "../../utils/textTruncation";
@@ -124,7 +124,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
   );
 
   const refreshButton = (
-    <ActionButtonTooltip content={t("contentItem.refreshThumbnail")}>
+    <Tooltip content={t("contentItem.refreshThumbnail")}>
       <button
         type="button"
         onClick={(e) => {
@@ -146,7 +146,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
           <Refresh className="h-4 w-4" />
         </span>
       </button>
-    </ActionButtonTooltip>
+    </Tooltip>
   );
 
   return (
@@ -188,7 +188,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
           >
             <div className="relative h-full w-full">
               <DefaultThumbnail contentType={CONTENT_TYPE.URL} className="h-full w-full" iconClassName="h-8 w-8" />
-              <ActionButtonTooltip content={t("contentItem.refreshThumbnail")}>
+              <Tooltip content={t("contentItem.refreshThumbnail")}>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -212,7 +212,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
                     <Refresh className="h-4 w-4" />
                   </span>
                 </button>
-              </ActionButtonTooltip>
+              </Tooltip>
             </div>
           </button>
           <div className="min-w-0 flex-1 space-y-1">

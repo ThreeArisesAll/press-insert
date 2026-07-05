@@ -1,8 +1,8 @@
 import React, { useImperativeHandle } from "react";
 import { useI18n } from "../../i18n";
 import { Tooltip } from "../Tooltip";
+import { Sparkles } from "../Icon";
 import { useAiActions } from "./useAiActions";
-import { AiActionTrigger } from "./AiActionTrigger";
 import { AiActionMenu } from "./AiActionMenu";
 import { AiResultPanel } from "./AiResultPanel";
 import type { AiActionsProps, AiActionsHandle } from "./types";
@@ -72,12 +72,21 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
   );
 
   const triggerButton = (
-    <AiActionTrigger
-      rootButtonClassName={rootButtonClassName}
-      ariaLabel={ariaLabel}
-      isMenuOpen={isMenuOpen}
-      onClick={() => setIsMenuOpen((previous) => !previous)}
-    />
+    <button
+      type="button"
+      className={rootButtonClassName}
+      onClick={(event) => {
+        event.stopPropagation();
+        setIsMenuOpen((previous) => !previous);
+      }}
+      aria-haspopup="menu"
+      aria-expanded={isMenuOpen}
+      aria-label={ariaLabel}
+    >
+      <span className="flex items-center justify-center">
+        <Sparkles className="h-5 w-5" />
+      </span>
+    </button>
   );
 
   return (

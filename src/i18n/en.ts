@@ -544,8 +544,6 @@ export const en: typeof zhCN = {
       modeDesc: "Toggle = tap once to start, again to stop. Push-to-talk = hold to record.",
       modeToggle: "Toggle",
       modeHold: "Push-to-talk",
-      migrationNoticeTitle: "Default recording mode is now Toggle",
-      migrationNoticeDesc: "This update changes the default; if you prefer push-to-talk, switch it back here.",
       microphoneLabel: "Preferred Microphone",
       microphoneDesc: "Choose the preferred input device; falls back to system default when unavailable.",
       microphoneDefault: "System Default Microphone",

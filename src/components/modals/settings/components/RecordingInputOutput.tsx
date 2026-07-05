@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../ShortcutRecorder";
 import { playRecordStartCue } from "../../../../lib/audioCue";
-import { isHotkeyModeMigrationNoticeActive } from "../../../../lib/hotkeyMigration";
 import {
   isTauri,
   listMicrophoneDevices,
@@ -128,13 +127,6 @@ export function RecordingInputOutput() {
   return (
     <div className={`${STYLES.aiCard} gap-4 space-y-4`}>
       <SectionTitle>{t("settings.recording.title")}</SectionTitle>
-
-      {isHotkeyModeMigrationNoticeActive() && (
-        <div className="bg-secondary p-3 rounded-sm">
-          <p className="text-sm text-secondary mb-1">{t("settings.recording.migrationNoticeTitle")}</p>
-          <p className="text-xs text-foreground-variant">{t("settings.recording.migrationNoticeDesc")}</p>
-        </div>
-      )}
 
       <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
         <div>

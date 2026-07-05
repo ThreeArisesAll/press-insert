@@ -1,26 +1,18 @@
 /**
- * Tauri environment detection utility
- */
-
-/**
- * Check if in Tauri environment
+ * Tauri environment detection — single source of truth.
  *
- * In Tauri 2, the __TAURI__ object structure is different from Tauri 1
- * Check for the existence of window.__TAURI__ or window.__TAURI_INTERNALS__
+ * Tauri 2 sets `window.__TAURI_INTERNALS__`; the legacy `__TAURI__` check
+ * from Tauri 1 is intentionally not performed.
  */
-export function isTauriEnvironment(): boolean {
-  if (typeof window === "undefined") return false;
 
-  const hasTauri = "__TAURI__" in window;
-  const hasTauriInternals = "__TAURI_INTERNALS__" in window;
-
-  return hasTauri || hasTauriInternals;
+export function checkTauriInternals(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-/**
- * Check whether the Tauri event bridge is available.
- */
+export function isTauriEnvironment(): boolean {
+  return checkTauriInternals();
+}
+
 export function hasTauriEventBridge(): boolean {
-  if (typeof window === "undefined") return false;
-  return "__TAURI_INTERNALS__" in window;
+  return checkTauriInternals();
 }
