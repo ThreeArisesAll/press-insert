@@ -24,16 +24,12 @@ import { createContent, getContents, updateContentsPositions as updateContentsPo
 import { sortContentsForDisplay } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
 import { playSound } from "../../utils/sound";
-import {
-  resolveDeleteTargetContentIds,
-  resolveInsertTargetContentIds,
-  resolveMoveTargetContentIds,
-} from "../../utils/moveSelection";
+import { resolveOrderedSelectionActionContentIds } from "../../utils/moveSelection";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
-import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
+import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
 
 import type { ContentListProps, VirtualizedRowProps } from "./types";
 
@@ -281,7 +277,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   const handleInsert = useCallback(
     async (contentId: ContentId, contentIds?: ContentId[]) => {
       const targetContentIds =
-        contentIds ?? resolveInsertTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
+        contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
       const orderedContents = targetContentIds.map((id) => contentByIdRef.current.get(id) ?? null);
 
       try {
@@ -300,7 +296,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     (contentId: ContentId, contentIds?: ContentId[]) => {
       openDeleteContentModal(
         contentId,
-        contentIds ?? resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+        contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current),
       );
     },
     [openDeleteContentModal, orderedSelectedContentIdsRef],
@@ -310,7 +306,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     (contentId: ContentId, contentIds?: ContentId[]) => {
       openMoveContentModal(
         contentId,
-        contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+        contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current),
       );
     },
     [openMoveContentModal, orderedSelectedContentIdsRef],
@@ -503,7 +499,7 @@ export const ContentList: React.FC<ContentListProps> = ({
           className="scrollbar-hide"
         />
 
-        <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
+        <ScrollEdgeIndicators scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
 
         {(isLoading || errorMessage) && (
           <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">
@@ -523,8 +519,6 @@ export const ContentList: React.FC<ContentListProps> = ({
             )}
           </div>
         )}
-
-        <MoreContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
       </div>
     );
   };

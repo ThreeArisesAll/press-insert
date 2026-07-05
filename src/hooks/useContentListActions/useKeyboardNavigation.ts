@@ -24,7 +24,7 @@ import { useContentDataStore } from "../../store/useContentDataStore";
 import { useContentUiStore } from "../../store/useContentStore";
 import { useSelectionStore } from "../../store/useSelectionStore";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "../useGlobalKeydown";
-import { resolveDeleteTargetContentIds } from "../../utils/moveSelection";
+import { resolveOrderedSelectionActionContentIds } from "../../utils/moveSelection";
 import { resolveNavigationTarget, type NavigationDirection } from "../../components/ContentList/keyboardNavigation";
 import { PAGE_JUMP_SIZE } from "../../components/ContentList/constants";
 
@@ -148,7 +148,7 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): UseKey
                 useSelectionStore.getState();
               openDeleteContentModal(
                 currentSelectedContentId,
-                resolveDeleteTargetContentIds(
+                resolveOrderedSelectionActionContentIds(
                   currentSelectedContentId,
                   latestSelectionScope === scope ? latestSelectedContentIds : [],
                 ),
@@ -180,7 +180,7 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): UseKey
                 useSelectionStore.getState();
               openDeleteContentModal(
                 selectedContentId,
-                resolveDeleteTargetContentIds(
+                resolveOrderedSelectionActionContentIds(
                   selectedContentId,
                   latestSelectionScope === scope ? latestSelectedContentIds : [],
                 ),

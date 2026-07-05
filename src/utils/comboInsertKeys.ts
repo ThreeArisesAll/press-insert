@@ -41,10 +41,3 @@ export function isComboActivationKey(key: string): boolean {
 export function isComboSeparatorKey(key: string): boolean {
   return key === COMBO_SEPARATOR_KEY || key === COMBO_SEPARATOR_KEY_NUMPAD || key === COMBO_SEPARATOR_KEY_ALT;
 }
-
-/**
- * Check if a key is the plus key (for adding more items in assemble mode)
- */
-export function isPlusKey(key: string): boolean {
-  return key === COMBO_SEPARATOR_KEY || key === COMBO_SEPARATOR_KEY_NUMPAD || key === COMBO_SEPARATOR_KEY_ALT;
-}

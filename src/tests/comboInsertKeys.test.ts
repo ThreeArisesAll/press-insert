@@ -7,7 +7,6 @@ import {
   COMBO_SEPARATOR_KEY_NUMPAD,
   isComboActivationKey,
   isComboSeparatorKey,
-  isPlusKey,
 } from "../utils/comboInsertKeys";
 
 describe("comboInsertKeys utils", () => {
@@ -46,26 +45,6 @@ describe("comboInsertKeys utils", () => {
       expect(isComboSeparatorKey("-")).toBe(false);
       expect(isComboSeparatorKey("Enter")).toBe(false);
       expect(isComboSeparatorKey(" ")).toBe(false);
-    });
-  });
-
-  describe("isPlusKey", () => {
-    it("recognizes main keyboard plus key", () => {
-      expect(isPlusKey(COMBO_SEPARATOR_KEY)).toBe(true);
-    });
-
-    it("recognizes numpad plus key", () => {
-      expect(isPlusKey(COMBO_SEPARATOR_KEY_NUMPAD)).toBe(true);
-    });
-
-    it("recognizes alternative plus key (comma)", () => {
-      expect(isPlusKey(COMBO_SEPARATOR_KEY_ALT)).toBe(true);
-      expect(isPlusKey(",")).toBe(true);
-    });
-
-    it("returns false for other keys", () => {
-      expect(isPlusKey("-")).toBe(false);
-      expect(isPlusKey("Enter")).toBe(false);
     });
   });
 });

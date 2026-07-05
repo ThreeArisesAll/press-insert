@@ -7,14 +7,10 @@ import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
 import { ROW_GAP, TEXT_ROW_HEIGHT } from "./ContentList/constants";
-import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
+import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
-import {
-  resolveDeleteTargetContentIds,
-  resolveInsertTargetContentIds,
-  resolveMoveTargetContentIds,
-} from "../utils/moveSelection";
+import { resolveOrderedSelectionActionContentIds } from "../utils/moveSelection";
 import { updateContentsPositions } from "../api";
 import {
   useContentSortMode,
@@ -188,7 +184,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       },
       onInsert: async (contentId: ContentId, contentIds?: ContentId[]) => {
         const targetContentIds =
-          contentIds ?? resolveInsertTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
+          contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
         const orderedContents = targetContentIds.map((id) => contentById.get(id) ?? null);
 
         try {
@@ -203,13 +199,13 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       onMove: (contentId: ContentId, contentIds?: ContentId[]) => {
         openMoveContentModal(
           contentId,
-          contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+          contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current),
         );
       },
       onDelete: (contentId: ContentId, contentIds?: ContentId[]) => {
         openDeleteContentModal(
           contentId,
-          contentIds ?? resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+          contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current),
         );
       },
       onApplyAiResult: async (contentId: ContentId, nextValue: string) => {
@@ -392,8 +388,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         </div>
       </div>
 
-      <TopContentIndicator scrollContainer={activeScrollContainer} isEmpty={false} />
-      <MoreContentIndicator scrollContainer={activeScrollContainer} isEmpty={false} />
+      <ScrollEdgeIndicators scrollContainer={activeScrollContainer} isEmpty={false} />
     </div>
   );
 };

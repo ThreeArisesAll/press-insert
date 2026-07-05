@@ -11,7 +11,7 @@ import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/
 // ponytail: RapidIdBufferController removed — inline buffer operations
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
-import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
+import { isComboSeparatorKey } from "../utils/comboInsertKeys";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
 import {
@@ -297,7 +297,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       if (key === "Backspace") return handleBackspaceKey(e, ctx);
       if (key === "Enter") return handleEnterKey(e, latestComboState, ctx);
       if (isComboSeparatorKey(key) && latestComboState === "combo-input") return handleSeparatorKey(e, ctx);
-      if (isPlusKey(key) && latestComboState === "assemble") return handlePlusKey(e, ctx);
+      if (isComboSeparatorKey(key) && latestComboState === "assemble") return handlePlusKey(e, ctx);
       if (/^[0-9]$/.test(key) && latestComboState === "combo-input") return handleDigitKey(e, key, ctx);
     },
     [
