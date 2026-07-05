@@ -171,40 +171,6 @@ pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -
     combined
 }
 
-fn flush_pending_text_parts(
-    pending_text_parts: &mut Vec<String>,
-    auto_append_space: bool,
-    sequence_parts: &mut Vec<DirectInsertPart>,
-    template_values: &HashMap<String, String>,
-    target_is_terminal: bool,
-) -> Result<(), String> {
-    if pending_text_parts.is_empty() {
-        return Ok(());
-    }
-
-    let combined_text = join_combo_text_parts(pending_text_parts, auto_append_space);
-    pending_text_parts.clear();
-
-    if combined_text.is_empty() {
-        return Ok(());
-    }
-
-    // Sanitize template variable values before rendering to prevent control
-    // character injection (e.g. \n in terminal scenarios causing command
-    // execution). See `template::sanitize_template_values` for details.
-    let sanitized_values =
-        crate::template::sanitize_template_values(template_values, target_is_terminal);
-
-    let rendered = crate::template::render_text(&combined_text, &sanitized_values)
-        .map_err(|error| format!("Template rendering failed: {}", error))?;
-
-    if !rendered.is_empty() {
-        sequence_parts.push(DirectInsertPart::Text(rendered));
-    }
-
-    Ok(())
-}
-
 fn build_direct_media_insert_part(content: &crate::database::Content) -> Option<DirectInsertPart> {
     match content.content_type {
         crate::database::ContentType::File => Some(DirectInsertPart::FilePath(
@@ -214,15 +180,24 @@ fn build_direct_media_insert_part(content: &crate::database::Content) -> Option<
     }
 }
 
+/// Assemble per-content [`DirectInsertPart`]s from rapid IDs.
+///
+/// Text/Url contents become individual `InsertPart::Text` parts after template
+/// rendering. File contents become `InsertPart::FilePath`. Consecutive text
+/// parts are NOT merged here — that's [`crate::shortcut::insert_step::plan_insert_sequence`]'s
+/// job (single source of truth for `join_combo_text_parts`).
 fn build_direct_insert_parts_from_contents(
     rapid_ids: &[i64],
     contents: &[crate::database::Content],
-    auto_append_space: bool,
     template_values: &HashMap<String, String>,
     target_is_terminal: bool,
 ) -> Result<Vec<DirectInsertPart>, String> {
+    // ponytail: sanitize once for the whole batch; render_text is per-content
+    // but sanitization is value-only and independent of which text uses it.
+    let sanitized_values =
+        crate::template::sanitize_template_values(template_values, target_is_terminal);
+
     let mut sequence_parts: Vec<DirectInsertPart> = Vec::new();
-    let mut pending_text_parts: Vec<String> = Vec::new();
 
     for rapid_id in rapid_ids {
         let content = contents
@@ -234,39 +209,32 @@ fn build_direct_insert_parts_from_contents(
             crate::database::ContentType::Text => {
                 if let Some(text) = content.text_value.as_deref() {
                     if !text.is_empty() {
-                        pending_text_parts.push(text.to_string());
+                        let rendered = crate::template::render_text(text, &sanitized_values)
+                            .map_err(|e| format!("Template rendering failed: {}", e))?;
+                        if !rendered.is_empty() {
+                            sequence_parts.push(DirectInsertPart::Text(rendered));
+                        }
                     }
                 }
             }
             crate::database::ContentType::Url => {
                 if let Some(url) = content.url_value.as_deref() {
                     if !url.is_empty() {
-                        pending_text_parts.push(url.to_string());
+                        let rendered = crate::template::render_text(url, &sanitized_values)
+                            .map_err(|e| format!("Template rendering failed: {}", e))?;
+                        if !rendered.is_empty() {
+                            sequence_parts.push(DirectInsertPart::Text(rendered));
+                        }
                     }
                 }
             }
             crate::database::ContentType::File => {
-                flush_pending_text_parts(
-                    &mut pending_text_parts,
-                    auto_append_space,
-                    &mut sequence_parts,
-                    template_values,
-                    target_is_terminal,
-                )?;
                 if let Some(media_part) = build_direct_media_insert_part(content) {
                     sequence_parts.push(media_part);
                 }
             }
         }
     }
-
-    flush_pending_text_parts(
-        &mut pending_text_parts,
-        auto_append_space,
-        &mut sequence_parts,
-        template_values,
-        target_is_terminal,
-    )?;
 
     if sequence_parts.is_empty() {
         return Err("Assembled direct insert content is empty".to_string());
@@ -623,7 +591,6 @@ where
     let sequence_parts = match build_direct_insert_parts_from_contents(
         rapid_ids,
         &lookup_context.contents,
-        lookup_context.auto_append_space,
         &template_values,
         false,
     ) {
@@ -757,7 +724,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     let sequence_parts = match build_direct_insert_parts_from_contents(
         &pending_job.rapid_ids,
         &pending_job.lookup_context.contents,
-        pending_job.lookup_context.auto_append_space,
         &template_values,
         target_is_terminal,
     ) {
@@ -807,7 +773,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     )
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn derive_direct_insert_target(
     focus_token: Option<&str>,
     strength: InsertTargetStrength,

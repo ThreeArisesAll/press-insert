@@ -91,22 +91,6 @@ impl PendingTemplateJobStore {
             })
             .collect())
     }
-
-    /// Cancel and remove a pending job by request_id. Returns `true` if a job
-    /// was found and removed.
-    ///
-    /// This is functionally equivalent to `remove(...).is_some()` but returns
-    /// a `bool` for callers that only need to know whether a job existed.
-    /// Used by tests; production code uses `remove`.
-    #[cfg(test)]
-    pub fn cancel(&self, request_id: &str) -> Result<bool, String> {
-        Ok(self
-            .jobs
-            .lock()
-            .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?
-            .remove(request_id)
-            .is_some())
-    }
 }
 
 /// Emit a `template_values_requested` event for a pre-allocated `request_id`.

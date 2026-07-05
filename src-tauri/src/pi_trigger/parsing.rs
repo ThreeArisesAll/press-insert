@@ -90,22 +90,16 @@ pub(crate) fn extract_trigger_from_runtime_chars(chars: &str) -> Option<(Vec<i64
     extract_trigger_from_buffer(&buffer)
 }
 
-pub(crate) fn clear_runtime_input_buffer<T>(
-    runtime: &T,
-    input_buffer: impl Fn(&T) -> &Mutex<String>,
-) {
-    if let Ok(mut buffer) = input_buffer(runtime).lock() {
+pub(crate) fn clear_runtime_input_buffer(input_buffer: &Mutex<String>) {
+    if let Ok(mut buffer) = input_buffer.lock() {
         buffer.clear();
     }
 }
 
 /// Update the last-input timestamp to now. Called on every keystroke so
 /// [`reset_buffer_if_idle`] can detect idle gaps.
-pub(crate) fn touch_last_input<T>(
-    runtime: &T,
-    last_input_at: impl Fn(&T) -> &Mutex<Option<Instant>>,
-) {
-    if let Ok(mut guard) = last_input_at(runtime).lock() {
+pub(crate) fn touch_last_input(last_input_at: &Mutex<Option<Instant>>) {
+    if let Ok(mut guard) = last_input_at.lock() {
         *guard = Some(Instant::now());
     }
 }
@@ -113,21 +107,21 @@ pub(crate) fn touch_last_input<T>(
 /// Clear the input buffer if the last keystroke happened more than
 /// [`BUFFER_IDLE_RESET`] ago. Called at the top of each keypress handler
 /// before appending new input.
-pub(crate) fn reset_buffer_if_idle<T>(
-    runtime: &T,
-    last_input_at: impl Fn(&T) -> &Mutex<Option<Instant>>,
-    input_buffer: impl Fn(&T) -> &Mutex<String>,
+pub(crate) fn reset_buffer_if_idle(
+    last_input_at: &Mutex<Option<Instant>>,
+    input_buffer: &Mutex<String>,
 ) {
-    let should_reset = if let Ok(guard) = last_input_at(runtime).lock() {
-        guard
-            .map(|instant| instant.elapsed() > BUFFER_IDLE_RESET)
-            .unwrap_or(false)
-    } else {
-        false
-    };
+    let should_reset = last_input_at
+        .lock()
+        .map(|guard| {
+            guard
+                .map(|instant| instant.elapsed() > BUFFER_IDLE_RESET)
+                .unwrap_or(false)
+        })
+        .unwrap_or(false);
 
     if should_reset {
-        clear_runtime_input_buffer(runtime, input_buffer);
+        clear_runtime_input_buffer(input_buffer);
     }
 }
 

@@ -221,16 +221,18 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
     let parts = build_direct_insert_parts_from_contents(
         &[1, 2, 3, 4, 5, 6],
         &contents,
-        true,
         &template_values,
         false,
     )
     .expect("mixed sequence should assemble");
 
+    // build_direct_insert_parts_from_contents emits one part per content;
+    // consecutive text merging is plan_insert_sequence's job.
     assert_eq!(
         parts,
         vec![
-            DirectInsertPart::Text("Alpha Beta".to_string()),
+            DirectInsertPart::Text("Alpha".to_string()),
+            DirectInsertPart::Text("Beta".to_string()),
             DirectInsertPart::FilePath("C:/tmp/alpha.png".to_string()),
             DirectInsertPart::FilePath("C:/tmp/clip.mp4".to_string()),
             DirectInsertPart::FilePath("C:/tmp/voice.mp3".to_string()),
@@ -257,7 +259,6 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
     let parts = build_direct_insert_parts_from_contents(
         &[20, 84, 60, 80],
         &contents,
-        true,
         &template_values,
         false,
     )
@@ -283,7 +284,6 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
     let error = build_direct_insert_parts_from_contents(
         &[84, 80],
         &contents,
-        true,
         &template_values,
         false,
     )
@@ -304,7 +304,7 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
 
     let template_values = empty_template_values();
     let error =
-        build_direct_insert_parts_from_contents(&[1, 2], &contents, true, &template_values, false)
+        build_direct_insert_parts_from_contents(&[1, 2], &contents, &template_values, false)
             .expect_err("all empty/None text values should produce an empty-content error");
 
     assert!(
@@ -314,7 +314,7 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
 }
 
 #[test]
-fn build_direct_insert_parts_respects_auto_space_toggle() {
+fn build_direct_insert_parts_passes_per_content_without_merging() {
     let contents = vec![
         make_content(11, crate::database::ContentType::Text, Some("A"), None),
         make_content(12, crate::database::ContentType::Text, Some("B"), None),
@@ -324,13 +324,19 @@ fn build_direct_insert_parts_respects_auto_space_toggle() {
     let parts = build_direct_insert_parts_from_contents(
         &[11, 12],
         &contents,
-        false,
         &template_values,
         false,
     )
     .expect("text-only sequence should assemble");
 
-    assert_eq!(parts, vec![DirectInsertPart::Text("AB".to_string())]);
+    // Two separate Text parts; auto_append_space is plan_insert_sequence's concern.
+    assert_eq!(
+        parts,
+        vec![
+            DirectInsertPart::Text("A".to_string()),
+            DirectInsertPart::Text("B".to_string()),
+        ]
+    );
 }
 
 #[test]
@@ -357,17 +363,20 @@ fn build_direct_insert_parts_renders_template_variables() {
     let parts = build_direct_insert_parts_from_contents(
         &[11, 12],
         &contents,
-        true,
         &template_values,
         false,
     )
     .expect("template text should render");
 
+    // Per-content rendering; the two rendered parts are merged later by
+    // plan_insert_sequence. Both orders produce the same final text since
+    // template variables don't span content boundaries.
     assert_eq!(
         parts,
-        vec![DirectInsertPart::Text(
-            "Hello Alice from Support".to_string()
-        )]
+        vec![
+            DirectInsertPart::Text("Hello Alice".to_string()),
+            DirectInsertPart::Text("from Support".to_string()),
+        ]
     );
 }
 
@@ -386,7 +395,6 @@ fn build_direct_insert_parts_sanitizes_control_chars_for_terminal() {
     let parts = build_direct_insert_parts_from_contents(
         &[11],
         &contents,
-        true,
         &template_values,
         true, // target is a terminal
     )
@@ -415,7 +423,6 @@ fn build_direct_insert_parts_preserves_newlines_for_non_terminal() {
     let parts = build_direct_insert_parts_from_contents(
         &[11],
         &contents,
-        true,
         &template_values,
         false, // target is NOT a terminal — preserve newlines
     )
@@ -440,11 +447,11 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
     let template_values = HashMap::from([("val".to_string(), "a\rb\r".to_string())]);
 
     let terminal_parts =
-        build_direct_insert_parts_from_contents(&[11], &contents, true, &template_values, true)
+        build_direct_insert_parts_from_contents(&[11], &contents, &template_values, true)
             .expect("terminal mode should render");
 
     let non_terminal_parts =
-        build_direct_insert_parts_from_contents(&[11], &contents, true, &template_values, false)
+        build_direct_insert_parts_from_contents(&[11], &contents, &template_values, false)
             .expect("non-terminal mode should render");
 
     assert_eq!(
@@ -520,15 +527,19 @@ fn build_direct_insert_parts_can_resolve_ids_from_different_libraries() {
     let parts = build_direct_insert_parts_from_contents(
         &[21, 22],
         &[first, second],
-        true,
         &template_values,
         false,
     )
     .expect("cross-library global IDs should assemble");
 
+    // Two separate Text parts per content; cross-library merge happens in
+    // plan_insert_sequence via join_combo_text_parts.
     assert_eq!(
         parts,
-        vec![DirectInsertPart::Text("Alpha Beta".to_string())]
+        vec![
+            DirectInsertPart::Text("Alpha".to_string()),
+            DirectInsertPart::Text("Beta".to_string()),
+        ]
     );
 }
 
@@ -639,7 +650,10 @@ fn pending_template_job_store_insert_remove_cancel() {
     assert!(none.is_none());
 
     // Cancel on non-existent returns false
-    let cancelled = store.cancel("nonexistent").expect("cancel should succeed");
+    let cancelled = store
+        .remove("nonexistent")
+        .expect("remove should succeed")
+        .is_some();
     assert!(!cancelled);
 
     // Cancel on existing returns true
@@ -656,7 +670,10 @@ fn pending_template_job_store_insert_remove_cancel() {
         variables: vec![],
     };
     store.insert(job2);
-    let cancelled = store.cancel("test-req-2").expect("cancel should succeed");
+    let cancelled = store
+        .remove("test-req-2")
+        .expect("remove should succeed")
+        .is_some();
     assert!(cancelled);
 }
 

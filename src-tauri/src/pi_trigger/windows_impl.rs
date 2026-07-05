@@ -372,7 +372,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
     };
 
     if is_current_process_foreground_window() {
-        clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
+        clear_runtime_input_buffer(&runtime.input_buffer);
         // Match macOS: refresh the idle timestamp so the next keystroke after
         // leaving the app window is not falsely treated as post-idle input.
         touch_last_input(runtime);
@@ -441,17 +441,17 @@ fn refresh_foreground_window(runtime: &PiTriggerRuntime, foreground_hwnd: isize)
     if let Ok(mut last_hwnd) = runtime.last_foreground_hwnd.lock() {
         if *last_hwnd != foreground_hwnd {
             *last_hwnd = foreground_hwnd;
-            clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
+            clear_runtime_input_buffer(&runtime.input_buffer);
         }
     }
 }
 
 fn touch_last_input(runtime: &PiTriggerRuntime) {
-    shared_touch_last_input(runtime, |rt| &rt.last_input_at);
+    shared_touch_last_input(&runtime.last_input_at);
 }
 
 fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
-    shared_reset_buffer_if_idle(runtime, |rt| &rt.last_input_at, |rt| &rt.input_buffer);
+    shared_reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
 }
 
 fn map_vk_to_char(vk_code: u32, scan_code: u32, shift_pressed: bool) -> Option<char> {

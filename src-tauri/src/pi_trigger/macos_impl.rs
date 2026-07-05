@@ -288,7 +288,7 @@ fn handle_key_press(
     }
 
     if is_current_process_foreground_macos() {
-        clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
+        clear_runtime_input_buffer(&runtime.input_buffer);
         touch_last_input(runtime);
         return false;
     }
@@ -631,11 +631,11 @@ fn simulate_backspace_with_osascript(count: usize) -> Result<(), String> {
 }
 
 fn touch_last_input(runtime: &PiTriggerRuntime) {
-    shared_touch_last_input(runtime, |rt| &rt.last_input_at);
+    shared_touch_last_input(&runtime.last_input_at);
 }
 
 fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
-    shared_reset_buffer_if_idle(runtime, |rt| &rt.last_input_at, |rt| &rt.input_buffer);
+    shared_reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
 }
 
 fn has_blocking_modifier(runtime: &PiTriggerRuntime) -> bool {
