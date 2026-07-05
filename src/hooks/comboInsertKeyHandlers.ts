@@ -242,27 +242,5 @@ export function handleDigitKey(e: KeyboardEvent, key: string, ctx: ComboKeyHandl
   }
 }
 
-/**
- * Build a context object from the dependencies needed by the
- * sub-handlers. Hoisted to keep useComboInsert's dispatcher readable.
- */
-export function buildComboKeyContext(deps: {
-  getCurrentBuffer: () => string;
-  setBuffer: (v: string) => void;
-  isHandlingActionRef: MutableRefObject<boolean>;
-  callbacksRef: MutableRefObject<ComboInsertCallbacks | undefined>;
-  clearIdBuffer: () => void;
-  cancelCombo: () => void;
-  flushIdBuffer: () => boolean;
-  removeLastSelectedId: () => void;
-  enterAssembleState: () => void;
-  returnToComboInput: () => void;
-  setInputMode: (mode: AppInputMode) => void;
-  performInsert: (templateValues: TemplateValues) => Promise<unknown>;
-  shouldSkipAction: (e: KeyboardEvent) => boolean;
-}): ComboKeyHandlerContext {
-  return deps;
-}
-
 // Re-export for callers that import ComboItem alongside callbacks.
 export type { ComboItem };

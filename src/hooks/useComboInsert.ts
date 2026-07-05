@@ -21,7 +21,6 @@ import {
 } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import {
-  buildComboKeyContext,
   handleArrowKey,
   handleBackspaceKey,
   handleDigitKey,
@@ -32,6 +31,7 @@ import {
   shouldHandleActivation,
   type AppInputMode,
   type ComboInsertCallbacks,
+  type ComboKeyHandlerContext,
 } from "./comboInsertKeyHandlers";
 import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
 import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
@@ -274,7 +274,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         return;
       }
 
-      const ctx = buildComboKeyContext({
+      const ctx: ComboKeyHandlerContext = {
         getCurrentBuffer: getCurrentIdBuffer,
         setBuffer: setCurrentIdBufferValue,
         isHandlingActionRef,
@@ -288,7 +288,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         setInputMode,
         performInsert: performComboInsert,
         shouldSkipAction,
-      });
+      };
 
       if (handleArrowKey(e, key)) return;
       if (key === "Escape") return handleEscapeKey(e, ctx);

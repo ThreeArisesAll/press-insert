@@ -11,7 +11,6 @@ import { asContentId, asLibraryId } from "../types";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { MutableRefObject } from "react";
 import {
-  buildComboKeyContext,
   executeInsertFromTemplate,
   handleArrowKey,
   handleBackspaceKey,
@@ -359,28 +358,6 @@ describe("executeInsertFromTemplate", () => {
     const ctx = makeContext();
     await executeInsertFromTemplate(ctx, "Hello {{name}}");
     expect(ctx.performInsert).toHaveBeenCalledWith({ name: "Alice" });
-  });
-});
-
-describe("buildComboKeyContext", () => {
-  it("returns the deps as-is", () => {
-    const buf = makeBuffer();
-    const deps = {
-      getCurrentBuffer: buf.getCurrentBuffer,
-      setBuffer: buf.setBuffer,
-      isHandlingActionRef: { current: false } as MutableRefObject<boolean>,
-      callbacksRef: { current: undefined } as MutableRefObject<ComboInsertCallbacks | undefined>,
-      clearIdBuffer: vi.fn(),
-      cancelCombo: vi.fn(),
-      flushIdBuffer: vi.fn(),
-      removeLastSelectedId: vi.fn(),
-      enterAssembleState: vi.fn(),
-      returnToComboInput: vi.fn(),
-      setInputMode: vi.fn(),
-      performInsert: vi.fn(),
-      shouldSkipAction: vi.fn(),
-    };
-    expect(buildComboKeyContext(deps)).toEqual(deps);
   });
 });
 
