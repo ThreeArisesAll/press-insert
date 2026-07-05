@@ -9,19 +9,19 @@
 // ============================================================================
 
 /** Combo insert mode activation key (main keyboard) */
-export const COMBO_ACTIVATION_KEY = "-";
+const COMBO_ACTIVATION_KEY = "-";
 
 /** Combo insert mode activation key (numpad) */
-export const COMBO_ACTIVATION_KEY_NUMPAD = "Subtract";
+const COMBO_ACTIVATION_KEY_NUMPAD = "Subtract";
 
 /** Combo insert separator key (main keyboard) */
-export const COMBO_SEPARATOR_KEY = "+";
+const COMBO_SEPARATOR_KEY = "+";
 
 /** Combo insert separator key (numpad) */
-export const COMBO_SEPARATOR_KEY_NUMPAD = "Add";
+const COMBO_SEPARATOR_KEY_NUMPAD = "Add";
 
 /** Combo insert separator key (alternative, for keyboards without a dedicated `+`) */
-export const COMBO_SEPARATOR_KEY_ALT = ",";
+const COMBO_SEPARATOR_KEY_ALT = ",";
 
 // ============================================================================
 // Helper Functions

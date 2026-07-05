@@ -1,22 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-  COMBO_ACTIVATION_KEY,
-  COMBO_ACTIVATION_KEY_NUMPAD,
-  COMBO_SEPARATOR_KEY,
-  COMBO_SEPARATOR_KEY_ALT,
-  COMBO_SEPARATOR_KEY_NUMPAD,
-  isComboActivationKey,
-  isComboSeparatorKey,
-} from "../utils/comboInsertKeys";
+import { isComboActivationKey, isComboSeparatorKey } from "../utils/comboInsertKeys";
 
 describe("comboInsertKeys utils", () => {
   describe("isComboActivationKey", () => {
     it("recognizes main keyboard activation key", () => {
-      expect(isComboActivationKey(COMBO_ACTIVATION_KEY)).toBe(true);
+      expect(isComboActivationKey("-")).toBe(true);
     });
 
     it("recognizes numpad activation key", () => {
-      expect(isComboActivationKey(COMBO_ACTIVATION_KEY_NUMPAD)).toBe(true);
+      expect(isComboActivationKey("Subtract")).toBe(true);
     });
 
     it("returns false for other keys", () => {
@@ -29,15 +21,15 @@ describe("comboInsertKeys utils", () => {
 
   describe("isComboSeparatorKey", () => {
     it("recognizes main keyboard separator key", () => {
-      expect(isComboSeparatorKey(COMBO_SEPARATOR_KEY)).toBe(true);
+      expect(isComboSeparatorKey("+")).toBe(true);
     });
 
     it("recognizes numpad separator key", () => {
-      expect(isComboSeparatorKey(COMBO_SEPARATOR_KEY_NUMPAD)).toBe(true);
+      expect(isComboSeparatorKey("Add")).toBe(true);
     });
 
     it("recognizes alternative separator key (comma)", () => {
-      expect(isComboSeparatorKey(COMBO_SEPARATOR_KEY_ALT)).toBe(true);
+      expect(isComboSeparatorKey(",")).toBe(true);
       expect(isComboSeparatorKey(",")).toBe(true);
     });
 
