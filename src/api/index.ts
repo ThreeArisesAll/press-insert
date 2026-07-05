@@ -62,7 +62,6 @@ export {
   comboWriteClipboard,
   comboSimulatePaste,
   comboReturnToPreviousWindow,
-  comboPerformInsert,
   comboPerformInsertSequence,
 } from "./insert";
 

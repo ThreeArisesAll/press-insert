@@ -22,7 +22,6 @@ import {
   comboWriteClipboard,
   comboSimulatePaste,
   comboReturnToPreviousWindow,
-  comboPerformInsert,
   comboPerformInsertSequence,
   // Template
   extractTemplateVariables,
@@ -302,28 +301,6 @@ describe("tauri API combo insert operations", () => {
       mockInvoke.mockRejectedValueOnce("just a string");
 
       await expect(comboReturnToPreviousWindow()).rejects.toBe("just a string");
-    });
-  });
-
-  describe("comboPerformInsert", () => {
-    it("performs insert without template values", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Inserted", needs_manual_paste: false });
-
-      const result = await comboPerformInsert("hello");
-
-      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", { text: "hello" });
-      expect(result.success).toBe(true);
-    });
-
-    it("passes templateValues when provided", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Inserted", needs_manual_paste: false });
-
-      await comboPerformInsert("hello {{name}}", { name: "World" });
-
-      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", {
-        text: "hello {{name}}",
-        templateValues: { name: "World" },
-      });
     });
   });
 

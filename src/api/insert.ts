@@ -70,13 +70,6 @@ export async function comboReturnToPreviousWindow(): Promise<ForegroundWindowInf
   }
 }
 
-export async function comboPerformInsert(text: string, templateValues?: TemplateValues): Promise<CopyPasteResult> {
-  if (templateValues && Object.keys(templateValues).length > 0) {
-    return invoke<CopyPasteResult>("combo_perform_insert", { text, templateValues });
-  }
-  return invoke<CopyPasteResult>("combo_perform_insert", { text });
-}
-
 export async function comboPerformInsertSequence(
   parts: ComboInsertPart[],
   templateValues?: TemplateValues,
