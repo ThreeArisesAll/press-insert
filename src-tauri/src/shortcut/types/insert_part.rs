@@ -11,6 +11,22 @@ use super::core::{
 };
 use crate::database::{Content, ContentType};
 
+/// Get the renderable text value for a content (Text → `text_value`,
+/// Url → `url_value`, File → `None`).
+///
+/// Mirrors the fields that `prepare_insert_part_from_content` feeds into
+/// `render_text`: Text renders `text_value`, Url renders `url_value`, and
+/// File only inserts a file path (no template rendering). Collecting
+/// variables from any other field causes either unfilled prompts (Url) or
+/// wasted prompts whose values are silently dropped (File).
+pub(crate) fn renderable_text_for_content(content: &Content) -> Option<&str> {
+    match content.content_type {
+        ContentType::Text => content.text_value.as_deref(),
+        ContentType::Url => content.url_value.as_deref(),
+        ContentType::File => None,
+    }
+}
+
 /// Build an [`InsertPart`] from a database `Content` row.
 ///
 /// Text-like types (Text, Url) go through template rendering and become
@@ -22,13 +38,9 @@ pub(crate) fn prepare_insert_part_from_content(
 ) -> Result<InsertPart, String> {
     // Text-like types (Text, Url): render template and return as text insert
     if content.content_type.is_text_like() {
-        let value = match content.content_type {
-            ContentType::Url => content.url_value.as_deref(),
-            _ => content.text_value.as_deref(),
-        };
-        let value = value
+        let text = renderable_text_for_content(content)
             .ok_or_else(|| format!("Content has no {} value", content.content_type.as_str()))?;
-        let rendered = render_template_text(value, template_values)?;
+        let rendered = render_template_text(text, template_values)?;
         return Ok(InsertPart::Text(rendered));
     }
 
@@ -44,6 +56,58 @@ pub(crate) fn prepare_insert_part_from_content(
             content.content_type.as_str(),
         )),
     }
+}
+
+/// Assemble a sequence of [`InsertPart`]s from rapid IDs and their resolved
+/// [`Content`] rows.
+///
+/// This is the direct-insert batch converter. For each `rapid_id`, looks up
+/// the corresponding `Content` and converts it. Template values are
+/// sanitized (terminal-aware) before rendering. Empty text results and
+/// unavailable file paths are silently skipped — the direct-insert path
+/// treats these as non-fatal. Returns an error only if **all** parts are
+/// skipped.
+pub(crate) fn prepare_insert_parts_from_contents(
+    rapid_ids: &[i64],
+    contents: &[Content],
+    template_values: &HashMap<String, String>,
+    target_is_terminal: bool,
+) -> Result<Vec<InsertPart>, String> {
+    let sanitized_values =
+        crate::template::sanitize_template_values(template_values, target_is_terminal);
+
+    let mut sequence_parts: Vec<InsertPart> = Vec::new();
+
+    for rapid_id in rapid_ids {
+        let content = contents
+            .iter()
+            .find(|content| content.rapid_id == *rapid_id)
+            .expect("rapid_id presence validated by lookup_direct_insert_context");
+
+        if let Some(text) = renderable_text_for_content(content) {
+            if !text.is_empty() {
+                let rendered = render_template_text(text, &sanitized_values)?;
+                if !rendered.is_empty() {
+                    sequence_parts.push(InsertPart::Text(rendered));
+                }
+            }
+            continue;
+        }
+
+        if content.content_type == ContentType::File {
+            if let Some(path) =
+                content.file_path.as_deref().map(str::trim).filter(|p| !p.is_empty())
+            {
+                sequence_parts.push(InsertPart::FilePath(path.to_string()));
+            }
+        }
+    }
+
+    if sequence_parts.is_empty() {
+        return Err("Assembled direct insert content is empty".to_string());
+    }
+
+    Ok(sequence_parts)
 }
 
 /// Parse a file part from a combo input, filtering blank paths.
@@ -167,6 +231,56 @@ pub(crate) fn detect_skippable_file_path_error(file_type: &str, path: &str) -> O
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn make_minimal_content() -> Content {
+        Content {
+            file_path: None,
+            id: 1,
+            rapid_id: 1,
+            library_id: 1,
+            content_type: ContentType::Text,
+            text_value: None,
+            note_text: None,
+            tags: vec![],
+            is_starred: false,
+            position: 0,
+            created_at: 0,
+            updated_at: 0,
+            url_value: None,
+            thumbnail_path: None,
+        }
+    }
+
+    // --- renderable_text_for_content ---
+
+    #[test]
+    fn renderable_text_for_text_content_returns_text_value() {
+        let content = Content {
+            text_value: Some("hello".to_string()),
+            content_type: ContentType::Text,
+            ..make_minimal_content()
+        };
+        assert_eq!(renderable_text_for_content(&content), Some("hello"));
+    }
+
+    #[test]
+    fn renderable_text_for_url_content_returns_url_value() {
+        let content = Content {
+            url_value: Some("https://example.com".to_string()),
+            content_type: ContentType::Url,
+            ..make_minimal_content()
+        };
+        assert_eq!(renderable_text_for_content(&content), Some("https://example.com"));
+    }
+
+    #[test]
+    fn renderable_text_for_file_content_returns_none() {
+        let content = Content {
+            content_type: ContentType::File,
+            ..make_minimal_content()
+        };
+        assert_eq!(renderable_text_for_content(&content), None);
+    }
 
     // --- parse_combo_file_part ---
 

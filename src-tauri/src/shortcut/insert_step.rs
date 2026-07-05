@@ -16,6 +16,38 @@ use crate::shortcut::types::{
 };
 
 // ---------------------------------------------------------------------------
+// Text part joining
+// ---------------------------------------------------------------------------
+
+/// Merge text fragments with an optional auto-append space between them.
+///
+/// Consecutive parts are joined directly; when `auto_append_space` is true,
+/// a single space is inserted between two parts only if neither already has
+/// adjacent whitespace. Pure-whitespace parts are skipped entirely to avoid
+/// trailing/double spaces.
+pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
+    let mut combined = String::new();
+
+    for part in parts {
+        if part.trim().is_empty() {
+            continue;
+        }
+
+        if !combined.is_empty()
+            && auto_append_space
+            && !combined.ends_with(|c: char| c.is_whitespace())
+            && !part.starts_with(|c: char| c.is_whitespace())
+        {
+            combined.push(' ');
+        }
+
+        combined.push_str(part);
+    }
+
+    combined
+}
+
+// ---------------------------------------------------------------------------
 // InsertStep enum
 // ---------------------------------------------------------------------------
 
@@ -51,7 +83,7 @@ pub(crate) enum InsertStep {
 ///
 /// - Consecutive `InsertPart::Text` parts are merged into a single
 ///   `InsertStep::Paste` whose `part` is the joined text (via
-///   [`crate::pi_trigger::join_combo_text_parts`]).
+///   [`join_combo_text_parts`]).
 /// - File parts whose payloads are unavailable (as determined by
 ///   [`detect_skippable_file_payload_error`] and
 ///   [`should_skip_insert_part_copy_error`]) become `InsertStep::Skip`.
@@ -74,8 +106,7 @@ pub(crate) fn plan_insert_sequence(
             return;
         }
         let flush_index = pending_text_start_index.unwrap_or(0);
-        let merged =
-            crate::pi_trigger::join_combo_text_parts(pending_text_parts, auto_append_space);
+        let merged = join_combo_text_parts(pending_text_parts, auto_append_space);
         steps.push(InsertStep::Paste {
             part: InsertPart::Text(merged),
             part_index: flush_index,
@@ -137,6 +168,37 @@ pub(crate) fn plan_insert_sequence(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // -------------------------------------------------------------------
+    // join_combo_text_parts tests
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn join_combo_text_parts_matches_frontend_spacing_rules() {
+        let with_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], true);
+        let without_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], false);
+        let prefixed_space = join_combo_text_parts(&["Alpha".into(), " Beta".into()], true);
+
+        assert_eq!(with_space, "Alpha Beta");
+        assert_eq!(without_space, "AlphaBeta");
+        assert_eq!(prefixed_space, "Alpha Beta");
+    }
+
+    #[test]
+    fn join_combo_text_parts_skips_pure_whitespace_parts() {
+        assert_eq!(
+            join_combo_text_parts(&["hello".into(), " ".into()], true),
+            "hello"
+        );
+        assert_eq!(
+            join_combo_text_parts(&["hello".into(), " ".into(), "world".into()], true),
+            "hello world"
+        );
+        assert_eq!(
+            join_combo_text_parts(&["hello ".into(), "world".into()], true),
+            "hello world"
+        );
+    }
 
     // -------------------------------------------------------------------
     // plan_insert_sequence tests

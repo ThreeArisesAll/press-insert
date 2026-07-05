@@ -1,8 +1,6 @@
-use super::super::types::DirectInsertPart;
-use super::{
-    build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
-    derive_direct_insert_target, join_combo_text_parts, DirectInsertError,
-};
+use crate::insert_types::InsertPart;
+use super::{collect_direct_insert_template_variables, derive_direct_insert_target, DirectInsertError};
+use crate::shortcut::types::prepare_insert_parts_from_contents;
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -93,35 +91,6 @@ fn direct_insert_error_display_preserves_messages() {
 }
 
 #[test]
-fn join_combo_text_parts_matches_frontend_spacing_rules() {
-    let with_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], true);
-    let without_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], false);
-    let prefixed_space = join_combo_text_parts(&["Alpha".into(), " Beta".into()], true);
-
-    assert_eq!(with_space, "Alpha Beta");
-    assert_eq!(without_space, "AlphaBeta");
-    assert_eq!(prefixed_space, "Alpha Beta");
-}
-
-#[test]
-fn join_combo_text_parts_skips_pure_whitespace_parts() {
-    // Pure-whitespace parts no longer produce trailing/double spaces.
-    assert_eq!(
-        join_combo_text_parts(&["hello".into(), " ".into()], true),
-        "hello"
-    );
-    assert_eq!(
-        join_combo_text_parts(&["hello".into(), " ".into(), "world".into()], true),
-        "hello world"
-    );
-    // Parts with leading/trailing whitespace but real content are preserved.
-    assert_eq!(
-        join_combo_text_parts(&["hello ".into(), "world".into()], true),
-        "hello world"
-    );
-}
-
-#[test]
 fn build_direct_insert_parts_supports_mixed_sequence_order() {
     let contents = vec![
         make_content(1, crate::database::ContentType::Text, Some("Alpha"), None),
@@ -148,7 +117,7 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
     ];
 
     let template_values = HashMap::new();
-    let parts = build_direct_insert_parts_from_contents(
+    let parts = prepare_insert_parts_from_contents(
         &[1, 2, 3, 4, 5, 6],
         &contents,
         &template_values,
@@ -156,17 +125,17 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
     )
     .expect("mixed sequence should assemble");
 
-    // build_direct_insert_parts_from_contents emits one part per content;
+    // prepare_insert_parts_from_contents emits one part per content;
     // consecutive text merging is plan_insert_sequence's job.
     assert_eq!(
         parts,
         vec![
-            DirectInsertPart::Text("Alpha".to_string()),
-            DirectInsertPart::Text("Beta".to_string()),
-            DirectInsertPart::FilePath("C:/tmp/alpha.png".to_string()),
-            DirectInsertPart::FilePath("C:/tmp/clip.mp4".to_string()),
-            DirectInsertPart::FilePath("C:/tmp/voice.mp3".to_string()),
-            DirectInsertPart::Text("Gamma".to_string()),
+            InsertPart::Text("Alpha".to_string()),
+            InsertPart::Text("Beta".to_string()),
+            InsertPart::FilePath("C:/tmp/alpha.png".to_string()),
+            InsertPart::FilePath("C:/tmp/clip.mp4".to_string()),
+            InsertPart::FilePath("C:/tmp/voice.mp3".to_string()),
+            InsertPart::Text("Gamma".to_string()),
         ]
     );
 }
@@ -186,7 +155,7 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
     ];
 
     let template_values = HashMap::new();
-    let parts = build_direct_insert_parts_from_contents(
+    let parts = prepare_insert_parts_from_contents(
         &[20, 84, 60, 80],
         &contents,
         &template_values,
@@ -197,8 +166,8 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
     assert_eq!(
         parts,
         vec![
-            DirectInsertPart::Text("Alpha".to_string()),
-            DirectInsertPart::FilePath("C:/tmp/valid.png".to_string()),
+            InsertPart::Text("Alpha".to_string()),
+            InsertPart::FilePath("C:/tmp/valid.png".to_string()),
         ]
     );
 }
@@ -212,7 +181,7 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
 
     let template_values = HashMap::new();
     let error =
-        build_direct_insert_parts_from_contents(&[84, 80], &contents, &template_values, false)
+        prepare_insert_parts_from_contents(&[84, 80], &contents, &template_values, false)
             .expect_err("all unavailable media payloads should produce an empty-content error");
 
     assert!(
@@ -230,7 +199,7 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
 
     let template_values = HashMap::new();
     let error =
-        build_direct_insert_parts_from_contents(&[1, 2], &contents, &template_values, false)
+        prepare_insert_parts_from_contents(&[1, 2], &contents, &template_values, false)
             .expect_err("all empty/None text values should produce an empty-content error");
 
     assert!(
@@ -261,7 +230,7 @@ fn build_direct_insert_parts_renders_template_variables() {
     ]);
 
     let parts =
-        build_direct_insert_parts_from_contents(&[11, 12], &contents, &template_values, false)
+        prepare_insert_parts_from_contents(&[11, 12], &contents, &template_values, false)
             .expect("template text should render");
 
     // Per-content rendering; the two rendered parts are merged later by
@@ -270,8 +239,8 @@ fn build_direct_insert_parts_renders_template_variables() {
     assert_eq!(
         parts,
         vec![
-            DirectInsertPart::Text("Hello Alice".to_string()),
-            DirectInsertPart::Text("from Support".to_string()),
+            InsertPart::Text("Hello Alice".to_string()),
+            InsertPart::Text("from Support".to_string()),
         ]
     );
 }
@@ -288,7 +257,7 @@ fn build_direct_insert_parts_sanitizes_control_chars_for_terminal() {
     let template_values =
         HashMap::from([("cmd".to_string(), "hello; rm -rf /\nmalicious".to_string())]);
 
-    let parts = build_direct_insert_parts_from_contents(
+    let parts = prepare_insert_parts_from_contents(
         &[11],
         &contents,
         &template_values,
@@ -299,7 +268,7 @@ fn build_direct_insert_parts_sanitizes_control_chars_for_terminal() {
     // Newlines must be replaced with spaces to prevent command injection
     assert_eq!(
         parts,
-        vec![DirectInsertPart::Text(
+        vec![InsertPart::Text(
             "echo hello; rm -rf / malicious".to_string()
         )]
     );
@@ -316,7 +285,7 @@ fn build_direct_insert_parts_preserves_newlines_for_non_terminal() {
     let template_values =
         HashMap::from([("addr".to_string(), "123 Main St\nSuite 100".to_string())]);
 
-    let parts = build_direct_insert_parts_from_contents(
+    let parts = prepare_insert_parts_from_contents(
         &[11],
         &contents,
         &template_values,
@@ -326,7 +295,7 @@ fn build_direct_insert_parts_preserves_newlines_for_non_terminal() {
 
     assert_eq!(
         parts,
-        vec![DirectInsertPart::Text(
+        vec![InsertPart::Text(
             "Address: 123 Main St\nSuite 100".to_string()
         )]
     );
@@ -343,20 +312,20 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
     let template_values = HashMap::from([("val".to_string(), "a\rb\r".to_string())]);
 
     let terminal_parts =
-        build_direct_insert_parts_from_contents(&[11], &contents, &template_values, true)
+        prepare_insert_parts_from_contents(&[11], &contents, &template_values, true)
             .expect("terminal mode should render");
 
     let non_terminal_parts =
-        build_direct_insert_parts_from_contents(&[11], &contents, &template_values, false)
+        prepare_insert_parts_from_contents(&[11], &contents, &template_values, false)
             .expect("non-terminal mode should render");
 
     assert_eq!(
         terminal_parts,
-        vec![DirectInsertPart::Text("ab".to_string())]
+        vec![InsertPart::Text("ab".to_string())]
     );
     assert_eq!(
         non_terminal_parts,
-        vec![DirectInsertPart::Text("ab".to_string())]
+        vec![InsertPart::Text("ab".to_string())]
     );
 }
 

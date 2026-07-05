@@ -94,8 +94,6 @@ pub fn validate_resolve_input(
     Ok(())
 }
 
-pub(crate) use crate::insert_types::InsertPart as DirectInsertPart;
-
 pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
     match raw_value.as_deref().map(str::trim) {
         Some(value)

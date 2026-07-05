@@ -5,8 +5,6 @@
 //! Key functions:
 //! * [`execute_trigger_job`] — main entry point: look up content, resolve
 //!   templates, build parts, execute insert.
-//! * [`join_combo_text_parts`] — merges text fragments with an optional
-//!   auto-append space between them.
 //! * [`derive_direct_insert_target`] — builds a focus target identity from the
 //!   snapshot captured at trigger time.
 
@@ -25,8 +23,12 @@ use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{allocate_request_id, emit_template_values_request, PendingTemplateJobStore};
 use super::types::{
-    parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
+    parse_bool_setting, AUTO_APPEND_COMBO_SPACE_DEFAULT,
     AUTO_APPEND_COMBO_SPACE_SETTING_KEY,
+};
+use crate::insert_types::InsertPart;
+use crate::shortcut::types::{
+    prepare_insert_parts_from_contents, renderable_text_for_content,
 };
 
 #[derive(Debug)]
@@ -106,85 +108,6 @@ pub(crate) fn load_auto_append_combo_space_from_db<R: Runtime>(app_handle: &AppH
     parse_bool_setting(raw_value, AUTO_APPEND_COMBO_SPACE_DEFAULT)
 }
 
-pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
-    let mut combined = String::new();
-
-    for part in parts {
-        // Skip parts that are empty or pure whitespace. A pure-space
-        // part combined with `auto_append_space` produced trailing/double
-        // spaces in the output.
-        if part.trim().is_empty() {
-            continue;
-        }
-
-        if !combined.is_empty()
-            && auto_append_space
-            && !combined.ends_with(|c: char| c.is_whitespace())
-            && !part.starts_with(|c: char| c.is_whitespace())
-        {
-            combined.push(' ');
-        }
-
-        combined.push_str(part);
-    }
-
-    combined
-}
-
-/// Assemble per-content [`DirectInsertPart`]s from rapid IDs.
-///
-/// Text/Url contents become individual `InsertPart::Text` parts after template
-/// rendering. File contents become `InsertPart::FilePath`. Consecutive text
-/// parts are NOT merged here — that's [`crate::shortcut::insert_step::plan_insert_sequence`]'s
-/// job (single source of truth for `join_combo_text_parts`).
-fn build_direct_insert_parts_from_contents(
-    rapid_ids: &[i64],
-    contents: &[crate::database::Content],
-    template_values: &HashMap<String, String>,
-    target_is_terminal: bool,
-) -> Result<Vec<DirectInsertPart>, String> {
-    // ponytail: sanitize once for the whole batch; render_text is per-content
-    // but sanitization is value-only and independent of which text uses it.
-    let sanitized_values =
-        crate::template::sanitize_template_values(template_values, target_is_terminal);
-
-    let mut sequence_parts: Vec<DirectInsertPart> = Vec::new();
-
-    for rapid_id in rapid_ids {
-        let content = contents
-            .iter()
-            .find(|content| content.rapid_id == *rapid_id)
-            .expect("rapid_id presence validated by lookup_direct_insert_context");
-
-        match content.content_type {
-            crate::database::ContentType::Text | crate::database::ContentType::Url => {
-                if let Some(text) = renderable_text_for_content(content) {
-                    if !text.is_empty() {
-                        let rendered = crate::template::render_text(text, &sanitized_values)
-                            .map_err(|e| format!("Template rendering failed: {}", e))?;
-                        if !rendered.is_empty() {
-                            sequence_parts.push(DirectInsertPart::Text(rendered));
-                        }
-                    }
-                }
-            }
-            crate::database::ContentType::File => {
-                if let Some(path) =
-                    crate::insert_session::trim_non_empty(content.file_path.as_deref())
-                {
-                    sequence_parts.push(DirectInsertPart::FilePath(path));
-                }
-            }
-        }
-    }
-
-    if sequence_parts.is_empty() {
-        return Err("Assembled direct insert content is empty".to_string());
-    }
-
-    Ok(sequence_parts)
-}
-
 pub(crate) fn collect_direct_insert_template_variables(
     rapid_ids: &[i64],
     contents: &[crate::database::Content],
@@ -208,19 +131,6 @@ pub(crate) fn collect_direct_insert_template_variables(
     }
 
     variables
-}
-
-// Mirrors the fields that `build_direct_insert_parts_from_contents` feeds into
-// `render_text`: Text renders `text_value`, Url renders `url_value`, and File
-// only inserts a file path (no template rendering). Collecting variables from
-// any other field causes either unfilled prompts (Url) or wasted prompts whose
-// values are silently dropped (File).
-fn renderable_text_for_content(content: &crate::database::Content) -> Option<&str> {
-    match content.content_type {
-        crate::database::ContentType::Text => content.text_value.as_deref(),
-        crate::database::ContentType::Url => content.url_value.as_deref(),
-        crate::database::ContentType::File => None,
-    }
 }
 
 fn lookup_direct_insert_context<R: Runtime>(
@@ -440,7 +350,7 @@ where
 fn execute_paste_and_emit<R: Runtime>(
     app_handle: &AppHandle<R>,
     shortcut_state: &ShortcutGlobalState,
-    sequence_parts: &[DirectInsertPart],
+    sequence_parts: &[InsertPart],
     auto_append_space: bool,
     clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
     phase_label: &str,
@@ -452,6 +362,8 @@ fn execute_paste_and_emit<R: Runtime>(
         shortcut_state,
         "[pi_trigger]",
         "insert part",
+        // ponytail: direct insert never uses focus_confirm_supported —
+        // paste_sequence_part's per-part check is sufficient.
         false,
         auto_append_space,
     ));
@@ -498,7 +410,7 @@ where
 
     // Sync path has no template variables, so target_is_terminal is
     // irrelevant — sanitize_template_values is a no-op on an empty map.
-    let sequence_parts = match build_direct_insert_parts_from_contents(
+    let sequence_parts = match prepare_insert_parts_from_contents(
         rapid_ids,
         &lookup_context.contents,
         &template_values,
@@ -524,6 +436,12 @@ where
     // matches the trigger-time target. target.key is always "focus:<isize>"
     // (from derive_direct_insert_target), so strip_prefix and parse always
     // succeed — the only reachable abort path is FocusDrift.
+    //
+    // ponytail: this check is NOT redundant with paste_sequence_part's per-part
+    // focus check. paste_sequence_part returns PasteSimulation error on focus
+    // drift, which execute_paste_and_emit treats as "degraded success" (emits
+    // insert_success). This check returns FocusDrift (suppressed, no false
+    // success notification). Removing it would change user feedback behavior.
     #[cfg(windows)]
     {
         if let Some(target) = target {
@@ -619,7 +537,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     #[cfg(windows)]
     let target_is_terminal = crate::shortcut::foreground::is_foreground_terminal_app();
 
-    let sequence_parts = match build_direct_insert_parts_from_contents(
+    let sequence_parts = match prepare_insert_parts_from_contents(
         &pending_job.rapid_ids,
         &pending_job.lookup_context.contents,
         &template_values,
@@ -671,6 +589,11 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     )
 }
 
+/// Build a focus target identity from the snapshot captured at trigger time.
+///
+/// ponytail: thin wrapper — trims + formats the token as `focus:<token>`.
+/// Exists because both macOS and Windows call sites need the same trim/empty
+/// filter before constructing the identity.
 pub(crate) fn derive_direct_insert_target(
     focus_token: Option<&str>,
 ) -> Option<InsertTargetIdentity> {

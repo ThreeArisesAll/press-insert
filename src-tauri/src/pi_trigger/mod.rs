@@ -38,7 +38,7 @@ use types::{
     LOOKUP_FAILED_EVENT,
 };
 
-pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
+pub(crate) use insert::load_auto_append_combo_space_from_db;
 
 pub use types::DirectInsertListenerStatus;
 
