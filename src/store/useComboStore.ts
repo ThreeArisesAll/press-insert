@@ -66,16 +66,6 @@ export interface ComboError {
   params?: Record<string, string | number>;
 }
 
-type ComboFlowResetPatch = {
-  comboState?: ComboState;
-  selectedIds?: number[];
-  comboItems?: ComboItem[];
-  comboResult?: ComboResult | null;
-  isInserting?: boolean;
-  error?: ComboError | null;
-  advisoryError?: ComboError | null;
-};
-
 // ============================================================================
 // Store Interface
 // ============================================================================
@@ -148,16 +138,15 @@ interface ComboStore {
 // ============================================================================
 
 export const useComboStore = create<ComboStore>((set, get) => {
-  const resetComboFlow = (overrides: ComboFlowResetPatch = {}) => {
+  const resetComboFlow = (comboState: ComboState = "normal") => {
     set({
-      comboState: "normal",
+      comboState,
       selectedIds: [],
       comboItems: [],
       comboResult: null,
       isInserting: false,
       error: null,
       advisoryError: null,
-      ...overrides,
     });
   };
 
@@ -192,7 +181,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
      * Activate combo input mode
      */
     activateComboMode: () => {
-      resetComboFlow({ comboState: "combo-input" });
+      resetComboFlow("combo-input");
     },
 
     /**
