@@ -149,7 +149,7 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
                 return Ok(());
             }
         }
-        let target: Arc<dyn crate::asr::AudioConsumer> = asr;
+        let target: Arc<dyn crate::recorder::AudioConsumer> = asr;
         let flushed_bytes = bridge.attach(target);
         log::info!("[coord] Bailian ASR connected; flushed {flushed_bytes} deferred audio bytes");
         finish_starting_session(inner, current_session_id).await;
@@ -255,7 +255,7 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
                 return Ok(());
             }
         }
-        let target: Arc<dyn crate::asr::AudioConsumer> = asr;
+        let target: Arc<dyn crate::recorder::AudioConsumer> = asr;
         let flushed_bytes = bridge.attach(target);
         log::info!("[coord] ASR connected; flushed {flushed_bytes} deferred audio bytes");
         finish_starting_session(inner, current_session_id).await;

@@ -247,53 +247,6 @@ impl Database {
 
         rows.collect()
     }
-
-    /// Get contents for bundle export by library ID (for bundle export).
-    pub fn get_contents_for_bundle_export(
-        &self,
-        library_id: i64,
-    ) -> SqliteResult<
-        Vec<(
-            i64,
-            String,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            i32,
-            i64,
-            i64,
-            i64,
-            Option<String>,
-            Option<String>,
-        )>,
-    > {
-        let mut stmt = self.conn.prepare(
-            "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
-             FROM contents
-             WHERE library_id = ?1
-             ORDER BY position ASC, id ASC",
-        )?;
-
-        let rows = stmt.query_map(params![library_id], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, Option<String>>(4)?,
-                row.get::<_, Option<String>>(5)?,
-                row.get::<_, i32>(6)?,
-                row.get::<_, i64>(7)?,
-                row.get::<_, i64>(8)?,
-                row.get::<_, i64>(9)?,
-                row.get::<_, Option<String>>(10)?,
-                row.get::<_, Option<String>>(11)?,
-            ))
-        })?;
-
-        rows.collect()
-    }
 }
 
 pub async fn get_contents(

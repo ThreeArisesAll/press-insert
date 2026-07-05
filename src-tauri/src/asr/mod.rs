@@ -18,13 +18,8 @@ pub use mimo::MimoBatchASR;
 pub use volcengine::{VolcengineCredentials, VolcengineStreamingASR};
 pub use whisper::WhisperBatchASR;
 
-/// Sink for raw 16 kHz / 16-bit / mono PCM bytes coming off the recorder.
-///
-/// The Recorder pushes chunks here as soon as it has them; the ASR session
-/// is free to batch internally before flushing to the network.
-pub trait AudioConsumer: Send + Sync {
-    fn consume_pcm_chunk(&self, pcm: &[u8]);
-}
+// `AudioConsumer` lives in `crate::recorder` (the Recorder pushes PCM chunks to
+// it). ASR providers implement that same trait — see `bailian.rs` / `volcengine.rs`.
 
 /// What the ASR session yielded once the stream closed.
 #[derive(Debug, Clone)]

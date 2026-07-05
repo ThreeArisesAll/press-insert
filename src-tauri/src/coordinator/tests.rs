@@ -461,7 +461,7 @@ fn deferred_asr_bridge_flushes_startup_audio_before_live_chunks() {
         bytes: Mutex<Vec<u8>>,
     }
 
-    impl crate::asr::AudioConsumer for RecordingConsumer {
+    impl crate::recorder::AudioConsumer for RecordingConsumer {
         fn consume_pcm_chunk(&self, pcm: &[u8]) {
             self.bytes.lock().extend_from_slice(pcm);
         }
@@ -472,7 +472,7 @@ fn deferred_asr_bridge_flushes_startup_audio_before_live_chunks() {
     crate::recorder::AudioConsumer::consume_pcm_chunk(&bridge, &[3, 4]);
 
     let target = Arc::new(RecordingConsumer::default());
-    let target_for_attach: Arc<dyn crate::asr::AudioConsumer> = target.clone();
+    let target_for_attach: Arc<dyn crate::recorder::AudioConsumer> = target.clone();
     assert_eq!(bridge.attach(target_for_attach), 4);
 
     crate::recorder::AudioConsumer::consume_pcm_chunk(&bridge, &[5, 6]);

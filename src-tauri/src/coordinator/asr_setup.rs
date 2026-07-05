@@ -26,7 +26,9 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
     ) {
         Ok(())
     } else {
-        Err(format!("Microphone permission required, current status: {requested:?}"))
+        Err(format!(
+            "Microphone permission required, current status: {requested:?}"
+        ))
     }
 }
 
@@ -46,7 +48,10 @@ pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
 
     let creds = read_volc_credentials();
     if creds.app_id.trim().is_empty() || creds.access_token.trim().is_empty() {
-        Err("Please fill in the Volcengine ASR App Key and Access Key in settings first".to_string())
+        Err(
+            "Please fill in the Volcengine ASR App Key and Access Key in settings first"
+                .to_string(),
+        )
     } else {
         Ok(())
     }
@@ -88,14 +93,14 @@ impl QaAsrStart {
         match self {
             QaAsrStart::Volcengine { asr, bridge } => {
                 asr.open_session().await.map_err(|e| e.to_string())?;
-                let target: Arc<dyn crate::asr::AudioConsumer> = Arc::clone(asr) as _;
+                let target: Arc<dyn crate::recorder::AudioConsumer> = Arc::clone(asr) as _;
                 let flushed = bridge.attach(target);
                 log::info!("[coord] QA ASR connected; flushed {flushed} deferred audio bytes");
                 Ok(())
             }
             QaAsrStart::Bailian { asr, bridge } => {
                 asr.open_session().await.map_err(|e| e.to_string())?;
-                let target: Arc<dyn crate::asr::AudioConsumer> = Arc::clone(asr) as _;
+                let target: Arc<dyn crate::recorder::AudioConsumer> = Arc::clone(asr) as _;
                 let flushed = bridge.attach(target);
                 log::info!(
                     "[coord] QA Bailian ASR connected; flushed {flushed} deferred audio bytes"
@@ -159,7 +164,7 @@ pub(crate) struct DeferredAsrBridge {
 }
 
 pub(crate) struct DeferredAsrState {
-    target: Option<Arc<dyn crate::asr::AudioConsumer>>,
+    target: Option<Arc<dyn crate::recorder::AudioConsumer>>,
     pending_audio: Vec<u8>,
     attaching: bool,
 }
@@ -175,7 +180,7 @@ impl DeferredAsrBridge {
         }
     }
 
-    pub(crate) fn attach(&self, target: Arc<dyn crate::asr::AudioConsumer>) -> usize {
+    pub(crate) fn attach(&self, target: Arc<dyn crate::recorder::AudioConsumer>) -> usize {
         let mut flushed_bytes = 0;
         {
             let mut state = self.state.lock();

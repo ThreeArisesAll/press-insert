@@ -38,8 +38,8 @@ use crate::selection::capture_selection;
 #[cfg(target_os = "windows")]
 use crate::types::PasteShortcut;
 use crate::types::{
-    CapsulePayload, CapsuleState, DictationSession, HotkeyCapability,
-    HotkeyInstallError, HotkeyStatus, HotkeyStatusState, InsertStatus, PolishMode,
+    CapsulePayload, CapsuleState, DictationSession, HotkeyCapability, HotkeyInstallError,
+    HotkeyStatus, HotkeyStatusState, InsertStatus, PolishMode,
 };
 #[cfg(target_os = "windows")]
 use crate::windows_ime_ipc::ImeSubmitTarget;
@@ -90,10 +90,6 @@ pub(crate) enum ActiveAsr {
     Whisper(Arc<WhisperBatchASR>),
     Mimo(Arc<MimoBatchASR>),
     Bailian(Arc<BailianRealtimeASR>),
-}
-
-fn asr_transcribe_uses_global_timeout(_asr: &ActiveAsr) -> bool {
-    true
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

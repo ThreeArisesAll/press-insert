@@ -171,7 +171,7 @@ fn collect_export_items(
     let mut libraries = Vec::with_capacity(library_rows.len());
 
     for (library_id, library_name, position, created_at, updated_at) in library_rows.iter() {
-        let rows = crate::services::get_contents_for_bundle_export(app_handle, *library_id)?;
+        let rows = crate::services::get_contents_for_export(app_handle, *library_id)?;
 
         let mut contents = Vec::new();
         for row in rows {

@@ -4,6 +4,7 @@
 //! 缓冲到下一次 chunk 到达后再解码，保证中文字符与 emoji 不被截断。
 
 use crate::polish::types::LLMError;
+use serde_json::Value;
 
 pub(crate) fn append_utf8_sse_chunk(
     buffer: &mut String,
@@ -48,4 +49,95 @@ pub(crate) fn drain_complete_utf8(buffer: &mut String, pending: &mut Vec<u8>) ->
             }
         }
     }
+}
+
+/// Drain an OpenAI-compatible chat-completions SSE stream from a
+/// `reqwest::Response`, parsing `choices[0].delta.content` deltas and
+/// forwarding each to `on_delta`.
+///
+/// - `log_label` distinguishes callers in log lines (e.g. `"chat"` vs `"polish"`).
+/// - `should_cancel` is polled each iteration; when true the loop breaks
+///   immediately to avoid burning LLM quota after a user cancel (issue #161).
+///
+/// Returns the fully assembled text, or `InvalidResponse` if the stream
+/// produced no content.
+pub(crate) async fn drain_openai_sse_stream<F, C>(
+    response: &mut reqwest::Response,
+    log_label: &str,
+    on_delta: F,
+    should_cancel: C,
+) -> Result<String, LLMError>
+where
+    F: Fn(&str) + Send + Sync,
+    C: Fn() -> bool + Send + Sync,
+{
+    let mut buffer = String::new();
+    let mut utf8_pending: Vec<u8> = Vec::new();
+    let mut full_text = String::new();
+    let mut delta_count: u64 = 0;
+    let mut cancelled = false;
+    loop {
+        if should_cancel() {
+            log::info!(
+                "[llm] {log_label} stream cancelled by caller after {delta_count} deltas ({} chars); breaking SSE loop",
+                full_text.chars().count()
+            );
+            cancelled = true;
+            break;
+        }
+        let chunk_opt = response
+            .chunk()
+            .await
+            .map_err(|e| LLMError::Network(e.to_string()))?;
+        let Some(chunk) = chunk_opt else { break };
+        append_utf8_sse_chunk(&mut buffer, &mut utf8_pending, &chunk)?;
+
+        while let Some(idx) = buffer.find("\n\n") {
+            let event = buffer[..idx].to_string();
+            buffer.drain(..idx + 2);
+            for line in event.lines() {
+                let Some(payload) = line
+                    .strip_prefix("data: ")
+                    .or_else(|| line.strip_prefix("data:"))
+                else {
+                    continue;
+                };
+                let payload = payload.trim();
+                if payload.is_empty() || payload == "[DONE]" {
+                    continue;
+                }
+                let v: Value = match serde_json::from_str(payload) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        log::warn!(
+                            "[llm] {log_label} SSE parse skip: {e}; payload preview: {}",
+                            crate::polish::output::safe_str_slice(payload, 80)
+                        );
+                        continue;
+                    }
+                };
+                if let Some(delta) = v["choices"][0]["delta"]["content"].as_str() {
+                    if !delta.is_empty() {
+                        full_text.push_str(delta);
+                        delta_count += 1;
+                        on_delta(delta);
+                    }
+                }
+            }
+        }
+    }
+    if !cancelled {
+        finish_utf8_sse_chunks(&mut buffer, &mut utf8_pending)?;
+    }
+    log::info!(
+        "[llm] {log_label} stream done; total deltas={delta_count} chars={}",
+        full_text.chars().count()
+    );
+    if full_text.is_empty() {
+        return Err(LLMError::InvalidResponse {
+            status: 200,
+            body: format!("empty {log_label} stream"),
+        });
+    }
+    Ok(full_text)
 }

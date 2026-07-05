@@ -204,6 +204,7 @@ pub(crate) fn qa_hotkey_bridge_loop(inner: Arc<Inner>, rx: mpsc::Receiver<QaHotk
             QaHotkeyEvent::Pressed => {
                 async_runtime::spawn(async move { handle_qa_hotkey_pressed(&inner_cloned).await });
             }
+            QaHotkeyEvent::Released => { /* QA hotkey ignores release edges */ }
         }
     }
 }

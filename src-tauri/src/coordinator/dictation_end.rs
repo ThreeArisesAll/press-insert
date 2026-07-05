@@ -31,10 +31,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    let uses_global_timeout = asr_transcribe_uses_global_timeout(&asr);
     let raw = match asr {
         ActiveAsr::Volcengine(asr) => {
-            debug_assert!(uses_global_timeout);
             if let Err(e) = asr.send_last_frame().await {
                 log::error!("[coord] send last frame failed: {e}");
             }
@@ -78,7 +76,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             }
         }
         ActiveAsr::Whisper(w) => {
-            debug_assert!(uses_global_timeout);
             let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
             match tokio::time::timeout(timeout_duration, w.transcribe()).await {
                 Ok(Ok(r)) => r,
@@ -118,7 +115,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             }
         }
         ActiveAsr::Mimo(m) => {
-            debug_assert!(uses_global_timeout);
             let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
             match tokio::time::timeout(timeout_duration, m.transcribe()).await {
                 Ok(Ok(r)) => r,
@@ -158,7 +154,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             }
         }
         ActiveAsr::Bailian(asr) => {
-            debug_assert!(uses_global_timeout);
             if let Err(e) = asr.send_last_frame().await {
                 log::error!("[coord] Bailian send last frame failed: {e}");
             }

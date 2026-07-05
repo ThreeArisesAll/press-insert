@@ -13,6 +13,14 @@ use crate::error::PressInsertError;
 /// Name of the clipboard-history library.
 const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 
+/// Read-through delegation: wraps `with_database_read` + error conversion.
+macro_rules! db_read {
+    ($app_handle:expr, |$db:ident| $body:expr) => {
+        database::with_database_read($app_handle, |$db| $body.map_err(PressInsertError::Database))
+            .map_err(|e| e.to_string())
+    };
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /// Get the clipboard library ID, creating the library if it does not exist.
@@ -132,11 +140,7 @@ pub fn get_contents_by_rapid_ids<R: Runtime>(
     app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
 ) -> Result<Vec<Content>, String> {
-    database::with_database_read(app_handle, |db| {
-        db.get_contents_by_rapid_ids(rapid_ids)
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
+    db_read!(app_handle, |db| db.get_contents_by_rapid_ids(rapid_ids))
 }
 
 /// Get a single content by its ID.
@@ -146,33 +150,21 @@ pub fn get_content<R: Runtime>(
     app_handle: &AppHandle<R>,
     content_id: i64,
 ) -> Result<Content, String> {
-    database::with_database_read(app_handle, |db| {
-        db.get_content(content_id)
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
+    db_read!(app_handle, |db| db.get_content(content_id))
 }
 
 /// Count custom libraries.
 ///
 /// Used by the export module to get the total number of custom libraries.
 pub fn count_custom_libraries<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    database::with_database_read(app_handle, |db| {
-        db.count_custom_libraries()
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
+    db_read!(app_handle, |db| db.count_custom_libraries())
 }
 
 /// Count contents in custom libraries.
 ///
 /// Used by the export module to get the total number of contents in custom libraries.
 pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    database::with_database_read(app_handle, |db| {
-        db.count_custom_contents()
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
+    db_read!(app_handle, |db| db.count_custom_contents())
 }
 
 /// Get custom libraries with their metadata for export.
@@ -181,11 +173,7 @@ pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<us
 pub fn get_custom_libraries_for_export<R: Runtime>(
     app_handle: &AppHandle<R>,
 ) -> Result<Vec<(i64, String, i64, i64, i64)>, String> {
-    database::with_database_read(app_handle, |db| {
-        db.get_custom_libraries_for_export()
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
+    db_read!(app_handle, |db| db.get_custom_libraries_for_export())
 }
 
 /// Get contents for export by library ID.
@@ -211,41 +199,7 @@ pub fn get_contents_for_export<R: Runtime>(
     )>,
     String,
 > {
-    database::with_database_read(app_handle, |db| {
-        db.get_contents_for_export(library_id)
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
-}
-
-/// Get contents for bundle export by library ID.
-///
-/// Returns a vector of tuples with content metadata for bundle export.
-pub fn get_contents_for_bundle_export<R: Runtime>(
-    app_handle: &AppHandle<R>,
-    library_id: i64,
-) -> Result<
-    Vec<(
-        i64,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        i32,
-        i64,
-        i64,
-        i64,
-        Option<String>,
-        Option<String>,
-    )>,
-    String,
-> {
-    database::with_database_read(app_handle, |db| {
-        db.get_contents_for_bundle_export(library_id)
-            .map_err(PressInsertError::Database)
-    })
-    .map_err(|e| e.to_string())
+    db_read!(app_handle, |db| db.get_contents_for_export(library_id))
 }
 
 /// Execute import operation within a transaction.

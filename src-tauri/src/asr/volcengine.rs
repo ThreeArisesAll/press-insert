@@ -21,7 +21,8 @@ use tokio_tungstenite::{connect_async, MaybeTlsStream, WebSocketStream};
 use uuid::Uuid;
 
 use super::frame::{self, Flags, MessageType, Serialization};
-use super::{AudioConsumer, DictionaryHotword, RawTranscript};
+use super::{DictionaryHotword, RawTranscript};
+use crate::recorder::AudioConsumer;
 
 const ENDPOINT: &str = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async";
 /// 200 ms of 16 kHz / 16-bit / mono PCM.

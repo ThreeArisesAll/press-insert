@@ -224,7 +224,7 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
         },
     ));
     asr.open_session().await.map_err(|e| e.to_string())?;
-    crate::asr::AudioConsumer::consume_pcm_chunk(
+    crate::recorder::AudioConsumer::consume_pcm_chunk(
         &*asr,
         &vec![0u8; crate::asr::bailian::TARGET_AUDIO_CHUNK_BYTES],
     );

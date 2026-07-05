@@ -40,7 +40,7 @@ use press_insert_lib::{
     TRAY_MICROPHONE_WATCHER_STOPPING,
 };
 
-use performance::PerformanceMonitor;
+use performance::{Checkpoint, PerformanceMonitor};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::Manager;
@@ -218,26 +218,23 @@ fn main() {
 
             // ========================================
             // Phase 1: Critical initialization
-            // ========================================
-            perf_monitor.checkpoint("setup_start");
+            // =========================================
 
             // PressInsert: Bind coordinator to AppHandle
             coordinator.bind_app(app.handle().clone());
 
             // Bootstrap database schema/migrations on startup (critical - required for all operations)
-            perf_monitor.checkpoint("database_init_start");
             let database_state = database::DatabaseState::new(app.handle()).map_err(|error| {
                 std::io::Error::other(format!("Failed to bootstrap database: {}", error))
             })?;
             app.manage(database_state);
-            perf_monitor.checkpoint("database_init");
+            perf_monitor.checkpoint(Checkpoint::DatabaseInit);
 
             // Initialize window state and tray (critical - required for UI)
-            perf_monitor.checkpoint("window_init_start");
             window::init_window_state(app.handle(), is_autostart_launch).map_err(|error| {
                 std::io::Error::other(format!("Failed to initialize window state: {}", error))
             })?;
-            perf_monitor.checkpoint("window_init");
+            perf_monitor.checkpoint(Checkpoint::WindowInit);
 
             // ── PressInsert: Capsule window positioning ──
             if let Some(capsule) = app.get_webview_window("capsule") {
@@ -311,24 +308,21 @@ fn main() {
             // ========================================
             // PressInsert Tray (single, consolidated icon)
             // ========================================
-            perf_monitor.checkpoint("tray_init_start");
             tray::init(app, &coordinator).map_err(|error| {
                 std::io::Error::other(format!("Failed to initialize system tray: {}", error))
             })?;
-            perf_monitor.checkpoint("tray_init");
 
             // ========================================
             // Phase 2: Important but non-critical initialization
             // ========================================
 
             // Clipboard manager can be lazy loaded if configured
-            perf_monitor.checkpoint("clipboard_init_start");
             clipboard::init_clipboard_manager(app.handle());
             let manager: tauri::State<'_, clipboard::ClipboardManager> = app.state();
             if let Err(e) = manager.start() {
                 tracing::error!(error = %e, "Failed to start clipboard monitoring");
             }
-            perf_monitor.checkpoint("clipboard_init");
+            perf_monitor.checkpoint(Checkpoint::ClipboardInit);
 
             // ========================================
             // Phase 3: Background initialization
@@ -343,7 +337,6 @@ fn main() {
                     }
                 }
             });
-            perf_monitor.checkpoint("shortcut_init");
 
             // Initialize global *-/-- trigger listener
             pi_trigger::init_pi_trigger_listener(app.handle());
@@ -373,7 +366,6 @@ fn main() {
             // ========================================
             // Performance logging
             // ========================================
-            perf_monitor.checkpoint("setup_complete");
 
             if log_performance {
                 perf_monitor.log_metrics();

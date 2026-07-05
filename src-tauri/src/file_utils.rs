@@ -820,7 +820,8 @@ fn resize_with_fast_image_resize(
 }
 
 /// Compute aspect-preserving destination dimensions that fit within
-/// `(max_w, max_h)`. Mirrors `image::imageops::resize_dimensions(fill=false)`.
+/// `(max_w, max_h)`. (`image::imageops::resize_dimensions` was public in
+/// image 0.24 but made private in 0.25, so the math is inlined here.)
 fn compute_resize_dims(orig_w: u32, orig_h: u32, max_w: u32, max_h: u32) -> (u32, u32) {
     let scale_w = max_w as f64 / orig_w as f64;
     let scale_h = max_h as f64 / orig_h as f64;

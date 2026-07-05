@@ -50,36 +50,6 @@ impl SettingsWriter for Coordinator {
     }
 }
 
-impl<T: SettingsWriter + ?Sized> SettingsWriter for Arc<T> {
-    fn read_settings(&self) -> UserPreferences {
-        (**self).read_settings()
-    }
-
-    fn write_settings(&self, prefs: UserPreferences) -> Result<(), String> {
-        (**self).write_settings(prefs)
-    }
-
-    fn sync_active_asr_provider(&self, provider: &str) -> Result<(), String> {
-        (**self).sync_active_asr_provider(provider)
-    }
-
-    fn refresh_dictation_hotkey(&self) {
-        (**self).refresh_dictation_hotkey();
-    }
-
-    fn refresh_qa_hotkey(&self) {
-        (**self).refresh_qa_hotkey();
-    }
-
-    fn refresh_combo_hotkey(&self) {
-        (**self).refresh_combo_hotkey();
-    }
-
-    fn refresh_translation_hotkey(&self) {
-        (**self).refresh_translation_hotkey();
-    }
-}
-
 pub(crate) fn persist_settings<T: SettingsWriter>(
     coord: &T,
     mut prefs: UserPreferences,
@@ -142,7 +112,7 @@ pub fn set_settings(
     // without HotkeySettingsContext, so it must rely on events to detect hotkey changes;
     // otherwise when the panel is visible and the user changes the hotkey, the
     // "{recordHotkey}" text in the popup will remain stuck at the old value.
-    persist_settings(&*coord, prefs.clone())?;
+    persist_settings(&**coord, prefs.clone())?;
     // refresh_tray_microphone_menu internally calls NSStatusItem.set_menu and must run on the main thread.
     // set_settings itself is a synchronous Tauri command running on the IPC handler thread; calling it
     // directly from here triggers macOS main thread assertions or deadlocks in the dispatch queue, causing

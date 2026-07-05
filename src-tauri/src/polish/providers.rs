@@ -530,79 +530,14 @@ impl OpenAICompatibleLLMProvider {
             });
         }
 
-        // SSE stream: one frame = several lines, delimited by `\n\n`. Each line like
-        // `data: {...}` or `data: [DONE]`. One chunk() may contain half a frame or
-        // multiple frames; use buffer to accumulate then split by `\n\n`.
         let mut response = response;
-        let mut buffer = String::new();
-        let mut utf8_pending: Vec<u8> = Vec::new();
-        let mut full_text = String::new();
-        let mut cancelled = false;
-        loop {
-            // Cancel flag: break immediately on user cancel / window close, don't drain
-            // HTTP body. Otherwise reqwest will read the entire stream (including
-            // subsequent LLM tokens) burning quota. See issue #161.
-            if should_cancel() {
-                log::info!("[llm] stream cancelled by caller; breaking SSE loop");
-                cancelled = true;
-                break;
-            }
-            let chunk_opt = response
-                .chunk()
-                .await
-                .map_err(|e| LLMError::Network(e.to_string()))?;
-            let Some(chunk) = chunk_opt else { break };
-            append_utf8_sse_chunk(&mut buffer, &mut utf8_pending, &chunk)?;
-
-            while let Some(idx) = buffer.find("\n\n") {
-                let event = buffer[..idx].to_string();
-                buffer.drain(..idx + 2);
-                for line in event.lines() {
-                    let Some(payload) = line
-                        .strip_prefix("data: ")
-                        .or_else(|| line.strip_prefix("data:"))
-                    else {
-                        continue;
-                    };
-                    let payload = payload.trim();
-                    if payload.is_empty() || payload == "[DONE]" {
-                        continue;
-                    }
-                    let v: Value = match serde_json::from_str(payload) {
-                        Ok(v) => v,
-                        Err(e) => {
-                            log::warn!(
-                                "[llm] SSE parse skip: {e}; payload preview: {}",
-                                safe_str_slice(payload, 80)
-                            );
-                            continue;
-                        }
-                    };
-                    if let Some(delta) = v["choices"][0]["delta"]["content"].as_str() {
-                        if !delta.is_empty() {
-                            full_text.push_str(delta);
-                            on_delta(delta);
-                        }
-                    }
-                }
-            }
-        }
-        if !cancelled {
-            finish_utf8_sse_chunks(&mut buffer, &mut utf8_pending)?;
-        }
-
-        log::info!(
-            "[llm] HTTP 200 stream done; total chars={}",
-            full_text.chars().count()
-        );
-
-        if full_text.is_empty() {
-            return Err(LLMError::InvalidResponse {
-                status: 200,
-                body: "empty stream".to_string(),
-            });
-        }
-        Ok(full_text)
+        crate::polish::sse::drain_openai_sse_stream(
+            &mut response,
+            "chat",
+            on_delta,
+            should_cancel,
+        )
+        .await
     }
 
     /// Send the already-pub(crate) constructed `messages` list (containing system + history +
@@ -654,79 +589,13 @@ impl OpenAICompatibleLLMProvider {
         }
 
         let mut response = response;
-        let mut buffer = String::new();
-        let mut utf8_pending: Vec<u8> = Vec::new();
-        let mut full_text = String::new();
-        let mut delta_count: u64 = 0;
-        let mut cancelled = false;
-        loop {
-            if should_cancel() {
-                log::info!(
-                    "[llm] polish stream cancelled by caller after {} deltas ({} chars); breaking SSE loop",
-                    delta_count,
-                    full_text.chars().count()
-                );
-                cancelled = true;
-                break;
-            }
-            let chunk_opt = response
-                .chunk()
-                .await
-                .map_err(|e| LLMError::Network(e.to_string()))?;
-            let Some(chunk) = chunk_opt else { break };
-            append_utf8_sse_chunk(&mut buffer, &mut utf8_pending, &chunk)?;
-
-            while let Some(idx) = buffer.find("\n\n") {
-                let event = buffer[..idx].to_string();
-                buffer.drain(..idx + 2);
-                for line in event.lines() {
-                    let Some(payload) = line
-                        .strip_prefix("data: ")
-                        .or_else(|| line.strip_prefix("data:"))
-                    else {
-                        continue;
-                    };
-                    let payload = payload.trim();
-                    if payload.is_empty() || payload == "[DONE]" {
-                        continue;
-                    }
-                    let v: Value = match serde_json::from_str(payload) {
-                        Ok(v) => v,
-                        Err(e) => {
-                            log::warn!(
-                                "[llm] polish SSE parse skip: {e}; payload preview: {}",
-                                safe_str_slice(payload, 80)
-                            );
-                            continue;
-                        }
-                    };
-                    if let Some(delta) = v["choices"][0]["delta"]["content"].as_str() {
-                        if !delta.is_empty() {
-                            full_text.push_str(delta);
-                            delta_count += 1;
-                            on_delta(delta);
-                        }
-                    }
-                }
-            }
-        }
-        if !cancelled {
-            finish_utf8_sse_chunks(&mut buffer, &mut utf8_pending)?;
-        }
-
-        log::info!(
-            "[llm] polish stream done; total deltas={} chars={}",
-            delta_count,
-            full_text.chars().count()
-        );
-
-        if full_text.is_empty() {
-            return Err(LLMError::InvalidResponse {
-                status: 200,
-                body: "empty polish stream".to_string(),
-            });
-        }
-        Ok(full_text)
+        crate::polish::sse::drain_openai_sse_stream(
+            &mut response,
+            "polish",
+            on_delta,
+            should_cancel,
+        )
+        .await
     }
 }
 pub struct CodexOAuthLLMProvider {

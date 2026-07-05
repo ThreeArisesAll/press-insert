@@ -2,25 +2,7 @@ import type { Content, ContentId } from "../types";
 import type { SearchResultsSortMode } from "./contentSearch";
 import { repositionContentsAfterStarToggle } from "./contentPlacement";
 
-/**
- * Resolve which content IDs a star-toggle action should operate on.
- * If the triggered content is part of the current ordered selection, the entire
- * selection is toggled; otherwise only the single triggered content is affected.
- *
- * @param contentId - The ID of the content row that triggered the star toggle.
- * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
- * @returns The content IDs that the star-toggle action should affect.
- */
-export function resolveStarToggleTargetContentIds(
-  contentId: ContentId,
-  orderedSelectedContentIds: ContentId[],
-): ContentId[] {
-  if (orderedSelectedContentIds.includes(contentId)) {
-    return [...orderedSelectedContentIds];
-  }
-
-  return [contentId];
-}
+export { resolveOrderedSelectionActionContentIds as resolveStarToggleTargetContentIds } from "./moveSelection";
 
 /**
  * Order target content IDs according to their visible position.

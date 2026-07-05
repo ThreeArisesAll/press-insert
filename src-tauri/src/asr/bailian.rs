@@ -21,7 +21,8 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{connect_async, MaybeTlsStream, WebSocketStream};
 use uuid::Uuid;
 
-use super::{AudioConsumer, RawTranscript};
+use super::RawTranscript;
+use crate::recorder::AudioConsumer;
 
 pub const PROVIDER_ID: &str = "bailian";
 pub const DEFAULT_ENDPOINT: &str = "wss://dashscope.aliyuncs.com/api-ws/v1/inference/";
