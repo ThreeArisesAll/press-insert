@@ -17,7 +17,6 @@ use super::parsing::{
     touch_last_input as shared_touch_last_input,
 };
 use super::types::{parse_bool_setting, DirectInsertListenerStatus};
-use crate::insert_session::InsertTargetStrength;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
@@ -208,10 +207,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         app_handle,
         &rapid_ids,
         token_length,
-        derive_direct_insert_target(
-            Some(&foreground_hwnd.to_string()),
-            InsertTargetStrength::Strong,
-        ),
+        derive_direct_insert_target(Some(&foreground_hwnd.to_string())),
         simulate_backspace,
     )
 }

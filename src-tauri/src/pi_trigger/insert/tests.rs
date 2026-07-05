@@ -39,7 +39,7 @@ fn make_content(
 #[test]
 fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
-    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
         Err(DirectInsertError::NotFound { rapid_id: 888 }),
         8,
         &|count| {
@@ -48,7 +48,7 @@ fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
         },
     );
 
-    assert_eq!(result, Err(DirectInsertError::NotFound { rapid_id: 888 }));
+    assert!(matches!(result, Err(DirectInsertError::NotFound { rapid_id: 888 })));
     assert_eq!(*cleared.borrow(), vec![8]);
     assert!(did_clear_input);
 }
@@ -56,7 +56,7 @@ fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
 #[test]
 fn non_lookup_errors_do_not_clear_direct_insert_input() {
     let cleared = RefCell::new(Vec::new());
-    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
         Err(DirectInsertError::DatabaseError(
             "Failed to load contents by Rapid ID: db unavailable".to_string(),
         )),
@@ -74,7 +74,7 @@ fn non_lookup_errors_do_not_clear_direct_insert_input() {
 
 #[test]
 fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
-    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
         Err(DirectInsertError::NotFound { rapid_id: 888 }),
         8,
         &|_| Err("backspace failed".to_string()),
@@ -85,8 +85,6 @@ fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
     assert!(matches!(result, Err(DirectInsertError::Other(_))));
     assert!(!did_clear_input);
 }
-
-// is_not_found() test removed — method deleted with DirectInsertLookupError.
 
 #[test]
 fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
@@ -546,34 +544,24 @@ fn build_direct_insert_parts_can_resolve_ids_from_different_libraries() {
 #[test]
 fn derive_direct_insert_target_rejects_blank_tokens() {
     assert_eq!(
-        derive_direct_insert_target(Some("   "), InsertTargetStrength::Weak,),
+        derive_direct_insert_target(Some("   ")),
         None
     );
     assert_eq!(
-        derive_direct_insert_target(None, InsertTargetStrength::Strong),
+        derive_direct_insert_target(None),
         None
     );
 }
 
 #[test]
-fn derive_direct_insert_target_preserves_strength() {
-    let strong = derive_direct_insert_target(Some("0x123"), InsertTargetStrength::Strong)
-        .expect("strong target should exist");
+fn derive_direct_insert_target_preserves_strong_strength() {
+    let target = derive_direct_insert_target(Some("0x123"))
+        .expect("target should exist");
     assert_eq!(
-        strong,
+        target,
         InsertTargetIdentity {
             key: "focus:0x123".to_string(),
             strength: InsertTargetStrength::Strong,
-        }
-    );
-
-    let weak = derive_direct_insert_target(Some("12345"), InsertTargetStrength::Weak)
-        .expect("weak target should exist");
-    assert_eq!(
-        weak,
-        InsertTargetIdentity {
-            key: "focus:12345".to_string(),
-            strength: InsertTargetStrength::Weak,
         }
     );
 }
@@ -680,9 +668,6 @@ fn pending_template_job_store_insert_remove_cancel() {
 // ── PendingTemplateJobStore capacity tests ──
 
 use crate::pi_trigger::template::PendingTemplateJobStore;
-
-// store_evicts_oldest_at_capacity test removed — eviction logic
-// deleted. Normal usage has at most one pending job.
 
 // ── restore_focus_and_backspace safety tests ──
 
@@ -863,7 +848,6 @@ fn check_pending_template_requests_no_longer_calls_resume_input_capture() {
     // The key assertion: this test verifies the behavior change.
     // Before the fix: check_pending_template_requests would call resume_input_capture()
     // After the fix: check_pending_template_requests does NOT call resume_input_capture()
-    // This test passes because we removed the problematic code.
 
     // Additional verification: insert a job and verify it's returned correctly
     let job = super::PendingTemplateJob {

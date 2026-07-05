@@ -16,7 +16,6 @@ use super::parsing::{
     touch_last_input as shared_touch_last_input,
 };
 use super::types::DirectInsertListenerStatus;
-use crate::insert_session::InsertTargetStrength;
 use rdev::{grab, listen, simulate, Event, EventType, Key};
 use std::panic::{self, AssertUnwindSafe};
 use std::process::Command;
@@ -405,7 +404,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     // re-validation and InsertSessionGuard target comparison).
     let focus_target = {
         let handle = focus_handle.as_deref().or(window_handle.as_deref());
-        super::insert::derive_direct_insert_target(handle, InsertTargetStrength::Strong)
+        super::insert::derive_direct_insert_target(handle)
     };
 
     tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
@@ -982,7 +981,6 @@ impl InputCaptureSuspendGuard {
         }
         Self { resume_needed }
     }
-    // ponytail: leak() removed — guard is moved into PendingTemplateJob.
     // When the job is dropped (evicted, cancelled), the guard's Drop fires
     // automatically, resuming capture.
 }

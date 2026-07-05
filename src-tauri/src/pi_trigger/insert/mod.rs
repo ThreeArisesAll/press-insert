@@ -74,13 +74,11 @@ pub struct PendingTemplateJob {
 /// | Variant | Suppressed? | Reason |
 /// |---------|-------------|--------|
 /// | `NotFound` | yes | Silent-clear (backspace) already handled it |
-/// | `NoContentIds` | no | Needs user attention |
 /// | `DatabaseError` | no | Database errors need user attention |
 /// | `FocusDrift` | yes | Common user behaviour (Alt-Tab); logged as warning |
 /// | `Other` | no | Unknown errors need user attention |
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DirectInsertError {
-    NoContentIds,
     NotFound { rapid_id: i64 },
     DatabaseError(String),
     FocusDrift,
@@ -96,7 +94,6 @@ impl DirectInsertError {
 impl std::fmt::Display for DirectInsertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NoContentIds => write!(f, "No content IDs found in *- or -- trigger."),
             Self::NotFound { rapid_id } => write!(f, "Content ID {rapid_id} was not found."),
             Self::DatabaseError(msg) => write!(f, "{msg}"),
             Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
@@ -255,10 +252,6 @@ fn lookup_direct_insert_context<R: Runtime>(
     app_handle: &AppHandle<R>,
     rapid_ids: &[i64],
 ) -> Result<DirectInsertLookupContext, DirectInsertError> {
-    if rapid_ids.is_empty() {
-        return Err(DirectInsertError::NoContentIds);
-    }
-
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
     let contents = crate::services::get_contents_by_rapid_ids(app_handle, rapid_ids)
@@ -278,14 +271,11 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
-fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
-    lookup_result: Result<T, DirectInsertError>,
+fn resolve_direct_insert_lookup_or_clear_invalid_input(
+    lookup_result: Result<DirectInsertLookupContext, DirectInsertError>,
     token_length: usize,
-    simulate_backspace: &B,
-) -> (Result<T, DirectInsertError>, bool)
-where
-    B: Fn(usize) -> Result<(), String>,
-{
+    simulate_backspace: &impl Fn(usize) -> Result<(), String>,
+) -> (Result<DirectInsertLookupContext, DirectInsertError>, bool) {
     match lookup_result {
         Ok(value) => (Ok(value), false),
         Err(error) => {
@@ -326,14 +316,14 @@ where
 
     if let Some(prev_window) = prev_window {
         if let Some(handle) = &prev_window.window_handle {
-            let platform = if cfg!(target_os = "macos") {
+            const PLATFORM: &str = if cfg!(target_os = "macos") {
                 "macOS"
             } else {
                 "Windows"
             };
 
             if !crate::shortcut::foreground::has_previous_window_focus(shortcut_state) {
-                tracing::warn!(handle = %handle, "{platform}: focus not on target before backspace, restoring");
+                tracing::warn!(handle = %handle, "{PLATFORM}: focus not on target before backspace, restoring");
                 match crate::shortcut::restore_focus_to_previous_window(
                     handle,
                     prev_window.focus_handle.as_deref(),
@@ -343,7 +333,7 @@ where
                         if !crate::shortcut::foreground::has_previous_window_focus(shortcut_state) {
                             tracing::error!(
                                 handle = %handle,
-                                "{platform}: focus still not on target after restore, \
+                                "{PLATFORM}: focus still not on target after restore, \
                                  skipping backspace to avoid deleting in wrong window"
                             );
                             return Err(
@@ -355,7 +345,7 @@ where
                         tracing::error!(
                             error = %e,
                             handle = %handle,
-                            "{platform}: failed to restore focus, skipping backspace"
+                            "{PLATFORM}: failed to restore focus, skipping backspace"
                         );
                         return Err(
                             "Focus restoration failed, trigger token may remain".to_string()
@@ -745,14 +735,13 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
 
 pub(crate) fn derive_direct_insert_target(
     focus_token: Option<&str>,
-    strength: InsertTargetStrength,
 ) -> Option<InsertTargetIdentity> {
     let focus_token = focus_token
         .map(str::trim)
         .filter(|value| !value.is_empty())?;
     Some(InsertTargetIdentity {
         key: format!("focus:{focus_token}"),
-        strength,
+        strength: InsertTargetStrength::Strong,
     })
 }
 
