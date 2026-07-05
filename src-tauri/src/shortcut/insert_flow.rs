@@ -36,7 +36,7 @@ use tauri::{AppHandle, Manager, Runtime};
 ///
 /// Replaces string matching via `is_paste_simulation_error`.
 /// ponytail: callers match on the variant instead of grepping error text.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub enum InsertSequenceError {
     /// Paste simulation failed — content IS in clipboard, user can paste manually.
     PasteSimulation(String),

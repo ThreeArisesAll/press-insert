@@ -25,7 +25,7 @@ use crate::shortcut::types::{
 /// and replaces file parts whose payloads are unavailable with
 /// [`InsertStep::Skip`]. The executor iterates over these steps, applying
 /// inter-part delays between consecutive [`InsertStep::Paste`] steps.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub(crate) enum InsertStep {
     /// Paste this part (may be a merged-text part or a file part).
     Paste {
@@ -137,45 +137,6 @@ pub(crate) fn plan_insert_sequence(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn collapse_sequence_parts_after_skipped_files(
-        sequence_parts: &[InsertPart],
-        skipped_part_indices: &[usize],
-        auto_append_space: bool,
-    ) -> Vec<InsertPart> {
-        let mut collapsed_parts = Vec::new();
-        let mut pending_text_parts: Vec<String> = Vec::new();
-
-        for (index, part) in sequence_parts.iter().enumerate() {
-            if let InsertPart::Text(text) = part {
-                pending_text_parts.push(text.clone());
-                continue;
-            }
-
-            if skipped_part_indices.contains(&(index + 1)) {
-                continue;
-            }
-
-            if !pending_text_parts.is_empty() {
-                collapsed_parts.push(InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
-                    &pending_text_parts,
-                    auto_append_space,
-                )));
-                pending_text_parts.clear();
-            }
-
-            collapsed_parts.push(part.clone());
-        }
-
-        if !pending_text_parts.is_empty() {
-            collapsed_parts.push(InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
-                &pending_text_parts,
-                auto_append_space,
-            )));
-        }
-
-        collapsed_parts
-    }
 
     // -------------------------------------------------------------------
     // plan_insert_sequence tests
@@ -407,67 +368,5 @@ mod tests {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 4),
             InsertStep::Skip { .. } => panic!("expected Paste"),
         }
-    }
-
-    // -------------------------------------------------------------------
-    // Collapse helper tests
-    // -------------------------------------------------------------------
-
-    #[test]
-    fn skipped_file_items_collapse_text_groups_with_auto_space() {
-        let collapsed = collapse_sequence_parts_after_skipped_files(
-            &[
-                InsertPart::Text("Alpha".to_string()),
-                InsertPart::FilePath("C:/tmp/missing.png".to_string()),
-                InsertPart::Text("Beta".to_string()),
-                InsertPart::FilePath("C:/tmp/missing.mp4".to_string()),
-                InsertPart::Text("Gamma".to_string()),
-            ],
-            &[2, 4],
-            true,
-        );
-
-        assert_eq!(
-            collapsed,
-            vec![InsertPart::Text("Alpha Beta Gamma".to_string())]
-        );
-    }
-
-    #[test]
-    fn skipped_file_items_respect_disabled_auto_space() {
-        let collapsed = collapse_sequence_parts_after_skipped_files(
-            &[
-                InsertPart::Text("Alpha".to_string()),
-                InsertPart::FilePath("C:/tmp/missing.png".to_string()),
-                InsertPart::Text("Beta".to_string()),
-            ],
-            &[2],
-            false,
-        );
-
-        assert_eq!(collapsed, vec![InsertPart::Text("AlphaBeta".to_string())]);
-    }
-
-    #[test]
-    fn inserted_file_still_breaks_text_groups_when_other_file_is_skipped() {
-        let collapsed = collapse_sequence_parts_after_skipped_files(
-            &[
-                InsertPart::Text("Alpha".to_string()),
-                InsertPart::FilePath("C:/tmp/kept.png".to_string()),
-                InsertPart::FilePath("C:/tmp/missing.mp3".to_string()),
-                InsertPart::Text("Beta".to_string()),
-            ],
-            &[3],
-            true,
-        );
-
-        assert_eq!(
-            collapsed,
-            vec![
-                InsertPart::Text("Alpha".to_string()),
-                InsertPart::FilePath("C:/tmp/kept.png".to_string()),
-                InsertPart::Text("Beta".to_string()),
-            ]
-        );
     }
 }
