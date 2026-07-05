@@ -636,50 +636,6 @@ fn update_modifier_state(runtime: &PiTriggerRuntime, key: Key, pressed: bool) {
     }
 }
 
-fn is_non_text_key(key: Key) -> bool {
-    matches!(
-        key,
-        Key::Alt
-            | Key::AltGr
-            | Key::CapsLock
-            | Key::ControlLeft
-            | Key::ControlRight
-            | Key::Delete
-            | Key::DownArrow
-            | Key::End
-            | Key::Escape
-            | Key::F1
-            | Key::F2
-            | Key::F3
-            | Key::F4
-            | Key::F5
-            | Key::F6
-            | Key::F7
-            | Key::F8
-            | Key::F9
-            | Key::F10
-            | Key::F11
-            | Key::F12
-            | Key::Function
-            | Key::Home
-            | Key::KpDelete
-            | Key::LeftArrow
-            | Key::MetaLeft
-            | Key::MetaRight
-            | Key::NumLock
-            | Key::PageDown
-            | Key::PageUp
-            | Key::Pause
-            | Key::PrintScreen
-            | Key::RightArrow
-            | Key::ScrollLock
-            | Key::ShiftLeft
-            | Key::ShiftRight
-            | Key::Tab
-            | Key::UpArrow
-    )
-}
-
 fn is_private_use_char(ch: char) -> bool {
     let code = ch as u32;
     (0xE000..=0xF8FF).contains(&code)
@@ -688,10 +644,6 @@ fn is_private_use_char(ch: char) -> bool {
 }
 
 fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -> Option<char> {
-    if is_non_text_key(key) {
-        return None;
-    }
-
     // Prefer the layout-aware key name from rdev. Since rdev now uses
     // CGEventKeyboardGetUnicodeString (thread-safe, layout-aware) instead of
     // the TIS API, event.name is populated correctly for the current keyboard
@@ -811,6 +763,23 @@ mod tests {
         assert_eq!(map_keypress_to_char(Some("é"), Key::KeyE, false), Some('é'));
         assert_eq!(map_keypress_to_char(None, Key::Num8, true), Some('*'));
         assert_eq!(map_keypress_to_char(None, Key::Minus, false), Some('-'));
+    }
+
+    // Keys previously caught by is_non_text_key now return None via the
+    // match `_` default branch (key_name=None) or the is_control filter
+    // (key_name=control char). This test pins that behavior-preserving
+    // deletion: none of these keys appear in the match's concrete arms.
+    #[test]
+    fn function_keys_return_none_without_blacklist_guard() {
+        // key_name=None: match `_` → map_key_to_digit → None
+        assert_eq!(map_keypress_to_char(None, Key::F1, false), None);
+        assert_eq!(map_keypress_to_char(None, Key::Escape, false), None);
+        assert_eq!(map_keypress_to_char(None, Key::Delete, false), None);
+        assert_eq!(map_keypress_to_char(None, Key::ShiftLeft, false), None);
+        assert_eq!(map_keypress_to_char(None, Key::Home, false), None);
+        // key_name=control char: is_control filter → match `_` → None
+        assert_eq!(map_keypress_to_char(Some("\t"), Key::Tab, false), None);
+        assert_eq!(map_keypress_to_char(Some("\u{1B}"), Key::Escape, false), None);
     }
 
     // ── InputCaptureSuspendGuard leak/resume tests ──
