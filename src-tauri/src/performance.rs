@@ -148,6 +148,16 @@ pub struct InsertTimingEvent {
 /// collector.record_clipboard_write(clipboard_write_started_at);
 /// let event = collector.build(InsertOutcome::Success);
 /// ```
+// ponytail: 7 identical record methods generated via macro — each is
+// `self.$field = Some(started_at.elapsed().as_millis() as u64)`.
+macro_rules! record_method {
+    ($name:ident, $field:ident) => {
+        pub fn $name(&mut self, started_at: std::time::Instant) {
+            self.$field = Some(started_at.elapsed().as_millis() as u64);
+        }
+    };
+}
+
 pub struct InsertTimingCollector {
     pub flow_kind: InsertFlowKind,
     pub is_file_content: bool,
@@ -177,33 +187,15 @@ impl InsertTimingCollector {
         }
     }
 
-    pub fn record_window_action(&mut self, started_at: std::time::Instant) {
-        self.window_action_ms = Some(started_at.elapsed().as_millis() as u64);
-    }
-
-    pub fn record_clipboard_write(&mut self, started_at: std::time::Instant) {
-        self.clipboard_write_ms = Some(started_at.elapsed().as_millis() as u64);
-    }
-
-    pub fn record_clipboard_ready_wait(&mut self, started_at: std::time::Instant) {
-        self.clipboard_ready_wait_ms = Some(started_at.elapsed().as_millis() as u64);
-    }
-
-    pub fn record_focus_restore(&mut self, started_at: std::time::Instant) {
-        self.focus_restore_ms = Some(started_at.elapsed().as_millis() as u64);
-    }
-
-    pub fn record_focus_stability_wait(&mut self, started_at: std::time::Instant) {
-        self.focus_stability_wait_ms = Some(started_at.elapsed().as_millis() as u64);
-    }
-
-    pub fn record_paste_dispatch(&mut self, started_at: std::time::Instant) {
-        self.paste_dispatch_ms = Some(started_at.elapsed().as_millis() as u64);
-    }
-
-    pub fn record_post_paste_restore_wait(&mut self, started_at: std::time::Instant) {
-        self.post_paste_restore_wait_ms = Some(started_at.elapsed().as_millis() as u64);
-    }
+    // ponytail: 7 identical record methods generated via macro — each is
+    // `self.$field = Some(started_at.elapsed().as_millis() as u64)`.
+    record_method!(record_window_action, window_action_ms);
+    record_method!(record_clipboard_write, clipboard_write_ms);
+    record_method!(record_clipboard_ready_wait, clipboard_ready_wait_ms);
+    record_method!(record_focus_restore, focus_restore_ms);
+    record_method!(record_focus_stability_wait, focus_stability_wait_ms);
+    record_method!(record_paste_dispatch, paste_dispatch_ms);
+    record_method!(record_post_paste_restore_wait, post_paste_restore_wait_ms);
 
     pub fn build(self, outcome: InsertOutcome) -> InsertTimingEvent {
         let total_ms = self.op_started_at.elapsed().as_millis() as u64;

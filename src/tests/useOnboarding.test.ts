@@ -11,7 +11,7 @@ vi.mock("../lib/ipc", () => ({
   checkMicrophonePermission: (...args: unknown[]) => mockCheckMicrophone(...args),
 }));
 
-vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => mockIsTauriEnvironment() }));
+vi.mock("../utils/tauriEnvironment", () => ({ checkTauriInternals: () => mockIsTauriEnvironment() }));
 
 describe("useOnboarding", () => {
   beforeEach(() => {

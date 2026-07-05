@@ -9,10 +9,5 @@ export function checkTauriInternals(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-export function isTauriEnvironment(): boolean {
-  return checkTauriInternals();
-}
-
-export function hasTauriEventBridge(): boolean {
-  return checkTauriInternals();
-}
+// ponytail: isTauriEnvironment / hasTauriEventBridge aliases removed —
+// they were identical one-line wrappers around checkTauriInternals.

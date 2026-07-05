@@ -8,7 +8,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockLi
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
+vi.mock("../utils/tauriEnvironment", () => ({ checkTauriInternals: () => true }));
 
 describe("useWindowBehaviorSync", () => {
   beforeEach(() => {

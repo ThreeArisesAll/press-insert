@@ -11,7 +11,7 @@ vi.mock("../utils/tauriEnvironment");
 const mockGetAiEngineConfig = vi.mocked(tauriApi.getAiEngineConfig);
 const mockSetAiEngineConfig = vi.mocked(tauriApi.setAiEngineConfig);
 const mockValidateAiProvider = vi.mocked(tauriApi.validateAiProvider);
-const mockIsTauriEnvironment = vi.mocked(tauriEnvironment.isTauriEnvironment);
+const mockIsTauriEnvironment = vi.mocked(tauriEnvironment.checkTauriInternals);
 
 describe("useAiEngineConfig", () => {
   beforeEach(() => {

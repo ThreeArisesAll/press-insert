@@ -55,7 +55,7 @@ export function smartTruncate(text: string, options: SmartTruncateOptions = {}):
 /**
  * Truncate text at a boundary (character or word)
  */
-export function truncateAtBoundary(text: string, maxLength: number, atWordBoundary: boolean): string {
+function truncateAtBoundary(text: string, maxLength: number, atWordBoundary: boolean): string {
   if (!atWordBoundary) {
     return text.slice(0, maxLength);
   }
@@ -158,15 +158,5 @@ export function truncateNoteText(text: string): { text: string; truncated: boole
   return { text: text.slice(0, truncateIndex), truncated: true };
 }
 
-/** Maximum character length for library name smart truncation */
-export const LIBRARY_NAME_TRUNCATION_LENGTH = 32;
-
-/**
- * Smart truncate a library name for display.
- *
- * Uses word-boundary-aware truncation so library names break at natural
- * boundaries rather than mid-word.
- */
-export function truncateLibraryName(name: string): string {
-  return smartTruncate(name, { maxLength: LIBRARY_NAME_TRUNCATION_LENGTH, atWordBoundary: true });
-}
+// ponytail: truncateLibraryName inlined at 2 call sites — it was a one-line
+// wrapper around smartTruncate with a constant.

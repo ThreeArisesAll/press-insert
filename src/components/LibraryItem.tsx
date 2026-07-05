@@ -1,6 +1,6 @@
 import React from "react";
 import { useI18n } from "../i18n";
-import { truncateLibraryName } from "../utils/textTruncation";
+import { smartTruncate } from "../utils/textTruncation";
 
 export interface LibraryItemProps {
   id: string;
@@ -106,7 +106,11 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
             />
           </svg>
         )}
-        <span>{isClipboardHistory ? t("libraryList.clipboardName") : truncateLibraryName(name)}</span>
+        <span>
+          {isClipboardHistory ?
+            t("libraryList.clipboardName")
+          : smartTruncate(name, { maxLength: 32, atWordBoundary: true })}
+        </span>
         <span className="text-xs">({contentCount})</span>
       </div>
     </div>

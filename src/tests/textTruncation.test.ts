@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { smartTruncate, truncateAtBoundary, truncateNoteText } from "../utils/textTruncation";
+import { smartTruncate, truncateNoteText } from "../utils/textTruncation";
 
 // ============================================================================
 // Tests

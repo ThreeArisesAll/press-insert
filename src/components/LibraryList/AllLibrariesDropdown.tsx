@@ -5,7 +5,7 @@ import { Tooltip } from "../Tooltip";
 import type { AllLibrariesDropdownProps } from "./types";
 import { blurAllFocusableElements } from "../../utils/domFocus";
 import { List } from "../Icon";
-import { truncateLibraryName } from "../../utils/textTruncation";
+import { smartTruncate } from "../../utils/textTruncation";
 
 const filterVisibleLibraries = (libraries: AllLibrariesDropdownProps["libraries"], query: string) => {
   const normalizedQuery = query.trim().toLowerCase();
@@ -187,7 +187,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                         <span className="truncate">
                           {library.isClipboardHistory ?
                             t("libraryList.clipboardName")
-                          : truncateLibraryName(library.name)}
+                          : smartTruncate(library.name, { maxLength: 32, atWordBoundary: true })}
                         </span>
                         <span className={isSelected ? "font-semibold" : ""}>({library.contentCount})</span>
                       </button>

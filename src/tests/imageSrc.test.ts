@@ -5,7 +5,7 @@ import { clearImageSrcCache, resolveImageSrc } from "../utils/imageSrc";
 const mockIsTauriEnvironment = vi.hoisted(() => vi.fn(() => true));
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: vi.fn() }));
-vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: mockIsTauriEnvironment }));
+vi.mock("../utils/tauriEnvironment", () => ({ checkTauriInternals: mockIsTauriEnvironment }));
 
 const convertFileSrcMock = vi.mocked(convertFileSrc);
 

@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkAccessibilityPermission, checkMicrophonePermission } from "../lib/ipc";
 import type { PermissionStatus } from "../lib/types";
-import { isTauriEnvironment } from "../utils/tauriEnvironment";
+import { checkTauriInternals } from "../utils/tauriEnvironment";
 
 const PERMISSION_POLL_MS = 3000;
 
@@ -32,7 +32,7 @@ export function useOnboarding() {
   }, []);
 
   useEffect(() => {
-    if (!isTauriEnvironment()) {
+    if (!checkTauriInternals()) {
       setShowOnboarding(false);
       return;
     }

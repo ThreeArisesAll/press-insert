@@ -8,7 +8,7 @@ const mockRefreshLicenseLifecycle = vi.fn();
 
 vi.mock("../api", () => ({ startClipboardMonitoring: (...args: unknown[]) => mockStartClipboardMonitoring(...args) }));
 
-vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
+vi.mock("../utils/tauriEnvironment", () => ({ checkTauriInternals: () => true }));
 
 describe("useAppInitialization", () => {
   beforeEach(() => {

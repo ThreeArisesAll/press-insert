@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Event } from "@tauri-apps/api/event";
 import { cancelAiTask, startAiTask } from "../../api";
 import type { AiCompletedEvent, AiFailedEvent, AiStreamEvent, AiFunctionType } from "../../types";
-import { hasTauriEventBridge } from "../../utils/tauriEnvironment";
+import { checkTauriInternals } from "../../utils/tauriEnvironment";
 import { useNotificationStore } from "../../store/useNotificationStore";
 import { useTauriEventListener } from "../../hooks/useTauriEventListener";
 import {
@@ -70,7 +70,7 @@ export function useAiTaskRunner({
   }, []);
 
   // Tauri event listeners
-  const aiListenerEnabled = hasTauriEventBridge();
+  const aiListenerEnabled = checkTauriInternals();
 
   const handleAiStreamEvent = useCallback((event: Event<AiStreamEvent>) => {
     if (event.payload.task_id !== activeTaskIdRef.current) return;
