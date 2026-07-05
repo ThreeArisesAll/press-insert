@@ -5,7 +5,7 @@ import { createContent } from "./helpers/contentFactory";
 import { useComboStore, type ComboResult } from "../store/useComboStore";
 
 function makeComboResult(overrides: Partial<ComboResult> = {}): ComboResult {
-  return { text: "test", templateText: "test", contentIds: [1], parts: [{ kind: "text", text: "test" }], ...overrides };
+  return { text: "test", templateText: "test", parts: [{ kind: "text", text: "test" }], ...overrides };
 }
 
 describe("useComboStore", () => {
@@ -56,7 +56,7 @@ describe("useComboStore", () => {
     });
 
     it("enters assemble state with a pre-built combo result", () => {
-      const comboResult = makeComboResult({ text: "Alpha Beta", contentIds: [1, 2] });
+      const comboResult = makeComboResult({ text: "Alpha Beta" });
 
       act(() => {
         const store = useComboStore.getState();

@@ -12,8 +12,8 @@
 
 import { create } from "zustand";
 import type { Content } from "../types";
-import type { ComboInsertPart } from "../api";
 import { createComboPreviewItem } from "../utils/insertExecution";
+import type { OrderedContentInsertPayload } from "../utils/insertExecution";
 
 // ============================================================================
 // Type Definitions
@@ -42,16 +42,9 @@ export interface ComboItem {
 }
 
 /**
- * Combo insert result
+ * Combo insert result — unified with OrderedContentInsertPayload (same shape).
  */
-export interface ComboResult {
-  /** Assembled combo preview text (with [Image]/[Video]/[Audio] markers) */
-  text: string;
-  /** Text used for template variable extraction */
-  templateText: string;
-  /** Ordered sequence to insert */
-  parts: ComboInsertPart[];
-}
+export type ComboResult = OrderedContentInsertPayload;
 
 /**
  * Structured combo error.
@@ -83,7 +76,7 @@ interface ComboStore {
   comboItems: ComboItem[];
 
   /** Combo result */
-  comboResult: ComboResult | null;
+  comboResult: OrderedContentInsertPayload | null;
 
   /** Whether insert is executing */
   isInserting: boolean;
@@ -102,7 +95,7 @@ interface ComboStore {
   activateComboMode: () => void;
 
   /** Enter assemble state with a pre-built combo result */
-  enterAssembleState: (comboResult: ComboResult) => void;
+  enterAssembleState: (comboResult: OrderedContentInsertPayload) => void;
 
   /** Return to combo input state (from assemble state) */
   returnToComboInput: () => void;
@@ -179,7 +172,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     /**
      * Enter assemble state with a pre-built combo result
      */
-    enterAssembleState: (comboResult: ComboResult) => {
+    enterAssembleState: (comboResult: OrderedContentInsertPayload) => {
       const { comboItems } = get();
       if (comboItems.length === 0) {
         setComboErrorState({ key: "comboIndicator.notFound" });
