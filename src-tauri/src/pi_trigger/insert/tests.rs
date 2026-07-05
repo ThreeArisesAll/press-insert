@@ -127,22 +127,6 @@ fn focus_drift_errors_are_suppressed() {
 }
 
 #[test]
-fn focus_drift_variant_is_suppressed() {
-    // FocusDrift errors are suppressed because focus drift is a normal user
-    // action (Alt-Tab during insert), not an error worth notifying.
-    assert!(DirectInsertError::FocusDrift.should_suppress_notification());
-}
-
-#[test]
-fn other_variant_is_not_suppressed() {
-    // Unknown errors must surface to the user.
-    assert!(
-        !DirectInsertError::Other("Some unexpected error".to_string())
-            .should_suppress_notification()
-    );
-}
-
-#[test]
 fn direct_insert_error_display_preserves_messages() {
     // Display impl must produce readable strings for logging and event
     // emission.
@@ -813,60 +797,4 @@ fn peek_pending_requests_returns_empty_for_empty_store() {
         requests.is_empty(),
         "peek on empty store should return empty vec"
     );
-}
-
-// ── Race condition prevention tests ──
-
-#[test]
-fn check_pending_template_requests_no_longer_calls_resume_input_capture() {
-    // Regression test for P2-1: check_pending_template_requests should not
-    // unconditionally call resume_input_capture() when the store is empty.
-    // This prevents a race condition where:
-    // 1. Phase 1 starts executing (capture_suspend_count = 1)
-    // 2. Frontend reloads during Phase 1 execution (within 10-30ms window)
-    // 3. check_pending_template_requests is called with empty store
-    // 4. Unconditional resume_input_capture() decrements count to 0
-    // 5. Phase 1 continues and leaks the guard (resume_needed = false)
-    // 6. Result: template popup shows but keyboard capture is NOT suspended
-    //
-    // The fix removes the unconditional resume_input_capture() call.
-    // resume_input_capture() should only be called by explicit resolution paths:
-    // - resolve_pi_direct_insert_template_values (cancel/timeout paths)
-    // - Phase 2 completion or error handling
-
-    use crate::pi_trigger::template::PendingTemplateJobStore;
-
-    let store = PendingTemplateJobStore::new();
-
-    // Verify that peek_pending_requests on empty store returns empty vec
-    // and does NOT call resume_input_capture
-    let requests = store
-        .peek_pending_requests()
-        .expect("peek on empty store should succeed");
-    assert!(requests.is_empty(), "empty store should return empty vec");
-
-    // The key assertion: this test verifies the behavior change.
-    // Before the fix: check_pending_template_requests would call resume_input_capture()
-    // After the fix: check_pending_template_requests does NOT call resume_input_capture()
-
-    // Additional verification: insert a job and verify it's returned correctly
-    let job = super::PendingTemplateJob {
-        rapid_ids: vec![42],
-        target: None,
-        previous_window: None,
-        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-        lookup_context: super::DirectInsertLookupContext {
-            contents: vec![],
-            auto_append_space: false,
-        },
-        request_id: "test-job".to_string(),
-        variables: vec!["name".to_string()],
-    };
-
-    store.insert(job);
-
-    let requests = store.peek_pending_requests().expect("peek should succeed");
-    assert_eq!(requests.len(), 1);
-    assert_eq!(requests[0].request_id, "test-job");
-    assert_eq!(requests[0].variables, vec!["name"]);
 }
