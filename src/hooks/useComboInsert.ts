@@ -4,7 +4,7 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
-import { useComboStore, type ComboError, type ComboItem, type ComboResult } from "../store/useComboStore";
+import { useComboStore, type ComboError } from "../store/useComboStore";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 // ponytail: digitKeys removed — inline regex used instead
 // ponytail: RapidIdBufferController removed — inline buffer operations
@@ -36,17 +36,6 @@ import { useLibraryChangeReset } from "./useLibraryChangeReset";
 import { useRapidIdNotFoundDebounce, type IdInputError } from "./useRapidIdNotFoundDebounce";
 
 export type { ComboInsertCallbacks } from "./comboInsertKeyHandlers";
-
-function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
-  // ponytail: removed ?? item.content fallback — if content was deleted from the store, drop it
-  const { contents } = useContentDataStore.getState();
-  const contentIndex = buildContentRapidIdIndex(contents);
-  const orderedContents = comboItems
-    .map((item) => findContentByRapidIdIndexed(contentIndex, item.id))
-    .filter((content): content is Content => Boolean(content));
-
-  return buildOrderedContentInsertPayload(orderedContents);
-}
 
 // ============================================================================
 // Hook Implementation
@@ -92,7 +81,12 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   const enterAssembleState = useCallback(() => {
     const { comboItems } = useComboStore.getState();
-    const comboResult = buildComboResultFromItems(comboItems);
+    const { contents } = useContentDataStore.getState();
+    const contentIndex = buildContentRapidIdIndex(contents);
+    const orderedContents = comboItems
+      .map((item) => findContentByRapidIdIndexed(contentIndex, item.id))
+      .filter((content): content is Content => Boolean(content));
+    const comboResult = buildOrderedContentInsertPayload(orderedContents);
     enterAssembleStateStore(comboResult);
   }, [enterAssembleStateStore]);
 
