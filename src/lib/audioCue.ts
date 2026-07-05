@@ -12,10 +12,6 @@ export function recordStartCueTones(): CueTone[] {
   ];
 }
 
-export function cueTotalDurationMs(tones: CueTone[]): number {
-  return tones.reduce((max, t) => Math.max(max, t.startMs + t.durationMs), 0);
-}
-
 type AudioContextCtor = typeof AudioContext;
 interface WebkitWindow {
   webkitAudioContext?: AudioContextCtor;

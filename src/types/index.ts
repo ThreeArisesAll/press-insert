@@ -154,52 +154,6 @@ export type WindowBehavior = "normal" | "minimize" | "always-on-top";
 export type InputMode = "normal" | "locate" | "combo";
 
 /**
- * Application state interface
- * Defines the structure of global application state
- */
-export interface AppState {
-  // Library state
-  libraries: Library[];
-  selectedLibraryId: LibraryId | null;
-
-  // Content state
-  contents: Content[];
-
-  // UI state
-  theme: ThemeMode;
-  windowBehavior: WindowBehavior;
-  autoAppendComboSpace: boolean;
-
-  // Input state
-  inputMode: InputMode;
-  inputBuffer: string;
-  selectedIds: ContentId[];
-
-  // License state
-  license: License | null;
-  isPro: boolean;
-}
-
-/**
- * Tauri command response type
- */
-export interface TauriResponse<T = unknown> {
-  success: boolean;
-  data?: T;
-  error?: string;
-}
-
-/**
- * Paginated response type
- */
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  page_size: number;
-}
-
-/**
  * Foreground window info
  */
 export interface ForegroundWindowInfo {

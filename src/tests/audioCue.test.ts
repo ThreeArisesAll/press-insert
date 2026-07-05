@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cueTotalDurationMs, recordStartCueTones, shouldPlayDeferredCue, type CueTone } from "../lib/audioCue";
+import { recordStartCueTones, shouldPlayDeferredCue } from "../lib/audioCue";
 
 describe("audioCue", () => {
   it("recordStartCueTones returns a valid two-tone chime", () => {
@@ -12,16 +12,6 @@ describe("audioCue", () => {
     expect(tones[1].freq).greaterThan(tones[0].freq);
     // Overlap: second tone starts before first ends
     expect(tones[1].startMs).lessThan(tones[0].startMs + tones[0].durationMs);
-  });
-
-  it("cueTotalDurationMs calculates correct total duration", () => {
-    const flat: CueTone[] = [
-      { freq: 440, startMs: 0, durationMs: 100, peakGain: 0.2 },
-      { freq: 880, startMs: 90, durationMs: 170, peakGain: 0.2 },
-    ];
-    expect(cueTotalDurationMs(flat)).toBe(260);
-    expect(cueTotalDurationMs([])).toBe(0);
-    expect(cueTotalDurationMs(recordStartCueTones())).greaterThan(0);
   });
 
   it("shouldPlayDeferredCue handles superseded, stopped, and late conditions", () => {

@@ -16,53 +16,6 @@ export function getHotkeyTriggerLabel(trigger: HotkeyTrigger | null | undefined)
   return i18n.t(`hotkey.triggers.${trigger}`);
 }
 
-export function getHotkeyStartStopLabel(
-  binding: HotkeyBinding | null | undefined,
-  comboBinding?: ComboBinding | null,
-  shortcutBinding?: ShortcutBinding | null,
-): string {
-  if (shortcutBinding) {
-    const suffix = binding?.mode === "hold" ? i18n.t("hotkey.modeHoldSuffix") : i18n.t("hotkey.modeToggleSuffix");
-    return `${formatComboLabel(shortcutBinding)}${suffix}`;
-  }
-  if (binding?.trigger === "custom" && comboBinding) {
-    const combo = formatComboLabel(comboBinding);
-    const suffix = binding.mode === "hold" ? i18n.t("hotkey.modeHoldSuffix") : i18n.t("hotkey.modeToggleSuffix");
-    return `${combo}${suffix}`;
-  }
-  const trigger = getHotkeyTriggerLabel(binding?.trigger);
-  const suffix =
-    binding?.mode === "hold" ? i18n.t("hotkey.modeHoldSuffix")
-    : binding?.mode === "doubleClick" ? i18n.t("hotkey.modeDoubleClickSuffix")
-    : i18n.t("hotkey.modeToggleSuffix");
-  return `${trigger}${suffix}`;
-}
-
-export function getHotkeyUsageHint(
-  binding: HotkeyBinding | null | undefined,
-  comboBinding?: ComboBinding | null,
-  shortcutBinding?: ShortcutBinding | null,
-): string {
-  if (shortcutBinding) {
-    const combo = formatComboLabel(shortcutBinding);
-    return binding?.mode === "hold" ?
-        i18n.t("hotkey.usageHold", { trigger: combo })
-      : i18n.t("hotkey.usageToggle", { trigger: combo });
-  }
-  if (binding?.trigger === "custom" && comboBinding) {
-    const combo = formatComboLabel(comboBinding);
-    return binding.mode === "hold" ?
-        i18n.t("hotkey.usageHold", { trigger: combo })
-      : i18n.t("hotkey.usageToggle", { trigger: combo });
-  }
-  const trigger = getHotkeyTriggerLabel(binding?.trigger);
-  return (
-    binding?.mode === "hold" ? i18n.t("hotkey.usageHold", { trigger })
-    : binding?.mode === "doubleClick" ? i18n.t("hotkey.usageDoubleClick", { trigger })
-    : i18n.t("hotkey.usageToggle", { trigger })
-  );
-}
-
 export function getHotkeyBindingCodes(binding: HotkeyBinding | null | undefined): string[] {
   if (!binding) return [];
   if (Array.isArray(binding.keys)) {
