@@ -99,11 +99,6 @@ impl InputCaptureSuspendGuard {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
-impl Drop for InputCaptureSuspendGuard {
-    fn drop(&mut self) {}
-}
-
 /// Worker loop that receives trigger jobs and dispatches them.
 ///
 /// Intentionally uses a concrete `AppHandle` (not `AppHandle<R: Runtime>`) because

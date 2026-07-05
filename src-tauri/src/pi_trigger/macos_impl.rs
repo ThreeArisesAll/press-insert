@@ -26,7 +26,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 struct TriggerJob {
     rapid_ids: Vec<i64>,
     token_length: usize,
@@ -38,7 +38,7 @@ struct TriggerJob {
 /// Lightweight focus snapshot captured at trigger time in the keyboard hook callback.
 /// This mirrors the Windows approach of storing `foreground_hwnd` in the TriggerJob,
 /// but uses macOS-specific identifiers (bundle identifier, process id) instead.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 struct FocusSnapshot {
     bundle_identifier: Option<String>,
     process_id: i32,
@@ -88,23 +88,16 @@ static PI_TRIGGER_STATE: OnceLock<MacosPiTriggerState> = OnceLock::new();
 /// AppHandle used by the grab callback to emit Insert/Ctrl+Alt+I shortcut events.
 static SHORTCUT_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
-fn with_listener_status<F, R>(f: F) -> Option<R>
-where
-    F: FnOnce(&mut DirectInsertListenerStatus) -> R,
-{
-    let state = PI_TRIGGER_STATE.get()?;
-    let mut status = state.listener_status.lock().ok()?;
-    Some(f(&mut status))
-}
-
 fn update_listener_status(ready: bool, mode: &str, detail: Option<String>) {
-    with_listener_status(|status| {
-        *status = DirectInsertListenerStatus {
-            ready,
-            mode: mode.to_string(),
-            detail,
-        };
-    });
+    if let Some(state) = PI_TRIGGER_STATE.get() {
+        if let Ok(mut status) = state.listener_status.lock() {
+            *status = DirectInsertListenerStatus {
+                ready,
+                mode: mode.to_string(),
+                detail,
+            };
+        }
+    }
 }
 
 pub(super) fn listener_status() -> DirectInsertListenerStatus {

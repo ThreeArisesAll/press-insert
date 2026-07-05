@@ -29,7 +29,7 @@ use super::types::{
     AUTO_APPEND_COMBO_SPACE_SETTING_KEY,
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DirectInsertLookupContext {
     pub contents: Vec<crate::database::Content>,
     pub auto_append_space: bool,
@@ -120,37 +120,15 @@ pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -
             continue;
         }
 
-        if combined.is_empty() {
-            combined.push_str(part);
-            continue;
-        }
-
-        if !auto_append_space {
-            combined.push_str(part);
-            continue;
-        }
-
-        if part
-            .chars()
-            .next()
-            .map(|ch| ch.is_whitespace())
-            .unwrap_or(false)
+        if !combined.is_empty()
+            && auto_append_space
+            && !combined.ends_with(|c: char| c.is_whitespace())
+            && !part.starts_with(|c: char| c.is_whitespace())
         {
-            combined.push_str(part);
-            continue;
-        }
-
-        if combined
-            .chars()
-            .last()
-            .map(|ch| ch.is_whitespace())
-            .unwrap_or(false)
-        {
-            combined.push_str(part);
-        } else {
             combined.push(' ');
-            combined.push_str(part);
         }
+
+        combined.push_str(part);
     }
 
     combined

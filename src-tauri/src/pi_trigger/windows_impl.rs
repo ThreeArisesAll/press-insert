@@ -49,7 +49,7 @@ const VK_SUBTRACT_CODE: u32 = 0x6D;
 const VK_ADD_CODE: u32 = 0x6B;
 const VK_MULTIPLY_CODE: u32 = 0x6A;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 struct TriggerJob {
     rapid_ids: Vec<i64>,
     token_length: usize,
