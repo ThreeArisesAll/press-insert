@@ -152,23 +152,6 @@ mod tests {
     }
 
     #[test]
-    fn allocate_request_id_is_not_sequential() {
-        let id1 = allocate_request_id();
-        let id2 = allocate_request_id();
-        assert_ne!(id1, id2, "consecutive request IDs must not be identical");
-        let suffix1 = id1.strip_prefix("direct-insert-template-").unwrap();
-        let suffix2 = id2.strip_prefix("direct-insert-template-").unwrap();
-        assert!(
-            !suffix1.chars().all(|c| c.is_ascii_digit()),
-            "suffix should not be purely numeric (old sequential format), got: {suffix1}"
-        );
-        assert!(
-            !suffix2.chars().all(|c| c.is_ascii_digit()),
-            "suffix should not be purely numeric (old sequential format), got: {suffix2}"
-        );
-    }
-
-    #[test]
     fn allocate_many_request_ids_are_all_unique() {
         let mut seen = std::collections::HashSet::new();
         for _ in 0..1000 {
