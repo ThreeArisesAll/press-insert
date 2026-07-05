@@ -94,7 +94,7 @@ pub fn extract_variables(text: &str) -> Vec<String> {
 /// # Examples
 ///
 /// ```
-/// # use press_insert::template::sanitize_template_value;
+/// # use press_insert_lib::template::sanitize_template_value;
 /// assert_eq!(sanitize_template_value("hello\nworld", true),  "hello world");
 /// assert_eq!(sanitize_template_value("hello\nworld", false), "hello\nworld");
 /// assert_eq!(sanitize_template_value("a\rb\r", true),  "ab");
