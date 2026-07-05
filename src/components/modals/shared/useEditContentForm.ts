@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { safeInvoke } from "../../../utils/safeInvoke";
+import { invoke } from "@tauri-apps/api/core";
 import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
 import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
@@ -252,12 +252,13 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         { urlValue, thumbnailPath },
       );
 
-      const updateResult = await safeInvoke<Content>("update_content", { input: updateInput });
-      if (updateResult.ok === false) {
-        console.error("Failed to update content:", updateResult.error);
+      let updated: Content;
+      try {
+        updated = await invoke<Content>("update_content", { input: updateInput });
+      } catch (error) {
+        console.error("Failed to update content:", error);
         return;
       }
-      let updated = updateResult.data;
 
       let updatedWithTags = updated;
       try {

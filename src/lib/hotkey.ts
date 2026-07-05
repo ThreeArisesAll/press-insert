@@ -85,6 +85,11 @@ export function getHotkeyCodeLabel(code: string): string {
   // Previously returned "Alt" / "Win" uniformly for all platforms, causing macOS users to see
   // "Right Option" displayed as "Right Alt" and "Left Cmd" as "Left Win" — platform mismatch.
   // Now platform-aware below, using ⌥/⌘ to match formatPrimary output ("Right ⌥", etc.).
+  // OSLeft/OSRight are aliases of MetaLeft/MetaRight on all platforms — normalize before lookup.
+  const lookupCode =
+    code === "OSLeft" ? "MetaLeft"
+    : code === "OSRight" ? "MetaRight"
+    : code;
   const labels: Record<string, string> = {
     ControlLeft: zh ? "左Ctrl" : "Left Ctrl",
     ControlRight: zh ? "右Ctrl" : "Right Ctrl",
@@ -109,18 +114,6 @@ export function getHotkeyCodeLabel(code: string): string {
       : zh ? "左Win"
       : "Left Win",
     MetaRight:
-      isMac ?
-        zh ? "右 ⌘"
-        : "Right ⌘"
-      : zh ? "右Win"
-      : "Right Win",
-    OSLeft:
-      isMac ?
-        zh ? "左 ⌘"
-        : "Left ⌘"
-      : zh ? "左Win"
-      : "Left Win",
-    OSRight:
       isMac ?
         zh ? "右 ⌘"
         : "Right ⌘"
@@ -167,7 +160,7 @@ export function getHotkeyCodeLabel(code: string): string {
     Period: ".",
     Slash: "/",
   };
-  if (labels[code]) return labels[code];
+  if (labels[lookupCode]) return labels[lookupCode];
   const letter = code.match(/^Key([A-Z])$/);
   if (letter) return letter[1];
   const digit = code.match(/^Digit([0-9])$/);

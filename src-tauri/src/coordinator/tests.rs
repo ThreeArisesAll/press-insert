@@ -1,9 +1,9 @@
 use super::dictation_session::abort_recording_with_error;
 use super::*;
 use crate::types::{HotkeyMode, HotkeyTrigger};
-use once_cell::sync::Lazy;
+use std::sync::OnceLock;
 
-static ENV_LOCK: Lazy<tokio::sync::Mutex<()>> = Lazy::new(|| tokio::sync::Mutex::new(()));
+static ENV_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 
 fn session_id(n: u128) -> SessionId {
     Uuid::from_u128(n)
@@ -69,7 +69,10 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
         .filter_level(log::LevelFilter::Info)
         .is_test(false)
         .try_init();
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = ENV_LOCK
+        .get_or_init(|| tokio::sync::Mutex::new(()))
+        .lock()
+        .await;
     std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
     let coordinator = Coordinator::new();
@@ -81,7 +84,10 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
 
 #[tokio::test]
 async fn begin_session_dry_run_enters_listening_and_clears_stale_edges() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = ENV_LOCK
+        .get_or_init(|| tokio::sync::Mutex::new(()))
+        .lock()
+        .await;
     std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
     let coordinator = Coordinator::new();
@@ -105,7 +111,10 @@ async fn begin_session_dry_run_enters_listening_and_clears_stale_edges() {
 
 #[tokio::test]
 async fn begin_session_ignores_non_idle_phase() {
-    let _guard = ENV_LOCK.lock().await;
+    let _guard = ENV_LOCK
+        .get_or_init(|| tokio::sync::Mutex::new(()))
+        .lock()
+        .await;
     std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
 
     let coordinator = Coordinator::new();
@@ -951,8 +960,5 @@ fn chinese_variant_key_for_opencc_returns_traditional_key_when_only_traditional(
 fn chinese_variant_key_for_opencc_returns_none_when_no_chinese() {
     let variants = std::collections::HashMap::new();
     let working = vec!["English".to_string()];
-    assert_eq!(
-        chinese_variant_key_for_opencc(&working, &variants),
-        None
-    );
+    assert_eq!(chinese_variant_key_for_opencc(&working, &variants), None);
 }

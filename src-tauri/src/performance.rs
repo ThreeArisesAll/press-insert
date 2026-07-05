@@ -7,15 +7,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
-/// Performance metrics collected during runtime
-#[derive(Debug, Clone)]
-pub struct PerformanceMetrics {
-    pub startup_time_ms: u128,
-    pub database_init_ms: u128,
-    pub clipboard_init_ms: u128,
-    pub window_init_ms: u128,
-}
-
 /// Performance monitor for tracking application metrics
 pub struct PerformanceMonitor {
     start_time: Instant,
@@ -61,36 +52,24 @@ impl PerformanceMonitor {
         self.start_time.elapsed()
     }
 
-    /// Collect all performance metrics
-    pub fn collect_metrics(&self) -> PerformanceMetrics {
+    /// Log performance metrics
+    pub fn log_metrics(&self) {
         let checkpoints = self.lock_checkpoints();
         let startup = self.start_time.elapsed();
-
-        PerformanceMetrics {
-            startup_time_ms: startup.as_millis(),
-            database_init_ms: checkpoints
+        tracing::info!(
+            total_ms = startup.as_millis(),
+            database_init_ms = checkpoints
                 .get("database_init")
                 .map(|d| d.as_millis())
                 .unwrap_or(0),
-            clipboard_init_ms: checkpoints
+            clipboard_init_ms = checkpoints
                 .get("clipboard_init")
                 .map(|d| d.as_millis())
                 .unwrap_or(0),
-            window_init_ms: checkpoints
+            window_init_ms = checkpoints
                 .get("window_init")
                 .map(|d| d.as_millis())
                 .unwrap_or(0),
-        }
-    }
-
-    /// Log performance metrics
-    pub fn log_metrics(&self) {
-        let metrics = self.collect_metrics();
-        tracing::info!(
-            total_ms = metrics.startup_time_ms,
-            database_init_ms = metrics.database_init_ms,
-            clipboard_init_ms = metrics.clipboard_init_ms,
-            window_init_ms = metrics.window_init_ms,
             "Performance Metrics"
         );
     }
@@ -140,7 +119,7 @@ pub struct InsertTimingEvent {
     /// Whether the operation was text or image/file content
     pub is_file_content: bool,
     /// Final outcome of the operation
-    pub outcome: InsertOutcomeEvent,
+    pub outcome: InsertOutcome,
     /// Total wall-clock time from operation start to completion
     pub total_ms: u64,
     /// Time to apply pre-insert window transition (hide/always-on-top toggle)
@@ -157,25 +136,6 @@ pub struct InsertTimingEvent {
     pub paste_dispatch_ms: Option<u64>,
     /// Time spent in post-paste window restore delay (AlwaysOnTop mode only)
     pub post_paste_restore_wait_ms: Option<u64>,
-}
-
-/// Simplified outcome for the serialized event.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum InsertOutcomeEvent {
-    Success,
-    ManualPaste,
-    Failed,
-}
-
-impl From<InsertOutcome> for InsertOutcomeEvent {
-    fn from(value: InsertOutcome) -> Self {
-        match value {
-            InsertOutcome::Success => InsertOutcomeEvent::Success,
-            InsertOutcome::ManualPaste => InsertOutcomeEvent::ManualPaste,
-            InsertOutcome::Failed => InsertOutcomeEvent::Failed,
-        }
-    }
 }
 
 /// Builder for collecting stage timings during an insert operation.
@@ -250,7 +210,7 @@ impl InsertTimingCollector {
         InsertTimingEvent {
             flow_kind: self.flow_kind,
             is_file_content: self.is_file_content,
-            outcome: outcome.into(),
+            outcome,
             total_ms,
             window_action_ms: self.window_action_ms,
             clipboard_write_ms: self.clipboard_write_ms,

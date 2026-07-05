@@ -13,10 +13,10 @@ use std::time::Duration;
 
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
-use once_cell::sync::OnceCell;
 use parking_lot::Mutex;
+use std::sync::OnceLock;
 
-static RUNTIME: OnceCell<Arc<GlobalHotkeyRuntime>> = OnceCell::new();
+static RUNTIME: OnceLock<Result<Arc<GlobalHotkeyRuntime>, String>> = OnceLock::new();
 
 pub struct GlobalHotkeyRuntime {
     manager: GlobalHotKeyManager,
@@ -41,17 +41,21 @@ pub struct RegisteredHotkey {
 impl GlobalHotkeyRuntime {
     pub fn shared() -> Result<Arc<Self>, String> {
         RUNTIME
-            .get_or_try_init(|| {
-                let manager = GlobalHotKeyManager::new().map_err(|e| e.to_string())?;
-                let runtime = Arc::new(Self {
-                    manager,
-                    routes: Mutex::new(HashMap::new()),
-                    shutdown: AtomicBool::new(false),
-                });
-                start_dispatcher(Arc::clone(&runtime));
-                Ok(runtime)
+            .get_or_init(|| match GlobalHotKeyManager::new() {
+                Ok(manager) => {
+                    let runtime = Arc::new(Self {
+                        manager,
+                        routes: Mutex::new(HashMap::new()),
+                        shutdown: AtomicBool::new(false),
+                    });
+                    start_dispatcher(Arc::clone(&runtime));
+                    Ok(runtime)
+                }
+                Err(e) => Err(e.to_string()),
             })
-            .cloned()
+            .as_ref()
+            .map(Arc::clone)
+            .map_err(|e| e.clone())
     }
 
     /// Signal the dispatcher loop to exit at its next 250 ms tick. Idempotent.

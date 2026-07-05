@@ -19,24 +19,24 @@
 
 use std::time::Duration;
 
-use once_cell::sync::Lazy;
+use std::sync::OnceLock;
 
-static HTTP: Lazy<reqwest::Client> = Lazy::new(|| {
-    reqwest::Client::builder()
-        // Separate timeout for handshake: if stuck on handshake, fail quickly so send_with_retry can retry immediately.
-        .connect_timeout(Duration::from_secs(8))
-        // Connection pool: a handshake-successful connection is kept for 90s for subsequent commands to reuse.
-        .pool_idle_timeout(Duration::from_secs(90))
-        .pool_max_idle_per_host(8)
-        .tcp_keepalive(Duration::from_secs(30))
-        .user_agent(concat!("PressInsert/", env!("CARGO_PKG_VERSION")))
-        .build()
-        .unwrap_or_else(|_| reqwest::Client::new())
-});
+static HTTP: OnceLock<reqwest::Client> = OnceLock::new();
 
 /// Process-level shared HTTP client with connection pool — connections after a successful handshake are reused by subsequent requests.
 pub fn http() -> &'static reqwest::Client {
-    &HTTP
+    HTTP.get_or_init(|| {
+        reqwest::Client::builder()
+            // Separate timeout for handshake: if stuck on handshake, fail quickly so send_with_retry can retry immediately.
+            .connect_timeout(Duration::from_secs(8))
+            // Connection pool: a handshake-successful connection is kept for 90s for subsequent commands to reuse.
+            .pool_idle_timeout(Duration::from_secs(90))
+            .pool_max_idle_per_host(8)
+            .tcp_keepalive(Duration::from_secs(30))
+            .user_agent(concat!("PressInsert/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new())
+    })
 }
 
 /// Maximum number of attempts per request. Failures themselves are fast (handshake reset ~0.5s), total time for 10 attempts is still manageable.

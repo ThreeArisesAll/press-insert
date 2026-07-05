@@ -1,15 +1,8 @@
 /**
  * ContentType Registry
  *
- * Centralized registry for all content type metadata and behavior.
- * Adding a new content type only requires:
- * 1. Adding a constant to CONTENT_TYPE in constants/contentType.ts
- * 2. Registering a definition here
- * 3. Creating a PreviewComponent
- * 4. Database migration (backend)
- *
- * This replaces the ~30 switch/case and if/else chains previously
- * scattered across the codebase.
+ * Centralized metadata for all content types. Adding a new content type only
+ * requires adding an entry to CONTENT_TYPE_DEFS below.
  */
 
 import type { ComponentType } from "react";
@@ -55,107 +48,82 @@ export interface ContentTypeDefinition {
 }
 
 // ============================================================================
-// Registry
+// Built-in Content Type Definitions
 // ============================================================================
 
-class ContentTypeRegistry {
-  private map = new Map<string, ContentTypeDefinition>();
+const CONTENT_TYPE_DEFS: Record<string, ContentTypeDefinition> = {
+  // Text
+  [CONTENT_TYPE.TEXT]: {
+    type: CONTENT_TYPE.TEXT,
+    labelKey: "createContent.tabText",
+    icon: Type,
+    isFile: false,
+    displayValueField: "text_value",
+    placeholder: "",
+    borderColor: "primary",
+    hasFullHeight: false,
+    PreviewComponent: TextPreview,
+  },
 
-  /** Register a content type definition */
-  register(def: ContentTypeDefinition): void {
-    if (this.map.has(def.type)) {
-      console.warn(`ContentTypeRegistry: overwriting registration for "${def.type}"`);
-    }
-    this.map.set(def.type, def);
-  }
+  // URL
+  [CONTENT_TYPE.URL]: {
+    type: CONTENT_TYPE.URL,
+    labelKey: "createContent.tabUrl",
+    icon: Link,
+    isFile: false,
+    displayValueField: "url_value",
+    placeholder: "[URL]",
+    borderColor: "tertiary",
+    hasFullHeight: true,
+    PreviewComponent: UrlPreview,
+  },
 
+  // File
+  [CONTENT_TYPE.FILE]: {
+    type: CONTENT_TYPE.FILE,
+    labelKey: "createContent.tabFile",
+    icon: File,
+    isFile: true,
+    filePathField: "file_path",
+    placeholder: "[File]",
+    borderColor: "surface-variant",
+    hasFullHeight: true,
+    PreviewComponent: FilePreviewRouter,
+  },
+};
+
+// ============================================================================
+// Public API
+// ============================================================================
+
+export const contentTypeRegistry = {
   /** Get a definition by type string. Returns undefined if not registered. */
   get(type: string): ContentTypeDefinition | undefined {
-    return this.map.get(type);
-  }
-
-  /** Get a definition, throwing if not found */
-  getRequired(type: string): ContentTypeDefinition {
-    const def = this.get(type);
-    if (!def) {
-      throw new Error(`ContentTypeRegistry: unknown content type "${type}"`);
-    }
-    return def;
-  }
+    return CONTENT_TYPE_DEFS[type];
+  },
 
   /** Check if a type string is FILE content type */
   isFile(type: string): boolean {
-    return this.get(type)?.isFile ?? false;
-  }
-
-  /** Get all registered definitions */
-  getAll(): ContentTypeDefinition[] {
-    return Array.from(this.map.values());
-  }
+    return CONTENT_TYPE_DEFS[type]?.isFile ?? false;
+  },
 
   /** Get the display value from a content item using its type definition */
   getDisplayValue(content: Content): string {
-    const def = this.get(content.content_type);
+    const def = CONTENT_TYPE_DEFS[content.content_type];
     if (!def) return "";
     if (!def.displayValueField) return def.placeholder;
     const value = content[def.displayValueField];
     return typeof value === "string" && value.length > 0 ? value : def.placeholder;
-  }
+  },
 
   /** Check if a content item should render at full height */
   hasFullHeightPreview(content: Content): boolean {
-    const def = this.get(content.content_type);
+    const def = CONTENT_TYPE_DEFS[content.content_type];
     if (!def?.hasFullHeight) return false;
     // URL always has full height; file types need a path
     if (content.content_type === CONTENT_TYPE.URL) return true;
     if (!def.filePathField) return false;
     const path = content[def.filePathField];
     return typeof path === "string" && path.length > 0;
-  }
-}
-
-/** Singleton registry instance */
-export const contentTypeRegistry = new ContentTypeRegistry();
-
-// ============================================================================
-// Built-in Content Type Registrations
-// ============================================================================
-
-// Text
-contentTypeRegistry.register({
-  type: CONTENT_TYPE.TEXT,
-  labelKey: "createContent.tabText",
-  icon: Type,
-  isFile: false,
-  displayValueField: "text_value",
-  placeholder: "",
-  borderColor: "primary",
-  hasFullHeight: false,
-  PreviewComponent: TextPreview,
-});
-
-// URL
-contentTypeRegistry.register({
-  type: CONTENT_TYPE.URL,
-  labelKey: "createContent.tabUrl",
-  icon: Link,
-  isFile: false,
-  displayValueField: "url_value",
-  placeholder: "[URL]",
-  borderColor: "tertiary",
-  hasFullHeight: true,
-  PreviewComponent: UrlPreview,
-});
-
-// File
-contentTypeRegistry.register({
-  type: CONTENT_TYPE.FILE,
-  labelKey: "createContent.tabFile",
-  icon: File,
-  isFile: true,
-  filePathField: "file_path",
-  placeholder: "[File]",
-  borderColor: "surface-variant",
-  hasFullHeight: true,
-  PreviewComponent: FilePreviewRouter,
-});
+  },
+};

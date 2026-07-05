@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { safeInvoke } from "../../utils/safeInvoke";
+import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentId } from "../../store/stateActions";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
@@ -154,12 +154,13 @@ export function CreateContentModal(): React.JSX.Element {
       contentType === CONTENT_TYPE.URL ? urlValue.trim() : null,
     );
 
-    const createResult = await safeInvoke<Content>("create_content", { input: createInput });
-    if (createResult.ok === false) {
-      console.error("Failed to create content via backend:", createResult.error);
+    let newContent: Content;
+    try {
+      newContent = await invoke<Content>("create_content", { input: createInput });
+    } catch (error) {
+      console.error("Failed to create content via backend:", error);
       return;
     }
-    const newContent = createResult.data;
 
     let contentWithTags = newContent;
     if (parsedTags.length > 0) {

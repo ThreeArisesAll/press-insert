@@ -148,13 +148,6 @@ pub fn normalize_extension(file_name: Option<&str>) -> &'static str {
     }
 }
 
-/// Normalize file extension from a Path reference.
-///
-/// Convenience function for Path-based APIs.
-pub fn normalize_extension_from_path(path: &Path) -> String {
-    normalize_extension(path.file_name().and_then(|n| n.to_str())).to_string()
-}
-
 // ============================================================================
 // General Extension Helpers
 // ============================================================================
@@ -424,15 +417,6 @@ mod tests {
         use std::path::Path;
         assert_eq!(get_extension_lowercase(Path::new("noext")), None);
         assert_eq!(get_extension_lowercase(Path::new(".hidden")), None);
-    }
-
-    // Path-based normalization tests
-    #[test]
-    fn normalize_extension_from_path_works() {
-        use std::path::Path;
-        assert_eq!(normalize_extension_from_path(Path::new("video.MP4")), "mp4");
-        assert_eq!(normalize_extension_from_path(Path::new("movie.mov")), "mov");
-        assert_eq!(normalize_extension_from_path(Path::new("audio.MP3")), "mp3");
     }
 
     // MIME type mapping tests
