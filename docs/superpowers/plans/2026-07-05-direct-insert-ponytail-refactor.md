@@ -5,7 +5,7 @@
 > For agentic workers: REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 删除直接插入(direct insert / `*-`/`--` trigger)完整链路中经第一性原理排查确认的过度工程化代码——重复的 Text/Url 渲染分支、单用常量、丢弃参数的闭包工厂、冗余 match 的单调用者函数、死守卫——不改任何外部行为。
-worldhello World
+
 **Architecture:** 纯删除/合并/内联型重构。按"死码先行、内联次之、模式收敛最后"的顺序推进；每个任务自带测试校验环节，确保现有测试全绿后提交。所有改动均为行为保持（behavior-preserving）。
 
 **Tech Stack:** Rust(Tauri backend)。
