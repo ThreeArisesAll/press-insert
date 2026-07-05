@@ -466,9 +466,6 @@ fn main() {
             shortcut::get_previous_focus_anchor_context,
             shortcut::copy_and_paste_content,
             // ── PressInsert: Combo insert commands ──
-            shortcut::combo_write_clipboard,
-            shortcut::combo_simulate_paste,
-            shortcut::combo_return_to_previous_window,
             shortcut::combo_perform_insert,
             // ── PressInsert: Screenshot commands ──
             screenshot::capture_page_screenshot,

@@ -7,14 +7,13 @@
 //!   popup.
 //! * [`copy_and_paste_content`] — copy content to clipboard, paste into the
 //!   foreground app, and restore focus (single-insert flow).
-//! * [`combo_*`] commands — orchestrate the multi-part combo-insert flow
+//! * [`combo_perform_insert`] — orchestrate the multi-part combo-insert flow
 //!   (write clipboard parts → simulate paste → restore focus).
 
 use crate::insert_session::{
     derive_focus_target, end_main_window_input_flow, ensure_insert_session_available,
     ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,
 };
-use crate::shortcut::clipboard_ops::copy_to_clipboard_internal;
 use crate::shortcut::foreground::{
     get_foreground_window_info_internal, previous_window_snapshot,
     update_previous_window_from_observed,
@@ -23,7 +22,6 @@ use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
     prepare_main_window_insert,
 };
-use crate::shortcut::paste::simulate_paste_for_app;
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, detect_insert_runtime_context,
     get_insert_flow_thresholds, prepare_combo_insert_parts, CopyPasteResult, FocusAnchorContext,
@@ -410,33 +408,6 @@ pub async fn copy_and_paste_content(
     state
         .execute_single_insert(&app_handle, content_id, template_values)
         .await
-}
-
-/// Write text to the system clipboard (combo insert step).
-#[tauri::command]
-pub async fn combo_write_clipboard(text: String) -> Result<(), String> {
-    copy_to_clipboard_internal(&text)
-}
-
-/// Simulate a paste keystroke in the foreground application (combo insert step).
-#[tauri::command]
-pub async fn combo_simulate_paste(_app_handle: AppHandle) -> Result<(), String> {
-    simulate_paste_for_app()
-}
-
-/// Return info about the previous foreground window (combo insert step).
-#[tauri::command]
-pub async fn combo_return_to_previous_window(
-    state: State<'_, ShortcutGlobalState>,
-) -> Result<ForegroundWindowInfo, String> {
-    if let Some(window_info) = previous_window_snapshot(&state)? {
-        #[cfg(windows)]
-        {}
-
-        Ok(window_info)
-    } else {
-        Err("No previous window information available".to_string())
-    }
 }
 
 /// Perform a full combo insert: write multiple parts to clipboard and paste them sequentially.
