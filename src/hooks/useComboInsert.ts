@@ -5,15 +5,12 @@ import { useLibraryStore } from "../store/useLibraryStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore, type ComboError, type ComboItem, type ComboResult } from "../store/useComboStore";
-import { joinComboTextParts } from "../utils/comboInsertText";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 // ponytail: digitKeys removed — inline regex used instead
 // ponytail: RapidIdBufferController removed — inline buffer operations
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey } from "../utils/comboInsertKeys";
-import { CONTENT_TYPE } from "../constants/contentType";
-import { getContentPlaceholder } from "../utils/contentType";
 import {
   buildOrderedContentInsertPayload,
   executeOrderedInsertPayload,
@@ -49,35 +46,6 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
     .filter((content): content is Content => Boolean(content));
 
   return buildOrderedContentInsertPayload(orderedContents);
-}
-
-function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boolean): string {
-  const previewFromItemsParts: string[] = [];
-  const pendingTextParts: string[] = [];
-
-  const flushTextParts = () => {
-    if (pendingTextParts.length === 0) {
-      return;
-    }
-
-    previewFromItemsParts.push(joinComboTextParts(pendingTextParts, { autoAppendSpace }));
-    pendingTextParts.length = 0;
-  };
-
-  comboItems.forEach((item) => {
-    if (item.isFile) {
-      flushTextParts();
-      previewFromItemsParts.push(getContentPlaceholder(item.content?.content_type));
-      return;
-    }
-
-    if (item.preview) {
-      pendingTextParts.push(item.preview);
-    }
-  });
-
-  flushTextParts();
-  return previewFromItemsParts.join("");
 }
 
 // ============================================================================
@@ -373,17 +341,14 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   }, [comboItems, comboState, pendingPreviewItem]);
 
   const previewText = useMemo(() => {
-    const previewFromItems = buildPreviewTextFromItems(previewItems, autoAppendComboSpace);
-
     if (comboState === "combo-input") {
-      return previewFromItems;
+      const contents = previewItems
+        .map((item) => item.content)
+        .filter((content): content is Content => Boolean(content));
+      return buildOrderedContentInsertPayload(contents, { autoAppendSpace: autoAppendComboSpace }).text;
     }
 
-    if (comboResult?.text) {
-      return comboResult.text;
-    }
-
-    return previewFromItems;
+    return comboResult?.text ?? "";
   }, [comboState, previewItems, comboResult, autoAppendComboSpace]);
 
   const fileCount = useMemo(() => previewItems.filter((item) => item.isFile).length, [previewItems]);
