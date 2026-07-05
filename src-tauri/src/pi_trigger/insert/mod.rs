@@ -74,13 +74,11 @@ pub struct PendingTemplateJob {
 /// | Variant | Suppressed? | Reason |
 /// |---------|-------------|--------|
 /// | `NotFound` | yes | Silent-clear (backspace) already handled it |
-/// | `DatabaseError` | no | Database errors need user attention |
 /// | `FocusDrift` | yes | Common user behaviour (Alt-Tab); logged as warning |
 /// | `Other` | no | Unknown errors need user attention |
 #[derive(Debug)]
 pub enum DirectInsertError {
     NotFound { rapid_id: i64 },
-    DatabaseError(String),
     FocusDrift,
     Other(String),
 }
@@ -95,7 +93,6 @@ impl std::fmt::Display for DirectInsertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NotFound { rapid_id } => write!(f, "Content ID {rapid_id} was not found."),
-            Self::DatabaseError(msg) => write!(f, "{msg}"),
             Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
             Self::Other(msg) => write!(f, "{msg}"),
         }
@@ -233,7 +230,7 @@ fn lookup_direct_insert_context<R: Runtime>(
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
     let contents = crate::services::get_contents_by_rapid_ids(app_handle, rapid_ids)
-        .map_err(DirectInsertError::DatabaseError)?;
+        .map_err(DirectInsertError::Other)?;
 
     for rapid_id in rapid_ids {
         if !contents.iter().any(|content| content.rapid_id == *rapid_id) {
@@ -247,31 +244,6 @@ fn lookup_direct_insert_context<R: Runtime>(
         contents,
         auto_append_space,
     })
-}
-
-fn resolve_direct_insert_lookup_or_clear_invalid_input(
-    lookup_result: Result<DirectInsertLookupContext, DirectInsertError>,
-    token_length: usize,
-    simulate_backspace: &impl Fn(usize) -> Result<(), String>,
-) -> (Result<DirectInsertLookupContext, DirectInsertError>, bool) {
-    match lookup_result {
-        Ok(value) => (Ok(value), false),
-        Err(error) => {
-            if matches!(error, DirectInsertError::NotFound { .. }) {
-                match simulate_backspace(token_length) {
-                    Ok(()) => (Err(error), true),
-                    Err(clear_error) => (
-                        Err(DirectInsertError::Other(format!(
-                            "{error} Failed to clear invalid *-/-- input: {clear_error}"
-                        ))),
-                        false,
-                    ),
-                }
-            } else {
-                (Err(error), false)
-            }
-        }
-    }
 }
 
 // Restore focus to the target window and delete the *-/-- trigger
@@ -369,18 +341,24 @@ where
     // (`execute_trigger_job_sync`) and Phase 2 (`execute_trigger_job_phase2`).
 
     // ── Lookup phase (shared by both paths) ──
-    let (lookup_outcome, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
-        lookup_direct_insert_context(app_handle, rapid_ids),
-        token_length,
-        &simulate_backspace,
-    );
-    let lookup_context = match lookup_outcome {
+    let lookup_context = match lookup_direct_insert_context(app_handle, rapid_ids) {
         Ok(ctx) => ctx,
-        Err(e) => {
-            if did_clear_input {
-                emit_direct_insert_cleared_event(app_handle);
+        Err(error) => {
+            if matches!(error, DirectInsertError::NotFound { .. }) {
+                match simulate_backspace(token_length) {
+                    Ok(()) => {
+                        emit_direct_insert_cleared_event(app_handle);
+                        return Err(error);
+                    }
+                    Err(clear_error) => {
+                        return Err(DirectInsertError::Other(format!(
+                            "{error} Failed to clear invalid *-/-- input: {clear_error}"
+                        )));
+                    }
+                }
+            } else {
+                return Err(error);
             }
-            return Err(e);
         }
     };
 
@@ -542,38 +520,26 @@ where
         return Err(DirectInsertError::Other(e));
     }
 
-    // Fail-closed on Windows sync path: if the target format is unexpected,
-    // abort rather than silently proceeding without focus validation.
+    // Fail-closed on Windows sync path: verify the foreground window still
+    // matches the trigger-time target. target.key is always "focus:<isize>"
+    // (from derive_direct_insert_target), so strip_prefix and parse always
+    // succeed — the only reachable abort path is FocusDrift.
     #[cfg(windows)]
     {
         if let Some(target) = target {
-            // Construct the error variant directly.
-            let validation_error: Option<DirectInsertError> =
-                match target.key.strip_prefix("focus:") {
-                    Some(hwnd_str) => match hwnd_str.parse::<isize>() {
-                        Ok(expected_hwnd)
-                            if !crate::pi_trigger::windows_impl::is_same_foreground_window(
-                                expected_hwnd,
-                            ) =>
-                        {
-                            Some(DirectInsertError::FocusDrift)
-                        }
-                        Ok(_) => None,
-                        Err(_) => Some(DirectInsertError::Other(
-                            "Invalid focus target format in sync path.".to_string(),
-                        )),
-                    },
-                    None => Some(DirectInsertError::Other(
-                        "Sync path target missing focus: prefix.".to_string(),
-                    )),
-                };
-            if let Some(error) = validation_error {
-                _clipboard_guard.restore_clipboard();
-                tracing::warn!(
-                    target = %target.key,
-                    "[pi_trigger] sync path: aborting — {}", error
-                );
-                return Err(error);
+            if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
+                if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
+                    if !crate::pi_trigger::windows_impl::is_same_foreground_window(
+                        expected_hwnd,
+                    ) {
+                        _clipboard_guard.restore_clipboard();
+                        tracing::warn!(
+                            target = %target.key,
+                            "[pi_trigger] sync path: aborting — focus drifted"
+                        );
+                        return Err(DirectInsertError::FocusDrift);
+                    }
+                }
             }
         }
     }

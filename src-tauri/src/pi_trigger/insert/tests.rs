@@ -1,8 +1,7 @@
 use super::super::types::DirectInsertPart;
 use super::{
     build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
-    derive_direct_insert_target, join_combo_text_parts,
-    resolve_direct_insert_lookup_or_clear_invalid_input, DirectInsertError,
+    derive_direct_insert_target, join_combo_text_parts, DirectInsertError,
 };
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 use std::cell::RefCell;
@@ -33,65 +32,25 @@ fn make_content(
 }
 
 #[test]
-fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
-    let cleared = RefCell::new(Vec::new());
-    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
-        Err(DirectInsertError::NotFound { rapid_id: 888 }),
-        8,
-        &|count| {
-            cleared.borrow_mut().push(count);
-            Ok(())
-        },
-    );
-
-    assert!(matches!(result, Err(DirectInsertError::NotFound { rapid_id: 888 })));
-    assert_eq!(*cleared.borrow(), vec![8]);
-    assert!(did_clear_input);
-}
-
-#[test]
-fn non_lookup_errors_do_not_clear_direct_insert_input() {
-    let cleared = RefCell::new(Vec::new());
-    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
-        Err(DirectInsertError::DatabaseError(
-            "Failed to load contents by Rapid ID: db unavailable".to_string(),
-        )),
-        8,
-        &|count| {
-            cleared.borrow_mut().push(count);
-            Ok(())
-        },
-    );
-
-    assert!(matches!(result, Err(DirectInsertError::DatabaseError(_))));
-    assert!(cleared.borrow().is_empty());
-    assert!(!did_clear_input);
-}
-
-#[test]
-fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
-    let (result, did_clear_input) = resolve_direct_insert_lookup_or_clear_invalid_input(
-        Err(DirectInsertError::NotFound { rapid_id: 888 }),
-        8,
-        &|_| Err("backspace failed".to_string()),
-    );
-
-    // The backspace failure rewrites the error into `Other` so that it
-    // is no longer suppressed.
-    assert!(matches!(result, Err(DirectInsertError::Other(_))));
-    assert!(!did_clear_input);
-}
-
-#[test]
 fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
     // Lookup NotFound errors are suppressed (silent-clear via backspace).
     assert!(DirectInsertError::NotFound { rapid_id: 888 }.should_suppress_notification());
-    // Database errors are NOT suppressed — the user needs to know.
-    assert!(!DirectInsertError::DatabaseError(
+    // Non-NotFound lookup errors (e.g. database failures) are NOT suppressed —
+    // the user needs to know. These are now reported as Other.
+    assert!(!DirectInsertError::Other(
         "Failed to load contents by Rapid ID: db unavailable".to_string()
     )
     .should_suppress_notification());
 }
+
+// ── Inlined lookup error handling coverage ──
+//
+// resolve_direct_insert_lookup_or_clear_invalid_input was inlined into
+// execute_trigger_job (which requires AppHandle, not unit-testable here).
+// The error-type semantics that the inlined logic relies on are covered by:
+// - invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors (NotFound suppressed, Other not)
+// - silent_clear_backspace_failures_are_not_suppressed (Other wrapping for backspace failure not suppressed)
+// - direct_insert_error_display_preserves_messages (Display output for logging/event emission)
 
 #[test]
 fn silent_clear_backspace_failures_are_not_suppressed() {
@@ -252,13 +211,9 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
     ];
 
     let template_values = HashMap::new();
-    let error = build_direct_insert_parts_from_contents(
-        &[84, 80],
-        &contents,
-        &template_values,
-        false,
-    )
-    .expect_err("all unavailable media payloads should produce an empty-content error");
+    let error =
+        build_direct_insert_parts_from_contents(&[84, 80], &contents, &template_values, false)
+            .expect_err("all unavailable media payloads should produce an empty-content error");
 
     assert!(
         error.contains("empty"),
@@ -305,13 +260,9 @@ fn build_direct_insert_parts_renders_template_variables() {
         ("team".to_string(), "Support".to_string()),
     ]);
 
-    let parts = build_direct_insert_parts_from_contents(
-        &[11, 12],
-        &contents,
-        &template_values,
-        false,
-    )
-    .expect("template text should render");
+    let parts =
+        build_direct_insert_parts_from_contents(&[11, 12], &contents, &template_values, false)
+            .expect("template text should render");
 
     // Per-content rendering; the two rendered parts are merged later by
     // plan_insert_sequence. Both orders produce the same final text since
@@ -460,20 +411,13 @@ fn collect_direct_insert_template_variables_ignores_file_text_value() {
 
 #[test]
 fn derive_direct_insert_target_rejects_blank_tokens() {
-    assert_eq!(
-        derive_direct_insert_target(Some("   ")),
-        None
-    );
-    assert_eq!(
-        derive_direct_insert_target(None),
-        None
-    );
+    assert_eq!(derive_direct_insert_target(Some("   ")), None);
+    assert_eq!(derive_direct_insert_target(None), None);
 }
 
 #[test]
 fn derive_direct_insert_target_preserves_strong_strength() {
-    let target = derive_direct_insert_target(Some("0x123"))
-        .expect("target should exist");
+    let target = derive_direct_insert_target(Some("0x123")).expect("target should exist");
     assert_eq!(
         target,
         InsertTargetIdentity {
