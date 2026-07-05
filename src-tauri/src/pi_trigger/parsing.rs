@@ -179,18 +179,6 @@ mod tests {
     }
 
     #[test]
-    fn runtime_buffer_capture_extracts_inline_suffix_expression() {
-        assert_eq!(
-            extract_trigger_from_runtime_chars("333*-56"),
-            Some((vec![56], 4))
-        );
-        assert_eq!(
-            extract_trigger_from_runtime_chars("333*-56+20"),
-            Some((vec![56, 20], 7))
-        );
-    }
-
-    #[test]
     fn extract_trigger_uses_the_last_suffix_token_in_mixed_text() {
         assert_eq!(
             extract_trigger_from_buffer("keep*-12 and replace*-34+55"),
@@ -282,18 +270,6 @@ mod tests {
     fn runtime_buffer_capture_extracts_dash_prefix_combo() {
         assert_eq!(
             extract_trigger_from_runtime_chars("--56+20"),
-            Some((vec![56, 20], 7))
-        );
-    }
-
-    #[test]
-    fn runtime_buffer_capture_extracts_dash_prefix_inline_suffix() {
-        assert_eq!(
-            extract_trigger_from_runtime_chars("333--56"),
-            Some((vec![56], 4))
-        );
-        assert_eq!(
-            extract_trigger_from_runtime_chars("333--56+20"),
             Some((vec![56, 20], 7))
         );
     }

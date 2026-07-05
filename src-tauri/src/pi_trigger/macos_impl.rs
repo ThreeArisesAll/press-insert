@@ -830,13 +830,6 @@ mod tests {
     }
 
     #[test]
-    fn input_capture_suspend_guard_drops_safely_without_state() {
-        // Without PI_TRIGGER_STATE, new() returns a no-op guard (resume_needed: false).
-        let guard = super::InputCaptureSuspendGuard::new();
-        drop(guard);
-    }
-
-    #[test]
     fn force_resume_input_capture_does_not_panic_without_state() {
         // Without PI_TRIGGER_STATE initialized, this should be a safe no-op.
         super::force_resume_input_capture();

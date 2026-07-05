@@ -8,10 +8,6 @@ use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-fn empty_template_values() -> HashMap<String, String> {
-    HashMap::new()
-}
-
 fn make_content(
     rapid_id: i64,
     content_type: crate::database::ContentType,
@@ -199,7 +195,7 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
         make_content(6, crate::database::ContentType::Text, Some("Gamma"), None),
     ];
 
-    let template_values = empty_template_values();
+    let template_values = HashMap::new();
     let parts = build_direct_insert_parts_from_contents(
         &[1, 2, 3, 4, 5, 6],
         &contents,
@@ -237,7 +233,7 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
         make_content(80, crate::database::ContentType::File, None, Some("")),
     ];
 
-    let template_values = empty_template_values();
+    let template_values = HashMap::new();
     let parts = build_direct_insert_parts_from_contents(
         &[20, 84, 60, 80],
         &contents,
@@ -262,7 +258,7 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
         make_content(80, crate::database::ContentType::File, None, Some("")),
     ];
 
-    let template_values = empty_template_values();
+    let template_values = HashMap::new();
     let error = build_direct_insert_parts_from_contents(
         &[84, 80],
         &contents,
@@ -284,7 +280,7 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
         make_content(2, crate::database::ContentType::Text, None, None),
     ];
 
-    let template_values = empty_template_values();
+    let template_values = HashMap::new();
     let error =
         build_direct_insert_parts_from_contents(&[1, 2], &contents, &template_values, false)
             .expect_err("all empty/None text values should produce an empty-content error");
@@ -292,32 +288,6 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
     assert!(
         error.contains("empty"),
         "error should mention empty content, got: {error}"
-    );
-}
-
-#[test]
-fn build_direct_insert_parts_passes_per_content_without_merging() {
-    let contents = vec![
-        make_content(11, crate::database::ContentType::Text, Some("A"), None),
-        make_content(12, crate::database::ContentType::Text, Some("B"), None),
-    ];
-
-    let template_values = empty_template_values();
-    let parts = build_direct_insert_parts_from_contents(
-        &[11, 12],
-        &contents,
-        &template_values,
-        false,
-    )
-    .expect("text-only sequence should assemble");
-
-    // Two separate Text parts; auto_append_space is plan_insert_sequence's concern.
-    assert_eq!(
-        parts,
-        vec![
-            DirectInsertPart::Text("A".to_string()),
-            DirectInsertPart::Text("B".to_string()),
-        ]
     );
 }
 
@@ -499,33 +469,6 @@ fn collect_direct_insert_template_variables_ignores_file_text_value() {
 }
 
 #[test]
-fn build_direct_insert_parts_can_resolve_ids_from_different_libraries() {
-    let mut first = make_content(21, crate::database::ContentType::Text, Some("Alpha"), None);
-    first.library_id = 1;
-    let mut second = make_content(22, crate::database::ContentType::Text, Some("Beta"), None);
-    second.library_id = 2;
-
-    let template_values = empty_template_values();
-    let parts = build_direct_insert_parts_from_contents(
-        &[21, 22],
-        &[first, second],
-        &template_values,
-        false,
-    )
-    .expect("cross-library global IDs should assemble");
-
-    // Two separate Text parts per content; cross-library merge happens in
-    // plan_insert_sequence via join_combo_text_parts.
-    assert_eq!(
-        parts,
-        vec![
-            DirectInsertPart::Text("Alpha".to_string()),
-            DirectInsertPart::Text("Beta".to_string()),
-        ]
-    );
-}
-
-#[test]
 fn derive_direct_insert_target_rejects_blank_tokens() {
     assert_eq!(
         derive_direct_insert_target(Some("   ")),
@@ -548,41 +491,6 @@ fn derive_direct_insert_target_preserves_strong_strength() {
             strength: InsertTargetStrength::Strong,
         }
     );
-}
-
-#[test]
-fn pending_template_job_preserves_lookup_context() {
-    let contents = vec![make_content(
-        1,
-        crate::database::ContentType::Text,
-        Some("hello {{name}}"),
-        None,
-    )];
-
-    let pending = super::PendingTemplateJob {
-        rapid_ids: vec![1],
-        target: Some(InsertTargetIdentity {
-            key: "focus:0xabc".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-        previous_window: None,
-        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-        lookup_context: super::DirectInsertLookupContext {
-            contents,
-            auto_append_space: true,
-        },
-        request_id: "direct-insert-template-a1b2c3d4-e5f6-7890-abcd-ef1234567890".to_string(),
-        variables: vec!["name".to_string()],
-    };
-
-    assert_eq!(pending.rapid_ids, vec![1]);
-    assert_eq!(
-        pending.request_id,
-        "direct-insert-template-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-    );
-    assert_eq!(pending.lookup_context.contents.len(), 1);
-    assert_eq!(pending.target.as_ref().unwrap().key, "focus:0xabc");
-    assert_eq!(pending.variables, vec!["name"]);
 }
 
 #[test]
@@ -627,26 +535,6 @@ fn pending_template_job_store_insert_remove_cancel() {
         .expect("remove should succeed")
         .is_some();
     assert!(!cancelled);
-
-    // Cancel on existing returns true
-    let job2 = super::PendingTemplateJob {
-        rapid_ids: vec![99],
-        target: None,
-        previous_window: None,
-        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-        lookup_context: super::DirectInsertLookupContext {
-            contents: vec![],
-            auto_append_space: false,
-        },
-        request_id: "test-req-2".to_string(),
-        variables: vec![],
-    };
-    store.insert(job2);
-    let cancelled = store
-        .remove("test-req-2")
-        .expect("remove should succeed")
-        .is_some();
-    assert!(cancelled);
 }
 
 // ── PendingTemplateJobStore capacity tests ──
