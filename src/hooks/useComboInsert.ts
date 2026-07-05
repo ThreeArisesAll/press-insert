@@ -220,7 +220,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
           contentIds: store.comboResult.contentIds,
           parts,
         },
-        { cancelledResult: null, templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES },
+        { templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES },
       );
 
       if (!result) {

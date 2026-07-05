@@ -14,7 +14,6 @@ import {
 
 export interface ExecuteContentInsertOptions {
   content?: Content | null;
-  cancelledResult?: CopyPasteResult | null;
 }
 
 export interface OrderedContentInsertPayload {
@@ -65,7 +64,7 @@ export async function executeContentInsert(
 
   const templateValues = await resolveTemplateValuesForContent(content);
   if (templateValues === null) {
-    return options.cancelledResult ?? null;
+    return null;
   }
 
   return copyAndPasteContent(contentId, templateValues);
@@ -120,7 +119,7 @@ export function buildOrderedContentInsertPayload(
  */
 export async function executeOrderedInsertPayload(
   payload: OrderedContentInsertPayload,
-  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> & { templateValues?: TemplateValues } = {},
+  options: { templateValues?: TemplateValues } = {},
 ): Promise<CopyPasteResult | null> {
   if (payload.parts.length === 0) {
     return null;
@@ -133,7 +132,7 @@ export async function executeOrderedInsertPayload(
     : EMPTY_TEMPLATE_VALUES);
 
   if (templateValues === null) {
-    return options.cancelledResult ?? null;
+    return null;
   }
 
   return comboPerformInsertSequence(payload.parts, templateValues);
@@ -145,7 +144,6 @@ export async function executeOrderedInsertPayload(
  */
 export async function executeOrderedContentInsert(
   contents: Array<Content | null | undefined>,
-  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> = {},
 ): Promise<CopyPasteResult | null> {
   const orderedContents = contents.filter((content): content is Content => Boolean(content));
   if (orderedContents.length === 0) {
@@ -153,14 +151,11 @@ export async function executeOrderedContentInsert(
   }
 
   if (orderedContents.length === 1) {
-    return executeContentInsert(orderedContents[0].id, {
-      content: orderedContents[0],
-      cancelledResult: options.cancelledResult ?? null,
-    });
+    return executeContentInsert(orderedContents[0].id, { content: orderedContents[0] });
   }
 
   const payload = buildOrderedContentInsertPayload(orderedContents);
-  return executeOrderedInsertPayload(payload, options);
+  return executeOrderedInsertPayload(payload);
 }
 
 /**
