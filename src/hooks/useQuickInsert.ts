@@ -160,7 +160,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     setInputBuffer("");
 
     try {
-      const result = await executeContentInsert(matchedContent.id, { content: matchedContent });
+      const result = await executeContentInsert(matchedContent.id, matchedContent);
       if (result?.success) {
         playSound("/sounds/success-2.mp3");
       } else if (result?.needs_manual_paste) {

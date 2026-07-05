@@ -91,7 +91,7 @@ export function useMiddleClickInsert(input: UseMiddleClickInsertInput): UseMiddl
           return;
         }
 
-        const result = await executeContentInsert(contentId, { content });
+        const result = await executeContentInsert(contentId, content);
         if (result?.success) {
           playSound("/sounds/success-2.mp3");
         }

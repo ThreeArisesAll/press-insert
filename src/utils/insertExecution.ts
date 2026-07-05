@@ -12,10 +12,6 @@ import {
   resolveTemplateValuesForText,
 } from "./templateInsert";
 
-export interface ExecuteContentInsertOptions {
-  content?: Content | null;
-}
-
 export interface OrderedContentInsertPayload {
   text: string;
   templateText: string;
@@ -57,12 +53,12 @@ function flushPendingTextParts(
  */
 export async function executeContentInsert(
   contentId: number,
-  options: ExecuteContentInsertOptions = {},
+  content?: Content | null,
 ): Promise<CopyPasteResult | null> {
-  const content =
-    options.content ?? useContentDataStore.getState().contents.find((item) => item.id === contentId) ?? null;
+  const resolvedContent =
+    content ?? useContentDataStore.getState().contents.find((item) => item.id === contentId) ?? null;
 
-  const templateValues = await resolveTemplateValuesForContent(content);
+  const templateValues = await resolveTemplateValuesForContent(resolvedContent);
   if (templateValues === null) {
     return null;
   }
@@ -151,7 +147,7 @@ export async function executeOrderedContentInsert(
   }
 
   if (orderedContents.length === 1) {
-    return executeContentInsert(orderedContents[0].id, { content: orderedContents[0] });
+    return executeContentInsert(orderedContents[0].id, orderedContents[0]);
   }
 
   const payload = buildOrderedContentInsertPayload(orderedContents);
