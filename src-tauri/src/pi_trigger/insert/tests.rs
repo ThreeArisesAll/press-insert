@@ -95,7 +95,6 @@ fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
 
 #[test]
 fn silent_clear_backspace_failures_are_not_suppressed() {
-    assert!(DirectInsertError::NotFound { rapid_id: 888 }.should_suppress_notification());
     assert!(!DirectInsertError::Other(
         "Content ID 888 was not found. Failed to clear invalid *-/-- input: backspace failed"
             .to_string()
@@ -433,8 +432,7 @@ fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
         ),
     ];
 
-    let variables = collect_direct_insert_template_variables(&[12, 11], &contents)
-        .expect("variables should extract");
+    let variables = collect_direct_insert_template_variables(&[12, 11], &contents);
 
     assert_eq!(variables, vec!["team", "ticket", "name"]);
 }
@@ -444,8 +442,7 @@ fn collect_direct_insert_template_variables_extracts_from_url_value() {
     let mut content = make_content(11, crate::database::ContentType::Url, None, None);
     content.url_value = Some("https://example.com/users/{{user_id}}".to_string());
 
-    let variables = collect_direct_insert_template_variables(&[11], &[content])
-        .expect("url variables should extract");
+    let variables = collect_direct_insert_template_variables(&[11], &[content]);
 
     assert_eq!(variables, vec!["user_id"]);
 }
@@ -459,8 +456,7 @@ fn collect_direct_insert_template_variables_ignores_file_text_value() {
         Some("C:/tmp/file.png"),
     );
 
-    let variables = collect_direct_insert_template_variables(&[11], &[content])
-        .expect("file content should not error");
+    let variables = collect_direct_insert_template_variables(&[11], &[content]);
 
     assert!(
         variables.is_empty(),

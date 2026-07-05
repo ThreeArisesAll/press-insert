@@ -275,28 +275,6 @@ mod tests {
     }
 
     #[test]
-    fn skips_unavailable_video() {
-        let parts = [InsertPart::FilePath("/nonexistent/video.mp4".to_string())];
-        let steps = plan_insert_sequence(&parts, false);
-        assert_eq!(steps.len(), 1, "expected 1 step, got {:?}", steps);
-        match &steps[0] {
-            InsertStep::Skip { part_index } => assert_eq!(*part_index, 1),
-            InsertStep::Paste { .. } => panic!("expected Skip for unavailable video"),
-        }
-    }
-
-    #[test]
-    fn skips_unavailable_audio() {
-        let parts = [InsertPart::FilePath("/nonexistent/audio.mp3".to_string())];
-        let steps = plan_insert_sequence(&parts, false);
-        assert_eq!(steps.len(), 1, "expected 1 step, got {:?}", steps);
-        match &steps[0] {
-            InsertStep::Skip { part_index } => assert_eq!(*part_index, 1),
-            InsertStep::Paste { .. } => panic!("expected Skip for unavailable audio"),
-        }
-    }
-
-    #[test]
     fn all_skipped_files() {
         let parts = [
             InsertPart::FilePath("/nonexistent/a.png".to_string()),

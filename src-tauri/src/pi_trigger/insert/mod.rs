@@ -157,7 +157,7 @@ fn build_direct_insert_parts_from_contents(
         let content = contents
             .iter()
             .find(|content| content.rapid_id == *rapid_id)
-            .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
+            .expect("rapid_id presence validated by lookup_direct_insert_context");
 
         match content.content_type {
             crate::database::ContentType::Text | crate::database::ContentType::Url => {
@@ -191,7 +191,7 @@ fn build_direct_insert_parts_from_contents(
 pub(crate) fn collect_direct_insert_template_variables(
     rapid_ids: &[i64],
     contents: &[crate::database::Content],
-) -> Result<Vec<String>, String> {
+) -> Vec<String> {
     let mut variables = Vec::new();
     let mut seen = HashSet::new();
 
@@ -199,7 +199,7 @@ pub(crate) fn collect_direct_insert_template_variables(
         let content = contents
             .iter()
             .find(|content| content.rapid_id == *rapid_id)
-            .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
+            .expect("rapid_id presence validated by lookup_direct_insert_context");
         let Some(text) = renderable_text_for_content(content) else {
             continue;
         };
@@ -210,7 +210,7 @@ pub(crate) fn collect_direct_insert_template_variables(
         }
     }
 
-    Ok(variables)
+    variables
 }
 
 // Mirrors the fields that `build_direct_insert_parts_from_contents` feeds into
@@ -385,13 +385,7 @@ where
     };
 
     // ── Collect template variables ──
-    let variables =
-        match collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents) {
-            Ok(vars) => vars,
-            Err(e) => {
-                return Err(DirectInsertError::Other(e));
-            }
-        };
+    let variables = collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents);
 
     if variables.is_empty() {
         // ── Fast path: no template variables → execute synchronously ──

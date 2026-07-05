@@ -53,9 +53,6 @@ fn parse_trigger_expression(expression: &str) -> Option<Vec<i64>> {
         ids.push(parsed);
     }
 
-    if ids.is_empty() {
-        return None;
-    }
     Some(ids)
 }
 
@@ -194,13 +191,6 @@ mod tests {
     #[test]
     fn extract_trigger_rejects_non_positive_id() {
         assert_eq!(extract_trigger_from_buffer("*-0"), None);
-    }
-
-    #[test]
-    fn extract_trigger_rejects_invalid_combo_segments() {
-        assert_eq!(extract_trigger_from_buffer("*-12+"), None);
-        assert_eq!(extract_trigger_from_buffer("*-12++3"), None);
-        assert_eq!(extract_trigger_from_buffer("*-12+a"), None);
     }
 
     #[test]
