@@ -49,8 +49,6 @@ export interface ComboResult {
   text: string;
   /** Text used for template variable extraction */
   templateText: string;
-  /** List of included Rapid IDs */
-  contentIds: number[];
   /** Ordered sequence to insert */
   parts: ComboInsertPart[];
 }

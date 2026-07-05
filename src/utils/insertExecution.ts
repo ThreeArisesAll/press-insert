@@ -15,7 +15,6 @@ import {
 export interface OrderedContentInsertPayload {
   text: string;
   templateText: string;
-  contentIds: number[];
   parts: ComboInsertPart[];
 }
 
@@ -76,7 +75,6 @@ export function buildOrderedContentInsertPayload(
   const autoAppendSpace = options.autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendComboSpace;
   const parts: ComboInsertPart[] = [];
   const pendingTextParts: string[] = [];
-  const contentIds: number[] = [];
   const previewParts: string[] = [];
   const templateTextParts: string[] = [];
 
@@ -84,8 +82,6 @@ export function buildOrderedContentInsertPayload(
     if (!content) {
       continue;
     }
-
-    contentIds.push(content.rapid_id ?? content.id);
 
     if (isFileContent(content)) {
       flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
@@ -107,7 +103,7 @@ export function buildOrderedContentInsertPayload(
 
   flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
 
-  return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), contentIds, parts };
+  return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), parts };
 }
 
 /**

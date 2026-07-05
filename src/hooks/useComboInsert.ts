@@ -176,12 +176,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       useComboStore.setState({ isInserting: true, error: null });
 
       const result = await executeOrderedInsertPayload(
-        {
-          text: store.comboResult.text,
-          templateText: store.comboResult.templateText,
-          contentIds: store.comboResult.contentIds,
-          parts,
-        },
+        { text: store.comboResult.text, templateText: store.comboResult.templateText, parts },
         { templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES },
       );
 

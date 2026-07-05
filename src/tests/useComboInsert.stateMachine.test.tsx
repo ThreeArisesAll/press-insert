@@ -117,7 +117,7 @@ describe("useComboInsert complete state machine", () => {
         useComboStore.getState().addSelectedId(1, createContent({ id: asContentId(1) }));
         useComboStore
           .getState()
-          .enterAssembleState({ text: "A", templateText: "A", contentIds: [1], parts: [{ kind: "text", text: "A" }] });
+          .enterAssembleState({ text: "A", templateText: "A", parts: [{ kind: "text", text: "A" }] });
       });
 
       expect(useComboStore.getState().comboState).toBe("assemble");

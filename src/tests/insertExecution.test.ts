@@ -52,7 +52,6 @@ describe("insertExecution", () => {
     expect(buildOrderedContentInsertPayload([first, second, third])).toEqual({
       text: "Alpha[File]Beta",
       templateText: "Alpha\nBeta",
-      contentIds: [21, 22, 23],
       parts: [
         { kind: "text", text: "Alpha" },
         { kind: "file", filePath: "/tmp/image.png" },
@@ -75,7 +74,6 @@ describe("insertExecution", () => {
     expect(buildOrderedContentInsertPayload([first, url, third])).toEqual({
       text: "Alpha https://example.com Beta",
       templateText: "Alpha https://example.com Beta",
-      contentIds: [11, 22, 33],
       parts: [{ kind: "text", text: "Alpha https://example.com Beta" }],
     });
   });
@@ -133,7 +131,6 @@ describe("insertExecution", () => {
     const result = await executeOrderedInsertPayload({
       text: "Alpha Beta",
       templateText: "Alpha Beta",
-      contentIds: [1, 2],
       parts: [{ kind: "text", text: "Alpha Beta" }],
     });
 
