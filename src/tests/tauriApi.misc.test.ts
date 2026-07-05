@@ -19,9 +19,6 @@ import {
   getPreviousFocusAnchorContext,
   copyAndPasteContent,
   // Combo Insert
-  comboWriteClipboard,
-  comboSimulatePaste,
-  comboReturnToPreviousWindow,
   comboPerformInsertSequence,
   // Template
   extractTemplateVariables,
@@ -262,46 +259,6 @@ describe("tauri API shortcut and insert operations", () => {
 describe("tauri API combo insert operations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it("comboWriteClipboard writes text to clipboard", async () => {
-    mockInvoke.mockResolvedValueOnce(undefined);
-
-    await comboWriteClipboard("combo text");
-
-    expect(mockInvoke).toHaveBeenCalledWith("combo_write_clipboard", { text: "combo text" });
-  });
-
-  it("comboSimulatePaste triggers paste simulation", async () => {
-    mockInvoke.mockResolvedValueOnce(undefined);
-
-    await comboSimulatePaste();
-
-    expect(mockInvoke).toHaveBeenCalledWith("combo_simulate_paste");
-  });
-
-  describe("comboReturnToPreviousWindow", () => {
-    it("returns window info on success", async () => {
-      const info = { window_title: "Terminal", process_name: "cmd.exe", window_handle: "0x123", focus_handle: "0x456" };
-      mockInvoke.mockResolvedValueOnce(info);
-
-      const result = await comboReturnToPreviousWindow();
-
-      expect(mockInvoke).toHaveBeenCalledWith("combo_return_to_previous_window");
-      expect(result?.window_title).toBe("Terminal");
-    });
-
-    it("propagates error when backend throws (catch is dead code without await)", async () => {
-      mockInvoke.mockRejectedValueOnce(new Error("No previous window"));
-
-      await expect(comboReturnToPreviousWindow()).rejects.toThrow("No previous window");
-    });
-
-    it("propagates non-Error rejections unchanged", async () => {
-      mockInvoke.mockRejectedValueOnce("just a string");
-
-      await expect(comboReturnToPreviousWindow()).rejects.toBe("just a string");
-    });
   });
 
   describe("comboPerformInsertSequence", () => {

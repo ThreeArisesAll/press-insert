@@ -54,22 +54,6 @@ export async function copyAndPasteContent(
 // Combo Insert API
 // ============================================================================
 
-export async function comboWriteClipboard(text: string): Promise<void> {
-  return invoke<void>("combo_write_clipboard", { text });
-}
-
-export async function comboSimulatePaste(): Promise<void> {
-  return invoke<void>("combo_simulate_paste");
-}
-
-export async function comboReturnToPreviousWindow(): Promise<ForegroundWindowInfo | null> {
-  try {
-    return invoke<ForegroundWindowInfo>("combo_return_to_previous_window");
-  } catch {
-    return null;
-  }
-}
-
 export async function comboPerformInsertSequence(
   parts: ComboInsertPart[],
   templateValues?: TemplateValues,

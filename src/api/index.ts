@@ -59,9 +59,6 @@ export {
   getPreviousFocusAnchorRect,
   getPreviousFocusAnchorContext,
   copyAndPasteContent,
-  comboWriteClipboard,
-  comboSimulatePaste,
-  comboReturnToPreviousWindow,
   comboPerformInsertSequence,
 } from "./insert";
 
