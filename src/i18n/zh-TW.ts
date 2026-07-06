@@ -1077,12 +1077,12 @@ export const zhTW: typeof zhCN = {
     step2Title: "快速插入",
     step2Desc:
       "每項內容都有全域唯一的 Rapid ID；在應用程式界面中直接輸入數字將開啟快速插入彈窗；輸入 Rapid ID 將定位到對應的內容；按 Enter 鍵可將內容插入到目標應用；按 Esc 鍵可隨時取消操作。",
-    step3Title: "多 ID 鏈式插入",
+    step3Title: "直接插入",
     step3Desc:
-      "在快速插入彈窗中輸入 Rapid ID 時，按 +（或 ,）鍵可確認當前 ID 並鏈式輸入下一個。例如輸入 1 + 2 + 3 即可依次插入三項內容。按 Backspace 鍵可移除最後一個已確認的 ID。啟用自動空格功能可在文字項之間自動添加空格作為間隔。",
-    step4Title: "直接插入",
-    step4Desc:
       "在任意輸入框內輸入 *- 或 -- 將啟用直接插入功能，緊接著輸入 Rapid ID，然後按 Enter 鍵即可直接插入對應的內容；直接插入模式同樣支援用 + 或 , 鏈式輸入多個 Rapid ID。",
+    step4Title: "多 ID 鏈式插入",
+    step4Desc:
+      "在快速插入彈窗中輸入 Rapid ID 時，按 +（或 ,）鍵可確認當前 ID 並鏈式輸入下一個。例如輸入 1 + 2 + 3 即可依次插入三項內容。按 Backspace 鍵可移除最後一個已確認的 ID。啟用自動空格功能可在文字項之間自動添加空格作為間隔。",
     step5Title: "常用的快捷鍵",
     step5Items: [
       { keys: "Insert", desc: "隨時喚起快速插入彈窗" },

@@ -8,8 +8,6 @@ import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
 import { findContentByRapidIdIndexed } from "../utils/contentRapidId";
-// ponytail: DIGIT_KEY_MAP and isDigitKey removed — inline regex used instead
-// ponytail: RapidIdBufferController removed — inline buffer operations
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
@@ -17,10 +15,6 @@ import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
 import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
 import { useLibraryChangeReset } from "./useLibraryChangeReset";
 import { useRapidIdNotFoundDebounce, type IdInputError } from "./useRapidIdNotFoundDebounce";
-
-// ============================================================================
-// Type Definitions
-// ============================================================================
 
 export type { QuickInsertFlowState, QuickInsertError } from "../store/useQuickInsertStore";
 
@@ -38,52 +32,16 @@ export interface UseQuickInsertResult {
   isInserting: boolean;
   filePath: string | null;
   isFile: boolean;
-  /** Ordered list of confirmed Rapid IDs accumulated via + or , separators */
   confirmedIds: number[];
-  /** Ordered preview items (confirmed + current buffer preview) */
   previewItems: Array<{ rapidId: number; previewText: string; isFile: boolean; filePath: string | null }>;
   cancel: () => void;
 }
 
-// ============================================================================
-// Constants Definition
-// ============================================================================
-
 const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
-/** Keys that act as separators to chain multiple Rapid IDs. */
 const SEPARATOR_KEYS = ["+", ","];
 
-// ============================================================================
-// Hook Implementation
-// ============================================================================
-
-/**
- * Hook for quick insert — lets users insert a content item by typing its
- * Rapid ID digits and pressing Enter.
- *
- * State machine:
- *   normal → inputting  : user presses digit key
- *   inputting → insert  : user presses Enter (resolve + insert in one step)
- *   inputting + advisory error : user pauses on a non-matching Rapid ID
- *                                 (debounced; stays inputting, no Enter needed)
- *   inputting + error   : user presses Enter with no match (confirmed error)
- *   insert → normal     : insert completes
- *   any → normal        : Escape, library change
- *
- * Unlike the old locate-based flow:
- * - No "located" intermediate state (resolve + insert in a single step)
- * - No list-highlight side-effect (no setSelectedContentId)
- * - Live preview is computed via useMemo (like combo's pendingPreviewItem)
- * - Debounced advisory not-found error surfaces without requiring Enter
- *   (a separate advisoryError state; confirmed error still set on Enter and
- *   drives the replace-on-error buffer behavior)
- *
- * @param callbacks - Optional lifecycle callbacks.
- * @returns Current state, buffer, preview text, error, and cancel function.
- */
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
-  // ── Zustand store state ────────────────────────────────────────────────────
   const quickInsertState = useQuickInsertStore((s) => s.quickInsertState);
   const isInserting = useQuickInsertStore((s) => s.isInserting);
   const error = useQuickInsertStore((s) => s.error);
@@ -91,27 +49,20 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const activateInputMode = useQuickInsertStore((s) => s.activateInputMode);
   const confirmedIds = useQuickInsertStore((s) => s.confirmedIds);
 
-  // ── Input mode store (key arbitration) ─────────────────────────────────────
   const inputBuffer = useInputModeStore((s) => s.inputBuffer);
   const setInputMode = useInputModeStore((s) => s.setInputMode);
   const setInputBuffer = useInputModeStore((s) => s.setInputBuffer);
   const setIsLocateMode = useInputModeStore((s) => s.setIsLocateMode);
 
-  // ── Content data ───────────────────────────────────────────────────────────
   const contents = useContentDataStore((s) => s.contents);
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
   const enqueueNotification = useNotificationStore((s) => s.enqueue);
 
-  // ── Guards & indices ───────────────────────────────────────────────────────
   const shouldSkipKeyEvent = useKeyboardInputGuard();
   const contentIndex = useContentRapidIdIndex(contents);
 
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
-
-  // ============================================================================
-  // Cancel
-  // ============================================================================
 
   const cancel = useCallback(() => {
     const store = useQuickInsertStore.getState();
@@ -125,10 +76,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     callbacksRef.current?.onCancelled?.();
   }, [setInputBuffer, setIsLocateMode, setInputMode]);
 
-  // ============================================================================
-  // Commit Insert (on Enter) — resolve + insert in a single step
-  // ============================================================================
-
   const commitInsert = useCallback(async () => {
     const store = useQuickInsertStore.getState();
     if (store.isInserting) {
@@ -138,7 +85,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     const currentBuffer = useInputModeStore.getState().inputBuffer;
     const currentConfirmedIds = useQuickInsertStore.getState().confirmedIds;
 
-    // Build the list of Rapid IDs to resolve: confirmed IDs + current buffer (if any)
     const rapidIds: number[] = [...currentConfirmedIds];
 
     if (currentBuffer) {
@@ -155,7 +101,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       return;
     }
 
-    // Resolve all Rapid IDs to content items
     const orderedContents: Content[] = [];
     for (const rapidId of rapidIds) {
       const matched = findContentByRapidIdIndexed(contentIndex, rapidId);
@@ -167,7 +112,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       orderedContents.push(matched);
     }
 
-    // Found — enter insert state and execute
     store.enterInsertState();
     setInputBuffer("");
 
@@ -189,10 +133,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
   }, [cancel, contentIndex, setInputBuffer, enqueueNotification]);
 
-  // ============================================================================
-  // Key Handler
-  // ============================================================================
-
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (shouldSkipKeyEvent(e)) {
@@ -203,19 +143,16 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       const latestInputMode = useInputModeStore.getState().inputMode;
       const store = useQuickInsertStore.getState();
 
-      // Block all keys during insert
       if (store.isInserting) {
         e.preventDefault();
         return;
       }
 
-      // ── Separator key (+ or ,) ──────────────────────────────────────────
       if (SEPARATOR_KEYS.includes(key)) {
         if (store.quickInsertState !== "inputting" && store.quickInsertState !== "normal") {
           return;
         }
 
-        // Ignore separator if in normal mode with no buffer and no confirmed IDs
         if (
           store.quickInsertState === "normal" &&
           useInputModeStore.getState().inputBuffer === "" &&
@@ -239,7 +176,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
             store.setError({ key: "inputIndicator.notFound", params: { id: String(targetId) } });
             return;
           }
-          // Confirm the ID and clear buffer for the next one
           useQuickInsertStore.getState().addConfirmedId(targetId);
           setInputBuffer("");
           if (store.error) store.setError(null);
@@ -248,7 +184,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      // ── Digit key ────────────────────────────────────────────────────────
       if (/^[0-9]$/.test(key)) {
         if (store.quickInsertState === "normal" && latestInputMode !== "normal") {
           return;
@@ -270,7 +205,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           setInputBuffer(newBuffer);
         }
 
-        // Clear error on new digit, ensure inputting state
         if (store.error) {
           store.setError(null);
         }
@@ -284,7 +218,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      // ── Arrow keys ───────────────────────────────────────────────────────
       if (ARROW_KEYS.includes(key)) {
         if (store.quickInsertState !== "normal") {
           e.preventDefault();
@@ -293,7 +226,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      // ── Escape ───────────────────────────────────────────────────────────
       if (key === "Escape") {
         if (store.quickInsertState !== "normal") {
           e.preventDefault();
@@ -304,7 +236,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      // ── Backspace ────────────────────────────────────────────────────────
       if (key === "Backspace" && store.quickInsertState !== "normal") {
         e.preventDefault();
         const currentBuffer = useInputModeStore.getState().inputBuffer;
@@ -319,17 +250,14 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
             store.setAdvisoryError(null);
           }
         } else if (currentBuffer.length === 1 && currentConfirmedIds.length === 0) {
-          // Single char buffer, no confirmed IDs — cancel entirely
           cancel();
         } else if (currentBuffer.length === 0 && currentConfirmedIds.length > 0) {
-          // Empty buffer but has confirmed IDs — remove last confirmed, restore it to buffer
           const lastConfirmed = currentConfirmedIds[currentConfirmedIds.length - 1];
           useQuickInsertStore.getState().removeLastConfirmedId();
           setInputBuffer(String(lastConfirmed));
           if (store.error) store.setError(null);
           if (store.advisoryError) store.setAdvisoryError(null);
         } else if (currentBuffer.length === 1 && currentConfirmedIds.length > 0) {
-          // Single char buffer with confirmed IDs — clear the buffer char
           setInputBuffer("");
           if (store.error) store.setError(null);
           if (store.advisoryError) store.setAdvisoryError(null);
@@ -337,7 +265,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      // ── Enter ────────────────────────────────────────────────────────────
       if (key === "Enter" && store.quickInsertState !== "normal") {
         e.preventDefault();
         void commitInsert();
@@ -347,10 +274,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   );
 
   useGlobalKeydown(handleKeyDown, { priority: 60 });
-
-  // ============================================================================
-  // Cleanup effect — when state returns to normal, clean up mode flags
-  // ============================================================================
 
   useEffect(() => {
     if (quickInsertState === "normal") {
@@ -365,10 +288,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
   }, [quickInsertState, setInputBuffer, setIsLocateMode, setInputMode]);
 
-  // ============================================================================
-  // Library change reset
-  // ============================================================================
-
   const handleLibraryChange = useCallback(() => {
     const store = useQuickInsertStore.getState();
     const inputModeState = useInputModeStore.getState();
@@ -382,10 +301,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   }, [cancel]);
 
   useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
-
-  // ============================================================================
-  // Derived values — live preview for current buffer (single-item preview)
-  // ============================================================================
 
   const matchedContent = useMemo<Content | null>(() => {
     if (quickInsertState === "normal" || quickInsertState === "insert") {
@@ -417,14 +332,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const isFile = matchedContent?.content_type === CONTENT_TYPE.FILE;
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
-  // ============================================================================
-  // Derived values — multi-ID preview items (confirmed + current buffer)
-  // ============================================================================
-
   const previewItems = useMemo(() => {
     const items: Array<{ rapidId: number; previewText: string; isFile: boolean; filePath: string | null }> = [];
 
-    // Add confirmed IDs
     for (const rapidId of confirmedIds) {
       const content = findContentByRapidIdIndexed(contentIndex, rapidId);
       if (content) {
@@ -442,17 +352,12 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
     }
 
-    // Add current buffer preview (if matched)
     if (matchedContent) {
       items.push({ rapidId: parseInt(inputBuffer, 10), previewText, isFile, filePath });
     }
 
     return items;
   }, [confirmedIds, contentIndex, contents, matchedContent, previewText, isFile, filePath, inputBuffer]);
-
-  // ============================================================================
-  // Debounced not-found detection
-  // ============================================================================
 
   const hasConfirmedError = useCallback(() => Boolean(useQuickInsertStore.getState().error), []);
   const setAdvisory = useCallback((e: IdInputError | null) => useQuickInsertStore.getState().setAdvisoryError(e), []);
@@ -465,10 +370,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     hasConfirmedError,
     setAdvisoryError: setAdvisory,
   });
-
-  // ============================================================================
-  // Return
-  // ============================================================================
 
   return {
     quickInsertState,

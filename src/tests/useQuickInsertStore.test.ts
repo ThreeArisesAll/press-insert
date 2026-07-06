@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { useQuickInsertStore } from "../store/useQuickInsertStore";
 
-describe("useQuickInsertStore — multi-ID support", () => {
+describe("useQuickInsertStore — combo insert support", () => {
   beforeEach(() => {
     useQuickInsertStore.getState().returnToNormal();
     useQuickInsertStore.getState().clearConfirmedIds();

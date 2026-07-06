@@ -430,8 +430,8 @@ export const en: typeof zhCN = {
     quickInsert: "Quick Insert",
     windowMode: "Window Mode",
     windowModeDesc: "Control how the main window behaves — normal window, minimize to tray, or always on top.",
-    autoSpace: "Auto-Space in Multi-ID Insert",
-    autoSpaceDesc: "Automatically add spaces between text items when chaining multiple Rapid IDs with + or ,",
+    autoSpace: "Auto-Space",
+    autoSpaceDesc: "Automatically add spaces between text contents.",
     soundEffects: "Sound Effects",
     soundEffectsDesc: "Play notification sounds when key operations succeed or fail.",
     theme: "Theme",
@@ -1127,15 +1127,15 @@ export const en: typeof zhCN = {
     step2Title: "Quick Insert",
     step2Desc:
       "Each content item has a globally unique Rapid ID. Typing a number in the app opens the Quick Insert panel. Enter a Rapid ID to locate the corresponding content, then press Enter to insert it into the target application. Press Esc to cancel at any time.",
-    step3Title: "Multi-ID Insert",
+    step3Title: "Direct Insert",
     step3Desc:
-      "While typing a Rapid ID in the Quick Insert panel, press + (or ,) to confirm the current ID and chain another one. For example, type 1 + 2 + 3 to insert three contents in sequence. Press Backspace to remove the last confirmed ID. Enable Auto-Space to automatically insert spaces between text items.",
-    step4Title: "Direct Insert",
-    step4Desc:
       "Type *- or -- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. You can also chain multiple Rapid IDs with + or , in Direct Insert.",
+    step4Title: "Combo Insert",
+    step4Desc:
+      "While typing a Rapid ID in the Quick Insert panel, press + (or ,) to confirm the current ID and chain another one. For example, type 1 + 2 + 3 to insert three contents in sequence. Press Backspace to remove the last confirmed ID. Enable Auto-Space to automatically insert spaces between text items.",
     step5Title: "Common Shortcuts",
     step5Items: [
-      { keys: "Insert", desc: "Open the Quick Insert window from anywhere" },
+      { keys: "Insert", desc: "Open the PressInsert window from anywhere" },
       { keys: "Ctrl+Alt+I", desc: "Alternative trigger for MacBook keyboards (macOS: Ctrl+Option+I)" },
       { keys: "{mod}+Shift+N", desc: "Create a new library" },
       { keys: "{mod}+N", desc: "Create new content in the current library" },

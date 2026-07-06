@@ -11,9 +11,7 @@ export interface InputIndicatorProps {
   isInserting: boolean;
   filePath: string | null;
   isFile: boolean;
-  /** Ordered list of confirmed Rapid IDs accumulated via + or , separators */
   confirmedIds?: number[];
-  /** Ordered preview items (confirmed + current buffer preview) */
   previewItems?: Array<{ rapidId: number; previewText: string; isFile: boolean; filePath: string | null }>;
   cancel?: () => void;
   showAnimation?: boolean;
@@ -66,11 +64,6 @@ function getStatusSubtext(
   }
 }
 
-/**
- * Build the display string for the Rapid ID chain.
- * Shows confirmed IDs joined by " + ", plus the current buffer as a pending ID.
- * Example: "1 + 2 + 3" or "1 + 2" or just "3"
- */
 function getRapidIdsDisplay(confirmedIds: number[], currentIdBuffer: string): string {
   const confirmedStr = confirmedIds.join(" + ");
   const pendingId = currentIdBuffer;
@@ -79,7 +72,6 @@ function getRapidIdsDisplay(confirmedIds: number[], currentIdBuffer: string): st
     return confirmedStr ? `${confirmedStr} + ${pendingId}` : pendingId;
   }
 
-  // If in inputting with confirmed IDs but no current buffer, show trailing +
   if (confirmedIds.length > 0) {
     return `${confirmedStr} +`;
   }
@@ -123,14 +115,11 @@ export function InputIndicator({
   const statusText = getStatusText(isError, t);
   const statusSubtext = getStatusSubtext(quickInsertState, isError, error, currentIdBuffer, t);
 
-  // Multi-ID display: show the full chain (confirmed + pending)
   const rapidIdsDisplay = getRapidIdsDisplay(confirmedIds, currentIdBuffer);
   const hasMultipleIds = confirmedIds.length > 0;
 
-  // File count from preview items
   const fileCount = previewItems.filter((item) => item.isFile).length;
 
-  // Preview: use joined preview text from previewItems if multiple, else single preview
   const multiPreviewText =
     previewItems.length > 1 ? previewItems.map((item) => item.previewText).join("\n") : previewText;
   const showPreview = (multiPreviewText || (isFile && filePath) || fileCount > 0) && !isError;

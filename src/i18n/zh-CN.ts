@@ -1070,12 +1070,12 @@ export const zhCN = {
     step2Title: "快速插入",
     step2Desc:
       "每项内容都有全局唯一的 Rapid ID；在应用程序界面中直接输入数字将打开快速插入弹窗；输入 Rapid ID 将定位到对应的内容；按 Enter 键可将内容插入到目标应用；按 Esc 键可随时取消操作。",
-    step3Title: "多 ID 链式插入",
+    step3Title: "直接插入",
     step3Desc:
-      "在快速插入弹窗中输入 Rapid ID 时，按 +（或 ,）键可确认当前 ID 并链式输入下一个。例如输入 1 + 2 + 3 即可依次插入三项内容。按 Backspace 键可移除最后一个已确认的 ID。启用自动空格功能可在文本项之间自动添加空格作为间隔。",
-    step4Title: "直接插入",
-    step4Desc:
       "在任意输入框内输入 *- 或 -- 将激活直接插入功能，紧接着输入 Rapid ID，然后按 Enter 键即可直接插入对应的内容；直接插入模式同样支持用 + 或 , 链式输入多个 Rapid ID。",
+    step4Title: "多 ID 链式插入",
+    step4Desc:
+      "在快速插入弹窗中输入 Rapid ID 时，按 +（或 ,）键可确认当前 ID 并链式输入下一个。例如输入 1 + 2 + 3 即可依次插入三项内容。按 Backspace 键可移除最后一个已确认的 ID。启用自动空格功能可在文本项之间自动添加空格作为间隔。",
     step5Title: "常用的快捷键",
     step5Items: [
       { keys: "Insert", desc: "随时唤起快速插入弹窗" },
