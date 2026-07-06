@@ -197,7 +197,7 @@ where
                                  skipping backspace to avoid deleting in wrong window"
                             );
                             return Err(
-                                "Focus restoration failed, trigger token may remain".to_string()
+                                "Focus restoration failed, trigger prefix may remain".to_string()
                             );
                         }
                     }
@@ -208,7 +208,7 @@ where
                             "{PLATFORM}: failed to restore focus, skipping backspace"
                         );
                         return Err(
-                            "Focus restoration failed, trigger token may remain".to_string()
+                            "Focus restoration failed, trigger prefix may remain".to_string()
                         );
                     }
                 }
@@ -290,10 +290,10 @@ where
     }
 
     // ── Async path: template variables present → two-phase split ──
-    // Phase 1: clean up trigger token, store context, emit request, release
+    // Phase 1: clean up trigger prefix, store context, emit request, release
     // session.
     //
-    // Clean up the trigger token BEFORE storing the pending job or emitting
+    // Clean up the trigger prefix BEFORE storing the pending job or emitting
     // the template-values request. If focus restoration fails (user Alt-Tabbed
     // between typing *-123 and Phase 1 execution), abort the entire flow —
     // Phase 2 assumes the token was already cleaned and will not clean it up.
@@ -303,7 +303,7 @@ where
         restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
     {
         // restore_focus_and_backspace returns focus-restoration failures
-        // ("Focus restoration failed, trigger token may remain"), not
+        // ("Focus restoration failed, trigger prefix may remain"), not
         // focus-drift or paste-simulation errors.
         return Err(DirectInsertError::Other(clear_error));
     }

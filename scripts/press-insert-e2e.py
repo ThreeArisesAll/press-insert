@@ -288,7 +288,7 @@ def evaluate_single_case(mode: str, display_id, output: str, expected_head: str)
     if mode == "direct":
         if normalized_id == TEXT_ID_STR:
             passed = expected_head in output
-            return passed, "Direct text item should replace the trigger token with text content."
+            return passed, "Direct text item should replace the trigger prefix with text content."
         if normalized_id == MIXED_EXPR:
             passed = expected_head in output
             return passed, "Direct mixed expression should insert only the text item into Notepad."

@@ -151,7 +151,7 @@ fn run_trigger_worker_loop<T, F>(
     // harmless no-op. In the panic scenario, however, the worker thread is now
     // permanently dead: every subsequent trigger will be silently ignored by
     // the keyboard hook (`sender.send(job).is_ok()` returns `false`, so Enter
-    // is not swallowed and the trigger token is left in the input field).
+    // is not swallowed and the trigger prefix is left in the input field).
     //
     // Surface this to the user so they know Direct Insert is disabled and a
     // restart is needed, rather than leaving them with no feedback.

@@ -1129,10 +1129,10 @@ export const en: typeof zhCN = {
       "Each content item has a globally unique Rapid ID. Typing a number in the PressInsert main window opens the Quick Insert panel. Enter a Rapid ID expression to locate the corresponding content, then press Enter to insert it into the target application. Press Esc to cancel at any time.",
     step3Title: "Direct Insert",
     step3Desc:
-      "Type a trigger token (*- or --) in any input field (insert_target_window), followed by a Rapid ID expression, then press Enter to directly insert the corresponding content. A Rapid ID expression can be a single ID or multiple IDs chained with + or ,.",
+      "Type a trigger prefix (*- or --) in any input field (insert_target_window), followed by a Rapid ID expression, then press Enter to directly insert the corresponding content. A Rapid ID expression can be a single ID or multiple IDs chained with + or ,.",
     step4Title: "Rapid ID Expression",
     step4Desc:
-      "The Rapid ID expression is the core syntax of the Content Insert feature: a single Rapid ID locates content, while multiple Rapid IDs joined by + (or ,) enable multi-content insertion. In the Quick Insert panel, press + (or ,) to confirm the current ID and enter the next one. For example, type 1 + 2 + 3 to insert three contents in sequence. Press Backspace to remove the last confirmed ID. Enable Auto-Space to automatically insert spaces between text items.",
+      "The Rapid ID expression is the core syntax of the Content Insert feature: a single Rapid ID locates content, while multiple Rapid IDs joined by + (or ,) form a Rapid ID expression. In the Quick Insert panel, press + (or ,) to confirm the current ID and enter the next one. For example, type 1 + 2 + 3 to insert three contents in sequence. Press Backspace to remove the last confirmed ID. Enable Auto-Space to automatically insert spaces between text items.",
     step5Title: "Common Shortcuts",
     step5Items: [
       { keys: "Insert", desc: "Open the PressInsert window from anywhere" },
@@ -1150,7 +1150,10 @@ export const en: typeof zhCN = {
       { keys: "+ / ,", desc: "Quick Insert — chain another Rapid ID (numpad Add also works)" },
       { keys: "Enter", desc: "Quick Insert — insert the typed Rapid ID(s)" },
       { keys: "Backspace", desc: "Quick Insert — edit the buffer (removes last confirmed ID if buffer is empty)" },
-      { keys: "*- or --", desc: "Direct Insert — in any input field, type a trigger token then a Rapid ID expression" },
+      {
+        keys: "*- or --",
+        desc: "Direct Insert — in any input field, type a trigger prefix then a Rapid ID expression",
+      },
       { keys: "Enter", desc: "Direct Insert — confirm and insert at the cursor" },
       { keys: "ArrowUp / ArrowDown", desc: "Move selection in lists (Shift to extend the range)" },
       { keys: "Home / End", desc: "Jump to the first / last item" },

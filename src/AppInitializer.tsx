@@ -98,7 +98,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   useTauriEventListener(
     EVENT_PI_DIRECT_INSERT_CLEARED,
     () => {
-      // Backend removed the trigger token via backspace on a "silent clear"
+      // Backend removed the trigger prefix via backspace on a "silent clear"
       // failure (Content ID not found) or the user cancelled the template
       // dialog. Play the cancel sound so the user gets audible feedback
       // that their input was consumed without a notification popup.
@@ -150,7 +150,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   // dropped (e.g. a listener panic destroyed the PiTriggerRuntime). Direct
   // Insert is now permanently disabled until the app is restarted. Surface a
   // user-facing notification so the user knows to restart, instead of leaving
-  // them with silently-ignored triggers and residual trigger tokens.
+  // them with silently-ignored triggers and residual trigger prefixes.
   useTauriEventListener(
     EVENT_PI_LISTENER_DIED,
     () => {

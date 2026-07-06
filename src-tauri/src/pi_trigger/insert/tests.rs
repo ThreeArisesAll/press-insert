@@ -59,7 +59,7 @@ fn silent_clear_backspace_failures_are_not_suppressed() {
     .should_suppress_notification());
 
     assert!(!DirectInsertError::Other(
-        "Direct Insert template input was cancelled. Failed to clear trigger token: backspace failed"
+        "Direct Insert template input was cancelled. Failed to clear trigger prefix: backspace failed"
             .to_string()
     )
     .should_suppress_notification());

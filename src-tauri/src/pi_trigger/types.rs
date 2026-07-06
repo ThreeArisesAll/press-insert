@@ -8,7 +8,7 @@
 //! * `pi://template_values_requested` — the trigger expression contains
 //!   `{{variable}}` placeholders; frontend shows a template-fill dialog.
 //! * `pi://insert_success` / `pi://lookup_failed` — outcome feedback.
-//! * `pi://direct_insert_cleared` — the trigger token was removed via backspace
+//! * `pi://direct_insert_cleared` — the trigger prefix was removed via backspace
 //!   on a silent-clear failure (Content ID not found, template cancel). Used by
 //!   the frontend to play a cancel sound without showing a notification.
 //!

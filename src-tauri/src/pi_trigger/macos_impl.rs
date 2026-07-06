@@ -293,7 +293,7 @@ fn handle_key_press(
             if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
                 if can_swallow_enter {
                     // Grab mode: swallow the Return key and process the trigger.
-                    // The token_length backspaces will clean up the trigger token
+                    // The token_length backspaces will clean up the trigger prefix
                     // (e.g. `*-123`) from the input field.
                     //
                     // Capture focus snapshot IMMEDIATELY in the keyboard hook
@@ -482,7 +482,7 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
         return Ok(());
     }
 
-    tracing::debug!(count = count, "Sending backspace to clear trigger token");
+    tracing::debug!(count = count, "Sending backspace to clear trigger prefix");
 
     let primary_result = simulate_backspace_with_rdev(count);
     if primary_result.is_ok() {
@@ -514,9 +514,9 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
 
     simulate_backspace_with_osascript(count).map_err(|fallback_error| {
         format!(
-            "Failed to clear trigger token ({} characters). \
+            "Failed to clear trigger prefix ({} characters). \
              rdev: {}; osascript fallback: {}. \
-             The trigger token may remain in the input field.",
+             The trigger prefix may remain in the input field.",
             count, primary_error, fallback_error,
         )
     })
