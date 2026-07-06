@@ -1,12 +1,12 @@
 # PressInsert
 
-PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工具。
+PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。
 
-核心理念：每条内容都有全局唯一的 `Rapid ID`，以输入 `Rapid ID` 的方式完成内容的快速插入，并集成语音输入与内容管理，三位一体，最大化提升输入效率。
+核心理念：每条内容都有全局唯一的 `Rapid ID`，以输入 `Rapid ID` 的方式快速完成内容插入，并集成语音输入与内容管理，三位一体，目标是最大化提升输入效率。
 
-- **ID-First 的快速内容插入**：输入 `Rapid ID` 即可在任意应用的输入框中触发文本、图片、文件内容的插入，支持一次性插入多个内容、多种内容
-- **语音输入**：全局快捷键触发语音输入，ASR 引擎实时转写，转写结果经 LLM 润色后直接插入到任意应用的输入框中
-- **内容管理**：以内容库的形式进行文本、URL、文件内容的统一管理
+- **Rapid ID-Based 的快速内容插入**：输入 `Rapid ID` 即可在任意应用的输入框中插入文本、图片、文件内容，支持一次插入多个内容、多种内容
+- **语音输入**：全局快捷键触发语音输入，ASR 引擎实时转写，经 LLM 润色后直接插入到任意应用的输入框中
+- **内容管理**：以内容库的形式统一管理文本、URL、文件内容，支持星标、搜索、过滤、排序、多选以及完整的 CRUD 操作，方便用户快速定位和管理内容
 
 支持的操作系统：Windows 和 macOS
 
@@ -14,33 +14,38 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 
 ### 1. 内容插入功能
 
-内容插入功能有两种触发机制，以 **Rapid ID 表达式** 作为核心语法：
+内容插入功能有多种触发机制，其中，**Quick Insert（快速插入）**和**Direct Insert（直接插入）**为主要的触发机制，这两种触发机制以 Rapid ID 表达式作为核心语法：
 
-- **Quick Insert（快速插入）**：在 PressInsert 主窗口输入 Rapid ID 表达式，按 `Enter` 键插入到 target_window（插入目标窗口）
-- **Direct Insert（直接插入）**：在 target_window（其他应用输入框）中输入触发前缀（`*-` 或 `--`）后接 Rapid ID 表达式，按 `Enter` 直接触发插入
-- **触发前缀**：`TRIGGER_PREFIX`（`*-` / `--`）
-- **Rapid ID 表达式**：单个 Rapid ID 或多个 Rapid ID 用 `+` 或 `,` 连接即构成 Rapid ID 表达式
-- 在内容列表与搜索结果中，鼠标中键点击内容项会直接触发插入：单选时插入当前内容项；多选时，只要点击的是任一已选内容项，就会按当前选择顺序插入全部已选内容项（仅 `normal` 输入模式生效；在按钮、输入框等交互控件上不会触发该插入）
-- 在主内容列表与搜索结果中，按住 `Ctrl` 可按点击顺序多选内容项；多选后按 `Enter`，也会按该选择顺序将全部已选内容项插入到其他应用
-- 在主内容列表与搜索结果中，按 `Ctrl/Cmd + A` 可选中当前视图内的全部内容项；若当前视图内容已全选，则取消全选（支持内容列表与搜索结果两种视图）
-- 在主内容列表与搜索结果中，`ArrowUp` / `ArrowDown` 可按当前显示顺序循环导航，`Home` 可直接跳到首项，`End` 可直接跳到末项，`PageUp` / `PageDown` 可固定跳跃 `10` 项；分页跳跃到达边界时会停在首项或末项。若当前是多选，以上键盘导航会收敛为目标单项选择
-- 对于 `text` 和 `file`（含图像/视频/音频）这两类内容，PressInsert 负责按内容本身准备剪贴板载荷并触发粘贴，不会预判目标应用”是否支持”该类型；最终是否能被接收，由目标应用自己决定
+- **Quick Insert（快速插入）**：在 PressInsert 主窗口输入 Rapid ID 表达式并预览内容，按 `Enter` 键将内容插入到 target_window（目标应用窗口）的输入框中。有完善的 GUI 操作界面和视觉反馈
+- **Direct Insert（直接插入）**：在 target_window（目标应用窗口）的输入框中直接输入触发前缀（`*-` 或 `--`）后接 Rapid ID 表达式，按 `Enter` 键直接插入内容。更适合用户记住具体 Rapid ID 的情况
+- **触发前缀**：`TRIGGER_PREFIX`（`*-` 或 `--`）
+- **Rapid ID 表达式**：单个 Rapid ID（例如 `123456`）或多个 Rapid ID 以 `+` 或 `,` 连接（例如 `123456+789012` 或 `123456,789012`）
+- 在内容列表或搜索结果列表中用鼠标中键点击内容项将触发插入（不必选中内容项）；多选内容项时，用鼠标中键点击任一已选中的内容项，将按照选中顺序（相当于从物理层面上创建了 Rapid ID 表达式）触发插入
+- 在内容列表或搜索结果列表中单选或多选内容项时，按 `Enter` 键将按照选中顺序（相当于从物理层面上创建了 Rapid ID 表达式）触发插入
+- **在内容列表或搜索结果列表中选中内容项等同于创建 Rapid ID 表达式**
+- 在内容列表或搜索结果列表中按住 `Control` 或 `Command` 键点击内容项可加选/减选内容项
+- 在内容列表或搜索结果列表中按住 `Shift` 键点击内容项可范围选中内容项
+- 在内容列表或搜索结果列表中按 `Control+A` 或 `Command+A` 将选中当前库中的全部内容项；若已全选，则取消全选
+- 在内容列表或搜索结果列表中，`ArrowUp` 或 `ArrowDown` 键可在列表中上下导航；`Home` 键可直接跳到首项，`End` 键可直接跳到末项；`PageUp` 或 `PageDown` 键可固定上下跳跃 10 项，分页跳跃到达边界时会停在首项或末项。若当前为多选状态，以上导航键会收敛为单选状态
+- 对于 `file` 类型的内容，PressInsert 仅负责执行插入，**不预判**目标应用窗口的输入框是否支持相应的文件类型，目标应用窗口的输入框最终是否接收，由目标应用自己决定
 
-### 2. 内容与库管理
+### 2. 库与内容的管理
 
 - 库类型：`clipboard`、`custom`
-- 内容类型：`text`、`url`、`file`（图像/视频/音频在数据库层面统一为 `file`，前端按扩展名分流预览）
-- 支持星标内容、交换排序、跨库移动；排序仅在 `manual` 排序模式下可用，其他排序模式下交换按钮不显示
-- **交换排序**（Swap Mode）：点击内容项上的定位按钮或按 `Cmd/Ctrl+S` 激活交换模式，再点击目标内容项完成位置交换；多选状态下激活交换会将整个选择集合作为交换源组，整体移动到目标位置之后；跨星标分组（星标 ↔ 非星标）的交换会被阻止并提示；按 `Escape` 取消交换模式；切换排序模式时自动清除交换状态
-- **跨库移动**：交换模式激活后，点击目标库标签页即可将选中内容批量移动到该库；源库标签页在交换模式下显示为禁用状态，点击会提示不可移动到同一库；支持乐观更新与失败回滚
-- 当主内容列表或搜索结果中存在多选时，在任一已选内容项上触发 Delete，或按 `Del` 键，也会按当前选择集合批量删除全部已选内容项
-- 内容项卡片支持右键菜单，菜单包含 `Star / Edit / Insert / Move / AI Actions / Delete`；其中 `Insert` 会复用现有插入逻辑：单项时插入当前内容，若在已选内容项上触发则按当前多选顺序批量插入；`AI Actions` 以二级菜单方式呈现并复用现有 AI 动作项
+- 内容类型：`text`、`url`、`file`
+- **交换位置功能**：点击内容项上的交换位置按钮（不必选中内容项）或选中内容项后按 `Control+S` 或 `Command+S` 将激活交换位置功能，点击目标内容项即可完成排序交换；多选内容项时激活交换位置功能，会将整个选择集合作为交换源组，整体移动到目标内容项位置之后；跨星标分组（星标 ↔ 非星标）的交换会被阻止；按 `Escape` 键可取消交换模式；交换位置功能仅在 `manual` 排序模式下可用，其他排序模式下不显示交换位置按钮
+- **交换位置功能也支持跨库移动内容项**：交换位置功能激活后，点击目标库标签即可将选中的内容项（们）移动到目标库；源库标签在交换位置功能激活时将显示为禁用状态，点击会提示不可在同一库内移动；支持乐观更新与失败回滚，确保移动操作的原子性
+- **星标、移动到其他库、删除功能支持批量操作**：多选内容项时，在任一已选内容项上按星标、移动到其他库、删除按钮，会批量操作整个选择集合
+- 内容项卡片支持右键菜单
 - **媒体文件存储**：用户选择的媒体文件（图片/视频/音频）只保存原始路径，不复制到应用目录；剪贴板捕获的媒体内容和页面缩略图仍会保存到应用目录
-- **文件预览路由**：所有文件在后端统一存储为 `ContentType::File`，前端通过 `getPreviewCategory(filePath)` 按扩展名分流到不同预览组件：
-  - **图像**（jpg/png/gif/webp/svg/heic 等）→ `ImagePreview`：列表中内联显示 `<img>` 缩略图，加载失败时回退为 base64 data URL；点击打开全屏 `ImagePreviewDialog`
-  - **视频**（mp4/mov/webm/mkv 等）→ `VideoPreview`：列表中显示 `<video>` 首帧 + 播放图标覆盖层；点击打开带控件的 `VideoPreviewDialog`
-  - **音频**（mp3/wav/flac/ogg 等）→ `AudioPreview`：列表中显示 CSS 黑胶唱片视觉 + 播放图标；点击打开带控件的 `AudioPreviewDialog`
-  - **通用文件**（pdf/docx/xlsx 等）→ `GenericFilePreview`：显示文件图标 + 扩展名 + 文件大小，点击调用系统默认应用打开
+- **文件预览路由**：所有文件在后端统一存储为 `ContentType::File`，前端通过 `contentTypeRegistry` 注册表将 `FILE` 类型绑定到 `FilePreviewRouter` 组件，再由 `getPreviewCategory(filePath, mimeType?)` 统一判别后分流。判别优先级为 **MIME 类型 → 扩展名 → 兜底 `generic`**。路由分为两条并行通道：
+  - **列表内联预览**（`FilePreviewRouter`）：渲染前先通过 `check_file_exists` IPC 异步校验文件存在性，无路径或加载中时显示 `DefaultThumbnail` 占位，文件缺失时降级为半透明图标 + 红色"文件未找到"提示
+  - **点击放大弹窗**（`FilePreviewDialog`）：由各内联预览组件点击触发，同样调用 `getPreviewCategory` 分流到对应的全屏弹窗
+  - **图像**（jpg/png/gif/webp/svg/heic/avif 等 14 种）→ `ImagePreview` / `ImagePreviewDialog`：列表中内联显示 `<img>` 缩略图，加载失败时回退为 base64 data URL；点击打开全屏弹窗
+  - **视频**（mp4/mov/webm/mkv/avi 等 13 种）→ `VideoPreview` / `VideoPreviewDialog`：具有**平台感知二级路由**，通过 `isPlatformPlayableVideo(extension)` 判断当前平台 webview 能否解码该容器格式（macOS 支持 mp4/mov/m4v，Windows 额外支持 webm/mkv/avi）；可播放时渲染 `<video>` 首帧 + 播放图标覆盖层（带 metadata 超时兜底）；不可播放时调用后端 `generateVideoThumbnail`（macOS `qlmanage` / Windows `IShellItemImageFactory`）生成首帧 JPEG 离线缩略图；均失败时回退 `DefaultThumbnail` + 失败警示角标；点击打开带控件的弹窗
+  - **音频**（mp3/wav/flac/ogg/aac 等 10 种）→ `AudioPreview` / `AudioPreviewDialog`：列表中显示 CSS 黑胶唱片视觉 + 播放图标；点击打开带控件的弹窗
+  - **通用文件**（pdf/docx/xlsx 等）→ `GenericFilePreview` / `GenericFileInfoDialog`：显示文件图标 + 扩展名 + 文件大小，点击弹窗显示完整文件信息并提供"系统默认应用打开"按钮（调用 `open_in_system` IPC）
+  - 视频扩展名集合 `VIDEO_EXTENSIONS` 与后端 `CANONICAL_VIDEO_EXTENSIONS`（`src-tauri/src/file_utils.rs`）保持镜像同步
   - 后端仅对图像有专属处理（剪贴板 PNG 编码、尺寸校验、缩略图压缩），视频和音频无后端特殊处理
 - 自定义库支持 PressInsert `ZIP` 导入 / 导出（ZIP 内包含 JSON 清单与媒体文件，导入后按清单中的原始媒体路径还原，如果原始路径不可用则保存到 `imported_media` 目录）
 - 自定义库导入/导出需先激活许可证；未激活时会阻止导入和导出并提示先激活
@@ -273,3 +278,8 @@ npm run test:coverage
 
 npm run check:download-links
 ```
+
+## 发布
+
+- macOS 端在 APP Store 发布
+- Windows 端在 PressInsert 官方网站上发布（以 GitHub Releases 为下载源）
