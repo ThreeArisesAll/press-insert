@@ -446,7 +446,6 @@ fn update_content_url_type_updates_url_value() {
             note_text: None,
             url_value: Some("https://new.com".to_string()),
             thumbnail_path: None,
-            rapid_alias: None,
         })
         .expect("should update URL content");
     assert_eq!(
@@ -479,7 +478,6 @@ fn update_content_url_type_rejects_invalid_url() {
         note_text: None,
         url_value: Some("ftp://bad.com".to_string()),
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(result.is_err(), "should reject non-http URL in update");
 }
@@ -519,7 +517,6 @@ fn update_content_file_type_updates_file_path() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
-            rapid_alias: None,
         })
         .expect("should update file content");
     assert_eq!(
@@ -562,7 +559,6 @@ fn update_content_file_type_accepts_any_extension() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
-            rapid_alias: None,
         })
         .expect("should update file content with any extension");
     assert_eq!(
@@ -629,7 +625,6 @@ fn update_content_clears_content_fingerprint() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     })
     .expect("should update content");
 

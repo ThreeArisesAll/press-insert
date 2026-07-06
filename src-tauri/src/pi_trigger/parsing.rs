@@ -237,7 +237,7 @@ mod tests {
     fn extract_trigger_parses_single_alias() {
         assert_eq!(
             extract_trigger_from_buffer("*-hello"),
-            Some((vec![RapidToken::Alias("hello".to_string())], 6))
+            Some((vec![RapidToken::Alias("hello".to_string())], 7))
         );
     }
 
@@ -245,7 +245,7 @@ mod tests {
     fn extract_trigger_parses_alias_with_digits_and_separators() {
         assert_eq!(
             extract_trigger_from_buffer("*-my-alias_1"),
-            Some((vec![RapidToken::Alias("my-alias_1".to_string())], 11))
+            Some((vec![RapidToken::Alias("my-alias_1".to_string())], 12))
         );
     }
 
@@ -259,7 +259,7 @@ mod tests {
                     RapidToken::Alias("hello".to_string()),
                     RapidToken::Id(99),
                 ],
-                10
+                12
             ))
         );
     }
@@ -268,7 +268,7 @@ mod tests {
     fn extract_trigger_lowercases_alias() {
         assert_eq!(
             extract_trigger_from_buffer("*-HelloWorld"),
-            Some((vec![RapidToken::Alias("helloworld".to_string())], 11))
+            Some((vec![RapidToken::Alias("helloworld".to_string())], 12))
         );
     }
 

@@ -91,7 +91,7 @@ impl DirectInsertError {
 impl std::fmt::Display for DirectInsertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NotFound { token } => write!(f, "Content for token '{}' was not found.", token.display()),
+            Self::NotFound { token } => write!(f, "Content for token '{}' was not found.", token),
             Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
             Self::Other(msg) => write!(f, "{msg}"),
         }

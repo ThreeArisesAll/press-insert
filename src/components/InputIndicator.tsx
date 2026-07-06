@@ -66,10 +66,9 @@ function getStatusSubtext(
 
 function getTokensDisplay(confirmedTokens: string[], currentIdBuffer: string): string {
   const confirmedStr = confirmedTokens.join(" + ");
-  const pendingToken = currentIdBuffer;
 
-  if (pendingToken) {
-    return confirmedStr ? `${confirmedStr} + ${pendingToken}` : pendingToken;
+  if (currentIdBuffer) {
+    return confirmedStr ? `${confirmedStr} + ${currentIdBuffer}` : currentIdBuffer;
   }
 
   if (confirmedTokens.length > 0) {

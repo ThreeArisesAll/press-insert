@@ -8,6 +8,8 @@ type TagsInputProps = {
   placeholder: string;
   warning?: string | null;
   removeLabel?: string;
+  maxLength?: number;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
 };
 
 export function TagsInput({
@@ -17,6 +19,8 @@ export function TagsInput({
   placeholder,
   warning,
   removeLabel,
+  maxLength,
+  onKeyDown,
 }: TagsInputProps): React.JSX.Element {
   const { t } = useI18n();
   return (
@@ -37,7 +41,9 @@ export function TagsInput({
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onKeyDown={onKeyDown}
         placeholder={placeholder}
+        maxLength={maxLength}
         className="mt-2 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
       />
       {warning && <p className="mt-4 text-xs text-destructive bg-destructive/20 rounded-xl p-4">{warning}</p>}

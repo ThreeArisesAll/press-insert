@@ -98,11 +98,7 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
       return { parsedTags, isValid: false };
     }
 
-    if (!validateRapidAlias(rapidAlias).isValid) {
-      return { parsedTags, isValid: false };
-    }
-
-    return { parsedTags, isValid: true };
+    return { parsedTags, isValid: validateRapidAlias(rapidAlias).isValid };
   }, [contentType, textContent, noteText, tagsInput, rapidAlias]);
 
   const isSubmitDisabled = (() => {

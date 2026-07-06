@@ -52,12 +52,11 @@ pub enum RapidToken {
     Alias(String),
 }
 
-impl RapidToken {
-    /// Return a display string for logging / error messages.
-    pub fn display(&self) -> String {
+impl std::fmt::Display for RapidToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Id(id) => id.to_string(),
-            Self::Alias(alias) => alias.clone(),
+            Self::Id(id) => write!(f, "{id}"),
+            Self::Alias(alias) => write!(f, "{alias}"),
         }
     }
 }

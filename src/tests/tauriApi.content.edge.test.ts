@@ -103,6 +103,7 @@ describe("tauri API content edge cases", () => {
           note_text: null,
           url_value: null,
           thumbnail_path: null,
+          rapid_alias: null,
         },
       });
       expect(result.content_type).toBe("text");
@@ -188,6 +189,7 @@ describe("tauri API content edge cases", () => {
           note_text: "Example URL",
           url_value: "https://example.com",
           thumbnail_path: "/thumb.png",
+          rapid_alias: null,
         },
       });
       expect(result.content_type).toBe("url");

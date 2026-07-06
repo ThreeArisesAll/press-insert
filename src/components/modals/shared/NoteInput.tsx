@@ -1,6 +1,7 @@
 import React from "react";
 import { useI18n } from "../../../i18n";
 import { MAX_TEXT_LENGTH } from "../../../constants/limits";
+import { blurOnEnterKeydown } from "./blurOnEnter";
 
 type NoteInputProps = {
   value: string;
@@ -36,18 +37,7 @@ export function NoteInput({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        onKeyDown={
-          blurOnEnter ?
-            (e) => {
-              if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
-                e.preventDefault();
-                e.stopPropagation();
-                (e.target as HTMLInputElement).blur();
-                (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
-              }
-            }
-          : undefined
-        }
+        onKeyDown={blurOnEnter ? blurOnEnterKeydown : undefined}
         placeholder={placeholder ?? t("contentMedia.textNotePlaceholder")}
         maxLength={MAX_TEXT_LENGTH}
         className="w-full p-4 mt-2 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"

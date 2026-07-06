@@ -16,7 +16,7 @@ pub(crate) const MAX_LIBRARY_NAME: usize = 100;
 pub(crate) const MAX_TEXT_LENGTH: usize = 256 * 1024;
 pub(crate) const MAX_TAGS_PER_CONTENT: usize = 24;
 pub(crate) const MAX_TAG_LENGTH: usize = 1024;
-pub(crate) const MAX_RAPID_ALIAS_LENGTH: usize = 1024;
+pub(crate) const MAX_RAPID_ALIAS_LENGTH: usize = 64;
 
 /// User-facing warning messages for video codec compatibility probes.
 /// Sent verbatim to the frontend; probing is advisory and non-fatal.

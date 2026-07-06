@@ -755,7 +755,6 @@ fn update_content_rejects_text_value_exceeding_max_length() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(
         result.is_err(),
@@ -770,7 +769,6 @@ fn update_content_rejects_text_value_exceeding_max_length() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(
         result.is_ok(),
@@ -935,7 +933,6 @@ fn create_and_update_content_notes_follow_type_rules() {
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(blank_image_note.is_err());
 
@@ -946,7 +943,6 @@ fn create_and_update_content_notes_follow_type_rules() {
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(blank_video_note.is_err());
 }
@@ -1082,7 +1078,6 @@ fn update_content_invalidates_content_fingerprint() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     })
     .expect("content should update");
 
@@ -1129,7 +1124,6 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(result.is_err());
 }
@@ -1505,7 +1499,6 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
                 note_text: Some("updated".to_string()),
                 url_value: None,
                 thumbnail_path: None,
-                rapid_alias: None,
             },
             app_data_dir,
         )
@@ -1955,7 +1948,6 @@ fn update_content_rejects_note_text_exceeding_max_length() {
         note_text: Some(oversized_note),
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(
         result.is_err(),
@@ -1970,7 +1962,6 @@ fn update_content_rejects_note_text_exceeding_max_length() {
         note_text: Some(at_limit_note),
         url_value: None,
         thumbnail_path: None,
-        rapid_alias: None,
     });
     assert!(
         result.is_ok(),

@@ -34,6 +34,7 @@ use press_insert_lib::events::{
     PI_TEMPLATE_VALUES_REQUESTED as TEMPLATE_VALUES_REQUESTED_EVENT,
 };
 use press_insert_lib::insert_coordinator::ShortcutGlobalState;
+use press_insert_lib::insert_types::RapidToken;
 use press_insert_lib::pi_trigger::{
     execute_trigger_job, execute_trigger_job_phase2, PendingTemplateJobStore,
 };
@@ -100,7 +101,7 @@ fn missing_rapid_id_emits_direct_insert_cleared() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[999], 5, None, |count| {
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(999)], 5, None, |count| {
         assert_eq!(count, 5);
         Ok(())
     });
@@ -160,7 +161,7 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[42], 5, None, |count| {
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(42)], 5, None, |count| {
         assert_eq!(count, 5);
         Ok(())
     });
@@ -182,7 +183,7 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
         .remove(&id)
         .expect("remove should succeed")
         .expect("pending job should exist in store");
-    assert_eq!(job.rapid_ids, vec![42]);
+    assert_eq!(job.tokens, vec![RapidToken::Id(42)]);
     assert_eq!(job.request_id, id);
 
     app.unlisten(failed_handler);
@@ -206,7 +207,7 @@ fn successful_text_insert_emits_insert_success() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[7], 2, None, |count| {
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(7)], 2, None, |count| {
         assert_eq!(count, 2);
         Ok(())
     });
@@ -246,7 +247,7 @@ fn template_resolved_executes_phase2_insert() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[55], 4, None, |_count| Ok(()));
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(55)], 4, None, |_count| Ok(()));
 
     assert!(result.is_ok(), "Phase 1 should succeed");
 
@@ -312,7 +313,7 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[77], 4, None, |_count| Ok(()));
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(77)], 4, None, |_count| Ok(()));
     assert!(result.is_ok());
 
     let id = {
