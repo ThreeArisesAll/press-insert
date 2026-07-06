@@ -57,7 +57,7 @@ pub use core::{
 // ---------------------------------------------------------------------------
 
 pub(crate) use core::{
-    build_insert_success_result, build_manual_paste_result, detect_insert_runtime_context,
+    build_insert_success_result, build_manual_paste_result,
     ClipboardWriteMode, FocusPreparationOptions, FocusRestorePlan, APP_WINDOW_TITLE_SUBSTR,
 };
 

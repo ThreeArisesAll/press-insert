@@ -5,7 +5,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   ForegroundWindowInfo,
-  FocusAnchorRect,
   FocusAnchorContext,
   CopyPasteResult,
   ComboInsertPart,
@@ -30,10 +29,6 @@ export async function hideInsertWindow(): Promise<boolean> {
 
 export async function getForegroundWindowInfo(): Promise<ForegroundWindowInfo> {
   return invoke<ForegroundWindowInfo>("get_foreground_window_info_cmd");
-}
-
-export async function getInsertTargetFocusAnchorRect(): Promise<FocusAnchorRect | null> {
-  return invoke<FocusAnchorRect | null>("get_insert_target_focus_anchor_rect");
 }
 
 export async function getInsertTargetFocusAnchorContext(): Promise<FocusAnchorContext | null> {

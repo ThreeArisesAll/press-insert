@@ -94,8 +94,6 @@ pub enum InsertOutcome {
     Success,
     /// Content copied to clipboard but paste simulation failed
     ManualPaste,
-    /// Insert operation failed entirely
-    Failed,
 }
 
 /// Structured timing data for a single insert operation.
@@ -115,14 +113,8 @@ pub struct InsertTimingEvent {
     pub total_ms: u64,
     /// Time to apply pre-insert window transition (hide/always-on-top toggle)
     pub window_action_ms: Option<u64>,
-    /// Time to write content to the system clipboard
-    pub clipboard_write_ms: Option<u64>,
-    /// Time spent waiting for clipboard readiness confirmation
-    pub clipboard_ready_wait_ms: Option<u64>,
     /// Time spent restoring focus to the target window (including poll loops)
     pub focus_restore_ms: Option<u64>,
-    /// Time spent waiting for focus stability (image/file content only)
-    pub focus_stability_wait_ms: Option<u64>,
     /// Time to simulate the Ctrl+V paste keystroke
     pub paste_dispatch_ms: Option<u64>,
     /// Time spent in post-paste window restore delay (AlwaysOnTop mode only)
@@ -136,10 +128,9 @@ pub struct InsertTimingEvent {
 /// let mut collector = InsertTimingCollector::new(InsertFlowKind::Single, is_file_content);
 /// collector.record_window_action(window_action_started_at);
 /// // ... later ...
-/// collector.record_clipboard_write(clipboard_write_started_at);
 /// let event = collector.build(InsertOutcome::Success);
 /// ```
-// ponytail: 7 identical record methods generated via macro — each is
+// ponytail: identical record methods generated via macro — each is
 // `self.$field = Some(started_at.elapsed().as_millis() as u64)`.
 macro_rules! record_method {
     ($name:ident, $field:ident) => {
@@ -154,10 +145,7 @@ pub struct InsertTimingCollector {
     pub is_file_content: bool,
     pub op_started_at: std::time::Instant,
     pub window_action_ms: Option<u64>,
-    pub clipboard_write_ms: Option<u64>,
-    pub clipboard_ready_wait_ms: Option<u64>,
     pub focus_restore_ms: Option<u64>,
-    pub focus_stability_wait_ms: Option<u64>,
     pub paste_dispatch_ms: Option<u64>,
     pub post_paste_restore_wait_ms: Option<u64>,
 }
@@ -169,22 +157,16 @@ impl InsertTimingCollector {
             is_file_content,
             op_started_at: std::time::Instant::now(),
             window_action_ms: None,
-            clipboard_write_ms: None,
-            clipboard_ready_wait_ms: None,
             focus_restore_ms: None,
-            focus_stability_wait_ms: None,
             paste_dispatch_ms: None,
             post_paste_restore_wait_ms: None,
         }
     }
 
-    // ponytail: 7 identical record methods generated via macro — each is
+    // ponytail: identical record methods generated via macro — each is
     // `self.$field = Some(started_at.elapsed().as_millis() as u64)`.
     record_method!(record_window_action, window_action_ms);
-    record_method!(record_clipboard_write, clipboard_write_ms);
-    record_method!(record_clipboard_ready_wait, clipboard_ready_wait_ms);
     record_method!(record_focus_restore, focus_restore_ms);
-    record_method!(record_focus_stability_wait, focus_stability_wait_ms);
     record_method!(record_paste_dispatch, paste_dispatch_ms);
     record_method!(record_post_paste_restore_wait, post_paste_restore_wait_ms);
 
@@ -196,10 +178,7 @@ impl InsertTimingCollector {
             outcome,
             total_ms,
             window_action_ms: self.window_action_ms,
-            clipboard_write_ms: self.clipboard_write_ms,
-            clipboard_ready_wait_ms: self.clipboard_ready_wait_ms,
             focus_restore_ms: self.focus_restore_ms,
-            focus_stability_wait_ms: self.focus_stability_wait_ms,
             paste_dispatch_ms: self.paste_dispatch_ms,
             post_paste_restore_wait_ms: self.post_paste_restore_wait_ms,
         }

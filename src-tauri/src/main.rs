@@ -482,7 +482,6 @@ fn main() {
             shortcut::show_insert_window,
             shortcut::hide_insert_window,
             shortcut::get_foreground_window_info_cmd,
-            shortcut::get_insert_target_focus_anchor_rect,
             shortcut::get_insert_target_focus_anchor_context,
             shortcut::copy_and_paste_content,
             // ── PressInsert: Combo insert commands ──

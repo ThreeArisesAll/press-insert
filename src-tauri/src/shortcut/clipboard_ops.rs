@@ -12,14 +12,6 @@ pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) fn preferred_clipboard_write_mode(part: &InsertPart) -> ClipboardWriteMode {
-    match part {
-        InsertPart::Text(_) => ClipboardWriteMode::Text,
-        InsertPart::FilePath(_) => ClipboardWriteMode::FileList,
-    }
-}
-
 pub(crate) fn copy_media_file_to_clipboard_internal(
     file_path: &str,
 ) -> Result<ClipboardWriteMode, String> {
@@ -417,38 +409,6 @@ mod tests {
         let error =
             copy_insert_part_to_clipboard_with_mode(&part).expect_err("missing file should fail");
         assert!(error.contains("file not found"));
-    }
-
-    // -------------------------------------------------------------------
-    // preferred_clipboard_write_mode
-    // -------------------------------------------------------------------
-
-    #[test]
-    fn text_part_uses_text_mode() {
-        assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::Text("hello".to_string())),
-            ClipboardWriteMode::Text
-        );
-    }
-
-    #[test]
-    fn file_part_uses_file_list_mode() {
-        assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/img.png".to_string())),
-            ClipboardWriteMode::FileList
-        );
-    }
-
-    #[test]
-    fn video_and_audio_parts_use_file_list_mode() {
-        assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/clip.mp4".to_string())),
-            ClipboardWriteMode::FileList
-        );
-        assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/audio.mp3".to_string())),
-            ClipboardWriteMode::FileList
-        );
     }
 
     // -------------------------------------------------------------------

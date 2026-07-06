@@ -72,7 +72,7 @@ pub enum PasteHotkeyMode {
 }
 
 impl PasteHotkeyMode {
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn setting_label(self) -> &'static str {
         match self {
             Self::Standard => "Ctrl+V",
@@ -82,7 +82,10 @@ impl PasteHotkeyMode {
 
     #[cfg(windows)]
     pub(crate) fn effective_paste_label(self) -> &'static str {
-        self.setting_label()
+        match self {
+            Self::Standard => "Ctrl+V",
+            Self::CtrlShiftV => "Ctrl+Shift+V",
+        }
     }
 
     #[cfg(target_os = "macos")]
@@ -149,59 +152,26 @@ pub(crate) struct FocusPreparationOptions<'a> {
 // ---------------------------------------------------------------------------
 
 pub fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThresholds {
-    InsertFlowThresholds {
-        clipboard_ready_timeout_ms: if is_image_content {
-            IMAGE_CLIPBOARD_READY_TIMEOUT_MS
-        } else {
-            TEXT_CLIPBOARD_READY_TIMEOUT_MS
-        },
-        clipboard_poll_interval_ms: if is_image_content {
-            IMAGE_CLIPBOARD_POLL_INTERVAL_MS
-        } else {
-            TEXT_CLIPBOARD_POLL_INTERVAL_MS
-        },
-        focus_confirm_timeout_ms: if is_image_content {
-            IMAGE_FOCUS_CONFIRM_TIMEOUT_MS
-        } else {
-            TEXT_FOCUS_CONFIRM_TIMEOUT_MS
-        },
-        focus_poll_interval_ms: if is_image_content {
-            IMAGE_FOCUS_POLL_INTERVAL_MS
-        } else {
-            TEXT_FOCUS_POLL_INTERVAL_MS
-        },
-        focus_unconfirmable_wait_ms: if is_image_content {
-            IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS
-        } else {
-            TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS
-        },
-        image_focus_stability_timeout_ms: if is_image_content {
-            IMAGE_FOCUS_STABILITY_TIMEOUT_MS
-        } else {
-            TEXT_FOCUS_STABILITY_TIMEOUT_MS
-        },
-        post_paste_restore_delay_ms: if is_image_content {
-            IMAGE_POST_PASTE_RESTORE_DELAY_MS
-        } else {
-            TEXT_POST_PASTE_RESTORE_DELAY_MS
-        },
-    }
-}
-
-pub(crate) fn detect_insert_runtime_context() -> &'static str {
-    #[cfg(windows)]
-    {
-        "windows"
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        "macos"
-    }
-
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        "unsupported"
+    if is_image_content {
+        InsertFlowThresholds {
+            clipboard_ready_timeout_ms: IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
+            clipboard_poll_interval_ms: IMAGE_CLIPBOARD_POLL_INTERVAL_MS,
+            focus_confirm_timeout_ms: IMAGE_FOCUS_CONFIRM_TIMEOUT_MS,
+            focus_poll_interval_ms: IMAGE_FOCUS_POLL_INTERVAL_MS,
+            focus_unconfirmable_wait_ms: IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS,
+            image_focus_stability_timeout_ms: IMAGE_FOCUS_STABILITY_TIMEOUT_MS,
+            post_paste_restore_delay_ms: IMAGE_POST_PASTE_RESTORE_DELAY_MS,
+        }
+    } else {
+        InsertFlowThresholds {
+            clipboard_ready_timeout_ms: TEXT_CLIPBOARD_READY_TIMEOUT_MS,
+            clipboard_poll_interval_ms: TEXT_CLIPBOARD_POLL_INTERVAL_MS,
+            focus_confirm_timeout_ms: TEXT_FOCUS_CONFIRM_TIMEOUT_MS,
+            focus_poll_interval_ms: TEXT_FOCUS_POLL_INTERVAL_MS,
+            focus_unconfirmable_wait_ms: TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS,
+            image_focus_stability_timeout_ms: TEXT_FOCUS_STABILITY_TIMEOUT_MS,
+            post_paste_restore_delay_ms: TEXT_POST_PASTE_RESTORE_DELAY_MS,
+        }
     }
 }
 

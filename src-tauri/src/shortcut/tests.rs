@@ -1,6 +1,6 @@
 #[cfg(windows)]
 use super::clipboard_ops::copy_file_path_to_file_list_clipboard_windows;
-use super::clipboard_ops::{is_clipboard_ready_for_content, preferred_clipboard_write_mode};
+use super::clipboard_ops::is_clipboard_ready_for_content;
 use super::foreground::update_target_window_from_observed;
 #[cfg(not(windows))]
 use super::foreground::{has_target_window_focus, is_focus_confirmation_supported};
@@ -439,34 +439,6 @@ fn insert_flow_thresholds_set_unconfirmable_focus_wait() {
     assert!(
         image_thresholds.focus_unconfirmable_wait_ms > text_thresholds.focus_unconfirmable_wait_ms,
         "image fallback wait should be longer than text"
-    );
-}
-
-#[test]
-fn text_part_prefers_text_clipboard_strategy() {
-    assert_eq!(
-        preferred_clipboard_write_mode(&InsertPart::Text("hello".to_string())),
-        ClipboardWriteMode::Text
-    );
-}
-
-#[test]
-fn file_part_prefers_file_list_strategy() {
-    assert_eq!(
-        preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/image.png".to_string())),
-        ClipboardWriteMode::FileList
-    );
-}
-
-#[test]
-fn file_parts_prefer_file_list_strategy() {
-    assert_eq!(
-        preferred_clipboard_write_mode(&InsertPart::FilePath("clip.mp4".to_string())),
-        ClipboardWriteMode::FileList
-    );
-    assert_eq!(
-        preferred_clipboard_write_mode(&InsertPart::FilePath("clip.mp3".to_string())),
-        ClipboardWriteMode::FileList
     );
 }
 

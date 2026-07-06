@@ -22,9 +22,9 @@ use crate::shortcut::insert_flow::{
     prepare_main_window_insert,
 };
 use crate::shortcut::types::{
-    build_insert_success_result, build_manual_paste_result, detect_insert_runtime_context,
+    build_insert_success_result, build_manual_paste_result,
     get_insert_flow_thresholds, prepare_combo_insert_parts, CopyPasteResult, FocusAnchorContext,
-    FocusAnchorRect, FocusPreparationOptions, InsertFlowKind, InsertPartInput, PasteHotkeyMode,
+    FocusPreparationOptions, InsertFlowKind, InsertPartInput, PasteHotkeyMode,
 };
 use crate::ErrorContext;
 use std::collections::HashMap;
@@ -240,59 +240,6 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
     Ok(get_foreground_window_info_internal())
 }
 
-/// Get the focus anchor rectangle from the target window (for positioning popups).
-#[tauri::command]
-pub async fn get_insert_target_focus_anchor_rect(
-    state: State<'_, ShortcutGlobalState>,
-) -> Result<Option<FocusAnchorRect>, String> {
-    let target_window = target_window_snapshot(&state)?;
-
-    #[cfg(windows)]
-    {
-        use crate::shortcut::foreground::get_focus_anchor_rect_from_handle;
-        if let Some(window) = target_window {
-            if let Some(focus_handle) = window.focus_handle.as_deref() {
-                if let Some(rect) = get_focus_anchor_rect_from_handle(focus_handle) {
-                    return Ok(Some(rect));
-                }
-            }
-
-            if let Some(window_handle) = window.window_handle.as_deref() {
-                if let Some(rect) = get_focus_anchor_rect_from_handle(window_handle) {
-                    return Ok(Some(rect));
-                }
-            }
-        }
-        Ok(None)
-    }
-
-    #[cfg(not(windows))]
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = target_window;
-        Ok(None)
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        use crate::shortcut::foreground::get_focus_anchor_rect_from_handle;
-        if let Some(window) = target_window {
-            if let Some(focus_handle) = window.focus_handle.as_deref() {
-                if let Some(rect) = get_focus_anchor_rect_from_handle(focus_handle) {
-                    return Ok(Some(rect));
-                }
-            }
-
-            if let Some(window_handle) = window.window_handle.as_deref() {
-                if let Some(rect) = get_focus_anchor_rect_from_handle(window_handle) {
-                    return Ok(Some(rect));
-                }
-            }
-        }
-        Ok(None)
-    }
-}
-
 /// Get the focus anchor context (rect + monitor work area) from the target window.
 #[tauri::command]
 pub async fn get_insert_target_focus_anchor_context(
@@ -300,7 +247,7 @@ pub async fn get_insert_target_focus_anchor_context(
 ) -> Result<Option<FocusAnchorContext>, String> {
     let target_window = target_window_snapshot(&state)?;
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         use crate::shortcut::foreground::{
             get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
@@ -342,53 +289,10 @@ pub async fn get_insert_target_focus_anchor_context(
         }
     }
 
-    #[cfg(not(windows))]
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = target_window;
         Ok(None)
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        use crate::shortcut::foreground::{
-            get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
-        };
-        let Some(window) = target_window else {
-            return Ok(None);
-        };
-
-        let focus_handle = window.focus_handle.clone();
-        let window_handle = window.window_handle.clone();
-
-        let primary_handle = focus_handle
-            .as_deref()
-            .filter(|value| !value.trim().is_empty())
-            .or(window_handle
-                .as_deref()
-                .filter(|value| !value.trim().is_empty()));
-
-        let fallback_handle = window_handle
-            .as_deref()
-            .filter(|value| !value.trim().is_empty());
-
-        let Some(primary_handle_value) = primary_handle else {
-            return Ok(None);
-        };
-
-        let anchor = get_focus_anchor_rect_from_handle(primary_handle_value)
-            .or_else(|| fallback_handle.and_then(get_focus_anchor_rect_from_handle));
-
-        let monitor_work_area = get_monitor_work_area_from_handle(primary_handle_value)
-            .or_else(|| fallback_handle.and_then(get_monitor_work_area_from_handle));
-
-        match (anchor, monitor_work_area) {
-            (Some(anchor), Some(monitor_work_area)) => Ok(Some(FocusAnchorContext {
-                anchor,
-                monitor_work_area,
-            })),
-            _ => Ok(None),
-        }
     }
 }
 
@@ -431,7 +335,7 @@ pub async fn combo_perform_insert(
         ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)
     );
     let template_values = template_values.unwrap_or_default();
-    tracing::debug!(context = %detect_insert_runtime_context(), "combo_perform_insert runtime context");
+    tracing::debug!(context = std::env::consts::OS, "combo_perform_insert runtime context");
 
     // Obtain the target window snapshot early so we can determine whether
     // the paste target is a terminal. This is needed to sanitize template

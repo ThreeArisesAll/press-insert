@@ -15,7 +15,6 @@ import {
   showInsertWindow,
   hideInsertWindow,
   getForegroundWindowInfo,
-  getInsertTargetFocusAnchorRect,
   getInsertTargetFocusAnchorContext,
   copyAndPasteContent,
   // Combo Insert
@@ -197,14 +196,6 @@ describe("tauri API shortcut and insert operations", () => {
 
     expect(mockInvoke).toHaveBeenCalledWith("get_foreground_window_info_cmd");
     expect(result.window_title).toBe("Code");
-  });
-
-  it("getInsertTargetFocusAnchorRect returns null when no previous anchor", async () => {
-    mockInvoke.mockResolvedValueOnce(null);
-
-    const result = await getInsertTargetFocusAnchorRect();
-
-    expect(result).toBeNull();
   });
 
   it("getInsertTargetFocusAnchorContext returns null when no context", async () => {
