@@ -11,6 +11,8 @@ import ModalAlert from "./modals/common/ModalAlert";
 import { useI18n } from "../i18n";
 import { useLicenseStore, useIsPro } from "../store/useLicenseStore";
 import type { License } from "../types";
+import { detectOS } from "../lib/detectOS";
+import { purchasePro, restorePurchases } from "../api";
 
 export interface LicenseManagerProps {
   onClose?: () => void;
@@ -142,6 +144,44 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
     }
   };
 
+  const isMac = detectOS() === "mac";
+
+  const [isPurchasing, setIsPurchasing] = useState<boolean>(false);
+  const [isRestoring, setIsRestoring] = useState<boolean>(false);
+
+  const handlePurchase = async () => {
+    setIsPurchasing(true);
+    setMessage(null);
+    try {
+      const result = await purchasePro();
+      if (result.success) {
+        await refreshLicenseLifecycle();
+      } else {
+        setMessage({ type: "error", text: result.message });
+      }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : t("license.purchaseFailed");
+      setMessage({ type: "error", text: msg });
+    } finally {
+      setIsPurchasing(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    setIsRestoring(true);
+    setMessage(null);
+    try {
+      await restorePurchases();
+      await refreshLicenseLifecycle();
+      setMessage({ type: "success", text: t("license.restoreSuccess") });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : t("license.restoreFailed");
+      setMessage({ type: "error", text: msg });
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
   const lifecycleUI: Record<
     LifecycleStatus,
     { label: string; description: string; containerClass: string; badgeClass: string }
@@ -171,8 +211,8 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
       isOpen
       onClose={onClose ?? (() => {})}
       closeSound={isPro ? "/sounds/success-3.mp3" : "/sounds/cancel-1.mp3"}
-      onConfirmShortcut={!isPro ? handleActivate : undefined}
-      isConfirmShortcutDisabled={!isPro && (isActivating || !licenseKey.trim())}
+      onConfirmShortcut={!isPro && !isMac ? handleActivate : undefined}
+      isConfirmShortcutDisabled={!isPro && !isMac && (isActivating || !licenseKey.trim())}
       title={t("license.title")}
       description={t("license.description")}
       maxWidth="md"
@@ -195,26 +235,44 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
             </div>
           </div>
 
-          {!isPro && (
-            <div className="space-y-4">
-              <input
-                type="text"
-                value={licenseKey}
-                onChange={(e) => setLicenseKey(e.target.value)}
-                placeholder={t("license.enterKey")}
-                className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
-                disabled={isActivating}
-              />
-              <ModalButton
-                variant="secondary"
-                className="w-full perfect-flat !rounded-xl !p-4"
-                onClick={handleActivate}
-                disabled={isActivating || !licenseKey.trim()}
-              >
-                {isActivating ? t("license.activating") : t("license.activate")}
-              </ModalButton>
-            </div>
-          )}
+          {!isPro &&
+            (isMac ?
+              <div className="space-y-4">
+                <ModalButton
+                  variant="secondary"
+                  className="w-full perfect-flat !rounded-xl !p-4"
+                  onClick={handlePurchase}
+                  disabled={isPurchasing}
+                >
+                  {isPurchasing ? t("license.purchasing") : t("license.purchase")}
+                </ModalButton>
+                <ModalButton
+                  variant="secondary"
+                  className="w-full perfect-flat !rounded-xl !p-4"
+                  onClick={handleRestore}
+                  disabled={isRestoring}
+                >
+                  {isRestoring ? t("license.restoring") : t("license.restorePurchases")}
+                </ModalButton>
+              </div>
+            : <div className="space-y-4">
+                <input
+                  type="text"
+                  value={licenseKey}
+                  onChange={(e) => setLicenseKey(e.target.value)}
+                  placeholder={t("license.enterKey")}
+                  className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
+                  disabled={isActivating}
+                />
+                <ModalButton
+                  variant="secondary"
+                  className="w-full perfect-flat !rounded-xl !p-4"
+                  onClick={handleActivate}
+                  disabled={isActivating || !licenseKey.trim()}
+                >
+                  {isActivating ? t("license.activating") : t("license.activate")}
+                </ModalButton>
+              </div>)}
 
           {message && (
             <ModalAlert tone={message.type === "success" ? "success" : "destructive"}>{message.text}</ModalAlert>
