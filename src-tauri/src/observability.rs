@@ -15,6 +15,9 @@ const MAX_BACKUPS: usize = 5;
 /// Backup interval: run backup if the last backup is older than 1 day.
 const BACKUP_INTERVAL_SECS: i64 = 1 * 24 * 60 * 60;
 
+/// Number of days to retain daily-rotated log files.
+const MAX_LOG_RETENTION_DAYS: u64 = 30;
+
 /// Initialize the tracing subscriber with file and console layers.
 ///
 /// Log file is written to `<app_data_dir>/logs/press_insert.log` with daily rotation.
@@ -38,7 +41,7 @@ pub fn init_logging(app_data_dir: &Path) {
     let env_filter = EnvFilter::try_from_env("PRESS_INSERT_LOG")
         .unwrap_or_else(|_| EnvFilter::new(default_level));
 
-    // File layer — daily rotation, keeps 30 files
+    // File layer — daily rotation (old files pruned to 30 days below)
     let file_appender = rolling::daily(&log_dir, "press_insert.log");
     let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
     // Leak the guard so it lives for the process lifetime. The non-blocking
@@ -70,6 +73,44 @@ pub fn init_logging(app_data_dir: &Path) {
         level = default_level,
         "Logging initialized"
     );
+
+    // Prune log files older than the retention window.
+    prune_old_logs(&log_dir);
+}
+
+/// Delete daily-rotated log files older than `MAX_LOG_RETENTION_DAYS` days.
+///
+/// Matches files named `press_insert.log*` (the active log and its rotated
+/// siblings `press_insert.log.YYYY-MM-DD`). Age is determined by modification
+/// time, so the active log file is never deleted.
+fn prune_old_logs(log_dir: &Path) {
+    let Ok(entries) = fs::read_dir(log_dir) else {
+        return;
+    };
+
+    let cutoff = std::time::SystemTime::now()
+        - std::time::Duration::from_secs(MAX_LOG_RETENTION_DAYS * 24 * 60 * 60);
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(file_name) = path.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if !file_name.starts_with("press_insert.log") {
+            continue;
+        }
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let Ok(modified) = metadata.modified() else {
+            continue;
+        };
+        if modified < cutoff {
+            if let Err(e) = fs::remove_file(&path) {
+                tracing::warn!(path = %path.display(), error = %e, "Failed to remove old log file");
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -251,5 +292,45 @@ mod tests {
         fs::write(&path, "recent").unwrap();
 
         assert!(has_recent_backup(dir.path()));
+    }
+
+    #[test]
+    fn prune_old_logs_deletes_old_files() {
+        let dir = TempDir::new().unwrap();
+        let log_dir = dir.path().join("logs");
+        fs::create_dir_all(&log_dir).unwrap();
+
+        // Old rotated log (31 days ago) — should be deleted.
+        let old_path = log_dir.join("press_insert.log.2024-01-01");
+        fs::write(&old_path, "old").unwrap();
+        let old_time =
+            std::time::SystemTime::now() - std::time::Duration::from_secs(31 * 24 * 3600);
+        filetime::set_file_mtime(&old_path, filetime::FileTime::from_system_time(old_time))
+            .unwrap();
+
+        // Recent rotated log (1 day ago) — should be kept.
+        let recent_path = log_dir.join("press_insert.log.2024-06-01");
+        fs::write(&recent_path, "recent").unwrap();
+        let recent_time = std::time::SystemTime::now() - std::time::Duration::from_secs(24 * 3600);
+        filetime::set_file_mtime(
+            &recent_path,
+            filetime::FileTime::from_system_time(recent_time),
+        )
+        .unwrap();
+
+        // Active log — should be kept.
+        let active_path = log_dir.join("press_insert.log");
+        fs::write(&active_path, "active").unwrap();
+
+        // Unrelated file — should be kept.
+        let other_path = log_dir.join("other.log");
+        fs::write(&other_path, "other").unwrap();
+
+        prune_old_logs(&log_dir);
+
+        assert!(!old_path.exists(), "old log should be pruned");
+        assert!(recent_path.exists(), "recent log should be kept");
+        assert!(active_path.exists(), "active log should be kept");
+        assert!(other_path.exists(), "unrelated file should be kept");
     }
 }
