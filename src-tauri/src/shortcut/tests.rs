@@ -1,9 +1,9 @@
 #[cfg(windows)]
 use super::clipboard_ops::copy_file_path_to_file_list_clipboard_windows;
 use super::clipboard_ops::{is_clipboard_ready_for_content, preferred_clipboard_write_mode};
-use super::foreground::update_previous_window_from_observed;
+use super::foreground::update_insert_target_window_from_observed;
 #[cfg(not(windows))]
-use super::foreground::{has_previous_window_focus, is_focus_confirmation_supported};
+use super::foreground::{has_insert_target_window_focus, is_focus_confirmation_supported};
 use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
     build_insert_capability_diagnostics, detect_skippable_file_payload_error,
@@ -18,7 +18,7 @@ use crate::insert_session::{
     active_insert_session, begin_insert_session, build_macos_application_handle,
     build_macos_focus_handle, clear_insert_session, derive_focus_target,
     end_main_window_input_flow, ensure_insert_session_available,
-    foreground_matches_previous_window, previous_window_has_strong_target,
+    foreground_matches_insert_target_window, insert_target_window_has_strong_target,
     set_main_window_visibility, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
     InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
 };
@@ -499,7 +499,7 @@ fn image_clipboard_readiness_rejects_text_only_clipboard() {
 }
 
 #[test]
-fn keep_existing_previous_window_when_observed_foreground_is_app_window() {
+fn keep_existing_insert_target_window_when_observed_foreground_is_app_window() {
     let state = ShortcutGlobalState::new();
     let external_window = ForegroundWindowInfo {
         window_title: Some("WeChat".to_string()),
@@ -516,12 +516,12 @@ fn keep_existing_previous_window_when_observed_foreground_is_app_window() {
         window_id: None,
     };
 
-    let first = update_previous_window_from_observed(&state, external_window.clone(), "[test]")
-        .expect("update_previous_window_from_observed should succeed");
+    let first = update_insert_target_window_from_observed(&state, external_window.clone(), "[test]")
+        .expect("update_insert_target_window_from_observed should succeed");
     assert_eq!(first.window_handle, external_window.window_handle);
 
-    let second = update_previous_window_from_observed(&state, app_window, "[test]")
-        .expect("update_previous_window_from_observed should succeed");
+    let second = update_insert_target_window_from_observed(&state, app_window, "[test]")
+        .expect("update_insert_target_window_from_observed should succeed");
     assert_eq!(second.window_handle, external_window.window_handle);
 }
 
@@ -593,9 +593,9 @@ fn derive_focus_target_rejects_blank_values() {
 }
 
 #[test]
-fn previous_window_requires_strong_target_for_focus_confirmation() {
+fn insert_target_window_requires_strong_target_for_focus_confirmation() {
     let state = ShortcutGlobalState::new();
-    *state.previous_window.lock().expect("lock should succeed") = Some(ForegroundWindowInfo {
+    *state.insert_target_window.lock().expect("lock should succeed") = Some(ForegroundWindowInfo {
         window_title: Some("macOS Application".to_string()),
         process_name: Some("12345".to_string()),
         window_handle: None,
@@ -604,7 +604,7 @@ fn previous_window_requires_strong_target_for_focus_confirmation() {
     });
 
     assert!(
-        !previous_window_has_strong_target(&state).unwrap_or(false),
+        !insert_target_window_has_strong_target(&state).unwrap_or(false),
         "process-only targets must not be treated as focus-confirmable"
     );
 }
@@ -711,7 +711,7 @@ fn insert_capability_diagnostics_report_unsupported_platform_as_limited() {
 
 #[test]
 fn foreground_matching_prefers_focus_handle_when_available() {
-    let previous_window = ForegroundWindowInfo {
+    let insert_target_window = ForegroundWindowInfo {
         window_title: Some("Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
@@ -726,15 +726,15 @@ fn foreground_matching_prefers_focus_handle_when_available() {
         window_id: Some(42),
     };
 
-    assert!(foreground_matches_previous_window(
-        &previous_window,
+    assert!(foreground_matches_insert_target_window(
+        &insert_target_window,
         &current_window
     ));
 }
 
 #[test]
 fn foreground_matching_falls_back_to_window_handle() {
-    let previous_window = ForegroundWindowInfo {
+    let insert_target_window = ForegroundWindowInfo {
         window_title: Some("TextEdit".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
@@ -749,8 +749,8 @@ fn foreground_matching_falls_back_to_window_handle() {
         window_id: None,
     };
 
-    assert!(foreground_matches_previous_window(
-        &previous_window,
+    assert!(foreground_matches_insert_target_window(
+        &insert_target_window,
         &current_window
     ));
 }
@@ -1000,10 +1000,10 @@ fn activate_main_window_input_flow_rolls_back_when_window_activation_fails() {
 
 #[cfg(not(windows))]
 #[test]
-fn non_windows_focus_checks_require_previous_window_handle() {
+fn non_windows_focus_checks_require_insert_target_window_handle() {
     let state = ShortcutGlobalState::new();
     assert!(
-        !has_previous_window_focus(&state),
+        !has_insert_target_window_focus(&state),
         "non-windows focus check must not pass without a previous target handle"
     );
     assert!(
@@ -1014,9 +1014,9 @@ fn non_windows_focus_checks_require_previous_window_handle() {
 
 #[cfg(not(windows))]
 #[test]
-fn non_windows_focus_checks_reject_blank_previous_window_handle() {
+fn non_windows_focus_checks_reject_blank_insert_target_window_handle() {
     let state = ShortcutGlobalState::new();
-    *state.previous_window.lock().expect("lock should succeed") = Some(ForegroundWindowInfo {
+    *state.insert_target_window.lock().expect("lock should succeed") = Some(ForegroundWindowInfo {
         window_title: Some("test".to_string()),
         process_name: Some("PID: 1".to_string()),
         window_handle: Some("   ".to_string()),
@@ -1025,7 +1025,7 @@ fn non_windows_focus_checks_reject_blank_previous_window_handle() {
     });
 
     assert!(
-        !has_previous_window_focus(&state),
+        !has_insert_target_window_focus(&state),
         "blank handle must never be treated as focused"
     );
     assert!(

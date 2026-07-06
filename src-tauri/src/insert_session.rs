@@ -271,12 +271,12 @@ impl Drop for InsertSessionGuard<'_> {
 }
 
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-pub(crate) fn foreground_matches_previous_window(
-    previous_window: &ForegroundWindowInfo,
+pub(crate) fn foreground_matches_insert_target_window(
+    insert_target_window: &ForegroundWindowInfo,
     current_window: &ForegroundWindowInfo,
 ) -> bool {
-    let expected_focus_handle = trim_non_empty(previous_window.focus_handle.as_deref());
-    let expected_window_handle = trim_non_empty(previous_window.window_handle.as_deref());
+    let expected_focus_handle = trim_non_empty(insert_target_window.focus_handle.as_deref());
+    let expected_window_handle = trim_non_empty(insert_target_window.window_handle.as_deref());
 
     if let Some(expected_focus_handle) = expected_focus_handle {
         if let Some(current_focus_handle) = trim_non_empty(current_window.focus_handle.as_deref()) {
@@ -293,11 +293,11 @@ pub(crate) fn foreground_matches_previous_window(
         .unwrap_or(false)
 }
 
-pub(crate) fn previous_window_has_strong_target(state: &ShortcutGlobalState) -> Result<bool, String> {
+pub(crate) fn insert_target_window_has_strong_target(state: &ShortcutGlobalState) -> Result<bool, String> {
     let guard = state
-        .previous_window
+        .insert_target_window
         .lock()
-        .context("Failed to lock previous window")?;
+        .context("Failed to lock insert target window")?;
     Ok(guard
         .as_ref()
         .and_then(derive_focus_target)

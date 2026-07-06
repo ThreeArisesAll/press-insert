@@ -15,8 +15,8 @@ use crate::insert_session::{
     ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::foreground::{
-    get_foreground_window_info_internal, previous_window_snapshot,
-    update_previous_window_from_observed,
+    get_foreground_window_info_internal, insert_target_window_snapshot,
+    update_insert_target_window_from_observed,
 };
 use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
@@ -141,8 +141,8 @@ pub async fn show_insert_window(
     tracing::info!("Starting show_insert_window operation");
     let observed_foreground = get_foreground_window_info_internal();
     let foreground_info =
-        update_previous_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
-    tracing::debug!(title = ?foreground_info.window_title, "Previous window captured");
+        update_insert_target_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
+    tracing::debug!(title = ?foreground_info.window_title, "Insert target window captured");
 
     let window = app_handle
         .get_webview_window("main")
@@ -246,12 +246,12 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
 pub async fn get_previous_focus_anchor_rect(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorRect>, String> {
-    let previous_window = previous_window_snapshot(&state)?;
+    let insert_target_window = insert_target_window_snapshot(&state)?;
 
     #[cfg(windows)]
     {
         use crate::shortcut::foreground::get_focus_anchor_rect_from_handle;
-        if let Some(window) = previous_window {
+        if let Some(window) = insert_target_window {
             if let Some(focus_handle) = window.focus_handle.as_deref() {
                 if let Some(rect) = get_focus_anchor_rect_from_handle(focus_handle) {
                     return Ok(Some(rect));
@@ -270,14 +270,14 @@ pub async fn get_previous_focus_anchor_rect(
     #[cfg(not(windows))]
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = previous_window;
+        let _ = insert_target_window;
         Ok(None)
     }
 
     #[cfg(target_os = "macos")]
     {
         use crate::shortcut::foreground::get_focus_anchor_rect_from_handle;
-        if let Some(window) = previous_window {
+        if let Some(window) = insert_target_window {
             if let Some(focus_handle) = window.focus_handle.as_deref() {
                 if let Some(rect) = get_focus_anchor_rect_from_handle(focus_handle) {
                     return Ok(Some(rect));
@@ -299,14 +299,14 @@ pub async fn get_previous_focus_anchor_rect(
 pub async fn get_previous_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorContext>, String> {
-    let previous_window = previous_window_snapshot(&state)?;
+    let insert_target_window = insert_target_window_snapshot(&state)?;
 
     #[cfg(windows)]
     {
         use crate::shortcut::foreground::{
             get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
         };
-        let Some(window) = previous_window else {
+        let Some(window) = insert_target_window else {
             return Ok(None);
         };
 
@@ -346,7 +346,7 @@ pub async fn get_previous_focus_anchor_context(
     #[cfg(not(windows))]
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = previous_window;
+        let _ = insert_target_window;
         Ok(None)
     }
 
@@ -355,7 +355,7 @@ pub async fn get_previous_focus_anchor_context(
         use crate::shortcut::foreground::{
             get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
         };
-        let Some(window) = previous_window else {
+        let Some(window) = insert_target_window else {
             return Ok(None);
         };
 
@@ -430,11 +430,11 @@ pub async fn combo_perform_insert(
     let template_values = template_values.unwrap_or_default();
     tracing::debug!(context = %detect_insert_runtime_context(), "combo_perform_insert runtime context");
 
-    // Obtain the previous window snapshot early so we can determine whether
+    // Obtain the insert target window snapshot early so we can determine whether
     // the paste target is a terminal. This is needed to sanitize template
     // variable values before rendering (prevent \n injection in terminals).
-    let previous_window_snapshot = track_err!(state, previous_window_snapshot(&state));
-    let target_is_terminal = previous_window_snapshot
+    let insert_target_window_snapshot = track_err!(state, insert_target_window_snapshot(&state));
+    let target_is_terminal = insert_target_window_snapshot
         .as_ref()
         .and_then(|w| w.window_handle.as_deref())
         .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
@@ -458,7 +458,7 @@ pub async fn combo_perform_insert(
 
     let _session_guard = track_err!(
         state,
-        begin_main_window_insert_guard(&state, &previous_window_snapshot)
+        begin_main_window_insert_guard(&state, &insert_target_window_snapshot)
     );
 
     tracing::debug!(context = "[combo_perform_insert]", stage = "focus_prepare", "Insert phase");

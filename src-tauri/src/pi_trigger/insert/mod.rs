@@ -49,9 +49,9 @@ pub struct PendingTemplateJob {
     pub target: Option<InsertTargetIdentity>,
     /// Snapshot of the foreground window at trigger time.
     ///
-    /// Phase 2 writes this into `shortcut_state.previous_window` before paste
+    /// Phase 2 writes this into `shortcut_state.insert_target_window` before paste
     /// so `execute_insert_sequence` restores focus to the correct window.
-    pub previous_window: Option<ForegroundWindowInfo>,
+    pub insert_target_window: Option<ForegroundWindowInfo>,
     /// Lookup results from Phase 1 (contents + auto_append_space setting).
     pub lookup_context: DirectInsertLookupContext,
     /// The template request ID allocated by `allocate_request_id`.
@@ -169,7 +169,7 @@ where
     B: Fn(usize) -> Result<(), String>,
 {
     let prev_window = shortcut_state
-        .previous_window
+        .insert_target_window
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
@@ -182,15 +182,15 @@ where
                 "Windows"
             };
 
-            if !crate::shortcut::foreground::has_previous_window_focus(shortcut_state) {
+            if !crate::shortcut::foreground::has_insert_target_window_focus(shortcut_state) {
                 tracing::warn!(handle = %handle, "{PLATFORM}: focus not on target before backspace, restoring");
-                match crate::shortcut::restore_focus_to_previous_window(
+                match crate::shortcut::restore_focus_to_insert_target_window(
                     handle,
                     prev_window.focus_handle.as_deref(),
                 ) {
                     Ok(()) => {
                         thread::sleep(Duration::from_millis(50));
-                        if !crate::shortcut::foreground::has_previous_window_focus(shortcut_state) {
+                        if !crate::shortcut::foreground::has_insert_target_window_focus(shortcut_state) {
                             tracing::error!(
                                 handle = %handle,
                                 "{PLATFORM}: focus still not on target after restore, \
@@ -315,7 +315,7 @@ where
     let pending_job = PendingTemplateJob {
         rapid_ids: rapid_ids.to_vec(),
         target: target.clone(),
-        previous_window: shortcut_state.previous_window_snapshot(),
+        insert_target_window: shortcut_state.insert_target_window_snapshot(),
         lookup_context,
         request_id: request_id.clone(),
         variables: variables.clone(),
@@ -508,7 +508,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     //
     // On macOS, re-validate using the per-job `target` stored in
     // `PendingTemplateJob`. This is preferable to reading from
-    // `previous_window` (a shared mutable state that may have been overwritten
+    // `insert_target_window` (a shared mutable state that may have been overwritten
     // by a concurrent insert flow during the Phase 1 → Phase 2 gap).
     //
     // The target key may contain a window-level focus_handle
@@ -558,9 +558,9 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // the actual paste (building parts, pausing clipboard monitor, etc.).
     #[cfg(target_os = "macos")]
     {
-        if let Some(ref prev_window) = pending_job.previous_window {
+        if let Some(ref prev_window) = pending_job.insert_target_window {
             let current_fg = crate::shortcut::get_foreground_window_info_internal();
-            if !crate::insert_session::foreground_matches_previous_window(prev_window, &current_fg)
+            if !crate::insert_session::foreground_matches_insert_target_window(prev_window, &current_fg)
             {
                 _clipboard_guard.restore_clipboard();
                 tracing::warn!("Phase 2: focus drifted just before paste, aborting");
@@ -569,14 +569,14 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         }
     }
 
-    // Restore previous_window from the per-job snapshot before paste.
+    // Restore insert_target_window from the per-job snapshot before paste.
     //
-    // `execute_insert_sequence` calls `ensure_focus_on_previous_window`,
-    // which reads `shortcut_state.previous_window`. Between Phase 1 and
+    // `execute_insert_sequence` calls `ensure_focus_on_insert_target_window`,
+    // which reads `shortcut_state.insert_target_window`. Between Phase 1 and
     // Phase 2, another insert flow may have overwritten it. Use the
     // immutable snapshot captured at trigger time.
-    if let Ok(mut guard) = shortcut_state.previous_window.lock() {
-        *guard = pending_job.previous_window.clone();
+    if let Ok(mut guard) = shortcut_state.insert_target_window.lock() {
+        *guard = pending_job.insert_target_window.clone();
     }
 
     execute_paste_and_emit(

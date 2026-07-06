@@ -21,7 +21,7 @@ use crate::shortcut::clipboard_ops::{
     copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
 };
 use crate::shortcut::foreground::{
-    ensure_focus_on_previous_window, has_previous_window_focus, is_focus_confirmation_supported,
+    ensure_focus_on_insert_target_window, has_insert_target_window_focus, is_focus_confirmation_supported,
 };
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
@@ -189,16 +189,16 @@ where
 
 /// Create an [`InsertSessionGuard`] for the main-window insert flow.
 ///
-/// Derives the focus target from the previous window info (if any) and
+/// Derives the focus target from the insert target window info (if any) and
 /// delegates to [`InsertSessionGuard::new`].
 pub(crate) fn begin_main_window_insert_guard<'a>(
     state: &'a ShortcutGlobalState,
-    previous_window: &Option<ForegroundWindowInfo>,
+    insert_target_window: &Option<ForegroundWindowInfo>,
 ) -> Result<InsertSessionGuard<'a>, String> {
     InsertSessionGuard::new(
         state,
         InsertSessionOwner::MainWindow,
-        previous_window.as_ref().and_then(derive_focus_target),
+        insert_target_window.as_ref().and_then(derive_focus_target),
     )
 }
 
@@ -350,7 +350,7 @@ async fn wait_for_focus_stability(
     let mut consecutive_hits = 0usize;
 
     while started_at.elapsed() < timeout {
-        if has_previous_window_focus(state) {
+        if has_insert_target_window_focus(state) {
             consecutive_hits += 1;
             if consecutive_hits >= 2 {
                 return true;
@@ -374,7 +374,7 @@ pub(crate) fn log_stage_timing(log_prefix: &str, stage_name: &str, started_at: s
     );
 }
 
-async fn ensure_focus_on_previous_window_with_retry(
+async fn ensure_focus_on_insert_target_window_with_retry(
     state: &ShortcutGlobalState,
     log_prefix: &str,
     focus_timeout_ms: u64,
@@ -382,7 +382,7 @@ async fn ensure_focus_on_previous_window_with_retry(
     allow_alt_tab_fallback: bool,
 ) -> bool {
     if focus_timeout_ms == 0 {
-        return has_previous_window_focus(state);
+        return has_insert_target_window_focus(state);
     }
 
     let started_at = std::time::Instant::now();
@@ -392,12 +392,12 @@ async fn ensure_focus_on_previous_window_with_retry(
     let mut alt_tab_attempted = false;
 
     while started_at.elapsed() < timeout {
-        if has_previous_window_focus(state) {
+        if has_insert_target_window_focus(state) {
             if attempt > 1 {
                 tracing::debug!(
                     context = log_prefix,
                     attempts = attempt,
-                    "Previous window focus confirmed"
+                    "Insert target window focus confirmed"
                 );
             }
             return true;
@@ -406,14 +406,14 @@ async fn ensure_focus_on_previous_window_with_retry(
         attempt += 1;
 
         if attempt > 2 {
-            ensure_focus_on_previous_window(state, log_prefix);
+            ensure_focus_on_insert_target_window(state, log_prefix);
         }
 
         let elapsed_ms = started_at.elapsed().as_millis() as u64;
         if allow_alt_tab_fallback && !alt_tab_attempted && elapsed_ms >= (focus_timeout_ms / 2) {
             tracing::debug!(
                 context = log_prefix,
-                "Previous window focus still missing, trying Alt+Tab fallback"
+                "Insert target window focus still missing, trying Alt+Tab fallback"
             );
             if let Err(error) = simulate_alt_tab_internal() {
                 tracing::error!(context = log_prefix, error = %error, "Alt+Tab fallback failed");
@@ -428,10 +428,10 @@ async fn ensure_focus_on_previous_window_with_retry(
         tokio::time::sleep(std::cmp::min(poll, remaining)).await;
     }
 
-    if !has_previous_window_focus(state) {
+    if !has_insert_target_window_focus(state) {
         tracing::warn!(
             context = log_prefix,
-            "Previous window focus not confirmed before paste"
+            "Insert target window focus not confirmed before paste"
         );
         return false;
     }
@@ -449,7 +449,7 @@ async fn ensure_focus_ready_for_insert(
 ) -> (bool, bool) {
     let focus_confirm_supported = is_focus_confirmation_supported(state);
     let focus_ready = if focus_confirm_supported {
-        ensure_focus_on_previous_window_with_retry(
+        ensure_focus_on_insert_target_window_with_retry(
             state,
             log_prefix,
             thresholds.focus_confirm_timeout_ms,
@@ -493,7 +493,7 @@ async fn prepare_focus_for_insert(
     }
 
     if plan.restore_focus_after_transition {
-        ensure_focus_on_previous_window(state, log_prefix);
+        ensure_focus_on_insert_target_window(state, log_prefix);
     }
 
     if plan.post_restore_wait_ms > 0 {
@@ -504,7 +504,7 @@ async fn prepare_focus_for_insert(
     }
 
     if plan.restore_focus_for_file_payload {
-        ensure_focus_on_previous_window(state, log_prefix);
+        ensure_focus_on_insert_target_window(state, log_prefix);
     }
 
     let (focus_confirm_supported, _focus_ready) = ensure_focus_ready_for_insert(
@@ -573,11 +573,11 @@ async fn maybe_wait_for_focus_stability_for_part(
 ///
 /// # Focus stability contract
 ///
-/// The caller **must** ensure that `state.previous_window` is populated with
+/// The caller **must** ensure that `state.insert_target_window` is populated with
 /// the intended paste target before invoking this function. Each paste step
-/// performs a per-part focus check via [`has_previous_window_focus`]; if focus
+/// performs a per-part focus check via [`has_insert_target_window_focus`]; if focus
 /// has drifted away from the target (e.g. the user Alt-Tabbed during the
-/// inter-part delay), [`ensure_focus_on_previous_window`] is called to restore
+/// inter-part delay), [`ensure_focus_on_insert_target_window`] is called to restore
 /// it.
 ///
 /// On Windows, if focus cannot be restored, the paste is **aborted** to
@@ -759,14 +759,14 @@ async fn paste_sequence_part<R: Runtime>(
     // content leakage into an unintended window (P2-3 fix).
     #[cfg(any(target_os = "macos", windows))]
     {
-        let focus_on_target = has_previous_window_focus(state);
+        let focus_on_target = has_insert_target_window_focus(state);
         if !focus_on_target {
             tracing::warn!(
                 context = log_prefix,
                 part_index = part_index,
                 "focus not on target window before paste, restoring"
             );
-            ensure_focus_on_previous_window(state, log_prefix);
+            ensure_focus_on_insert_target_window(state, log_prefix);
             // Allow a brief moment for the target application to become active
             tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
@@ -776,7 +776,7 @@ async fn paste_sequence_part<R: Runtime>(
             // On macOS, proceed optimistically — the paste mechanism (osascript)
             // targets the frontmost app, so the restore attempt is best-effort.
             #[cfg(windows)]
-            if !has_previous_window_focus(state) {
+            if !has_insert_target_window_focus(state) {
                 tracing::warn!(
                     context = log_prefix,
                     part_index = part_index,

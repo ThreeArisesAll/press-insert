@@ -379,7 +379,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     // Build the macOS application handle and focus handle once from the
     // focus snapshot captured in the keyboard hook callback. These are reused
-    // for both `focus_target` derivation and `previous_window` population.
+    // for both `focus_target` derivation and `insert_target_window` population.
     //
     // Prefer a window-level focus_handle (bundle:xxx#wid:<u32>) when the
     // window ID was resolved. Fall back to an app-level window_handle
@@ -402,21 +402,21 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
 
-    // Set previous_window in ShortcutGlobalState from the same handles.
+    // Set insert_target_window in ShortcutGlobalState from the same handles.
     // This is critical for macOS: the paste flow (execute_insert_sequence →
-    // paste_sequence_part) relies on state.previous_window to restore focus
+    // paste_sequence_part) relies on state.insert_target_window to restore focus
     // before pasting. Without this, the focus restoration mechanisms
-    // (ensure_focus_on_previous_window, has_previous_window_focus,
+    // (ensure_focus_on_insert_target_window, has_insert_target_window_focus,
     // is_focus_confirmation_supported) have no target to restore to.
     //
     // We also populate focus_handle (window-level) so that
-    // `has_previous_window_focus` and `is_focus_confirmation_supported` can
+    // `has_insert_target_window_focus` and `is_focus_confirmation_supported` can
     // perform window-level comparison during the paste flow. Note that
-    // `restore_focus_to_previous_window` on macOS ignores focus_handle (it
+    // `restore_focus_to_insert_target_window` on macOS ignores focus_handle (it
     // only uses window_handle for app-level activation), so this doesn't
     // affect how focus is restored — only how it is validated.
     if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-        let previous_window = crate::insert_session::ForegroundWindowInfo {
+        let insert_target_window = crate::insert_session::ForegroundWindowInfo {
             window_title: resolved_window_title,
             process_name: focus_snapshot
                 .bundle_identifier
@@ -426,9 +426,9 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
             focus_handle: focus_handle.clone(),
             window_id: focus_snapshot.window_id,
         };
-        if let Ok(mut guard) = state.previous_window.lock() {
-            tracing::debug!(window = ?previous_window, "Setting previous_window for focus restoration");
-            *guard = Some(previous_window);
+        if let Ok(mut guard) = state.insert_target_window.lock() {
+            tracing::debug!(window = ?insert_target_window, "Setting insert_target_window for focus restoration");
+            *guard = Some(insert_target_window);
         }
     }
 

@@ -58,10 +58,10 @@ fn window_visibility_tracking() {
 }
 
 #[test]
-fn previous_window_snapshot() {
+fn insert_target_window_snapshot() {
     let coordinator = ShortcutGlobalState::new();
 
-    assert!(coordinator.previous_window_snapshot().is_none());
+    assert!(coordinator.insert_target_window_snapshot().is_none());
 
     let window = ForegroundWindowInfo {
         window_title: Some("Test Window".to_string()),
@@ -70,9 +70,9 @@ fn previous_window_snapshot() {
         focus_handle: Some("focus:456".to_string()),
         window_id: None,
     };
-    coordinator.set_previous_window(Some(window.clone()));
+    coordinator.set_insert_target_window(Some(window.clone()));
 
-    let snapshot = coordinator.previous_window_snapshot().unwrap();
+    let snapshot = coordinator.insert_target_window_snapshot().unwrap();
     assert_eq!(snapshot.window_title, Some("Test Window".to_string()));
 }
 
@@ -90,11 +90,11 @@ fn end_main_window_input_flow_clears_state() {
 }
 
 #[test]
-fn previous_window_strong_target() {
+fn insert_target_window_strong_target() {
     let coordinator = ShortcutGlobalState::new();
 
     // No window → no strong target
-    assert!(!coordinator.previous_window_has_strong_target());
+    assert!(!coordinator.insert_target_window_has_strong_target());
 
     // Window with focus handle → strong target
     let window = ForegroundWindowInfo {
@@ -104,8 +104,8 @@ fn previous_window_strong_target() {
         focus_handle: Some("focus:456".to_string()),
         window_id: None,
     };
-    coordinator.set_previous_window(Some(window));
-    assert!(coordinator.previous_window_has_strong_target());
+    coordinator.set_insert_target_window(Some(window));
+    assert!(coordinator.insert_target_window_has_strong_target());
 }
 
 #[test]
