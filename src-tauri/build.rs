@@ -93,5 +93,27 @@ fn compile_storekit_bridge() {
     println!("cargo:rustc-link-search=native={}", out_dir.display());
     println!("cargo:rustc-link-lib=static=storekit_bridge");
     println!("cargo:rustc-link-lib=framework=StoreKit");
+    println!("cargo:rustc-link-arg=-mmacosx-version-min=12.0");
+
+    // Add Swift toolchain library path so the linker can find
+    // swiftCompatibility56 and swiftCompatibilityPacks back-deployment libs.
+    let swift_lib_dir = std::process::Command::new("xcrun")
+        .args(["--toolchain", "default", "--find", "swiftc"])
+        .output()
+        .expect("xcrun failed to execute");
+    if swift_lib_dir.status.success() {
+        let swiftc_path = String::from_utf8_lossy(&swift_lib_dir.stdout);
+        // swiftc is at <toolchain>/usr/bin/swiftc — navigate up to usr/lib/swift/macosx
+        let toolchain_usr = std::path::Path::new(swiftc_path.trim())
+            .parent() // bin
+            .and_then(|p| p.parent()) // usr
+            .map(|p| p.join("lib").join("swift").join("macosx"));
+        if let Some(dir) = toolchain_usr {
+            if dir.exists() {
+                println!("cargo:rustc-link-search=native={}", dir.display());
+            }
+        }
+    }
+
     println!("cargo:rerun-if-changed={}", swift_source.display());
 }

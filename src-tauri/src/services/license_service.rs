@@ -49,7 +49,7 @@ pub fn get_license(app_handle: &AppHandle) -> Result<License, String> {
 pub fn is_premium_entitled(app_handle: &AppHandle) -> bool {
     #[cfg(target_os = "macos")]
     {
-        return is_premium_entitled_macos(app_handle);
+        is_premium_entitled_macos(app_handle)
     }
 
     #[cfg(not(target_os = "macos"))]

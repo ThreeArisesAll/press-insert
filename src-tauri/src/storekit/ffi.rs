@@ -10,6 +10,7 @@ use super::STOREKIT_PRODUCT_ID;
 
 /// Product info returned from StoreKit.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProductInfo {
     pub id: String,
     pub display_name: String,
