@@ -90,9 +90,12 @@ describe("useQuickInsertKeyHandler", () => {
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
-    await Promise.resolve();
-
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "combo_perform_insert",
+        expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "file" })]) }),
+      );
+    });
   });
 
   it("forwards manual paste results to the onInserted callback", async () => {
@@ -155,6 +158,8 @@ describe("useQuickInsertKeyHandler", () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
+  // NOTE: combo mode test above will be removed in Task 7 when combo code is deleted.
+
   it("plays success-2.mp3 on successful quick insert", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
@@ -200,7 +205,10 @@ describe("useQuickInsertKeyHandler", () => {
     );
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "combo_perform_insert",
+        expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "file" })]) }),
+      );
     });
   });
 
@@ -212,7 +220,10 @@ describe("useQuickInsertKeyHandler", () => {
     );
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "combo_perform_insert",
+        expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "file" })]) }),
+      );
     });
   });
 

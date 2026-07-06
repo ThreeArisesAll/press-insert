@@ -28,7 +28,11 @@ import type { Content } from "../types";
 const mockInvoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../utils/templateInsert", () => ({ resolveTemplateValuesForContent: vi.fn(async () => ({})) }));
+vi.mock("../utils/templateInsert", () => ({
+  resolveTemplateValuesForContent: vi.fn(async () => ({})),
+  resolveTemplateValuesForText: vi.fn(async () => ({})),
+  EMPTY_TEMPLATE_VALUES: {},
+}));
 
 describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   beforeEach(() => {
@@ -59,7 +63,10 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "combo_perform_insert",
+        expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
+      );
     });
   });
 
@@ -338,7 +345,10 @@ describe("defaultPrevented handoff", () => {
     document.body.dispatchEvent(event);
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "combo_perform_insert",
+        expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
+      );
     });
   });
 

@@ -14,7 +14,7 @@ import { useCallback } from "react";
 import { useContentDataStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { CopyPasteResult } from "../api";
-import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
+import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { playSound } from "../utils/sound";
@@ -90,10 +90,11 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
       event.stopPropagation();
 
       // Fire async insert without blocking the synchronous event dispatch chain
-      void (
-        orderedSelectedContents.length > 1 ?
-          executeOrderedContentInsert(orderedSelectedContents)
-        : executeContentInsert(currentSelectedContentId))
+      const contentsToInsert =
+        orderedSelectedContents.length > 0 ?
+          orderedSelectedContents
+        : [useContentDataStore.getState().contents.find((c) => c.id === currentSelectedContentId) ?? null];
+      void executeOrderedContentInsert(contentsToInsert)
         .then((result) => {
           if (!result) return;
           if (result.success) {

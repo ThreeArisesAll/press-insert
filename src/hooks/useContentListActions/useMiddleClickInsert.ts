@@ -20,11 +20,7 @@
  */
 import { useCallback } from "react";
 import { Content } from "../../types";
-import {
-  executeContentInsert,
-  executeOrderedContentInsert,
-  resolveOrderedSelectionMiddleClickInsert,
-} from "../../utils/insertExecution";
+import { executeOrderedContentInsert, resolveOrderedSelectionMiddleClickInsert } from "../../utils/insertExecution";
 import { playSound } from "../../utils/sound";
 
 export interface UseMiddleClickInsertInput {
@@ -83,15 +79,8 @@ export function useMiddleClickInsert(input: UseMiddleClickInsertInput): UseMiddl
           lookupFn,
         );
 
-        if (shouldInsertOrderedSelection) {
-          const result = await executeOrderedContentInsert(orderedContents);
-          if (result?.success) {
-            playSound("/sounds/success-2.mp3");
-          }
-          return;
-        }
-
-        const result = await executeContentInsert(contentId, content);
+        const contentsToInsert = shouldInsertOrderedSelection ? orderedContents : [content];
+        const result = await executeOrderedContentInsert(contentsToInsert);
         if (result?.success) {
           playSound("/sounds/success-2.mp3");
         }
