@@ -2,7 +2,7 @@ import { listen, TauriEvent } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { WindowOptions } from "@tauri-apps/api/window";
 import { PhysicalPosition } from "@tauri-apps/api/dpi";
-import { getPreviousFocusAnchorContext, type FocusAnchorContext } from "../api";
+import { getInsertTargetFocusAnchorContext, type FocusAnchorContext } from "../api";
 import type { TemplateValues } from "../store/useTemplateVariablesStore";
 
 const TEMPLATE_VARIABLES_WINDOW_LABEL = "template-variables-dialog";
@@ -86,7 +86,7 @@ export async function requestTemplateVariablesDetached(
 
   await closeExistingDialogWindow();
 
-  const anchorContext = await getPreviousFocusAnchorContext().catch(() => null);
+  const anchorContext = await getInsertTargetFocusAnchorContext().catch(() => null);
   const requestId = createRequestId();
   const maxDialogHeight = getMaxDialogHeight(anchorContext);
   const dialogHeight = calculateDialogHeight(variables.length, maxDialogHeight);

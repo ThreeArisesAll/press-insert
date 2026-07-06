@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const mockListen = vi.fn();
 const mockGetByLabel = vi.fn();
-const mockGetPreviousFocusAnchorContext = vi.fn();
+const mockGetInsertTargetFocusAnchorContext = vi.fn();
 
 const eventListeners: Record<string, Function[]> = {};
 
@@ -74,7 +74,7 @@ vi.mock("@tauri-apps/api/dpi", () => ({
 }));
 
 vi.mock("../api", () => ({
-  getPreviousFocusAnchorContext: (...args: unknown[]) => mockGetPreviousFocusAnchorContext(...args),
+  getInsertTargetFocusAnchorContext: (...args: unknown[]) => mockGetInsertTargetFocusAnchorContext(...args),
 }));
 
 import {
@@ -102,7 +102,7 @@ describe("templateVariablesDetachedDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Object.keys(eventListeners).forEach((key) => delete eventListeners[key]);
-    mockGetPreviousFocusAnchorContext.mockResolvedValue(null);
+    mockGetInsertTargetFocusAnchorContext.mockResolvedValue(null);
     mockGetByLabel.mockResolvedValue(null);
     mockListen.mockImplementation((event: string, handler: Function) => {
       registerEventListener(event, handler);
@@ -166,7 +166,7 @@ describe("templateVariablesDetachedDialog", () => {
     });
 
     it("centers window when no anchor context is available", async () => {
-      mockGetPreviousFocusAnchorContext.mockResolvedValue(null);
+      mockGetInsertTargetFocusAnchorContext.mockResolvedValue(null);
 
       const promise = requestTemplateVariablesDetached(["name"]);
 
@@ -180,7 +180,7 @@ describe("templateVariablesDetachedDialog", () => {
     });
 
     it("does not center window when anchor context is available", async () => {
-      mockGetPreviousFocusAnchorContext.mockResolvedValue({
+      mockGetInsertTargetFocusAnchorContext.mockResolvedValue({
         anchor: { x: 100, y: 100, width: 200, height: 30 },
         monitor_work_area: { x: 0, y: 0, width: 1920, height: 1080 },
       });
@@ -327,8 +327,8 @@ describe("templateVariablesDetachedDialog", () => {
       expect(result).toEqual({ name: "Bob" });
     });
 
-    it("handles getPreviousFocusAnchorContext rejection gracefully", async () => {
-      mockGetPreviousFocusAnchorContext.mockRejectedValue(new Error("API unavailable"));
+    it("handles getInsertTargetFocusAnchorContext rejection gracefully", async () => {
+      mockGetInsertTargetFocusAnchorContext.mockRejectedValue(new Error("API unavailable"));
 
       const promise = requestTemplateVariablesDetached(["name"]);
 

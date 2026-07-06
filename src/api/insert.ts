@@ -32,12 +32,12 @@ export async function getForegroundWindowInfo(): Promise<ForegroundWindowInfo> {
   return invoke<ForegroundWindowInfo>("get_foreground_window_info_cmd");
 }
 
-export async function getPreviousFocusAnchorRect(): Promise<FocusAnchorRect | null> {
-  return invoke<FocusAnchorRect | null>("get_previous_focus_anchor_rect");
+export async function getInsertTargetFocusAnchorRect(): Promise<FocusAnchorRect | null> {
+  return invoke<FocusAnchorRect | null>("get_insert_target_focus_anchor_rect");
 }
 
-export async function getPreviousFocusAnchorContext(): Promise<FocusAnchorContext | null> {
-  return invoke<FocusAnchorContext | null>("get_previous_focus_anchor_context");
+export async function getInsertTargetFocusAnchorContext(): Promise<FocusAnchorContext | null> {
+  return invoke<FocusAnchorContext | null>("get_insert_target_focus_anchor_context");
 }
 
 export async function copyAndPasteContent(

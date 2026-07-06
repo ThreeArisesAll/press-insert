@@ -73,8 +73,8 @@ describe("api/index.ts re-export completeness", () => {
     expect(typeof api.showInsertWindow).toBe("function");
     expect(typeof api.hideInsertWindow).toBe("function");
     expect(typeof api.getForegroundWindowInfo).toBe("function");
-    expect(typeof api.getPreviousFocusAnchorRect).toBe("function");
-    expect(typeof api.getPreviousFocusAnchorContext).toBe("function");
+    expect(typeof api.getInsertTargetFocusAnchorRect).toBe("function");
+    expect(typeof api.getInsertTargetFocusAnchorContext).toBe("function");
     expect(typeof api.copyAndPasteContent).toBe("function");
     expect(typeof api.comboPerformInsertSequence).toBe("function");
   });

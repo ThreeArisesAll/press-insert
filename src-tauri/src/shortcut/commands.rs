@@ -241,9 +241,9 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
     Ok(get_foreground_window_info_internal())
 }
 
-/// Get the focus anchor rectangle from the previously focused window (for positioning popups).
+/// Get the focus anchor rectangle from the insert target window (for positioning popups).
 #[tauri::command]
-pub async fn get_previous_focus_anchor_rect(
+pub async fn get_insert_target_focus_anchor_rect(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorRect>, String> {
     let insert_target_window = insert_target_window_snapshot(&state)?;
@@ -294,9 +294,9 @@ pub async fn get_previous_focus_anchor_rect(
     }
 }
 
-/// Get the focus anchor context (rect + monitor work area) from the previously focused window.
+/// Get the focus anchor context (rect + monitor work area) from the insert target window.
 #[tauri::command]
-pub async fn get_previous_focus_anchor_context(
+pub async fn get_insert_target_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorContext>, String> {
     let insert_target_window = insert_target_window_snapshot(&state)?;

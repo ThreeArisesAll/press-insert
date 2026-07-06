@@ -56,8 +56,8 @@ export {
   showInsertWindow,
   hideInsertWindow,
   getForegroundWindowInfo,
-  getPreviousFocusAnchorRect,
-  getPreviousFocusAnchorContext,
+  getInsertTargetFocusAnchorRect,
+  getInsertTargetFocusAnchorContext,
   copyAndPasteContent,
   comboPerformInsertSequence,
 } from "./insert";
