@@ -7,7 +7,7 @@
  * Features:
  * - Listens for global Enter key events
  * - Executes quick insert in normal mode
- * - Coordinates with combo/assemble modes to avoid conflicts
+ * - Coordinates with locate mode to avoid conflicts
  */
 
 import { useCallback } from "react";
@@ -61,7 +61,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
       const currentInputMode = useInputModeStore.getState().inputMode;
 
       // Only handle Enter key in normal mode
-      // In combo or assemble mode, let useComboInsert handle it
+      // In locate mode, let useQuickInsert handle it
       if (event.defaultPrevented || event.key !== "Enter" || currentInputMode !== "normal") {
         return;
       }
