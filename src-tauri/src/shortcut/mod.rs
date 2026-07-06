@@ -26,7 +26,7 @@ pub(crate) mod types;
 
 pub use clipboard_ops::ClipboardMonitoringPauseGuard;
 pub use commands::*;
-pub use foreground::{get_foreground_window_info_internal, restore_focus_to_insert_target_window};
+pub use foreground::{get_foreground_window_info_internal, restore_focus_to_target_window};
 pub use insert_flow::execute_insert_sequence;
 pub use types::{
     get_insert_flow_thresholds, CopyPasteResult, FocusAnchorContext, FocusAnchorRect,

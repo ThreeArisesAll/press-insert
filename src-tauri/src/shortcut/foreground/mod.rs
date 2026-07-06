@@ -42,48 +42,48 @@ pub(crate) fn is_foreground_window_owned_by_app(foreground_info: &ForegroundWind
     false
 }
 
-pub(crate) fn update_insert_target_window_from_observed(
+pub(crate) fn update_target_window_from_observed(
     state: &ShortcutGlobalState,
     observed: ForegroundWindowInfo,
     log_prefix: &str,
 ) -> Result<ForegroundWindowInfo, String> {
-    let mut insert_target_window_guard = state
-        .insert_target_window
+    let mut target_window_guard = state
+        .target_window
         .lock()
-        .context("Failed to lock insert target window")?;
+        .context("Failed to lock target window")?;
 
     if is_foreground_window_owned_by_app(&observed) {
-        if let Some(existing) = insert_target_window_guard.clone() {
+        if let Some(existing) = target_window_guard.clone() {
             tracing::debug!(context = log_prefix, title = ?existing.window_title, "Observed app window as foreground, preserving previous target");
             return Ok(existing);
         }
     }
 
-    *insert_target_window_guard = Some(observed.clone());
+    *target_window_guard = Some(observed.clone());
     Ok(observed)
 }
 
-pub(crate) fn insert_target_window_snapshot(
+pub(crate) fn target_window_snapshot(
     state: &ShortcutGlobalState,
 ) -> Result<Option<ForegroundWindowInfo>, String> {
     Ok(state
-        .insert_target_window
+        .target_window
         .lock()
-        .context("Failed to lock insert_target_window")?
+        .context("Failed to lock target_window")?
         .clone())
 }
 
-pub(crate) fn ensure_focus_on_insert_target_window(state: &ShortcutGlobalState, log_prefix: &str) {
-    if let Ok(insert_target_window) = state
-        .insert_target_window
+pub(crate) fn ensure_focus_on_target_window(state: &ShortcutGlobalState, log_prefix: &str) {
+    if let Ok(target_window) = state
+        .target_window
         .lock()
-        .context("Failed to lock insert_target_window")
+        .context("Failed to lock target_window")
     {
-        let insert_target_window = insert_target_window.clone();
-        if let Some(prev_win) = insert_target_window {
+        let target_window = target_window.clone();
+        if let Some(prev_win) = target_window {
             if let Some(handle) = &prev_win.window_handle {
-                tracing::debug!(context = log_prefix, handle = %handle, focus = ?prev_win.focus_handle, "Ensuring focus on insert target window");
-                let _ = restore_focus_to_insert_target_window(handle, prev_win.focus_handle.as_deref());
+                tracing::debug!(context = log_prefix, handle = %handle, focus = ?prev_win.focus_handle, "Ensuring focus on target window");
+                let _ = restore_focus_to_target_window(handle, prev_win.focus_handle.as_deref());
             }
         }
     }
@@ -96,21 +96,21 @@ pub(crate) fn ensure_focus_on_insert_target_window(state: &ShortcutGlobalState, 
 #[cfg(windows)]
 pub use windows::get_foreground_window_info_internal;
 #[cfg(windows)]
-pub use windows::restore_focus_to_insert_target_window;
+pub use windows::restore_focus_to_target_window;
 #[cfg(windows)]
 pub(crate) use windows::{
     get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle, get_window_info_for_hwnd,
-    has_insert_target_window_focus, is_focus_confirmation_supported,
+    has_target_window_focus, is_focus_confirmation_supported,
 };
 
 #[cfg(target_os = "macos")]
 pub use macos::get_foreground_window_info_internal;
 #[cfg(target_os = "macos")]
-pub use macos::restore_focus_to_insert_target_window;
+pub use macos::restore_focus_to_target_window;
 #[cfg(target_os = "macos")]
 pub(crate) use macos::{
     capture_frontmost_window_id, get_focus_anchor_rect_from_handle,
-    get_monitor_work_area_from_handle, has_insert_target_window_focus, is_focus_confirmation_supported,
+    get_monitor_work_area_from_handle, has_target_window_focus, is_focus_confirmation_supported,
     macos_front_window_title_for_pid,
 };
 
@@ -209,7 +209,7 @@ pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
 // ---------------------------------------------------------------------------
 
 #[cfg(not(any(windows, target_os = "macos")))]
-pub fn restore_focus_to_insert_target_window(
+pub fn restore_focus_to_target_window(
     _window_handle: &str,
     _focus_handle: Option<&str>,
 ) -> Result<(), String> {
@@ -228,7 +228,7 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-pub(crate) fn has_insert_target_window_focus(_state: &ShortcutGlobalState) -> bool {
+pub(crate) fn has_target_window_focus(_state: &ShortcutGlobalState) -> bool {
     false
 }
 
@@ -312,21 +312,21 @@ mod tests {
     }
 
     // -------------------------------------------------------------------
-    // insert_target_window_snapshot
+    // target_window_snapshot
     // -------------------------------------------------------------------
 
     #[test]
-    fn insert_target_window_snapshot_returns_none_when_empty() {
+    fn target_window_snapshot_returns_none_when_empty() {
         let state = ShortcutGlobalState::new();
-        let result = insert_target_window_snapshot(&state).expect("snapshot should succeed");
+        let result = target_window_snapshot(&state).expect("snapshot should succeed");
         assert!(
             result.is_none(),
-            "empty state should return None for insert target window"
+            "empty state should return None for target window"
         );
     }
 
     #[test]
-    fn insert_target_window_snapshot_returns_stored_value() {
+    fn target_window_snapshot_returns_stored_value() {
         let state = ShortcutGlobalState::new();
         let window = ForegroundWindowInfo {
             window_title: Some("TestApp".to_string()),
@@ -335,9 +335,9 @@ mod tests {
             focus_handle: None,
             window_id: None,
         };
-        *state.insert_target_window.lock().expect("lock should succeed") = Some(window);
+        *state.target_window.lock().expect("lock should succeed") = Some(window);
 
-        let result = insert_target_window_snapshot(&state).expect("snapshot should succeed");
+        let result = target_window_snapshot(&state).expect("snapshot should succeed");
         let stored = result.expect("snapshot should return stored window");
         assert_eq!(stored.window_title, Some("TestApp".to_string()));
         assert_eq!(stored.process_name, Some("com.test.app".to_string()));
@@ -349,7 +349,7 @@ mod tests {
     }
 
     // -------------------------------------------------------------------
-    // update_insert_target_window_from_observed
+    // update_target_window_from_observed
     // -------------------------------------------------------------------
 
     #[test]
@@ -363,11 +363,11 @@ mod tests {
             window_id: None,
         };
 
-        let result = update_insert_target_window_from_observed(&state, external.clone(), "[test]")
+        let result = update_target_window_from_observed(&state, external.clone(), "[test]")
             .expect("update should succeed");
         assert_eq!(result.window_title, external.window_title);
 
-        let stored = insert_target_window_snapshot(&state).expect("snapshot should succeed");
+        let stored = target_window_snapshot(&state).expect("snapshot should succeed");
         assert_eq!(
             stored.unwrap().window_title,
             external.window_title,
@@ -393,10 +393,10 @@ mod tests {
             window_id: None,
         };
 
-        update_insert_target_window_from_observed(&state, external.clone(), "[test]")
+        update_target_window_from_observed(&state, external.clone(), "[test]")
             .expect("first update should succeed");
 
-        let result = update_insert_target_window_from_observed(&state, app_window, "[test]")
+        let result = update_target_window_from_observed(&state, app_window, "[test]")
             .expect("second update should succeed");
         assert_eq!(
             result.window_title, external.window_title,
@@ -415,11 +415,11 @@ mod tests {
             window_id: None,
         };
 
-        let result = update_insert_target_window_from_observed(&state, app_window.clone(), "[test]")
+        let result = update_target_window_from_observed(&state, app_window.clone(), "[test]")
             .expect("update should succeed");
         assert_eq!(
             result.window_title, app_window.window_title,
-            "app window should be stored when no insert target window exists"
+            "app window should be stored when no target window exists"
         );
     }
 

@@ -16,8 +16,8 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 
 内容插入功能有两种触发机制，以 **Rapid ID 表达式** 作为核心语法：
 
-- **Quick Insert（快速插入）**：在 PressInsert 主窗口输入 Rapid ID 表达式，按 `Enter` 键插入到 insert_target_window（插入目标窗口）
-- **Direct Insert（直接插入）**：在 insert_target_window（其他应用输入框）中输入触发前缀（`*-` 或 `--`）后接 Rapid ID 表达式，按 `Enter` 直接触发插入
+- **Quick Insert（快速插入）**：在 PressInsert 主窗口输入 Rapid ID 表达式，按 `Enter` 键插入到 target_window（插入目标窗口）
+- **Direct Insert（直接插入）**：在 target_window（其他应用输入框）中输入触发前缀（`*-` 或 `--`）后接 Rapid ID 表达式，按 `Enter` 直接触发插入
 - **触发前缀**：`TRIGGER_PREFIX`（`*-` / `--`）
 - **Rapid ID 表达式**：单个 Rapid ID 或多个 Rapid ID 用 `+` 或 `,` 连接即构成 Rapid ID 表达式
 - 在内容列表与搜索结果中，鼠标中键点击内容项会直接触发插入：单选时插入当前内容项；多选时，只要点击的是任一已选内容项，就会按当前选择顺序插入全部已选内容项（仅 `normal` 输入模式生效；在按钮、输入框等交互控件上不会触发该插入）

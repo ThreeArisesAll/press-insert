@@ -2,8 +2,8 @@
 
 use super::ShortcutGlobalState;
 use crate::insert_session::{
-    active_insert_session, begin_insert_session, clear_insert_session,
-    end_main_window_input_flow, ForegroundWindowInfo, InsertSessionOwner,
+    active_insert_session, begin_insert_session, clear_insert_session, end_main_window_input_flow,
+    ForegroundWindowInfo, InsertSessionOwner,
 };
 
 #[test]
@@ -25,8 +25,7 @@ fn session_lifecycle() {
     assert_eq!(session.owner, InsertSessionOwner::MainWindow);
 
     // Clear the session
-    clear_insert_session(&coordinator, InsertSessionOwner::MainWindow)
-        .unwrap();
+    clear_insert_session(&coordinator, InsertSessionOwner::MainWindow).unwrap();
     assert!(active_insert_session(&coordinator).unwrap().is_none());
 }
 
@@ -58,10 +57,10 @@ fn window_visibility_tracking() {
 }
 
 #[test]
-fn insert_target_window_snapshot() {
+fn target_window_snapshot() {
     let coordinator = ShortcutGlobalState::new();
 
-    assert!(coordinator.insert_target_window_snapshot().is_none());
+    assert!(coordinator.target_window_snapshot().is_none());
 
     let window = ForegroundWindowInfo {
         window_title: Some("Test Window".to_string()),
@@ -70,9 +69,9 @@ fn insert_target_window_snapshot() {
         focus_handle: Some("focus:456".to_string()),
         window_id: None,
     };
-    coordinator.set_insert_target_window(Some(window.clone()));
+    coordinator.set_target_window(Some(window.clone()));
 
-    let snapshot = coordinator.insert_target_window_snapshot().unwrap();
+    let snapshot = coordinator.target_window_snapshot().unwrap();
     assert_eq!(snapshot.window_title, Some("Test Window".to_string()));
 }
 
@@ -90,11 +89,11 @@ fn end_main_window_input_flow_clears_state() {
 }
 
 #[test]
-fn insert_target_window_strong_target() {
+fn target_window_strong_target() {
     let coordinator = ShortcutGlobalState::new();
 
     // No window → no strong target
-    assert!(!coordinator.insert_target_window_has_strong_target());
+    assert!(!coordinator.target_window_has_strong_target());
 
     // Window with focus handle → strong target
     let window = ForegroundWindowInfo {
@@ -104,8 +103,8 @@ fn insert_target_window_strong_target() {
         focus_handle: Some("focus:456".to_string()),
         window_id: None,
     };
-    coordinator.set_insert_target_window(Some(window));
-    assert!(coordinator.insert_target_window_has_strong_target());
+    coordinator.set_target_window(Some(window));
+    assert!(coordinator.target_window_has_strong_target());
 }
 
 #[test]

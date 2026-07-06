@@ -15,8 +15,7 @@ use crate::insert_session::{
     ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::foreground::{
-    get_foreground_window_info_internal, insert_target_window_snapshot,
-    update_insert_target_window_from_observed,
+    get_foreground_window_info_internal, target_window_snapshot, update_target_window_from_observed,
 };
 use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
@@ -141,8 +140,8 @@ pub async fn show_insert_window(
     tracing::info!("Starting show_insert_window operation");
     let observed_foreground = get_foreground_window_info_internal();
     let foreground_info =
-        update_insert_target_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
-    tracing::debug!(title = ?foreground_info.window_title, "Insert target window captured");
+        update_target_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
+    tracing::debug!(title = ?foreground_info.window_title, "Target window captured");
 
     let window = app_handle
         .get_webview_window("main")
@@ -241,17 +240,17 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
     Ok(get_foreground_window_info_internal())
 }
 
-/// Get the focus anchor rectangle from the insert target window (for positioning popups).
+/// Get the focus anchor rectangle from the target window (for positioning popups).
 #[tauri::command]
 pub async fn get_insert_target_focus_anchor_rect(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorRect>, String> {
-    let insert_target_window = insert_target_window_snapshot(&state)?;
+    let target_window = target_window_snapshot(&state)?;
 
     #[cfg(windows)]
     {
         use crate::shortcut::foreground::get_focus_anchor_rect_from_handle;
-        if let Some(window) = insert_target_window {
+        if let Some(window) = target_window {
             if let Some(focus_handle) = window.focus_handle.as_deref() {
                 if let Some(rect) = get_focus_anchor_rect_from_handle(focus_handle) {
                     return Ok(Some(rect));
@@ -270,14 +269,14 @@ pub async fn get_insert_target_focus_anchor_rect(
     #[cfg(not(windows))]
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = insert_target_window;
+        let _ = target_window;
         Ok(None)
     }
 
     #[cfg(target_os = "macos")]
     {
         use crate::shortcut::foreground::get_focus_anchor_rect_from_handle;
-        if let Some(window) = insert_target_window {
+        if let Some(window) = target_window {
             if let Some(focus_handle) = window.focus_handle.as_deref() {
                 if let Some(rect) = get_focus_anchor_rect_from_handle(focus_handle) {
                     return Ok(Some(rect));
@@ -294,19 +293,19 @@ pub async fn get_insert_target_focus_anchor_rect(
     }
 }
 
-/// Get the focus anchor context (rect + monitor work area) from the insert target window.
+/// Get the focus anchor context (rect + monitor work area) from the target window.
 #[tauri::command]
 pub async fn get_insert_target_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorContext>, String> {
-    let insert_target_window = insert_target_window_snapshot(&state)?;
+    let target_window = target_window_snapshot(&state)?;
 
     #[cfg(windows)]
     {
         use crate::shortcut::foreground::{
             get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
         };
-        let Some(window) = insert_target_window else {
+        let Some(window) = target_window else {
             return Ok(None);
         };
 
@@ -346,7 +345,7 @@ pub async fn get_insert_target_focus_anchor_context(
     #[cfg(not(windows))]
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = insert_target_window;
+        let _ = target_window;
         Ok(None)
     }
 
@@ -355,7 +354,7 @@ pub async fn get_insert_target_focus_anchor_context(
         use crate::shortcut::foreground::{
             get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
         };
-        let Some(window) = insert_target_window else {
+        let Some(window) = target_window else {
             return Ok(None);
         };
 
@@ -421,7 +420,11 @@ pub async fn combo_perform_insert(
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
 ) -> Result<CopyPasteResult, String> {
-    tracing::debug!(context = "[combo_perform_insert]", stage = "clipboard_prepare", "Insert phase");
+    tracing::debug!(
+        context = "[combo_perform_insert]",
+        stage = "clipboard_prepare",
+        "Insert phase"
+    );
 
     track_err!(
         state,
@@ -430,11 +433,11 @@ pub async fn combo_perform_insert(
     let template_values = template_values.unwrap_or_default();
     tracing::debug!(context = %detect_insert_runtime_context(), "combo_perform_insert runtime context");
 
-    // Obtain the insert target window snapshot early so we can determine whether
+    // Obtain the target window snapshot early so we can determine whether
     // the paste target is a terminal. This is needed to sanitize template
     // variable values before rendering (prevent \n injection in terminals).
-    let insert_target_window_snapshot = track_err!(state, insert_target_window_snapshot(&state));
-    let target_is_terminal = insert_target_window_snapshot
+    let target_window_snapshot = track_err!(state, target_window_snapshot(&state));
+    let target_is_terminal = target_window_snapshot
         .as_ref()
         .and_then(|w| w.window_handle.as_deref())
         .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
@@ -443,10 +446,7 @@ pub async fn combo_perform_insert(
         crate::template::sanitize_template_values(&template_values, target_is_terminal);
 
     let op_started_at = std::time::Instant::now();
-    let sequence_parts = track_err!(
-        state,
-        prepare_combo_insert_parts(parts, &sanitized_values)
-    );
+    let sequence_parts = track_err!(state, prepare_combo_insert_parts(parts, &sanitized_values));
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
@@ -458,10 +458,14 @@ pub async fn combo_perform_insert(
 
     let _session_guard = track_err!(
         state,
-        begin_main_window_insert_guard(&state, &insert_target_window_snapshot)
+        begin_main_window_insert_guard(&state, &target_window_snapshot)
     );
 
-    tracing::debug!(context = "[combo_perform_insert]", stage = "focus_prepare", "Insert phase");
+    tracing::debug!(
+        context = "[combo_perform_insert]",
+        stage = "focus_prepare",
+        "Insert phase"
+    );
     let prepared_insert = track_err!(state, prepare_main_window_insert(
         &app_handle,
         &state,
@@ -480,7 +484,11 @@ pub async fn combo_perform_insert(
     timing.record_window_action(prepared_insert.window_action_started_at);
     timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
-    tracing::debug!(context = "[combo_perform_insert]", stage = "paste", "Insert phase");
+    tracing::debug!(
+        context = "[combo_perform_insert]",
+        stage = "paste",
+        "Insert phase"
+    );
     let paste_dispatch_started_at = std::time::Instant::now();
     let paste_error = execute_insert_sequence(
         &sequence_parts,
@@ -494,7 +502,11 @@ pub async fn combo_perform_insert(
     .await;
     timing.record_paste_dispatch(paste_dispatch_started_at);
 
-    tracing::debug!(context = "[combo_perform_insert]", stage = "restore", "Insert phase");
+    tracing::debug!(
+        context = "[combo_perform_insert]",
+        stage = "restore",
+        "Insert phase"
+    );
     let post_paste_restore_started_at = std::time::Instant::now();
     prepared_insert
         .window_session
@@ -507,7 +519,11 @@ pub async fn combo_perform_insert(
         .await;
     timing.record_post_paste_restore_wait(post_paste_restore_started_at);
 
-    tracing::debug!(context = "[combo_perform_insert]", stage = "done", "Insert phase");
+    tracing::debug!(
+        context = "[combo_perform_insert]",
+        stage = "done",
+        "Insert phase"
+    );
 
     let timing_outcome = match &paste_error {
         None => crate::performance::InsertOutcome::Success,

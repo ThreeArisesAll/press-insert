@@ -10,7 +10,7 @@ use crate::insert_session::{
     ForegroundWindowInfo, InsertSession, InsertSessionOwner,
 };
 use crate::shortcut::clipboard_ops::ClipboardMonitoringPauseGuard;
-use crate::shortcut::foreground::insert_target_window_snapshot;
+use crate::shortcut::foreground::target_window_snapshot;
 use crate::shortcut::insert_flow::{
     begin_main_window_insert_guard, execute_insert_sequence, log_stage_timing,
     prepare_main_window_insert,
@@ -29,7 +29,7 @@ pub struct ShortcutGlobalState {
     /// Active insert session (if any).
     pub(crate) active_insert_session: Mutex<Option<InsertSession>>,
     /// Previously focused window (paste target).
-    pub(crate) insert_target_window: Mutex<Option<ForegroundWindowInfo>>,
+    pub(crate) target_window: Mutex<Option<ForegroundWindowInfo>>,
     /// Whether the main window is currently visible.
     pub(crate) is_window_visible: Mutex<bool>,
 }
@@ -44,7 +44,7 @@ impl ShortcutGlobalState {
     pub fn new() -> Self {
         Self {
             active_insert_session: Mutex::new(None),
-            insert_target_window: Mutex::new(None),
+            target_window: Mutex::new(None),
             is_window_visible: Mutex::new(false),
         }
     }
@@ -79,28 +79,22 @@ impl ShortcutGlobalState {
             .unwrap_or_else(|e| e.into_inner())
     }
 
-    // ── Insert target window ───────────────────────────────────────────────
+    // ── Target window ───────────────────────────────────────────────
 
-    pub fn set_insert_target_window(&self, window: Option<ForegroundWindowInfo>) {
-        *self
-            .insert_target_window
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = window;
+    pub fn set_target_window(&self, window: Option<ForegroundWindowInfo>) {
+        *self.target_window.lock().unwrap_or_else(|e| e.into_inner()) = window;
     }
 
-    pub fn insert_target_window_snapshot(&self) -> Option<ForegroundWindowInfo> {
-        self.insert_target_window
+    pub fn target_window_snapshot(&self) -> Option<ForegroundWindowInfo> {
+        self.target_window
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
     }
 
-    /// Check if the insert target window has a strong target identity.
-    pub fn insert_target_window_has_strong_target(&self) -> bool {
-        let guard = self
-            .insert_target_window
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+    /// Check if the target window has a strong target identity.
+    pub fn target_window_has_strong_target(&self) -> bool {
+        let guard = self.target_window.lock().unwrap_or_else(|e| e.into_inner());
         guard
             .as_ref()
             .and_then(derive_focus_target)
@@ -158,7 +152,7 @@ impl ShortcutGlobalState {
             "[coordinator::execute_single_insert]",
         );
 
-        let prev_snapshot = insert_target_window_snapshot(self)?;
+        let prev_snapshot = target_window_snapshot(self)?;
         let _session_guard = begin_main_window_insert_guard(self, &prev_snapshot)?;
 
         let content = crate::services::get_content(app_handle, content_id)?;

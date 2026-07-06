@@ -1,7 +1,9 @@
-use crate::insert_types::InsertPart;
-use super::{collect_direct_insert_template_variables, derive_direct_insert_target, DirectInsertError};
-use crate::shortcut::types::prepare_insert_parts_from_contents;
+use super::{
+    collect_direct_insert_template_variables, derive_direct_insert_target, DirectInsertError,
+};
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
+use crate::insert_types::InsertPart;
+use crate::shortcut::types::prepare_insert_parts_from_contents;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -117,13 +119,9 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
     ];
 
     let template_values = HashMap::new();
-    let parts = prepare_insert_parts_from_contents(
-        &[1, 2, 3, 4, 5, 6],
-        &contents,
-        &template_values,
-        false,
-    )
-    .expect("mixed sequence should assemble");
+    let parts =
+        prepare_insert_parts_from_contents(&[1, 2, 3, 4, 5, 6], &contents, &template_values, false)
+            .expect("mixed sequence should assemble");
 
     // prepare_insert_parts_from_contents emits one part per content;
     // consecutive text merging is plan_insert_sequence's job.
@@ -155,13 +153,9 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
     ];
 
     let template_values = HashMap::new();
-    let parts = prepare_insert_parts_from_contents(
-        &[20, 84, 60, 80],
-        &contents,
-        &template_values,
-        false,
-    )
-    .expect("missing media payloads should be skipped");
+    let parts =
+        prepare_insert_parts_from_contents(&[20, 84, 60, 80], &contents, &template_values, false)
+            .expect("missing media payloads should be skipped");
 
     assert_eq!(
         parts,
@@ -180,9 +174,8 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
     ];
 
     let template_values = HashMap::new();
-    let error =
-        prepare_insert_parts_from_contents(&[84, 80], &contents, &template_values, false)
-            .expect_err("all unavailable media payloads should produce an empty-content error");
+    let error = prepare_insert_parts_from_contents(&[84, 80], &contents, &template_values, false)
+        .expect_err("all unavailable media payloads should produce an empty-content error");
 
     assert!(
         error.contains("empty"),
@@ -198,9 +191,8 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
     ];
 
     let template_values = HashMap::new();
-    let error =
-        prepare_insert_parts_from_contents(&[1, 2], &contents, &template_values, false)
-            .expect_err("all empty/None text values should produce an empty-content error");
+    let error = prepare_insert_parts_from_contents(&[1, 2], &contents, &template_values, false)
+        .expect_err("all empty/None text values should produce an empty-content error");
 
     assert!(
         error.contains("empty"),
@@ -229,9 +221,8 @@ fn build_direct_insert_parts_renders_template_variables() {
         ("team".to_string(), "Support".to_string()),
     ]);
 
-    let parts =
-        prepare_insert_parts_from_contents(&[11, 12], &contents, &template_values, false)
-            .expect("template text should render");
+    let parts = prepare_insert_parts_from_contents(&[11, 12], &contents, &template_values, false)
+        .expect("template text should render");
 
     // Per-content rendering; the two rendered parts are merged later by
     // plan_insert_sequence. Both orders produce the same final text since
@@ -319,14 +310,8 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
         prepare_insert_parts_from_contents(&[11], &contents, &template_values, false)
             .expect("non-terminal mode should render");
 
-    assert_eq!(
-        terminal_parts,
-        vec![InsertPart::Text("ab".to_string())]
-    );
-    assert_eq!(
-        non_terminal_parts,
-        vec![InsertPart::Text("ab".to_string())]
-    );
+    assert_eq!(terminal_parts, vec![InsertPart::Text("ab".to_string())]);
+    assert_eq!(non_terminal_parts, vec![InsertPart::Text("ab".to_string())]);
 }
 
 #[test]
@@ -408,7 +393,7 @@ fn pending_template_job_store_insert_remove_cancel() {
             key: "focus:test".to_string(),
             strength: InsertTargetStrength::Strong,
         }),
-        insert_target_window: None,
+        target_window: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
@@ -440,8 +425,8 @@ use crate::pi_trigger::template::PendingTemplateJobStore;
 // ── restore_focus_and_backspace safety tests ──
 
 #[test]
-fn restore_focus_and_backspace_calls_backspace_when_no_insert_target_window() {
-    // When there is no recorded insert_target_window, the function should
+fn restore_focus_and_backspace_calls_backspace_when_no_target_window() {
+    // When there is no recorded target_window, the function should
     // proceed directly to simulate_backspace without any focus checks.
     use crate::insert_session::ShortcutGlobalState;
 
@@ -460,19 +445,19 @@ fn restore_focus_and_backspace_calls_backspace_when_no_insert_target_window() {
 #[cfg(target_os = "macos")]
 #[test]
 fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
-    // Regression test for P1-2: if restore_focus_to_insert_target_window "succeeds"
+    // Regression test for P1-2: if restore_focus_to_target_window "succeeds"
     // (osascript exits 0) but the target app is not actually focused
     // afterwards, backspace must be skipped to avoid deleting text in the
     // wrong application.
     //
-    // We point insert_target_window at a nonexistent bundle id. Native activation
+    // We point target_window at a nonexistent bundle id. Native activation
     // will fail, the osascript fallback will run (Cmd+Tab side-effect is
     // acceptable for this test), but the post-restoration focus check will
     // fail because no real app matches the handle.
     use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
 
     let state = ShortcutGlobalState::new();
-    *state.insert_target_window.lock().unwrap() = Some(ForegroundWindowInfo {
+    *state.target_window.lock().unwrap() = Some(ForegroundWindowInfo {
         window_title: None,
         process_name: None,
         window_handle: Some("bundle:com.pressinsert.nonexistent.test.app".to_string()),
@@ -510,7 +495,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
     let job1 = super::PendingTemplateJob {
         rapid_ids: vec![1],
         target: None,
-        insert_target_window: None,
+        target_window: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
@@ -522,7 +507,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
     let job2 = super::PendingTemplateJob {
         rapid_ids: vec![2],
         target: None,
-        insert_target_window: None,
+        target_window: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
