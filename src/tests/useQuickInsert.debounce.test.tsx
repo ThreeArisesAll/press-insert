@@ -14,14 +14,21 @@ import { createContent } from "./helpers/contentFactory";
 const mockInvoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../utils/templateInsert", () => ({ resolveTemplateValuesForContent: vi.fn(async () => ({})) }));
+vi.mock("../utils/templateInsert", () => ({
+  resolveTemplateValuesForContent: vi.fn(async () => ({})),
+  resolveTemplateValuesForText: vi.fn(async () => ({})),
+  EMPTY_TEMPLATE_VALUES: {},
+}));
 
 describe("useQuickInsert flow (no debounce)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvoke.mockImplementation((command) => {
-      if (command === "copy_and_paste_content") {
+      if (command === "combo_perform_insert") {
         return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
+      }
+      if (command === "extract_template_variables") {
+        return Promise.resolve([]);
       }
       return Promise.resolve(undefined);
     });
@@ -79,7 +86,10 @@ describe("useQuickInsert flow (no debounce)", () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
+    expect(mockInvoke).toHaveBeenCalledWith(
+      "combo_perform_insert",
+      expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
+    );
     expect(result.current.quickInsertState).toBe("normal");
     expect(result.current.currentIdBuffer).toBe("");
   });
@@ -158,12 +168,15 @@ describe("useQuickInsert flow (no debounce)", () => {
 
   it("enqueues a manual paste notice when insert falls back to clipboard only", async () => {
     mockInvoke.mockImplementation((command) => {
-      if (command === "copy_and_paste_content") {
+      if (command === "combo_perform_insert") {
         return Promise.resolve({
           success: false,
           message: "Content copied to clipboard - please paste manually (Ctrl+V)",
           needs_manual_paste: true,
         });
+      }
+      if (command === "extract_template_variables") {
+        return Promise.resolve([]);
       }
       return Promise.resolve(undefined);
     });
@@ -181,7 +194,10 @@ describe("useQuickInsert flow (no debounce)", () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
+    expect(mockInvoke).toHaveBeenCalledWith(
+      "combo_perform_insert",
+      expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
+    );
     expect(useNotificationStore.getState().notifications).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -219,7 +235,10 @@ describe("useQuickInsert flow (no debounce)", () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(2) });
+    expect(mockInvoke).toHaveBeenCalledWith(
+      "combo_perform_insert",
+      expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
+    );
   });
 
   it("cancels on Escape and returns to normal state", () => {
@@ -332,10 +351,13 @@ describe("useQuickInsert flow (no debounce)", () => {
   it("prevents double-insert when Enter pressed rapidly twice", async () => {
     let resolveInsert: (() => void) | null = null;
     mockInvoke.mockImplementation((command) => {
-      if (command === "copy_and_paste_content") {
+      if (command === "combo_perform_insert") {
         return new Promise((resolve) => {
           resolveInsert = () => resolve({ success: true, message: "ok", needs_manual_paste: false });
         });
+      }
+      if (command === "extract_template_variables") {
+        return Promise.resolve([]);
       }
       return Promise.resolve(undefined);
     });
@@ -374,10 +396,13 @@ describe("useQuickInsert flow (no debounce)", () => {
   it("blocks all key events during insert state", async () => {
     let resolveInsert: (() => void) | null = null;
     mockInvoke.mockImplementation((command) => {
-      if (command === "copy_and_paste_content") {
+      if (command === "combo_perform_insert") {
         return new Promise((resolve) => {
           resolveInsert = () => resolve({ success: true, message: "ok", needs_manual_paste: false });
         });
+      }
+      if (command === "extract_template_variables") {
+        return Promise.resolve([]);
       }
       return Promise.resolve(undefined);
     });
@@ -420,8 +445,11 @@ describe("useQuickInsert debounced not-found detection (no Enter needed)", () =>
     vi.clearAllMocks();
     vi.useFakeTimers();
     mockInvoke.mockImplementation((command) => {
-      if (command === "copy_and_paste_content") {
+      if (command === "combo_perform_insert") {
         return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
+      }
+      if (command === "extract_template_variables") {
+        return Promise.resolve([]);
       }
       return Promise.resolve(undefined);
     });

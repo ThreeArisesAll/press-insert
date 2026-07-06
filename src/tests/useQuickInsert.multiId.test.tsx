@@ -1,0 +1,264 @@
+import { asContentId, asLibraryId } from "../types";
+import { renderHook, act } from "./testUtils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useQuickInsert } from "../hooks/useQuickInsert";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useQuickInsertStore } from "../store/useQuickInsertStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useNotificationStore } from "../store/useNotificationStore";
+import { createContent } from "./helpers/contentFactory";
+
+const mockInvoke = vi.fn();
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
+
+vi.mock("../utils/templateInsert", () => ({
+  resolveTemplateValuesForContent: vi.fn(async () => ({})),
+  resolveTemplateValuesForText: vi.fn(async () => ({})),
+  EMPTY_TEMPLATE_VALUES: {},
+}));
+
+describe("useQuickInsert multi-ID chaining", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockInvoke.mockImplementation((command) => {
+      if (command === "combo_perform_insert") {
+        return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
+      }
+      if (command === "extract_template_variables") {
+        return Promise.resolve([]);
+      }
+      return Promise.resolve(undefined);
+    });
+
+    act(() => {
+      useContentDataStore
+        .getState()
+        .setContents([
+          createContent({
+            id: asContentId(1),
+            rapid_id: asContentId(1),
+            library_id: asLibraryId(1),
+            text_value: "Alpha",
+          }),
+          createContent({
+            id: asContentId(2),
+            rapid_id: asContentId(2),
+            library_id: asLibraryId(1),
+            text_value: "Beta",
+          }),
+          createContent({
+            id: asContentId(3),
+            rapid_id: asContentId(3),
+            library_id: asLibraryId(1),
+            text_value: "Gamma",
+          }),
+        ]);
+      useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
+      useInputModeStore.getState().setIsLocateMode(false);
+      useContentDataStore.getState().setSelectedContentId(null);
+      useNotificationStore.getState().clear();
+      useQuickInsertStore.getState().returnToNormal();
+    });
+  });
+
+  it("confirms an ID on + separator and allows typing the next ID", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type "1"
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.currentIdBuffer).toBe("1");
+
+    // Press + to confirm
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.currentIdBuffer).toBe("");
+
+    // Type "2"
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.currentIdBuffer).toBe("2");
+    expect(result.current.confirmedIds).toEqual([1]);
+  });
+
+  it("confirms an ID on , separator", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.currentIdBuffer).toBe("");
+  });
+
+  it("inserts multiple contents on Enter after chaining with +", async () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type 1 + 2
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.currentIdBuffer).toBe("2");
+
+    // Press Enter to insert all
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", { parts: [{ kind: "text", text: "Alpha Beta" }] });
+    expect(result.current.quickInsertState).toBe("normal");
+  });
+
+  it("Backspace on empty buffer removes last confirmed ID and restores it", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type 1 + 2
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([1, 2]);
+    expect(result.current.currentIdBuffer).toBe("");
+
+    // Backspace on empty buffer — should restore "2" to buffer
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.currentIdBuffer).toBe("2");
+  });
+
+  it("Backspace on single-char buffer with confirmed IDs clears the char", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type 1 + 2
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.currentIdBuffer).toBe("2");
+
+    // Backspace on single char "2" with confirmed IDs — clears buffer, keeps confirmed
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.currentIdBuffer).toBe("");
+  });
+
+  it("shows not-found error when separator pressed with non-matching buffer", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type 9 (non-existent) then +
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.confirmedIds).toEqual([]);
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.error?.key).toBe("inputIndicator.notFound");
+  });
+
+  it("shows not-found error when Enter pressed with non-matching ID in chain", async () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type 1 + 9 (non-existent)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+
+    expect(mockInvoke).not.toHaveBeenCalled();
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.error?.key).toBe("inputIndicator.notFound");
+  });
+
+  it("provides previewItems for confirmed + current buffer", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type 1 + 2
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.previewItems).toHaveLength(2);
+    expect(result.current.previewItems[0]).toEqual({ rapidId: 1, previewText: "Alpha", isFile: false, filePath: null });
+    expect(result.current.previewItems[1]).toEqual({ rapidId: 2, previewText: "Beta", isFile: false, filePath: null });
+  });
+
+  it("ignores separator in normal mode with no buffer and no confirmed IDs", () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Press + in normal mode — should be ignored
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+
+    expect(result.current.quickInsertState).toBe("normal");
+    expect(result.current.confirmedIds).toEqual([]);
+    expect(result.current.currentIdBuffer).toBe("");
+  });
+});
