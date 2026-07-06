@@ -144,7 +144,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。
 应用启动时自动备份数据库：
 
 - 备份路径：`<app_data_dir>/backups/`
-- 备份间隔：7 天（最近一次备份超过 7 天才触发新备份）
+- 备份间隔：1 天（最近一次备份超过 1 天才触发新备份）
 - 保留数量：最多 5 个备份，超出自动清理最旧的
 
 ## 技术栈
@@ -154,20 +154,20 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。
 - `React 18`
 - `Vite`
 - `TypeScript`
-- `Zustand v5`（选择器浅比较使用 `useShallow`，见 AGENTS.md）
+- `Zustand v5`
 - `@radix-ui/react-dialog`
-- `Web Audio API`（录音提示音合成）
+- `Web Audio API`
 - `Vitest` + `Testing Library` + `happy-dom`
 
 ### Tauri backend
 
 - `Rust`
 - `Tauri 2`
-- `rusqlite`（SQLite）
+- `rusqlite`
 - `arboard`
 - `reqwest`
 - `tokio`
-- `cpal`（录音与音频处理）
+- `cpal`
 - `tauri-plugin-dialog`
 - `tauri-plugin-shell`
 - `tauri-plugin-global-shortcut`
@@ -183,103 +183,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。
 - `Vitest`
 - `ESLint`
 
-## 环境要求
-
-- `Node 22.22.0`
-- `npm`
-- `Rust` stable toolchain
-- 构建桌面应用时需要本机满足对应平台的 Tauri 依赖
-
-说明：
-
-- 根项目与 `www/` 当前都以 `Node 22.22.0` 为目标版本
-
-## 快速开始
-
-### 1. 安装根项目依赖
-
-```bash
-npm install
-```
-
-### 2. 启动桌面前端开发服务器
-
-```bash
-npm run dev
-```
-
-### 3. 启动完整桌面应用（推荐）
-
-```bash
-npm run tauri:dev
-```
-
-### 4. 构建桌面前端
-
-```bash
-npm run build
-```
-
-### 5. 单独开发官网
-
-```bash
-cd www
-npm install
-npm run dev
-```
-
-## 常用命令
-
-### 根项目（桌面端）
-
-```bash
-npm run dev
-npm run dev:safe
-npm run tauri:dev
-npm run build
-npm run preview
-
-npm run test
-npm run test:ui
-npm run test:run
-npm run test:coverage
-npm run test:windows-insert
-npm run check:windows-insert
-npm run e2e:insert:notepad
-
-npm run version:sync
-npm run check:version-sync
-npm run insertion-smoke:extract -- path/to/tauri.log
-
-npm run tauri:build
-npm run tauri:build:win
-npm run tauri:build:mac
-```
-
-### Rust 校验
-
-```bash
-cargo check --manifest-path src-tauri/Cargo.toml
-cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test
-```
-
-### 网站项目（在 `www/` 下执行）
-
-```bash
-npm run dev
-npm run build
-npm run lint
-npm run preview
-
-npm run test
-npm run test:ui
-npm run test:run
-npm run test:coverage
-
-npm run check:download-links
-```
-
 ## 发布
 
 - macOS 端在 APP Store 发布
-- Windows 端在 PressInsert 官方网站上发布（以 GitHub Releases 为下载源）
+- Windows 端在 PressInsert 官方网站（https://pressinsert.threeaa.com）上发布（以 GitHub Releases 为下载源）

@@ -12,8 +12,8 @@ use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, Env
 /// Maximum number of database backups to retain.
 const MAX_BACKUPS: usize = 5;
 
-/// Backup interval: run backup if the last backup is older than 7 days.
-const BACKUP_INTERVAL_SECS: i64 = 7 * 24 * 60 * 60;
+/// Backup interval: run backup if the last backup is older than 1 day.
+const BACKUP_INTERVAL_SECS: i64 = 1 * 24 * 60 * 60;
 
 /// Initialize the tracing subscriber with file and console layers.
 ///
@@ -86,7 +86,7 @@ pub fn init_logging(app_data_dir: &Path) {
 /// Run database auto-backup on startup.
 ///
 /// Backs up `<app_data_dir>/press_insert.db` to `<app_data_dir>/backups/`.
-/// - Skips if a backup exists that is less than 7 days old.
+/// - Skips if a backup exists that is less than 1 day old.
 /// - Retains only the 5 most recent backups.
 pub fn maybe_backup_database(app_data_dir: &Path) {
     let db_path = app_data_dir.join("press_insert.db");
