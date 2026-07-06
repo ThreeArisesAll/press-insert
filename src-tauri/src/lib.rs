@@ -106,6 +106,7 @@ pub mod screenshot;
 pub mod secure_storage;
 pub mod services;
 pub mod shortcut;
+pub mod storekit;
 pub mod template;
 pub mod trackpad_gesture;
 pub mod tray;
