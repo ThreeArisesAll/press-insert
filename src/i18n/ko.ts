@@ -1061,8 +1061,10 @@ export const ko: typeof zhCN = {
     cancelOrContinue: "Esc 를 눌러 취소하거나 Backspace 를 눌러 입력 수정",
     escCancel: "취소",
     backspaceDelete: "입력 수정",
+    addMore: "추가",
     enterInsert: "삽입",
     fileContent: "[파일]",
+    fileContentsIncluded: "{{count}}개 파일 콘텐츠 포함",
   },
 
   comboIndicator: {

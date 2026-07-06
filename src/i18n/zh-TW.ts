@@ -1037,8 +1037,10 @@ export const zhTW: typeof zhCN = {
     cancelOrContinue: "按 Esc 取消或者按 Backspace 修改輸入",
     escCancel: "取消",
     backspaceDelete: "修改輸入",
+    addMore: "添加更多",
     enterInsert: "插入",
     fileContent: "[檔案]",
+    fileContentsIncluded: "包含 {{count}} 個檔案內容",
   },
 
   comboIndicator: {

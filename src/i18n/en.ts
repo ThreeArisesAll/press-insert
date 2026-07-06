@@ -1086,8 +1086,10 @@ export const en: typeof zhCN = {
     cancelOrContinue: "Press Esc to cancel or Backspace to edit",
     escCancel: "CANCEL",
     backspaceDelete: "EDIT",
+    addMore: "ADD MORE",
     enterInsert: "INSERT",
     fileContent: "[File]",
+    fileContentsIncluded: "{{count}} file content(s) included",
   },
 
   comboIndicator: {

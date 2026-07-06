@@ -11,6 +11,10 @@ export interface InputIndicatorProps {
   isInserting: boolean;
   filePath: string | null;
   isFile: boolean;
+  /** Ordered list of confirmed Rapid IDs accumulated via + or , separators */
+  confirmedIds?: number[];
+  /** Ordered preview items (confirmed + current buffer preview) */
+  previewItems?: Array<{ rapidId: number; previewText: string; isFile: boolean; filePath: string | null }>;
   cancel?: () => void;
   showAnimation?: boolean;
 }
@@ -24,6 +28,7 @@ const DEFAULT_KEY_HINTS: KeyHint[] = [{ key: "Esc", label: "inputIndicator.escCa
 const INPUT_KEY_HINTS: KeyHint[] = [
   { key: "Esc", label: "inputIndicator.escCancel" },
   { key: "Backspace", label: "inputIndicator.backspaceDelete" },
+  { key: "+ / ,", label: "inputIndicator.addMore" },
   { key: "Enter", label: "inputIndicator.enterInsert" },
 ];
 
@@ -61,6 +66,27 @@ function getStatusSubtext(
   }
 }
 
+/**
+ * Build the display string for the Rapid ID chain.
+ * Shows confirmed IDs joined by " + ", plus the current buffer as a pending ID.
+ * Example: "1 + 2 + 3" or "1 + 2" or just "3"
+ */
+function getRapidIdsDisplay(confirmedIds: number[], currentIdBuffer: string): string {
+  const confirmedStr = confirmedIds.join(" + ");
+  const pendingId = currentIdBuffer;
+
+  if (pendingId) {
+    return confirmedStr ? `${confirmedStr} + ${pendingId}` : pendingId;
+  }
+
+  // If in inputting with confirmed IDs but no current buffer, show trailing +
+  if (confirmedIds.length > 0) {
+    return `${confirmedStr} +`;
+  }
+
+  return confirmedStr;
+}
+
 export function InputIndicator({
   quickInsertState,
   currentIdBuffer,
@@ -69,6 +95,8 @@ export function InputIndicator({
   isInserting,
   filePath,
   isFile,
+  confirmedIds = [],
+  previewItems = [],
   cancel,
   showAnimation = true,
 }: InputIndicatorProps): ReactElement | null {
@@ -83,7 +111,7 @@ export function InputIndicator({
       return;
     }
     pre.scrollTop = pre.scrollHeight;
-  }, [previewText]);
+  }, [previewText, previewItems]);
 
   if (quickInsertState === "normal") {
     return null;
@@ -94,8 +122,19 @@ export function InputIndicator({
   const keyHints = canCancel ? resolveKeyHints(quickInsertState) : [];
   const statusText = getStatusText(isError, t);
   const statusSubtext = getStatusSubtext(quickInsertState, isError, error, currentIdBuffer, t);
-  const showPreview = (previewText || (isFile && filePath)) && !isError;
-  const displayIndex = currentIdBuffer || t("inputIndicator.title");
+
+  // Multi-ID display: show the full chain (confirmed + pending)
+  const rapidIdsDisplay = getRapidIdsDisplay(confirmedIds, currentIdBuffer);
+  const hasMultipleIds = confirmedIds.length > 0;
+
+  // File count from preview items
+  const fileCount = previewItems.filter((item) => item.isFile).length;
+
+  // Preview: use joined preview text from previewItems if multiple, else single preview
+  const multiPreviewText =
+    previewItems.length > 1 ? previewItems.map((item) => item.previewText).join("\n") : previewText;
+  const showPreview = (multiPreviewText || (isFile && filePath) || fileCount > 0) && !isError;
+  const displayIndex = rapidIdsDisplay || t("inputIndicator.title");
 
   return (
     <Fragment>
@@ -161,7 +200,7 @@ export function InputIndicator({
                 {t("inputIndicator.contentPreview")}
               </p>
 
-              {isFile ?
+              {fileCount > 0 && !hasMultipleIds && isFile ?
                 <div className="space-y-2">
                   <p className="text-sm text-foreground-variant">{t("inputIndicator.fileContent")}</p>
                   {filePath && (
@@ -174,9 +213,17 @@ export function InputIndicator({
                   ref={previewRef}
                   className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant"
                 >
-                  {previewText}
+                  {multiPreviewText}
                 </pre>
               }
+
+              {fileCount > 0 && (
+                <div className="mt-2 border-t border-border/20 pt-2">
+                  <p className="text-xs text-foreground">
+                    {t("inputIndicator.fileContentsIncluded", { count: fileCount })}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}

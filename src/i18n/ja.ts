@@ -1065,8 +1065,10 @@ export const ja: typeof zhCN = {
     cancelOrContinue: "Esc でキャンセル、Backspace で入力を修正",
     escCancel: "キャンセル",
     backspaceDelete: "入力を修正",
+    addMore: "追加",
     enterInsert: "挿入",
     fileContent: "[ファイル]",
+    fileContentsIncluded: "{{count}} 個のファイル内容を含む",
   },
 
   comboIndicator: {

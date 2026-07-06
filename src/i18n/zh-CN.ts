@@ -1030,8 +1030,10 @@ export const zhCN = {
     cancelOrContinue: "按 Esc 取消或者按 Backspace 修改输入",
     escCancel: "取消",
     backspaceDelete: "修改输入",
+    addMore: "添加更多",
     enterInsert: "插入",
     fileContent: "[文件]",
+    fileContentsIncluded: "包含 {{count}} 个文件内容",
   },
 
   comboIndicator: {
