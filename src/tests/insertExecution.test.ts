@@ -78,14 +78,15 @@ describe("insertExecution", () => {
     });
   });
 
-  it("keeps the single-item insert path for one content item", async () => {
+  it("routes single-item insert through the unified ordered path", async () => {
     const content = createContent({ id: asContentId(9), text_value: "Solo" });
 
     await executeOrderedContentInsert([content]);
 
-    expect(mockResolveTemplateValuesForContent).toHaveBeenCalledWith(content);
-    expect(mockCopyAndPasteContent).toHaveBeenCalledWith(9, {});
-    expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+    // Single item now goes through comboPerformInsertSequence, not copyAndPasteContent
+    expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Solo");
+    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], {});
+    expect(mockCopyAndPasteContent).not.toHaveBeenCalled();
   });
 
   it("executes multi-select insert through combo sequence with one template resolution", async () => {

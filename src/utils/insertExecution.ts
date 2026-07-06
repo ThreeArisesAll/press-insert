@@ -132,7 +132,7 @@ export async function executeOrderedInsertPayload(
 
 /**
  * Execute one or more content items in the provided order.
- * A single content item keeps the dedicated single-item insert path.
+ * All quantities go through the unified ordered insert path.
  */
 export async function executeOrderedContentInsert(
   contents: Array<Content | null | undefined>,
@@ -140,10 +140,6 @@ export async function executeOrderedContentInsert(
   const orderedContents = contents.filter((content): content is Content => Boolean(content));
   if (orderedContents.length === 0) {
     return null;
-  }
-
-  if (orderedContents.length === 1) {
-    return executeContentInsert(orderedContents[0].id, orderedContents[0]);
   }
 
   const payload = buildOrderedContentInsertPayload(orderedContents);
