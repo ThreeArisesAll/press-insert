@@ -36,7 +36,6 @@ export { LicenseManager } from "./LicenseManager";
 // ============================================================================
 
 export { InputIndicator } from "./InputIndicator";
-export { ComboIndicator } from "./ComboIndicator";
 export { AiActions, resolveAiMenuOptions } from "./AiActions";
 export type { AiActionsProps, AiActionsHandle } from "./AiActions";
 

@@ -68,20 +68,6 @@ describe("useQuickInsertWindow Escape handling", () => {
     unmount();
   });
 
-  it("keeps quick insert visible when inputMode is combo", async () => {
-    const { result, unmount } = renderHook(() => useQuickInsertWindow());
-
-    await enterVisibleState(result);
-
-    act(() => {
-      useInputModeStore.getState().setInputMode("combo");
-    });
-    dispatchEscape();
-
-    expect(getInvokedCommands()).toEqual(["show_insert_window"]);
-    unmount();
-  });
-
   it("still hides quick insert on Escape when inputMode is normal", async () => {
     const { result, unmount } = renderHook(() => useQuickInsertWindow());
 

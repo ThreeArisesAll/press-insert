@@ -151,7 +151,7 @@ export type WindowBehavior = "normal" | "minimize" | "always-on-top";
 /**
  * Input mode type
  */
-export type InputMode = "normal" | "locate" | "combo";
+export type InputMode = "normal" | "locate";
 
 /**
  * Foreground window info

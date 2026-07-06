@@ -12,7 +12,7 @@
  * - Escape key IS intercepted normally when swap mode is inactive
  * - Edge cases: text input focus, dropdown focus, disabled interceptor,
  *   multiple content IDs, throttle behavior, mode transitions
- * - Coexistence with other passthrough modes (locate, combo)
+ * - Coexistence with other passthrough modes (locate)
  */
 
 import { asContentId, asLibraryId } from "../types";
@@ -21,7 +21,6 @@ import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { useInputModeStore } from "../store/useInputModeStore";
-import { useComboStore } from "../store/useComboStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
 
@@ -51,7 +50,6 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     globalKeydownHandler = null;
     useNotificationStore.getState().clear();
     useInputModeStore.setState({ isLocateMode: false });
-    useComboStore.getState().resetComboState();
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
   });
 
@@ -59,7 +57,6 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     vi.useRealTimers();
     useNotificationStore.getState().clear();
     useInputModeStore.setState({ isLocateMode: false });
-    useComboStore.getState().resetComboState();
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
   });
 
@@ -83,7 +80,10 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not stop dispatch when swap mode is active with multiple content ids", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2), asContentId(3)], sharedSwapSourceLibraryId: asLibraryId(5) });
+    useContentUiStore.setState({
+      sharedSwapContentIds: [asContentId(1), asContentId(2), asContentId(3)],
+      sharedSwapSourceLibraryId: asLibraryId(5),
+    });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -439,26 +439,9 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
   });
 
-  it("does not stop dispatch when both swap mode and combo mode are active", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
-    useComboStore.getState().activateComboMode();
-
-    renderHook(() => useEscKeyInterceptor());
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(mockEvent.preventDefault).toHaveBeenCalled();
-    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
-  });
-
-  it("does not stop dispatch when all three passthrough modes are active", () => {
+  it("does not stop dispatch when both swap mode and locate mode are active", () => {
     useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     useInputModeStore.setState({ isLocateMode: true });
-    useComboStore.getState().activateComboMode();
 
     renderHook(() => useEscKeyInterceptor());
 

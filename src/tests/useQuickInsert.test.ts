@@ -66,10 +66,10 @@ describe("Architecture: Direct insert on Enter (no locate intermediate state)", 
 });
 
 // ============================================================================
-// Combo Insert Mode Protection Test
+// Input Mode Activation Tests
 // ============================================================================
 
-describe("Combo insert mode protection: Number keys should not activate quick insert mode", () => {
+describe("Quick insert mode activation: Number keys should activate only in normal mode", () => {
   beforeEach(() => {
     const store = useInputModeStore.getState();
     store.setInputMode("normal");
@@ -77,13 +77,7 @@ describe("Combo insert mode protection: Number keys should not activate quick in
     useQuickInsertStore.getState().returnToNormal();
   });
 
-  it("should not activate quick insert mode when inputMode is combo", () => {
-    useInputModeStore.getState().setInputMode("combo");
-    expect(useInputModeStore.getState().inputMode).toBe("combo");
-    // The hook should respect this and not activate when inputMode is not 'normal'
-  });
-
-  it("should not re-activate when already in inputting state", () => {
+  it("should not re-activate when already in locate mode", () => {
     useInputModeStore.getState().setInputMode("locate");
     expect(useInputModeStore.getState().inputMode).toBe("locate");
     // The hook should respect this and not re-activate

@@ -329,25 +329,6 @@ describe("useQuickInsert flow (no debounce)", () => {
     });
   });
 
-  it("does not activate when inputMode is combo", () => {
-    act(() => {
-      useInputModeStore.getState().setInputMode("combo");
-    });
-
-    const { result } = renderHook(() => useQuickInsert());
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
-    });
-
-    expect(result.current.quickInsertState).toBe("normal");
-    expect(result.current.currentIdBuffer).toBe("");
-
-    act(() => {
-      useInputModeStore.getState().setInputMode("normal");
-    });
-  });
-
   it("prevents double-insert when Enter pressed rapidly twice", async () => {
     let resolveInsert: (() => void) | null = null;
     mockInvoke.mockImplementation((command) => {

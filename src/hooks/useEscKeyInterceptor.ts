@@ -9,8 +9,7 @@
  *    `<textarea>`, or `contenteditable` element.
  * 3. **Dropdown guard** — passes through if focus is inside a `[role="listbox"]`,
  *    `[role="menu"]`, or `[role="dialog"]`.
- * 4. **Application-state guard** — passes through when in locate mode, combo
- *    mode, or swap mode.
+ * 4. **Application-state guard** — passes through when in locate mode or swap mode.
  *
  * If none of the guards pass through, the Escape event is consumed and the
  * optional `onEscIntercepted` callback is invoked.
@@ -21,7 +20,6 @@ import { useCallback, useRef } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useNotificationStore } from "../store";
 import { useInputModeStore } from "../store/useInputModeStore";
-import { useComboStore } from "../store/useComboStore";
 import { useContentUiStore } from "../store";
 
 interface UseEscKeyInterceptorOptions {
@@ -45,9 +43,6 @@ const isInsideDropdown = (): boolean => {
 
 const shouldPassthroughEsc = (): boolean => {
   if (useInputModeStore.getState().isLocateMode) {
-    return true;
-  }
-  if (useComboStore.getState().comboState !== "normal") {
     return true;
   }
   if (useContentUiStore.getState().sharedSwapContentIds.length > 0) {

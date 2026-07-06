@@ -3,8 +3,8 @@
  * Implements a state machine for quick insert (Rapid ID) functionality:
  * Normal → Inputting → Insert
  *
- * This store mirrors the architecture of useComboStore:
- * - State is managed in a dedicated Zustand store (not local component state)
+ * This store provides:
+ * - State managed in a dedicated Zustand store (not local component state)
  * - Structured errors with i18n keys (QuickInsertError)
  * - Explicit "insert" state for the insert execution phase
  * - Two error slots: `error` (confirmed, set on Enter, drives replace-on-error)

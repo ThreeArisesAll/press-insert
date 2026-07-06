@@ -2,9 +2,7 @@ import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "./testUtils";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
-import { useComboInsert } from "../hooks/useComboInsert";
 import { useInputModeStore } from "../store/useInputModeStore";
-import { useComboStore } from "../store/useComboStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { createContent } from "./helpers/contentFactory";
@@ -46,7 +44,6 @@ describe("useQuickInsertKeyHandler", () => {
           createContent({ id: asContentId(2), content_type: "text", text_value: "Second item" }),
         ]);
       useContentDataStore.getState().setSelectedContentId(asContentId(1));
-      useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
     });
 
@@ -139,26 +136,6 @@ describe("useQuickInsertKeyHandler", () => {
       });
     });
   });
-
-  it("does not insert the selected item when Enter is pressed immediately after combo activation", async () => {
-    renderHook(() => {
-      useComboInsert();
-      useQuickInsertKeyHandler();
-    });
-
-    act(() => {
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "-", bubbles: true, cancelable: true }));
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-    });
-
-    await Promise.resolve();
-
-    expect(useInputModeStore.getState().inputMode).toBe("combo");
-    expect(useComboStore.getState().comboState).toBe("combo-input");
-    expect(mockInvoke).not.toHaveBeenCalled();
-  });
-
-  // NOTE: combo mode test above will be removed in Task 7 when combo code is deleted.
 
   it("plays success-2.mp3 on successful quick insert", async () => {
     renderHook(() => useQuickInsertKeyHandler());

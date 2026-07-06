@@ -62,7 +62,7 @@ const SEPARATOR_KEYS = ["+", ","];
  * Hook for quick insert — lets users insert a content item by typing its
  * Rapid ID digits and pressing Enter.
  *
- * State machine (mirrors useComboInsert architecture):
+ * State machine:
  *   normal → inputting  : user presses digit key
  *   inputting → insert  : user presses Enter (resolve + insert in one step)
  *   inputting + advisory error : user pauses on a non-matching Rapid ID
@@ -250,10 +250,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
       // ── Digit key ────────────────────────────────────────────────────────
       if (/^[0-9]$/.test(key)) {
-        if (latestInputMode === "combo") {
-          return;
-        }
-
         if (store.quickInsertState === "normal" && latestInputMode !== "normal") {
           return;
         }
@@ -455,7 +451,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   }, [confirmedIds, contentIndex, contents, matchedContent, previewText, isFile, filePath, inputBuffer]);
 
   // ============================================================================
-  // Debounced not-found detection (shared with useComboInsert)
+  // Debounced not-found detection
   // ============================================================================
 
   const hasConfirmedError = useCallback(() => Boolean(useQuickInsertStore.getState().error), []);

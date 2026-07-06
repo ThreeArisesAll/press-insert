@@ -20,7 +20,6 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useAppNotice } from "./useAppNotice";
 import { useContentSearch } from "./useContentSearch";
 import { useQuickInsert } from "./useQuickInsert";
-import { useComboInsert } from "./useComboInsert";
 import { useAiEngineConfig } from "./useAiEngineConfig";
 import { useContentListHeight } from "./useContentListHeight";
 import { useUserGuidePreference } from "./useUserGuidePreference";
@@ -91,8 +90,6 @@ export function useAppShellData() {
     },
   });
 
-  const comboInsert = useComboInsert();
-
   // ── User guide ─────────────────────────────────────────────────────────────
 
   const { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen } =
@@ -101,7 +98,6 @@ export function useAppShellData() {
   return {
     aiEngineConfig,
     availableSearchTags,
-    comboInsert,
     contentItemTooltipEnabled,
     contentListAreaRef,
     contentListHeight,

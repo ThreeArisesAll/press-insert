@@ -1,8 +1,8 @@
 /**
  * Input mode state slice.
  *
- * Owns transient keyboard input state used by the quick insert and combo insert
- * flows: locate mode, typed buffer and the active input mode enum. None of this
+ * Owns transient keyboard input state used by the quick insert flow:
+ * locate mode, typed buffer and the active input mode enum. None of this
  * state is persisted because it is a runtime session detail.
  */
 

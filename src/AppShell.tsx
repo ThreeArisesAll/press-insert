@@ -27,7 +27,6 @@ import { EmptyState } from "./components/EmptyState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { CreateContentButton } from "./components/CreateContentButton";
 import { InputIndicator } from "./components/InputIndicator";
-import { ComboIndicator } from "./components/ComboIndicator";
 import { AppInitializer } from "./AppInitializer";
 import { ShortcutLayer } from "./ShortcutLayer";
 import { ModalManager } from "./ModalManager";
@@ -209,9 +208,8 @@ export function AppShell() {
               isUserGuideModalOpen={data.isUserGuideModalOpen}
               handleOpenUserGuide={data.handleOpenUserGuide}
             />
-            {/* Quick Insert & Combo Insert indicators */}
+            {/* Quick Insert indicator */}
             <InputIndicator {...data.quickInsert} />
-            <ComboIndicator {...data.comboInsert} />
             <NotificationCenter />
           </div>
         </ErrorBoundary>

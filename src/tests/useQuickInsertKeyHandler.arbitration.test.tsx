@@ -16,10 +16,8 @@
 import { asContentId, asLibraryId } from "../types";
 import { renderHook, act, waitFor } from "./testUtils";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
-import { useComboInsert } from "../hooks/useComboInsert";
 import { useQuickInsert } from "../hooks/useQuickInsert";
 import { useInputModeStore } from "../store/useInputModeStore";
-import { useComboStore } from "../store/useComboStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { createContent } from "./helpers/contentFactory";
@@ -49,7 +47,6 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
           createContent({ id: asContentId(2), rapid_id: asContentId(2) }),
         ]);
       useContentDataStore.getState().setSelectedContentId(asContentId(1));
-      useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
     });
 
@@ -247,57 +244,6 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(expect.any(Error));
     });
-  });
-});
-
-describe("quick insert vs combo insert priority", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
-
-    act(() => {
-      useInputModeStore.getState().setInputMode("normal");
-      useInputModeStore.getState().setInputBuffer("");
-      useContentDataStore
-        .getState()
-        .setContents([
-          createContent({ id: asContentId(1), rapid_id: asContentId(1) }),
-          createContent({ id: asContentId(2), rapid_id: asContentId(2) }),
-        ]);
-      useContentDataStore.getState().setSelectedContentId(null);
-      useComboStore.getState().resetComboState();
-      useSelectionStore.getState().clearSelection();
-    });
-  });
-
-  it("combo insert and quick insert both registered", () => {
-    renderHook(() => {
-      useQuickInsert();
-      useComboInsert();
-    });
-
-    // Both hooks should be registered - the stores should reflect their existence
-    // We can't fully test keyboard dispatch in unit tests without full DOM setup
-    // But we can verify the hooks are called without error
-    expect(useComboStore.getState().comboState).toBe("normal");
-  });
-
-  it("pressing Escape returns combo state to normal", () => {
-    renderHook(() => useComboInsert());
-
-    // Manually set combo mode
-    act(() => {
-      useComboStore.getState().activateComboMode();
-    });
-
-    expect(useComboStore.getState().comboState).toBe("combo-input");
-
-    // Cancel via Escape
-    act(() => {
-      useComboStore.getState().resetComboState();
-    });
-
-    expect(useComboStore.getState().comboState).toBe("normal");
   });
 });
 

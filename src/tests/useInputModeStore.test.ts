@@ -7,8 +7,8 @@ beforeEach(() => {
 
 describe("useInputModeStore — setters", () => {
   it("sets input mode", () => {
-    useInputModeStore.getState().setInputMode("combo");
-    expect(useInputModeStore.getState().inputMode).toBe("combo");
+    useInputModeStore.getState().setInputMode("locate");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
   });
 
   it("sets input buffer", () => {
