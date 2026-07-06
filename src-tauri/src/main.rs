@@ -423,6 +423,7 @@ fn main() {
             database::update_contents_positions,
             database::update_content_starred,
             database::update_content_rapid_id,
+database::update_content_rapid_alias,
             database::delete_content,
             database::clear_library_contents,
             database::move_content_to_library,

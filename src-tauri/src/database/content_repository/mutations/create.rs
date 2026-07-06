@@ -4,6 +4,7 @@
 //! including deduplication logic and position management.
 
 use super::super::media::insert_non_empty_path;
+use super::rapid_id::validate_rapid_alias;
 use crate::database::*;
 
 impl Database {
@@ -79,10 +80,11 @@ impl Database {
             let insertion_position = self.compute_insertion_position(input.library_id)?;
             self.shift_positions_for_insert(input.library_id, insertion_position)?;
             let next_rapid_id = self.allocate_next_rapid_id()?;
+            let rapid_alias = validate_rapid_alias(&input.rapid_alias)?;
 
             self.conn.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                 params![
                     next_rapid_id,
                     input.library_id,
@@ -96,6 +98,7 @@ impl Database {
                     now,
                     url_value,
                     thumbnail_path,
+                    rapid_alias,
                 ],
             )?;
 
@@ -366,8 +369,8 @@ impl Database {
 
                 self.conn
                     .execute(
-                        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                         params![
                             next_rapid_id,
                             library_id,
@@ -380,6 +383,7 @@ impl Database {
                             now,
                             now,
                             url_value_for_insert,
+                            Option::<String>::None,
                             Option::<String>::None,
                         ],
                     )

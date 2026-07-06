@@ -3,7 +3,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
 import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
-import { setContentTags, savePageThumbnailFromPath, updateContentThumbnail } from "../../../api";
+import {
+  setContentTags,
+  savePageThumbnailFromPath,
+  updateContentThumbnail,
+  updateContentRapidAlias,
+} from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
 import { useI18n } from "../../../i18n";
@@ -21,6 +26,7 @@ type EditFormState = {
   filePreviewUrl: string;
   urlValue: string;
   thumbnailPath: string;
+  rapidAlias: string;
 };
 
 export type UpdateContentInput = {
@@ -40,10 +46,15 @@ const EMPTY_FORM_STATE: EditFormState = {
   filePreviewUrl: "",
   urlValue: "",
   thumbnailPath: "",
+  rapidAlias: "",
 };
 
 export function buildFormState(content: Content): EditFormState {
-  const baseState: EditFormState = { ...EMPTY_FORM_STATE, tagsInput: formatTagsInput(content.tags) };
+  const baseState: EditFormState = {
+    ...EMPTY_FORM_STATE,
+    tagsInput: formatTagsInput(content.tags),
+    rapidAlias: content.rapid_alias || "",
+  };
 
   switch (content.content_type) {
     case CONTENT_TYPE.TEXT: {
@@ -115,7 +126,16 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const thumbnailOpTokenRef = useRef(0);
 
-  const { textContent, noteText, tagsInput, urlValue, media, validate, resetForm: resetFormBase } = contentForm;
+  const {
+    textContent,
+    noteText,
+    tagsInput,
+    urlValue,
+    rapidAlias,
+    media,
+    validate,
+    resetForm: resetFormBase,
+  } = contentForm;
 
   const {
     filePath,
@@ -134,6 +154,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
     if (noteText !== (editingContent.note_text || "")) return true;
 
+    if (rapidAlias !== (editingContent.rapid_alias || "")) return true;
+
     switch (editingContent.content_type) {
       case CONTENT_TYPE.TEXT:
         if (textContent !== (editingContent.text_value || "")) return true;
@@ -148,7 +170,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     }
 
     return false;
-  }, [editingContent, tagsInput, noteText, textContent, filePath, urlValue, thumbnailPath]);
+  }, [editingContent, tagsInput, noteText, textContent, filePath, urlValue, thumbnailPath, rapidAlias]);
 
   const applyFormState = useCallback(
     (state: EditFormState): void => {
@@ -157,6 +179,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       contentForm.setTagsInput(state.tagsInput);
       setFilePathFromHook(state.filePath);
       contentForm.setUrlValue(state.urlValue);
+      contentForm.setRapidAlias(state.rapidAlias);
       setThumbnailPath(state.thumbnailPath);
       setThumbnailError("");
     },
@@ -165,6 +188,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       contentForm.setNoteText,
       contentForm.setTagsInput,
       contentForm.setUrlValue,
+      contentForm.setRapidAlias,
       setFilePathFromHook,
     ],
   );
@@ -277,15 +301,30 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
       }
 
+      // Save Rapid Alias if changed
+      let updatedWithAlias = updatedWithTags;
+      const newAlias = rapidAlias.trim() || null;
+      if (newAlias !== (editingContent.rapid_alias || null)) {
+        try {
+          updatedWithAlias = await updateContentRapidAlias(editingContentId, newAlias);
+        } catch (error) {
+          console.error("Failed to update Rapid Alias:", error);
+          const message = error instanceof Error ? error.message : String(error);
+          useNotificationStore.getState().enqueue({ message, type: "error" });
+          return;
+        }
+      }
+
       const updates = {
-        text_value: updatedWithTags.text_value,
-        file_path: updatedWithTags.file_path,
-        note_text: updatedWithTags.note_text,
-        url_value: updatedWithTags.url_value,
-        thumbnail_path: updatedWithTags.thumbnail_path,
-        tags: updatedWithTags.tags,
-        rapid_id: updatedWithTags.rapid_id,
-        updated_at: updatedWithTags.updated_at,
+        text_value: updatedWithAlias.text_value,
+        file_path: updatedWithAlias.file_path,
+        note_text: updatedWithAlias.note_text,
+        url_value: updatedWithAlias.url_value,
+        thumbnail_path: updatedWithAlias.thumbnail_path,
+        tags: updatedWithAlias.tags,
+        rapid_id: updatedWithAlias.rapid_id,
+        rapid_alias: updatedWithAlias.rapid_alias,
+        updated_at: updatedWithAlias.updated_at,
       };
 
       updateContent(editingContentId, updates);
@@ -304,6 +343,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     noteText,
     tagsInput,
     urlValue,
+    rapidAlias,
     thumbnailPath,
     updateContent,
     resetForm,

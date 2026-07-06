@@ -4,6 +4,7 @@
 //! creation logic.
 
 use crate::database::*;
+use crate::database::constants::MAX_RAPID_ALIAS_LENGTH;
 use rusqlite::OptionalExtension;
 use std::collections::HashSet;
 
@@ -210,7 +211,44 @@ impl Database {
              ON contents(library_id, content_fingerprint)",
             [],
         )?;
+        self.conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_contents_rapid_alias_lower
+             ON contents(LOWER(rapid_alias)) WHERE rapid_alias IS NOT NULL",
+            [],
+        )?;
 
         Ok(())
     }
+}
+
+/// Validate a rapid alias string. Returns the trimmed value on success.
+///
+/// Rules: non-empty, only `[a-zA-Z0-9_-]`, at least 1 ASCII letter,
+/// max `MAX_RAPID_ALIAS_LENGTH` chars. Empty string is treated as None
+/// (clearing the alias).
+pub(super) fn validate_rapid_alias(alias: &Option<String>) -> Result<Option<String>, rusqlite::Error> {
+    let Some(value) = alias else {
+        return Ok(None);
+    };
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().any(|ch| !(ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')) {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "Rapid Alias can only contain English letters, digits, hyphens, and underscores".to_string(),
+        ));
+    }
+    if !trimmed.chars().any(|ch| ch.is_ascii_alphabetic()) {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "Rapid Alias must contain at least one English letter".to_string(),
+        ));
+    }
+    if trimmed.chars().count() > MAX_RAPID_ALIAS_LENGTH {
+        return Err(rusqlite::Error::InvalidParameterName(format!(
+            "Rapid Alias too long. Maximum length is {} characters",
+            MAX_RAPID_ALIAS_LENGTH
+        )));
+    }
+    Ok(Some(trimmed.to_string()))
 }

@@ -10,6 +10,7 @@ import { MediaContentField } from "./shared/ContentMediaFields";
 import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
 import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
+import { RapidAliasInput } from "./shared/RapidAliasInput";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 import { useContentForm } from "./shared/useContentForm";
@@ -32,6 +33,7 @@ type CreateContentInput = {
   note_text: string | null;
   url_value: string | null;
   thumbnail_path: string | null;
+  rapid_alias: string | null;
 };
 
 function buildCreateInput(
@@ -41,12 +43,13 @@ function buildCreateInput(
   noteText: string,
   persistedPaths: { filePath: string | null },
   urlValue: string | null = null,
+  rapidAlias: string | null = null,
 ): CreateContentInput {
   const base = buildContentInputBase(contentType, textContent, noteText, persistedPaths, {
     urlValue,
     thumbnailPath: null,
   });
-  return { library_id: libraryId, content_type: contentType, ...base };
+  return { library_id: libraryId, content_type: contentType, ...base, rapid_alias: rapidAlias };
 }
 
 type TabConfig = { type: ContentType };
@@ -81,6 +84,8 @@ export function CreateContentModal(): React.JSX.Element {
     setTagsInput,
     urlValue,
     setUrlValue,
+    rapidAlias,
+    setRapidAlias,
     showTagTruncationWarning,
     showTextTruncationWarning,
     showNoteTruncationWarning,
@@ -152,6 +157,7 @@ export function CreateContentModal(): React.JSX.Element {
       noteText,
       persistedPaths,
       contentType === CONTENT_TYPE.URL ? urlValue.trim() : null,
+      rapidAlias.trim() || null,
     );
 
     let newContent: Content;
@@ -204,6 +210,7 @@ export function CreateContentModal(): React.JSX.Element {
     resetForm,
     closeCreateContentModal,
     urlValue,
+    rapidAlias,
   ]);
 
   let contentFields: React.JSX.Element;
@@ -328,6 +335,13 @@ export function CreateContentModal(): React.JSX.Element {
         </div>
 
         <div className="w-full">{contentFields}</div>
+
+        <RapidAliasInput
+          value={rapidAlias}
+          onChange={setRapidAlias}
+          label={t("rapidAlias.label")}
+          placeholder={t("rapidAlias.placeholder")}
+        />
 
         <TagsInput
           value={tagsInput}

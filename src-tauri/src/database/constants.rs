@@ -4,7 +4,7 @@ pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
 pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 pub(crate) const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
-pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 11;
+pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 12;
 pub(crate) const SCHEMA_META_KEY_VERSION: &str = "schema_version";
 pub(crate) const MAX_FILE_DATA_BYTES: u64 = 1024 * 1024 * 1024; // 1 GiB
 pub(crate) const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 64 * 1024 * 1024;
@@ -16,6 +16,7 @@ pub(crate) const MAX_LIBRARY_NAME: usize = 100;
 pub(crate) const MAX_TEXT_LENGTH: usize = 256 * 1024;
 pub(crate) const MAX_TAGS_PER_CONTENT: usize = 24;
 pub(crate) const MAX_TAG_LENGTH: usize = 1024;
+pub(crate) const MAX_RAPID_ALIAS_LENGTH: usize = 1024;
 
 /// User-facing warning messages for video codec compatibility probes.
 /// Sent verbatim to the frontend; probing is advisory and non-fatal.

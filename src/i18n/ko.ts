@@ -1085,6 +1085,14 @@ export const ko: typeof zhCN = {
     textNotePlaceholder: "메모 추가...",
   },
 
+  rapidAlias: {
+    label: "Rapid Alias (선택)",
+    placeholder: "Rapid Alias 입력, 예: my-text",
+    errorInvalidChars: "Rapid Alias는 영문자, 숫자, 하이픈, 밑줄만 포함할 수 있습니다",
+    errorNoLetter: "Rapid Alias에는 최소 하나의 영문자가 포함되어야 합니다",
+    errorTooLong: "Rapid Alias가 너무 깁니다. 최대 {{maxLength}}자입니다",
+  },
+
   textarea: { expandEditor: "전문 편집기에서 편집" },
 
   templateVariables: {

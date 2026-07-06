@@ -5,7 +5,7 @@
 //! media cleanup.
 
 use super::super::media::{collect_content_file_paths, validate_media_path};
-use super::rapid_id::MAX_RAPID_ID;
+use super::rapid_id::{validate_rapid_alias, MAX_RAPID_ID};
 use crate::database::*;
 use rusqlite::OptionalExtension;
 
@@ -257,6 +257,51 @@ impl Database {
         self.conn.execute(
             "UPDATE contents SET rapid_id = ?1, updated_at = ?2 WHERE id = ?3",
             params![input.rapid_id, now, input.id],
+        )?;
+
+        self.get_content(input.id)
+    }
+
+    /// Update the rapid_alias of a content record.
+    ///
+    /// Pass `None` or empty string to clear the alias.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidParameterName` if:
+    /// - `rapid_alias` contains invalid characters (not `[a-zA-Z0-9_-]`)
+    /// - `rapid_alias` does not contain at least one ASCII letter
+    /// - `rapid_alias` exceeds `MAX_RAPID_ALIAS_LENGTH`
+    /// - `rapid_alias` is already in use by a different content record (case-insensitive)
+    pub fn update_content_rapid_alias(
+        &self,
+        input: UpdateContentRapidAliasInput,
+    ) -> SqliteResult<Content> {
+        let validated = validate_rapid_alias(&input.rapid_alias)?;
+
+        if let Some(ref alias) = validated {
+            let existing: Option<i64> = self
+                .conn
+                .query_row(
+                    "SELECT id FROM contents WHERE LOWER(rapid_alias) = LOWER(?1) AND id != ?2",
+                    params![alias, input.id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+
+            if existing.is_some() {
+                return Err(rusqlite::Error::InvalidParameterName(format!(
+                    "Rapid Alias '{}' is already in use",
+                    alias
+                )));
+            }
+        }
+
+        let now = chrono::Utc::now().timestamp();
+
+        self.conn.execute(
+            "UPDATE contents SET rapid_alias = ?1, updated_at = ?2 WHERE id = ?3",
+            params![validated, now, input.id],
         )?;
 
         self.get_content(input.id)

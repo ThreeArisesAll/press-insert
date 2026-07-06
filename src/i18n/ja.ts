@@ -1089,6 +1089,14 @@ export const ja: typeof zhCN = {
     textNotePlaceholder: "メモを追加...",
   },
 
+  rapidAlias: {
+    label: "Rapid Alias（任意）",
+    placeholder: "Rapid Alias を入力、例：my-text",
+    errorInvalidChars: "Rapid Alias には英字、数字、ハイフン、アンダースコアのみ使用できます",
+    errorNoLetter: "Rapid Alias には少なくとも1つの英字を含める必要があります",
+    errorTooLong: "Rapid Alias が長すぎます。最大 {{maxLength}} 文字です",
+  },
+
   textarea: { expandEditor: "全文エディタで編集" },
 
   templateVariables: {

@@ -4,54 +4,54 @@ import { useQuickInsertStore } from "../store/useQuickInsertStore";
 describe("useQuickInsertStore — combo insert support", () => {
   beforeEach(() => {
     useQuickInsertStore.getState().returnToNormal();
-    useQuickInsertStore.getState().clearConfirmedIds();
+    useQuickInsertStore.getState().clearConfirmedTokens();
   });
 
-  it("starts with empty confirmedIds", () => {
-    expect(useQuickInsertStore.getState().confirmedIds).toEqual([]);
+  it("starts with empty confirmedTokens", () => {
+    expect(useQuickInsertStore.getState().confirmedTokens).toEqual([]);
   });
 
-  it("addConfirmedId appends to the list", () => {
-    useQuickInsertStore.getState().addConfirmedId(1);
-    useQuickInsertStore.getState().addConfirmedId(2);
-    expect(useQuickInsertStore.getState().confirmedIds).toEqual([1, 2]);
+  it("addConfirmedToken appends to the list", () => {
+    useQuickInsertStore.getState().addConfirmedToken("1");
+    useQuickInsertStore.getState().addConfirmedToken("2");
+    expect(useQuickInsertStore.getState().confirmedTokens).toEqual(["1", "2"]);
   });
 
-  it("removeLastConfirmedId removes the last entry", () => {
-    useQuickInsertStore.getState().addConfirmedId(1);
-    useQuickInsertStore.getState().addConfirmedId(2);
-    useQuickInsertStore.getState().removeLastConfirmedId();
-    expect(useQuickInsertStore.getState().confirmedIds).toEqual([1]);
+  it("removeLastConfirmedToken removes the last entry", () => {
+    useQuickInsertStore.getState().addConfirmedToken("1");
+    useQuickInsertStore.getState().addConfirmedToken("2");
+    useQuickInsertStore.getState().removeLastConfirmedToken();
+    expect(useQuickInsertStore.getState().confirmedTokens).toEqual(["1"]);
   });
 
-  it("removeLastConfirmedId is a no-op when empty", () => {
-    useQuickInsertStore.getState().removeLastConfirmedId();
-    expect(useQuickInsertStore.getState().confirmedIds).toEqual([]);
+  it("removeLastConfirmedToken is a no-op when empty", () => {
+    useQuickInsertStore.getState().removeLastConfirmedToken();
+    expect(useQuickInsertStore.getState().confirmedTokens).toEqual([]);
   });
 
-  it("clearConfirmedIds empties the list", () => {
-    useQuickInsertStore.getState().addConfirmedId(1);
-    useQuickInsertStore.getState().addConfirmedId(2);
-    useQuickInsertStore.getState().clearConfirmedIds();
-    expect(useQuickInsertStore.getState().confirmedIds).toEqual([]);
+  it("clearConfirmedTokens empties the list", () => {
+    useQuickInsertStore.getState().addConfirmedToken("1");
+    useQuickInsertStore.getState().addConfirmedToken("2");
+    useQuickInsertStore.getState().clearConfirmedTokens();
+    expect(useQuickInsertStore.getState().confirmedTokens).toEqual([]);
   });
 
-  it("returnToNormal clears confirmedIds", () => {
-    useQuickInsertStore.getState().addConfirmedId(1);
+  it("returnToNormal clears confirmedTokens", () => {
+    useQuickInsertStore.getState().addConfirmedToken("1");
     useQuickInsertStore.getState().activateInputMode();
     useQuickInsertStore.getState().returnToNormal();
-    expect(useQuickInsertStore.getState().confirmedIds).toEqual([]);
+    expect(useQuickInsertStore.getState().confirmedTokens).toEqual([]);
   });
 
-  it("activateInputMode clears confirmedIds for a fresh session", () => {
-    useQuickInsertStore.getState().addConfirmedId(1);
+  it("activateInputMode clears confirmedTokens for a fresh session", () => {
+    useQuickInsertStore.getState().addConfirmedToken("1");
     useQuickInsertStore.getState().activateInputMode();
-    expect(useQuickInsertStore.getState().confirmedIds).toEqual([]);
+    expect(useQuickInsertStore.getState().confirmedTokens).toEqual([]);
   });
 
-  it("addConfirmedId clears errors", () => {
+  it("addConfirmedToken clears errors", () => {
     useQuickInsertStore.getState().setError({ key: "test" });
-    useQuickInsertStore.getState().addConfirmedId(1);
+    useQuickInsertStore.getState().addConfirmedToken("1");
     expect(useQuickInsertStore.getState().error).toBeNull();
   });
 });

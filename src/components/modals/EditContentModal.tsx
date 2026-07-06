@@ -5,6 +5,7 @@ import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TagsInput } from "./shared/TagsInput";
+import { RapidAliasInput } from "./shared/RapidAliasInput";
 import { useContentForm } from "./shared/useContentForm";
 import { useEditContentForm } from "./shared/useEditContentForm";
 import { EditTextContentForm } from "./shared/EditTextContentForm";
@@ -47,6 +48,8 @@ export function EditContentModal(): React.JSX.Element | null {
     urlValue,
     handleDesktopFilePicker,
     setUrlValue,
+    rapidAlias,
+    setRapidAlias,
     showTagTruncationWarning,
     showTextTruncationWarning,
     showNoteTruncationWarning,
@@ -194,6 +197,13 @@ export function EditContentModal(): React.JSX.Element | null {
             thumbnailError={thumbnailError}
           />
         )}
+
+        <RapidAliasInput
+          value={rapidAlias}
+          onChange={setRapidAlias}
+          label={t("rapidAlias.label")}
+          placeholder={t("rapidAlias.placeholder")}
+        />
 
         <TagsInput
           value={tagsInput}

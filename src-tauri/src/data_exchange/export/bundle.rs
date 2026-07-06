@@ -188,6 +188,7 @@ fn collect_export_items(
                 content_updated,
                 url_value,
                 thumbnail_path,
+                rapid_alias,
             ) = row;
             let tags = parse_db_tags(tags_json.as_deref());
 
@@ -250,6 +251,7 @@ fn collect_export_items(
                 url_value,
                 thumbnail_path,
                 thumbnail,
+                rapid_alias,
             });
 
             exported_content_count += 1;

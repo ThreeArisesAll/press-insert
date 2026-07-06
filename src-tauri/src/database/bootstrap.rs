@@ -86,6 +86,7 @@ impl Database {
                 updated_at INTEGER NOT NULL,
                 url_value TEXT,
                 thumbnail_path TEXT,
+                rapid_alias TEXT,
                 FOREIGN KEY (library_id) REFERENCES libraries(id) ON DELETE CASCADE
             )",
             [],
@@ -321,6 +322,14 @@ impl Database {
             self.set_schema_version(11)
                 .map_err(PressInsertError::Database)?;
             schema_version = 11;
+        }
+
+        if schema_version < 12 {
+            self.migrate_contents_rapid_alias_column()
+                .map_err(PressInsertError::Database)?;
+            self.set_schema_version(12)
+                .map_err(PressInsertError::Database)?;
+            schema_version = 12;
         }
 
         self.create_content_indexes()
@@ -624,6 +633,24 @@ impl Database {
         if has_thumbnail_path == 0 {
             self.conn
                 .execute("ALTER TABLE contents ADD COLUMN thumbnail_path TEXT", [])?;
+        }
+
+        Ok(())
+    }
+
+    fn migrate_contents_rapid_alias_column(&self) -> SqliteResult<()> {
+        let has_rapid_alias: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='rapid_alias'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+
+        if has_rapid_alias == 0 {
+            self.conn
+                .execute("ALTER TABLE contents ADD COLUMN rapid_alias TEXT", [])?;
         }
 
         Ok(())

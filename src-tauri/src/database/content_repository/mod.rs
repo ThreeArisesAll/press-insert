@@ -13,7 +13,7 @@
 /// Every query that reads a full `Content` row must use this constant instead
 /// of repeating the column list, so that schema changes only need to update
 /// one place.
-pub(super) const CONTENT_SELECT_COLUMNS: &str = "id, rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path";
+pub(super) const CONTENT_SELECT_COLUMNS: &str = "id, rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias";
 
 mod content_move;
 mod media;

@@ -119,6 +119,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         position: content.position,
                         created_at: Some(content.created_at),
                         updated_at: Some(content.updated_at),
+                        rapid_alias: content.rapid_alias,
                     }),
                     "image" | "video" | "audio" | "file" => {
                         let file = content.file.ok_or_else(|| {
@@ -141,6 +142,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             position: content.position,
                             created_at: Some(content.created_at),
                             updated_at: Some(content.updated_at),
+                            rapid_alias: content.rapid_alias,
                         });
                     }
                     "url" => {
@@ -161,6 +163,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             position: content.position,
                             created_at: Some(content.created_at),
                             updated_at: Some(content.updated_at),
+                            rapid_alias: content.rapid_alias,
                         });
                     }
                     other => {
@@ -219,6 +222,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         position: content.position.unwrap_or(content_idx as i64),
                         created_at: content.created_at,
                         updated_at: content.updated_at,
+                        rapid_alias: None,
                     }),
                     "image" | "video" | "audio" | "file" => {
                         // Try legacy fields first (image/video/audio), then fallback to base64
@@ -269,6 +273,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             position: content.position.unwrap_or(content_idx as i64),
                             created_at: content.created_at,
                             updated_at: content.updated_at,
+                            rapid_alias: None,
                         });
                     }
                     other => {

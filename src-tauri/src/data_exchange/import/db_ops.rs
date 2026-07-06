@@ -59,8 +59,8 @@ pub(in crate::data_exchange) fn insert_content_row(
     tx.execute(
         "INSERT INTO contents (
             rapid_id, library_id, content_type, text_value, file_path, note_text, tags, content_fingerprint,
-            is_starred, position, created_at, updated_at, url_value, thumbnail_path
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+            is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             meta.rapid_id,
             library_id,
@@ -96,6 +96,7 @@ pub(in crate::data_exchange) fn insert_content_row(
             } else {
                 None
             },
+            content.rapid_alias,
         ],
     )
     .context("Failed to insert imported content")?;

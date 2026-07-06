@@ -11,8 +11,8 @@ export interface InputIndicatorProps {
   isInserting: boolean;
   filePath: string | null;
   isFile: boolean;
-  confirmedIds?: number[];
-  previewItems?: Array<{ rapidId: number; previewText: string; isFile: boolean; filePath: string | null }>;
+  confirmedTokens?: string[];
+  previewItems?: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }>;
   cancel?: () => void;
   showAnimation?: boolean;
 }
@@ -64,15 +64,15 @@ function getStatusSubtext(
   }
 }
 
-function getRapidIdsDisplay(confirmedIds: number[], currentIdBuffer: string): string {
-  const confirmedStr = confirmedIds.join(" + ");
-  const pendingId = currentIdBuffer;
+function getTokensDisplay(confirmedTokens: string[], currentIdBuffer: string): string {
+  const confirmedStr = confirmedTokens.join(" + ");
+  const pendingToken = currentIdBuffer;
 
-  if (pendingId) {
-    return confirmedStr ? `${confirmedStr} + ${pendingId}` : pendingId;
+  if (pendingToken) {
+    return confirmedStr ? `${confirmedStr} + ${pendingToken}` : pendingToken;
   }
 
-  if (confirmedIds.length > 0) {
+  if (confirmedTokens.length > 0) {
     return `${confirmedStr} +`;
   }
 
@@ -87,7 +87,7 @@ export function InputIndicator({
   isInserting,
   filePath,
   isFile,
-  confirmedIds = [],
+  confirmedTokens = [],
   previewItems = [],
   cancel,
   showAnimation = true,
@@ -115,15 +115,15 @@ export function InputIndicator({
   const statusText = getStatusText(isError, t);
   const statusSubtext = getStatusSubtext(quickInsertState, isError, error, currentIdBuffer, t);
 
-  const rapidIdsDisplay = getRapidIdsDisplay(confirmedIds, currentIdBuffer);
-  const hasMultipleIds = confirmedIds.length > 0;
+  const tokensDisplay = getTokensDisplay(confirmedTokens, currentIdBuffer);
+  const hasMultipleTokens = confirmedTokens.length > 0;
 
   const fileCount = previewItems.filter((item) => item.isFile).length;
 
   const multiPreviewText =
     previewItems.length > 1 ? previewItems.map((item) => item.previewText).join("\n") : previewText;
   const showPreview = (multiPreviewText || (isFile && filePath) || fileCount > 0) && !isError;
-  const displayIndex = rapidIdsDisplay || t("inputIndicator.title");
+  const displayIndex = tokensDisplay || t("inputIndicator.title");
 
   return (
     <Fragment>
@@ -189,7 +189,7 @@ export function InputIndicator({
                 {t("inputIndicator.contentPreview")}
               </p>
 
-              {fileCount > 0 && !hasMultipleIds && isFile ?
+              {fileCount > 0 && !hasMultipleTokens && isFile ?
                 <div className="space-y-2">
                   <p className="text-sm text-foreground-variant">{t("inputIndicator.fileContent")}</p>
                   {filePath && (

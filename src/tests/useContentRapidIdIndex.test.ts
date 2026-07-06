@@ -24,8 +24,8 @@ describe("useContentRapidIdIndex", () => {
 
     const { result } = renderHook(() => useContentRapidIdIndex(contents));
 
-    expect(result.current.get(1)?.text_value).toBe("Alpha");
-    expect(result.current.get(2)?.text_value).toBe("Beta");
+    expect(result.current.get("1")?.text_value).toBe("Alpha");
+    expect(result.current.get("2")?.text_value).toBe("Beta");
     expect(result.current.size).toBe(2);
   });
 
@@ -52,9 +52,9 @@ describe("useContentRapidIdIndex", () => {
       initialProps: { contents: contents1 },
     });
 
-    expect(result.current.get(1)?.text_value).toBe("Old");
+    expect(result.current.get("1")?.text_value).toBe("Old");
 
     rerender({ contents: contents2 });
-    expect(result.current.get(1)?.text_value).toBe("New");
+    expect(result.current.get("1")?.text_value).toBe("New");
   });
 });

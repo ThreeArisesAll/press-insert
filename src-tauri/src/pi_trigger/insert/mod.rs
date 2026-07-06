@@ -25,7 +25,7 @@ use super::template::{allocate_request_id, emit_template_values_request, Pending
 use super::types::{
     parse_bool_setting, AUTO_APPEND_COMBO_SPACE_DEFAULT, AUTO_APPEND_COMBO_SPACE_SETTING_KEY,
 };
-use crate::insert_types::InsertPart;
+use crate::insert_types::{content_matches_token, InsertPart, RapidToken};
 use crate::shortcut::types::{prepare_insert_parts_from_contents, renderable_text_for_content};
 
 #[derive(Debug)]
@@ -41,7 +41,7 @@ pub struct DirectInsertLookupContext {
 /// the frontend submits template values.
 #[derive(Debug)]
 pub struct PendingTemplateJob {
-    pub rapid_ids: Vec<i64>,
+    pub tokens: Vec<RapidToken>,
     /// Snapshot of the focus target at trigger time, for Phase 2 re-validation.
     pub target: Option<InsertTargetIdentity>,
     /// Snapshot of the foreground window at trigger time.
@@ -77,7 +77,7 @@ pub struct PendingTemplateJob {
 /// | `Other` | no | Unknown errors need user attention |
 #[derive(Debug)]
 pub enum DirectInsertError {
-    NotFound { rapid_id: i64 },
+    NotFound { token: RapidToken },
     FocusDrift,
     Other(String),
 }
@@ -91,7 +91,7 @@ impl DirectInsertError {
 impl std::fmt::Display for DirectInsertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NotFound { rapid_id } => write!(f, "Content ID {rapid_id} was not found."),
+            Self::NotFound { token } => write!(f, "Content for token '{}' was not found.", token.display()),
             Self::FocusDrift => write!(f, "Focus changed before insertion finished."),
             Self::Other(msg) => write!(f, "{msg}"),
         }
@@ -106,17 +106,17 @@ pub(crate) fn load_auto_append_combo_space_from_db<R: Runtime>(app_handle: &AppH
 }
 
 pub(crate) fn collect_direct_insert_template_variables(
-    rapid_ids: &[i64],
+    tokens: &[RapidToken],
     contents: &[crate::database::Content],
 ) -> Vec<String> {
     let mut variables = Vec::new();
     let mut seen = HashSet::new();
 
-    for rapid_id in rapid_ids {
+    for token in tokens {
         let content = contents
             .iter()
-            .find(|content| content.rapid_id == *rapid_id)
-            .expect("rapid_id presence validated by lookup_direct_insert_context");
+            .find(|content| content_matches_token(content, token))
+            .expect("token presence validated by lookup_direct_insert_context");
         let Some(text) = renderable_text_for_content(content) else {
             continue;
         };
@@ -132,17 +132,17 @@ pub(crate) fn collect_direct_insert_template_variables(
 
 fn lookup_direct_insert_context<R: Runtime>(
     app_handle: &AppHandle<R>,
-    rapid_ids: &[i64],
+    tokens: &[RapidToken],
 ) -> Result<DirectInsertLookupContext, DirectInsertError> {
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
-    let contents = crate::services::get_contents_by_rapid_ids(app_handle, rapid_ids)
+    let contents = crate::services::get_contents_by_tokens(app_handle, tokens)
         .map_err(DirectInsertError::Other)?;
 
-    for rapid_id in rapid_ids {
-        if !contents.iter().any(|content| content.rapid_id == *rapid_id) {
+    for token in tokens {
+        if !contents.iter().any(|content| content_matches_token(content, token)) {
             return Err(DirectInsertError::NotFound {
-                rapid_id: *rapid_id,
+                token: token.clone(),
             });
         }
     }
@@ -218,7 +218,7 @@ where
 
 pub fn execute_trigger_job<R, B>(
     app_handle: &AppHandle<R>,
-    rapid_ids: &[i64],
+    tokens: &[RapidToken],
     token_length: usize,
     target: Option<InsertTargetIdentity>,
     simulate_backspace: B,
@@ -248,7 +248,7 @@ where
     // (`execute_trigger_job_sync`) and Phase 2 (`execute_trigger_job_phase2`).
 
     // ── Lookup phase (shared by both paths) ──
-    let lookup_context = match lookup_direct_insert_context(app_handle, rapid_ids) {
+    let lookup_context = match lookup_direct_insert_context(app_handle, tokens) {
         Ok(ctx) => ctx,
         Err(error) => {
             if matches!(error, DirectInsertError::NotFound { .. }) {
@@ -270,14 +270,14 @@ where
     };
 
     // ── Collect template variables ──
-    let variables = collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents);
+    let variables = collect_direct_insert_template_variables(tokens, &lookup_context.contents);
 
     if variables.is_empty() {
         // ── Fast path: no template variables → execute synchronously ──
         return execute_trigger_job_sync(
             app_handle,
             shortcut_state.inner(),
-            rapid_ids,
+            tokens,
             &lookup_context,
             token_length,
             &simulate_backspace,
@@ -310,7 +310,7 @@ where
     let request_id = allocate_request_id();
 
     let pending_job = PendingTemplateJob {
-        rapid_ids: rapid_ids.to_vec(),
+        tokens: tokens.to_vec(),
         target: target.clone(),
         target_window: shortcut_state.target_window_snapshot(),
         lookup_context,
@@ -392,7 +392,7 @@ fn execute_paste_and_emit<R: Runtime>(
 fn execute_trigger_job_sync<R, B>(
     app_handle: &AppHandle<R>,
     shortcut_state: &ShortcutGlobalState,
-    rapid_ids: &[i64],
+    tokens: &[RapidToken],
     lookup_context: &DirectInsertLookupContext,
     token_length: usize,
     simulate_backspace: &B,
@@ -408,7 +408,7 @@ where
     // Sync path has no template variables, so target_is_terminal is
     // irrelevant — sanitize_template_values is a no-op on an empty map.
     let sequence_parts = match prepare_insert_parts_from_contents(
-        rapid_ids,
+        tokens,
         &lookup_context.contents,
         &template_values,
         false,
@@ -533,7 +533,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     let target_is_terminal = crate::shortcut::foreground::is_foreground_terminal_app();
 
     let sequence_parts = match prepare_insert_parts_from_contents(
-        &pending_job.rapid_ids,
+        &pending_job.tokens,
         &pending_job.lookup_context.contents,
         &template_values,
         target_is_terminal,

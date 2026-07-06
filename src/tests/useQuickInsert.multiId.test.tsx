@@ -79,7 +79,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.confirmedTokens).toEqual(["1"]);
     expect(result.current.currentIdBuffer).toBe("");
 
     // Type "2"
@@ -88,7 +88,7 @@ describe("useQuickInsert combo insert chaining", () => {
     });
 
     expect(result.current.currentIdBuffer).toBe("2");
-    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.confirmedTokens).toEqual(["1"]);
   });
 
   it("confirms an ID on , separator", () => {
@@ -101,7 +101,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.confirmedTokens).toEqual(["1"]);
     expect(result.current.currentIdBuffer).toBe("");
   });
 
@@ -119,7 +119,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.confirmedTokens).toEqual(["1"]);
     expect(result.current.currentIdBuffer).toBe("2");
 
     // Press Enter to insert all
@@ -151,7 +151,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([1, 2]);
+    expect(result.current.confirmedTokens).toEqual(["1", "2"]);
     expect(result.current.currentIdBuffer).toBe("");
 
     // Backspace on empty buffer — should restore "2" to buffer
@@ -159,7 +159,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.confirmedTokens).toEqual(["1"]);
     expect(result.current.currentIdBuffer).toBe("2");
   });
 
@@ -177,7 +177,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.confirmedTokens).toEqual(["1"]);
     expect(result.current.currentIdBuffer).toBe("2");
 
     // Backspace on single char "2" with confirmed IDs — clears buffer, keeps confirmed
@@ -185,7 +185,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([1]);
+    expect(result.current.confirmedTokens).toEqual(["1"]);
     expect(result.current.currentIdBuffer).toBe("");
   });
 
@@ -200,7 +200,7 @@ describe("useQuickInsert combo insert chaining", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
     });
 
-    expect(result.current.confirmedIds).toEqual([]);
+    expect(result.current.confirmedTokens).toEqual([]);
     expect(result.current.error).not.toBeNull();
     expect(result.current.error?.key).toBe("inputIndicator.notFound");
   });
@@ -245,8 +245,8 @@ describe("useQuickInsert combo insert chaining", () => {
     });
 
     expect(result.current.previewItems).toHaveLength(2);
-    expect(result.current.previewItems[0]).toEqual({ rapidId: 1, previewText: "Alpha", isFile: false, filePath: null });
-    expect(result.current.previewItems[1]).toEqual({ rapidId: 2, previewText: "Beta", isFile: false, filePath: null });
+    expect(result.current.previewItems[0]).toEqual({ token: "1", previewText: "Alpha", isFile: false, filePath: null });
+    expect(result.current.previewItems[1]).toEqual({ token: "2", previewText: "Beta", isFile: false, filePath: null });
   });
 
   it("ignores separator in normal mode with no buffer and no confirmed IDs", () => {
@@ -258,7 +258,7 @@ describe("useQuickInsert combo insert chaining", () => {
     });
 
     expect(result.current.quickInsertState).toBe("normal");
-    expect(result.current.confirmedIds).toEqual([]);
+    expect(result.current.confirmedTokens).toEqual([]);
     expect(result.current.currentIdBuffer).toBe("");
   });
 });

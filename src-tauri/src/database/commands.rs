@@ -198,6 +198,11 @@ db_command!(
 );
 
 db_command!(
+    /// Update the rapid alias of a content item.
+    update_content_rapid_alias(UpdateContentRapidAliasInput) -> Content => super::content_repository::update_content_rapid_alias
+);
+
+db_command!(
     /// Delete a content item by ID.
     delete_content(id: ContentId) -> () => super::content_repository::delete_content
 );

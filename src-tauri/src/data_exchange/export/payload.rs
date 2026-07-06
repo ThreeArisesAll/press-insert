@@ -52,6 +52,7 @@ pub(in crate::data_exchange) fn build_export_payload(
             c_updated,
             url_value,
             thumbnail_path,
+            rapid_alias,
         ) in rows
         {
             let tags = parse_db_tags(tags_json.as_deref());
@@ -139,6 +140,7 @@ pub(in crate::data_exchange) fn build_export_payload(
                 url_value,
                 thumbnail_path,
                 thumbnail,
+                rapid_alias,
             });
         }
 

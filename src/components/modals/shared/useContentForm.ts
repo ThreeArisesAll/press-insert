@@ -5,6 +5,7 @@ import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../../constants/limits";
+import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
 
 type ContentType = Content["content_type"];
 
@@ -19,6 +20,8 @@ export type UseContentFormReturn = {
   setTagsInput: React.Dispatch<React.SetStateAction<string>>;
   urlValue: string;
   setUrlValue: React.Dispatch<React.SetStateAction<string>>;
+  rapidAlias: string;
+  setRapidAlias: React.Dispatch<React.SetStateAction<string>>;
 
   showTagTruncationWarning: boolean;
   showTextTruncationWarning: boolean;
@@ -43,6 +46,7 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
   const [noteText, setNoteText] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [urlValue, setUrlValue] = useState("");
+  const [rapidAlias, setRapidAlias] = useState("");
   const [showTagTruncationWarning, setShowTagTruncationWarning] = useState(false);
   const [showTextTruncationWarning, setShowTextTruncationWarning] = useState(false);
   const [showNoteTruncationWarning, setShowNoteTruncationWarning] = useState(false);
@@ -94,8 +98,12 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
       return { parsedTags, isValid: false };
     }
 
+    if (!validateRapidAlias(rapidAlias).isValid) {
+      return { parsedTags, isValid: false };
+    }
+
     return { parsedTags, isValid: true };
-  }, [contentType, textContent, noteText, tagsInput]);
+  }, [contentType, textContent, noteText, tagsInput, rapidAlias]);
 
   const isSubmitDisabled = (() => {
     switch (contentType) {
@@ -116,6 +124,7 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
     setNoteText("");
     setTagsInput("");
     setUrlValue("");
+    setRapidAlias("");
     setShowTagTruncationWarning(false);
     setShowTextTruncationWarning(false);
     setShowNoteTruncationWarning(false);
@@ -133,6 +142,8 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
     setTagsInput,
     urlValue,
     setUrlValue,
+    rapidAlias,
+    setRapidAlias,
     showTagTruncationWarning,
     showTextTruncationWarning,
     showNoteTruncationWarning,

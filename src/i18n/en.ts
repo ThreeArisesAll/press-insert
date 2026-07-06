@@ -1110,6 +1110,14 @@ export const en: typeof zhCN = {
     textNotePlaceholder: "Add a note...",
   },
 
+  rapidAlias: {
+    label: "Rapid Alias (Optional)",
+    placeholder: "Enter a Rapid Alias, e.g.: my-text",
+    errorInvalidChars: "Rapid Alias can only contain English letters, digits, hyphens, and underscores",
+    errorNoLetter: "Rapid Alias must contain at least one English letter",
+    errorTooLong: "Rapid Alias too long. Maximum length is {{maxLength}} characters",
+  },
+
   textarea: { expandEditor: "Edit in Full Text Editor" },
 
   templateVariables: {

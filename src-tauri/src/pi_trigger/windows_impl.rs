@@ -16,6 +16,7 @@ use super::parsing::{
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
     touch_last_input as shared_touch_last_input,
 };
+use crate::insert_types::RapidToken;
 use super::types::{parse_bool_setting, DirectInsertListenerStatus};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -51,7 +52,7 @@ const VK_MULTIPLY_CODE: u32 = 0x6A;
 
 #[derive(Debug)]
 struct TriggerJob {
-    rapid_ids: Vec<i64>,
+    tokens: Vec<RapidToken>,
     token_length: usize,
     foreground_hwnd: isize,
 }
@@ -174,12 +175,12 @@ pub(super) fn init(app_handle: &AppHandle) {
 
 fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), DirectInsertError> {
     let TriggerJob {
-        rapid_ids,
+        tokens,
         token_length,
         foreground_hwnd,
     } = job;
 
-    tracing::debug!(ids = ?rapid_ids, token_length = token_length, hwnd = format!("0x{:x}", foreground_hwnd), "Processing trigger job");
+    tracing::debug!(tokens = ?tokens, token_length = token_length, hwnd = format!("0x{:x}", foreground_hwnd), "Processing trigger job");
 
     // Populate target_window from the trigger-time foreground_hwnd, mirroring
     // the macOS implementation (macos_impl.rs process_trigger_job). This is
@@ -205,7 +206,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     execute_trigger_job(
         app_handle,
-        &rapid_ids,
+        &tokens,
         token_length,
         derive_direct_insert_target(Some(&foreground_hwnd.to_string())),
         simulate_backspace,
@@ -388,10 +389,10 @@ unsafe extern "system" fn low_level_keyboard_proc(
     if vk_code == VK_RETURN_CODE {
         let mut swallow_enter = false;
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
-                tracing::debug!(ids = ?rapid_ids, token_length = token_length, injected = is_injected, "Enter matched trigger");
+            if let Some((tokens, token_length)) = extract_trigger_from_buffer(&buffer) {
+                tracing::debug!(tokens = ?tokens, token_length = token_length, injected = is_injected, "Enter matched trigger");
                 let job = TriggerJob {
-                    rapid_ids,
+                    tokens,
                     token_length,
                     foreground_hwnd,
                 };

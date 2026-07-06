@@ -26,6 +26,7 @@ export {
   createContent,
   updateContent,
   updateContentRapidId,
+  updateContentRapidAlias,
   setContentTags,
   deleteContent,
   clearLibraryContents,

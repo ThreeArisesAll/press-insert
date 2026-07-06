@@ -39,3 +39,37 @@ pub struct DirectInsertListenerStatus {
     pub mode: String,
     pub detail: Option<String>,
 }
+
+/// A Rapid expression token: either a numeric Rapid ID or a text Rapid Alias.
+///
+/// Alias variants always store the lowercased form — parsing normalises to
+/// lowercase so lookup and uniqueness are case-insensitive while the DB
+/// preserves the original casing for display.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RapidToken {
+    Id(i64),
+    Alias(String),
+}
+
+impl RapidToken {
+    /// Return a display string for logging / error messages.
+    pub fn display(&self) -> String {
+        match self {
+            Self::Id(id) => id.to_string(),
+            Self::Alias(alias) => alias.clone(),
+        }
+    }
+}
+
+/// Check whether a content row matches a token.
+pub fn content_matches_token(content: &crate::database::Content, token: &RapidToken) -> bool {
+    match token {
+        RapidToken::Id(id) => content.rapid_id == *id,
+        RapidToken::Alias(alias) => content
+            .rapid_alias
+            .as_deref()
+            .map(|a| a.eq_ignore_ascii_case(alias))
+            .unwrap_or(false),
+    }
+}

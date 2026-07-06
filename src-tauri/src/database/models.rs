@@ -32,6 +32,7 @@ pub struct Content {
     pub updated_at: i64,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
+    pub rapid_alias: Option<String>,
 }
 
 /// Lightweight content ID for deletion operations.
@@ -91,6 +92,8 @@ pub struct CreateContentInput {
     pub note_text: Option<String>,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
+    #[serde(default)]
+    pub rapid_alias: Option<String>,
 }
 
 /// Input type for updating content
@@ -163,6 +166,13 @@ pub struct UpdateContentStarredInput {
 pub struct UpdateContentRapidIdInput {
     pub id: ContentId,
     pub rapid_id: i64,
+}
+
+/// Input type for updating content Rapid Alias
+#[derive(Debug, Deserialize)]
+pub struct UpdateContentRapidAliasInput {
+    pub id: ContentId,
+    pub rapid_alias: Option<String>,
 }
 
 /// Input type for moving content to another library

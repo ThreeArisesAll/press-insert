@@ -1061,6 +1061,14 @@ export const zhTW: typeof zhCN = {
     textNotePlaceholder: "添加備注...",
   },
 
+  rapidAlias: {
+    label: "Rapid Alias（可選）",
+    placeholder: "輸入 Rapid Alias，例如：my-text",
+    errorInvalidChars: "Rapid Alias 只能包含英文字母、數字、連字號和底線",
+    errorNoLetter: "Rapid Alias 必須包含至少一個英文字母",
+    errorTooLong: "Rapid Alias 過長，最多 {{maxLength}} 個字元",
+  },
+
   textarea: { expandEditor: "在全文編輯器中編輯" },
 
   templateVariables: {

@@ -7,6 +7,7 @@ use super::CONTENT_SELECT_COLUMNS;
 use crate::database::types::{ContentId, LibraryId};
 use crate::database::*;
 use crate::error::PressInsertError;
+use crate::insert_types::RapidToken;
 
 fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
     Ok(Content {
@@ -27,6 +28,7 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
         updated_at: row.get(11)?,
         url_value: row.get(12)?,
         thumbnail_path: row.get(13)?,
+        rapid_alias: row.get(14)?,
     })
 }
 
@@ -113,6 +115,39 @@ impl Database {
         )?;
 
         contents.collect()
+    }
+
+    pub fn get_contents_by_tokens(&self, tokens: &[RapidToken]) -> SqliteResult<Vec<Content>> {
+        let ids: Vec<i64> = tokens.iter().filter_map(|t| match t {
+            RapidToken::Id(id) => Some(*id),
+            _ => None,
+        }).collect();
+        let aliases: Vec<String> = tokens.iter().filter_map(|t| match t {
+            RapidToken::Alias(a) => Some(a.to_lowercase()),
+            _ => None,
+        }).collect();
+
+        let mut contents = Vec::new();
+        if !ids.is_empty() {
+            contents.extend(self.get_contents_by_rapid_ids(&ids)?);
+        }
+        if !aliases.is_empty() {
+            let placeholders = vec!["?"; aliases.len()].join(", ");
+            let sql = format!(
+                "SELECT {CONTENT_SELECT_COLUMNS}
+                 FROM contents
+                 WHERE LOWER(rapid_alias) IN ({})
+                 ORDER BY rapid_id ASC, id ASC",
+                placeholders
+            );
+            let mut stmt = self.conn.prepare(&sql)?;
+            let alias_contents = stmt.query_map(
+                rusqlite::params_from_iter(aliases.iter().map(|s| s.as_str())),
+                |row| row_to_content(row),
+            )?;
+            contents.extend(alias_contents.collect::<SqliteResult<Vec<_>>>()?);
+        }
+        Ok(contents)
     }
 
     /// Find a URL content by its url_value, returning the latest matching content.
@@ -219,10 +254,11 @@ impl Database {
             i64,
             Option<String>,
             Option<String>,
+            Option<String>,
         )>,
     > {
         let mut stmt = self.conn.prepare(
-            "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+            "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias
              FROM contents
              WHERE library_id = ?1
              ORDER BY position ASC, id ASC",
@@ -242,6 +278,7 @@ impl Database {
                 row.get::<_, i64>(9)?,
                 row.get::<_, Option<String>>(10)?,
                 row.get::<_, Option<String>>(11)?,
+                row.get::<_, Option<String>>(12)?,
             ))
         })?;
 

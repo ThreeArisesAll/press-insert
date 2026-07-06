@@ -32,17 +32,11 @@ export function useRapidIdNotFoundDebounce(options: {
       return;
     }
 
-    const targetId = parseInt(buffer, 10);
-    if (Number.isNaN(targetId)) {
-      setAdvisoryError(null);
-      return;
-    }
-
     setAdvisoryError(null);
 
     const timer = setTimeout(() => {
       if (hasConfirmedError()) return;
-      setAdvisoryError({ key: errorKey, params: { id: String(targetId) } });
+      setAdvisoryError({ key: errorKey, params: { id: buffer } });
     }, RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);

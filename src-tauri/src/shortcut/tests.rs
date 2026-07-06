@@ -76,6 +76,7 @@ fn make_content(
         updated_at: 0,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     }
 }
 

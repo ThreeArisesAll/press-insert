@@ -10,6 +10,7 @@ use super::core::{
     is_file_path_unavailable_error, render_template_text, InsertPart, InsertPartInput,
 };
 use crate::database::{Content, ContentType};
+use crate::insert_types::{content_matches_token, RapidToken};
 
 /// Get the renderable text value for a content (Text → `text_value`,
 /// Url → `url_value`, File → `None`).
@@ -62,7 +63,7 @@ pub(crate) fn prepare_insert_part_from_content(
 /// treats these as non-fatal. Returns an error only if **all** parts are
 /// skipped.
 pub(crate) fn prepare_insert_parts_from_contents(
-    rapid_ids: &[i64],
+    tokens: &[RapidToken],
     contents: &[Content],
     template_values: &HashMap<String, String>,
     target_is_terminal: bool,
@@ -72,11 +73,11 @@ pub(crate) fn prepare_insert_parts_from_contents(
 
     let mut sequence_parts: Vec<InsertPart> = Vec::new();
 
-    for rapid_id in rapid_ids {
+    for token in tokens {
         let content = contents
             .iter()
-            .find(|content| content.rapid_id == *rapid_id)
-            .expect("rapid_id presence validated by lookup_direct_insert_context");
+            .find(|content| content_matches_token(content, token))
+            .expect("token presence validated by lookup_direct_insert_context");
 
         if let Some(text) = renderable_text_for_content(content) {
             if !text.is_empty() {
@@ -238,6 +239,7 @@ mod tests {
             updated_at: 0,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         }
     }
 
@@ -359,6 +361,7 @@ mod tests {
             updated_at: 0,
             url_value: Some("https://example.com".to_string()),
             thumbnail_path: None,
+            rapid_alias: None,
         };
         let template_values = HashMap::new();
         let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -386,6 +389,7 @@ mod tests {
             updated_at: 0,
             url_value: Some("https://example.com/{{page}}".to_string()),
             thumbnail_path: None,
+            rapid_alias: None,
         };
         let mut template_values = HashMap::new();
         template_values.insert("page".to_string(), "docs".to_string());
@@ -414,6 +418,7 @@ mod tests {
             updated_at: 0,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         };
         let template_values = HashMap::new();
         let error = prepare_insert_part_from_content(&content, &template_values)

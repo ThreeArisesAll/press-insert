@@ -89,42 +89,57 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。
 - **热词管理**：支持自定义词汇表，提升特定场景下的识别准确率
 - 录音历史：段落保存、筛选与音频回放
 
-### 6. 许可与付费能力
+### 6. 免费版的限制
 
-- 免费版当前限制为 **1 个自定义库**
-- 激活许可后可解锁无限自定义库
-- 当前产品为 **单设备许可**，迁移 / 停用入口不开放
+- 最多只能创建 1 个自定义库
+- 无法编辑 Rapid ID
+- 无法使用导入 / 导出自定义库数据功能
 
 ## 项目结构
 
 ```text
 .
 ├─ src/                    桌面应用前端（Vite + React）
-│  ├─ components/          UI 组件、模态框、独立窗口（含 Capsule 录音胶囊）
-│  ├─ hooks/               快速插入、Rapid ID 表达式输入、初始化、窗口行为等
-│  ├─ store/               Zustand 状态管理
-│  ├─ api/                 Tauri 命令封装
-│  ├─ pages/               语音输入页面（QaPanel、History、Overview 等）
-│  ├─ lib/                 前端库（audioCue 提示音、types 类型）
+│  ├─ api/                 Tauri 命令封装（contents、insert、libraries、license、settings 等）
+│  ├─ components/          UI 组件、模态框、独立窗口（含 Capsule 录音胶囊、AiActions）
+│  ├─ constants/           常量定义（contentType、library、limits、modalRegistry 等）
+│  ├─ hooks/               快速插入、Rapid ID 表达式输入、键盘导航、初始化、窗口行为等
 │  ├─ i18n/                多语言（中 / 英 / 日 / 韩 / 繁体）
+│  ├─ lib/                 前端库（audioCue 提示音、hotkey、ipc、types 类型）
+│  ├─ pages/               语音输入页面（QaPanel）
+│  ├─ state/               React Context 状态（HotkeySettingsContext）
+│  ├─ store/               Zustand 状态管理（content、library、selection、modal 等）
 │  ├─ tests/               桌面端 Vitest 测试
-│  └─ utils/               前端工具函数
+│  ├─ types/               前端类型定义
+│  └─ utils/               前端工具函数（contentTypeRegistry、contentSearch、filePreview 等）
 ├─ src-tauri/              Tauri / Rust 后端
 │  ├─ src/
+│  │  ├─ ai_engine/        AI 引擎配置与 provider 管理
 │  │  ├─ asr/              ASR 引擎（火山引擎 / 百炼 / Mimo / Whisper 兼容 API）
-│  │  ├─ commands/         命令层（dictation 语音控制、insert 插入等）
-│  │  ├─ polish.rs         LLM 润色客户端
-│  │  └─ ...               数据库、剪贴板、快捷键、窗口、托盘、许可等模块
+│  │  ├─ clipboard/        剪贴板监听与内容捕获（含 manager 平台实现）
+│  │  ├─ commands/         Tauri 命令层（dictation、insert、settings、providers 等）
+│  │  ├─ coordinator/      语音输入 / QA 协调器（会话、流式转写、LLM 管线、IME 插入）
+│  │  ├─ data_exchange/    库导入 / 导出（ZIP 打包、清单校验、媒体还原）
+│  │  ├─ database/         数据库层（content_repository、library_repository、settings_repository、media_store）
+│  │  ├─ hotkey/           全局热键监听（macOS / Windows / shared）
+│  │  ├─ insert_coordinator/  插入协调器
+│  │  ├─ license/          许可证核验
+│  │  ├─ pi_trigger/       Rapid ID 触发解析与插入（parsing、template、平台实现）
+│  │  ├─ polish/           LLM 润色客户端（SSE 流式、prompt 组装、多 provider）
+│  │  ├─ screenshot/       截图功能（macOS / Windows 实现）
+│  │  ├─ services/         服务层（content / license / settings service）
+│  │  ├─ shortcut/         快捷键插入流程（foreground 焦点恢复、paste、clipboard_ops）
+│  │  ├─ storekit/         App Store 内购（macOS，含 Swift bridge）
+│  │  ├─ types/            类型定义（dictation、hotkey、insert、polish、style_pack 等）
+│  │  ├─ window/           窗口管理（behavior、focus、geometry、init）
+│  │  └─ ...               insertion、template、recorder、tray、observability 等模块
 │  ├─ tests/               Rust 集成测试
 │  ├─ capabilities/        Tauri capability 定义
 │  └─ tauri.conf.json      Tauri 配置
-├─ scripts/                仓库级脚本（安全启动、版本同步、打包辅助等）
-├─ www/                    官网 / 下载 / 支付 / 许可领取站点
-│  ├─ src/                 网站前端
-│  ├─ src/tests/           网站测试
-│  ├─ supabase/functions/  Edge Functions（checkout / webhook / claim）
-│  └─ scripts/             网站部署与校验脚本
-├─ docs/                   产品文档
+├─ patches/                Rust crate 补丁（global-hotkey、rdev）
+├─ public/sounds/          提示音资源
+├─ scripts/                仓库级脚本（安全启动、版本同步、i18n 校验、打包辅助等）
+├─ docs/                   产品文档（release-notes、researches、refactor 等）
 └─ dist/                   桌面前端构建产物
 ```
 

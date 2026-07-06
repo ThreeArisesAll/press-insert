@@ -135,6 +135,14 @@ pub fn get_contents_by_rapid_ids<R: Runtime>(
     db_read!(app_handle, |db| db.get_contents_by_rapid_ids(rapid_ids))
 }
 
+/// Used by the pi_trigger module to look up content by Rapid tokens (ID or alias).
+pub fn get_contents_by_tokens<R: Runtime>(
+    app_handle: &AppHandle<R>,
+    tokens: &[crate::insert_types::RapidToken],
+) -> Result<Vec<Content>, String> {
+    db_read!(app_handle, |db| db.get_contents_by_tokens(tokens))
+}
+
 /// Get a single content by its ID.
 ///
 /// Used by the shortcut module to retrieve content for copy-and-paste operations.
@@ -186,6 +194,7 @@ pub fn get_contents_for_export<R: Runtime>(
         i64,
         i64,
         i64,
+        Option<String>,
         Option<String>,
         Option<String>,
     )>,

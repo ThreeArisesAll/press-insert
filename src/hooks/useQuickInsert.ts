@@ -7,7 +7,7 @@ import { useQuickInsertStore, type QuickInsertFlowState, type QuickInsertError }
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
-import { findContentByRapidIdIndexed } from "../utils/contentRapidId";
+import { findContentByToken } from "../utils/contentRapidId";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
@@ -32,8 +32,8 @@ export interface UseQuickInsertResult {
   isInserting: boolean;
   filePath: string | null;
   isFile: boolean;
-  confirmedIds: number[];
-  previewItems: Array<{ rapidId: number; previewText: string; isFile: boolean; filePath: string | null }>;
+  confirmedTokens: string[];
+  previewItems: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }>;
   cancel: () => void;
 }
 
@@ -41,13 +41,16 @@ const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
 const SEPARATOR_KEYS = ["+", ","];
 
+/** Maximum buffer length for a single token (ID or alias). */
+const MAX_TOKEN_BUFFER_LEN = 64;
+
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
   const quickInsertState = useQuickInsertStore((s) => s.quickInsertState);
   const isInserting = useQuickInsertStore((s) => s.isInserting);
   const error = useQuickInsertStore((s) => s.error);
   const advisoryError = useQuickInsertStore((s) => s.advisoryError);
   const activateInputMode = useQuickInsertStore((s) => s.activateInputMode);
-  const confirmedIds = useQuickInsertStore((s) => s.confirmedIds);
+  const confirmedTokens = useQuickInsertStore((s) => s.confirmedTokens);
 
   const inputBuffer = useInputModeStore((s) => s.inputBuffer);
   const setInputMode = useInputModeStore((s) => s.setInputMode);
@@ -83,30 +86,25 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     const currentBuffer = useInputModeStore.getState().inputBuffer;
-    const currentConfirmedIds = useQuickInsertStore.getState().confirmedIds;
+    const currentConfirmedTokens = useQuickInsertStore.getState().confirmedTokens;
 
-    const rapidIds: number[] = [...currentConfirmedIds];
+    const tokens: string[] = [...currentConfirmedTokens];
 
     if (currentBuffer) {
-      const targetId = parseInt(currentBuffer, 10);
-      if (Number.isNaN(targetId)) {
-        store.setError({ key: "inputIndicator.invalidId" });
-        return;
-      }
-      rapidIds.push(targetId);
+      tokens.push(currentBuffer);
     }
 
-    if (rapidIds.length === 0) {
+    if (tokens.length === 0) {
       cancel();
       return;
     }
 
     const orderedContents: Content[] = [];
-    for (const rapidId of rapidIds) {
-      const matched = findContentByRapidIdIndexed(contentIndex, rapidId);
+    for (const token of tokens) {
+      const matched = findContentByToken(contentIndex, token);
       if (!matched) {
-        store.setError({ key: "inputIndicator.notFound", params: { id: String(rapidId) } });
-        callbacksRef.current?.onNotFound?.(String(rapidId));
+        store.setError({ key: "inputIndicator.notFound", params: { id: token } });
+        callbacksRef.current?.onNotFound?.(token);
         return;
       }
       orderedContents.push(matched);
@@ -156,7 +154,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         if (
           store.quickInsertState === "normal" &&
           useInputModeStore.getState().inputBuffer === "" &&
-          store.confirmedIds.length === 0
+          store.confirmedTokens.length === 0
         ) {
           return;
         }
@@ -166,17 +164,12 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
         const currentBuf = useInputModeStore.getState().inputBuffer;
         if (currentBuf) {
-          const targetId = parseInt(currentBuf, 10);
-          if (Number.isNaN(targetId)) {
-            store.setError({ key: "inputIndicator.invalidId" });
-            return;
-          }
-          const matched = findContentByRapidIdIndexed(contentIndex, targetId);
+          const matched = findContentByToken(contentIndex, currentBuf);
           if (!matched) {
-            store.setError({ key: "inputIndicator.notFound", params: { id: String(targetId) } });
+            store.setError({ key: "inputIndicator.notFound", params: { id: currentBuf } });
             return;
           }
-          useQuickInsertStore.getState().addConfirmedId(targetId);
+          useQuickInsertStore.getState().addConfirmedToken(currentBuf);
           setInputBuffer("");
           if (store.error) store.setError(null);
           if (store.advisoryError) store.setAdvisoryError(null);
@@ -184,7 +177,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      if (/^[0-9]$/.test(key)) {
+      if (/^[a-zA-Z0-9_-]$/.test(key)) {
         if (store.quickInsertState === "normal" && latestInputMode !== "normal") {
           return;
         }
@@ -201,7 +194,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         const shouldReplaceBuffer = store.error !== null;
         const currentBuf = useInputModeStore.getState().inputBuffer;
         const newBuffer = shouldReplaceBuffer ? key : currentBuf + key;
-        if (newBuffer.length <= 16) {
+        if (newBuffer.length <= MAX_TOKEN_BUFFER_LEN) {
           setInputBuffer(newBuffer);
         }
 
@@ -239,7 +232,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       if (key === "Backspace" && store.quickInsertState !== "normal") {
         e.preventDefault();
         const currentBuffer = useInputModeStore.getState().inputBuffer;
-        const currentConfirmedIds = useQuickInsertStore.getState().confirmedIds;
+        const currentConfirmedTokens = useQuickInsertStore.getState().confirmedTokens;
 
         if (currentBuffer.length > 1) {
           setInputBuffer(currentBuffer.slice(0, -1));
@@ -249,15 +242,15 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           if (store.advisoryError) {
             store.setAdvisoryError(null);
           }
-        } else if (currentBuffer.length === 1 && currentConfirmedIds.length === 0) {
+        } else if (currentBuffer.length === 1 && currentConfirmedTokens.length === 0) {
           cancel();
-        } else if (currentBuffer.length === 0 && currentConfirmedIds.length > 0) {
-          const lastConfirmed = currentConfirmedIds[currentConfirmedIds.length - 1];
-          useQuickInsertStore.getState().removeLastConfirmedId();
-          setInputBuffer(String(lastConfirmed));
+        } else if (currentBuffer.length === 0 && currentConfirmedTokens.length > 0) {
+          const lastConfirmed = currentConfirmedTokens[currentConfirmedTokens.length - 1];
+          useQuickInsertStore.getState().removeLastConfirmedToken();
+          setInputBuffer(lastConfirmed);
           if (store.error) store.setError(null);
           if (store.advisoryError) store.setAdvisoryError(null);
-        } else if (currentBuffer.length === 1 && currentConfirmedIds.length > 0) {
+        } else if (currentBuffer.length === 1 && currentConfirmedTokens.length > 0) {
           setInputBuffer("");
           if (store.error) store.setError(null);
           if (store.advisoryError) store.setAdvisoryError(null);
@@ -309,11 +302,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     if (!inputBuffer) {
       return null;
     }
-    const targetId = parseInt(inputBuffer, 10);
-    if (isNaN(targetId)) {
-      return null;
-    }
-    return findContentByRapidIdIndexed(contentIndex, targetId);
+    return findContentByToken(contentIndex, inputBuffer);
   }, [quickInsertState, inputBuffer, contentIndex, contents]);
 
   const previewText = useMemo(() => {
@@ -333,10 +322,10 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
   const previewItems = useMemo(() => {
-    const items: Array<{ rapidId: number; previewText: string; isFile: boolean; filePath: string | null }> = [];
+    const items: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }> = [];
 
-    for (const rapidId of confirmedIds) {
-      const content = findContentByRapidIdIndexed(contentIndex, rapidId);
+    for (const token of confirmedTokens) {
+      const content = findContentByToken(contentIndex, token);
       if (content) {
         const isFileItem = content.content_type === CONTENT_TYPE.FILE;
         const itemPreview =
@@ -344,7 +333,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
           : getContentPlaceholder(content.content_type);
         items.push({
-          rapidId,
+          token,
           previewText: itemPreview,
           isFile: isFileItem,
           filePath: isFileItem ? (content.file_path ?? null) : null,
@@ -353,11 +342,11 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     if (matchedContent) {
-      items.push({ rapidId: parseInt(inputBuffer, 10), previewText, isFile, filePath });
+      items.push({ token: inputBuffer, previewText, isFile, filePath });
     }
 
     return items;
-  }, [confirmedIds, contentIndex, contents, matchedContent, previewText, isFile, filePath, inputBuffer]);
+  }, [confirmedTokens, contentIndex, contents, matchedContent, previewText, isFile, filePath, inputBuffer]);
 
   const hasConfirmedError = useCallback(() => Boolean(useQuickInsertStore.getState().error), []);
   const setAdvisory = useCallback((e: IdInputError | null) => useQuickInsertStore.getState().setAdvisoryError(e), []);
@@ -379,7 +368,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     isInserting,
     filePath,
     isFile,
-    confirmedIds,
+    confirmedTokens,
     previewItems,
     cancel,
   };

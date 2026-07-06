@@ -152,6 +152,9 @@ export function filterContentsForSearch(
     }
     if (shouldMatchRapidId) {
       querySources.push(String(getContentRapidId(content)));
+      if (content.rapid_alias) {
+        querySources.push(content.rapid_alias);
+      }
     }
 
     return querySources.some((value) => value.toLowerCase().includes(normalizedQuery));

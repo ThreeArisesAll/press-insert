@@ -102,6 +102,16 @@ pub async fn update_content_rapid_id(
     })
 }
 
+pub async fn update_content_rapid_alias(
+    app_handle: AppHandle,
+    input: UpdateContentRapidAliasInput,
+) -> Result<Content, PressInsertError> {
+    crate::database::with_database_write(&app_handle, |db| {
+        db.update_content_rapid_alias(input)
+            .map_err(PressInsertError::Database)
+    })
+}
+
 pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), PressInsertError> {
     let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
         PressInsertError::Internal(format!("Failed to get app data directory: {}", error))

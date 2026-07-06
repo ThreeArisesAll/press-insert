@@ -43,6 +43,8 @@ export interface Content {
   url_value?: string | null;
   /** Page thumbnail path (used when content_type is 'url') */
   thumbnail_path?: string | null;
+  /** Rapid Alias — user-defined text alias for Rapid expression (case-insensitive lookup) */
+  rapid_alias?: string | null;
   /** File path (used when content_type is 'file') */
   file_path?: string | null;
   /** Text note for image/video/audio/url content (optional) */

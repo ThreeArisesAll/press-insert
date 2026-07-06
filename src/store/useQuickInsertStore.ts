@@ -16,7 +16,7 @@ interface QuickInsertStore {
 
   advisoryError: QuickInsertError | null;
 
-  confirmedIds: number[];
+  confirmedTokens: string[];
 
   activateInputMode: () => void;
 
@@ -28,11 +28,11 @@ interface QuickInsertStore {
 
   setAdvisoryError: (error: QuickInsertError | null) => void;
 
-  addConfirmedId: (id: number) => void;
+  addConfirmedToken: (token: string) => void;
 
-  removeLastConfirmedId: () => void;
+  removeLastConfirmedToken: () => void;
 
-  clearConfirmedIds: () => void;
+  clearConfirmedTokens: () => void;
 }
 
 export const useQuickInsertStore = create<QuickInsertStore>((set) => {
@@ -41,10 +41,10 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
     isInserting: false,
     error: null,
     advisoryError: null,
-    confirmedIds: [],
+    confirmedTokens: [],
 
     activateInputMode: () => {
-      set({ quickInsertState: "inputting", isInserting: false, error: null, advisoryError: null, confirmedIds: [] });
+      set({ quickInsertState: "inputting", isInserting: false, error: null, advisoryError: null, confirmedTokens: [] });
     },
 
     enterInsertState: () => {
@@ -52,7 +52,7 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
     },
 
     returnToNormal: () => {
-      set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null, confirmedIds: [] });
+      set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null, confirmedTokens: [] });
     },
 
     setError: (error) => {
@@ -63,16 +63,16 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
       set({ advisoryError });
     },
 
-    addConfirmedId: (id) => {
-      set((state) => ({ confirmedIds: [...state.confirmedIds, id], error: null }));
+    addConfirmedToken: (token) => {
+      set((state) => ({ confirmedTokens: [...state.confirmedTokens, token], error: null }));
     },
 
-    removeLastConfirmedId: () => {
-      set((state) => ({ confirmedIds: state.confirmedIds.slice(0, -1) }));
+    removeLastConfirmedToken: () => {
+      set((state) => ({ confirmedTokens: state.confirmedTokens.slice(0, -1) }));
     },
 
-    clearConfirmedIds: () => {
-      set({ confirmedIds: [] });
+    clearConfirmedTokens: () => {
+      set({ confirmedTokens: [] });
     },
   };
 });

@@ -68,6 +68,7 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("first content for library A should be created");
     let a2 = db
@@ -79,6 +80,7 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("second content for library A should be created");
     let b1 = db
@@ -90,6 +92,7 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("first content for library B should be created");
 
@@ -160,6 +163,7 @@ fn migrate_to_v6_invalidates_existing_content_fingerprints() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -354,6 +358,7 @@ fn create_content_is_concurrency_safe_for_rapid_id_position_and_count() {
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
+                rapid_alias: None,
             })
         }));
     }
@@ -427,6 +432,7 @@ fn create_content_inserts_newest_non_starred_at_top() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("first content should be created");
     let second = db
@@ -438,6 +444,7 @@ fn create_content_inserts_newest_non_starred_at_top() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("second content should be created");
 
@@ -475,6 +482,7 @@ fn create_text_content_replacing_duplicates_keeps_only_latest_text() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("first matching text should be created");
     db.create_content(CreateContentInput {
@@ -485,6 +493,7 @@ fn create_text_content_replacing_duplicates_keeps_only_latest_text() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("second matching text should be created");
 
@@ -531,6 +540,7 @@ fn create_text_content_replacing_duplicates_is_concurrency_safe() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("seed text should be created");
 
@@ -682,6 +692,7 @@ fn create_content_rejects_invalid_type_or_payload() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(invalid_type.is_err());
 
@@ -693,6 +704,7 @@ fn create_content_rejects_invalid_type_or_payload() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(missing_text.is_err());
 
@@ -704,6 +716,7 @@ fn create_content_rejects_invalid_type_or_payload() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(missing_file_path.is_err());
 }
@@ -730,6 +743,7 @@ fn update_content_rejects_text_value_exceeding_max_length() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content should be created");
 
@@ -741,6 +755,7 @@ fn update_content_rejects_text_value_exceeding_max_length() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_err(),
@@ -755,6 +770,7 @@ fn update_content_rejects_text_value_exceeding_max_length() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_ok(),
@@ -821,6 +837,7 @@ fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
+                rapid_alias: None,
             })
             .expect("content should be created");
         db.conn
@@ -878,6 +895,7 @@ fn create_and_update_content_notes_follow_type_rules() {
             note_text: Some("text note".to_string()),
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content with note should be created");
     assert_eq!(text_content.note_text.as_deref(), Some("text note"));
@@ -891,6 +909,7 @@ fn create_and_update_content_notes_follow_type_rules() {
             note_text: Some("image note".to_string()),
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("image content with note text should be created");
     assert_eq!(image_content.note_text.as_deref(), Some("image note"));
@@ -904,6 +923,7 @@ fn create_and_update_content_notes_follow_type_rules() {
             note_text: Some("video note".to_string()),
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("video content with note text should be created");
     assert_eq!(video_content.note_text.as_deref(), Some("video note"));
@@ -915,6 +935,7 @@ fn create_and_update_content_notes_follow_type_rules() {
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(blank_image_note.is_err());
 
@@ -925,6 +946,7 @@ fn create_and_update_content_notes_follow_type_rules() {
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(blank_video_note.is_err());
 }
@@ -950,6 +972,7 @@ fn set_content_tags_normalizes_and_persists() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content should be created");
 
@@ -992,6 +1015,7 @@ fn set_content_tags_invalidates_content_fingerprint() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content should be created");
 
@@ -1040,6 +1064,7 @@ fn update_content_invalidates_content_fingerprint() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content should be created");
 
@@ -1057,6 +1082,7 @@ fn update_content_invalidates_content_fingerprint() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("content should update");
 
@@ -1092,6 +1118,7 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content should be created");
 
@@ -1102,6 +1129,7 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(result.is_err());
 }
@@ -1137,6 +1165,7 @@ fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content a1 should be created");
     let b1 = db
@@ -1148,6 +1177,7 @@ fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content b1 should be created");
 
@@ -1194,6 +1224,7 @@ fn position_only_updates_preserve_content_updated_at() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -1249,6 +1280,7 @@ fn create_content_position_shift_preserves_existing_updated_at() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("existing content should be created");
 
@@ -1267,6 +1299,7 @@ fn create_content_position_shift_preserves_existing_updated_at() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("new content should be created");
 
@@ -1352,6 +1385,7 @@ fn remove_content_file_if_unreferenced_deletes_file() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("image content should be created");
 
@@ -1395,6 +1429,7 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("first image content should be created");
     let second = db
@@ -1406,6 +1441,7 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("second image content should be created");
 
@@ -1456,6 +1492,7 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
             note_text: Some("note".to_string()),
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("image content should be created");
 
@@ -1468,6 +1505,7 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
                 note_text: Some("updated".to_string()),
                 url_value: None,
                 thumbnail_path: None,
+                rapid_alias: None,
             },
             app_data_dir,
         )
@@ -1531,6 +1569,7 @@ fn move_content_to_custom_library_relocates_clipboard_media_files() {
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
+                rapid_alias: None,
             })
             .expect("media content should be created in clipboard library");
 
@@ -1622,6 +1661,7 @@ fn move_content_to_clipboard_library_relocates_custom_media_files() {
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
+                rapid_alias: None,
             })
             .expect("media content should be created in custom library");
 
@@ -1705,6 +1745,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("image content in library A should be created");
 
@@ -1716,6 +1757,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("text content in library A should be created");
 
@@ -1727,6 +1769,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("shared image content in library A should be created");
 
@@ -1738,6 +1781,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("shared image content in library B should be created");
 
@@ -1807,6 +1851,7 @@ fn create_content_rejects_text_value_exceeding_max_length() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_err(),
@@ -1822,6 +1867,7 @@ fn create_content_rejects_text_value_exceeding_max_length() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_ok(),
@@ -1851,6 +1897,7 @@ fn create_content_rejects_note_text_exceeding_max_length() {
         note_text: Some(oversized_note),
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_err(),
@@ -1866,6 +1913,7 @@ fn create_content_rejects_note_text_exceeding_max_length() {
         note_text: Some(at_limit_note),
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_ok(),
@@ -1895,6 +1943,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content should be created");
 
@@ -1906,6 +1955,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
         note_text: Some(oversized_note),
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_err(),
@@ -1920,6 +1970,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
         note_text: Some(at_limit_note),
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     });
     assert!(
         result.is_ok(),
@@ -1949,6 +2000,7 @@ fn set_content_tags_rejects_exceeding_max_tags() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("text content should be created");
 
@@ -2099,6 +2151,7 @@ fn update_content_rapid_id_succeeds_with_valid_unique_id() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2134,6 +2187,7 @@ fn update_content_rapid_id_rejects_duplicate() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("first content should be created");
 
@@ -2146,6 +2200,7 @@ fn update_content_rapid_id_rejects_duplicate() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("second content should be created");
 
@@ -2192,6 +2247,7 @@ fn update_content_rapid_id_accepts_minimum_valid_value() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2227,6 +2283,7 @@ fn update_content_rapid_id_accepts_max_boundary_value() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2273,6 +2330,7 @@ fn update_content_rapid_id_allows_setting_same_rapid_id_for_same_content() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2308,6 +2366,7 @@ fn update_content_rapid_id_updates_updated_at_timestamp() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2345,6 +2404,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2394,6 +2454,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2443,6 +2504,7 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2455,6 +2517,7 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2519,6 +2582,7 @@ fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2574,6 +2638,7 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2586,6 +2651,7 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2646,6 +2712,7 @@ fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2723,6 +2790,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2735,6 +2803,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2800,6 +2869,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2812,6 +2882,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2869,6 +2940,7 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created");
 
@@ -2888,6 +2960,7 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            rapid_alias: None,
         })
         .expect("content should be created after wrap");
 
@@ -3408,6 +3481,7 @@ fn remove_content_file_if_unreferenced_keeps_referenced_file() {
         note_text: None,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     })
     .expect("create content");
 

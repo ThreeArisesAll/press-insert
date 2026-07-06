@@ -11,7 +11,9 @@ import type { ContentPositionUpdateItem } from "./types";
 
 type ContentEditableFields = Pick<Content, "text_value" | "file_path" | "note_text" | "url_value" | "thumbnail_path">;
 
-type ContentUpdateFields = Partial<ContentEditableFields & Pick<Content, "is_starred" | "position" | "rapid_id">>;
+type ContentUpdateFields = Partial<
+  ContentEditableFields & Pick<Content, "is_starred" | "position" | "rapid_id" | "rapid_alias">
+>;
 
 const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
   "text_value",
@@ -84,6 +86,7 @@ export async function createContent(
   noteText: string | null = null,
   urlValue: string | null = null,
   thumbnailPath: string | null = null,
+  rapidAlias: string | null = null,
 ): Promise<Content> {
   return invoke<Content>("create_content", {
     input: {
@@ -94,6 +97,7 @@ export async function createContent(
       note_text: noteText,
       url_value: urlValue,
       thumbnail_path: thumbnailPath,
+      rapid_alias: rapidAlias,
     },
   });
 }
@@ -118,11 +122,19 @@ export async function updateContent(id: ContentId, updates: ContentUpdateFields)
     latest = await updateContentRapidId(id, updates.rapid_id);
   }
 
+  if (updates.rapid_alias !== undefined) {
+    latest = await updateContentRapidAlias(id, updates.rapid_alias);
+  }
+
   return latest;
 }
 
 export async function updateContentRapidId(id: ContentId, rapidId: number): Promise<Content> {
   return invoke<Content>("update_content_rapid_id", { input: { id, rapid_id: rapidId } });
+}
+
+export async function updateContentRapidAlias(id: ContentId, rapidAlias: string | null): Promise<Content> {
+  return invoke<Content>("update_content_rapid_alias", { input: { id, rapid_alias: rapidAlias } });
 }
 
 export async function setContentTags(id: ContentId, tags: string[]): Promise<SetContentTagsResult> {

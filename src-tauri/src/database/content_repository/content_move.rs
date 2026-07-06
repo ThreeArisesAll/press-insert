@@ -113,8 +113,8 @@ impl Database {
             let tags_json =
                 serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
             tx.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 params![
                     original_content.rapid_id,
                     input.new_library_id,
@@ -129,6 +129,7 @@ impl Database {
                     now,
                     original_content.url_value,
                     thumbnail_path,
+                    original_content.rapid_alias,
                 ],
             )?;
 
@@ -172,6 +173,7 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
         updated_at: row.get(11)?,
         url_value: row.get(12)?,
         thumbnail_path: row.get(13)?,
+        rapid_alias: row.get(14)?,
     })
 }
 

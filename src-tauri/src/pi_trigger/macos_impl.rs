@@ -15,6 +15,7 @@ use super::parsing::{
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
     touch_last_input as shared_touch_last_input,
 };
+use crate::insert_types::RapidToken;
 use super::types::DirectInsertListenerStatus;
 use rdev::{grab, listen, simulate, Event, EventType, Key};
 use std::panic::{self, AssertUnwindSafe};
@@ -28,7 +29,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 #[derive(Debug)]
 struct TriggerJob {
-    rapid_ids: Vec<i64>,
+    tokens: Vec<RapidToken>,
     token_length: usize,
     /// Snapshot of the foreground application captured in the keyboard hook callback,
     /// before any focus change can occur (e.g. template value popup stealing focus).
@@ -290,7 +291,7 @@ fn handle_key_press(
     if matches!(key, Key::Return | Key::KpReturn) {
         let mut swallow_enter = false;
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
+            if let Some((tokens, token_length)) = extract_trigger_from_buffer(&buffer) {
                 if can_swallow_enter {
                     // Grab mode: swallow the Return key and process the trigger.
                     // The token_length backspaces will clean up the trigger prefix
@@ -303,7 +304,7 @@ fn handle_key_press(
                     // on the worker thread.
                     let focus_snapshot = capture_focus_snapshot();
                     let job = TriggerJob {
-                        rapid_ids,
+                        tokens,
                         token_length,
                         focus_snapshot,
                     };
@@ -355,7 +356,7 @@ fn handle_key_press(
 
 fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), DirectInsertError> {
     let TriggerJob {
-        rapid_ids,
+        tokens,
         token_length,
         focus_snapshot,
     } = job;
@@ -400,7 +401,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         super::insert::derive_direct_insert_target(handle)
     };
 
-    tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
+    tracing::debug!(tokens = ?tokens, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
 
     // Set target_window in ShortcutGlobalState from the same handles.
     // This is critical for macOS: the paste flow (execute_insert_sequence →
@@ -434,7 +435,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     execute_trigger_job(
         app_handle,
-        &rapid_ids,
+        &tokens,
         token_length,
         focus_target.clone(),
         simulate_backspace,

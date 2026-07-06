@@ -179,6 +179,8 @@ pub(super) struct ExportContent {
     pub thumbnail_path: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumbnail: Option<ExportImage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rapid_alias: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -288,6 +290,7 @@ pub(super) struct NormalizedContent {
     pub position: i64,
     pub created_at: Option<i64>,
     pub updated_at: Option<i64>,
+    pub rapid_alias: Option<String>,
 }
 
 #[derive(Debug, Clone)]

@@ -2,7 +2,7 @@ use super::{
     collect_direct_insert_template_variables, derive_direct_insert_target, DirectInsertError,
 };
 use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
-use crate::insert_types::InsertPart;
+use crate::insert_types::{InsertPart, RapidToken};
 use crate::shortcut::types::prepare_insert_parts_from_contents;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -28,13 +28,14 @@ fn make_content(
         updated_at: 0,
         url_value: None,
         thumbnail_path: None,
+        rapid_alias: None,
     }
 }
 
 #[test]
 fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
     // Lookup NotFound errors are suppressed (silent-clear via backspace).
-    assert!(DirectInsertError::NotFound { rapid_id: 888 }.should_suppress_notification());
+    assert!(DirectInsertError::NotFound { token: RapidToken::Id(888) }.should_suppress_notification());
     // Non-NotFound lookup errors (e.g. database failures) are NOT suppressed —
     // the user needs to know. These are now reported as Other.
     assert!(!DirectInsertError::Other(
@@ -55,7 +56,7 @@ fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
 #[test]
 fn silent_clear_backspace_failures_are_not_suppressed() {
     assert!(!DirectInsertError::Other(
-        "Content ID 888 was not found. Failed to clear invalid *-/-- input: backspace failed"
+        "Content for token '888' was not found. Failed to clear invalid *-/-- input: backspace failed"
             .to_string()
     )
     .should_suppress_notification());
@@ -79,8 +80,8 @@ fn direct_insert_error_display_preserves_messages() {
     // Display impl must produce readable strings for logging and event
     // emission.
     assert_eq!(
-        DirectInsertError::NotFound { rapid_id: 42 }.to_string(),
-        "Content ID 42 was not found."
+        DirectInsertError::NotFound { token: RapidToken::Id(42) }.to_string(),
+        "Content for token '42' was not found."
     );
     assert_eq!(
         DirectInsertError::FocusDrift.to_string(),
@@ -120,7 +121,7 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
 
     let template_values = HashMap::new();
     let parts =
-        prepare_insert_parts_from_contents(&[1, 2, 3, 4, 5, 6], &contents, &template_values, false)
+        prepare_insert_parts_from_contents(&[RapidToken::Id(1), RapidToken::Id(2), RapidToken::Id(3), RapidToken::Id(4), RapidToken::Id(5), RapidToken::Id(6)], &contents, &template_values, false)
             .expect("mixed sequence should assemble");
 
     // prepare_insert_parts_from_contents emits one part per content;
@@ -154,7 +155,7 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
 
     let template_values = HashMap::new();
     let parts =
-        prepare_insert_parts_from_contents(&[20, 84, 60, 80], &contents, &template_values, false)
+        prepare_insert_parts_from_contents(&[RapidToken::Id(20), RapidToken::Id(84), RapidToken::Id(60), RapidToken::Id(80)], &contents, &template_values, false)
             .expect("missing media payloads should be skipped");
 
     assert_eq!(
@@ -174,7 +175,7 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
     ];
 
     let template_values = HashMap::new();
-    let error = prepare_insert_parts_from_contents(&[84, 80], &contents, &template_values, false)
+    let error = prepare_insert_parts_from_contents(&[RapidToken::Id(84), RapidToken::Id(80)], &contents, &template_values, false)
         .expect_err("all unavailable media payloads should produce an empty-content error");
 
     assert!(
@@ -191,7 +192,7 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
     ];
 
     let template_values = HashMap::new();
-    let error = prepare_insert_parts_from_contents(&[1, 2], &contents, &template_values, false)
+    let error = prepare_insert_parts_from_contents(&[RapidToken::Id(1), RapidToken::Id(2)], &contents, &template_values, false)
         .expect_err("all empty/None text values should produce an empty-content error");
 
     assert!(
@@ -221,7 +222,7 @@ fn build_direct_insert_parts_renders_template_variables() {
         ("team".to_string(), "Support".to_string()),
     ]);
 
-    let parts = prepare_insert_parts_from_contents(&[11, 12], &contents, &template_values, false)
+    let parts = prepare_insert_parts_from_contents(&[RapidToken::Id(11), RapidToken::Id(12)], &contents, &template_values, false)
         .expect("template text should render");
 
     // Per-content rendering; the two rendered parts are merged later by
@@ -249,7 +250,7 @@ fn build_direct_insert_parts_sanitizes_control_chars_for_terminal() {
         HashMap::from([("cmd".to_string(), "hello; rm -rf /\nmalicious".to_string())]);
 
     let parts = prepare_insert_parts_from_contents(
-        &[11],
+        &[RapidToken::Id(11)],
         &contents,
         &template_values,
         true, // target is a terminal
@@ -277,7 +278,7 @@ fn build_direct_insert_parts_preserves_newlines_for_non_terminal() {
         HashMap::from([("addr".to_string(), "123 Main St\nSuite 100".to_string())]);
 
     let parts = prepare_insert_parts_from_contents(
-        &[11],
+        &[RapidToken::Id(11)],
         &contents,
         &template_values,
         false, // target is NOT a terminal — preserve newlines
@@ -303,11 +304,11 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
     let template_values = HashMap::from([("val".to_string(), "a\rb\r".to_string())]);
 
     let terminal_parts =
-        prepare_insert_parts_from_contents(&[11], &contents, &template_values, true)
+        prepare_insert_parts_from_contents(&[RapidToken::Id(11)], &contents, &template_values, true)
             .expect("terminal mode should render");
 
     let non_terminal_parts =
-        prepare_insert_parts_from_contents(&[11], &contents, &template_values, false)
+        prepare_insert_parts_from_contents(&[RapidToken::Id(11)], &contents, &template_values, false)
             .expect("non-terminal mode should render");
 
     assert_eq!(terminal_parts, vec![InsertPart::Text("ab".to_string())]);
@@ -331,7 +332,7 @@ fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
         ),
     ];
 
-    let variables = collect_direct_insert_template_variables(&[12, 11], &contents);
+    let variables = collect_direct_insert_template_variables(&[RapidToken::Id(12), RapidToken::Id(11)], &contents);
 
     assert_eq!(variables, vec!["team", "ticket", "name"]);
 }
@@ -341,7 +342,7 @@ fn collect_direct_insert_template_variables_extracts_from_url_value() {
     let mut content = make_content(11, crate::database::ContentType::Url, None, None);
     content.url_value = Some("https://example.com/users/{{user_id}}".to_string());
 
-    let variables = collect_direct_insert_template_variables(&[11], &[content]);
+    let variables = collect_direct_insert_template_variables(&[RapidToken::Id(11)], &[content]);
 
     assert_eq!(variables, vec!["user_id"]);
 }
@@ -355,7 +356,7 @@ fn collect_direct_insert_template_variables_ignores_file_text_value() {
         Some("C:/tmp/file.png"),
     );
 
-    let variables = collect_direct_insert_template_variables(&[11], &[content]);
+    let variables = collect_direct_insert_template_variables(&[RapidToken::Id(11)], &[content]);
 
     assert!(
         variables.is_empty(),
@@ -388,7 +389,7 @@ fn pending_template_job_store_insert_remove_cancel() {
     let store = PendingTemplateJobStore::new();
 
     let job = super::PendingTemplateJob {
-        rapid_ids: vec![42],
+        tokens: vec![RapidToken::Id(42)],
         target: Some(InsertTargetIdentity {
             key: "focus:test".to_string(),
             strength: InsertTargetStrength::Strong,
@@ -411,7 +412,7 @@ fn pending_template_job_store_insert_remove_cancel() {
         .remove("test-req-1")
         .expect("remove should succeed")
         .expect("job should exist");
-    assert_eq!(removed.rapid_ids, vec![42]);
+    assert_eq!(removed.tokens, vec![RapidToken::Id(42)]);
 
     // Second remove returns None
     let none = store.remove("test-req-1").expect("remove should succeed");
@@ -493,7 +494,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
 
     // Insert two jobs with different variables.
     let job1 = super::PendingTemplateJob {
-        rapid_ids: vec![1],
+        tokens: vec![RapidToken::Id(1)],
         target: None,
         target_window: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
@@ -505,7 +506,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         variables: vec!["name".to_string(), "team".to_string()],
     };
     let job2 = super::PendingTemplateJob {
-        rapid_ids: vec![2],
+        tokens: vec![RapidToken::Id(2)],
         target: None,
         target_window: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
@@ -547,13 +548,13 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         .remove("req-peek-1")
         .expect("remove should succeed")
         .expect("job should still exist after peek");
-    assert_eq!(removed.rapid_ids, vec![1]);
+    assert_eq!(removed.tokens, vec![RapidToken::Id(1)]);
 
     let removed = store
         .remove("req-peek-2")
         .expect("remove should succeed")
         .expect("job should still exist after peek");
-    assert_eq!(removed.rapid_ids, vec![2]);
+    assert_eq!(removed.tokens, vec![RapidToken::Id(2)]);
 }
 
 #[test]
