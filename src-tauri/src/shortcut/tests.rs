@@ -270,7 +270,7 @@ fn prepare_combo_text_part_filters_empty_rendered_text() {
 #[test]
 fn prepare_combo_file_part_filters_blank_path() {
     let part = InsertPartInput {
-        kind: "image".to_string(),
+        kind: "file".to_string(),
         text: None,
         file_path: Some("   ".to_string()),
     };
@@ -326,9 +326,9 @@ fn format_insert_sequence_part_error_preserves_caller_specific_wording() {
 
 #[test]
 fn file_payload_errors_match_skip_detection_rules() {
-    assert!(is_file_path_unavailable_error("Video path is empty"));
+    assert!(is_file_path_unavailable_error("File path is empty"));
     assert!(is_file_path_unavailable_error(
-        "Video file not found: C:/tmp/clip.mp4"
+        "File file not found: C:/tmp/clip.mp4"
     ));
     assert!(is_file_path_unavailable_error(
         "Failed to resolve file path: access denied"
@@ -353,9 +353,9 @@ fn sequence_copy_rules_skip_file_errors_and_keep_supported_parts() {
     for (index, part) in parts.iter().enumerate() {
         let copy_outcome: Result<ClipboardWriteMode, String> = match index {
             0 => Ok(ClipboardWriteMode::Text),
-            1 => Err("Video file not found: C:/tmp/missing.mp4".to_string()),
+            1 => Err("File file not found: C:/tmp/missing.mp4".to_string()),
             2 => Ok(ClipboardWriteMode::FileList),
-            3 => Err("Audio path is empty".to_string()),
+            3 => Err("File path is empty".to_string()),
             _ => unreachable!(),
         };
 

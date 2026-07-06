@@ -136,7 +136,7 @@ pub(crate) fn prepare_insert_part_from_combo_input(
                 Ok(Some(InsertPart::Text(rendered_text)))
             }
         }
-        "file" | "image" | "video" | "audio" => parse_combo_file_part(
+        "file" => parse_combo_file_part(
             part.file_path,
             &format!("{} combo part is missing filePath payload", part.kind),
         ),
@@ -195,20 +195,20 @@ pub(crate) fn format_insert_sequence_part_error(
 /// missing file).
 pub(crate) fn detect_skippable_file_payload_error(part: &InsertPart) -> Option<String> {
     match part {
-        InsertPart::FilePath(path) => detect_skippable_file_path_error("File", path),
+        InsertPart::FilePath(path) => detect_skippable_file_path_error(path),
         InsertPart::Text(_) => None,
     }
 }
 
 /// Check a file path for availability.
-pub(crate) fn detect_skippable_file_path_error(file_type: &str, path: &str) -> Option<String> {
+pub(crate) fn detect_skippable_file_path_error(path: &str) -> Option<String> {
     if path.trim().is_empty() {
-        return Some(format!("{} path is empty", file_type));
+        return Some("File path is empty".to_string());
     }
 
     let path_ref = std::path::Path::new(path);
     if !path_ref.exists() {
-        return Some(format!("{} file not found: {}", file_type, path));
+        return Some(format!("File file not found: {}", path));
     }
 
     None
@@ -312,14 +312,14 @@ mod tests {
     #[test]
     fn detect_skippable_file_path_error_empty_path() {
         assert_eq!(
-            detect_skippable_file_path_error("File", ""),
+            detect_skippable_file_path_error(""),
             Some("File path is empty".to_string())
         );
     }
 
     #[test]
     fn detect_skippable_file_path_error_nonexistent_file() {
-        let result = detect_skippable_file_path_error("File", "/nonexistent/file.mp3");
+        let result = detect_skippable_file_path_error("/nonexistent/file.mp3");
         assert!(result.is_some());
         assert!(result.unwrap().contains("File file not found"));
     }
@@ -333,7 +333,7 @@ mod tests {
         let path = temp.path().to_string_lossy().to_string();
         let _ = fs::write(temp.path(), b"test");
 
-        let result = detect_skippable_file_path_error("File", &path);
+        let result = detect_skippable_file_path_error(&path);
         #[cfg(not(windows))]
         assert_eq!(result, None, "existing file should not be skippable");
         #[cfg(windows)]

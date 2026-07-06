@@ -21,16 +21,15 @@ pub(crate) fn preferred_clipboard_write_mode(part: &InsertPart) -> ClipboardWrit
 }
 
 pub(crate) fn copy_media_file_to_clipboard_internal(
-    media_type: &str,
     file_path: &str,
 ) -> Result<ClipboardWriteMode, String> {
     if file_path.trim().is_empty() {
-        return Err(format!("{} path is empty", media_type));
+        return Err("File path is empty".to_string());
     }
 
     let path = std::path::Path::new(file_path);
     if !path.exists() {
-        return Err(format!("{} file not found: {}", media_type, file_path));
+        return Err(format!("File file not found: {}", file_path));
     }
 
     #[cfg(windows)]
@@ -54,7 +53,7 @@ pub(crate) fn copy_insert_part_to_clipboard_with_mode(
             copy_to_clipboard_internal(text)?;
             Ok(ClipboardWriteMode::Text)
         }
-        InsertPart::FilePath(path) => copy_media_file_to_clipboard_internal("File", path),
+        InsertPart::FilePath(path) => copy_media_file_to_clipboard_internal(path),
     }
 }
 
@@ -399,31 +398,6 @@ impl<R: Runtime> Drop for ClipboardMonitoringPauseGuard<R> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // -------------------------------------------------------------------
-    // copy_media_file_to_clipboard_internal — error paths
-    // -------------------------------------------------------------------
-
-    #[test]
-    fn copy_media_file_rejects_empty_path() {
-        let error =
-            copy_media_file_to_clipboard_internal("Video", "").expect_err("empty path should fail");
-        assert!(error.contains("Video path is empty"));
-    }
-
-    #[test]
-    fn copy_media_file_rejects_blank_path() {
-        let error = copy_media_file_to_clipboard_internal("Audio", "   ")
-            .expect_err("blank path should fail");
-        assert!(error.contains("Audio path is empty"));
-    }
-
-    #[test]
-    fn copy_media_file_rejects_nonexistent_file() {
-        let error = copy_media_file_to_clipboard_internal("Video", "/nonexistent/file.mp4")
-            .expect_err("missing file should fail");
-        assert!(error.contains("Video file not found"));
-    }
 
     // -------------------------------------------------------------------
     // copy_insert_part_to_clipboard_with_mode — error paths
