@@ -55,7 +55,10 @@ export interface ContentListActionsConfig {
   navigateSelection?: (direction: NavigationDirection, shiftKey: boolean) => void;
 
   /** Select a content item from search results */
-  onSelectResult?: (content: Content, modifiers: { ctrlKey: boolean; shiftKey: boolean }) => void;
+  onSelectResult?: (
+    content: Content,
+    modifiers: { ctrlKey: boolean; shiftKey: boolean; isNavigation?: boolean },
+  ) => void;
 
   /** Map from content ID to its index in the visible list (for search results) */
   contentIdToIndex?: Map<ContentId, number>;

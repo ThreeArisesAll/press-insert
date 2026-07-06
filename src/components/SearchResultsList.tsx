@@ -32,7 +32,10 @@ interface SearchResultsListProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   sortMode?: SearchResultsSortMode;
-  onSelectResult: (content: Content, options?: { ctrlKey?: boolean; shiftKey?: boolean }) => void;
+  onSelectResult: (
+    content: Content,
+    options?: { ctrlKey?: boolean; shiftKey?: boolean; isNavigation?: boolean },
+  ) => void;
 }
 
 function getSearchResultRowHeight(content: Content): number {

@@ -154,7 +154,12 @@ export const ContentList: React.FC<ContentListProps> = ({
       if (plan.mode === "range") {
         selectRangeContent(plan.targetId, sortedContentIds, "content-list");
       } else {
-        toggleSingleContent(plan.targetId, "content-list");
+        // Keyboard navigation must never toggle (deselect) the target — it
+        // always lands on the target as a single selection. This collapses a
+        // multi-selection to the navigated row, and keeps the row selected
+        // when navigation lands on the already-only-selected item (e.g. Home
+        // while at the first row, or any key in a single-item list).
+        selectSingleContent(plan.targetId, "content-list");
       }
       setContentFocusId(plan.targetId);
     },

@@ -82,7 +82,10 @@ export interface UseKeyboardNavigationInput {
   swapSourceContentIds: ContentId[];
   setSwapSourceContentIds: React.Dispatch<React.SetStateAction<ContentId[]>>;
   navigateSelection?: (direction: NavigationDirection, shiftKey: boolean) => void;
-  onSelectResult?: (content: Content, modifiers: { ctrlKey: boolean; shiftKey: boolean }) => void;
+  onSelectResult?: (
+    content: Content,
+    modifiers: { ctrlKey: boolean; shiftKey: boolean; isNavigation?: boolean },
+  ) => void;
   contentIdToIndex?: Map<ContentId, number>;
   selectedContentId?: ContentId | null;
 }
@@ -164,7 +167,9 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): UseKey
             if (targetIndex !== null) {
               // Preserve original behavior: ctrlKey only for prev/next directions
               const ctrlKey = direction === "prev" || direction === "next" ? modifiers.ctrlKey : false;
-              onSelectResult(results[targetIndex], { ctrlKey, shiftKey: modifiers.shiftKey });
+              // Mark as keyboard navigation so the handler selects (never
+              // toggles/deselects) the target for plain navigation.
+              onSelectResult(results[targetIndex], { ctrlKey, shiftKey: modifiers.shiftKey, isNavigation: true });
             }
           },
           () => {

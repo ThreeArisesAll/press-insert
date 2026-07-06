@@ -60,7 +60,7 @@ fn normalize_trigger_expression(expression: &str) -> String {
     expression
         .chars()
         .map(|ch| match ch {
-            '=' | '＋' => '+',
+            '=' | '＋' | ',' => '+',
             _ => ch,
         })
         .collect()
@@ -164,6 +164,15 @@ mod tests {
         assert_eq!(
             extract_trigger_from_buffer("*-56＋20"),
             Some((vec![56, 20], 7))
+        );
+        // Comma is also a valid Rapid ID expression separator
+        assert_eq!(
+            extract_trigger_from_buffer("*-56,20"),
+            Some((vec![56, 20], 7))
+        );
+        assert_eq!(
+            extract_trigger_from_buffer("--56,20,99"),
+            Some((vec![56, 20, 99], 10))
         );
     }
 
