@@ -9,6 +9,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { validateLicense, getLicenseInfo, activateLicense } from "../api";
 import type { ActivationResult, License, LicenseInfo } from "../types";
+import { detectOS } from "../lib/detectOS";
+import { invoke } from "@tauri-apps/api/core";
 
 function mapLicenseInfoToStoreLicense(info: LicenseInfo): License {
   return {
@@ -54,6 +56,15 @@ export const useLicenseStore = create<LicenseStoreState>()(
       setLicense: (license) => set({ license }),
 
       refreshLicenseLifecycle: async () => {
+        // macOS: refresh StoreKit entitlement cache before validation.
+        if (detectOS() === "mac") {
+          try {
+            await invoke("check_storekit_entitlement_command");
+          } catch (error) {
+            console.warn("[useLicenseStore] StoreKit entitlement check failed:", error);
+          }
+        }
+
         try {
           await validateLicense();
         } catch (error) {
