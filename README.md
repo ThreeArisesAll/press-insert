@@ -29,6 +29,94 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
 - 在内容列表或搜索结果列表中，`ArrowUp` 或 `ArrowDown` 键可在列表中上下导航；`Home` 键可直接跳到首项，`End` 键可直接跳到末项；`PageUp` 或 `PageDown` 键可固定上下跳跃 10 项，分页跳跃到达边界时会停在首项或末项。若当前为多选状态，以上导航键会收敛为单选状态
 - 对于 `file` 类型的内容，PressInsert 仅负责执行插入，**不预判**目标应用窗口的输入框是否支持相应的文件类型，目标应用窗口的输入框最终是否接收，由目标应用自己决定
 
+#### 1.1 插入管线基础机制
+
+内容插入功能由多个协作子系统组成，以下为基础机制的实现说明：
+
+**触发解析与缓冲区管理**
+
+- Direct Insert 通过全局键盘钩子（macOS：`rdev` grab/listen；Windows：`WH_KEYBOARD_LL` 钩子）实时捕获按键，累积到字符缓冲区中
+- 缓冲区有最大长度限制（`PI_TRIGGER_MAX_BUFFER_LEN`），超出时从头部淘汰旧字符，支持多字节字符安全溢出
+- 空闲超时重置：若距上次按键超过 8 秒（`BUFFER_IDLE_RESET`），下一次按键前清空缓冲区，避免拼接过期输入
+- 触发前缀检测：从缓冲区右侧扫描最近的 `*-` 或 `--`，解析其后的 Rapid 表达式（支持 `+`、`,`、`＝`、`＋` 作为分隔符）
+- Quick Insert 不使用键盘钩子，而是在主窗口内通过 React 全局键盘事件监听器（`useGlobalKeydown`，优先级 60）处理输入缓冲区，逻辑与 Direct Insert 对称
+
+**内容查找与 Token 匹配**
+
+- Rapid 表达式解析后生成 `RapidToken` 列表，每个 Token 为 `Id(i64)` 或 `Alias(String)`（已小写化）
+- Quick Insert 前端通过 `useContentRapidIdIndex` 构建 `Map<string, Content>` 索引，同时支持数字 ID 字符串和 Alias（小写）查找；Alias 必须包含至少一个字母，与数字 ID 键永不冲突
+- Direct Insert 后端通过 `get_contents_by_tokens` 批量查询数据库，再用 `content_matches_token` 逐一校验每个 Token 都有匹配内容；未匹配时返回 `NotFound` 并静默清除输入
+
+**插入会话管理**
+
+- 插入操作通过 `InsertSessionGuard`（RAII 模式）实现互斥控制，防止并发插入冲突
+- 两个会话所有者：`MainWindow`（Quick Insert / Combo Insert）和 `DirectInsert`，采用**对称冲突策略**——任一方的活跃会话都会阻止另一方获取锁，不强制结束对方
+- 会话获取使用原子操作（`begin_insert_session_atomic`），在单一锁内完成「检查可用性 + 开始会话」，消除 TOCTOU 竞态
+- 会话创建时记录 `InsertTargetIdentity`（焦点目标标识），用于后续焦点漂移检测
+
+**焦点追踪与恢复**
+
+- 触发时捕获前台窗口快照（`ForegroundWindowInfo`），包含窗口标题、进程名、窗口句柄、焦点句柄等标识
+- `InsertTargetIdentity` 按优先级派生：焦点句柄（Strong）→ 窗口句柄（Strong）→ 进程名（Weak）
+- 焦点恢复计划（`FocusRestorePlan`）根据插入类型和窗口行为模式制定不同策略：
+  - 单条插入：无额外等待；含文件时可选焦点恢复
+  - Combo + AlwaysOnTop：隐藏窗口后等待 → 恢复焦点 → 等待稳定 → 可选文件焦点恢复
+  - Combo + 其他模式：过渡等待，不立即恢复焦点
+- 多部分插入时，每个部分粘贴前都会重新验证焦点是否仍在目标窗口；焦点漂移时尝试恢复，恢复失败则**中止粘贴**（防止内容注入错误窗口）
+
+**剪贴板操作**
+
+- 插入前通过 `ClipboardMonitoringPauseGuard`（RAII）暂停剪贴板监听，避免插入内容被误捕获为剪贴板历史；操作完成后自动恢复监听
+- 暂停时保存原始剪贴板文本内容，若插入失败可恢复原内容（仅文本格式，不回环图片/文件列表等二进制格式）
+- 剪贴板就绪轮询：写入后通过 `wait_for_insert_part_clipboard_ready` 轮询确认内容已就绪，文本和文件使用不同的超时/轮询参数
+- Windows 平台写入文件列表（`CF_HDROP`）时会清除残留的文本格式（`CF_UNICODETEXT`），防止格式冲突
+
+**插入序列规划**
+
+- `plan_insert_sequence`（纯函数，无副作用）将 `InsertPart` 列表转化为 `InsertStep` 执行计划：
+  - 连续的文本部分（`InsertPart::Text`）会被合并为单次粘贴，通过 `join_combo_text_parts` 智能拼接——仅在两部分之间无相邻空白时插入空格，纯空白部分被跳过
+  - 不可用文件部分（路径为空或文件不存在）被标记为 `InsertStep::Skip`，不中断序列
+  - 文件部分保持独立粘贴步骤
+- Auto-append space 行为由设置项 `auto_append_combo_space` 控制，Quick Insert 和 Direct Insert 共用同一规则
+- 前端 `buildOrderedContentInsertPayload` 和后端 `plan_insert_sequence` 实现对称的文本合并逻辑
+
+**粘贴模拟与终端适配**
+
+- Windows：通过 `SendInput` API 发送 `VK_CONTROL + VK_V`（标准模式）或 `VK_CONTROL + VK_SHIFT + VK_V`（兼容模式）按键序列
+- macOS：通过 `osascript` 调用 AppleScript 发送 `Cmd+V`（标准模式）或 `Cmd+Shift+Option+V`（匹配样式粘贴）
+- 终端自动检测：识别前台应用是否为已知终端（macOS 按 Bundle ID 匹配 `com.apple.Terminal`、`com.googlecode.iterm2` 等；Windows 按进程名匹配 `WindowsTerminal.exe`、`alacritty.exe` 等），终端应用自动切换为 `Ctrl+Shift+V` / `Cmd+Shift+Option+V`
+- 焦点恢复辅助：Windows 通过 `Alt+Tab` 按键模拟切换回目标窗口
+
+**两阶段异步模板插入（Direct Insert 专属）**
+
+- 当 Rapid 表达式引用的内容含模板变量（`{{variable_name}}`）时，Direct Insert 采用两阶段异步流程：
+  - **Phase 1**：查找内容 → 收集模板变量 → 清除触发前缀（退格）→ 将上下文存入 `PendingTemplateJobStore` → 向前端发送 `template_values_requested` 事件 → 释放会话锁
+  - **Phase 2**：前端提交模板值后触发 → 重新获取会话锁 → 重新验证焦点 → 构建插入部分 → 执行粘贴
+- `PendingTemplateJobStore` 无 TTL、无后台定时器，仅由用户事件（提交、取消、新触发、查找失败）终止；正常使用中至多一个待处理任务
+- 请求 ID 使用 UUID v4（122 位熵），防止恶意 webview 枚举或伪造 IPC 调用
+- 键盘捕获挂起通过引用计数的 `InputCaptureSuspendGuard`（RAII）管理：Phase 1 创建，存入 Pending Job；Phase 2 消费后 Drop 自动恢复捕获
+
+**错误处理与降级模式**
+
+| 错误场景                      | 处理策略                                       |
+| ----------------------------- | ---------------------------------------------- |
+| Token 未找到（Direct Insert） | 静默清除输入（退格），不弹出通知               |
+| 焦点漂移（用户 Alt-Tab）      | 抑制通知，记录警告日志                         |
+| 粘贴模拟失败                  | **降级成功**——内容已在剪贴板，提示用户手动粘贴 |
+| 剪贴板写入失败                | 恢复原始剪贴板内容，报告错误                   |
+| 文件不存在/路径为空           | 跳过该部分，继续执行序列中的后续部分           |
+| 其他未知错误                  | 弹出通知，需要用户关注                         |
+
+**性能时序参数**
+
+- 文本和文件使用独立的时序阈值（`InsertFlowThresholds`），文件类操作的超时和轮询间隔均长于文本类
+- 关键时序参数（单位：毫秒）：
+  - 剪贴板就绪：文本 120ms 超时 / 20ms 轮询；图片 420ms 超时 / 40ms 轮询
+  - 焦点确认：文本 520ms 超时 / 35ms 轮询；图片 1250ms 超时 / 60ms 轮询
+  - 部件间延迟：文本 80ms；文件 140ms
+  - 粘贴后恢复延迟：文本 60ms；图片 120ms
+- 所有时序参数定义在 `src-tauri/src/shortcut/types/core.rs` 中，可按平台和内容类型调优
+
 ### 2. 库与内容的管理
 
 - 库类型：`clipboard`、`custom`
