@@ -61,6 +61,15 @@ interface QuickInsertStore {
   /** Advisory error (set by debounced not-found detection while typing; display-only) */
   advisoryError: QuickInsertError | null;
 
+  /**
+   * Ordered list of confirmed Rapid IDs accumulated in the current session.
+   *
+   * Users can chain multiple Rapid IDs with `+` or `,` separators. Each confirmed
+   * ID is appended here. On Enter (or when the insert fires), the hook reads
+   * this list to build an ordered multi-content insert payload.
+   */
+  confirmedIds: number[];
+
   // ------------------------------------------------------------------------
   // State Transition Methods
   // ------------------------------------------------------------------------
@@ -79,6 +88,15 @@ interface QuickInsertStore {
 
   /** Set advisory error (display-only; does not trigger replace-on-error) */
   setAdvisoryError: (error: QuickInsertError | null) => void;
+
+  /** Append a confirmed Rapid ID to the ordered list (clears any error) */
+  addConfirmedId: (id: number) => void;
+
+  /** Remove the last confirmed Rapid ID (Backspace on separator) */
+  removeLastConfirmedId: () => void;
+
+  /** Clear all confirmed Rapid IDs */
+  clearConfirmedIds: () => void;
 }
 
 // ============================================================================
@@ -95,13 +113,14 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
     isInserting: false,
     error: null,
     advisoryError: null,
+    confirmedIds: [],
 
     // ====================================================================
     // State Transition Methods
     // ====================================================================
 
     activateInputMode: () => {
-      set({ quickInsertState: "inputting", isInserting: false, error: null, advisoryError: null });
+      set({ quickInsertState: "inputting", isInserting: false, error: null, advisoryError: null, confirmedIds: [] });
     },
 
     enterInsertState: () => {
@@ -109,7 +128,7 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
     },
 
     returnToNormal: () => {
-      set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null });
+      set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null, confirmedIds: [] });
     },
 
     setError: (error) => {
@@ -118,6 +137,18 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
 
     setAdvisoryError: (advisoryError) => {
       set({ advisoryError });
+    },
+
+    addConfirmedId: (id) => {
+      set((state) => ({ confirmedIds: [...state.confirmedIds, id], error: null }));
+    },
+
+    removeLastConfirmedId: () => {
+      set((state) => ({ confirmedIds: state.confirmedIds.slice(0, -1) }));
+    },
+
+    clearConfirmedIds: () => {
+      set({ confirmedIds: [] });
     },
   };
 });
