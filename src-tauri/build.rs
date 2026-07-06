@@ -2,6 +2,9 @@ fn main() {
     #[cfg(target_os = "windows")]
     link_windows_common_controls_v6_manifest_dependency();
 
+    #[cfg(target_os = "macos")]
+    compile_storekit_bridge();
+
     tauri_build::build();
 }
 
@@ -24,4 +27,71 @@ int pressinsert_common_controls_v6_manifest_dependency_anchor = 0;
     println!(
         "cargo:rustc-link-arg=/INCLUDE:pressinsert_common_controls_v6_manifest_dependency_anchor"
     );
+}
+
+#[cfg(target_os = "macos")]
+fn compile_storekit_bridge() {
+    let manifest_dir = std::path::PathBuf::from(
+        std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set"),
+    );
+    let swift_source = manifest_dir
+        .join("src")
+        .join("storekit")
+        .join("bridge.swift");
+    let out_dir = std::path::PathBuf::from(
+        std::env::var_os("OUT_DIR").expect("OUT_DIR must be set by Cargo"),
+    );
+
+    let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_else(|_| "aarch64".to_string());
+    let target_triple = match arch.as_str() {
+        "aarch64" => "arm64-apple-macos12",
+        "x86_64" => "x86_64-apple-macos12",
+        other => panic!("Unsupported macOS arch: {other}"),
+    };
+
+    // Compile Swift source to object file.
+    let object_file = out_dir.join("bridge.o");
+    let swift_module = out_dir.join("bridge.swiftmodule");
+
+    let swiftc_status = std::process::Command::new("swiftc")
+        .args([
+            "-c",
+            swift_source.to_str().expect("path is valid utf-8"),
+            "-target",
+            target_triple,
+            "-emit-object",
+            "-emit-module",
+            "-module-name",
+            "storekit_bridge",
+            "-o",
+            object_file.to_str().expect("path is valid utf-8"),
+            "-emit-module-path",
+            swift_module.to_str().expect("path is valid utf-8"),
+        ])
+        .status()
+        .expect("swiftc failed to execute — is Xcode installed?");
+
+    if !swiftc_status.success() {
+        panic!("swiftc compilation failed");
+    }
+
+    // Archive object file into static library.
+    let static_lib = out_dir.join("libstorekit_bridge.a");
+    let lib_status = std::process::Command::new("ar")
+        .args([
+            "rcs",
+            static_lib.to_str().expect("path is valid utf-8"),
+            object_file.to_str().expect("path is valid utf-8"),
+        ])
+        .status()
+        .expect("ar failed to execute");
+
+    if !lib_status.success() {
+        panic!("ar archive failed");
+    }
+
+    println!("cargo:rustc-link-search=native={}", out_dir.display());
+    println!("cargo:rustc-link-lib=static=storekit_bridge");
+    println!("cargo:rustc-link-lib=framework=StoreKit");
+    println!("cargo:rerun-if-changed={}", swift_source.display());
 }

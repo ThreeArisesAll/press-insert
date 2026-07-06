@@ -2,7 +2,6 @@
 
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_int};
-use std::sync::OnceLock;
 
 use parking_lot::Mutex;
 use tokio::sync::oneshot;
@@ -106,6 +105,8 @@ pub async fn purchase() -> Result<PurchaseOutcome, String> {
         sk_purchase(product_id.as_ptr(), purchase_callback);
     }
 
-    rx.map_err(|_| "Purchase callback dropped".to_string())
-        .await
+    match rx.await {
+        Ok(outcome) => Ok(outcome),
+        Err(_) => Err("Purchase callback dropped".to_string()),
+    }
 }
