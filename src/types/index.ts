@@ -126,6 +126,14 @@ export interface ActivationResult {
 }
 
 /**
+ * StoreKit purchase result (macOS only)
+ */
+export interface PurchaseResult {
+  success: boolean;
+  message: string;
+}
+
+/**
  * License validation result
  */
 export interface LicenseValidationResult {
