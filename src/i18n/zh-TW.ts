@@ -1015,6 +1015,13 @@ export const zhTW: typeof zhCN = {
     alreadyBound: "此許可證已綁定到其它裝置，請先在其他裝置上解除啟用。",
     enterKeyError: "請輸入 PressInsert 專業版許可證密鑰。",
     proActive: "PressInsert 專業版許可證已在此裝置上啟用。",
+    purchase: "購買 Pro",
+    purchasing: "處理中...",
+    restorePurchases: "恢復購買",
+    restoring: "恢復中...",
+    purchaseFailed: "購買失敗，請重試。",
+    restoreFailed: "恢復購買失敗，請重試。",
+    restoreSuccess: "購買恢復成功。",
   },
 
   aiActions: {

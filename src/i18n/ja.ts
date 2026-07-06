@@ -1043,6 +1043,13 @@ export const ja: typeof zhCN = {
       "このライセンスは別のデバイスにバインドされています。先に他のデバイスでアクティベートを解除してください。",
     enterKeyError: "PressInsert プロ版ライセンスキーを入力してください。",
     proActive: "PressInsert プロ版ライセンスがこのデバイスで有効化されています。",
+    purchase: "Pro を購入",
+    purchasing: "処理中...",
+    restorePurchases: "購入を復元",
+    restoring: "復元中...",
+    purchaseFailed: "購入に失敗しました。もう一度お試しください。",
+    restoreFailed: "購入の復元に失敗しました。もう一度お試しください。",
+    restoreSuccess: "購入の復元に成功しました。",
   },
 
   aiActions: {

@@ -1008,6 +1008,13 @@ export const zhCN = {
     alreadyBound: "此许可证已绑定到其它设备，请先在其他设备上解除激活。",
     enterKeyError: "请输入 PressInsert 专业版许可证密钥。",
     proActive: "PressInsert 专业版许可证已在此设备上激活。",
+    purchase: "购买 Pro",
+    purchasing: "处理中...",
+    restorePurchases: "恢复购买",
+    restoring: "恢复中...",
+    purchaseFailed: "购买失败，请重试。",
+    restoreFailed: "恢复购买失败，请重试。",
+    restoreSuccess: "购买恢复成功。",
   },
 
   aiActions: {

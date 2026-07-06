@@ -1039,6 +1039,13 @@ export const ko: typeof zhCN = {
     alreadyBound: "이 라이선스는 다른 기기에 이미 바인딩되어 있습니다. 먼저 다른 기기에서 활성화를 해제하세요.",
     enterKeyError: "PressInsert 프로 버전 라이선스 키를 입력하세요.",
     proActive: "PressInsert 프로 버전 라이선스가 이 기기에서 활성화되었습니다.",
+    purchase: "Pro 구매",
+    purchasing: "처리 중...",
+    restorePurchases: "구매 복원",
+    restoring: "복원 중...",
+    purchaseFailed: "구매에 실패했습니다. 다시 시도해 주세요.",
+    restoreFailed: "구매 복원에 실패했습니다. 다시 시도해 주세요.",
+    restoreSuccess: "구매 복원이 완료되었습니다.",
   },
 
   aiActions: {

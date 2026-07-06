@@ -1064,6 +1064,13 @@ export const en: typeof zhCN = {
       "This license is already bound to another device. Please deactivate it on the other device first, or contact support.",
     enterKeyError: "Please enter a license key.",
     proActive: "Pro is active on this device.",
+    purchase: "Purchase Pro",
+    purchasing: "Processing...",
+    restorePurchases: "Restore Purchases",
+    restoring: "Restoring...",
+    purchaseFailed: "Purchase failed. Please try again.",
+    restoreFailed: "Failed to restore purchases. Please try again.",
+    restoreSuccess: "Purchases restored successfully.",
   },
 
   aiActions: {
