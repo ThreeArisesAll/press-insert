@@ -16,11 +16,15 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 
 ## 核心功能
 
-### 1. ID 驱动插入
+### 1. 内容插入功能
 
-- **Direct Insert**：在其他应用中输入 `*-Rapid ID` 或 `*-Rapid ID+Rapid ID+...`，按 `Enter` 直接触发插入
-- **Quick Insert**：在主窗口输入 `Rapid ID`，按 `Enter` 插入到其他应用
-- **Combo Insert**：使用 `Rapid ID+Rapid ID+Rapid ID` 表达式按顺序组合插入多个内容项到其他应用（分隔符 `+` 也可用 `,` 替代，方便无独立 `+` 键的设备）
+内容插入功能包含两种触发机制，均以 **Rapid ID 表达式**（单个或多个 Rapid ID，用 `+`/`,` 连接）作为核心语法：
+
+- **Quick Insert（快速插入）**：在 PressInsert 主窗口 GUI 中输入 Rapid ID 表达式，按 `Enter` 插入到其他应用
+- **Direct Insert（直接插入）**：在 insert_target_window（其他应用输入框）中输入触发 token（`*-` 或 `--`）后接 Rapid ID 表达式，按 `Enter` 直接触发插入
+
+> 触发 token 等同于代码中的 `TRIGGER_PREFIX`（`*-` / `--`）。Rapid ID 表达式贯穿两种触发机制：单个 Rapid ID 即可定位内容，多个 Rapid ID 用 `+`（或 `,`）连接可实现组合插入。
+
 - 在内容列表与搜索结果中，鼠标中键点击内容项会直接触发插入：单选时插入当前内容项；多选时，只要点击的是任一已选内容项，就会按当前选择顺序插入全部已选内容项（仅 `normal` 输入模式生效；在按钮、输入框等交互控件上不会触发该插入）
 - 在主内容列表与搜索结果中，按住 `Ctrl` 可按点击顺序多选内容项；多选后按 `Enter`，也会按该选择顺序将全部已选内容项插入到其他应用
 - 在主内容列表与搜索结果中，按 `Ctrl/Cmd + A` 可选中当前视图内的全部内容项；若当前视图内容已全选，则取消全选（支持内容列表与搜索结果两种视图）
@@ -97,7 +101,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工
 .
 ├─ src/                    桌面应用前端（Vite + React）
 │  ├─ components/          UI 组件、模态框、独立窗口（含 Capsule 录音胶囊）
-│  ├─ hooks/               Quick Insert、Combo Insert、初始化、窗口行为等
+│  ├─ hooks/               快速插入、Rapid ID 表达式输入、初始化、窗口行为等
 │  ├─ store/               Zustand 状态管理
 │  ├─ api/                 Tauri 命令封装
 │  ├─ pages/               语音输入页面（QaPanel、History、Overview 等）

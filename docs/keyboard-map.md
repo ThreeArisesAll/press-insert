@@ -106,9 +106,9 @@ Locate mode auto-resolves after a 1.5-second debounce: if the entered digits mat
 
 ---
 
-## 6. Combo Insert Mode
+## 6. Rapid ID Expression Input Mode (Multi-ID)
 
-Activated by pressing the combo activation key (`-` or `Subtract` on numpad) when in normal input mode. Allows composing multiple content items into a single insert operation.
+Activated by pressing the combo activation key (`-` or `Subtract` on numpad) when in normal input mode. Allows composing multiple content items into a single insert operation using a multi-ID Rapid ID expression.
 
 > The `,` (comma) key is accepted as an alternative to `+` / `Add` everywhere a separator is used below, for keyboards (e.g. most Mac laptops) that lack a dedicated `+` key.
 
@@ -218,13 +218,13 @@ In swap mode:
 
 Global keyboard handlers are dispatched in priority order (highest first). A handler can stop propagation to prevent lower-priority handlers from receiving the event.
 
-| Priority | Handler                       | Scope                                                    |
-| -------- | ----------------------------- | -------------------------------------------------------- |
-| 110      | Delete Content Modal          | Modal-specific Escape                                    |
-| 100      | Esc Key Interceptor           | Escape key arbitration across modes                      |
-| 80       | Quick Insert Window           | Escape to hide floating window                           |
-| 70       | Combo Insert                  | Combo mode key handling                                  |
-| 60       | Quick Insert (Locate)         | Locate mode digit/Enter/Escape                           |
-| 50       | Quick Insert Key Handler      | Enter key for quick insert                               |
-| 20       | Content List / Search Results | Navigation keys (arrows, Home, End, PageUp/Down, Delete) |
-| 10       | Global App Shortcuts          | Cmd/Ctrl shortcuts, library arrow navigation             |
+| Priority | Handler                        | Scope                                                    |
+| -------- | ------------------------------ | -------------------------------------------------------- |
+| 110      | Delete Content Modal           | Modal-specific Escape                                    |
+| 100      | Esc Key Interceptor            | Escape key arbitration across modes                      |
+| 80       | Quick Insert Window            | Escape to hide floating window                           |
+| 70       | Rapid ID Expression (Multi-ID) | Multi-ID combo mode key handling                         |
+| 60       | Quick Insert (Locate)          | Locate mode digit/Enter/Escape                           |
+| 50       | Quick Insert Key Handler       | Enter key for quick insert                               |
+| 20       | Content List / Search Results  | Navigation keys (arrows, Home, End, PageUp/Down, Delete) |
+| 10       | Global App Shortcuts           | Cmd/Ctrl shortcuts, library arrow navigation             |

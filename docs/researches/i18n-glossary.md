@@ -16,29 +16,34 @@
 
 ## 核心概念
 
-| 英文                      | 中文         | 说明                               |
-| ------------------------- | ------------ | ---------------------------------- |
-| Rapid ID                  | Rapid ID     | 全局唯一内容标识符，任何时候不翻译 |
-| Library                   | 库           | 内容集合                           |
-| Custom Library            | 自定义库     | 用户创建的库                       |
-| Clipboard History Library | 剪贴板历史库 | 内置库，不可删除                   |
-| Content                   | 内容         | 库中的条目                         |
-| Content item              | 内容项       | 单个内容                           |
-| Built-in library          | 内置库       | 系统预置库                         |
+| 英文                      | 中文            | 说明                                                        |
+| ------------------------- | --------------- | ----------------------------------------------------------- |
+| Rapid ID                  | Rapid ID        | 全局唯一内容标识符，任何时候不翻译                          |
+| Rapid ID Expression       | Rapid ID 表达式 | 内容插入功能的核心语法：单个或多个 Rapid ID 用 `+`/`,` 连接 |
+| Trigger Token             | 触发 token      | 直接插入的触发前缀 `*-` / `--`（代码 `TRIGGER_PREFIX`）     |
+| Library                   | 库              | 内容集合                                                    |
+| Custom Library            | 自定义库        | 用户创建的库                                                |
+| Clipboard History Library | 剪贴板历史库    | 内置库，不可删除                                            |
+| Content                   | 内容            | 库中的条目                                                  |
+| Content item              | 内容项          | 单个内容                                                    |
+| Built-in library          | 内置库          | 系统预置库                                                  |
 
 ## 功能名称
 
-| 英文               | 中文             | 说明                                       |
-| ------------------ | ---------------- | ------------------------------------------ |
-| Quick Insert       | 快速插入         | 输入数字触发的插入模式                     |
-| Combo Insert       | 组合插入         | 快捷键 `-` 触发的批量插入模式              |
-| Direct Insert      | 直接插入         | 在输入框中输入 `*-` 或 `--` 触发的快捷插入 |
-| Full Text Editor   | 全文编辑器       | 长文本编辑弹窗                             |
-| Template Variables | 模板变量         | 内容模板中的变量替换功能                   |
-| AI Actions         | AI 动作          | AI 相关操作面板                            |
-| Auto-Space         | 自动添加空格     | 组合插入时自动加空格的设置                 |
-| Content Preview    | 内容预览         | 在 Tooltip 中预览内容/备注                 |
-| Force Refresh      | 强制刷新应用界面 | 强制刷新应用界面                           |
+| 英文                | 中文             | 说明                                                                    |
+| ------------------- | ---------------- | ----------------------------------------------------------------------- |
+| Content Insert      | 内容插入功能     | 总称，包含快速插入和直接插入两种触发机制                                |
+| Quick Insert        | 快速插入         | 在 PressInsert 主窗口 GUI 中输入 Rapid ID 表达式触发的插入机制          |
+| Direct Insert       | 直接插入         | 在 insert_target_window 中输入触发 token 后接 Rapid ID 表达式触发的机制 |
+| Rapid ID Expression | Rapid ID 表达式  | 内容插入功能的核心语法：单个或多个 Rapid ID 用 `+`/`,` 连接             |
+| Full Text Editor    | 全文编辑器       | 长文本编辑弹窗                                                          |
+| Template Variables  | 模板变量         | 内容模板中的变量替换功能                                                |
+| AI Actions          | AI 动作          | AI 相关操作面板                                                         |
+| Auto-Space          | 自动添加空格     | Rapid ID 表达式多文本项之间自动加空格的设置                             |
+| Content Preview     | 内容预览         | 在 Tooltip 中预览内容/备注                                              |
+| Force Refresh       | 强制刷新应用界面 | 强制刷新应用界面                                                        |
+
+> **术语体系说明**：原术语"组合插入"已统一规范为"Rapid ID 表达式"。Rapid ID 表达式是贯穿快速插入和直接插入两种触发机制的核心语法，包含单个 Rapid ID 和多个 Rapid ID（用 `+`/`,` 连接）两种形式。原术语"插入功能"已正式命名为"内容插入功能"。"触发 token"等同于代码中的 `TRIGGER_PREFIX`（`*-` / `--`）。
 
 ## 设置项
 
@@ -202,3 +207,5 @@
 4. **Free plan / Free version 可互换**：`free plan` 侧重方案限制，`free version` 侧重版本描述，两种均可
 5. **导入导出选项**：`Incremental` 译为"增量更新"（更新已有 + 新增），`Overwrite` 译为"覆盖导入"
 6. **新增功能时**：务必同时添加 `en.ts` 和 `zh.ts` 对应 key，然后 `npm run i18n:check` 验证
+7. **术语分层**：技术文档（本表、README、代码注释、i18n userGuide）统一使用新术语体系（内容插入功能 / 快速插入 / 直接插入 / Rapid ID 表达式 / 触发 token）；营销文案（官网 `www/`）可保留"三条路径"叙事但需以新术语框架重述为"快速插入、直接插入 + 贯穿两者的 Rapid ID 表达式"
+8. **代码标识符不强制重命名**：`combo_perform_insert`、`comboInsertKeys` 等内部标识符保留原名，术语规范化仅作用于用户可见层

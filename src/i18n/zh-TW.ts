@@ -1076,13 +1076,13 @@ export const zhTW: typeof zhCN = {
     step1Desc: "建立自訂庫，按主題、專案或工作流高效地組織內容；使用庫列表可以快速在不同的庫之間切換。",
     step2Title: "快速插入",
     step2Desc:
-      "每項內容都有全域唯一的 Rapid ID；在應用程式界面中直接輸入數字將開啟快速插入彈窗；輸入 Rapid ID 將定位到對應的內容；按 Enter 鍵可將內容插入到目標應用；按 Esc 鍵可隨時取消操作。",
+      "每項內容都有全域唯一的 Rapid ID；在 PressInsert 主視窗中直接輸入數字將開啟快速插入面板；輸入 Rapid ID 表達式將定位到對應的內容；按 Enter 鍵可將內容插入到目標應用；按 Esc 鍵可隨時取消操作。",
     step3Title: "直接插入",
     step3Desc:
-      "在任意輸入框內輸入 *- 或 -- 將啟用直接插入功能，緊接著輸入 Rapid ID，然後按 Enter 鍵即可直接插入對應的內容；直接插入模式同樣支援用 + 或 , 鏈式輸入多個 Rapid ID。",
-    step4Title: "多 ID 鏈式插入",
+      "在任意輸入框（insert_target_window）內輸入觸發 token（*- 或 --）後接 Rapid ID 表達式，然後按 Enter 鍵即可直接插入對應的內容；Rapid ID 表達式支援單個 ID，也支援用 + 或 , 連接多個 ID。",
+    step4Title: "Rapid ID 表達式",
     step4Desc:
-      "在快速插入彈窗中輸入 Rapid ID 時，按 +（或 ,）鍵可確認當前 ID 並鏈式輸入下一個。例如輸入 1 + 2 + 3 即可依次插入三項內容。按 Backspace 鍵可移除最後一個已確認的 ID。啟用自動空格功能可在文字項之間自動添加空格作為間隔。",
+      "Rapid ID 表達式是內容插入功能的核心語法：單個 Rapid ID 即可定位內容，多個 Rapid ID 可用 +（或 ,）連接實現組合插入。在快速插入面板中輸入表達式時，按 +（或 ,）鍵確認當前 ID 並輸入下一個。例如輸入 1 + 2 + 3 即可依次插入三項內容。按 Backspace 鍵可移除最後一個已確認的 ID。啟用自動空格功能可在文字項之間自動添加空格作為間隔。",
     step5Title: "常用的快捷鍵",
     step5Items: [
       { keys: "Insert", desc: "隨時喚起快速插入彈窗" },
@@ -1100,7 +1100,7 @@ export const zhTW: typeof zhCN = {
       { keys: "+ / ,", desc: "快速插入：鏈式輸入下一個 Rapid ID（也可用小鍵盤 Add）" },
       { keys: "Enter", desc: "快速插入：插入已輸入的 Rapid ID（可多項）" },
       { keys: "Backspace", desc: "快速插入：編輯輸入內容（緩衝區為空時移除最後一個已確認的 ID）" },
-      { keys: "*- 或 --", desc: "直接插入：在任意輸入框中輸入觸發符 + Rapid ID" },
+      { keys: "*- 或 --", desc: "直接插入：在任意輸入框中輸入觸發 token + Rapid ID 表達式" },
       { keys: "Enter", desc: "直接插入：確認並在游標處插入內容" },
       { keys: "↑ / ↓", desc: "上下移動選區（按 Shift 可擴展選區）" },
       { keys: "Home / End", desc: "跳到第一項 / 最後一項" },
