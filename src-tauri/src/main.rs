@@ -31,8 +31,10 @@ use press_insert_lib::{
     position_capsule_bottom_center,
     position_qa_window,
     screenshot,
+    services,
     shortcut,
     show_main_window_full,
+    storekit,
     template,
     trackpad_gesture,
     tray,
@@ -380,6 +382,17 @@ fn main() {
                 }
             }
 
+            #[cfg(target_os = "macos")]
+            {
+                let app_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let entitled = storekit::ffi::check_entitlement();
+                    let now = chrono::Utc::now().timestamp();
+                    let _ =
+                        services::update_license_validation(&app_handle, entitled, now);
+                });
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -456,6 +469,13 @@ fn main() {
             license::commands::validate_license_command,
             license::commands::check_is_premium_command,
             license::commands::get_license_info_command,
+            // ── PressInsert: StoreKit IAP commands (macOS only) ──
+            #[cfg(target_os = "macos")]
+            storekit::commands::purchase_pro_command,
+            #[cfg(target_os = "macos")]
+            storekit::commands::restore_purchases_command,
+            #[cfg(target_os = "macos")]
+            storekit::commands::check_storekit_entitlement_command,
             // ── PressInsert: Shortcut commands ──
             shortcut::register_insert_shortcut,
             shortcut::unregister_insert_shortcut,

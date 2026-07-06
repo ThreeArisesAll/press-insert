@@ -79,6 +79,7 @@ pub async fn activate_license_command(
 
 /// Tauri command to validate the current license
 #[tauri::command]
+#[allow(unreachable_code)]
 pub async fn validate_license_command(
     app_handle: AppHandle,
 ) -> Result<core::LicenseValidationResult, String> {
@@ -205,6 +206,7 @@ pub async fn validate_license_command(
 
 /// Tauri command to check if user is premium
 #[tauri::command]
+#[allow(unreachable_code)]
 pub async fn check_is_premium_command(app_handle: AppHandle) -> Result<bool, String> {
     let license = crate::services::get_license(&app_handle)?;
 
@@ -245,6 +247,7 @@ pub async fn check_is_premium_command(app_handle: AppHandle) -> Result<bool, Str
 
 /// Tauri command to get license info
 #[tauri::command]
+#[allow(unreachable_code)]
 pub async fn get_license_info_command(app_handle: AppHandle) -> Result<core::LicenseInfo, String> {
     let license = crate::services::get_license(&app_handle)?;
 

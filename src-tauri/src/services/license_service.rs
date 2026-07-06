@@ -10,10 +10,12 @@ use crate::database::{License, SaveLicenseWithInstanceInput, UpdateLicenseValida
 use crate::error::PressInsertError;
 
 /// Maximum consecutive validation failures before the offline grace is revoked.
+#[cfg(not(target_os = "macos"))]
 const LICENSE_MAX_CONSECUTIVE_FAILURES: i32 = 30;
 
 /// Days after last successful validation during which the license is still
 /// considered valid without an online check.
+#[cfg(not(target_os = "macos"))]
 const LICENSE_OFFLINE_GRACE_DAYS: i64 = 7;
 
 #[cfg(debug_assertions)]
@@ -45,17 +47,48 @@ pub fn get_license(app_handle: &AppHandle) -> Result<License, String> {
 /// 5. The last successful validation (or activation) must be within the offline
 ///    grace window.
 pub fn is_premium_entitled(app_handle: &AppHandle) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        return is_premium_entitled_macos(app_handle);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let license = match get_license(app_handle) {
+            Ok(lic) => lic,
+            Err(_) => return false,
+        };
+        is_premium_entitled_for_license(&license)
+    }
+}
+
+/// macOS entitlement check — reads StoreKit cache from license table.
+/// StoreKit manages device binding and offline caching; we only check is_active.
+#[cfg(target_os = "macos")]
+fn is_premium_entitled_macos(app_handle: &AppHandle) -> bool {
     let license = match get_license(app_handle) {
         Ok(lic) => lic,
         Err(_) => return false,
     };
 
-    is_premium_entitled_for_license(&license)
+    // Dev super-license bypass in debug builds.
+    #[cfg(debug_assertions)]
+    if license
+        .license_key
+        .as_deref()
+        .map(is_dev_super_license_key)
+        .unwrap_or(false)
+    {
+        return license.is_active;
+    }
+
+    license.is_active
 }
 
 /// Pure-logic helper that evaluates premium entitlement from a [`License`] row.
 /// Separated from `is_premium_entitled` so it can be unit-tested without an
 /// `AppHandle`.
+#[cfg(not(target_os = "macos"))]
 fn is_premium_entitled_for_license(license: &License) -> bool {
     // Dev super-license key bypasses all checks except is_active in debug builds.
     #[cfg(debug_assertions)]
