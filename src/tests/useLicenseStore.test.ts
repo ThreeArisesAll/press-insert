@@ -9,6 +9,12 @@ vi.mock("../api", async (importOriginal) => {
   return { ...actual, validateLicense: vi.fn(), getLicenseInfo: vi.fn(), activateLicense: vi.fn() };
 });
 
+// Mock detectOS to return "win" by default so StoreKit path is skipped.
+vi.mock("../lib/detectOS", () => ({ detectOS: vi.fn(() => "win" as const) }));
+
+// Mock Tauri invoke to prevent real API calls.
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+
 const mockValidateLicense = vi.mocked(validateLicense);
 const mockGetLicenseInfo = vi.mocked(getLicenseInfo);
 const mockActivateLicense = vi.mocked(activateLicense);
