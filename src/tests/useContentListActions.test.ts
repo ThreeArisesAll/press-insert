@@ -16,6 +16,8 @@ import { handleNavigationKey, KEY_TO_DIRECTION } from "../hooks/useContentListAc
 import type { NavigationDirection } from "../components/ContentList/keyboardNavigation";
 import { createContent } from "./helpers/contentFactory";
 import { I18nProvider } from "../i18n/I18nProvider";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { useContentUiStore } from "../store/useContentStore";
 import React from "react";
 
 // ============================================================
@@ -352,6 +354,64 @@ describe("useSwapActions", () => {
     act(() => {
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       result.current.handleSwapActivate(1);
+    });
+
+    expect(result.current.swapSourceContentIds).toEqual([1, 2]);
+  });
+
+  it("Cmd/Ctrl+S shortcut does not activate swap in non-manual sort mode", async () => {
+    const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
+    useUiPreferencesStore.setState({ contentSortMode: "content" });
+    useContentUiStore.getState().clearSharedSwapContentIds();
+
+    const { result } = renderHook(() =>
+      useSwapActions({
+        scope: "content-list",
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
+        contentById,
+        libraryId: asLibraryId(1),
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
+        orderedSelectedContentIds: [1, 2],
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
+        resolveSwapSourceLibraryId: () => 1,
+        persistPositions: mockPersistPositions,
+        persistPositionsByLibrary: mockPersistPositionsByLibrary,
+      }),
+    );
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("content-list:activate-swap", { detail: { source: "content-list" } }));
+    });
+
+    expect(result.current.swapSourceContentIds).toEqual([]);
+    expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([]);
+
+    // Restore default
+    useUiPreferencesStore.setState({ contentSortMode: "manual" });
+  });
+
+  it("Cmd/Ctrl+S shortcut activates swap in manual sort mode", async () => {
+    const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
+    useUiPreferencesStore.setState({ contentSortMode: "manual" });
+    useContentUiStore.getState().clearSharedSwapContentIds();
+
+    const { result } = renderHook(() =>
+      useSwapActions({
+        scope: "content-list",
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
+        contentById,
+        libraryId: asLibraryId(1),
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
+        orderedSelectedContentIds: [1, 2],
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
+        resolveSwapSourceLibraryId: () => 1,
+        persistPositions: mockPersistPositions,
+        persistPositionsByLibrary: mockPersistPositionsByLibrary,
+      }),
+    );
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("content-list:activate-swap", { detail: { source: "content-list" } }));
     });
 
     expect(result.current.swapSourceContentIds).toEqual([1, 2]);

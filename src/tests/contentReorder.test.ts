@@ -16,9 +16,10 @@ import {
   compareContentType,
   compareContentRapidId,
   compareContentTextValue,
+  resolveSwapSourceStarred,
 } from "../utils/contentReorder";
 import { createContent } from "./helpers/contentFactory";
-import type { Content } from "../types";
+import type { Content, ContentId } from "../types";
 
 describe("computeSingleItemSwap", () => {
   it("swaps positions of two content items by ID", () => {
@@ -128,6 +129,64 @@ describe("computeSingleItemSwap", () => {
     expect(updated1?.is_starred).toBe(true);
     expect(updated2?.text_value).toBe("Beta");
     expect(updated2?.is_starred).toBe(false);
+  });
+});
+
+// ============================================================
+// resolveSwapSourceStarred
+// ============================================================
+
+describe("resolveSwapSourceStarred", () => {
+  it("returns null for empty swap source", () => {
+    const contentById = new Map([[asContentId(1), createContent({ id: asContentId(1), is_starred: true })]]);
+    expect(resolveSwapSourceStarred([], contentById)).toBeNull();
+  });
+
+  it("returns true for a single starred item", () => {
+    const contentById = new Map([[asContentId(1), createContent({ id: asContentId(1), is_starred: true })]]);
+    expect(resolveSwapSourceStarred([asContentId(1)], contentById)).toBe(true);
+  });
+
+  it("returns false for a single non-starred item", () => {
+    const contentById = new Map([[asContentId(1), createContent({ id: asContentId(1), is_starred: false })]]);
+    expect(resolveSwapSourceStarred([asContentId(1)], contentById)).toBe(false);
+  });
+
+  it("returns true when all multi-item sources are starred", () => {
+    const contentById = new Map([
+      [asContentId(1), createContent({ id: asContentId(1), is_starred: true })],
+      [asContentId(2), createContent({ id: asContentId(2), is_starred: true })],
+      [asContentId(3), createContent({ id: asContentId(3), is_starred: true })],
+    ]);
+    expect(resolveSwapSourceStarred([asContentId(1), asContentId(2), asContentId(3)], contentById)).toBe(true);
+  });
+
+  it("returns false when all multi-item sources are non-starred", () => {
+    const contentById = new Map([
+      [asContentId(1), createContent({ id: asContentId(1), is_starred: false })],
+      [asContentId(2), createContent({ id: asContentId(2), is_starred: false })],
+    ]);
+    expect(resolveSwapSourceStarred([asContentId(1), asContentId(2)], contentById)).toBe(false);
+  });
+
+  it("returns null when multi-item sources have mixed star status", () => {
+    const contentById = new Map([
+      [asContentId(1), createContent({ id: asContentId(1), is_starred: true })],
+      [asContentId(2), createContent({ id: asContentId(2), is_starred: false })],
+    ]);
+    expect(resolveSwapSourceStarred([asContentId(1), asContentId(2)], contentById)).toBeNull();
+  });
+
+  it("ignores not-found source items and considers only found ones", () => {
+    const contentById = new Map([[asContentId(1), createContent({ id: asContentId(1), is_starred: true })]]);
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
+    expect(resolveSwapSourceStarred([1, 999], contentById)).toBe(true);
+  });
+
+  it("returns null when all source items are not found", () => {
+    const contentById = new Map<ContentId, Content>();
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
+    expect(resolveSwapSourceStarred([999, 998], contentById)).toBeNull();
   });
 });
 

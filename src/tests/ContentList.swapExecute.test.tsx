@@ -21,6 +21,7 @@ import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useSelectionStore } from "../store/useSelectionStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
 import type { VirtualizedRowProps } from "../components/ContentList/types";
@@ -108,6 +109,7 @@ function seedStores(contents: Content[], selectedContentId: number | null = null
   useContentUiStore.getState().clearSharedSwapContentIds();
   useContentUiStore.getState().clearMoveState();
   useModalStore.getState().closeAllModals();
+  useUiPreferencesStore.setState({ contentSortMode: "manual" });
 }
 
 // --- test suite ---
@@ -477,6 +479,97 @@ describe("ContentList swap execute", () => {
 
       // stopGlobalKeydownDispatch should NOT be called when swap mode is inactive
       // (shared state should remain empty)
+      expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([]);
+    });
+  });
+
+  describe("cross-star-group blocking for multi-item swap", () => {
+    it("computes isSwapSourceStarred=true when all multi-item sources are starred", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, is_starred: true }),
+        createContent({ id: asContentId(2), position: 1, is_starred: true }),
+        createContent({ id: asContentId(3), position: 2, is_starred: false }),
+      ];
+      seedStores(contents, 1);
+
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
+
+      act(() => {
+        capturedRowProps!.onSwapActivate(asContentId(1));
+      });
+
+      expect(capturedRowProps!.swapSourceContentIds).toEqual([1, 2]);
+      expect(capturedRowProps!.isSwapSourceStarred).toBe(true);
+    });
+
+    it("computes isSwapSourceStarred=false when all multi-item sources are non-starred", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, is_starred: false }),
+        createContent({ id: asContentId(2), position: 1, is_starred: false }),
+        createContent({ id: asContentId(3), position: 2, is_starred: true }),
+      ];
+      seedStores(contents, 1);
+
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
+
+      act(() => {
+        capturedRowProps!.onSwapActivate(asContentId(1));
+      });
+
+      expect(capturedRowProps!.swapSourceContentIds).toEqual([1, 2]);
+      expect(capturedRowProps!.isSwapSourceStarred).toBe(false);
+    });
+
+    it("computes isSwapSourceStarred=null when multi-item sources have mixed star status", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, is_starred: true }),
+        createContent({ id: asContentId(2), position: 1, is_starred: false }),
+        createContent({ id: asContentId(3), position: 2, is_starred: false }),
+      ];
+      seedStores(contents, 1);
+
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
+
+      act(() => {
+        capturedRowProps!.onSwapActivate(asContentId(1));
+      });
+
+      expect(capturedRowProps!.swapSourceContentIds).toEqual([1, 2]);
+      expect(capturedRowProps!.isSwapSourceStarred).toBeNull();
+    });
+  });
+
+  describe("sort mode change clears swap state", () => {
+    it("clears shared swap state when sort mode changes from manual to non-manual", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+      ];
+      seedStores(contents, 1);
+
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
+
+      act(() => {
+        capturedRowProps!.onSwapActivate(asContentId(1));
+      });
+      expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([1]);
+
+      // Change sort mode to non-manual
+      act(() => {
+        useUiPreferencesStore.setState({ contentSortMode: "content" });
+      });
+
+      // Both local and shared swap state should be cleared
+      expect(capturedRowProps!.swapSourceContentIds).toEqual([]);
       expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([]);
     });
   });

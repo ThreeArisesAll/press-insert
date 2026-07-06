@@ -6,6 +6,7 @@ import type { Content, ContentId, LibraryId } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
+import { resolveSwapSourceStarred } from "../utils/contentReorder";
 import { ROW_GAP, TEXT_ROW_HEIGHT } from "./ContentList/constants";
 import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
@@ -330,8 +331,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             const isSelected = orderedSelectedContentIds.includes(content.id) || selectedContentId === content.id;
             const rowHeight = getSearchResultRowHeight(content);
             const starActionTargetContentIds = resolveStarToggleTargetContentIds(content.id, orderedSelectedContentIds);
-            const isSwapSourceStarred =
-              swapSourceContentIds.length === 1 ? (contentById.get(swapSourceContentIds[0])?.is_starred ?? null) : null;
+            const isSwapSourceStarred = resolveSwapSourceStarred(swapSourceContentIds, contentById);
 
             return (
               <div key={`search-result-${content.id}`} className="w-full pb-[1px]" style={{ height: rowHeight }}>

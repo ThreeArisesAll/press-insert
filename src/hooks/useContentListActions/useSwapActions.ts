@@ -11,7 +11,9 @@
  *   with positions recalculated in both source and destination libraries.
  *
  * Swap mode is activated by clicking a swap button or pressing the swap
- * keyboard shortcut. While active, clicking a target item executes the move.
+ * keyboard shortcut (Cmd/Ctrl+S). The shortcut is only honored in `manual`
+ * sort mode; switching to a non-manual sort mode automatically clears swap
+ * state. While active, clicking a target item executes the move.
  * Swap state is synced with `sharedSwapContentIds` in the content UI store for
  * coordination with the quick-insert panel.
  *
@@ -279,6 +281,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
   useEffect(() => {
     if (swapSourceContentIds.length > 0) {
       setSwapSourceContentIds([]);
+      useContentUiStore.getState().clearSharedSwapContentIds();
     }
   }, [contentSortMode]);
 
@@ -294,12 +297,18 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
   // Activate swap position mode in response to the global Cmd/Ctrl + S shortcut
   const handleSwapActivateRef = useRef(handleSwapActivate);
   const orderedSelectedContentIdsForShortcutRef = useRef(orderedSelectedContentIds);
+  const contentSortModeRef = useRef(contentSortMode);
   handleSwapActivateRef.current = handleSwapActivate;
   orderedSelectedContentIdsForShortcutRef.current = orderedSelectedContentIds;
+  contentSortModeRef.current = contentSortMode;
   useEffect(() => {
     const handleActivateSwapShortcut = (event: Event) => {
       const detail = (event as CustomEvent<{ source?: string }>).detail;
       if (detail?.source !== scope) {
+        return;
+      }
+      // Swap position is only available in manual sort mode
+      if (contentSortModeRef.current !== "manual") {
         return;
       }
       const currentSelectedIds = orderedSelectedContentIdsForShortcutRef.current;

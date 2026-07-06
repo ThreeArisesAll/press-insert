@@ -104,6 +104,38 @@ export const sortContentsForDisplay = (
 };
 
 /**
+ * Resolve the star status of swap source items.
+ *
+ * Returns `true` if **all** source items are starred, `false` if **all** are
+ * non-starred, or `null` when the source is empty, mixed (some starred and
+ * some not), or any source item cannot be found.
+ *
+ * Used to block cross-star-group swaps (starred ↔ non-starred) for both
+ * single-item and multi-item swap operations.
+ */
+export const resolveSwapSourceStarred = (
+  swapSourceContentIds: ContentId[],
+  contentById: Map<ContentId, Content>,
+): boolean | null => {
+  if (swapSourceContentIds.length === 0) return null;
+
+  const sourceItems: Content[] = [];
+  for (const id of swapSourceContentIds) {
+    const content = contentById.get(id);
+    if (content) sourceItems.push(content);
+  }
+
+  if (sourceItems.length === 0) return null;
+
+  const allStarred = sourceItems.every((c) => c.is_starred);
+  const allNotStarred = sourceItems.every((c) => !c.is_starred);
+
+  if (allStarred) return true;
+  if (allNotStarred) return false;
+  return null; // mixed star status
+};
+
+/**
  * Compute the result of swapping positions for two content items.
  * Does NOT persist to the store or API — only computes the new state.
  */

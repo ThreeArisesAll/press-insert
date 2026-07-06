@@ -25,7 +25,7 @@ import {
 } from "../../store/stateActions";
 import { useContentListActions } from "../../hooks/useContentListActions";
 import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api";
-import { sortContentsForDisplay } from "../../utils/contentReorder";
+import { sortContentsForDisplay, resolveSwapSourceStarred } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
 import { playSound } from "../../utils/sound";
 import { resolveOrderedSelectionActionContentIds } from "../../utils/moveSelection";
@@ -409,10 +409,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       updatingStarIds,
       contentSortMode,
       swapSourceContentIds,
-      isSwapSourceStarred:
-        swapSourceContentIds.length === 1 ?
-          (contents.find((c) => c.id === swapSourceContentIds[0])?.is_starred ?? null)
-        : null,
+      isSwapSourceStarred: resolveSwapSourceStarred(swapSourceContentIds, contentById),
       onSwapActivate: handleSwapActivate,
       onSwapExecute: handleSwapExecute,
     }),
