@@ -18,6 +18,10 @@ import {
   setSelectedContentId,
   setContentFocusId,
   getSelectionSnapshot,
+  toggleSingleContent,
+  toggleCtrlSelectedContent,
+  selectRangeContent,
+  extendRangeContent,
 } from "../../store/stateActions";
 import { useContentListActions } from "../../hooks/useContentListActions";
 import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api";
@@ -125,16 +129,12 @@ export const ContentList: React.FC<ContentListProps> = ({
     return map;
   }, [contents]);
 
-  const {
-    toggleCtrlSelectedContentRef,
-    toggleSingleContentRef,
-    selectRangeContentRef,
-    extendRangeContentRef,
-    inputModeRef,
-    contentByIdRef,
-    orderedSelectedContentIdsRef,
-    sortedContentIdsRef,
-  } = useContentListRefs({ contentById, orderedSelectedContentIds, sortedContentIds, inputMode });
+  const { inputModeRef, contentByIdRef, orderedSelectedContentIdsRef, sortedContentIdsRef } = useContentListRefs({
+    contentById,
+    orderedSelectedContentIds,
+    sortedContentIds,
+    inputMode,
+  });
 
   const moveSelection = useCallback(
     (direction: NavigationDirection, shift: boolean) => {
@@ -152,13 +152,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       if (!plan) return;
 
       if (plan.mode === "range") {
-        selectRangeContentRef.current(plan.targetId, sortedContentIds, "content-list");
+        selectRangeContent(plan.targetId, sortedContentIds, "content-list");
       } else {
-        toggleSingleContentRef.current(plan.targetId, "content-list");
+        toggleSingleContent(plan.targetId, "content-list");
       }
       setContentFocusId(plan.targetId);
     },
-    [contentIdToSortedIndex, sortedContents, sortedContentIds, selectRangeContentRef, toggleSingleContentRef],
+    [contentIdToSortedIndex, sortedContents, sortedContentIds],
   );
 
   const { listRef, resolveActiveScrollContainer, handleRowsRendered } = useSelectionScrollSync({
@@ -193,13 +193,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       const isShift = event.shiftKey;
 
       if (isShift && isCtrl) {
-        nextSelectedContentIds = extendRangeContentRef.current(contentId, sortedContentIdsRef.current, "content-list");
+        nextSelectedContentIds = extendRangeContent(contentId, sortedContentIdsRef.current, "content-list");
       } else if (isShift) {
-        nextSelectedContentIds = selectRangeContentRef.current(contentId, sortedContentIdsRef.current, "content-list");
+        nextSelectedContentIds = selectRangeContent(contentId, sortedContentIdsRef.current, "content-list");
       } else if (isCtrl) {
-        nextSelectedContentIds = toggleCtrlSelectedContentRef.current(contentId, "content-list");
+        nextSelectedContentIds = toggleCtrlSelectedContent(contentId, "content-list");
       } else {
-        nextSelectedContentIds = toggleSingleContentRef.current(contentId, "content-list");
+        nextSelectedContentIds = toggleSingleContent(contentId, "content-list");
       }
 
       const nextSelectedContentId = nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
@@ -210,13 +210,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         }
       }
     },
-    [
-      extendRangeContentRef,
-      selectRangeContentRef,
-      toggleCtrlSelectedContentRef,
-      toggleSingleContentRef,
-      sortedContentIdsRef,
-    ],
+    [sortedContentIdsRef],
   );
 
   const {

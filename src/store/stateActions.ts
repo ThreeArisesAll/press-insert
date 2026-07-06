@@ -1,59 +1,13 @@
 /**
- * Unified State Actions — coordinated multi-store mutations.
+ * Unified State Actions — multi-store selection mutations.
  *
- * All cross-store state mutations are centralized here so that:
- * - Updates to `useContentDataStore` (selectedContentId, focusContentId) and
- *   `useSelectionStore` (selectedContentIds, selectionScope) happen atomically
- *   inside `coordinatedUpdate()`, eliminating the need for the
- *   `suppressReactiveClear` flag and the `useSelectionSyncStore`.
- * - Callers never touch `.getState()` directly for selection-related mutations.
- * - The reactive subscription in `selectedContentSync.ts` is simplified to a
- *   safety net that only fires when a store is mutated outside this module.
- *
- * ## Migration note
- * This module supersedes the imperative functions that previously lived in
- * `selectedContentSync.ts`. The old file re-exports from here for backward
- * compatibility; new code should import directly from `stateActions`.
+ * All cross-store state mutations are centralized here so that callers never
+ * touch `.getState()` directly for selection-related mutations.
  */
 
 import type { ContentId } from "../types";
 import { useContentDataStore } from "./useContentDataStore";
 import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
-
-// ─────────────────────────────────────────────────────────────
-// Coordinated update guard
-// ─────────────────────────────────────────────────────────────
-
-/**
- * Whether a `coordinatedUpdate` scope is currently active.
- * The reactive subscription in `selectedContentSync.ts` checks this flag
- * to avoid clearing the ordered selection during an atomic multi-store write.
- */
-let isCoordinatedUpdateActive = false;
-
-/**
- * Execute `fn` while marking the update as coordinated.
- * The reactive subscription will skip its clear-selection logic for the
- * duration of this call, because `fn` is expected to update both
- * `selectedContentId` and `selectedContentIds` atomically.
- */
-export function coordinatedUpdate<T>(fn: () => T): T {
-  isCoordinatedUpdateActive = true;
-  try {
-    return fn();
-  } finally {
-    isCoordinatedUpdateActive = false;
-  }
-}
-
-/**
- * Returns `true` when called inside a `coordinatedUpdate` scope.
- * Used by the reactive subscription to decide whether to skip its
- * clear-selection logic.
- */
-export function isInsideCoordinatedUpdate(): boolean {
-  return isCoordinatedUpdateActive;
-}
 
 // ─────────────────────────────────────────────────────────────
 // Read helpers
@@ -76,42 +30,33 @@ interface SetSelectedContentOptions {
 /**
  * Set `selectedContentId` on the content data store and, unless
  * `preserveOrderedSelection` is requested, clear the ordered selection.
- *
- * Wrapped in `coordinatedUpdate` so the reactive subscription does not
- * interfere.
  */
 export function setSelectedContentId(id: ContentId | null, options: SetSelectedContentOptions = {}): void {
-  coordinatedUpdate(() => {
-    if (!options.preserveOrderedSelection) {
-      useSelectionStore.getState().clearSelection();
-    }
+  if (!options.preserveOrderedSelection) {
+    useSelectionStore.getState().clearSelection();
+  }
 
-    const store = useContentDataStore.getState();
-    if (store.selectedContentId === id) {
-      return;
-    }
-    store.setSelectedContentId(id);
-  });
+  const store = useContentDataStore.getState();
+  if (store.selectedContentId === id) {
+    return;
+  }
+  store.setSelectedContentId(id);
 }
 
 /**
  * Clear the active content ID and the ordered selection together.
  */
 export function clearContentSelection(): void {
-  coordinatedUpdate(() => {
-    useContentDataStore.getState().setSelectedContentId(null);
-    useSelectionStore.getState().clearSelection();
-  });
+  useContentDataStore.getState().setSelectedContentId(null);
+  useSelectionStore.getState().clearSelection();
 }
 
 /**
  * Select a single content item and sync the ordered selection for the given scope.
  */
 export function selectSingleContent(contentId: ContentId, scope: SelectionScope): ContentId[] {
-  return coordinatedUpdate(() => {
-    useContentDataStore.getState().setSelectedContentId(contentId);
-    return useSelectionStore.getState().selectSingle(contentId, scope);
-  });
+  useContentDataStore.getState().setSelectedContentId(contentId);
+  return useSelectionStore.getState().selectSingle(contentId, scope);
 }
 
 /**
@@ -137,46 +82,30 @@ export function toggleSingleContent(contentId: ContentId, scope: SelectionScope)
  * Toggle ordered selection with Ctrl and keep the active item aligned.
  */
 export function toggleCtrlSelectedContent(contentId: ContentId, scope: SelectionScope): ContentId[] {
-  return coordinatedUpdate(() => {
-    const nextSelectedContentIds = useSelectionStore.getState().toggleWithCtrl(contentId, scope);
-    const nextActiveContentId =
-      nextSelectedContentIds.includes(contentId) ? contentId : (
-        (nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null)
-      );
+  const nextSelectedContentIds = useSelectionStore.getState().toggleWithCtrl(contentId, scope);
+  const nextActiveContentId =
+    nextSelectedContentIds.includes(contentId) ? contentId : (
+      (nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null)
+    );
 
-    useContentDataStore.getState().setSelectedContentId(nextActiveContentId);
-    return nextSelectedContentIds;
-  });
+  useContentDataStore.getState().setSelectedContentId(nextActiveContentId);
+  return nextSelectedContentIds;
 }
 
 /**
  * Prune ordered selection against the current view contents for the given scope.
  */
 export function pruneSelectedContentIds(validContentIds: ContentId[], scope: SelectionScope): ContentId[] {
-  return coordinatedUpdate(() => {
-    const nextSelectedContentIds = useSelectionStore.getState().pruneSelection(validContentIds, scope);
-    const activeContentId = getSelectedContentId();
+  const nextSelectedContentIds = useSelectionStore.getState().pruneSelection(validContentIds, scope);
+  const activeContentId = getSelectedContentId();
 
-    if (activeContentId !== null && !nextSelectedContentIds.includes(activeContentId)) {
-      useContentDataStore
-        .getState()
-        .setSelectedContentId(nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null);
-    }
+  if (activeContentId !== null && !nextSelectedContentIds.includes(activeContentId)) {
+    useContentDataStore
+      .getState()
+      .setSelectedContentId(nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null);
+  }
 
-    return nextSelectedContentIds;
-  });
-}
-
-/**
- * Toggle selected content ID.
- * Returns the next selected ID after toggling.
- */
-export function toggleSelectedContentId(contentId: ContentId): ContentId | null {
-  const currentSelectedContentId = getSelectedContentId();
-  const nextSelectedContentId = currentSelectedContentId === contentId ? null : contentId;
-
-  setSelectedContentId(nextSelectedContentId);
-  return nextSelectedContentId;
+  return nextSelectedContentIds;
 }
 
 /**
@@ -193,10 +122,8 @@ export function selectRangeContent(
   if (anchorContentId === null) {
     return selectSingleContent(targetContentId, scope);
   }
-  return coordinatedUpdate(() => {
-    useContentDataStore.getState().setSelectedContentId(anchorContentId);
-    return useSelectionStore.getState().selectRange(anchorContentId, targetContentId, orderedIds, scope);
-  });
+  useContentDataStore.getState().setSelectedContentId(anchorContentId);
+  return useSelectionStore.getState().selectRange(anchorContentId, targetContentId, orderedIds, scope);
 }
 
 /**
@@ -213,10 +140,8 @@ export function extendRangeContent(
   if (anchorContentId === null) {
     return selectSingleContent(targetContentId, scope);
   }
-  return coordinatedUpdate(() => {
-    useContentDataStore.getState().setSelectedContentId(anchorContentId);
-    return useSelectionStore.getState().extendRange(anchorContentId, targetContentId, orderedIds, scope);
-  });
+  useContentDataStore.getState().setSelectedContentId(anchorContentId);
+  return useSelectionStore.getState().extendRange(anchorContentId, targetContentId, orderedIds, scope);
 }
 
 /**
@@ -243,12 +168,10 @@ export function selectAllContent(allContentIds: ContentId[], scope: SelectionSco
     return [];
   }
 
-  return coordinatedUpdate(() => {
-    const firstContentId = allContentIds[0];
-    useContentDataStore.getState().setSelectedContentId(firstContentId);
-    useSelectionStore.getState().setSelectedContentIds(allContentIds, scope);
-    return allContentIds;
-  });
+  const firstContentId = allContentIds[0];
+  useContentDataStore.getState().setSelectedContentId(firstContentId);
+  useSelectionStore.getState().setSelectedContentIds(allContentIds, scope);
+  return allContentIds;
 }
 
 /**

@@ -94,23 +94,6 @@ describe("useSelectionStore", () => {
     expect(result.current.selectionScope).toBe("search-results");
   });
 
-  it("checks selection membership with optional scope matching", () => {
-    const { result } = renderHook(() => useSelectionStore());
-
-    act(() => {
-      result.current.toggleWithCtrl(asContentId(5), "content-list");
-    });
-
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    expect(result.current.isSelected(5)).toBe(true);
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    expect(result.current.isSelected(5, "content-list")).toBe(true);
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    expect(result.current.isSelected(5, "search-results")).toBe(false);
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    expect(result.current.isSelected(9)).toBe(false);
-  });
-
   describe("selectRange", () => {
     it("selects range from anchor to target in list order", () => {
       const { result } = renderHook(() => useSelectionStore());
@@ -241,74 +224,6 @@ describe("useSelectionStore", () => {
       });
 
       expect(result.current.selectedContentIds).toEqual([50, 20, 30, 40]);
-    });
-  });
-
-  describe("selectAll", () => {
-    it("selects all content IDs and sets the scope", () => {
-      const { result } = renderHook(() => useSelectionStore());
-      const allIds = [1, 2, 3, 4, 5];
-
-      act(() => {
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        result.current.selectAll(allIds, "content-list");
-      });
-
-      expect(result.current.selectedContentIds).toEqual([1, 2, 3, 4, 5]);
-      expect(result.current.selectionScope).toBe("content-list");
-    });
-
-    it("replaces existing selection with all IDs", () => {
-      const { result } = renderHook(() => useSelectionStore());
-
-      act(() => {
-        result.current.selectSingle(asContentId(10), "content-list");
-        result.current.toggleWithCtrl(asContentId(20), "content-list");
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        result.current.selectAll([1, 2, 3], "content-list");
-      });
-
-      expect(result.current.selectedContentIds).toEqual([1, 2, 3]);
-      expect(result.current.selectionScope).toBe("content-list");
-    });
-
-    it("selects all in search-results scope", () => {
-      const { result } = renderHook(() => useSelectionStore());
-      const allIds = [100, 200, 300];
-
-      act(() => {
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        result.current.selectAll(allIds, "search-results");
-      });
-
-      expect(result.current.selectedContentIds).toEqual([100, 200, 300]);
-      expect(result.current.selectionScope).toBe("search-results");
-    });
-
-    it("handles empty array", () => {
-      const { result } = renderHook(() => useSelectionStore());
-
-      act(() => {
-        result.current.selectSingle(asContentId(99), "content-list");
-        result.current.selectAll([], "content-list");
-      });
-
-      expect(result.current.selectedContentIds).toEqual([]);
-      expect(result.current.selectionScope).toBe("content-list");
-    });
-
-    it("changes scope when selecting in different scope", () => {
-      const { result } = renderHook(() => useSelectionStore());
-
-      act(() => {
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        result.current.selectAll([1, 2], "content-list");
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        result.current.selectAll([3, 4], "search-results");
-      });
-
-      expect(result.current.selectedContentIds).toEqual([3, 4]);
-      expect(result.current.selectionScope).toBe("search-results");
     });
   });
 });

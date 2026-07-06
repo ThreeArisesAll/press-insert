@@ -25,6 +25,7 @@ import { useContentUiStore } from "../../store/useContentStore";
 import { useSelectionStore } from "../../store/useSelectionStore";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "../useGlobalKeydown";
 import { resolveOrderedSelectionActionContentIds } from "../../utils/moveSelection";
+import { shouldIgnoreKeyboardTarget } from "../../utils/keyboardTarget";
 import { resolveNavigationTarget, type NavigationDirection } from "../../components/ContentList/keyboardNavigation";
 import { PAGE_JUMP_SIZE } from "../../components/ContentList/constants";
 
@@ -123,15 +124,7 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): UseKey
 
       if (isAnyModalOpen()) return;
 
-      const target = event.target as HTMLElement | null;
-      const isEditableTarget =
-        !!target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable);
-
-      if (isEditableTarget) {
+      if (shouldIgnoreKeyboardTarget(event.target, { blockedTags: ["INPUT", "TEXTAREA", "SELECT"] })) {
         return;
       }
 

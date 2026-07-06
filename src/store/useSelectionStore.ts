@@ -62,17 +62,8 @@ export interface SelectionStore {
     scope: SelectionScope,
   ) => ContentId[];
 
-  /** Check if a content ID is currently selected, with optional scope check. */
-  isSelected: (contentId: ContentId, scope?: SelectionScope) => boolean;
-
-  /** Select all given content IDs for the specified scope. */
-  selectAll: (ids: ContentId[], scope: SelectionScope) => ContentId[];
-
   /** Prune selected IDs that are no longer in the visible list for the given scope. */
   pruneSelection: (visibleIds: ContentId[], scope: SelectionScope) => ContentId[];
-
-  /** Get the current selected content IDs. */
-  getSelectedContentIds: () => ContentId[];
 
   /** Set selected content IDs for a scope (without clear/range logic). */
   setSelectedContentIds: (ids: ContentId[], scope: SelectionScope | null) => void;
@@ -120,19 +111,6 @@ export const useSelectionStore = create<SelectionStore>()((set, get) => ({
     return merged;
   },
 
-  isSelected: (contentId, scope) => {
-    const { selectedContentIds, selectionScope } = get();
-    if (scope !== undefined && selectionScope !== scope) {
-      return false;
-    }
-    return selectedContentIds.includes(contentId);
-  },
-
-  selectAll: (ids, scope) => {
-    set({ selectedContentIds: ids, selectionScope: scope });
-    return ids;
-  },
-
   pruneSelection: (visibleIds, scope) => {
     const { selectedContentIds, selectionScope } = get();
     if (selectionScope !== scope) {
@@ -142,11 +120,6 @@ export const useSelectionStore = create<SelectionStore>()((set, get) => ({
     const pruned = selectedContentIds.filter((id) => visibleSet.has(id));
     set({ selectedContentIds: pruned });
     return pruned;
-  },
-
-  getSelectedContentIds: () => {
-    const { selectedContentIds } = get();
-    return selectedContentIds;
   },
 
   setSelectedContentIds: (ids, scope) => {

@@ -8,7 +8,6 @@ import {
   toggleSingleContent as toggleSingleContentInStores,
   toggleCtrlSelectedContent as toggleCtrlSelectedContentInStores,
   pruneSelectedContentIds as pruneSelectedContentIdsInStores,
-  toggleSelectedContentId as toggleSelectedContentIdInStores,
   selectRangeContent as selectRangeContentInStores,
   extendRangeContent as extendRangeContentInStores,
   selectAllContent as selectAllContentInStores,
@@ -152,26 +151,6 @@ describe("selectedContentSync", () => {
       const result = pruneSelectedContentIdsInStores([1, 3], "content-list");
 
       expect(result).toEqual([1, 3]);
-    });
-  });
-
-  describe("toggleSelectedContentIdInStores", () => {
-    it("toggles selected content ID on", () => {
-      useContentDataStore.setState({ selectedContentId: null });
-
-      const result = toggleSelectedContentIdInStores(asContentId(42));
-
-      expect(result).toBe(42);
-      expect(useContentDataStore.getState().selectedContentId).toBe(42);
-    });
-
-    it("clears when toggling same ID", () => {
-      useContentDataStore.setState({ selectedContentId: asContentId(42) });
-
-      const result = toggleSelectedContentIdInStores(asContentId(42));
-
-      expect(result).toBeNull();
-      expect(useContentDataStore.getState().selectedContentId).toBeNull();
     });
   });
 

@@ -9,10 +9,8 @@ export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
 export { useSelectionStore } from "./useSelectionStore";
 export type { SelectionScope } from "./useSelectionStore";
 
-// Unified state actions — coordinated multi-store mutations
+// Unified state actions — multi-store selection mutations
 export {
-  coordinatedUpdate,
-  isInsideCoordinatedUpdate,
   getSelectedContentId,
   setSelectedContentId,
   clearContentSelection,
@@ -20,7 +18,6 @@ export {
   toggleSingleContent,
   toggleCtrlSelectedContent,
   pruneSelectedContentIds,
-  toggleSelectedContentId,
   selectRangeContent,
   extendRangeContent,
   selectAllContent,

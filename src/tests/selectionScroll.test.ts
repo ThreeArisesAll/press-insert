@@ -48,7 +48,7 @@ describe("selectionScroll", () => {
         viewportHeight: 98,
         viewportTop: 0,
       }),
-    ).toEqual({ align: "start", behavior: "smooth" });
+    ).toEqual({ align: "start" });
   });
 
   it("computes a precise DOM correction when a rendered row is clipped below the viewport", () => {

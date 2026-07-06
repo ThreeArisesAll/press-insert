@@ -1,6 +1,5 @@
 export interface SelectionScrollRequest {
   align: "auto" | "start";
-  behavior: "smooth";
 }
 
 interface ResolveElementSelectionScrollTopInput {
@@ -63,14 +62,14 @@ export const resolveSelectionScrollRequest = ({
       return null;
     }
 
-    return { align: "auto", behavior: "smooth" };
+    return { align: "auto" };
   }
 
   if (rowTop >= viewportTop && rowTop < viewportBottom) {
     return null;
   }
 
-  return { align: "start", behavior: "smooth" };
+  return { align: "start" };
 };
 
 /**
