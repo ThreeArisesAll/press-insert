@@ -1,7 +1,8 @@
 import { asContentId, asLibraryId } from "../types";
 import { renderHook, act } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { useQuickInsert, RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "../hooks/useQuickInsert";
+import { useQuickInsert } from "../hooks/useQuickInsert";
+import { RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "../hooks/useRapidIdNotFoundDebounce";
 import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useQuickInsertStore } from "../store/useQuickInsertStore";

@@ -44,18 +44,12 @@ pub(crate) fn prepare_insert_part_from_content(
         return Ok(InsertPart::Text(rendered));
     }
 
-    // File-based types: use file_path
-    match content.content_type {
-        ContentType::File => content
-            .file_path
-            .clone()
-            .map(InsertPart::FilePath)
-            .ok_or_else(|| "Content has no file path".to_string()),
-        _ => Err(format!(
-            "Insert not yet implemented for content type '{}'",
-            content.content_type.as_str(),
-        )),
-    }
+    // is_text_like() handles Text + Url; the only remaining variant is File.
+    content
+        .file_path
+        .clone()
+        .map(InsertPart::FilePath)
+        .ok_or_else(|| "Content has no file path".to_string())
 }
 
 /// Assemble a sequence of [`InsertPart`]s from rapid IDs and their resolved
@@ -95,8 +89,11 @@ pub(crate) fn prepare_insert_parts_from_contents(
         }
 
         if content.content_type == ContentType::File {
-            if let Some(path) =
-                content.file_path.as_deref().map(str::trim).filter(|p| !p.is_empty())
+            if let Some(path) = content
+                .file_path
+                .as_deref()
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
             {
                 sequence_parts.push(InsertPart::FilePath(path.to_string()));
             }
@@ -214,13 +211,6 @@ pub(crate) fn detect_skippable_file_path_error(file_type: &str, path: &str) -> O
         return Some(format!("{} file not found: {}", file_type, path));
     }
 
-    #[cfg(not(windows))]
-    {
-        if let Err(error) = std::fs::canonicalize(path_ref) {
-            return Some(format!("Failed to resolve file path: {}", error));
-        }
-    }
-
     None
 }
 
@@ -270,7 +260,10 @@ mod tests {
             content_type: ContentType::Url,
             ..make_minimal_content()
         };
-        assert_eq!(renderable_text_for_content(&content), Some("https://example.com"));
+        assert_eq!(
+            renderable_text_for_content(&content),
+            Some("https://example.com")
+        );
     }
 
     #[test]

@@ -20,11 +20,6 @@ pub const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 pub const TRIGGER_PREFIX_ASTERISK: &str = "*-";
 pub const TRIGGER_PREFIX_DASH: &str = "--";
 pub const TRIGGER_PREFIXES: &[&str] = &[TRIGGER_PREFIX_ASTERISK, TRIGGER_PREFIX_DASH];
-pub(crate) use crate::events::{
-    PI_DIRECT_INSERT_CLEARED as DIRECT_INSERT_CLEARED_EVENT,
-    PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT,
-    PI_TEMPLATE_VALUES_REQUESTED as DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
-};
 pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
 
 // Re-exported from the shared `insert_types` module.
@@ -96,24 +91,9 @@ pub fn validate_resolve_input(
 
 pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
     match raw_value.as_deref().map(str::trim) {
-        Some(value)
-            if value.eq_ignore_ascii_case("true")
-                || value == "1"
-                || value.eq_ignore_ascii_case("on")
-                || value.eq_ignore_ascii_case("yes") =>
-        {
-            true
-        }
-        Some(value)
-            if value.eq_ignore_ascii_case("false")
-                || value == "0"
-                || value.eq_ignore_ascii_case("off")
-                || value.eq_ignore_ascii_case("no") =>
-        {
-            false
-        }
-        Some(_) => default_value,
-        None => default_value,
+        Some(value) if value.eq_ignore_ascii_case("true") || value == "1" => true,
+        Some(value) if value.eq_ignore_ascii_case("false") || value == "0" => false,
+        _ => default_value,
     }
 }
 
@@ -187,5 +167,33 @@ mod tests {
         i.values = Some(values);
         i.error = Some("e".repeat(MAX_ERROR_LEN));
         assert!(validate_resolve_input(&i).is_ok());
+    }
+
+    // ── parse_bool_setting ──
+
+    #[test]
+    fn parse_bool_setting_accepts_true_variants() {
+        assert!(parse_bool_setting(Some("true".to_string()), false));
+        assert!(parse_bool_setting(Some("TRUE".to_string()), false));
+        assert!(parse_bool_setting(Some("1".to_string()), false));
+        assert!(parse_bool_setting(Some("  true  ".to_string()), false));
+    }
+
+    #[test]
+    fn parse_bool_setting_accepts_false_variants() {
+        assert!(!parse_bool_setting(Some("false".to_string()), true));
+        assert!(!parse_bool_setting(Some("FALSE".to_string()), true));
+        assert!(!parse_bool_setting(Some("0".to_string()), true));
+    }
+
+    #[test]
+    fn parse_bool_setting_returns_default_for_unknown_or_none() {
+        assert!(parse_bool_setting(Some("yes".to_string()), true));
+        assert!(!parse_bool_setting(Some("yes".to_string()), false));
+        assert!(parse_bool_setting(Some("on".to_string()), true));
+        assert!(!parse_bool_setting(Some("on".to_string()), false));
+        assert!(parse_bool_setting(None, true));
+        assert!(!parse_bool_setting(None, false));
+        assert!(parse_bool_setting(Some("garbage".to_string()), true));
     }
 }

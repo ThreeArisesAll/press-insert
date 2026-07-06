@@ -2,7 +2,7 @@
 //!
 //! When a trigger expression references template variables
 //! (`*-123 {{name}}`), the backend emits a
-//! [`pi://template_values_requested`](super::types::DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT)
+//! [`pi://template_values_requested`](crate::events::PI_TEMPLATE_VALUES_REQUESTED)
 //! event and returns immediately. The caller stores the request context in
 //! [`PendingTemplateJobStore`]; Phase 2 is triggered when the frontend
 //! resolves the request via `resolve_pi_direct_insert_template_values`.
@@ -22,9 +22,8 @@ use tauri::{AppHandle, Emitter, Runtime};
 use uuid::Uuid;
 
 use super::insert::PendingTemplateJob;
-use super::types::{
-    DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
-};
+use super::types::DirectInsertTemplateValuesRequest;
+use crate::events::PI_TEMPLATE_VALUES_REQUESTED;
 
 /// Allocate a cryptographically random request ID.
 ///
@@ -113,7 +112,7 @@ pub(crate) fn emit_template_values_request<R: Runtime>(
 ) -> Result<(), String> {
     app_handle
         .emit(
-            DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
+            PI_TEMPLATE_VALUES_REQUESTED,
             DirectInsertTemplateValuesRequest {
                 request_id: request_id.to_string(),
                 variables,
@@ -150,5 +149,4 @@ mod tests {
             "UUID should be version 4 (random)"
         );
     }
-
 }

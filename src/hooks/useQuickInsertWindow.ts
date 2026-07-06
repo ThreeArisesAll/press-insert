@@ -60,22 +60,13 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
   const inputMode = useInputModeStore((state) => state.inputMode);
 
   // Refs
-  const listenerRetryTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isMountedRef = useRef(true);
-  const unlistenRef = useRef<(() => void) | null>(null);
 
-  // Cleanup timers and event listeners
+  // Mark hook as unmounted; showWindow/hideWindow check this to avoid
+  // state updates after teardown.
   useEffect(() => {
     return () => {
-      if (listenerRetryTimeoutRef.current) {
-        clearTimeout(listenerRetryTimeoutRef.current);
-      }
       isMountedRef.current = false;
-      // Cleanup event listeners
-      if (unlistenRef.current) {
-        unlistenRef.current();
-        unlistenRef.current = null;
-      }
     };
   }, []);
 
@@ -120,52 +111,20 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
     }
   }, [onWindowHidden]);
 
-  // Listen for Insert key events
+  // Listen for Insert key events. Retry on transient registration failure
+  // during app bootstrap to avoid permanent shortcut loss for the session.
   useEffect(() => {
-    let isActive = true;
+    if (!enabled) return;
 
-    function clearRetryTimeout(): void {
-      if (listenerRetryTimeoutRef.current) {
-        clearTimeout(listenerRetryTimeoutRef.current);
-        listenerRetryTimeoutRef.current = undefined;
-      }
-    }
+    let cancelled = false;
+    let unlisten: (() => void) | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-    function cleanupInsertListener(): void {
-      if (unlistenRef.current) {
-        unlistenRef.current();
-        unlistenRef.current = null;
-      }
-    }
-
-    if (!enabled) {
-      clearRetryTimeout();
-      cleanupInsertListener();
-      return () => {
-        isActive = false;
-      };
-    }
-
-    function scheduleRetry(): void {
-      if (!isActive || !enabled) {
-        return;
-      }
-
-      clearRetryTimeout();
-      listenerRetryTimeoutRef.current = setTimeout(() => {
-        void setupListener();
-      }, INSERT_LISTENER_RETRY_DELAY_MS);
-    }
-
-    async function setupListener(): Promise<void> {
+    const setup = async (): Promise<void> => {
       try {
-        const unlisten = await listen<unknown>("insert_key_pressed", async () => {
+        const fn = await listen<unknown>("insert_key_pressed", async () => {
           onInsertPressed?.();
-
-          // Show window first — never block this
           const shown = await showWindow();
-
-          // Only play sound on successful window show
           if (shown) {
             requestAnimationFrame(() => {
               playSound("/sounds/success-1.mp3");
@@ -173,31 +132,29 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
           }
         });
 
-        if (!isActive) {
-          // Effect was cleaned up before listener registration completed.
-          unlisten();
+        if (cancelled) {
+          fn();
           return;
         }
 
-        // Ensure only one active listener instance.
-        cleanupInsertListener();
-        clearRetryTimeout();
-        unlistenRef.current = unlisten;
+        unlisten?.();
+        unlisten = fn;
       } catch (error) {
         console.error("Failed to setup insert key listener:", error);
-
-        // Listener registration can fail transiently during app bootstrap.
-        // Retry to avoid permanent shortcut failure for the current session.
-        scheduleRetry();
+        if (!cancelled) {
+          retryTimer = setTimeout(() => {
+            void setup();
+          }, INSERT_LISTENER_RETRY_DELAY_MS);
+        }
       }
-    }
+    };
 
-    void setupListener();
+    void setup();
 
     return () => {
-      isActive = false;
-      clearRetryTimeout();
-      cleanupInsertListener();
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      unlisten?.();
     };
   }, [enabled, onInsertPressed, showWindow]);
 

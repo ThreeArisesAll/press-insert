@@ -32,10 +32,10 @@ mod macos_impl;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
+use crate::events::{PI_DIRECT_INSERT_CLEARED, PI_INSERT_SUCCESS, PI_LOOKUP_FAILED};
 use types::{
     validate_resolve_input, DirectInsertTemplateValuesRequest,
-    ResolveDirectInsertTemplateValuesInput, DIRECT_INSERT_CLEARED_EVENT, INSERT_SUCCESS_EVENT,
-    LOOKUP_FAILED_EVENT,
+    ResolveDirectInsertTemplateValuesInput,
 };
 
 pub(crate) use insert::load_auto_append_combo_space_from_db;
@@ -47,23 +47,23 @@ pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: Di
     if error.should_suppress_notification() {
         return;
     }
-    if let Err(emit_error) = app_handle.emit(LOOKUP_FAILED_EVENT, error.to_string()) {
-        tracing::error!(event = LOOKUP_FAILED_EVENT, error = %emit_error, "Failed to emit event");
+    if let Err(emit_error) = app_handle.emit(PI_LOOKUP_FAILED, error.to_string()) {
+        tracing::error!(event = PI_LOOKUP_FAILED, error = %emit_error, "Failed to emit event");
     }
 }
 
 pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("insert_success");
-    if let Err(error) = app_handle.emit(INSERT_SUCCESS_EVENT, ()) {
-        tracing::error!(event = INSERT_SUCCESS_EVENT, error = %error, "Failed to emit event");
+    if let Err(error) = app_handle.emit(PI_INSERT_SUCCESS, ()) {
+        tracing::error!(event = PI_INSERT_SUCCESS, error = %error, "Failed to emit event");
     }
 }
 
 pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("direct_insert_cleared");
-    if let Err(error) = app_handle.emit(DIRECT_INSERT_CLEARED_EVENT, ()) {
+    if let Err(error) = app_handle.emit(PI_DIRECT_INSERT_CLEARED, ()) {
         tracing::error!(
-            event = DIRECT_INSERT_CLEARED_EVENT,
+            event = PI_DIRECT_INSERT_CLEARED,
             error = %error,
             "Failed to emit event"
         );

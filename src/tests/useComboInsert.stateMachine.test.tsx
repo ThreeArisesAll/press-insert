@@ -19,7 +19,7 @@ import { asContentId, asLibraryId, Content } from "../types";
 import { act, renderHook } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
-import { RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "../hooks/useQuickInsert";
+import { RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "../hooks/useRapidIdNotFoundDebounce";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useLibraryStore } from "../store/useLibraryStore";

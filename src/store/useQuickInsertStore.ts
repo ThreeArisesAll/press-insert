@@ -86,10 +86,6 @@ interface QuickInsertStore {
 // ============================================================================
 
 export const useQuickInsertStore = create<QuickInsertStore>((set) => {
-  const resetFlow = () => {
-    set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null });
-  };
-
   return {
     // ====================================================================
     // Initial State
@@ -113,7 +109,7 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
     },
 
     returnToNormal: () => {
-      resetFlow();
+      set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null });
     },
 
     setError: (error) => {

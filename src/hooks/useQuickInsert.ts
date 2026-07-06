@@ -45,13 +45,7 @@ export interface UseQuickInsertResult {
 // Constants Definition
 // ============================================================================
 
-const CANCEL_KEYS = ["Escape"];
 const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
-const BACKSPACE_KEY = "Backspace";
-const ENTER_KEY = "Enter";
-
-// Re-exported for backward compatibility (tests import from here)
-export { RAPID_ID_NOT_FOUND_DEBOUNCE_MS } from "./useRapidIdNotFoundDebounce";
 
 // ============================================================================
 // Hook Implementation
@@ -216,10 +210,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           activateInputMode();
         }
 
-        const digit = key;
         const shouldReplaceBuffer = store.error !== null;
         const currentBuf = useInputModeStore.getState().inputBuffer;
-        const newBuffer = shouldReplaceBuffer ? digit : currentBuf + digit;
+        const newBuffer = shouldReplaceBuffer ? key : currentBuf + key;
         if (newBuffer.length <= 16) {
           setInputBuffer(newBuffer);
         }
@@ -235,7 +228,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           store.activateInputMode();
         }
 
-        void newBuffer; // buffer already stored in useInputModeStore
         return;
       }
 
@@ -249,7 +241,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       // ── Escape ───────────────────────────────────────────────────────────
-      if (CANCEL_KEYS.includes(key)) {
+      if (key === "Escape") {
         if (store.quickInsertState !== "normal") {
           e.preventDefault();
           playSound("/sounds/cancel-2.mp3");
@@ -260,7 +252,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       // ── Backspace ────────────────────────────────────────────────────────
-      if (key === BACKSPACE_KEY && store.quickInsertState !== "normal") {
+      if (key === "Backspace" && store.quickInsertState !== "normal") {
         e.preventDefault();
         const currentBuffer = useInputModeStore.getState().inputBuffer;
 
@@ -279,7 +271,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       // ── Enter ────────────────────────────────────────────────────────────
-      if (key === ENTER_KEY && store.quickInsertState !== "normal") {
+      if (key === "Enter" && store.quickInsertState !== "normal") {
         e.preventDefault();
         void commitInsert();
       }
