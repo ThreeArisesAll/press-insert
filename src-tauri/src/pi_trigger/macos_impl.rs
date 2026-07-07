@@ -370,7 +370,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     // Resolve window_title on the worker thread (not in the hook callback).
     //
     // We use `macos_front_window_title_for_pid` (CGWindowList API) rather than
-    // `macos_front_window_title()` (osascript) because:
+    // an osascript-based approach because:
     // 1. It's faster — no subprocess fork/exec overhead.
     // 2. It queries by PID — always returns the title of the process that was
     //    frontmost at trigger time, even if the foreground has since changed.

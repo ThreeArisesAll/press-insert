@@ -225,7 +225,7 @@ fn query_window_bounds_by_pid(pid: i32, window_id: Option<u32>) -> Option<FocusA
 /// Query the front window title of a specific process by PID, using the
 /// CGWindowList API.
 ///
-/// Unlike `macos_front_window_title()` (which spawns an osascript subprocess
+/// Unlike an osascript-based approach (which spawns a subprocess
 /// and queries the *current* frontmost app), this function:
 /// 1. Is faster — no subprocess fork/exec overhead.
 /// 2. Queries by PID — always returns the title of the *specified* process,
@@ -456,33 +456,6 @@ pub(crate) fn get_monitor_work_area_from_handle(window_handle: &str) -> Option<F
 }
 
 #[allow(dead_code)]
-fn macos_front_window_title() -> Option<String> {
-    use std::process::Command;
-
-    let script = r#"tell application "System Events"
-	set frontProcess to first application process whose frontmost is true
-	try
-	return name of front window of frontProcess
-	on error
-	return ""
-	end try
-	end tell"#;
-
-    let output = Command::new("osascript")
-        .arg("-e")
-        .arg(script)
-        .output()
-        .ok()?;
-
-    if !output.status.success() {
-        return None;
-    }
-
-    let raw_title = String::from_utf8(output.stdout).ok()?;
-    crate::insert_session::normalize_window_title(Some(raw_title.as_str()))
-}
-
-#[allow(dead_code)]
 fn macos_accessibility_window_query_available() -> bool {
     use std::process::Command;
 
@@ -544,13 +517,13 @@ fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
             crate::insert_session::trim_non_empty(nsstring_to_string(localized_name).as_deref());
 
         // Resolve window title by PID via CGWindowList (same API as
-        // process_trigger_job), NOT via osascript. The osascript version
-        // (macos_front_window_title) spawns a subprocess (50-200ms latency)
-        // and queries "frontmost application process" — which can be a
-        // DIFFERENT app than process_id if the foreground changed during the
-        // subprocess call, producing an inconsistent snapshot. CGWindowList
-        // is a direct CoreGraphics call (<1ms), queries by PID (always
-        // correct app), and requires no accessibility permissions.
+        // process_trigger_job), NOT via osascript. An osascript approach
+        // spawns a subprocess (50-200ms latency) and queries "frontmost
+        // application process" — which can be a DIFFERENT app than
+        // process_id if the foreground changed during the subprocess call,
+        // producing an inconsistent snapshot. CGWindowList is a direct
+        // CoreGraphics call (<1ms), queries by PID (always correct app),
+        // and requires no accessibility permissions.
         let focused_window_title = macos_front_window_title_for_pid(process_id);
 
         let snapshot = MacOsForegroundSnapshot {
