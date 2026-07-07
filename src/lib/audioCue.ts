@@ -12,11 +12,6 @@ export function recordStartCueTones(): CueTone[] {
   ];
 }
 
-type AudioContextCtor = typeof AudioContext;
-interface WebkitWindow {
-  webkitAudioContext?: AudioContextCtor;
-}
-
 let sharedCtx: AudioContext | null = null;
 interface ActiveVoice {
   osc: OscillatorNode;
@@ -24,20 +19,14 @@ interface ActiveVoice {
 }
 let activeVoices: ActiveVoice[] = [];
 
-function resolveAudioContextCtor(): AudioContextCtor | null {
-  if (typeof window === "undefined") return null;
-  const webkit = window as WebkitWindow;
-  return window.AudioContext ?? webkit.webkitAudioContext ?? null;
-}
-
 function getContext(): AudioContext | null {
-  const Ctor = resolveAudioContextCtor();
-  if (!Ctor) return null;
+  // ponytail: Tauri webviews (WKWebView/WebView2/WebKitGTK) all ship standard
+  // AudioContext — the webkitAudioContext fallback is dead code here.
+  if (typeof window === "undefined" || !window.AudioContext) return null;
   if (!sharedCtx) {
     try {
-      sharedCtx = new Ctor();
+      sharedCtx = new AudioContext();
     } catch {
-      sharedCtx = null;
       return null;
     }
   }
