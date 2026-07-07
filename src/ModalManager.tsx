@@ -87,9 +87,7 @@ export function ModalManager({
   const closeModal = useModalStore((state) => state.closeModal);
   const openModal = useModalStore((state) => state.openModal);
 
-  const isTemplateVariablesModalOpen = useTemplateVariablesStore(
-    (state) => state.activeDialogMode === "inline" && state.isOpen,
-  );
+  const isTemplateVariablesModalOpen = useTemplateVariablesStore((state) => state.isOpen);
 
   // ========================================================================
   // Domain data — read from stores for modal props

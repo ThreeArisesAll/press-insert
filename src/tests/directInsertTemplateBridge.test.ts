@@ -15,7 +15,6 @@ vi.mock("../utils/templateVariablesDetachedDialog", () => ({
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({
-    activeDialogMode: null,
     isOpen: false,
     variables: [],
     values: {},

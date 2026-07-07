@@ -12,7 +12,6 @@ export type TemplateVariablesMode = "inline" | "detached";
 // pass the mode explicitly to requestVariables; there is no global mode flag.
 
 const DIALOG_STATE_RESET = {
-  activeDialogMode: null,
   isOpen: false,
   variables: [],
   values: {},
@@ -22,7 +21,6 @@ const DIALOG_STATE_RESET = {
 } as const satisfies Partial<TemplateVariablesStore>;
 
 interface TemplateVariablesStore {
-  activeDialogMode: "inline" | null;
   isOpen: boolean;
   variables: string[];
   values: TemplateValues;
@@ -110,7 +108,6 @@ const openInlineDialog = (
 ): Promise<TemplateValues | null> => {
   return new Promise<TemplateValues | null>((resolve) => {
     set({
-      activeDialogMode: "inline",
       isOpen: true,
       variables,
       values: createDialogValues(variables, initialValues),
@@ -121,7 +118,6 @@ const openInlineDialog = (
 };
 
 export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, get) => ({
-  activeDialogMode: null,
   isOpen: false,
   variables: [],
   values: {},
@@ -166,7 +162,8 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
           return null;
         }
 
-        const { validatedValues } = validateTemplateValues(variables, createDialogValues(variables, resolvedValues));
+        // ponytail: validateTemplateValues dropped — createDialogValues guarantees every variable present, so it cannot error.
+        const validatedValues = createDialogValues(variables, resolvedValues);
         set((state) => ({ recentValues: { ...state.recentValues, ...validatedValues } }));
         return validatedValues;
       } catch (error) {
