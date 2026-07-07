@@ -23,7 +23,7 @@ import { SectionTitle } from "./shared";
 
 export function RecordingInputOutput() {
   const { t } = useTranslation();
-  const { prefs, capability, hotkey, updatePrefs: savePrefs } = useHotkeySettings();
+  const { prefs, capability, updatePrefs: savePrefs } = useHotkeySettings();
   const persistPrefs = usePersistPrefs("translation");
   const [microphoneDevices, setMicrophoneDevices] = useState<MicrophoneDevice[]>([]);
   const [microphoneDevicesLoaded, setMicrophoneDevicesLoaded] = useState(false);
@@ -82,7 +82,7 @@ export function RecordingInputOutput() {
     };
   }, [loadMicrophoneDevices]);
 
-  if (!prefs || !capability || !hotkey) {
+  if (!prefs || !capability) {
     return (
       <div className={STYLES.aiCard}>
         <SectionTitle>{t("settings.recording.title")}</SectionTitle>
