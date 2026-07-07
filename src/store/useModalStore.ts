@@ -5,21 +5,12 @@ const isDevelopment = import.meta.env?.DEV ?? process.env?.NODE_ENV === "develop
 const STORE_NAME = "ModalStore" as const;
 
 // ========================================================================
-// ModalState — per-modal state stored in the Map
-// ========================================================================
-
-export interface ModalState {
-  isOpen: boolean;
-  params?: Record<string, unknown>;
-}
-
-// ========================================================================
 // Store interface — minimal, generic API
 // ========================================================================
 
 export interface ModalStore {
-  /** Map of all modal states */
-  openModals: Map<ModalId, ModalState>;
+  /** Map of open modal ids to their params (presence = open) */
+  openModals: Map<ModalId, Record<string, unknown> | undefined>;
 
   /** External dialog counter (for dialogs not managed by this store) */
   externalDialogOpenCount: number;
@@ -49,13 +40,13 @@ export interface ModalStore {
 // ========================================================================
 
 export const useModalStore = create<ModalStore>((set, get) => ({
-  openModals: new Map<ModalId, ModalState>(),
+  openModals: new Map<ModalId, Record<string, unknown> | undefined>(),
   externalDialogOpenCount: 0,
 
   openModal: (id, params) =>
     set((state) => {
       const next = new Map(state.openModals);
-      next.set(id, { isOpen: true, params });
+      next.set(id, params);
       return { openModals: next };
     }),
 
@@ -68,14 +59,13 @@ export const useModalStore = create<ModalStore>((set, get) => ({
 
   isModalOpen: (id) => get().openModals.has(id),
 
-  getModalParams: (id) => get().openModals.get(id)?.params,
+  getModalParams: (id) => get().openModals.get(id),
 
   updateModalParams: (id, params) =>
     set((state) => {
-      const existing = state.openModals.get(id);
-      if (!existing) return state;
+      if (!state.openModals.has(id)) return state;
       const next = new Map(state.openModals);
-      next.set(id, { ...existing, params: { ...existing.params, ...params } });
+      next.set(id, { ...state.openModals.get(id), ...params });
       return { openModals: next };
     }),
 

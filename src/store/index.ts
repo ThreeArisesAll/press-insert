@@ -3,7 +3,6 @@ export type { MoveResult } from "./useContentDataStore";
 export type { MoveState } from "./useContentStore";
 export { useContentUiStore, useHoveredContentId, useMoveState, useLastAddedContentId } from "./useContentStore";
 export { useModalStore } from "./useModalStore";
-export type { ModalState } from "./useModalStore";
 export { useNotificationStore } from "./useNotificationStore";
 export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
 export { useSelectionStore } from "./useSelectionStore";

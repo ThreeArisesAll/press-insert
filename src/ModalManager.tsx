@@ -114,11 +114,11 @@ export function ModalManager({
   // Derived values from modal params
   // ========================================================================
 
-  const renameLibraryParams = openModals.get("renameLibrary")?.params;
+  const renameLibraryParams = openModals.get("renameLibrary");
   const renamingLibraryId = renameLibraryParams?.libraryId as LibraryId | undefined;
   const renamingLibraryInfo = renamingLibraryId ? (libraryById.get(renamingLibraryId) ?? null) : null;
 
-  const deleteLibraryParams = openModals.get("deleteLibrary")?.params;
+  const deleteLibraryParams = openModals.get("deleteLibrary");
   const deletingLibraryId = deleteLibraryParams?.libraryId as LibraryId | undefined;
   const deletingLibraryInfo = deletingLibraryId ? (libraryById.get(deletingLibraryId) ?? null) : null;
 
