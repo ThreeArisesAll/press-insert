@@ -49,7 +49,7 @@ export {
 export type { UiPreferencesStoreState } from "./useUiPreferencesStore";
 export { useInputModeStore } from "./useInputModeStore";
 export type { InputModeStoreState } from "./useInputModeStore";
-export { useLicenseStore, useLicense, useIsPro, useLicenseActions } from "./useLicenseStore";
+export { useLicenseStore, useIsPro } from "./useLicenseStore";
 export type { LicenseStoreState } from "./useLicenseStore";
 
 export { buildAppLibraryViewData, useAppLibraryViewData } from "./libraryViewData";

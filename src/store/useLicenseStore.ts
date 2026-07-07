@@ -43,7 +43,6 @@ function normalizeError(error: unknown, fallbackMessage: string): Error {
 export interface LicenseStoreState {
   license: License | null;
 
-  setLicense: (license: License | null) => void;
   refreshLicenseLifecycle: () => Promise<void>;
   activateLicense: (licenseKey: string) => Promise<ActivationResult>;
 }
@@ -52,8 +51,6 @@ export const useLicenseStore = create<LicenseStoreState>()(
   persist(
     (set, get) => ({
       license: null,
-
-      setLicense: (license) => set({ license }),
 
       refreshLicenseLifecycle: async () => {
         // macOS: refresh StoreKit entitlement cache before validation.
@@ -101,12 +98,4 @@ export const useLicenseStore = create<LicenseStoreState>()(
   ),
 );
 
-export const useLicense = () => useLicenseStore((state) => state.license);
 export const useIsPro = () => useLicenseStore((state) => state.license?.is_premium ?? false);
-
-export const useLicenseActions = () =>
-  useLicenseStore((state) => ({
-    setLicense: state.setLicense,
-    refreshLicenseLifecycle: state.refreshLicenseLifecycle,
-    activateLicense: state.activateLicense,
-  }));

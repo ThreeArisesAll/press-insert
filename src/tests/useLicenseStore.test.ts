@@ -1,8 +1,7 @@
-import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLicenseStore } from "../store/useLicenseStore";
 import { validateLicense, getLicenseInfo, activateLicense } from "../api";
-import type { License, LicenseInfo } from "../types";
+import type { LicenseInfo } from "../types";
 
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
@@ -40,36 +39,6 @@ function createLicenseInfo(overrides?: Partial<LicenseInfo>): LicenseInfo {
 beforeEach(() => {
   vi.clearAllMocks();
   useLicenseStore.setState({ license: null });
-});
-
-// ---------------------------------------------------------------------------
-// Simple setters
-// ---------------------------------------------------------------------------
-describe("useLicenseStore — setters", () => {
-  it("sets license", () => {
-    const license: License = {
-      id: asContentId(1),
-      license_key: "KEY",
-      machine_code: "MC",
-      instance_id: "IID",
-      activated_at: 100,
-      last_validated_at: 200,
-      validation_status: "active",
-      deactivated_at: null,
-      deactivation_pending_sync: false,
-      deactivation_sync_attempts: 0,
-      last_deactivation_sync_error: null,
-      is_active: true,
-      is_premium: true,
-    };
-    useLicenseStore.getState().setLicense(license);
-    expect(useLicenseStore.getState().license).toEqual(license);
-  });
-
-  it("clears license", () => {
-    useLicenseStore.getState().setLicense(null);
-    expect(useLicenseStore.getState().license).toBeNull();
-  });
 });
 
 // ---------------------------------------------------------------------------
