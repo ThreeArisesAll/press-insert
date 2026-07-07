@@ -770,12 +770,14 @@ async fn paste_sequence_part<R: Runtime>(
             // Allow a brief moment for the target application to become active
             tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-            // On Windows, re-verify focus after the restore attempt. If the
-            // target window is still not focused, abort the paste to prevent
-            // content leakage into the wrong window (P2-3 fix).
-            // On macOS, proceed optimistically — the paste mechanism (osascript)
-            // targets the frontmost app, so the restore attempt is best-effort.
-            #[cfg(windows)]
+            // Re-verify focus after the restore attempt. If the target window
+            // is still not focused, abort the paste to prevent content leakage
+            // into the wrong window (P2-3 fix, extended to macOS).
+            //
+            // Previously macOS skipped this re-check because has_target_window_focus
+            // called osascript (50-200ms). Now that it uses CGWindowList (<1ms),
+            // the re-check is cheap and prevents pasting into the wrong app when
+            // activateWithOptions fails silently.
             if !has_target_window_focus(state) {
                 tracing::warn!(
                     context = log_prefix,

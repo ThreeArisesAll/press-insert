@@ -455,6 +455,7 @@ pub(crate) fn get_monitor_work_area_from_handle(window_handle: &str) -> Option<F
     get_macos_monitor_work_area_containing_point(anchor.x, anchor.y)
 }
 
+#[allow(dead_code)]
 fn macos_front_window_title() -> Option<String> {
     use std::process::Command;
 
@@ -537,15 +538,26 @@ fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
         let bundle_identifier: id = msg_send![application, bundleIdentifier];
         let localized_name: id = msg_send![application, localizedName];
 
+        let bundle_identifier =
+            crate::insert_session::trim_non_empty(nsstring_to_string(bundle_identifier).as_deref());
+        let localized_name =
+            crate::insert_session::trim_non_empty(nsstring_to_string(localized_name).as_deref());
+
+        // Resolve window title by PID via CGWindowList (same API as
+        // process_trigger_job), NOT via osascript. The osascript version
+        // (macos_front_window_title) spawns a subprocess (50-200ms latency)
+        // and queries "frontmost application process" — which can be a
+        // DIFFERENT app than process_id if the foreground changed during the
+        // subprocess call, producing an inconsistent snapshot. CGWindowList
+        // is a direct CoreGraphics call (<1ms), queries by PID (always
+        // correct app), and requires no accessibility permissions.
+        let focused_window_title = macos_front_window_title_for_pid(process_id);
+
         let snapshot = MacOsForegroundSnapshot {
-            bundle_identifier: crate::insert_session::trim_non_empty(
-                nsstring_to_string(bundle_identifier).as_deref(),
-            ),
-            localized_name: crate::insert_session::trim_non_empty(
-                nsstring_to_string(localized_name).as_deref(),
-            ),
+            bundle_identifier,
+            localized_name,
             process_id,
-            focused_window_title: macos_front_window_title(),
+            focused_window_title,
             window_id: capture_frontmost_window_id(process_id),
         };
 
