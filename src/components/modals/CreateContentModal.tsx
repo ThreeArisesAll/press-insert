@@ -19,6 +19,7 @@ import type { Content, LibraryId } from "../../types";
 import { getContents, setContentTags } from "../../api";
 import { playSound } from "../../utils/sound";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
+import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { useNotificationStore } from "../../store";
@@ -193,6 +194,8 @@ export function CreateContentModal(): React.JSX.Element {
       contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
     } catch (refreshError) {
       console.error("Failed to refresh library after content creation:", refreshError);
+      const contentDataState = useContentDataStore.getState();
+      contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, contentWithTags));
     }
     setLastAddedContentId(contentWithTags.id);
     setSelectedContentId(contentWithTags.id);
