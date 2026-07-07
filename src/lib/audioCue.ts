@@ -23,25 +23,6 @@ interface ActiveVoice {
   gain: GainNode;
 }
 let activeVoices: ActiveVoice[] = [];
-let playSeq = 0;
-let stopSeq = 0;
-
-const DEFERRED_CUE_LATE_THRESHOLD_MS = 400;
-
-function nowMs(): number {
-  return typeof performance !== "undefined" ? performance.now() : 0;
-}
-
-export function shouldPlayDeferredCue(params: {
-  superseded: boolean;
-  stoppedWhileWaiting: boolean;
-  elapsedMs: number;
-  lateThresholdMs: number;
-}): boolean {
-  if (params.superseded) return false;
-  if (params.stoppedWhileWaiting && params.elapsedMs > params.lateThresholdMs) return false;
-  return true;
-}
 
 function resolveAudioContextCtor(): AudioContextCtor | null {
   if (typeof window === "undefined") return null;
@@ -77,7 +58,6 @@ function stopVoices(): void {
 }
 
 export function stopAudioCue(): void {
-  stopSeq++;
   stopVoices();
 }
 
@@ -113,39 +93,11 @@ function scheduleCueVoices(ctx: AudioContext): void {
   }
 }
 
-export function primeAudioCue(): void {
-  const ctx = getContext();
-  if (!ctx) return;
-  if (ctx.state === "suspended") {
-    ctx.resume().catch(() => undefined);
-  }
-}
-
 export function playRecordStartCue(): void {
   const ctx = getContext();
   if (!ctx) return;
-
-  if (ctx.state === "suspended") {
-    const myPlay = ++playSeq;
-    const stopAtRequest = stopSeq;
-    const requestedAt = nowMs();
-    ctx
-      .resume()
-      .then(() => {
-        if (
-          shouldPlayDeferredCue({
-            superseded: myPlay !== playSeq,
-            stoppedWhileWaiting: stopSeq !== stopAtRequest,
-            elapsedMs: nowMs() - requestedAt,
-            lateThresholdMs: DEFERRED_CUE_LATE_THRESHOLD_MS,
-          })
-        ) {
-          scheduleCueVoices(ctx);
-        }
-      })
-      .catch(() => undefined);
-    return;
-  }
-
+  // ponytail: Tauri webview runs under a user-gesture context (global hotkey or
+  // settings preview click), so AudioContext is never suspended here — the
+  // suspended-state handling + deferred-cue machinery is unnecessary.
   scheduleCueVoices(ctx);
 }

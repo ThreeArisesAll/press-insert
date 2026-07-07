@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { isTauri } from "../lib/ipc";
-import { playRecordStartCue, primeAudioCue, stopAudioCue } from "../lib/audioCue";
+import { playRecordStartCue, stopAudioCue } from "../lib/audioCue";
 import type { CapsuleState, UserPreferences } from "../lib/types";
 
 interface CapsulePayload {
@@ -49,11 +49,6 @@ export function AudioCueListener() {
       cancelled = true;
       unlisten?.();
     };
-  }, []);
-
-  useEffect(() => {
-    if (!isTauri) return;
-    primeAudioCue();
   }, []);
 
   useEffect(() => {
