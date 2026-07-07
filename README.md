@@ -39,19 +39,19 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
 - 缓冲区有最大长度限制（`PI_TRIGGER_MAX_BUFFER_LEN`），超出时从头部淘汰旧字符，支持多字节字符安全溢出
 - 空闲超时重置：若距上次按键超过 8 秒（`BUFFER_IDLE_RESET`），下一次按键前清空缓冲区，避免拼接过期输入
 - 触发前缀检测：从缓冲区右侧扫描最近的 `*-`、`--` 或 `=-`，解析其后的 Rapid 表达式（支持 `+`、`,` 作为分隔符）
-- Quick Insert 不使用键盘钩子，而是在主窗口内通过 React 全局键盘事件监听器（`useGlobalKeydown`，优先级 60）处理输入缓冲区，逻辑与 Direct Insert 对称
+- Quick Insert 不使用键盘钩子，而是在主窗口内通过 React 全局键盘事件监听器处理输入缓冲区，逻辑与 Direct Insert 对称
 
 **内容查找与 Token 匹配**
 
 - Rapid 表达式解析后生成 `RapidToken` 列表，每个 Token 为 `Id(i64)` 或 `Alias(String)`（已小写化）
-- Quick Insert 前端通过 `useContentRapidIdIndex` 构建 `Map<string, Content>` 索引，同时支持数字 ID 字符串和 Alias（小写）查找；Alias 必须包含至少一个字母，与数字 ID 键永不冲突
-- Direct Insert 后端通过 `get_contents_by_tokens` 批量查询数据库，再用 `content_matches_token` 逐一校验每个 Token 都有匹配内容；未匹配时返回 `NotFound` 并静默清除输入
+- Quick Insert 前端构建内容索引，同时支持数字 ID 字符串和 Alias（小写）查找；Alias 必须包含至少一个字母，与数字 ID 键永不冲突
+- Direct Insert 后端批量查询数据库，再逐一校验每个 Token 都有匹配内容；未匹配时静默清除输入
 
 **插入会话管理**
 
 - 插入操作通过 `InsertSessionGuard`（RAII 模式）实现互斥控制，防止并发插入冲突
 - 两个会话所有者：`MainWindow`（Quick Insert / Combo Insert）和 `DirectInsert`，采用**对称冲突策略**——任一方的活跃会话都会阻止另一方获取锁，不强制结束对方
-- 会话获取使用原子操作（`begin_insert_session_atomic`），在单一锁内完成「检查可用性 + 开始会话」，消除 TOCTOU 竞态
+- 会话获取使用原子操作，在单一锁内完成「检查可用性 + 开始会话」，消除 TOCTOU 竞态
 - 会话创建时记录 `InsertTargetIdentity`（焦点目标标识），用于后续焦点漂移检测
 
 **焦点追踪与恢复**
@@ -68,17 +68,17 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
 
 - 插入前通过 `ClipboardMonitoringPauseGuard`（RAII）暂停剪贴板监听，避免插入内容被误捕获为剪贴板历史；操作完成后自动恢复监听
 - 暂停时保存原始剪贴板文本内容，若插入失败可恢复原内容（仅文本格式，不回环图片/文件列表等二进制格式）
-- 剪贴板就绪轮询：写入后通过 `wait_for_insert_part_clipboard_ready` 轮询确认内容已就绪，文本和文件使用不同的超时/轮询参数
+- 剪贴板就绪轮询：写入后轮询确认内容已就绪，文本和文件使用不同的超时/轮询参数
 - Windows 平台写入文件列表（`CF_HDROP`）时会清除残留的文本格式（`CF_UNICODETEXT`），防止格式冲突
 
 **插入序列规划**
 
-- `plan_insert_sequence`（纯函数，无副作用）将 `InsertPart` 列表转化为 `InsertStep` 执行计划：
-  - 连续的文本部分（`InsertPart::Text`）会被合并为单次粘贴，通过 `join_combo_text_parts` 智能拼接——仅在两部分之间无相邻空白时插入空格，纯空白部分被跳过
-  - 不可用文件部分（路径为空或文件不存在）被标记为 `InsertStep::Skip`，不中断序列
+- 插入序列规划（纯函数，无副作用）将插入部分列表转化为执行计划：
+  - 连续的文本部分会被合并为单次粘贴，智能拼接——仅在两部分之间无相邻空白时插入空格，纯空白部分被跳过
+  - 不可用文件部分（路径为空或文件不存在）被标记为跳过，不中断序列
   - 文件部分保持独立粘贴步骤
 - Auto-append space 行为由设置项 `auto_append_combo_space` 控制，Quick Insert 和 Direct Insert 共用同一规则
-- 前端 `buildOrderedContentInsertPayload` 和后端 `plan_insert_sequence` 实现对称的文本合并逻辑
+- 前端和后端实现对称的文本合并逻辑
 
 **粘贴模拟与终端适配**
 
@@ -126,13 +126,13 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
 - **星标、移动到其他库、删除功能支持批量操作**：多选内容项时，在任一已选内容项上按星标、移动到其他库、删除按钮，将批量操作整个选择集合
 - 内容项卡片支持右键菜单
 - **媒体文件存储**：用户选择的媒体文件（图片/视频/音频）只保存原始路径，不复制到应用目录；剪贴板捕获的媒体内容和页面缩略图仍会保存到应用目录
-- **文件预览路由**：所有文件在后端统一存储为 `ContentType::File`，前端通过 `contentTypeRegistry` 注册表将 `FILE` 类型绑定到 `FilePreviewRouter` 组件，再由 `getPreviewCategory(filePath, mimeType?)` 统一判别后分流。判别优先级为 **MIME 类型 → 扩展名 → 兜底 `generic`**。路由分为两条并行通道：
-  - **列表内联预览**（`FilePreviewRouter`）：渲染前先通过 `check_file_exists` IPC 异步校验文件存在性，无路径或加载中时显示 `DefaultThumbnail` 占位，文件缺失时降级为半透明图标 + 红色"文件未找到"提示
-  - **点击放大弹窗**（`FilePreviewDialog`）：由各内联预览组件点击触发，同样调用 `getPreviewCategory` 分流到对应的全屏弹窗
+- **文件预览路由**：所有文件在后端统一存储为 `ContentType::File`，前端通过 `contentTypeRegistry` 注册表将 `FILE` 类型绑定到 `FilePreviewRouter` 组件，再统一判别后分流。判别优先级为 **MIME 类型 → 扩展名 → 兜底 `generic`**。路由分为两条并行通道：
+  - **列表内联预览**（`FilePreviewRouter`）：渲染前先通过 IPC 异步校验文件存在性，无路径或加载中时显示 `DefaultThumbnail` 占位，文件缺失时降级为半透明图标 + 红色"文件未找到"提示
+  - **点击放大弹窗**（`FilePreviewDialog`）：由各内联预览组件点击触发，同样按类别分流到对应的全屏弹窗
   - **图像**（jpg/png/gif/webp/svg/heic/avif 等 14 种）→ `ImagePreview` / `ImagePreviewDialog`：列表中内联显示 `<img>` 缩略图，加载失败时回退为 base64 data URL；点击打开全屏弹窗
-  - **视频**（mp4/mov/webm/mkv/avi 等 13 种）→ `VideoPreview` / `VideoPreviewDialog`：具有**平台感知二级路由**，通过 `isPlatformPlayableVideo(extension)` 判断当前平台 webview 能否解码该容器格式（macOS 支持 mp4/mov/m4v，Windows 额外支持 webm/mkv/avi）；可播放时渲染 `<video>` 首帧 + 播放图标覆盖层（带 metadata 超时兜底）；不可播放时调用后端 `generateVideoThumbnail`（macOS `qlmanage` / Windows `IShellItemImageFactory`）生成首帧 JPEG 离线缩略图；均失败时回退 `DefaultThumbnail` + 失败警示角标；点击打开带控件的弹窗
+  - **视频**（mp4/mov/webm/mkv/avi 等 13 种）→ `VideoPreview` / `VideoPreviewDialog`：具有**平台感知二级路由**，通过平台感知判断当前平台 webview 能否解码该容器格式（macOS 支持 mp4/mov/m4v，Windows 额外支持 webm/mkv/avi）；可播放时渲染 `<video>` 首帧 + 播放图标覆盖层（带 metadata 超时兜底）；不可播放时调用后端生成首帧 JPEG 离线缩略图（macOS `qlmanage` / Windows `IShellItemImageFactory`）；均失败时回退 `DefaultThumbnail` + 失败警示角标；点击打开带控件的弹窗
   - **音频**（mp3/wav/flac/ogg/aac 等 10 种）→ `AudioPreview` / `AudioPreviewDialog`：列表中显示 CSS 黑胶唱片视觉 + 播放图标；点击打开带控件的弹窗
-  - **通用文件**（pdf/docx/xlsx 等）→ `GenericFilePreview` / `GenericFileInfoDialog`：显示文件图标 + 扩展名 + 文件大小，点击弹窗显示完整文件信息并提供"系统默认应用打开"按钮（调用 `open_in_system` IPC）
+  - **通用文件**（pdf/docx/xlsx 等）→ `GenericFilePreview` / `GenericFileInfoDialog`：显示文件图标 + 扩展名 + 文件大小，点击弹窗显示完整文件信息并提供"系统默认应用打开"按钮（通过 IPC 调用系统默认应用打开）
   - 视频扩展名集合 `VIDEO_EXTENSIONS` 与后端 `CANONICAL_VIDEO_EXTENSIONS`（`src-tauri/src/file_utils.rs`）保持镜像同步
   - 后端仅对图像有专属处理（剪贴板 PNG 编码、尺寸校验、缩略图压缩），视频和音频无后端特殊处理
 - 自定义库支持 PressInsert `ZIP` 导入 / 导出（ZIP 内包含 JSON 清单与媒体文件，导入后按清单中的原始媒体路径还原，如果原始路径不可用则保存到 `imported_media` 目录）
