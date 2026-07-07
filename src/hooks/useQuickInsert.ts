@@ -180,6 +180,13 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       if (/^[a-zA-Z0-9_-]$/.test(key)) {
+        // Ctrl/Cmd/Alt + key combos are application shortcuts (select-all, new
+        // content, swap, reload, etc.), not Quick Insert input. Skip to let
+        // lower-priority handlers (useGlobalAppShortcuts) process them.
+        if (e.ctrlKey || e.metaKey || e.altKey) {
+          return;
+        }
+
         if (store.quickInsertState === "normal" && latestInputMode !== "normal") {
           return;
         }

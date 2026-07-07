@@ -218,6 +218,27 @@ fn main() {
             init_file_logger();
             log::info!("=== PressInsert started (with PressInsert engine) ===");
 
+            // ── macOS: Remove default menu bar ──
+            // The default macOS menu bar includes "Edit > Select All" (Cmd+A)
+            // and "View > Reload" (Cmd+R). These native menu items intercept
+            // the keyboard shortcuts at the OS level BEFORE the webview's
+            // JavaScript keydown event fires, making preventDefault() useless.
+            // Replacing the menu with an empty one lets our JavaScript keyboard
+            // handlers process these shortcuts without native interference.
+            #[cfg(target_os = "macos")]
+            {
+                match tauri::menu::MenuBuilder::new(app).build() {
+                    Ok(empty_menu) => {
+                        if let Err(e) = app.set_menu(empty_menu) {
+                            log::warn!("[main] failed to replace default app menu: {e}");
+                        }
+                    }
+                    Err(e) => {
+                        log::warn!("[main] failed to build empty app menu: {e}");
+                    }
+                }
+            }
+
             // ========================================
             // Phase 1: Critical initialization
             // =========================================
@@ -388,8 +409,7 @@ fn main() {
                 tauri::async_runtime::spawn(async move {
                     let entitled = storekit::ffi::check_entitlement();
                     let now = chrono::Utc::now().timestamp();
-                    let _ =
-                        services::update_license_validation(&app_handle, entitled, now);
+                    let _ = services::update_license_validation(&app_handle, entitled, now);
                 });
             }
 
@@ -423,7 +443,7 @@ fn main() {
             database::update_contents_positions,
             database::update_content_starred,
             database::update_content_rapid_id,
-database::update_content_rapid_alias,
+            database::update_content_rapid_alias,
             database::delete_content,
             database::clear_library_contents,
             database::move_content_to_library,
