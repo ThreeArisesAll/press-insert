@@ -172,6 +172,10 @@ export async function toggleContentStar(id: ContentId): Promise<Content> {
   return invoke<Content>("update_content_starred", { input: { id, is_starred: !content.is_starred } });
 }
 
+export async function setContentStarred(id: ContentId, isStarred: boolean): Promise<Content> {
+  return invoke<Content>("update_content_starred", { input: { id, is_starred: isStarred } });
+}
+
 export async function savePageThumbnailFromPath(filePath: string): Promise<string> {
   return invoke<string>("save_page_thumbnail_from_path", { input: { file_path: filePath } });
 }

@@ -7,14 +7,13 @@ import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
 import { resolveSwapSourceStarred } from "../utils/contentReorder";
-import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
-import { repositionAfterDuplicate } from "../utils/contentPlacement";
+import { duplicateContents } from "../utils/duplicateContents";
 import { getContentRowHeight } from "./ContentList/constants";
 import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import { resolveOrderedSelectionActionContentIds } from "../utils/moveSelection";
-import { createContent, getContents, setContentTags, updateContentsPositions } from "../api";
+import { updateContentsPositions } from "../api";
 import {
   useContentSortMode,
   useContentDataStore,
@@ -23,6 +22,7 @@ import {
   useInputModeStore,
 } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
+import { selectSingleContent } from "../store/stateActions";
 import { useResolvedElement } from "../hooks/useResolvedElement";
 import { resolveStarToggleTargetContentIds } from "../utils/starToggle";
 import { useContentListActions } from "../hooks/useContentListActions";
@@ -220,73 +220,11 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const targetContentIds =
           contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
         const sources = targetContentIds.map((id) => contentById.get(id)).filter((c): c is Content => !!c);
-        if (sources.length === 0) return;
-
-        const copyBySourceId = new Map<ContentId, ContentId>();
-        try {
-          for (const source of sources) {
-            const created = await createContent(
-              source.library_id,
-              source.content_type,
-              source.text_value,
-              source.file_path ?? null,
-              source.note_text ?? null,
-              source.url_value ?? null,
-              source.thumbnail_path ?? null,
-              null, // ponytail: rapid_alias intentionally not copied per requirement
-            );
-            if (source.is_starred) {
-              const { invoke } = await import("@tauri-apps/api/core");
-              await invoke("update_content_starred", { input: { id: created.id, is_starred: true } });
-            }
-            if (source.tags && source.tags.length > 0) {
-              try {
-                await setContentTags(created.id, source.tags);
-              } catch (tagError) {
-                console.error("[SearchResultsList] Failed to copy tags for duplicate:", tagError);
-              }
-            }
-            copyBySourceId.set(source.id, created.id);
-          }
-
-          // Reposition copies next to their sources (mirrors swap rebuild)
-          const affectedLibraryIds = [...new Set(sources.map((c) => c.library_id))];
-          const refreshed = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
-          const refreshedFlat = refreshed.flat();
-
-          const changesByLibrary = new Map<LibraryId, { id: ContentId; position: number }[]>();
-          const repositioned = new Map<LibraryId, Content[]>();
-          for (const libId of affectedLibraryIds) {
-            const libContents = refreshedFlat.filter((c) => c.library_id === libId);
-            const { updated, changes } = repositionAfterDuplicate(libContents, copyBySourceId);
-            repositioned.set(libId, updated);
-            if (changes.length > 0) changesByLibrary.set(libId, changes);
-          }
-
-          const contentDataState = useContentDataStore.getState();
-          const preRepositionContents = contentDataState.contents;
-          contentDataState.setContents(
-            mergeRefreshedLibrariesContents(preRepositionContents, [...repositioned.values()].flat()),
-          );
-
-          if (changesByLibrary.size > 0) {
-            try {
-              await Promise.all(
-                [...changesByLibrary.entries()].map(([libId, changes]) => updateContentsPositions(libId, changes)),
-              );
-            } catch (persistError) {
-              console.error("[SearchResultsList] Failed to persist duplicate positions:", persistError);
-              const reFetched = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
-              contentDataState.setContents(mergeRefreshedLibrariesContents(preRepositionContents, reFetched.flat()));
-            }
-          }
-          playSound("/sounds/success-3.mp3");
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          useNotificationStore
-            .getState()
-            .enqueue({ message: t("contentItem.duplicateFailed", { message }), type: "error" });
-        }
+        await duplicateContents(sources, {
+          t,
+          logPrefix: "SearchResultsList",
+          onLastCreatedId: (id) => selectSingleContent(id, "search-results"),
+        });
       },
       onApplyAiResult: async (contentId: ContentId, nextValue: string) => {
         const target = contentById.get(contentId);

@@ -34,6 +34,7 @@ export {
   reorderContents,
   updateContentsPositions,
   toggleContentStar,
+  setContentStarred,
   savePageThumbnailFromPath,
   updateContentThumbnail,
   searchContents,

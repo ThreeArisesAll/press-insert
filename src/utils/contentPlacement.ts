@@ -86,12 +86,6 @@ export function repositionAfterDuplicate(
       positionMap.set(copyId, pos++);
     }
   }
-  // Safety: copies whose source wasn't found (shouldn't happen) go to the end
-  for (const copyId of copyIds) {
-    if (!positionMap.has(copyId)) {
-      positionMap.set(copyId, pos++);
-    }
-  }
 
   const originalById = new Map(libraryContents.map((c) => [c.id, c]));
   const updated = libraryContents.map((c) => {
