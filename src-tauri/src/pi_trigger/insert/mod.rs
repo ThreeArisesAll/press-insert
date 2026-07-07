@@ -153,7 +153,7 @@ fn lookup_direct_insert_context<R: Runtime>(
     })
 }
 
-// Restore focus to the target window and delete the *-/-- trigger
+// Restore focus to the target window and delete the *-/--/=- trigger
 // text via backspace. Shared by the happy path and the template-values
 // failure path so a cancelled/timed-out trigger does not leave its token
 // behind in the user's input field.

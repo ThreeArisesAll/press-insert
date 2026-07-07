@@ -79,7 +79,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       const message =
         typeof event.payload === "string" && event.payload.trim().length > 0 ?
           event.payload
-        : "Unable to resolve *-/-- trigger content.";
+        : "Unable to resolve *-/--/=- trigger content.";
       showAppNotice(message, "error");
       playSound("/sounds/cancel-2.mp3");
       // A failed direct-insert also implies the backend has torn down its

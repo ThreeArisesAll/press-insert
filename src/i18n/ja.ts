@@ -1123,7 +1123,7 @@ export const ja: typeof zhCN = {
       "各内容にはグローバルに一意の Rapid ID があります。PressInsert メインウィンドウで数字を入力するとクイック挿入パネルが開きます。Rapid ID 式を入力して該当する内容を特定し、Enter キーで対象アプリに挿入できます。Esc キーでいつでもキャンセルできます。",
     step3Title: "直接挿入",
     step3Desc:
-      "任意の入力欄（target_window）でトリガートークン（*- または --）を入力し、続けて Rapid ID 式を入力して Enter キーを押すと、該当する内容が直接挿入されます。Rapid ID 式は単一 ID でも、+ または , で複数 ID を連結することもできます。",
+      "任意の入力欄（target_window）でトリガートークン（*-、-- または =-）を入力し、続けて Rapid ID 式を入力して Enter キーを押すと、該当する内容が直接挿入されます。Rapid ID 式は単一 ID でも、+ または , で複数 ID を連結することもできます。",
     step4Title: "Rapid ID 式",
     step4Desc:
       "Rapid ID 式は内容挿入機能のコア構文です。単一の Rapid ID で内容を特定でき、複数の Rapid ID を +（または ,）で連結して Rapid ID 式を構成できます。クイック挿入パネルで ID を入力中に +（または ,）キーを押すと、現在の ID を確定して次の ID を入力できます。例えば 1 + 2 + 3 と入力すると、3 つの内容が順番に挿入されます。Backspace キーで最後に確定した ID を削除できます。自動スペース機能を有効にすると、テキスト項目間に自動的にスペースが挿入されます。",
@@ -1144,7 +1144,7 @@ export const ja: typeof zhCN = {
       { keys: "+ / ,", desc: "クイック挿入：次の Rapid ID をチェーン入力（テンキーの Add も可）" },
       { keys: "Enter", desc: "クイック挿入：入力した Rapid ID を挿入（複数可）" },
       { keys: "Backspace", desc: "クイック挿入：入力を編集（バッファが空の場合は最後の確定 ID を削除）" },
-      { keys: "*- または --", desc: "直接挿入：任意の入力欄でトリガートークン + Rapid ID 式を入力" },
+      { keys: "*-、-- または =-", desc: "直接挿入：任意の入力欄でトリガートークン + Rapid ID 式を入力" },
       { keys: "Enter", desc: "直接挿入：確認してカーソル位置に挿入" },
       { keys: "↑ / ↓", desc: "リストで選択を移動（Shift で範囲拡張）" },
       { keys: "Home / End", desc: "最初 / 最後の項目にジャンプ" },
