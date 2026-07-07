@@ -892,7 +892,7 @@ export const en: typeof zhCN = {
     clickToPreviewFile: "CLICK TO PREVIEW",
     filePreview: "FILE PREVIEW",
     tags: "Tags (Optional)",
-    tagsPlaceholder: "Add tags, e.g.: ai, work, urgent...",
+    tagsPlaceholder: "Add tags, e.g. ai, work, urgent...",
     tagTruncationWarning:
       "Tags over {{maxLength}} characters, or more than {{maxCount}} tags, will be automatically truncated",
     textTruncationWarning: "Text over {{maxLength}} characters will be automatically truncated",
@@ -909,7 +909,7 @@ export const en: typeof zhCN = {
     uploadFile: "CLICK TO ADD A FILE",
     changeFile: "CLICK TO REPLACE",
     tags: "Tags (Optional)",
-    tagsPlaceholder: "Add tags, e.g.: ai, work, urgent...",
+    tagsPlaceholder: "Add tags, e.g. ai, work, urgent...",
     tagTruncationWarning:
       "Tags over {{maxLength}} characters, or more than {{maxCount}} tags, will be automatically truncated",
     textTruncationWarning: "Text over {{maxLength}} characters will be automatically truncated",
@@ -1112,10 +1112,10 @@ export const en: typeof zhCN = {
 
   rapidAlias: {
     label: "Rapid Alias (Optional)",
-    placeholder: "Enter a Rapid Alias, e.g.: my-text",
-    errorInvalidChars: "Rapid Alias can only contain English letters, digits, hyphens, and underscores",
-    errorNoLetter: "Rapid Alias must contain at least one English letter",
-    errorTooLong: "Rapid Alias too long. Maximum length is {{maxLength}} characters",
+    placeholder: "Add a Rapid Alias, e.g. My_Text-1234",
+    errorInvalidChars: "Rapid Alias can only contain English letters, digits, hyphens, and underscores.",
+    errorNoLetter: "Rapid Alias must contain at least one English letter.",
+    errorTooLong: "Rapid Alias too long. Maximum length is {{maxLength}} characters.",
   },
 
   textarea: { expandEditor: "Edit in Full Text Editor" },
