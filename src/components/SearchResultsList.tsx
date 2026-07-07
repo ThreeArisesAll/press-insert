@@ -7,7 +7,7 @@ import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
 import { resolveSwapSourceStarred } from "../utils/contentReorder";
-import { ROW_GAP, TEXT_ROW_HEIGHT } from "./ContentList/constants";
+import { getContentRowHeight } from "./ContentList/constants";
 import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
@@ -39,14 +39,6 @@ interface SearchResultsListProps {
   ) => void;
 }
 
-function getSearchResultRowHeight(content: Content): number {
-  const hasPreviewableContent =
-    (content.content_type === CONTENT_TYPE.FILE && content.file_path) ||
-    (content.content_type === CONTENT_TYPE.URL && content.thumbnail_path);
-
-  return hasPreviewableContent ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
-}
-
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   results,
   selectedContentId,
@@ -75,6 +67,16 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     (contentId: ContentId, contentIds?: ContentId[]) => openModal("deleteContent", { contentId, contentIds }),
     [openModal],
   );
+
+  const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = React.useState<ContentId | null>(null);
+  const handleAiOverlayVisibilityChange = React.useCallback((contentId: ContentId, open: boolean) => {
+    setAiOverlayOpenContentId((previous) => {
+      if (open) {
+        return contentId;
+      }
+      return previous === contentId ? null : previous;
+    });
+  }, []);
 
   const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
@@ -286,30 +288,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     selectedRow?.scrollIntoView({ block: "nearest" });
   }, [results, selectedContentId]);
 
-  const handleItemKeyDown = React.useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>, content: Content) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        target !== event.currentTarget &&
-        target.closest('button, a, input, textarea, select, [role="switch"], [contenteditable="true"]')
-      ) {
-        return;
-      }
-
-      if (event.key !== "Enter" && event.key !== " ") {
-        return;
-      }
-
-      if (event.key === " ") {
-        event.preventDefault();
-        onSelectResult(content, { ctrlKey: false, shiftKey: false });
-        return;
-      }
-    },
-    [onSelectResult],
-  );
-
   if (results.length === 0) {
     return (
       <div className="w-full rounded-l-xl bg-surface p-4 text-sm text-foreground perfect-flat" style={{ height }}>
@@ -329,17 +307,22 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         <div className="w-full" ref={resultsContainerRef}>
           {results.map((content) => {
             const isSelected = orderedSelectedContentIds.includes(content.id) || selectedContentId === content.id;
-            const rowHeight = getSearchResultRowHeight(content);
+            const rowHeight = getContentRowHeight(content);
             const starActionTargetContentIds = resolveStarToggleTargetContentIds(content.id, orderedSelectedContentIds);
             const isSwapSourceStarred = resolveSwapSourceStarred(swapSourceContentIds, contentById);
+            const isAiOverlayOpenOnRow = aiOverlayOpenContentId === content.id;
 
             return (
-              <div key={`search-result-${content.id}`} className="w-full pb-[1px]" style={{ height: rowHeight }}>
+              <div
+                key={`search-result-${content.id}`}
+                className="w-full pb-[1px] relative"
+                style={{ height: rowHeight, zIndex: isAiOverlayOpenOnRow ? 80 : undefined }}
+              >
                 <BaseContentItem
                   content={content}
                   config={{
                     isSelected,
-                    containerClassName: ["cursor-pointer touch-none select-none gap-3 p-3", "h-full"].join(" "),
+                    containerClassName: "cursor-pointer touch-none select-none gap-3 p-3 h-full",
                     containerProps: {
                       onClick: (event: React.MouseEvent<HTMLDivElement>) => {
                         if (swapSourceContentIds.length > 0 && !swapSourceContentIds.includes(content.id)) {
@@ -368,10 +351,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                       onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
                         void handleMiddleClickInsert(content.id, event);
                       },
-                      onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => handleItemKeyDown(event, content),
-                      role: "button",
-                      tabIndex: 0,
-                      "aria-label": `Search result ${content.rapid_id ?? content.id}`,
                     },
                   }}
                   actions={actions}
@@ -380,6 +359,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                   aiEngineConfig={aiEngineConfig}
                   starActionTargetContentIds={starActionTargetContentIds}
                   resolveStarActionLabel={resolveStarActionLabel}
+                  onAiOverlayVisibilityChange={(open) => handleAiOverlayVisibilityChange(content.id, open)}
                   onContextMenuOpen={handleContextMenuOpen}
                   contentSortMode={contentSortMode}
                   swapSourceContentIds={swapSourceContentIds}

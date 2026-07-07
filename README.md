@@ -164,6 +164,8 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
 
 `ModalTemplate` 在模态框关闭时统一播放 `cancel` 音效，但若模态框的 save handler 在关闭前显式调用了 `useModalSuccess()` 返回的 `markSuccess()`，则抑制 `cancel` 音效，避免双重音效。
 
+机制采用 hook + ref prop，不依赖 React Context（因为 `Dialog.Content asChild` 的直接子元素必须是 DOM 元素，Context Provider 不支持 ref，会导致 Radix 焦点陷阱失效）。
+
 这是基于模态框实例的显式语义标记，不依赖全局音效状态推断——应用其他位置的 `success` 音效（如插入成功、加星等）不会误抑制模态框的关闭音效。
 
 > 录音开始提示音使用 Web Audio API 实时合成（880Hz → 1108.73Hz 双音叮咚，延迟 <50ms），独立于上述 UI 音效系统。设置项 `audioCueOnRecord` 控制开关（默认开启），可在设置页点击预览。
