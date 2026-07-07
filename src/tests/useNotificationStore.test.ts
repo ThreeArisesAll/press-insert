@@ -26,7 +26,6 @@ describe("useNotificationStore", () => {
       notificationId = enqueue({
         message: "Manual paste required. Press your configured paste shortcut to paste.",
         type: "info",
-        autoDismissMs: null,
       });
     });
 
@@ -49,7 +48,7 @@ describe("useNotificationStore", () => {
     const { enqueue } = useNotificationStore.getState();
 
     act(() => {
-      enqueue({ message: "Failed to rename library: permission denied", type: "error", autoDismissMs: 4000 });
+      enqueue({ message: "Failed to rename library: permission denied", type: "error" });
     });
 
     expect(useNotificationStore.getState().notifications).toHaveLength(1);
