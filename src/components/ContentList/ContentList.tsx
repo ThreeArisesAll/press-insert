@@ -16,7 +16,6 @@ import {
 import {
   selectSingleContent,
   selectMultipleContents,
-  setSelectedContentId,
   setContentFocusId,
   getSelectionSnapshot,
   toggleSingleContent,
@@ -391,7 +390,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
       }
       setLastAddedContentId(newContent.id);
-      setSelectedContentId(newContent.id);
+      selectSingleContent(newContent.id, "content-list");
     },
     [setLastAddedContentId],
   );

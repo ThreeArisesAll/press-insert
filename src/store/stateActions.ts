@@ -109,7 +109,10 @@ export function pruneSelectedContentIds(validContentIds: ContentId[], scope: Sel
   const nextSelectedContentIds = useSelectionStore.getState().pruneSelection(validContentIds, scope);
   const activeContentId = getSelectedContentId();
 
-  if (activeContentId !== null && !nextSelectedContentIds.includes(activeContentId)) {
+  // ponytail: only clear selectedContentId when it's truly gone from the view.
+  // Checking nextSelectedContentIds is wrong — setSelectedContentId clears that
+  // list, so a freshly selected item that IS visible gets nullified by prune.
+  if (activeContentId !== null && !validContentIds.includes(activeContentId)) {
     useContentDataStore
       .getState()
       .setSelectedContentId(nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null);

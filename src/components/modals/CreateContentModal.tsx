@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
-import { setSelectedContentId } from "../../store/stateActions";
+import { selectSingleContent } from "../../store/stateActions";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
@@ -198,7 +198,7 @@ export function CreateContentModal(): React.JSX.Element {
       contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, contentWithTags));
     }
     setLastAddedContentId(contentWithTags.id);
-    setSelectedContentId(contentWithTags.id);
+    selectSingleContent(contentWithTags.id, "content-list");
     playSound("/sounds/success-3.mp3");
     markSuccess();
     resetForm();

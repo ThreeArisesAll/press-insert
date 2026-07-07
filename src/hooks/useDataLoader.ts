@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { listen } from "@tauri-apps/api/event";
 import { Content, LibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
-import { setSelectedContentId } from "../store/stateActions";
+import { selectSingleContent } from "../store/stateActions";
 import { getLibraries, getContents, getContentsBulk } from "../api";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
@@ -195,7 +195,7 @@ export function useDataLoader(): UseDataLoaderReturn {
             .sort((a, b) => a.position - b.position)[0];
           if (changedItem) {
             useContentUiStore.getState().setLastAddedContentId(changedItem.id);
-            setSelectedContentId(changedItem.id);
+            selectSingleContent(changedItem.id, "content-list");
           }
         }
       } catch (err) {
