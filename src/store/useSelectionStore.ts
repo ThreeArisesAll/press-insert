@@ -18,13 +18,6 @@ function computeIdRange(orderedIds: ContentId[], anchorId: ContentId, targetId: 
   return orderedIds.slice(start, end + 1);
 }
 
-/**
- * Remove duplicate IDs while preserving order.
- */
-function uniqueIds(ids: ContentId[]): ContentId[] {
-  return [...new Set(ids)];
-}
-
 export interface SelectionStore {
   /** Ordered list of the currently selected content IDs */
   selectedContentIds: ContentId[];
@@ -106,7 +99,7 @@ export const useSelectionStore = create<SelectionStore>()((set, get) => ({
   extendRange: (anchorId, targetId, orderedIds, scope) => {
     const { selectedContentIds, selectionScope } = get();
     const range = computeIdRange(orderedIds, anchorId, targetId);
-    const merged = selectionScope === scope ? uniqueIds([...selectedContentIds, ...range]) : range;
+    const merged = selectionScope === scope ? [...new Set([...selectedContentIds, ...range])] : range;
     set({ selectedContentIds: merged, selectionScope: scope });
     return merged;
   },
