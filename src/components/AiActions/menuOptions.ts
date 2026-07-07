@@ -16,9 +16,9 @@ function resolveBoundProvider(config: AiEngineConfig, functionType: string): AiP
 
 function resolveCustomBoundProvider(
   config: AiEngineConfig,
-  customFunction: { provider_instance_id?: string | null },
+  customAction: { provider_instance_id?: string | null },
 ): AiProviderConfig | null {
-  return resolveProviderById(config, customFunction.provider_instance_id);
+  return resolveProviderById(config, customAction.provider_instance_id);
 }
 
 export function resolveOptionProvider(config: AiEngineConfig, option: AiMenuOption): AiProviderConfig | null {
@@ -35,14 +35,14 @@ export function getUnboundProviderMessage(option: AiMenuOption): string {
 
 export function resolveMenuOptions(aiEngineConfig: AiEngineConfig): AiMenuOption[] {
   const customOptions: AiMenuOption[] = (aiEngineConfig.custom_functions ?? [])
-    .filter((customFunction) => customFunction.enabled)
-    .map((customFunction) => ({
-      id: `custom:${customFunction.id}`,
+    .filter((customAction) => customAction.enabled)
+    .map((customAction) => ({
+      id: `custom:${customAction.id}`,
       kind: "custom",
-      config: customFunction,
-      label: customFunction.name.trim() || "Custom Function",
+      config: customAction,
+      label: customAction.name.trim() || "Custom Function",
       icon: Sparkles,
-      iconTestId: `content-item-ai-menu-icon-custom-${customFunction.id}`,
+      iconTestId: `content-item-ai-menu-icon-custom-${customAction.id}`,
     }));
 
   return [...BUILTIN_AI_MENU_OPTIONS, ...customOptions];

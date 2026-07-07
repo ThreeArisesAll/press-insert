@@ -443,7 +443,7 @@ export const zhTW: typeof zhCN = {
     systemPrompts: "系統提示詞",
     restoreDefault: "恢復預設",
     customAiActions: "自定義功能",
-    addCustomFunction: "添加自定義功能",
+    addCustomAction: "添加自定義功能",
     noCustomAiActions: "請添加自定義功能。",
     enabled: "已啟用",
     disabled: "已停用",
@@ -1170,7 +1170,7 @@ export const zhTW: typeof zhCN = {
     xPostDesc: "自訂系統提示詞將覆蓋內建提示詞。",
   },
 
-  customFunction: {
+  customAction: {
     name: "名稱",
     namePlaceholder: "例如：Summarize for Chat",
     duplicateName: "此自定義函數名稱已存在",

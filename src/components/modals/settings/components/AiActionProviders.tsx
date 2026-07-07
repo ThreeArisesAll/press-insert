@@ -5,7 +5,7 @@ import {
   createProviderDraft,
   generateProviderDefaultName,
   unbindProviderFromBuiltins,
-  clearCustomFunctionProviderReferences,
+  clearCustomActionProviderReferences,
   updateProviderById,
   getValidationMessageClass,
   buildProviderOptions,
@@ -53,7 +53,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       ...prev,
       providers: prev.providers.filter((provider) => provider.id !== providerId),
       bindings: unbindProviderFromBuiltins(prev.bindings, providerId),
-      custom_functions: clearCustomFunctionProviderReferences(prev.custom_functions, providerId),
+      custom_functions: clearCustomActionProviderReferences(prev.custom_functions, providerId),
     }));
     setNameErrors((prev) => {
       const { [providerId]: _, ...rest } = prev;

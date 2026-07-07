@@ -8,7 +8,7 @@ import {
   MODAL_OVERLAY_BASE_CLASS,
 } from "./modalStyles";
 import { useI18n } from "../../../i18n";
-import { playSound, getLastPlayedSoundPath } from "../../../utils/sound";
+import { playSound, getLastPlayedSoundPath, getPlayCounter } from "../../../utils/sound";
 
 export interface ModalTemplateProps {
   isOpen: boolean;
@@ -61,6 +61,10 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const contentRef = useRef<HTMLDivElement | null>(null);
   const cancelJustPlayedRef = useRef(false);
   const wasOpenRef = useRef(false);
+  // ponytail: snapshot the global play counter when this modal opens, so the
+  // close-sound suppression only fires when a success was played during THIS
+  // modal's lifetime — not a stale success left over from elsewhere in the app.
+  const openedPlayCounterRef = useRef(0);
   const closeSoundRef = useRef(closeSound);
   closeSoundRef.current = closeSound;
   const maxWidthClass = {
@@ -76,24 +80,29 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   useEffect(() => {
     if (isOpen) {
       wasOpenRef.current = true;
+      openedPlayCounterRef.current = getPlayCounter();
     }
   }, [isOpen]);
+
+  const successPlayedSinceOpen = () => {
+    const lastSound = getLastPlayedSoundPath();
+    return getPlayCounter() !== openedPlayCounterRef.current && !!lastSound?.includes("success");
+  };
 
   useEffect(() => {
     return () => {
       if (cancelJustPlayedRef.current) return;
       if (!wasOpenRef.current) return;
-      const lastSound = getLastPlayedSoundPath();
-      if (!lastSound?.includes("success")) {
+      if (!successPlayedSinceOpen()) {
         playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      const lastSound = getLastPlayedSoundPath();
-      if (!lastSound?.includes("success")) {
+      if (!successPlayedSinceOpen()) {
         playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
       }
       cancelJustPlayedRef.current = true;

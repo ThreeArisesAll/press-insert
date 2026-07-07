@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { playSound } from "../utils/sound";
+import { playSound, getPlayCounter } from "../utils/sound";
 
 // ---------------------------------------------------------------------------
 // Helpers to control useUiPreferencesStore state from tests.
@@ -100,5 +100,19 @@ describe("playSound", () => {
     );
 
     expect(() => playSound(uniquePath())).not.toThrow();
+  });
+
+  it("getPlayCounter increments on each played sound", () => {
+    const before = getPlayCounter();
+    playSound(uniquePath());
+    playSound(uniquePath());
+    expect(getPlayCounter()).toBe(before + 2);
+  });
+
+  it("getPlayCounter does not increment when soundEnabled is false", () => {
+    mockSoundEnabled = false;
+    const before = getPlayCounter();
+    playSound(uniquePath());
+    expect(getPlayCounter()).toBe(before);
   });
 });

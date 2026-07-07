@@ -61,11 +61,11 @@ export async function renderTemplateTextSafe(template: string, values: Record<st
 }
 
 export async function resolveCustomPromptPayload(
-  customFunction: CustomAiFunctionConfig,
+  customAction: CustomAiFunctionConfig,
   sourceText: string,
 ): Promise<{ system_prompt: string; user_prompt: string } | null> {
-  const systemTemplate = customFunction.system_prompt_template.trim() || "You are a helpful assistant.";
-  const userTemplate = customFunction.user_prompt_template.trim();
+  const systemTemplate = customAction.system_prompt_template.trim() || "You are a helpful assistant.";
+  const userTemplate = customAction.user_prompt_template.trim();
 
   if (!userTemplate) {
     return { system_prompt: systemTemplate, user_prompt: "" };
@@ -78,7 +78,7 @@ export async function resolveCustomPromptPayload(
 
   const allVariables = Array.from(new Set([...systemVariables, ...userVariables]));
   const requiredVariables = allVariables.filter((variable) => variable !== "input");
-  const defaultVariables = Object.entries(customFunction.variable_defaults ?? {}).reduce<Record<string, string>>(
+  const defaultVariables = Object.entries(customAction.variable_defaults ?? {}).reduce<Record<string, string>>(
     (accumulator, [key, value]) => {
       const normalizedKey = key.trim();
       const normalizedValue = value.trim();
@@ -109,7 +109,7 @@ export async function resolveCustomPromptPayload(
   return { system_prompt: systemPrompt.trim(), user_prompt: userPrompt.trim() };
 }
 
-export async function customUserTemplateHasInputPlaceholder(customFunction: CustomAiFunctionConfig): Promise<boolean> {
-  const userVariables = await extractTemplateVariablesSafe(customFunction.user_prompt_template.trim());
+export async function customUserTemplateHasInputPlaceholder(customAction: CustomAiFunctionConfig): Promise<boolean> {
+  const userVariables = await extractTemplateVariablesSafe(customAction.user_prompt_template.trim());
   return userVariables.includes("input");
 }

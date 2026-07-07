@@ -485,7 +485,7 @@ export const en: typeof zhCN = {
     systemPrompts: "System Prompts",
     restoreDefault: "Restore Default",
     customAiActions: "Custom Functions",
-    addCustomFunction: "Add Custom Function",
+    addCustomAction: "Add Custom Function",
     noCustomAiActions: "No custom functions yet.",
     enabled: "Enabled",
     disabled: "Disabled",
@@ -1223,7 +1223,7 @@ export const en: typeof zhCN = {
     xPostDesc: "Custom system prompt will override the built-in one.",
   },
 
-  customFunction: {
+  customAction: {
     name: "Name",
     namePlaceholder: "e.g., Summarize for Chat",
     duplicateName: "This custom function name already exists",

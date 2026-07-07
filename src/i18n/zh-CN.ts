@@ -438,7 +438,7 @@ export const zhCN = {
     systemPrompts: "系统提示词",
     restoreDefault: "恢复默认",
     customAiActions: "自定义功能",
-    addCustomFunction: "添加自定义功能",
+    addCustomAction: "添加自定义功能",
     noCustomAiActions: "请添加自定义功能。",
     enabled: "已启用",
     disabled: "已禁用",
@@ -1056,10 +1056,10 @@ export const zhCN = {
 
   rapidAlias: {
     label: "Rapid Alias（可选）",
-    placeholder: "输入 Rapid Alias，例如：my-text",
-    errorInvalidChars: "Rapid Alias 只能包含英文字母、数字、连字符和下划线",
-    errorNoLetter: "Rapid Alias 必须包含至少一个英文字母",
-    errorTooLong: "Rapid Alias 过长，最多 {{maxLength}} 个字符",
+    placeholder: "添加 Rapid Alias，例如：`My_Text-1234`。",
+    errorInvalidChars: "Rapid Alias 只接受英文字母、数字、连字符 `-` 和下划线 `_`。",
+    errorNoLetter: "Rapid Alias 必须包含至少一个英文字母。",
+    errorTooLong: "Rapid Alias 过长，最多 {{maxLength}} 个字符。",
   },
 
   textarea: { expandEditor: "在全文编辑器中编辑" },
@@ -1163,10 +1163,10 @@ export const zhCN = {
     xPostDesc: "自定义系统提示词将覆盖内置提示词。",
   },
 
-  customFunction: {
-    name: "名称",
+  customAction: {
+    name: "Action 名称",
     namePlaceholder: "例如：Summarize for Chat",
-    duplicateName: "此自定义功能名称已存在。",
+    duplicateName: "此 Action 名称已存在。",
     description: "描述",
     provider: "提供商",
     systemPrompt: "系统提示词",
@@ -1174,8 +1174,8 @@ export const zhCN = {
     inputHintPrefix: "使用 ",
     inputHintSuffix: " 注入内容文本。",
     noInputRef: "用户模板没有引用 {{input}}。",
-    disabledUntilInputRef: "此功能将保持禁用状态，直到用户模板引用 {{input}}。",
-    untitledFunction: "自定义功能名称",
+    disabledUntilInputRef: "此 Action 将保持禁用状态，直到用户模板引用 {{input}}。",
+    untitledFunction: "自定义 Action 名称",
     noDescription: "无描述",
     templateVariableChecks: "模板变量检查",
     detectedVariables: "检测到：",

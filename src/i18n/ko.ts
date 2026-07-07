@@ -454,7 +454,7 @@ export const ko: typeof zhCN = {
     systemPrompts: "시스템 프롬프트",
     restoreDefault: "기본값 복원",
     customAiActions: "사용자 정의 기능",
-    addCustomFunction: "사용자 정의 기능 추가",
+    addCustomAction: "사용자 정의 기능 추가",
     noCustomAiActions: "사용자 정의 기능을 추가하세요.",
     enabled: "활성화됨",
     disabled: "비활성화됨",
@@ -1200,7 +1200,7 @@ export const ko: typeof zhCN = {
     xPostDesc: "사용자 정의 시스템 프롬프트가 기본 제공 프롬프트를 덮어씁니다.",
   },
 
-  customFunction: {
+  customAction: {
     name: "이름",
     namePlaceholder: "예: Summarize for Chat",
     duplicateName: "이 사용자 정의 함수 이름이 이미 존재합니다",

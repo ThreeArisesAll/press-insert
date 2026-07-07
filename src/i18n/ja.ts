@@ -471,7 +471,7 @@ export const ja: typeof zhCN = {
     systemPrompts: "システムプロンプト",
     restoreDefault: "デフォルトに戻す",
     customAiActions: "カスタム機能",
-    addCustomFunction: "カスタム機能を追加",
+    addCustomAction: "カスタム機能を追加",
     noCustomAiActions: "カスタム機能を追加してください。",
     enabled: "有効",
     disabled: "無効",
@@ -1204,7 +1204,7 @@ export const ja: typeof zhCN = {
     xPostDesc: "カスタムシステムプロンプトは組み込みのものを上書きします。",
   },
 
-  customFunction: {
+  customAction: {
     name: "名前",
     namePlaceholder: "例：Summarize for Chat",
     duplicateName: "このカスタム関数名は既に存在します",

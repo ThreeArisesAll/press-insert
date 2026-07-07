@@ -49,11 +49,11 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
       providers: Array.isArray(parsed.providers) ? parsed.providers : [],
       custom_functions:
         Array.isArray(parsed.custom_functions) ?
-          parsed.custom_functions.map((customFunction) => ({
-            ...customFunction,
+          parsed.custom_functions.map((customAction) => ({
+            ...customAction,
             variable_defaults:
-              customFunction?.variable_defaults && typeof customFunction.variable_defaults === "object" ?
-                customFunction.variable_defaults
+              customAction?.variable_defaults && typeof customAction.variable_defaults === "object" ?
+                customAction.variable_defaults
               : {},
           }))
         : [],

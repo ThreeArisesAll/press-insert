@@ -52,7 +52,7 @@ const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
 
 const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Custom Action";
 
-export const generateCustomFunctionDefaultName = (): string =>
+export const generateCustomActionDefaultName = (): string =>
   `${DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX} - ${crypto.randomUUID()}`;
 
 const DEFAULT_PROVIDER_NAME_PREFIX = "Provider";
@@ -94,11 +94,11 @@ export function createProviderDraft(): AiProviderConfig {
  * @param providerInstanceId Associated Provider instance ID
  * @returns Newly created custom function configuration
  */
-export function createCustomFunctionDraft(providerInstanceId: string | null): CustomAiFunctionConfig {
+export function createCustomActionDraft(providerInstanceId: string | null): CustomAiFunctionConfig {
   const now = Date.now();
   return {
     id: `custom-fn-${now}`,
-    name: generateCustomFunctionDefaultName(),
+    name: generateCustomActionDefaultName(),
     description: DEFAULT_CUSTOM_FUNCTION_DESCRIPTION,
     enabled: true,
     provider_instance_id: providerInstanceId,
@@ -206,43 +206,41 @@ export function normalizeVariableDefaults(
 
 /**
  * Gets runtime variables for custom function (excluding input)
- * @param customFunction Custom function configuration
+ * @param customAction Custom function configuration
  * @returns Array of runtime variable names
  */
-export function getCustomFunctionRuntimeVariables(
-  customFunction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">,
+export function getCustomActionRuntimeVariables(
+  customAction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">,
 ): string[] {
-  const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);
-  const userTemplateVariables = extractTemplateVariables(customFunction.user_prompt_template);
+  const systemTemplateVariables = extractTemplateVariables(customAction.system_prompt_template);
+  const userTemplateVariables = extractTemplateVariables(customAction.user_prompt_template);
 
   return Array.from(new Set([...systemTemplateVariables, ...userTemplateVariables])).filter(
     (variable) => variable !== "input",
   );
 }
 
-function customFunctionHasInputPlaceholder(
-  customFunction: Pick<CustomAiFunctionConfig, "user_prompt_template">,
-): boolean {
-  return extractTemplateVariables(customFunction.user_prompt_template).includes("input");
+function customActionHasInputPlaceholder(customAction: Pick<CustomAiFunctionConfig, "user_prompt_template">): boolean {
+  return extractTemplateVariables(customAction.user_prompt_template).includes("input");
 }
 
 /**
  * Normalizes custom function authoring state
  * If input placeholder is not included, disables the function
- * @param customFunction Custom function configuration
+ * @param customAction Custom function configuration
  * @returns Normalized configuration
  */
-export function normalizeCustomFunctionAuthoringState(customFunction: CustomAiFunctionConfig): CustomAiFunctionConfig {
-  if (customFunctionHasInputPlaceholder(customFunction)) {
-    return customFunction;
+export function normalizeCustomActionAuthoringState(customAction: CustomAiFunctionConfig): CustomAiFunctionConfig {
+  if (customActionHasInputPlaceholder(customAction)) {
+    return customAction;
   }
-  return { ...customFunction, enabled: false };
+  return { ...customAction, enabled: false };
 }
 
 export function normalizeCustomAiActionsAuthoringState(
   customAiActions: CustomAiFunctionConfig[] | undefined,
 ): CustomAiFunctionConfig[] {
-  return (customAiActions ?? []).map(normalizeCustomFunctionAuthoringState);
+  return (customAiActions ?? []).map(normalizeCustomActionAuthoringState);
 }
 
 export function pruneVariableDefaultsToTemplate(
@@ -270,14 +268,12 @@ export function updateProviderById(
   return providers.map((provider) => (provider.id === providerId ? updater(provider) : provider));
 }
 
-export function clearCustomFunctionProviderReferences(
+export function clearCustomActionProviderReferences(
   customAiActions: CustomAiFunctionConfig[] | undefined,
   providerId: string,
 ): CustomAiFunctionConfig[] {
-  return (customAiActions ?? []).map((customFunction) =>
-    customFunction.provider_instance_id === providerId ?
-      { ...customFunction, provider_instance_id: null }
-    : customFunction,
+  return (customAiActions ?? []).map((customAction) =>
+    customAction.provider_instance_id === providerId ? { ...customAction, provider_instance_id: null } : customAction,
   );
 }
 
@@ -288,12 +284,12 @@ export function clearCustomFunctionProviderReferences(
  * @param updater Update function
  * @returns Updated custom function list
  */
-export function updateCustomFunctionById(
+export function updateCustomActionById(
   customAiActions: CustomAiFunctionConfig[] | undefined,
   functionId: string,
-  updater: (customFunction: CustomAiFunctionConfig) => CustomAiFunctionConfig,
+  updater: (customAction: CustomAiFunctionConfig) => CustomAiFunctionConfig,
 ): CustomAiFunctionConfig[] {
-  return (customAiActions ?? []).map((customFunction) =>
-    customFunction.id === functionId ? updater(customFunction) : customFunction,
+  return (customAiActions ?? []).map((customAction) =>
+    customAction.id === functionId ? updater(customAction) : customAction,
   );
 }
