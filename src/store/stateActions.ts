@@ -60,6 +60,16 @@ export function selectSingleContent(contentId: ContentId, scope: SelectionScope)
 }
 
 /**
+ * Select multiple content items, setting the last ID as the active content
+ * and all IDs as the ordered selection for the given scope.
+ */
+export function selectMultipleContents(contentIds: ContentId[], scope: SelectionScope): void {
+  if (contentIds.length === 0) return;
+  useContentDataStore.getState().setSelectedContentId(contentIds[contentIds.length - 1]);
+  useSelectionStore.getState().setSelectedContentIds(contentIds, scope);
+}
+
+/**
  * Toggle a single content item for plain pointer selection.
  * Multi-selection still collapses to the clicked item instead of clearing the block.
  */

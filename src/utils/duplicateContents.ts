@@ -15,18 +15,18 @@ import type { Content, ContentId, LibraryId } from "../types";
 interface DuplicateOptions {
   /** i18n translate function, for error messages */
   t: (key: string, params?: Record<string, string | number>) => string;
-  /** Called with the last created copy's ID on success */
-  onLastCreatedId?: (id: ContentId) => void;
+  /** Called with all created copy IDs (in source order) on success */
+  onCreatedIds?: (ids: ContentId[]) => void;
   /** Log prefix for console.error (e.g. "ContentList") */
   logPrefix: string;
 }
 
 export async function duplicateContents(sources: Content[], options: DuplicateOptions): Promise<void> {
-  const { t, onLastCreatedId, logPrefix } = options;
+  const { t, onCreatedIds, logPrefix } = options;
   if (sources.length === 0) return;
 
   const copyBySourceId = new Map<ContentId, ContentId>();
-  let lastCreatedId: ContentId | null = null;
+  const createdIds: ContentId[] = [];
 
   try {
     for (const source of sources) {
@@ -51,7 +51,7 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
         }
       }
       copyBySourceId.set(source.id, created.id);
-      lastCreatedId = created.id;
+      createdIds.push(created.id);
     }
 
     // Reposition copies next to their sources (mirrors swap rebuild)
@@ -86,8 +86,8 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
       }
     }
 
-    if (lastCreatedId !== null) {
-      onLastCreatedId?.(lastCreatedId);
+    if (createdIds.length > 0) {
+      onCreatedIds?.(createdIds);
     }
     playSound("/sounds/success-3.mp3");
   } catch (error) {

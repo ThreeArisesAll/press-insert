@@ -22,7 +22,7 @@ import {
   useInputModeStore,
 } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
-import { selectSingleContent } from "../store/stateActions";
+import { selectMultipleContents } from "../store/stateActions";
 import { useResolvedElement } from "../hooks/useResolvedElement";
 import { resolveStarToggleTargetContentIds } from "../utils/starToggle";
 import { useContentListActions } from "../hooks/useContentListActions";
@@ -223,7 +223,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         await duplicateContents(sources, {
           t,
           logPrefix: "SearchResultsList",
-          onLastCreatedId: (id) => selectSingleContent(id, "search-results"),
+          onCreatedIds: (ids) => selectMultipleContents(ids, "search-results"),
         });
       },
       onApplyAiResult: async (contentId: ContentId, nextValue: string) => {

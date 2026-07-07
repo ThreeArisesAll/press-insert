@@ -15,6 +15,7 @@ import {
 } from "../../store";
 import {
   selectSingleContent,
+  selectMultipleContents,
   setSelectedContentId,
   setContentFocusId,
   getSelectionSnapshot,
@@ -320,9 +321,10 @@ export const ContentList: React.FC<ContentListProps> = ({
       await duplicateContents(sources, {
         t,
         logPrefix: "ContentList",
-        onLastCreatedId: (id) => {
-          setLastAddedContentId(id);
-          setSelectedContentId(id);
+        onCreatedIds: (ids) => {
+          setLastAddedContentId(ids[ids.length - 1]);
+          selectMultipleContents(ids, "content-list");
+          orderedSelectedContentIdsRef.current = ids;
         },
       });
     },
