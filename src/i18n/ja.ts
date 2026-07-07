@@ -842,6 +842,8 @@ export const ja: typeof zhCN = {
     edit: "編集",
     delete: "削除",
     moveToLibrary: "別のライブラリに移動",
+    duplicate: "複製",
+    duplicateFailed: "内容の複製に失敗：{{message}}",
     insert: "挿入",
     aiActions: "AI アクション",
     filePrefix: "[ファイル]",

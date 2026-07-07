@@ -840,6 +840,8 @@ export const ko: typeof zhCN = {
     edit: "편집",
     delete: "삭제",
     moveToLibrary: "다른 라이브러리로 이동",
+    duplicate: "복제",
+    duplicateFailed: "콘텐츠 복제 실패: {{message}}",
     insert: "삽입",
     aiActions: "AI 동작",
     filePrefix: "[파일]",

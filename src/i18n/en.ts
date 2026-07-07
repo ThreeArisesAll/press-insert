@@ -860,6 +860,8 @@ export const en: typeof zhCN = {
     edit: "Edit",
     delete: "Delete",
     moveToLibrary: "Move to Another Library",
+    duplicate: "Duplicate",
+    duplicateFailed: "Failed to duplicate content: {{message}}",
     insert: "Insert",
     aiActions: "AI Actions",
     filePrefix: "[File]",

@@ -2,7 +2,8 @@
  * Content placement utilities for star-toggle repositioning and insertion.
  */
 
-import { Content } from "../types";
+import { Content, ContentId } from "../types";
+import { compareContentStarGroup, compareContentPosition } from "./contentReorder";
 
 function sortByPositionAndId(contents: Content[]): Content[] {
   return [...contents].sort((a, b) => a.position - b.position || a.id - b.id);
@@ -53,4 +54,58 @@ export function insertContentWithPositionShift(contents: Content[], newContent: 
   });
 
   return [...shiftedContents, newContent];
+}
+
+/**
+ * Reposition contents so each copy is placed immediately after its source,
+ * mirroring the swap position-rebuild pattern.
+ *
+ * Copies are removed from the list, remaining items are sorted by
+ * (star-group, position, id), then each copy is re-inserted right after its
+ * source. All positions are re-indexed from 0.
+ *
+ * @param libraryContents - All contents in a single library (including copies).
+ * @param copyBySourceId - Map from source content ID to its duplicate's ID.
+ * @returns Updated contents with new positions, and the set of changed positions.
+ */
+export function repositionAfterDuplicate(
+  libraryContents: Content[],
+  copyBySourceId: Map<ContentId, ContentId>,
+): { updated: Content[]; changes: { id: ContentId; position: number }[] } {
+  const copyIds = new Set(copyBySourceId.values());
+  const nonCopyItems = libraryContents
+    .filter((c) => !copyIds.has(c.id))
+    .sort((a, b) => compareContentStarGroup(a, b) || compareContentPosition(a, b));
+
+  const positionMap = new Map<ContentId, number>();
+  let pos = 0;
+  for (const item of nonCopyItems) {
+    positionMap.set(item.id, pos++);
+    const copyId = copyBySourceId.get(item.id);
+    if (copyId) {
+      positionMap.set(copyId, pos++);
+    }
+  }
+  // Safety: copies whose source wasn't found (shouldn't happen) go to the end
+  for (const copyId of copyIds) {
+    if (!positionMap.has(copyId)) {
+      positionMap.set(copyId, pos++);
+    }
+  }
+
+  const originalById = new Map(libraryContents.map((c) => [c.id, c]));
+  const updated = libraryContents.map((c) => {
+    const nextPos = positionMap.get(c.id);
+    return nextPos != null && nextPos !== c.position ? { ...c, position: nextPos } : c;
+  });
+
+  const changes: { id: ContentId; position: number }[] = [];
+  for (const [id, position] of positionMap) {
+    const original = originalById.get(id);
+    if (!original || original.position !== position) {
+      changes.push({ id, position });
+    }
+  }
+
+  return { updated, changes };
 }

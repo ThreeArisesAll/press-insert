@@ -45,6 +45,7 @@ export const VirtualizedContentRow = ({
   onInsert,
   onMove,
   onDelete,
+  onDuplicate,
   onApplyAiResult,
   onAiOverlayVisibilityChange,
   onContextMenuOpen,
@@ -86,6 +87,7 @@ export const VirtualizedContentRow = ({
     onInsert: (cid: ContentId, contentIds?: ContentId[]) => onInsert(cid, contentIds),
     onMove: (cid: ContentId, contentIds?: ContentId[]) => onMove(cid, contentIds),
     onDelete: (cid: ContentId, contentIds?: ContentId[]) => onDelete(cid, contentIds),
+    onDuplicate: (cid: ContentId, contentIds?: ContentId[]) => onDuplicate(cid, contentIds),
     onApplyAiResult: (cid: ContentId, nextValue: string) => onApplyAiResult(cid, nextValue),
     onSaveAsNewContent:
       onSaveAsNewContent ? (text: string, lid: LibraryId) => onSaveAsNewContent!(text, lid) : undefined,

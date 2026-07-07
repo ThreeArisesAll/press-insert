@@ -37,6 +37,7 @@ export interface ContentItemActions {
   onInsert: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
   onMove: (contentId: ContentId, contentIds?: ContentId[]) => void;
   onDelete: (contentId: ContentId, contentIds?: ContentId[]) => void;
+  onDuplicate: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
   onApplyAiResult: (contentId: ContentId, nextValue: string) => Promise<void>;
   onSaveAsNewContent?: (text: string, libraryId: LibraryId) => Promise<void>;
   onSwapActivate: (contentId: ContentId) => void;
@@ -102,6 +103,7 @@ export interface VirtualizedRowProps {
   onInsert: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
   onMove: (contentId: ContentId, contentIds?: ContentId[]) => void;
   onDelete: (contentId: ContentId, contentIds?: ContentId[]) => void;
+  onDuplicate: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
   onApplyAiResult: (contentId: ContentId, nextValue: string) => Promise<void>;
   onAiOverlayVisibilityChange: (contentId: ContentId, open: boolean) => void;
   onContextMenuOpen?: (contentId: ContentId) => ContentId[];

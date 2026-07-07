@@ -817,6 +817,8 @@ export const zhTW: typeof zhCN = {
     edit: "編輯",
     delete: "刪除",
     moveToLibrary: "移動到其它庫",
+    duplicate: "複製",
+    duplicateFailed: "複製內容失敗：{{message}}",
     insert: "插入",
     aiActions: "AI 動作",
     filePrefix: "[檔案]",

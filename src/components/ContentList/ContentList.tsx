@@ -12,6 +12,7 @@ import {
   useSelectionStore,
   useContentSortMode,
   useContentSortDirection,
+  useNotificationStore,
 } from "../../store";
 import {
   selectSingleContent,
@@ -24,13 +25,18 @@ import {
   extendRangeContent,
 } from "../../store/stateActions";
 import { useContentListActions } from "../../hooks/useContentListActions";
-import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api";
+import {
+  createContent,
+  getContents,
+  setContentTags,
+  updateContentsPositions as updateContentsPositionsApi,
+} from "../../api";
 import { sortContentsForDisplay, resolveSwapSourceStarred } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
 import { playSound } from "../../utils/sound";
 import { resolveOrderedSelectionActionContentIds } from "../../utils/moveSelection";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
-import { insertContentWithPositionShift } from "../../utils/contentPlacement";
+import { insertContentWithPositionShift, repositionAfterDuplicate } from "../../utils/contentPlacement";
 
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
 import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
@@ -311,6 +317,88 @@ export const ContentList: React.FC<ContentListProps> = ({
     [openMoveContentModal, orderedSelectedContentIdsRef],
   );
 
+  const handleDuplicate = useCallback(
+    async (contentId: ContentId, contentIds?: ContentId[]) => {
+      const targetContentIds =
+        contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
+      const sources = targetContentIds.map((id) => contentByIdRef.current.get(id)).filter((c): c is Content => !!c);
+      if (sources.length === 0) return;
+
+      const copyBySourceId = new Map<ContentId, ContentId>();
+      let lastCreatedId: ContentId | null = null;
+      try {
+        for (const source of sources) {
+          const created = await createContent(
+            source.library_id,
+            source.content_type,
+            source.text_value,
+            source.file_path ?? null,
+            source.note_text ?? null,
+            source.url_value ?? null,
+            source.thumbnail_path ?? null,
+            null, // ponytail: rapid_alias intentionally not copied per requirement
+          );
+          if (source.is_starred) {
+            const { invoke } = await import("@tauri-apps/api/core");
+            await invoke("update_content_starred", { input: { id: created.id, is_starred: true } });
+          }
+          if (source.tags && source.tags.length > 0) {
+            try {
+              await setContentTags(created.id, source.tags);
+            } catch (tagError) {
+              console.error("[ContentList] Failed to copy tags for duplicate:", tagError);
+            }
+          }
+          copyBySourceId.set(source.id, created.id);
+          lastCreatedId = created.id;
+        }
+
+        // Reposition copies next to their sources (mirrors swap rebuild)
+        const affectedLibraryIds = [...new Set(sources.map((c) => c.library_id))];
+        const refreshed = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
+        const refreshedFlat = refreshed.flat();
+
+        const changesByLibrary = new Map<LibraryId, { id: ContentId; position: number }[]>();
+        const repositioned = new Map<LibraryId, Content[]>();
+        for (const libId of affectedLibraryIds) {
+          const libContents = refreshedFlat.filter((c) => c.library_id === libId);
+          const { updated, changes } = repositionAfterDuplicate(libContents, copyBySourceId);
+          repositioned.set(libId, updated);
+          if (changes.length > 0) changesByLibrary.set(libId, changes);
+        }
+
+        const contentDataState = useContentDataStore.getState();
+        const preRepositionContents = contentDataState.contents;
+        const merged = mergeRefreshedLibrariesContents(preRepositionContents, [...repositioned.values()].flat());
+        contentDataState.setContents(merged);
+
+        if (changesByLibrary.size > 0) {
+          try {
+            await Promise.all(
+              [...changesByLibrary.entries()].map(([libId, changes]) => updateContentsPositionsApi(libId, changes)),
+            );
+          } catch (persistError) {
+            console.error("[ContentList] Failed to persist duplicate positions:", persistError);
+            const reFetched = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
+            contentDataState.setContents(mergeRefreshedLibrariesContents(preRepositionContents, reFetched.flat()));
+          }
+        }
+
+        if (lastCreatedId !== null) {
+          setLastAddedContentId(lastCreatedId);
+          setSelectedContentId(lastCreatedId);
+        }
+        playSound("/sounds/success-3.mp3");
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        useNotificationStore
+          .getState()
+          .enqueue({ message: t("contentItem.duplicateFailed", { message }), type: "error" });
+      }
+    },
+    [contentByIdRef, orderedSelectedContentIdsRef, setLastAddedContentId, t],
+  );
+
   const handleContextMenuOpen = useCallback(
     (contentId: ContentId) => {
       if (orderedSelectedContentIdsRef.current.includes(contentId)) {
@@ -402,6 +490,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       onInsert: handleInsert,
       onMove: handleMove,
       onDelete: handleDelete,
+      onDuplicate: handleDuplicate,
       onApplyAiResult: handleApplyAiResult,
       onAiOverlayVisibilityChange: handleAiOverlayVisibilityChange,
       onContextMenuOpen: handleContextMenuOpen,
@@ -429,6 +518,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleInsert,
       handleMove,
       handleDelete,
+      handleDuplicate,
       handleApplyAiResult,
       handleAiOverlayVisibilityChange,
       handleContextMenuOpen,

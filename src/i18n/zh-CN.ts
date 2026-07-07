@@ -810,6 +810,8 @@ export const zhCN = {
     edit: "编辑",
     delete: "删除",
     moveToLibrary: "移动到其它库",
+    duplicate: "复制",
+    duplicateFailed: "复制内容失败：{{message}}",
     insert: "插入",
     aiActions: "AI 动作",
     filePrefix: "[文件]",
