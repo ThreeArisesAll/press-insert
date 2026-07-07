@@ -280,7 +280,17 @@ pub(crate) fn foreground_matches_target_window(
 
     if let Some(expected_focus_handle) = expected_focus_handle {
         if let Some(current_focus_handle) = trim_non_empty(current_window.focus_handle.as_deref()) {
-            return current_focus_handle == expected_focus_handle;
+            if current_focus_handle == expected_focus_handle {
+                return true;
+            }
+            // ponytail: window-level mismatch falls through to app-level
+            // comparison. macOS restore_focus_to_target_window activates the
+            // application (NSRunningApplication activateWithOptions), not a
+            // specific window, and the paste (osascript Cmd+V) targets the
+            // frontmost app — so app-level identity is the correct validation
+            // granularity. A hard false here makes restore_focus_and_backspace
+            // skip backspace (trigger prefix left behind) whenever the target
+            // app's frontmost window differs from trigger time.
         }
     }
 

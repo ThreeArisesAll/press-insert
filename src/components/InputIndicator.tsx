@@ -13,6 +13,7 @@ export interface InputIndicatorProps {
   isFile: boolean;
   confirmedTokens?: string[];
   previewItems?: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }>;
+  multiPreviewText?: string;
   cancel?: () => void;
   showAnimation?: boolean;
 }
@@ -88,6 +89,7 @@ export function InputIndicator({
   isFile,
   confirmedTokens = [],
   previewItems = [],
+  multiPreviewText = previewText,
   cancel,
   showAnimation = true,
 }: InputIndicatorProps): ReactElement | null {
@@ -119,8 +121,6 @@ export function InputIndicator({
 
   const fileCount = previewItems.filter((item) => item.isFile).length;
 
-  const multiPreviewText =
-    previewItems.length > 1 ? previewItems.map((item) => item.previewText).join("\n") : previewText;
   const showPreview = (multiPreviewText || (isFile && filePath) || fileCount > 0) && !isError;
   const displayIndex = tokensDisplay || t("inputIndicator.title");
 

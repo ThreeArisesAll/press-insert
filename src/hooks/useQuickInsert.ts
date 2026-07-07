@@ -8,7 +8,8 @@ import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
 import { findContentByToken } from "../utils/contentRapidId";
-import { executeOrderedContentInsert } from "../utils/insertExecution";
+import { buildOrderedContentInsertPayload, executeOrderedContentInsert } from "../utils/insertExecution";
+import { useAutoAppendComboSpace } from "../store/useUiPreferencesStore";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
@@ -34,6 +35,7 @@ export interface UseQuickInsertResult {
   isFile: boolean;
   confirmedTokens: string[];
   previewItems: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }>;
+  multiPreviewText: string;
   cancel: () => void;
 }
 
@@ -321,12 +323,16 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const isFile = matchedContent?.content_type === CONTENT_TYPE.FILE;
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
-  const previewItems = useMemo(() => {
+  const autoAppendComboSpace = useAutoAppendComboSpace();
+
+  const { previewItems, multiPreviewText } = useMemo(() => {
     const items: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }> = [];
+    const orderedContents: Content[] = [];
 
     for (const token of confirmedTokens) {
       const content = findContentByToken(contentIndex, token);
       if (content) {
+        orderedContents.push(content);
         const isFileItem = content.content_type === CONTENT_TYPE.FILE;
         const itemPreview =
           content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
@@ -342,11 +348,29 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     if (matchedContent) {
+      orderedContents.push(matchedContent);
       items.push({ token: inputBuffer, previewText, isFile, filePath });
     }
 
-    return items;
-  }, [confirmedTokens, contentIndex, contents, matchedContent, previewText, isFile, filePath, inputBuffer]);
+    // ponytail: reuse the canonical insert-payload builder so the preview never drifts from
+    // what actually gets inserted — text parts join per Auto-Space, files become placeholders.
+    const multi =
+      orderedContents.length > 1 ?
+        buildOrderedContentInsertPayload(orderedContents, autoAppendComboSpace).text
+      : previewText;
+
+    return { previewItems: items, multiPreviewText: multi };
+  }, [
+    confirmedTokens,
+    contentIndex,
+    contents,
+    matchedContent,
+    previewText,
+    isFile,
+    filePath,
+    inputBuffer,
+    autoAppendComboSpace,
+  ]);
 
   const hasConfirmedError = useCallback(() => Boolean(useQuickInsertStore.getState().error), []);
   const setAdvisory = useCallback((e: IdInputError | null) => useQuickInsertStore.getState().setAdvisoryError(e), []);
@@ -370,6 +394,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     isFile,
     confirmedTokens,
     previewItems,
+    multiPreviewText,
     cancel,
   };
 }

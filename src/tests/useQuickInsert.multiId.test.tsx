@@ -5,6 +5,7 @@ import { useQuickInsert } from "../hooks/useQuickInsert";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useQuickInsertStore } from "../store/useQuickInsertStore";
 import { useContentDataStore } from "../store/useContentDataStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { createContent } from "./helpers/contentFactory";
@@ -247,6 +248,37 @@ describe("useQuickInsert combo insert chaining", () => {
     expect(result.current.previewItems).toHaveLength(2);
     expect(result.current.previewItems[0]).toEqual({ token: "1", previewText: "Alpha", isFile: false, filePath: null });
     expect(result.current.previewItems[1]).toEqual({ token: "2", previewText: "Beta", isFile: false, filePath: null });
+  });
+
+  it("joins multi-content preview per Auto-Space setting", () => {
+    act(() => {
+      useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
+    });
+    const { result } = renderHook(() => useQuickInsert());
+
+    // Type 1 + 2 (Alpha + Beta)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
+    });
+
+    // Auto-Space on (default) → space between text items, not a newline
+    expect(result.current.multiPreviewText).toBe("Alpha Beta");
+
+    // Auto-Space off → no separator between text items
+    act(() => {
+      useUiPreferencesStore.getState().setAutoAppendComboSpace(false);
+    });
+    expect(result.current.multiPreviewText).toBe("AlphaBeta");
+
+    act(() => {
+      useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
+    });
   });
 
   it("ignores separator in normal mode with no buffer and no confirmed IDs", () => {
