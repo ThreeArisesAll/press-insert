@@ -359,7 +359,7 @@ describe("useQuickInsert flow (no debounce)", () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
-    expect(result.current.isInserting).toBe(true);
+    expect(result.current.quickInsertState).toBe("insert");
     expect(mockInvoke).toHaveBeenCalledTimes(1);
 
     // Second Enter while still inserting — should be ignored (isInserting guard)

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { QuickInsertError } from "../store/useQuickInsertStore";
 
 /**
  * Delay (ms) before a non-matching Rapid ID surfaces an advisory not-found
@@ -6,15 +7,10 @@ import { useEffect } from "react";
  */
 export const RAPID_ID_NOT_FOUND_DEBOUNCE_MS = 1000;
 
-export interface IdInputError {
-  key: string;
-  params?: Record<string, string | number>;
-}
-
 /**
- * Debounced not-found detection shared by useQuickInsert and useComboInsert.
- * Surfaces an advisory error after a typing pause, without requiring Enter.
- * Confirmed errors (set by the caller on Enter/flush) take precedence.
+ * Debounced not-found detection. Surfaces an advisory error after a typing
+ * pause, without requiring Enter. Confirmed errors (set by the caller on
+ * Enter/flush) take precedence.
  */
 export function useRapidIdNotFoundDebounce(options: {
   isActive: boolean;
@@ -22,7 +18,7 @@ export function useRapidIdNotFoundDebounce(options: {
   hasMatch: boolean;
   errorKey: string;
   hasConfirmedError: () => boolean;
-  setAdvisoryError: (error: IdInputError | null) => void;
+  setAdvisoryError: (error: QuickInsertError | null) => void;
 }): void {
   const { isActive, buffer, hasMatch, errorKey, hasConfirmedError, setAdvisoryError } = options;
 

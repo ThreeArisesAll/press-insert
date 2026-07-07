@@ -8,7 +8,6 @@ export interface InputIndicatorProps {
   currentIdBuffer: string;
   previewText: string;
   error: QuickInsertError | null;
-  isInserting: boolean;
   filePath: string | null;
   isFile: boolean;
   confirmedTokens?: string[];
@@ -84,7 +83,6 @@ export function InputIndicator({
   currentIdBuffer,
   previewText,
   error,
-  isInserting,
   filePath,
   isFile,
   confirmedTokens = [],
@@ -111,7 +109,7 @@ export function InputIndicator({
   }
 
   const isError = error !== null;
-  const canCancel = Boolean(cancel) && !isInserting && quickInsertState !== "insert";
+  const canCancel = Boolean(cancel) && quickInsertState !== "insert";
   const keyHints = canCancel ? resolveKeyHints(quickInsertState) : [];
   const statusText = getStatusText(isError, t);
   const statusSubtext = getStatusSubtext(quickInsertState, isError, error, currentIdBuffer, t);

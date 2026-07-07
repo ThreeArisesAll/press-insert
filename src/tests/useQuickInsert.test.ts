@@ -53,7 +53,6 @@ describe("Architecture: Direct insert on Enter (no locate intermediate state)", 
     const store = useQuickInsertStore.getState();
 
     expect(store.quickInsertState).toBe("normal");
-    expect(store.isInserting).toBe(false);
     expect(store.error).toBeNull();
   });
 

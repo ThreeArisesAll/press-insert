@@ -10,8 +10,6 @@ export interface QuickInsertError {
 interface QuickInsertStore {
   quickInsertState: QuickInsertFlowState;
 
-  isInserting: boolean;
-
   error: QuickInsertError | null;
 
   advisoryError: QuickInsertError | null;
@@ -31,32 +29,29 @@ interface QuickInsertStore {
   addConfirmedToken: (token: string) => void;
 
   removeLastConfirmedToken: () => void;
-
-  clearConfirmedTokens: () => void;
 }
 
 export const useQuickInsertStore = create<QuickInsertStore>((set) => {
   return {
     quickInsertState: "normal",
-    isInserting: false,
     error: null,
     advisoryError: null,
     confirmedTokens: [],
 
     activateInputMode: () => {
-      set({ quickInsertState: "inputting", isInserting: false, error: null, advisoryError: null, confirmedTokens: [] });
+      set({ quickInsertState: "inputting", error: null, advisoryError: null, confirmedTokens: [] });
     },
 
     enterInsertState: () => {
-      set({ quickInsertState: "insert", isInserting: true, error: null, advisoryError: null });
+      set({ quickInsertState: "insert", error: null, advisoryError: null });
     },
 
     returnToNormal: () => {
-      set({ quickInsertState: "normal", isInserting: false, error: null, advisoryError: null, confirmedTokens: [] });
+      set({ quickInsertState: "normal", error: null, advisoryError: null, confirmedTokens: [] });
     },
 
     setError: (error) => {
-      set({ isInserting: false, error });
+      set({ error });
     },
 
     setAdvisoryError: (advisoryError) => {
@@ -69,10 +64,6 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
 
     removeLastConfirmedToken: () => {
       set((state) => ({ confirmedTokens: state.confirmedTokens.slice(0, -1) }));
-    },
-
-    clearConfirmedTokens: () => {
-      set({ confirmedTokens: [] });
     },
   };
 });

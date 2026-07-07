@@ -15,7 +15,7 @@ import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown"
 import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
 import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
 import { useLibraryChangeReset } from "./useLibraryChangeReset";
-import { useRapidIdNotFoundDebounce, type IdInputError } from "./useRapidIdNotFoundDebounce";
+import { useRapidIdNotFoundDebounce } from "./useRapidIdNotFoundDebounce";
 
 export type { QuickInsertFlowState, QuickInsertError } from "../store/useQuickInsertStore";
 
@@ -30,7 +30,6 @@ export interface UseQuickInsertResult {
   currentIdBuffer: string;
   previewText: string;
   error: QuickInsertError | null;
-  isInserting: boolean;
   filePath: string | null;
   isFile: boolean;
   confirmedTokens: string[];
@@ -48,7 +47,6 @@ const MAX_TOKEN_BUFFER_LEN = 64;
 
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
   const quickInsertState = useQuickInsertStore((s) => s.quickInsertState);
-  const isInserting = useQuickInsertStore((s) => s.isInserting);
   const error = useQuickInsertStore((s) => s.error);
   const advisoryError = useQuickInsertStore((s) => s.advisoryError);
   const activateInputMode = useQuickInsertStore((s) => s.activateInputMode);
@@ -71,7 +69,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
   const cancel = useCallback(() => {
     const store = useQuickInsertStore.getState();
-    if (store.quickInsertState === "normal" || store.isInserting) {
+    if (store.quickInsertState === "normal" || store.quickInsertState === "insert") {
       return;
     }
     setInputBuffer("");
@@ -83,7 +81,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
   const commitInsert = useCallback(async () => {
     const store = useQuickInsertStore.getState();
-    if (store.isInserting) {
+    if (store.quickInsertState === "insert") {
       return;
     }
 
@@ -143,7 +141,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       const latestInputMode = useInputModeStore.getState().inputMode;
       const store = useQuickInsertStore.getState();
 
-      if (store.isInserting) {
+      if (store.quickInsertState === "insert") {
         e.preventDefault();
         return;
       }
@@ -380,7 +378,10 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   ]);
 
   const hasConfirmedError = useCallback(() => Boolean(useQuickInsertStore.getState().error), []);
-  const setAdvisory = useCallback((e: IdInputError | null) => useQuickInsertStore.getState().setAdvisoryError(e), []);
+  const setAdvisory = useCallback(
+    (e: QuickInsertError | null) => useQuickInsertStore.getState().setAdvisoryError(e),
+    [],
+  );
 
   useRapidIdNotFoundDebounce({
     isActive: quickInsertState === "inputting",
@@ -396,7 +397,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     currentIdBuffer: inputBuffer,
     previewText,
     error: error ?? advisoryError,
-    isInserting,
     filePath,
     isFile,
     confirmedTokens,

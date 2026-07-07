@@ -4,7 +4,6 @@ import { useQuickInsertStore } from "../store/useQuickInsertStore";
 describe("useQuickInsertStore — combo insert support", () => {
   beforeEach(() => {
     useQuickInsertStore.getState().returnToNormal();
-    useQuickInsertStore.getState().clearConfirmedTokens();
   });
 
   it("starts with empty confirmedTokens", () => {
@@ -26,13 +25,6 @@ describe("useQuickInsertStore — combo insert support", () => {
 
   it("removeLastConfirmedToken is a no-op when empty", () => {
     useQuickInsertStore.getState().removeLastConfirmedToken();
-    expect(useQuickInsertStore.getState().confirmedTokens).toEqual([]);
-  });
-
-  it("clearConfirmedTokens empties the list", () => {
-    useQuickInsertStore.getState().addConfirmedToken("1");
-    useQuickInsertStore.getState().addConfirmedToken("2");
-    useQuickInsertStore.getState().clearConfirmedTokens();
     expect(useQuickInsertStore.getState().confirmedTokens).toEqual([]);
   });
 
