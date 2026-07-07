@@ -259,7 +259,7 @@ where
                     }
                     Err(clear_error) => {
                         return Err(DirectInsertError::Other(format!(
-                            "{error} Failed to clear invalid *-/-- input: {clear_error}"
+                            "{error} Failed to clear invalid *-/--/=- input: {clear_error}"
                         )));
                     }
                 }

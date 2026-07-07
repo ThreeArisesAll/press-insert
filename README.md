@@ -15,8 +15,8 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
 内容插入功能有多种触发机制，其中，**Quick Insert（快速插入）**和**Direct Insert（直接插入）**为主要的触发机制，这两种触发机制以 Rapid 表达式作为核心语法：
 
 - **Quick Insert（快速插入）**：在 PressInsert 主窗口输入 Rapid 表达式并预览内容，按 `Enter` 键将内容插入到 target_window（目标应用窗口）的输入框中。有完善的 GUI 操作界面和视觉反馈
-- **Direct Insert（直接插入）**：在 target_window（目标应用窗口）的输入框中直接输入触发前缀（`*-` 或 `--`）后接 Rapid 表达式，按 `Enter` 键直接插入内容。更适合用户记住具体 Rapid ID 或 Rapid Alias 的情况
-- **触发前缀**：`TRIGGER_PREFIX`（`*-` 或 `--`）
+- **Direct Insert（直接插入）**：在 target_window（目标应用窗口）的输入框中直接输入触发前缀（`*-`、`--` 或 `=-`）后接 Rapid 表达式，按 `Enter` 键直接插入内容。更适合用户记住具体 Rapid ID 或 Rapid Alias 的情况
+- **触发前缀**：`TRIGGER_PREFIX`（`*-`、`--` 或 `=-`）
 - **Rapid 表达式**：单个 Token（例如 `123456` 或 `my-text`）或多个 Token 以 `+` 或 `,` 连接（例如 `123456+789012`、`my-text,789012` 或 `intro+body+outro`）。Token 可以是纯数字的 **Rapid ID**，也可以是包含至少一个英文字母的 **Rapid Alias**，二者可在同一表达式中混用
 - **Rapid ID**：每条内容在创建时自动分配的全局唯一数字标识符。取值范围为 `1` 到 `9007199254740991`（即 `Number.MAX_SAFE_INTEGER`）；新内容默认取 `MAX(rapid_id) + 1`，若该值超出上限则从 `1` 开始线性扫描首个空闲槽位。Rapid ID 在内容列表中内联显示，免费版不可编辑，Pro 用户可自定义修改
 - **Rapid Alias**：为 `text`、`url`、`file` 类型内容可选配置的文本别名。规则：仅允许 `[a-zA-Z0-9_-]` 字符且必须包含至少 1 个英文字母；存储时保留大写，索引与查找时按小写处理（大小写不敏感）；上限 64 字符；全局唯一；免费版可用
@@ -38,7 +38,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
 - Direct Insert 通过全局键盘钩子（macOS：`rdev` grab/listen；Windows：`WH_KEYBOARD_LL` 钩子）实时捕获按键，累积到字符缓冲区中
 - 缓冲区有最大长度限制（`PI_TRIGGER_MAX_BUFFER_LEN`），超出时从头部淘汰旧字符，支持多字节字符安全溢出
 - 空闲超时重置：若距上次按键超过 8 秒（`BUFFER_IDLE_RESET`），下一次按键前清空缓冲区，避免拼接过期输入
-- 触发前缀检测：从缓冲区右侧扫描最近的 `*-` 或 `--`，解析其后的 Rapid 表达式（支持 `+`、`,`、`＝`、`＋` 作为分隔符）
+- 触发前缀检测：从缓冲区右侧扫描最近的 `*-`、`--` 或 `=-`，解析其后的 Rapid 表达式（支持 `+`、`,` 作为分隔符）
 - Quick Insert 不使用键盘钩子，而是在主窗口内通过 React 全局键盘事件监听器（`useGlobalKeydown`，优先级 60）处理输入缓冲区，逻辑与 Direct Insert 对称
 
 **内容查找与 Token 匹配**

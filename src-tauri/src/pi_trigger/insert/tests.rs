@@ -56,7 +56,7 @@ fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
 #[test]
 fn silent_clear_backspace_failures_are_not_suppressed() {
     assert!(!DirectInsertError::Other(
-        "Content for token '888' was not found. Failed to clear invalid *-/-- input: backspace failed"
+        "Content for token '888' was not found. Failed to clear invalid *-/--/=- input: backspace failed"
             .to_string()
     )
     .should_suppress_notification());

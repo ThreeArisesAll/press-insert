@@ -3,6 +3,7 @@
 //! Trigger prefixes:
 //! * `TRIGGER_PREFIX_ASTERISK` = `"*-"` — lookup by rapid-ID.
 //! * `TRIGGER_PREFIX_DASH` = `"--"` — alternate trigger prefix.
+//! * `TRIGGER_PREFIX_EQUALS` = `"=-"` — alternate trigger prefix.
 //!
 //! IPC event names (emitted by the backend, consumed by the frontend):
 //! * `pi://template_values_requested` — the trigger expression contains
@@ -19,7 +20,8 @@ pub const AUTO_APPEND_COMBO_SPACE_SETTING_KEY: &str = "pi_auto_append_combo_spac
 pub const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 pub const TRIGGER_PREFIX_ASTERISK: &str = "*-";
 pub const TRIGGER_PREFIX_DASH: &str = "--";
-pub const TRIGGER_PREFIXES: &[&str] = &[TRIGGER_PREFIX_ASTERISK, TRIGGER_PREFIX_DASH];
+pub const TRIGGER_PREFIX_EQUALS: &str = "=-";
+pub const TRIGGER_PREFIXES: &[&str] = &[TRIGGER_PREFIX_ASTERISK, TRIGGER_PREFIX_DASH, TRIGGER_PREFIX_EQUALS];
 pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
 
 // Re-exported from the shared `insert_types` module.

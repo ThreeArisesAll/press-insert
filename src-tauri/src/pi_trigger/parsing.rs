@@ -1,8 +1,8 @@
 //! Trigger-pattern parsing from raw keyboard input buffers.
 //!
 //! Given a character buffer (accumulated keystrokes), detects trigger
-//! expressions like `*-123+456` or `--789` at the rightmost edge, parses
-//! the rapid-ID list, and returns the IDs with the token length consumed.
+//! expressions like `*-123+456`, `--789` or `=-abc` at the rightmost edge,
+//! parses the rapid-ID list, and returns the IDs with the token length consumed.
 //!
 //! * [`extract_trigger_from_buffer`] — the main entry point: find a trigger
 //!   prefix, parse the following expression.
@@ -39,9 +39,9 @@ pub(crate) fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<RapidToke
 }
 
 fn parse_trigger_expression(expression: &str) -> Option<Vec<RapidToken>> {
-    let normalized_expression = normalize_trigger_expression(expression);
     let mut tokens = Vec::new();
-    for segment in normalized_expression.split('+') {
+    // ponytail: `+` and `,` are the only separators; `=`/`＋` were dropped.
+    for segment in expression.split(['+', ',']) {
         let trimmed_segment = segment.trim();
         if trimmed_segment.is_empty() {
             return None;
@@ -72,16 +72,6 @@ fn parse_trigger_expression(expression: &str) -> Option<Vec<RapidToken>> {
     }
 
     Some(tokens)
-}
-
-fn normalize_trigger_expression(expression: &str) -> String {
-    expression
-        .chars()
-        .map(|ch| match ch {
-            '=' | '＋' | ',' => '+',
-            _ => ch,
-        })
-        .collect()
 }
 
 pub(crate) fn append_buffer_char_with_limit(buffer: &mut String, ch: char) {
@@ -183,15 +173,11 @@ mod tests {
 
     #[test]
     fn extract_trigger_accepts_runtime_plus_aliases() {
-        assert_eq!(
-            extract_trigger_from_buffer("*-56=20"),
-            Some((vec![RapidToken::Id(56), RapidToken::Id(20)], 7))
-        );
-        assert_eq!(
-            extract_trigger_from_buffer("*-56＋20"),
-            Some((vec![RapidToken::Id(56), RapidToken::Id(20)], 7))
-        );
-        // Comma is also a valid Rapid ID expression separator
+        // `=` and fullwidth `＋` are no longer separators — they make the
+        // segment invalid (non-alphanumeric char), so the expression rejects.
+        assert_eq!(extract_trigger_from_buffer("*-56=20"), None);
+        assert_eq!(extract_trigger_from_buffer("*-56＋20"), None);
+        // Comma is a valid Rapid ID expression separator
         assert_eq!(
             extract_trigger_from_buffer("*-56,20"),
             Some((vec![RapidToken::Id(56), RapidToken::Id(20)], 7))
@@ -293,6 +279,46 @@ mod tests {
         assert_eq!(
             extract_trigger_from_buffer("--123"),
             Some((vec![RapidToken::Id(123)], 5))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_parses_equals_prefix_single_id() {
+        assert_eq!(
+            extract_trigger_from_buffer("=-123"),
+            Some((vec![RapidToken::Id(123)], 5))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_parses_equals_prefix_alias_and_combo() {
+        assert_eq!(
+            extract_trigger_from_buffer("=-hello"),
+            Some((vec![RapidToken::Alias("hello".to_string())], 7))
+        );
+        assert_eq!(
+            extract_trigger_from_buffer("=-3+hello,99"),
+            Some((
+                vec![
+                    RapidToken::Id(3),
+                    RapidToken::Alias("hello".to_string()),
+                    RapidToken::Id(99),
+                ],
+                12
+            ))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_prefers_last_prefix_across_all_three() {
+        // `=-` is the rightmost prefix → it wins over earlier `*-` / `--`.
+        assert_eq!(
+            extract_trigger_from_buffer("*-12 and =-34+55"),
+            Some((vec![RapidToken::Id(34), RapidToken::Id(55)], 7))
+        );
+        assert_eq!(
+            extract_trigger_from_buffer("--12 and =-34,55"),
+            Some((vec![RapidToken::Id(34), RapidToken::Id(55)], 7))
         );
     }
 
