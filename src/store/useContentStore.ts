@@ -8,7 +8,6 @@
  *
  * Cross-library content move operations live in useContentDataStore:
  *   - moveContentsBetweenLibraries
- *   - moveContentBetweenLibraries
  *
  * The legacy `useContentStore` / `useLibraryStore` compatibility wrappers have
  * been removed. All consumers now import the domain stores directly:

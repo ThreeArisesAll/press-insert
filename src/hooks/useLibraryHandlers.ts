@@ -103,6 +103,7 @@ export function useLibraryHandlers({
       try {
         await deleteLibraryApi(id);
         useLibraryStore.getState().deleteLibrary(id);
+        useContentDataStore.getState().removeContentsByLibrary(id);
       } catch (error) {
         console.error("Failed to delete library:", error);
         const message = error instanceof Error ? error.message : String(error);

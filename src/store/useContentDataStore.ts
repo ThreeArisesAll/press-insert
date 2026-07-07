@@ -47,7 +47,6 @@ export interface ContentDataStoreState {
   setSelectedContentId: (id: ContentId | null) => void;
   setFocusContentId: (id: ContentId | null) => void;
   removeContentsByLibrary: (libraryId: LibraryId) => void;
-  moveContentBetweenLibraries: (contentId: ContentId, toLibraryId: LibraryId) => Promise<MoveResult>;
   moveContentsBetweenLibraries: (contentIds: ContentId[], toLibraryId: LibraryId) => Promise<MoveResult>;
 }
 
@@ -181,32 +180,9 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
       }
     }
   },
-
-  moveContentBetweenLibraries: async (contentId, toLibraryId) => {
-    return get().moveContentsBetweenLibraries([contentId], toLibraryId);
-  },
 }));
 
 export const useContents = () => useContentDataStore((state) => state.contents);
-
-export const useContentActions = () =>
-  useContentDataStore((state) => ({
-    setContents: state.setContents,
-    createContent: state.createContent,
-    updateContent: state.updateContent,
-    deleteContent: state.deleteContent,
-    setSelectedContentId: state.setSelectedContentId,
-    setFocusContentId: state.setFocusContentId,
-  }));
-
-/**
- * Move a single piece of content to another library.
- * Wraps the store method so it can be imported as a named export.
- * The caller is responsible for managing UI moveState based on the returned MoveResult.
- */
-export async function moveContentBetweenLibraries(contentId: ContentId, toLibraryId: LibraryId): Promise<MoveResult> {
-  return useContentDataStore.getState().moveContentBetweenLibraries(contentId, toLibraryId);
-}
 
 /**
  * Move multiple pieces of content to another library, with optimistic updates

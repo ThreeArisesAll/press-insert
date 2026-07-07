@@ -1,4 +1,4 @@
-export { moveContentBetweenLibraries, moveContentsBetweenLibraries } from "./useContentDataStore";
+export { moveContentsBetweenLibraries } from "./useContentDataStore";
 export type { MoveResult } from "./useContentDataStore";
 export type { MoveState } from "./useContentStore";
 export { useContentUiStore, useHoveredContentId, useMoveState, useLastAddedContentId } from "./useContentStore";
@@ -27,7 +27,7 @@ export {
 // Domain-specific stores (split out of the legacy useAppStore).
 export { useLibraryStore, useLibraries, useLibraryActions } from "./useLibraryStore";
 export type { LibraryStoreState } from "./useLibraryStore";
-export { useContentDataStore, useContents, useContentActions } from "./useContentDataStore";
+export { useContentDataStore, useContents } from "./useContentDataStore";
 export type { ContentDataStoreState } from "./useContentDataStore";
 export {
   useUiPreferencesStore,

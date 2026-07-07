@@ -22,10 +22,8 @@ export interface LibraryStoreState {
   updateLibrary: (id: LibraryId, updates: Partial<Omit<Library, "id" | "created_at">>) => void;
   /**
    * Remove a library and re-resolve the selected library ID. Does NOT touch
-   * the contents list — callers that need cascading content removal must
-   * call useContentDataStore.removeContentsByLibrary separately. The
-   * useAppStore facade exposes a cross-cutting `deleteLibrary` that wires
-   * both calls together.
+   * the contents list — callers must call useContentDataStore.removeContentsByLibrary
+   * separately (handleDeleteLibrary in useLibraryHandlers wires both calls).
    */
   deleteLibrary: (id: LibraryId) => void;
   setSelectedLibraryId: (id: LibraryId | null) => void;

@@ -42,11 +42,7 @@ vi.mock("../store/useContentStore", async (importOriginal) => {
 });
 vi.mock("../store/useContentDataStore", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../store/useContentDataStore")>();
-  return {
-    ...mod,
-    moveContentsBetweenLibraries: (...args: unknown[]) => mockMoveContentsBetweenLibraries(...args),
-    moveContentBetweenLibraries: (...args: unknown[]) => mockMoveContentsBetweenLibraries(...args),
-  };
+  return { ...mod, moveContentsBetweenLibraries: (...args: unknown[]) => mockMoveContentsBetweenLibraries(...args) };
 });
 
 const wrapper = ({ children }: { children: React.ReactNode }) => React.createElement(I18nProvider, null, children);
@@ -141,10 +137,16 @@ describe("useLibraryHandlers", () => {
   });
 
   describe("handleDeleteLibrary", () => {
-    it("deletes library via API and removes from store", async () => {
+    it("deletes library via API, removes from store and cascades content removal", async () => {
       useLibraryStore.setState({
         libraries: [createLibrary({ id: asLibraryId(1), name: "To Delete" })],
         selectedLibraryId: asLibraryId(1),
+      });
+      useContentDataStore.setState({
+        contents: [
+          createContent({ id: asContentId(1), library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(2), library_id: asLibraryId(2) }),
+        ],
       });
       const { result } = await renderHandlers();
       await act(async () => {
@@ -153,6 +155,9 @@ describe("useLibraryHandlers", () => {
       });
       expect(mockDeleteLibraryApi).toHaveBeenCalledWith(1);
       expect(useLibraryStore.getState().libraries).toHaveLength(0);
+      expect(useContentDataStore.getState().contents).toEqual([
+        expect.objectContaining({ id: 2, library_id: asLibraryId(2) }),
+      ]);
     });
 
     it("shows app notice when API call fails", async () => {
