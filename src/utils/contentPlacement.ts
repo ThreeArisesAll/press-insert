@@ -87,19 +87,15 @@ export function repositionAfterDuplicate(
     }
   }
 
-  const originalById = new Map(libraryContents.map((c) => [c.id, c]));
+  const changes: { id: ContentId; position: number }[] = [];
   const updated = libraryContents.map((c) => {
     const nextPos = positionMap.get(c.id);
-    return nextPos != null && nextPos !== c.position ? { ...c, position: nextPos } : c;
-  });
-
-  const changes: { id: ContentId; position: number }[] = [];
-  for (const [id, position] of positionMap) {
-    const original = originalById.get(id);
-    if (!original || original.position !== position) {
-      changes.push({ id, position });
+    if (nextPos != null && nextPos !== c.position) {
+      changes.push({ id: c.id, position: nextPos });
+      return { ...c, position: nextPos };
     }
-  }
+    return c;
+  });
 
   return { updated, changes };
 }

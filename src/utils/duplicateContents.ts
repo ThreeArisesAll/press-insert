@@ -57,22 +57,18 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
     // Reposition copies next to their sources (mirrors swap rebuild)
     const affectedLibraryIds = [...new Set(sources.map((c) => c.library_id))];
     const refreshed = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
-    const refreshedFlat = refreshed.flat();
 
     const changesByLibrary = new Map<LibraryId, { id: ContentId; position: number }[]>();
-    const repositioned = new Map<LibraryId, Content[]>();
-    for (const libId of affectedLibraryIds) {
-      const libContents = refreshedFlat.filter((c) => c.library_id === libId);
-      const { updated, changes } = repositionAfterDuplicate(libContents, copyBySourceId);
-      repositioned.set(libId, updated);
+    const allRepositioned: Content[] = [];
+    for (const [i, libId] of affectedLibraryIds.entries()) {
+      const { updated, changes } = repositionAfterDuplicate(refreshed[i], copyBySourceId);
+      allRepositioned.push(...updated);
       if (changes.length > 0) changesByLibrary.set(libId, changes);
     }
 
     const contentDataState = useContentDataStore.getState();
     const preRepositionContents = contentDataState.contents;
-    contentDataState.setContents(
-      mergeRefreshedLibrariesContents(preRepositionContents, [...repositioned.values()].flat()),
-    );
+    contentDataState.setContents(mergeRefreshedLibrariesContents(preRepositionContents, allRepositioned));
 
     if (changesByLibrary.size > 0) {
       try {
@@ -86,9 +82,7 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
       }
     }
 
-    if (createdIds.length > 0) {
-      onCreatedIds?.(createdIds);
-    }
+    onCreatedIds?.(createdIds);
     playSound("/sounds/success-3.mp3");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
