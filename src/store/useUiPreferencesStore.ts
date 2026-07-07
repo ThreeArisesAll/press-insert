@@ -16,9 +16,7 @@ import { setWindowBehavior } from "../api";
 import type { ThemeMode, WindowBehavior } from "../types";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
 
-const APP_STORAGE_KEY = "press-insert-storage";
 const UI_STORAGE_KEY = "press-insert-ui-storage";
-const LEGACY_THEME_STORAGE_KEY = "press-insert-theme";
 const DEFAULT_THEME_MODE: ThemeMode = "system";
 let windowBehaviorApplyRequestSeq = 0;
 
@@ -53,33 +51,18 @@ export function applyThemeToDocument(theme: ThemeMode): void {
 
 /**
  * Read persisted theme mode from Zustand storage snapshot.
- *
- * Reads the current per-slice key first, then falls back to the legacy
- * monolithic storage key from useAppStore. The legacy fallback lets us
- * preserve a returning user's theme during the gradual migration.
  */
 export function getPersistedTheme(): ThemeMode {
   if (typeof window === "undefined" || !window.localStorage) {
     return DEFAULT_THEME_MODE;
   }
-
   try {
-    const sliceRaw = window.localStorage.getItem(UI_STORAGE_KEY);
-    if (sliceRaw) {
-      const parsed = JSON.parse(sliceRaw) as { state?: { theme?: unknown } };
-      const storedTheme = parsed?.state?.theme;
-      if (isThemeMode(storedTheme)) return storedTheme;
-    }
-
-    const raw = window.localStorage.getItem(APP_STORAGE_KEY);
+    const raw = window.localStorage.getItem(UI_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { state?: { theme?: unknown } };
-      const storedTheme = parsed?.state?.theme;
+      const storedTheme = (JSON.parse(raw) as { state?: { theme?: unknown } })?.state?.theme;
       if (isThemeMode(storedTheme)) return storedTheme;
     }
-
-    const legacyTheme = window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-    return isThemeMode(legacyTheme) ? legacyTheme : DEFAULT_THEME_MODE;
+    return DEFAULT_THEME_MODE;
   } catch {
     return DEFAULT_THEME_MODE;
   }
@@ -150,25 +133,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
     }),
     {
       name: UI_STORAGE_KEY,
-      partialize: (state) => ({
-        theme: state.theme,
-        windowBehavior: state.windowBehavior,
-        autoAppendComboSpace: state.autoAppendComboSpace,
-        contentItemTooltipEnabled: state.contentItemTooltipEnabled,
-        soundEnabled: state.soundEnabled,
-        quickSettingsBarVisible: state.quickSettingsBarVisible,
-        contentSortMode: state.contentSortMode,
-        contentSortDirection: state.contentSortDirection,
-      }),
-      migrate: (persisted) => {
-        const state = persisted as Record<string, unknown>;
-        if ("navBarVisible" in state && !("quickSettingsBarVisible" in state)) {
-          state.quickSettingsBarVisible = state.navBarVisible;
-          delete state.navBarVisible;
-        }
-        return state;
-      },
-      version: 1,
+      // ponytail: no partialize — every field persists; add one if a transient field lands here
     },
   ),
 );

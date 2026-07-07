@@ -172,29 +172,10 @@ describe("getPersistedTheme", () => {
     expect(getPersistedTheme()).toBe("dark");
   });
 
-  it("falls back to legacy monolithic storage key", () => {
-    // Remove per-slice key so function falls through to legacy key
-    localStorage.removeItem("press-insert-ui-storage");
-    localStorage.setItem("press-insert-storage", JSON.stringify({ state: { theme: "light" } }));
+  it("falls back to default when no theme in storage", () => {
+    localStorage.setItem("press-insert-ui-storage", JSON.stringify({ state: {} }));
 
-    expect(getPersistedTheme()).toBe("light");
-  });
-
-  it("falls back to legacy standalone theme key", () => {
-    // Remove per-slice and monolithic keys so function falls through to standalone key
-    localStorage.removeItem("press-insert-ui-storage");
-    localStorage.removeItem("press-insert-storage");
-    localStorage.setItem("press-insert-theme", "dark");
-
-    expect(getPersistedTheme()).toBe("dark");
-  });
-
-  it("prioritizes per-slice key over legacy keys", () => {
-    localStorage.setItem("press-insert-ui-storage", JSON.stringify({ state: { theme: "dark" } }));
-    localStorage.setItem("press-insert-storage", JSON.stringify({ state: { theme: "light" } }));
-    localStorage.setItem("press-insert-theme", "light");
-
-    expect(getPersistedTheme()).toBe("dark");
+    expect(getPersistedTheme()).toBe("system");
   });
 
   it("returns 'system' for invalid theme values", () => {
