@@ -32,54 +32,40 @@ export function QaPanel() {
     (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
+        // ponytail: idle/answer and loading/thinking reset identically — fallthrough + shared resetTurn
+        const resetTurn = () => {
+          setSelectionPreview("");
+          setErrorMsg("");
+          setStreamingAnswer("");
+          setLevel(0);
+        };
         const stateHandle = await listen<QaStatePayload>("qa:state", (event) => {
-          const payload = event.payload;
-          if (payload.messages) {
-            setMessages(payload.messages);
-          }
-          switch (payload.kind) {
+          const p = event.payload;
+          if (p.messages) setMessages(p.messages);
+          switch (p.kind) {
             case "idle":
+            case "answer":
               setStatus("idle");
-              setSelectionPreview("");
-              setErrorMsg("");
-              setStreamingAnswer("");
-              setLevel(0);
+              resetTurn();
               break;
             case "recording":
               setStatus("recording");
-              setSelectionPreview(payload.selection_preview ?? "");
+              setSelectionPreview(p.selection_preview ?? "");
               setErrorMsg("");
               setStreamingAnswer("");
               break;
             case "loading":
-              setStatus("thinking");
-              setSelectionPreview("");
-              setErrorMsg("");
-              setStreamingAnswer("");
-              setLevel(0);
-              break;
             case "thinking":
               setStatus("thinking");
-              setSelectionPreview("");
-              setErrorMsg("");
-              setStreamingAnswer("");
-              setLevel(0);
+              resetTurn();
               break;
             case "answer_delta":
-              if (payload.chunk) {
-                setStreamingAnswer((prev) => prev + payload.chunk);
-              }
-              break;
-            case "answer":
-              setStatus("idle");
-              setSelectionPreview("");
-              setErrorMsg("");
-              setStreamingAnswer("");
-              setLevel(0);
+              if (p.chunk) setStreamingAnswer((prev) => prev + p.chunk);
               break;
             case "error":
+              // error intentionally keeps selectionPreview (shows what was being recorded)
               setStatus("error");
-              setErrorMsg(payload.error ?? tRef.current("qa.error"));
+              setErrorMsg(p.error ?? tRef.current("qa.error"));
               setStreamingAnswer("");
               setLevel(0);
               break;
@@ -171,11 +157,8 @@ export function QaPanel() {
       <Toolbar pinned={pinned} onTogglePin={onTogglePin} onClose={onClose} />
       <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
         {messages.length === 0 && status === "idle" && <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />}
-        {messages.length === 0 && status === "recording" && (
-          <RecordingHeader preview={selectionPreview} t={t} level={level} recordHotkey={recordHotkeyLabel} />
-        )}
         <MessageList messages={messages} />
-        {status === "recording" && messages.length > 0 && (
+        {status === "recording" && (
           <TurnIndicator
             kind="recording"
             t={t}
@@ -251,35 +234,6 @@ function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["
     <div className="my-auto text-center px-2">
       <div className="mb-2 text-[13px] font-semibold text-foreground">{t("qa.emptyTitle", { recordHotkey })}</div>
       <div className="text-xs text-foreground-variant">{t("qa.emptyDesc", { recordHotkey })}</div>
-    </div>
-  );
-}
-
-function RecordingHeader({
-  preview,
-  t,
-  level,
-  recordHotkey,
-}: {
-  preview: string;
-  t: ReturnType<typeof useTranslation>["t"];
-  level: number;
-  recordHotkey: string;
-}) {
-  const truncated = useMemo(() => truncate(preview, SELECTION_PREVIEW_MAX), [preview]);
-  return (
-    <div className="flex flex-col gap-2">
-      {truncated && (
-        <div className="rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
-          <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
-          <span className="text-foreground">{truncated}</span>
-        </div>
-      )}
-      <div className="flex items-center gap-2 text-xs text-foreground">
-        <span className="h-2 w-2 animate-[qa-pulse_1.2s_cubic-bezier(.16,1,.3,1)_infinite] rounded-full bg-destructive" />
-        {t("qa.recordingHint", { recordHotkey })}
-      </div>
-      <LevelBar level={level} />
     </div>
   );
 }
@@ -383,7 +337,7 @@ function TurnIndicator({
     return (
       <div className="flex flex-col gap-2">
         {truncated && (
-          <div className="mb-2 rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
+          <div className="rounded-lg border border-foreground/[0.06] bg-foreground/[0.035] px-2.5 py-2 text-[11.5px]">
             <span className="mr-1 text-foreground-variant">{t("qa.selectionPreview")}</span>
             <span className="text-foreground">{truncated}</span>
           </div>
@@ -477,48 +431,4 @@ function SkeletonLine({ width }: { width: string }) {
 function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   return `${text.slice(0, max)}…`;
-}
-
-const globalCss = `
-@keyframes qa-skeleton {
-  0%   { background-position: 200% 0; filter: blur(.2px); }
-  50%  { filter: blur(0); }
-  100% { background-position: -200% 0; filter: blur(.2px); }
-}
-@keyframes qa-pulse {
-  0%, 100% { opacity: 1; filter: blur(0); transform: scale(1); }
-  50%      { opacity: 0.35; filter: blur(.7px); transform: scale(.94); }
-}
-.qa-answer p        { margin: 0 0 6px; }
-.qa-answer p:last-child { margin-bottom: 0; }
-.qa-answer h1,
-.qa-answer h2,
-.qa-answer h3       { margin: 10px 0 5px; font-weight: 600; line-height: 1.35; }
-.qa-answer h1       { font-size: 15px; }
-.qa-answer h2       { font-size: 14px; }
-.qa-answer h3       { font-size: 13px; }
-.qa-answer ul,
-.qa-answer ol       { margin: 0 0 6px; padding-left: 18px; }
-.qa-answer li       { margin: 2px 0; }
-.qa-answer code     { font-family: var(--font-mono); font-size: 12px;
-                      padding: 1px 5px; border-radius: 4px;
-                      background: hsl(var(--foreground) / 0.05); }
-.qa-answer pre      { margin: 0 0 6px; padding: 8px 10px;
-                      border-radius: 8px; background: hsl(var(--foreground) / 0.05);
-                      overflow-x: auto; }
-.qa-answer pre code { padding: 0; background: transparent; }
-.qa-answer a        { color: hsl(var(--primary)); text-decoration: none; }
-.qa-answer a:hover  { text-decoration: underline; }
-.qa-answer blockquote { margin: 0 0 6px; padding: 4px 0 4px 8px;
-                        border-left: 2px solid hsl(var(--foreground) / 0.15);
-                        color: hsl(var(--foreground-variant)); }
-.qa-answer hr       { border: 0; border-top: 0.5px solid hsl(var(--foreground) / 0.10);
-                      margin: 8px 0; }
-`;
-
-if (typeof document !== "undefined" && !document.getElementById("qa-panel-style")) {
-  const tag = document.createElement("style");
-  tag.id = "qa-panel-style";
-  tag.textContent = globalCss;
-  document.head.appendChild(tag);
 }

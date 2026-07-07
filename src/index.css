@@ -207,3 +207,99 @@
   transition: background-color 200ms ease;
   background-color: hsl(var(--surface-variant) / 0.8);
 }
+
+/* ponytail: moved from QaPanel.tsx runtime <style> injection — index.css is already
+   loaded by the QA window (see main.jsx), so a hand-rolled DOM injector was reinventing
+   the bundler's CSS pipeline. */
+@keyframes qa-skeleton {
+  0% {
+    background-position: 200% 0;
+    filter: blur(0.2px);
+  }
+  50% {
+    filter: blur(0);
+  }
+  100% {
+    background-position: -200% 0;
+    filter: blur(0.2px);
+  }
+}
+@keyframes qa-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    filter: blur(0.7px);
+    transform: scale(0.94);
+  }
+}
+.qa-answer p {
+  margin: 0 0 6px;
+}
+.qa-answer p:last-child {
+  margin-bottom: 0;
+}
+.qa-answer h1,
+.qa-answer h2,
+.qa-answer h3 {
+  margin: 10px 0 5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.qa-answer h1 {
+  font-size: 15px;
+}
+.qa-answer h2 {
+  font-size: 14px;
+}
+.qa-answer h3 {
+  font-size: 13px;
+}
+.qa-answer ul,
+.qa-answer ol {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+.qa-answer li {
+  margin: 2px 0;
+}
+.qa-answer code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: hsl(var(--foreground) / 0.05);
+}
+.qa-answer pre {
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: hsl(var(--foreground) / 0.05);
+  overflow-x: auto;
+}
+.qa-answer pre code {
+  padding: 0;
+  background: transparent;
+}
+.qa-answer a {
+  color: hsl(var(--primary));
+  text-decoration: none;
+}
+.qa-answer a:hover {
+  text-decoration: underline;
+}
+.qa-answer blockquote {
+  margin: 0 0 6px;
+  padding: 4px 0 4px 8px;
+  border-left: 2px solid hsl(var(--foreground) / 0.15);
+  color: hsl(var(--foreground-variant));
+}
+.qa-answer hr {
+  border: 0;
+  border-top: 0.5px solid hsl(var(--foreground) / 0.1);
+  margin: 8px 0;
+}
