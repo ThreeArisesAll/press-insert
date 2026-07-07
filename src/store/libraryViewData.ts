@@ -22,19 +22,6 @@ export interface AppLibraryViewData {
   libraryListData: LibraryListDataItem[];
 }
 
-export function getContentsByLibraryId(contents: Content[], libraryId: LibraryId | null): Content[] {
-  if (libraryId === null) {
-    return [];
-  }
-  const scopedContents: Content[] = [];
-  for (const content of contents) {
-    if (content.library_id === libraryId) {
-      scopedContents.push(content);
-    }
-  }
-  return scopedContents;
-}
-
 export function buildAppLibraryViewData(
   libraries: Library[],
   contents: Content[],

@@ -12,7 +12,6 @@ export type { SelectionScope } from "./useSelectionStore";
 // Unified state actions — multi-store selection mutations
 export {
   getSelectedContentId,
-  setSelectedContentId,
   clearContentSelection,
   selectSingleContent,
   toggleSingleContent,
@@ -53,7 +52,7 @@ export type { InputModeStoreState } from "./useInputModeStore";
 export { useLicenseStore, useLicense, useIsPro, useLicenseActions } from "./useLicenseStore";
 export type { LicenseStoreState } from "./useLicenseStore";
 
-export { buildAppLibraryViewData, getContentsByLibraryId, useAppLibraryViewData } from "./libraryViewData";
+export { buildAppLibraryViewData, useAppLibraryViewData } from "./libraryViewData";
 export type { AppLibraryViewData, LibraryListDataItem } from "./libraryViewData";
 
 export { useQuickInsertStore } from "./useQuickInsertStore";

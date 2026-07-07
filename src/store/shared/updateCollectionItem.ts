@@ -6,6 +6,5 @@ export function updateCollectionItemWithTimestamp<T extends { id: number; update
   id: number,
   updates: Partial<Omit<T, "id" | "created_at">>,
 ): T[] {
-  const updatedAt = Date.now();
-  return items.map((item) => (item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item));
+  return items.map((item) => (item.id === id ? { ...item, ...updates, updated_at: Date.now() } : item));
 }

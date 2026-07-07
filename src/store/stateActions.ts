@@ -22,27 +22,6 @@ export function getSelectedContentId(): ContentId | null {
 // Write helpers — selection coordination
 // ─────────────────────────────────────────────────────────────
 
-interface SetSelectedContentOptions {
-  /** If true, do NOT clear the ordered selection in `useSelectionStore`. */
-  preserveOrderedSelection?: boolean;
-}
-
-/**
- * Set `selectedContentId` on the content data store and, unless
- * `preserveOrderedSelection` is requested, clear the ordered selection.
- */
-export function setSelectedContentId(id: ContentId | null, options: SetSelectedContentOptions = {}): void {
-  if (!options.preserveOrderedSelection) {
-    useSelectionStore.getState().clearSelection();
-  }
-
-  const store = useContentDataStore.getState();
-  if (store.selectedContentId === id) {
-    return;
-  }
-  store.setSelectedContentId(id);
-}
-
 /**
  * Clear the active content ID and the ordered selection together.
  */

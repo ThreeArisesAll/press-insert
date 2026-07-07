@@ -2,7 +2,6 @@ import { asContentId } from "../types";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   getSelectedContentId as getSelectedContentIdFromStore,
-  setSelectedContentId as setSelectedContentIdInStores,
   clearContentSelection as clearContentSelectionInStores,
   selectSingleContent as selectSingleContentInStores,
   toggleSingleContent as toggleSingleContentInStores,
@@ -42,40 +41,6 @@ describe("selectedContentSync", () => {
     it("returns null when no selection", () => {
       useContentDataStore.setState({ selectedContentId: null });
       expect(getSelectedContentIdFromStore()).toBeNull();
-    });
-  });
-
-  describe("setSelectedContentIdInStores", () => {
-    it("clears ordered selection by default", () => {
-      useSelectionStore.getState().selectSingle(asContentId(99), "content-list");
-      setSelectedContentIdInStores(asContentId(42));
-      expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
-      expect(useContentDataStore.getState().selectedContentId).toBe(42);
-    });
-
-    it("preserves ordered selection when requested", () => {
-      useSelectionStore.getState().selectSingle(asContentId(99), "content-list");
-      setSelectedContentIdInStores(asContentId(42), { preserveOrderedSelection: true });
-      expect(useSelectionStore.getState().selectedContentIds).toEqual([99]);
-      expect(useContentDataStore.getState().selectedContentId).toBe(42);
-    });
-
-    it("avoids redundant store writes", () => {
-      useContentDataStore.setState({ selectedContentId: asContentId(42) });
-      const spy = vi.spyOn(useContentDataStore.getState(), "setSelectedContentId");
-      setSelectedContentIdInStores(asContentId(42));
-      expect(spy).not.toHaveBeenCalled();
-      spy.mockRestore();
-    });
-  });
-
-  describe("clearSelectedContentIdInStores", () => {
-    // ponytail: tests the setSelectedContentId(null) inline
-    it("clears the selected content ID", () => {
-      useContentDataStore.setState({ selectedContentId: asContentId(42) });
-      setSelectedContentIdInStores(null);
-      expect(useContentDataStore.getState().selectedContentId).toBeNull();
-      expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
     });
   });
 
