@@ -218,24 +218,35 @@ fn main() {
             init_file_logger();
             log::info!("=== PressInsert started (with PressInsert engine) ===");
 
-            // ── macOS: Remove default menu bar ──
-            // The default macOS menu bar includes "Edit > Select All" (Cmd+A)
-            // and "View > Reload" (Cmd+R). These native menu items intercept
-            // the keyboard shortcuts at the OS level BEFORE the webview's
-            // JavaScript keydown event fires, making preventDefault() useless.
-            // Replacing the menu with an empty one lets our JavaScript keyboard
-            // handlers process these shortcuts without native interference.
+            // ── macOS: App menu — minimal Edit submenu (Cut/Copy/Paste only) ──
+            // Tauri's default menu ships "Edit > Select All" (Cmd+A) and
+            // "View > Reload" (Cmd+R); their keyEquivalents fire at the OS level
+            // BEFORE the webview keydown, so JS preventDefault() never sees them
+            // (breaks our Cmd+A content-select and Cmd+R reload handling).
+            //
+            // Do NOT replace the menu with an empty one: WKWebView relies on the
+            // native Edit menu's Cut/Copy/Paste items to dispatch those editing
+            // commands — an empty menu kills Cmd+X/C/V in every <input>/<textarea>.
+            // ponytail: Select All + Reload intentionally omitted so Cmd+A/Cmd+R
+            // keep falling through to JS; add back if native text-select needed.
             #[cfg(target_os = "macos")]
             {
-                match tauri::menu::MenuBuilder::new(app).build() {
-                    Ok(empty_menu) => {
-                        if let Err(e) = app.set_menu(empty_menu) {
-                            log::warn!("[main] failed to replace default app menu: {e}");
-                        }
-                    }
-                    Err(e) => {
-                        log::warn!("[main] failed to build empty app menu: {e}");
-                    }
+                use tauri::menu::{MenuBuilder, PredefinedMenuItem, SubmenuBuilder};
+                let edit_menu_result = (|| -> tauri::Result<()> {
+                    let cut = PredefinedMenuItem::cut(app, None)?;
+                    let copy = PredefinedMenuItem::copy(app, None)?;
+                    let paste = PredefinedMenuItem::paste(app, None)?;
+                    let edit = SubmenuBuilder::with_id(app, "edit", "Edit")
+                        .item(&cut)
+                        .item(&copy)
+                        .item(&paste)
+                        .build()?;
+                    let menu = MenuBuilder::new(app).item(&edit).build()?;
+                    app.set_menu(menu)?;
+                    Ok(())
+                })();
+                if let Err(e) = edit_menu_result {
+                    log::warn!("[main] failed to install Edit menu (cut/copy/paste): {e}");
                 }
             }
 
