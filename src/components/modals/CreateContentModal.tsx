@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentId } from "../../store/stateActions";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
 import { MediaContentField } from "./shared/ContentMediaFields";
@@ -72,6 +72,7 @@ export function CreateContentModal(): React.JSX.Element {
       return [type, def ? t(def.labelKey) : type];
     }),
   );
+  const { markSuccess, successRef } = useModalSuccess();
 
   const [contentType, setContentType] = useState<ContentType>(CONTENT_TYPE.TEXT);
 
@@ -196,6 +197,7 @@ export function CreateContentModal(): React.JSX.Element {
     setLastAddedContentId(contentWithTags.id);
     setSelectedContentId(contentWithTags.id);
     playSound("/sounds/success-3.mp3");
+    markSuccess();
     resetForm();
     closeCreateContentModal();
   }, [
@@ -296,6 +298,7 @@ export function CreateContentModal(): React.JSX.Element {
       <ModalTemplate
         isOpen={isCreateContentModalOpen}
         onClose={handleClose}
+        successRef={successRef}
         onConfirmShortcut={handleSubmit}
         isConfirmShortcutDisabled={isSubmitDisabled}
         title={t("createContent.title")}

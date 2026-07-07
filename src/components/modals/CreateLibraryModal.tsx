@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
@@ -28,6 +28,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   const [showLimitAlert, setShowLimitAlert] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
     if (!isOpen) {
@@ -59,6 +60,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
     try {
       await onCreateLibrary(libraryName.trim());
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       setLibraryName("");
       onClose();
     } catch (err) {
@@ -76,6 +78,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={onClose}
+      successRef={successRef}
       onConfirmShortcut={
         showLimitAlert ? handleUpgradeClick : (
           () => {

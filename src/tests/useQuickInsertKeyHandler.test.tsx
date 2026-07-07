@@ -13,10 +13,7 @@ const mockPlaySound = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../utils/sound", () => ({
-  playSound: (...args: unknown[]) => mockPlaySound(...args),
-  getLastPlayedSoundPath: vi.fn().mockReturnValue(null),
-}));
+vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
 describe("useQuickInsertKeyHandler", () => {
   beforeEach(() => {

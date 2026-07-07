@@ -2,7 +2,7 @@ import React, { useCallback, useEffect } from "react";
 import { useModalStore, useContentDataStore } from "../../store";
 import type { ContentId } from "../../types";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TagsInput } from "./shared/TagsInput";
 import { RapidAliasInput } from "./shared/RapidAliasInput";
@@ -72,12 +72,15 @@ export function EditContentModal(): React.JSX.Element | null {
     closePreview,
   } = media;
 
+  const { markSuccess, successRef } = useModalSuccess();
+
   const editForm = useEditContentForm({
     contentForm,
     editingContent,
     editingContentId,
     closeEditContentModal,
     updateContent,
+    markSuccess,
   });
 
   const {
@@ -111,6 +114,7 @@ export function EditContentModal(): React.JSX.Element | null {
       <ModalTemplate
         isOpen={isEditContentModalOpen}
         onClose={handleClose}
+        successRef={successRef}
         onConfirmShortcut={handleSave}
         isConfirmShortcutDisabled={isSaveDisabled}
         title={t("editContent.title")}

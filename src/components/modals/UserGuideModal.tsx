@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import { playSound } from "../../utils/sound";
 
 export interface UserGuideModalProps {
@@ -22,6 +22,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   const modKey = isMac ? "Cmd" : "Ctrl";
   const [currentStep, setCurrentStep] = useState(0);
   const [hideOnStartup, setHideOnStartup] = useState(defaultHideOnStartup);
+  const { markSuccess, successRef } = useModalSuccess();
 
   const shortcutItems = messages.userGuide.step5Items.map((item) => ({
     keys: item.keys.replace(/\{mod\}/g, modKey),
@@ -55,6 +56,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       setCurrentStep(currentStep + 1);
     } else {
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       handleClose();
     }
   };
@@ -81,6 +83,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={handleClose}
+      successRef={successRef}
       onConfirmShortcut={handleNext}
       title={steps[currentStep].title}
       titleAlign="center"

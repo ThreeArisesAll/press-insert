@@ -1,44 +1,53 @@
 /**
  * Regression tests for ModalTemplate close-sound suppression.
  *
- * Bug: closing a modal was silent whenever a success sound had played anywhere
- * in the app earlier in the session. The suppression checked a stale global
- * `lastPlayedSoundPath` shared across the whole app, so any prior success
- * (quick insert, star toggle, content creation, ...) falsely silenced every
- * subsequent modal close.
- *
- * Fix: snapshot the play counter when the modal opens and only suppress the
- * cancel sound when a success was played during THIS modal's open lifetime.
+ * The suppression is driven by an explicit `useModalSuccess()` call from
+ * the modal's save handler, not by global sound-state inference. This means:
+ *   - A stale success played elsewhere in the app does NOT silence a close.
+ *   - Only an explicit `markSuccess()` before close suppresses the cancel sound.
  */
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, fireEvent, screen } from "./testUtils";
-import { ModalTemplate } from "../components/modals/common/ModalTemplate";
+import { ModalTemplate, useModalSuccess } from "../components/modals/common/ModalTemplate";
 
 // --- Mock ../utils/sound with a self-contained counter + path tracker -------
-const { playLog, state } = vi.hoisted(() => ({
-  playLog: [] as string[],
-  state: { counter: 0, lastPath: null as string | null },
-}));
+const { playLog } = vi.hoisted(() => ({ playLog: [] as string[] }));
 
 vi.mock("../utils/sound", () => ({
   playSound: (path: string) => {
     playLog.push(path);
-    state.counter += 1;
-    state.lastPath = path;
   },
-  getLastPlayedSoundPath: () => state.lastPath,
-  getPlayCounter: () => state.counter,
 }));
 
-// Re-import playSound AFTER the mock so the test can drive stale/own sounds
-// through the same mocked state the component reads.
 import { playSound } from "../utils/sound";
+
+/** A test harness that renders a modal with a button that plays success + marks success. */
+function TestModal({ onClose, useMarkSuccess }: { onClose: () => void; useMarkSuccess: boolean }) {
+  const { markSuccess, successRef } = useModalSuccess();
+  const handleSave = () => {
+    playSound("/sounds/success-3.mp3");
+    if (useMarkSuccess) markSuccess();
+    onClose();
+  };
+  return (
+    <ModalTemplate
+      isOpen={true}
+      onClose={onClose}
+      successRef={successRef}
+      title="t"
+      closeAriaLabel="close-test"
+      footer={null}
+    >
+      <button type="button" onClick={handleSave} data-testid="save-btn">
+        save
+      </button>
+    </ModalTemplate>
+  );
+}
 
 function resetMock() {
   playLog.length = 0;
-  state.counter = 0;
-  state.lastPath = null;
 }
 
 beforeEach(() => {
@@ -49,55 +58,58 @@ afterEach(() => {
   cleanup();
 });
 
-describe("ModalTemplate close-sound suppression", () => {
+describe("ModalTemplate close-sound suppression (explicit markSuccess)", () => {
   it("plays cancel on close even when a stale success played earlier in the session", () => {
-    // Prior app activity played a success sound — this used to poison the
-    // global and silence later closes.
-    playSound("/sounds/success-3.mp3");
-
-    const { unmount } = render(
-      <ModalTemplate isOpen={true} onClose={vi.fn()} title="t" closeAriaLabel="close-test">
-        body
-      </ModalTemplate>,
-    );
-
-    // Closing by unmounting mirrors ModalManager dropping the modal after a
-    // store-driven close (e.g. the Cancel button calls onClose directly).
-    unmount();
-
-    expect(playLog).toContain("/sounds/cancel-1.mp3");
-  });
-
-  it("suppresses cancel when a success played during the modal's own lifetime (save)", () => {
-    const { unmount } = render(
-      <ModalTemplate isOpen={true} onClose={vi.fn()} title="t" closeAriaLabel="close-test">
-        body
-      </ModalTemplate>,
-    );
-
-    // The modal's own save action plays success while open.
-    playSound("/sounds/success-3.mp3");
-
-    unmount();
-
-    // Success already played — close must not double up with a cancel sound.
-    expect(playLog).not.toContain("/sounds/cancel-1.mp3");
-    expect(playLog).toContain("/sounds/success-3.mp3");
-  });
-
-  it("plays cancel via the X button (Radix onOpenChange) after a stale success", () => {
+    // Prior app activity played a success sound — must NOT silence later closes.
     playSound("/sounds/success-3.mp3");
 
     const onClose = vi.fn();
-    render(
-      <ModalTemplate isOpen={true} onClose={onClose} title="t" closeAriaLabel="close-test">
-        body
-      </ModalTemplate>,
-    );
+    render(<TestModal onClose={onClose} useMarkSuccess={false} />);
 
+    // Close via the X button (Radix onOpenChange path).
     fireEvent.click(screen.getByLabelText("close-test"));
 
     expect(playLog).toContain("/sounds/cancel-1.mp3");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("suppresses cancel when markSuccess is called before close (save path)", () => {
+    const onClose = vi.fn();
+    render(<TestModal onClose={onClose} useMarkSuccess={true} />);
+
+    // Click the save button — plays success + marks success + closes.
+    fireEvent.click(screen.getByTestId("save-btn"));
+
+    // Success played, cancel suppressed.
+    expect(playLog).toContain("/sounds/success-3.mp3");
+    expect(playLog).not.toContain("/sounds/cancel-1.mp3");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays cancel on unmount when no markSuccess was called", () => {
+    const { unmount } = render(
+      <ModalTemplate isOpen={true} onClose={vi.fn()} title="t" closeAriaLabel="close-test" footer={null}>
+        body
+      </ModalTemplate>,
+    );
+
+    unmount();
+
+    expect(playLog).toContain("/sounds/cancel-1.mp3");
+  });
+
+  it("does NOT suppress cancel when a success played during open but markSuccess was not called", () => {
+    // This is the key correctness property: playing success alone is not enough.
+    // Only an explicit markSuccess() suppresses the cancel sound.
+    const onClose = vi.fn();
+    render(<TestModal onClose={onClose} useMarkSuccess={false} />);
+
+    // Stale success from somewhere else during the modal's lifetime.
+    playSound("/sounds/success-3.mp3");
+
+    // Now close via X button — cancel should still play because markSuccess wasn't called.
+    fireEvent.click(screen.getByLabelText("close-test"));
+
+    expect(playLog).toContain("/sounds/cancel-1.mp3");
   });
 });

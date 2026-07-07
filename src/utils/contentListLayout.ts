@@ -5,6 +5,12 @@ export const calculateContentListHeight = (
   paddingTop: number,
   paddingBottom: number,
   minHeight: number = MIN_CONTENT_LIST_HEIGHT,
-): number => Math.max(minHeight, Math.floor(containerHeight - paddingTop - paddingBottom));
+): number => {
+  // ponytail: guard against NaN/Infinity — Math.max(min, NaN) yields NaN.
+  if (!Number.isFinite(containerHeight) || !Number.isFinite(paddingTop) || !Number.isFinite(paddingBottom)) {
+    return minHeight;
+  }
+  return Math.max(minHeight, Math.floor(containerHeight - paddingTop - paddingBottom));
+};
 
 export { MIN_CONTENT_LIST_HEIGHT };

@@ -101,6 +101,7 @@ export type UseEditContentFormConfig = {
   editingContentId: ContentId | null;
   closeEditContentModal: () => void;
   updateContent: (id: ContentId, updates: Partial<Content>) => void;
+  markSuccess: () => void;
 };
 
 export type UseEditContentFormReturn = {
@@ -117,7 +118,7 @@ export type UseEditContentFormReturn = {
 };
 
 export function useEditContentForm(config: UseEditContentFormConfig): UseEditContentFormReturn {
-  const { contentForm, editingContent, editingContentId, closeEditContentModal, updateContent } = config;
+  const { contentForm, editingContent, editingContentId, closeEditContentModal, updateContent, markSuccess } = config;
   const { t } = useI18n();
 
   const [thumbnailPath, setThumbnailPath] = useState<string>("");
@@ -329,6 +330,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
       updateContent(editingContentId, updates);
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       resetForm();
       closeEditContentModal();
     } catch (error) {
@@ -349,6 +351,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     resetForm,
     closeEditContentModal,
     validate,
+    markSuccess,
   ]);
 
   const isUrlValid = isValidPublicHttpUrl(urlValue);

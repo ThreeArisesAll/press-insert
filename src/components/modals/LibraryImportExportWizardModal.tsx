@@ -18,7 +18,7 @@ import {
 import { playSound } from "../../utils/sound";
 import { Folder, Upload } from "../Icon";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 
 type WizardStep = "select" | "import-file" | "import-mode" | "running" | "result";
@@ -70,6 +70,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   isProUser = true,
 }) => {
   const { t } = useI18n();
+  const { markSuccess, successRef } = useModalSuccess();
   const [step, setStep] = useState<WizardStep>("select");
   const [operation, setOperation] = useState<WizardOperation>("export");
   const [importMode, setImportMode] = useState<ImportMode>("incremental");
@@ -303,6 +304,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         await onImportFinished();
       }
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       setResult({
         operation: "import",
         summary: t("libraryImportExport.importSuccess"),
@@ -339,6 +341,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     <ModalTemplate
       isOpen={isOpen}
       onClose={closeModal}
+      successRef={successRef}
       onConfirmShortcut={handleConfirmShortcut}
       isConfirmShortcutDisabled={isConfirmShortcutDisabled}
       title={t("libraryImportExport.title")}

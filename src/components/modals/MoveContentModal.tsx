@@ -4,7 +4,7 @@ import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
 import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
@@ -17,6 +17,7 @@ export interface MoveContentModalProps {
 
 export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveContent }) => {
   const { t } = useI18n();
+  const { markSuccess, successRef } = useModalSuccess();
   const isMoveContentModalOpen = useModalStore((s) => s.isModalOpen("moveContent"));
   const closeModal = useModalStore((s) => s.closeModal);
   const closeMoveContentModal = useCallback(() => closeModal("moveContent"), [closeModal]);
@@ -105,6 +106,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
         targetLibraryId,
       );
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       closeMoveContentModal();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -112,7 +114,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     } finally {
       setIsSubmitting(false);
     }
-  }, [closeMoveContentModal, movingContents, onMoveContent, targetLibraryId]);
+  }, [closeMoveContentModal, movingContents, onMoveContent, targetLibraryId, markSuccess]);
 
   const previewText =
     primaryMovingContent?.content_type === CONTENT_TYPE.TEXT ? (primaryMovingContent?.text_value ?? "")
@@ -130,6 +132,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     <ModalTemplate
       isOpen={isMoveContentModalOpen}
       onClose={handleClose}
+      successRef={successRef}
       onConfirmShortcut={handleConfirmMove}
       isConfirmShortcutDisabled={isMoveDisabled}
       title={isBulkMove ? t("moveContent.titlePlural") : t("moveContent.titleSingular")}

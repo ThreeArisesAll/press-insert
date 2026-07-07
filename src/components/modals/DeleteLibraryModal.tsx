@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
@@ -26,6 +26,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
 }) => {
   const { t } = useI18n();
   const [confirmName, setConfirmName] = useState("");
+  const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
     setConfirmName("");
@@ -40,6 +41,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
     if (confirmName === libraryName) {
       onDeleteLibrary(libraryId);
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       onClose();
     }
   };
@@ -51,6 +53,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
       <ModalTemplate
         isOpen={isOpen}
         onClose={onClose}
+        successRef={successRef}
         onConfirmShortcut={onClose}
         title={t("deleteLibrary.cannotDeleteTitle")}
         footer={
@@ -70,6 +73,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={onClose}
+      successRef={successRef}
       onConfirmShortcut={handleDelete}
       isConfirmShortcutDisabled={!canDelete}
       title={<span className="text-destructive">{t("deleteLibrary.title")}</span>}

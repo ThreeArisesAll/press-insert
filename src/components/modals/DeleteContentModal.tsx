@@ -6,7 +6,7 @@ import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
@@ -23,6 +23,7 @@ export const DeleteContentModal: React.FC = () => {
   const contents = useContentDataStore((s) => s.contents);
   const setContents = useContentDataStore((s) => s.setContents);
   const { t } = useI18n();
+  const { markSuccess, successRef } = useModalSuccess();
 
   const resolvedDeletingContentIds =
     deletingContentIds.length > 0 ? deletingContentIds
@@ -48,11 +49,12 @@ export const DeleteContentModal: React.FC = () => {
       setContents(contents.filter((content) => !deletedContentIdSet.has(content.id)));
       clearContentSelection();
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       closeDeleteContentModal();
     } catch (error) {
       console.error("Failed to delete content:", error);
     }
-  }, [resolvedDeletingContentIds, setContents, contents, closeDeleteContentModal]);
+  }, [resolvedDeletingContentIds, setContents, contents, closeDeleteContentModal, markSuccess]);
 
   const handleClose = useCallback(() => {
     closeDeleteContentModal();
@@ -88,6 +90,7 @@ export const DeleteContentModal: React.FC = () => {
     <ModalTemplate
       isOpen={isDeleteContentModalOpen}
       onClose={handleClose}
+      successRef={successRef}
       onConfirmShortcut={handleConfirm}
       title={
         <span className="text-destructive">

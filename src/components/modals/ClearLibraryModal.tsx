@@ -1,6 +1,6 @@
 import React from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
@@ -26,12 +26,14 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
 }) => {
   const { t } = useI18n();
   const [isClearing, setIsClearing] = React.useState(false);
+  const { markSuccess, successRef } = useModalSuccess();
 
   const handleClear = async () => {
     setIsClearing(true);
     try {
       await clearLibraryContents(libraryId);
       playSound("/sounds/success-3.mp3");
+      markSuccess();
       onSuccess?.();
       onClose();
     } catch (error) {
@@ -44,6 +46,7 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={onClose}
+      successRef={successRef}
       onConfirmShortcut={handleClear}
       isConfirmShortcutDisabled={isClearing}
       title={<span className="text-destructive">{t("clearLibrary.title")}</span>}

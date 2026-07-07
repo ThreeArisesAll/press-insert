@@ -13,7 +13,7 @@ import {
   DatabaseIcon,
   WrenchIcon,
 } from "../Icon";
-import ModalTemplate, { ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalTemplate, { ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import { detectOS } from "../../lib/detectOS";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
@@ -108,6 +108,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const { prefs: hotkeyPrefs, updatePrefs: saveHotkeyPrefs } = useHotkeySettings();
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const autostartEffectId = useRef(0);
+  const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
     if (!isOpen || !isTauri) {
@@ -191,9 +192,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const handleSaveAndClose = useCallback(() => {
     handleAiEngineConfigChange(draftConfig);
     playSound("/sounds/success-3.mp3");
+    markSuccess();
     onClose();
     emitSettingsSyncEvent();
-  }, [handleAiEngineConfigChange, draftConfig, onClose]);
+  }, [handleAiEngineConfigChange, draftConfig, onClose, markSuccess]);
 
   const handleOpenJsonWizard = () => {
     onOpenImportExportWizard();
@@ -237,6 +239,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={handleDismiss}
+      successRef={successRef}
       onCloseButtonClick={handleSaveAndClose}
       fullscreen
       title={t("settings.title")}

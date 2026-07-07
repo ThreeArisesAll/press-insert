@@ -8,7 +8,22 @@ import {
   MODAL_OVERLAY_BASE_CLASS,
 } from "./modalStyles";
 import { useI18n } from "../../../i18n";
-import { playSound, getLastPlayedSoundPath, getPlayCounter } from "../../../utils/sound";
+import { playSound } from "../../../utils/sound";
+
+/**
+ * Hook for a modal component to mark a successful action before closing.
+ * When `markSuccess()` is called, ModalTemplate skips the cancel sound on close.
+ *
+ * Returns `{ markSuccess, successRef }` — pass `successRef` to `<ModalTemplate successRef={...} />`
+ * so the template can read the same ref.
+ */
+export function useModalSuccess(): { markSuccess: () => void; successRef: React.RefObject<boolean> } {
+  const successRef = useRef(false);
+  const markSuccess = useCallback(() => {
+    successRef.current = true;
+  }, []);
+  return { markSuccess, successRef };
+}
 
 export interface ModalTemplateProps {
   isOpen: boolean;
@@ -27,11 +42,11 @@ export interface ModalTemplateProps {
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   onConfirmShortcut?: () => void;
   isConfirmShortcutDisabled?: boolean;
-  onSuccess?: () => void;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   closeSound?: string;
   fullscreen?: boolean;
   onCloseButtonClick?: () => void;
+  successRef?: React.RefObject<boolean>;
 }
 
 export const ModalTemplate: React.FC<ModalTemplateProps> = ({
@@ -50,21 +65,19 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   onKeyDown,
   onConfirmShortcut,
   isConfirmShortcutDisabled = false,
-  onSuccess,
   onEscapeKeyDown,
   closeSound,
   fullscreen = false,
   onCloseButtonClick,
+  successRef: externalSuccessRef,
 }) => {
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
   const contentRef = useRef<HTMLDivElement | null>(null);
   const cancelJustPlayedRef = useRef(false);
   const wasOpenRef = useRef(false);
-  // ponytail: snapshot the global play counter when this modal opens, so the
-  // close-sound suppression only fires when a success was played during THIS
-  // modal's lifetime — not a stale success left over from elsewhere in the app.
-  const openedPlayCounterRef = useRef(0);
+  const internalSuccessRef = useRef(false);
+  const successRef = externalSuccessRef ?? internalSuccessRef;
   const closeSoundRef = useRef(closeSound);
   closeSoundRef.current = closeSound;
   const maxWidthClass = {
@@ -80,31 +93,28 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   useEffect(() => {
     if (isOpen) {
       wasOpenRef.current = true;
-      openedPlayCounterRef.current = getPlayCounter();
+      successRef.current = false;
     }
   }, [isOpen]);
 
-  const successPlayedSinceOpen = () => {
-    const lastSound = getLastPlayedSoundPath();
-    return getPlayCounter() !== openedPlayCounterRef.current && !!lastSound?.includes("success");
+  const playCloseSound = () => {
+    if (!successRef.current) {
+      playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
+    }
   };
 
   useEffect(() => {
     return () => {
       if (cancelJustPlayedRef.current) return;
       if (!wasOpenRef.current) return;
-      if (!successPlayedSinceOpen()) {
-        playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
-      }
+      playCloseSound();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      if (!successPlayedSinceOpen()) {
-        playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
-      }
+      playCloseSound();
       cancelJustPlayedRef.current = true;
       onClose();
     }
@@ -124,11 +134,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     if (onConfirmShortcut && !isConfirmShortcutDisabled && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      if (onSuccess) {
-        handleSuccess();
-      } else {
-        onConfirmShortcut();
-      }
+      onConfirmShortcut();
     }
   };
 
@@ -149,13 +155,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     contentElement.focus();
   }, []);
-
-  const handleSuccess = useCallback(() => {
-    if (onSuccess) {
-      playSound("/sounds/success-3.mp3");
-      onSuccess();
-    }
-  }, [onSuccess]);
 
   const fallbackDescription =
     typeof title === "string" ? t("modalTemplate.dialogFor", { title }) : t("modalTemplate.dialogContent");

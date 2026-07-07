@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
 import { playSound } from "../../utils/sound";
@@ -22,6 +22,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
 }) => {
   const { t } = useI18n();
   const [newName, setNewName] = useState(libraryName);
+  const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
     setNewName(libraryName);
@@ -36,6 +37,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
 
     onRenameLibrary(libraryId, newName.trim());
     playSound("/sounds/success-3.mp3");
+    markSuccess();
     onClose();
   };
 
@@ -43,6 +45,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={onClose}
+      successRef={successRef}
       onConfirmShortcut={handleConfirm}
       isConfirmShortcutDisabled={isSaveDisabled}
       title={t("renameLibrary.title")}

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { useModalStore } from "../../store";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
-import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import { placeTextCursorAtEnd } from "./shared/placeTextCursorAtEnd";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH } from "../../constants/limits";
@@ -26,6 +26,7 @@ export const FullTextEditorModal: React.FC = () => {
 
   const [localValue, setLocalValue] = React.useState(longTextEditValue);
   const [showTextTruncationWarning, setShowTextTruncationWarning] = React.useState(false);
+  const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
     if (isFullTextEditorModalOpen) {
@@ -76,11 +77,12 @@ export const FullTextEditorModal: React.FC = () => {
     }
     updateLongTextEditValue(localValue);
     playSound("/sounds/success-3.mp3");
+    markSuccess();
     setTimeout(() => {
       setLocalValue("");
       closeFullTextEditorModal();
     }, 0);
-  }, [localValue, updateLongTextEditValue, closeFullTextEditorModal]);
+  }, [localValue, updateLongTextEditValue, closeFullTextEditorModal, markSuccess]);
 
   if (!longTextEditSource) {
     return null;
@@ -90,6 +92,7 @@ export const FullTextEditorModal: React.FC = () => {
     <ModalTemplate
       isOpen={isFullTextEditorModalOpen}
       onClose={handleClose}
+      successRef={successRef}
       onConfirmShortcut={handleSave}
       isConfirmShortcutDisabled={!hasChanges}
       title={t("fullTextEditor.title")}
