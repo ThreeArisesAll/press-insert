@@ -48,29 +48,6 @@ pub(super) struct DataTransferFailedEvent {
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
-pub struct ExportCustomLibrariesJsonInput {
-    #[serde(default = "default_pretty")]
-    pub pretty: bool,
-    #[serde(default)]
-    pub missing_image_policy: Option<String>,
-}
-
-fn default_pretty() -> bool {
-    true
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ExportCustomLibrariesJsonResult {
-    pub json_data: String,
-    pub file_name: String,
-    pub library_count: usize,
-    pub content_count: usize,
-    pub file_count: usize,
-    pub skipped_file_count: usize,
-    pub warnings: Vec<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, Default)]
 pub struct ExportCustomLibrariesToFileInput {
     pub file_path: String,
     #[serde(default)]
@@ -330,12 +307,6 @@ pub enum ImportMode {
     Incremental,
     /// Overwrite mode: clear all custom libraries and contents before import
     Overwrite,
-}
-
-#[derive(Debug, Clone)]
-pub(super) enum ExportImageResolution {
-    Include(ExportImage),
-    Skip(String),
 }
 
 #[derive(Debug, Clone)]

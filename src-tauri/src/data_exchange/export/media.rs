@@ -1,10 +1,8 @@
-use base64::{engine::general_purpose::STANDARD as BASE64_ENGINE, Engine as _};
 use std::fs;
 use std::path::Path;
 
 use super::super::{
-    hash_hex, ExportImage, ExportImageResolution, ExportMediaAsset, ExportMediaAssetResolution,
-    MissingImagePolicy, MAX_EXPORT_WARNINGS, MAX_FILE_BYTES,
+    hash_hex, ExportMediaAsset, ExportMediaAssetResolution, MissingImagePolicy, MAX_EXPORT_WARNINGS,
 };
 use crate::file_utils::infer_mime;
 
@@ -41,75 +39,6 @@ pub(in crate::data_exchange) fn validate_export_media_path(
     }
 
     Ok(path.to_string())
-}
-
-pub(in crate::data_exchange) fn resolve_export_media_content(
-    library_name: &str,
-    rapid_id: i64,
-    media_kind: &str,
-    media_path: Option<&str>,
-    max_bytes: usize,
-    policy: MissingImagePolicy,
-    app_data_dir: &Path,
-) -> Result<ExportImageResolution, String> {
-    let path = match media_path {
-        Some(value) if !value.trim().is_empty() => value,
-        _ => {
-            let warning = format!(
-                "Skipped {} content {} in library '{}': {} path is missing",
-                media_kind, rapid_id, library_name, media_kind
-            );
-            return match policy {
-                MissingImagePolicy::Strict => Err(warning),
-                MissingImagePolicy::BestEffort => Ok(ExportImageResolution::Skip(warning)),
-            };
-        }
-    };
-
-    // Defense-in-depth: validate path is within allowed media directories
-    if let Err(error) = validate_export_media_path(path, app_data_dir) {
-        let warning = format!(
-            "Skipped {} content {} in library '{}': path validation failed for '{}': {}",
-            media_kind, rapid_id, library_name, path, error
-        );
-        return match policy {
-            MissingImagePolicy::Strict => Err(warning),
-            MissingImagePolicy::BestEffort => Ok(ExportImageResolution::Skip(warning)),
-        };
-    }
-
-    let bytes = match fs::read(path) {
-        Ok(value) => value,
-        Err(error) => {
-            let warning = format!(
-                "Skipped {} content {} in library '{}': failed to read '{}': {}",
-                media_kind, rapid_id, library_name, path, error
-            );
-            return match policy {
-                MissingImagePolicy::Strict => Err(warning),
-                MissingImagePolicy::BestEffort => Ok(ExportImageResolution::Skip(warning)),
-            };
-        }
-    };
-
-    if bytes.len() > max_bytes {
-        let warning = format!(
-            "Skipped {} content {} in library '{}': '{}' exceeds max size ({} bytes)",
-            media_kind, rapid_id, library_name, path, max_bytes
-        );
-        return match policy {
-            MissingImagePolicy::Strict => Err(warning),
-            MissingImagePolicy::BestEffort => Ok(ExportImageResolution::Skip(warning)),
-        };
-    }
-
-    Ok(ExportImageResolution::Include(ExportImage {
-        base64: Some(BASE64_ENGINE.encode(bytes.as_slice())),
-        file: None,
-        mime: infer_mime(path),
-        sha256: Some(hash_hex(&bytes)),
-        original_path: Some(path.to_string()),
-    }))
 }
 
 pub(in crate::data_exchange) fn resolve_export_media_asset(
@@ -178,22 +107,4 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
         mime: infer_mime(path),
         original_path: path.to_string(),
     }))
-}
-
-pub(in crate::data_exchange) fn resolve_export_file_content(
-    library_name: &str,
-    rapid_id: i64,
-    file_path: Option<&str>,
-    policy: MissingImagePolicy,
-    app_data_dir: &Path,
-) -> Result<ExportImageResolution, String> {
-    resolve_export_media_content(
-        library_name,
-        rapid_id,
-        "file",
-        file_path,
-        MAX_FILE_BYTES,
-        policy,
-        app_data_dir,
-    )
 }

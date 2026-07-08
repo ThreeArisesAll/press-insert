@@ -474,7 +474,6 @@ fn main() {
             pi_trigger::resolve_pi_direct_insert_template_values,
             pi_trigger::check_pending_template_requests,
             // ── PressInsert: Data exchange commands ──
-            data_exchange::export_custom_libraries_json,
             data_exchange::export_custom_libraries_to_file,
             data_exchange::detect_import_json_format,
             data_exchange::import_custom_libraries_json,

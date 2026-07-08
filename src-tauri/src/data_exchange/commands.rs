@@ -4,50 +4,11 @@ use tauri::AppHandle;
 use super::db::ensure_data_transfer_license_active;
 use super::events::{emit_completed, emit_failed, emit_progress};
 use super::export::{
-    build_export_payload, ensure_zip_output_path, export_custom_libraries_to_file_internal,
-    validate_export_path,
+    ensure_zip_output_path, export_custom_libraries_to_file_internal, validate_export_path,
 };
 use super::helpers::{acquire_data_transfer_lock, normalize_missing_image_policy};
 use super::import::{detect_and_normalize_import_input, run_import, validate_payload};
 use super::types::*;
-
-/// Internal debug/migration command to export custom libraries as JSON.
-/// Production UI flows should call `export_custom_libraries_to_file`.
-#[tauri::command]
-pub async fn export_custom_libraries_json(
-    app_handle: AppHandle,
-    input: Option<ExportCustomLibrariesJsonInput>,
-) -> Result<ExportCustomLibrariesJsonResult, String> {
-    let _lock_guard = acquire_data_transfer_lock()?;
-    ensure_data_transfer_license_active(&app_handle, "export")?;
-    let resolved_input = input.unwrap_or_default();
-    let pretty = resolved_input.pretty;
-    let missing_image_policy =
-        match normalize_missing_image_policy(resolved_input.missing_image_policy.as_deref()) {
-            Ok(value) => value,
-            Err(error) => {
-                emit_failed(&app_handle, "export", "INVALID_POLICY", &error);
-                return Err(error);
-            }
-        };
-    match build_export_payload(&app_handle, pretty, missing_image_policy) {
-        Ok(result) => {
-            emit_completed(
-                &app_handle,
-                "export",
-                format!(
-                    "Export completed: {} libraries, {} contents",
-                    result.library_count, result.content_count
-                ),
-            );
-            Ok(result)
-        }
-        Err(error) => {
-            emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
-            Err(error)
-        }
-    }
-}
 
 /// Export custom libraries to a ZIP file at the specified path.
 #[tauri::command]

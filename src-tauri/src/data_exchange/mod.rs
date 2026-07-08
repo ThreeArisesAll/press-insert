@@ -24,7 +24,6 @@ use import::*;
 pub use commands::*;
 pub use types::{
     DataTransferProgressEvent, DetectImportJsonFormatInput, DetectImportJsonFormatResult,
-    ExportCustomLibrariesJsonInput, ExportCustomLibrariesJsonResult,
     ExportCustomLibrariesToFileInput, ExportCustomLibrariesToFileResult,
     ImportCustomLibrariesJsonInput, ImportCustomLibrariesJsonResult, ImportMode,
 };
