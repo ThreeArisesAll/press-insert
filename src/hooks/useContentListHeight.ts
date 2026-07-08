@@ -21,12 +21,7 @@ export function useContentListHeight() {
       const style = window.getComputedStyle(contentListArea);
       const paddingTop = Number.parseFloat(style.paddingTop) || 0;
       const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
-      const nextHeight = calculateContentListHeight(
-        contentListArea.clientHeight,
-        paddingTop,
-        paddingBottom,
-        MIN_CONTENT_LIST_HEIGHT,
-      );
+      const nextHeight = calculateContentListHeight(contentListArea.clientHeight, paddingTop, paddingBottom);
       setContentListHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
     };
 

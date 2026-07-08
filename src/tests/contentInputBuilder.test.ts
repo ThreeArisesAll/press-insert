@@ -2,14 +2,14 @@ import { asContentId } from "../types";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { buildContentInputBase, persistMediaFiles } from "../components/modals/shared/contentInputBuilder";
 
-vi.mock("../utils/contentImage", () => ({ saveContentFile: vi.fn(), saveContentFilePath: vi.fn() }));
+vi.mock("../utils/contentFile", () => ({ saveContentFile: vi.fn(), saveContentFilePath: vi.fn() }));
 
 const mockEnqueue = vi.fn();
 vi.mock("../store", () => ({ useNotificationStore: { getState: () => ({ enqueue: mockEnqueue }) } }));
 
 vi.mock("../lib/ipc", () => ({ probeVideoCodec: vi.fn() }));
 
-import { saveContentFile, saveContentFilePath } from "../utils/contentImage";
+import { saveContentFile, saveContentFilePath } from "../utils/contentFile";
 import { probeVideoCodec } from "../lib/ipc";
 
 const mockedSave = vi.mocked(saveContentFile);

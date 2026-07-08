@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { saveContentFile, saveContentFilePath, revokeBlobUrl } from "../utils/contentImage";
+import { saveContentFile, saveContentFilePath, revokeBlobUrl } from "../utils/contentFile";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { invoke } from "@tauri-apps/api/core";
 
-describe("contentImage utils", () => {
+describe("contentFile utils", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

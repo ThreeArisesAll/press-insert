@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { revokeBlobUrl } from "../../../utils/contentImage";
+import { revokeBlobUrl } from "../../../utils/contentFile";
 
 type UseContentFormMediaStateOptions = { revokeOnReplace?: boolean };
 
