@@ -37,38 +37,20 @@
     --radius: 0.75rem;
   }
 
+  /* ponytail: only override what changes — CSS vars inherit from :root */
   .dark {
-    --primary: 15 65% 55%;
-    --secondary: 15 65% 65%;
-    --tertiary: 15 65% 75%;
-    --destructive: 0 80% 40%;
-    --error: 0 70% 45%;
-
     --background: 250 5% 10%;
     --surface: 250 5% 15%;
     --surface-variant: 250 5% 25%;
     --foreground: 250 5% 95%;
-    --foreground-variant: 250 5% 50%;
-
-    --border: 250 5% 50%;
-    --input: 250 5% 50%;
-    --ring: 15 65% 55%;
-
-    --primary-foreground: 0 0% 98%;
-    --secondary-foreground: 0 0% 98%;
-    --tertiary-foreground: 250 5% 5%;
-    --destructive-foreground: 0 0% 98%;
 
     --muted: 250 5% 15%;
-    --muted-foreground: 250 5% 50%;
     --accent: 250 5% 15%;
     --accent-foreground: 250 5% 95%;
     --popover: 250 5% 10%;
     --popover-foreground: 250 5% 95%;
     --card: 250 5% 15%;
     --card-foreground: 250 5% 95%;
-
-    --radius: 0.75rem;
   }
 
   * {
@@ -82,7 +64,6 @@
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     font-family: "Outfit Variable", "Outfit", sans-serif;
-    scroll-behavior: smooth;
   }
 
   html,
@@ -112,14 +93,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-.glass {
-  background-color: hsl(var(--background) / 0.8);
-}
-
-.glass:hover {
-  background-color: hsl(var(--background));
 }
 
 @layer components {
@@ -195,11 +168,6 @@
   .tooltip {
     transition: none;
     animation: none;
-  }
-
-  .tooltip.visible {
-    opacity: 0.9;
-    visibility: visible;
   }
 }
 

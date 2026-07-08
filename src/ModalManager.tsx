@@ -22,10 +22,6 @@ import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
 import { modalRegistry } from "./constants/modalRegistry";
 import type { ModalId } from "./constants/modalRegistry";
 
-// ─── Modal Props Map ────────────────────────────────────────────────────
-// Maps each ModalId to the props its component expects.  Modals that read
-// all their state from stores receive an empty props object.
-
 import type { SettingsCenterModalProps } from "./components/modals/SettingsCenterModal";
 import type { CreateLibraryModalProps } from "./components/modals/CreateLibraryModal";
 import type { RenameLibraryModalProps } from "./components/modals/RenameLibraryModal";
@@ -36,10 +32,7 @@ import type { MoveContentModalProps } from "./components/modals/MoveContentModal
 import type { UserGuideModalProps } from "./components/modals/UserGuideModal";
 import type { LicenseManagerProps } from "./components/LicenseManager";
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-type EmptyProps = {};
-
-export type ModalPropsMap = {
+type ModalPropsMap = {
   settingsCenter: SettingsCenterModalProps;
   licenseManager: LicenseManagerProps;
   userGuide: UserGuideModalProps;
@@ -49,11 +42,11 @@ export type ModalPropsMap = {
   clearLibrary: ClearLibraryModalProps;
   importExportWizard: LibraryImportExportWizardModalProps;
   moveContent: MoveContentModalProps;
-  createContent: EmptyProps;
-  editContent: EmptyProps;
-  deleteContent: EmptyProps;
-  fullTextEditor: EmptyProps;
-  templateVariables: EmptyProps;
+  createContent: Record<string, never>;
+  editContent: Record<string, never>;
+  deleteContent: Record<string, never>;
+  fullTextEditor: Record<string, never>;
+  templateVariables: Record<string, never>;
 };
 
 export interface ModalManagerProps {
@@ -79,38 +72,18 @@ export function ModalManager({
   isUserGuideModalOpen,
   handleOpenUserGuide,
 }: ModalManagerProps) {
-  // ========================================================================
-  // Modal Store — unified Map-based open-modals tracking
-  // ========================================================================
-
   const openModals = useModalStore((state) => state.openModals);
   const closeModal = useModalStore((state) => state.closeModal);
   const openModal = useModalStore((state) => state.openModal);
 
   const isTemplateVariablesModalOpen = useTemplateVariablesStore((state) => state.isOpen);
 
-  // ========================================================================
-  // Domain data — read from stores for modal props
-  // ========================================================================
-
   const { contentCountByLibrary, currentContents, customLibraryCount, libraryById } = useAppLibraryViewData();
   const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
 
-  // ========================================================================
-  // UI Preferences — read from stores for modals that need them
-  // ========================================================================
-
   const isPro = useIsPro();
 
-  // ========================================================================
-  // Library refresh — exclusively used by ImportExportWizard
-  // ========================================================================
-
   const { reloadAllDataAfterImport } = useLibraryRefresh();
-
-  // ========================================================================
-  // Derived values from modal params
-  // ========================================================================
 
   const renameLibraryParams = openModals.get("renameLibrary");
   const renamingLibraryId = renameLibraryParams?.libraryId as LibraryId | undefined;
@@ -119,12 +92,6 @@ export function ModalManager({
   const deleteLibraryParams = openModals.get("deleteLibrary");
   const deletingLibraryId = deleteLibraryParams?.libraryId as LibraryId | undefined;
   const deletingLibraryInfo = deletingLibraryId ? (libraryById.get(deletingLibraryId) ?? null) : null;
-
-  // ========================================================================
-  // Props factory — maps ModalId to its expected component props.
-  // Modals that receive no external props (read from stores directly) return
-  // an empty object so React.createElement still passes something minimal.
-  // ========================================================================
 
   function getModalProps(id: ModalId): ModalPropsMap[ModalId] {
     switch (id) {
@@ -209,25 +176,13 @@ export function ModalManager({
     }
   }
 
-  // ========================================================================
-  // Render — iterate registry and render open modals dynamically
-  // ========================================================================
-
   return (
     <Suspense fallback={null}>
       {modalRegistry.map((def) => {
-        // Determine if this modal is open
-        let isOpen = false;
-
-        if (def.id === "userGuide") {
-          // UserGuide open state comes from props
-          isOpen = isUserGuideModalOpen;
-        } else if (def.id === "templateVariables") {
-          // TemplateVariables is managed by its own store
-          isOpen = isTemplateVariablesModalOpen;
-        } else {
-          isOpen = openModals.has(def.id);
-        }
+        const isOpen =
+          def.id === "userGuide" ? isUserGuideModalOpen
+          : def.id === "templateVariables" ? isTemplateVariablesModalOpen
+          : openModals.has(def.id);
 
         if (!isOpen) return null;
 
