@@ -1,7 +1,3 @@
-// ipc.ts — typed wrapper around Tauri `invoke`. When running outside Tauri
-// (e.g. `vite dev` in a browser), every command falls back to mock data so
-// the UI is still operable for visual review.
-
 import type {
   ComboBinding,
   CorrectionRule,
@@ -42,7 +38,6 @@ export async function invokeOrMock<T>(
   return invoke<T>(cmd, args);
 }
 
-// ── Mock fixtures ──────────────────────────────────────────────────────
 let mockSettings: UserPreferences = {
   hotkey: { trigger: "rightControl", mode: "toggle", keys: [{ code: "ControlRight" }] },
   dictationHotkey: { primary: "RightControl", modifiers: [] },
@@ -426,7 +421,6 @@ const mockCorrectionRules: CorrectionRule[] = [
   },
 ];
 
-// ── Settings ───────────────────────────────────────────────────────────
 export function getSettings(): Promise<UserPreferences> {
   return invokeOrMock("get_settings", undefined, () => ({ ...mockSettings }));
 }
@@ -486,7 +480,6 @@ export function stopMicrophoneLevelMonitor(): Promise<void> {
   return invokeOrMock("stop_microphone_level_monitor", undefined, () => undefined);
 }
 
-// ── Credentials ────────────────────────────────────────────────────────
 export function getCredentials(): Promise<CredentialsStatus> {
   return invokeOrMock("get_credentials", undefined, () => mockCredentialsStatus);
 }
@@ -517,7 +510,6 @@ export function listProviderModels(kind: "llm" | "asr"): Promise<ProviderModelsR
   }));
 }
 
-// ── History ────────────────────────────────────────────────────────────
 export function listHistory(): Promise<DictationSession[]> {
   return invokeOrMock("list_history", undefined, () => mockHistory);
 }
@@ -530,19 +522,14 @@ export function clearHistory(): Promise<void> {
   return invokeOrMock("clear_history", undefined, () => undefined);
 }
 
-/** Reads raw microphone wav bytes for a session. Only has content when prefs.recordAudioForDebug was
- * enabled at the time and the file wasn't cleaned up by retention; otherwise backend returns "recording not found" error.
- * Caller should only invoke when session.hasAudioRecording === true to avoid unnecessary IPC. */
 export function readAudioRecording(sessionId: string): Promise<Uint8Array> {
   return invokeOrMock("read_audio_recording", { sessionId }, () => new Uint8Array()).then((value) => {
-    // Tauri serializes Vec<u8> as number[] by default; frontend receives a plain array. Convert to Uint8Array uniformly.
     if (value instanceof Uint8Array) return value;
     if (Array.isArray(value)) return new Uint8Array(value as number[]);
     return new Uint8Array(value as ArrayBuffer);
   });
 }
 
-// ── Vocab ──────────────────────────────────────────────────────────────
 export function listVocab(): Promise<DictionaryEntry[]> {
   return invokeOrMock("list_vocab", undefined, () => mockVocab);
 }
@@ -600,7 +587,6 @@ export function saveVocabPresets(store: VocabPresetStore): Promise<void> {
   return invokeOrMock("save_vocab_presets", { store }, () => undefined);
 }
 
-// ── Dictation lifecycle ────────────────────────────────────────────────
 export function startDictation(): Promise<void> {
   return invokeOrMock("start_dictation", undefined, () => undefined);
 }
@@ -622,7 +608,6 @@ export function handleWindowHotkeyEvent(
   return invokeOrMock("handle_window_hotkey_event", { event_type: eventType, key, code, repeat }, () => undefined);
 }
 
-// ── Polish ─────────────────────────────────────────────────────────────
 export function repolish(rawText: string, mode: PolishMode): Promise<string> {
   return invokeOrMock("repolish", { rawText, mode }, () => rawText);
 }
@@ -754,7 +739,6 @@ export function exportStylePackToZip(id: string, targetPath: string): Promise<st
   return invokeOrMock("export_style_pack_to_zip", { id, targetPath }, () => targetPath);
 }
 
-// ── Permissions ────────────────────────────────────────────────────────
 export function checkAccessibilityPermission(): Promise<PermissionStatus> {
   return invokeOrMock("check_accessibility_permission", undefined, () => "granted" as const);
 }
@@ -779,9 +763,6 @@ export function triggerMicrophonePrompt(): Promise<void> {
   return invokeOrMock("trigger_microphone_prompt", undefined, () => undefined);
 }
 
-// ── QA (selection voice Q&A) ──────────────────────────────────────────
-// See issue #118. Backend emits `qa:state` / `qa:dismiss` events; frontend uses the four
-// commands below to query and control the QA floating window.
 export function getQaHotkeyLabel(): Promise<string> {
   return invokeOrMock("get_qa_hotkey_label", undefined, () => formatComboLabel(defaultQaShortcut()));
 }
@@ -798,7 +779,6 @@ export function qaWindowPin(pinned: boolean): Promise<void> {
   return invokeOrMock("qa_window_pin", { pinned }, () => undefined);
 }
 
-// ── Combo Hotkey (custom recording combo key) ───────────────────────────
 export function validateComboHotkey(binding: ComboBinding): Promise<void> {
   return invokeOrMock("validate_combo_hotkey", { binding }, () => undefined);
 }
@@ -843,13 +823,6 @@ export async function exportErrorLog(suggestedFileName: string): Promise<string 
   return target;
 }
 
-/**
- * Open a file with the OS default application via backend `open_in_system`
- * Tauri command. Used as fallback when webview cannot play a video.
- *
- * @param filePath absolute filesystem path
- * @throws Error if path is empty, file missing, or no default app bound
- */
 export async function openInSystem(filePath: string): Promise<void> {
   if (!isTauri) {
     window.open(`file://${filePath}`, "_blank");
@@ -867,10 +840,6 @@ export interface VideoProbeWarnings {
   warnings: VideoProbeWarning[];
 }
 
-/**
- * Probe a video file for codec compatibility warnings. Advisory only —
- * returns an empty list for non-video files or when not running under Tauri.
- */
 export async function probeVideoCodec(filePath: string): Promise<VideoProbeWarnings> {
   if (!isTauri) return { warnings: [] };
   return invokeOrMock<VideoProbeWarnings>("probe_video_codec", { input: { file_path: filePath } }, () => ({
@@ -878,11 +847,6 @@ export async function probeVideoCodec(filePath: string): Promise<VideoProbeWarni
   }));
 }
 
-/**
- * Generate a first-frame JPEG thumbnail for a video file (macOS qlmanage).
- * Returns the absolute path to the JPEG, or an empty string when generation
- * is unavailable (non-Tauri, non-macOS, or unsupported codec).
- */
 export async function generateVideoThumbnail(videoPath: string): Promise<string> {
   if (!isTauri) return "";
   return invokeOrMock<string>("generate_video_thumbnail", { input: { video_path: videoPath } }, () => "");

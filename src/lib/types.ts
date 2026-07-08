@@ -1,14 +1,10 @@
-// TypeScript mirror of src-tauri/src/types.rs.
-// All keys are camelCase (Rust serializes with #[serde(rename_all = "camelCase")]).
-// PolishMode is an exception — Rust uses lowercase serialization.
-
 export type PolishMode = "raw" | "light" | "structured" | "formal";
 
 export type InsertStatus = "inserted" | "pasteSent" | "copiedFallback" | "failed";
 
 export interface DictationSession {
   id: string;
-  createdAt: string; // ISO-8601
+  createdAt: string;
   rawTranscript: string;
   finalText: string;
   mode: PolishMode;
@@ -21,8 +17,6 @@ export interface DictationSession {
   errorCode: string | null;
   durationMs: number | null;
   dictionaryEntryCount: number | null;
-  /** Whether this session recorded the original wav audio during recording (depends on prefs.recordAudioForDebug at that time).
-   *  When true, frontend renders a play button in History, fetching audio bytes via read_audio_recording IPC using the id. */
   hasAudioRecording: boolean | null;
 }
 
@@ -106,22 +100,14 @@ export interface HotkeyStatus {
 }
 
 export interface ShortcutBinding {
-  /** Primary key, e.g. "D" / "Space" / "F1" / "RightOption" / "Shift" */
   primary: string;
-  /** Modifier list, lowercase elements: "cmd" | "shift" | "alt" | "ctrl". */
   modifiers: string[];
 }
 
-/** Shortcut binding for selection voice Q&A. null means not enabled. See issue #118. */
 export type QaHotkeyBinding = ShortcutBinding;
 
-/** Custom dictation combo binding. Used when hotkey.trigger == 'custom'. */
 export type ComboBinding = ShortcutBinding;
 
-/** Simulated paste shortcut key. Only effective on Windows; macOS uses AX direct write.
- *  - ctrlV       : standard paste (default; most editors, browsers, IDEs)
- *  - ctrlShiftV  : terminals like kitty / alacritty / wezterm
- *  See issue #360. */
 export type PasteShortcut = "ctrlV" | "ctrlShiftV";
 
 export type WindowsImeInstallState = "installed" | "notInstalled" | "registrationBroken" | "notWindows";
@@ -209,65 +195,29 @@ export interface UserPreferences {
   customStylePrompts: CustomStylePrompts;
   launchAtLogin: boolean;
   showCapsule: boolean;
-  /** Temporary mute during recording, restore original mute state after stop/cancel/error. */
   muteDuringRecording: boolean;
-  /** Play audio cue when entering recording state, reminding "recording started".
-   *  Enabled by default; uses Web Audio API in capsule window, does not depend on showCapsule. */
   audioCueOnRecord: boolean;
-  /** Recording input device name. Empty string = use system default microphone. */
   microphoneDeviceName: string;
   activeAsrProvider: string;
   activeLlmProvider: string;
-  /** LLM thinking mode switch. Disabled by default; OpenAI regular chat models skip unsupported fields. See issue #402. */
   llmThinkingEnabled: boolean;
-  /** Windows only: shortcut key pressed when simulating paste. See issue #360: terminals like kitty/alacritty
-   *  only accept Ctrl+Shift+V, hardcoded Ctrl+V gets swallowed, dictation text only ends up in clipboard.
-   *  macOS is unaffected (uses AX direct write). Default 'ctrlV' for historical behavior consistency. */
   pasteShortcut: PasteShortcut;
-  /** Windows: whether to allow shortcut paste / clipboard fallback after TSF failure. Only retried via SendInput when clipboard write fails.
-   *  Turning off verifies whether it's truly TSF on-screen. */
   allowNonTsfInsertionFallback: boolean;
-  /** User's preferred languages (multiple choice, native names); injected as premise into LLM polish/translate prompt header. */
   workingLanguages: string[];
-  /** Translation mode target language (single choice, native name); empty string = not enabled. See issue #4. */
   translationTargetLanguage: string;
-  /** Language variant preferences. Key = workingLanguages native name (e.g. "English", "简体中文"),
-   *  value = variant key (e.g. "en-US", "zh-Hans-CN"). Defaults derived from get_supported_language_variants. */
   languageVariants: Record<string, string>;
-  /** Selection voice Q&A hotkey. See issue #118. */
   qaHotkey: QaHotkeyBinding;
-  /** Whether to write Q&A history to local archive. See issue #118. */
   qaSaveHistory: boolean;
-  /** Custom dictation combo hotkey. Used when hotkey.trigger == 'custom'. null = not set. */
   customComboHotkey: ComboBinding | null;
-  /** Global hotkey to trigger translation during recording. Default Shift. */
   translationHotkey: ShortcutBinding;
-  /** History retention days. 0 = no time-based cleanup (still subject to 200 entry cap). Default 7. */
   historyRetentionDays: number;
-  /** Context window for conversational polish (minutes). 0 = off. Default 5. See PR-A. */
   polishContextWindowMinutes: number;
-  /** Run silently at startup (don't show main window). Windows startup-from-tray scenario — only need
-   *  background + tray, don't want main window disturbance. When enabled, no startup path shows a window;
-   *  enter main window from menu bar / tray. Default false. */
   startMinimized: boolean;
-  /** Streaming input: polish SSE outputs character-by-character while simulating keyboard events to current focus.
-   *  When enabled, perceived processing latency is significantly reduced. v1 limited to macOS + OpenAI-compatible provider;
-   *  other configs automatically fall back to original one-shot insertion. Default true. */
   streamingInsert: boolean;
-  /** issue #440 one-time migration flag: when old config lacks this field, backend migrates old default false to true;
-   *  after migration, if user manually turns off streamingInsert, it stays false. */
   streamingInsertDefaultMigrated: boolean;
-  /** Whether to write final polished text back to clipboard after successful streaming insert. When enabled, Cmd+V can still
-   *  re-paste this output, aligning with one-shot path behavior. Default true. */
   streamingInsertSaveClipboard: boolean;
-  /** History entry limit (count). null = use default 200; 5..=200 is user-defined range. */
   historyMaxEntries: number | null;
-  /** Whether to retain original microphone audio files (wav) for each session, used for troubleshooting ASR misrecognition /
-   *  microphone sensitivity. Default false. When enabled, consumes disk space and is subject to the same cleanup policy
-   *  as historyRetentionDays. */
   recordAudioForDebug: boolean;
-  /** Max number of recent wav files to retain in recordings/. null = follows 200 hard cap; 1..=200 is user-defined range.
-   *  Decoupled from historyMaxEntries — "many text records but only keep last 5 wavs" is a valid combination. */
   audioRecordingMaxEntries: number | null;
 }
 
@@ -276,9 +226,6 @@ export interface MicrophoneDevice {
   isDefault: boolean;
 }
 
-/** Rust payload via `qa:state` event.
- *  v2 (issue #118 v2): supports multi-turn conversation, messages array delivered in full by backend each time (single source of truth).
- *  v2.1: with `stream:true`, LLM answer chunks pushed via `answer_delta` event to frontend for incremental rendering. */
 export type QaStateKind = "idle" | "recording" | "loading" | "thinking" | "answer_delta" | "answer" | "error";
 
 export interface QaChatMessage {
@@ -288,18 +235,12 @@ export interface QaChatMessage {
 
 export interface QaStatePayload {
   kind: QaStateKind;
-  /** Backend-authoritative: current multi-turn conversation history (user → assistant alternating). answer event carries full version. */
   messages?: QaChatMessage[];
-  /** Selection preview (first 60 chars) attached during recording state. */
   selection_preview?: string | null;
-  /** Hint attached during error state. */
   error?: string;
-  /** This frame's incremental string for answer_delta events. */
   chunk?: string;
 }
 
-/** Built-in language list — used by frontend Settings UI, backend only receives native name strings concatenated into prompt.
- *  When adding a new language, just add an entry here (native name), no backend changes needed. */
 export const SUPPORTED_LANGUAGES: readonly string[] = [
   "English",
   "한국어",
@@ -318,8 +259,6 @@ export const SUPPORTED_LANGUAGES: readonly string[] = [
   "ไทย",
 ] as const;
 
-// ── Language variant types (mirrors Rust SupportedVariants) ──────────────────
-
 export interface VariantOption {
   key: string;
   displayName: string;
@@ -335,17 +274,6 @@ export interface SupportedVariants {
   languages: VariantLanguage[];
 }
 
-/**
- * Derive default languageVariants from a SupportedVariants response.
- * Takes the `isDefault` variant for each language — single source of truth is
- * the Rust backend's `default_language_variants()` / `SUPPORTED_LANGUAGE_VARIANTS`.
- *
- * Note: In the current product code, the frontend sends an empty `languageVariants`
- * object and relies on the backend's `serde(default)` + `from(wire)` empty-check
- * to fill the full default set. This function is retained for cross-end
- * consistency tests (verifying frontend-derived defaults match the backend) and
- * for potential future use if the frontend ever needs to compute defaults locally.
- */
 export function deriveDefaultLanguageVariants(sv: SupportedVariants): Record<string, string> {
   const result: Record<string, string> = {};
   for (const lang of sv.languages) {
@@ -361,13 +289,11 @@ export type CapsuleState = "idle" | "recording" | "transcribing" | "polishing" |
 
 export interface CapsulePayload {
   state: CapsuleState;
-  level: number; // 0..1 RMS
+  level: number;
   elapsedMs: number;
   message: string | null;
   insertedChars: number | null;
-  /** Whether current session is in translation mode (user pressed Shift). See issue #4. */
   translation: boolean;
-  /** Whether current is PressInsert Computer Use session: processing state text shows "using" instead of "thinking". */
   operating?: boolean;
 }
 
@@ -376,7 +302,6 @@ export interface CredentialsStatus {
   activeLlmProvider: string;
   asrConfigured: boolean;
   llmConfigured: boolean;
-  /** Compatible with legacy field (kept during transition period). */
   volcengineConfigured: boolean;
   arkConfigured: boolean;
 }
