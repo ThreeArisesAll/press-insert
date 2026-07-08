@@ -32,84 +32,69 @@ const TOOLTIP_VIEWPORT_MARGIN = 16;
 
 const CSS_CLASSES = { TOOLTIP: "tooltip", PERFECT_FLAT: "perfect-flat", VISIBLE: "visible" } as const;
 
-const PLACEMENT_FALLBACKS: Record<TooltipPlacement, TooltipPlacement[]> = {
-  top: ["bottom", "right", "left"],
-  bottom: ["top", "right", "left"],
-  left: ["top", "bottom", "right"],
-  right: ["top", "bottom", "left"],
+const OPPOSITE_PLACEMENT: Record<TooltipPlacement, TooltipPlacement> = {
+  top: "bottom",
+  bottom: "top",
+  left: "right",
+  right: "left",
 };
-
-const OVERFLOW_WEIGHT = 1000;
-const DISPLACEMENT_WEIGHT = 2;
-const ALIGNMENT_WEIGHT = 0.35;
-const AXIS_SWITCH_WEIGHT = 80;
-const FALLBACK_WEIGHT = 120;
-const VERTICAL_PRIORITY_PENALTY = 240;
 
 interface TooltipSize {
   width: number;
   height: number;
 }
 
-interface ViewportMetrics {
+interface ViewportSize {
   width: number;
   height: number;
-  scrollX: number;
-  scrollY: number;
 }
 
-function getViewportMetrics(): ViewportMetrics {
+function getViewportSize(): ViewportSize {
   const documentElement = document.documentElement;
-
   return {
     width: window.innerWidth || documentElement.clientWidth,
     height: window.innerHeight || documentElement.clientHeight,
-    scrollX: window.scrollX ?? window.pageXOffset ?? documentElement.scrollLeft ?? 0,
-    scrollY: window.scrollY ?? window.pageYOffset ?? documentElement.scrollTop ?? 0,
   };
 }
 
+// ponytail: tooltip uses position:fixed, so triggerRect (viewport-relative from
+// getBoundingClientRect) maps directly — no document scroll offset needed.
+// The prior code added then subtracted scrollX/Y: net-zero dead math.
 function calculateIdealPosition(
   placement: TooltipPlacement,
   triggerRect: DOMRect,
   tooltipSize: TooltipSize,
-  viewport: ViewportMetrics,
 ): { top: number; left: number } {
-  const triggerLeftInDocument = triggerRect.left + viewport.scrollX;
-  const triggerTopInDocument = triggerRect.top + viewport.scrollY;
-  const triggerRightInDocument = triggerRect.right + viewport.scrollX;
-  const triggerBottomInDocument = triggerRect.bottom + viewport.scrollY;
-
   let top = 0;
   let left = 0;
 
   switch (placement) {
     case "top":
-      top = triggerTopInDocument - tooltipSize.height - TOOLTIP_OFFSET;
-      left = triggerLeftInDocument + (triggerRect.width - tooltipSize.width) / 2;
+      top = triggerRect.top - tooltipSize.height - TOOLTIP_OFFSET;
+      left = triggerRect.left + (triggerRect.width - tooltipSize.width) / 2;
       break;
     case "bottom":
-      top = triggerBottomInDocument + TOOLTIP_OFFSET;
-      left = triggerLeftInDocument + (triggerRect.width - tooltipSize.width) / 2;
+      top = triggerRect.bottom + TOOLTIP_OFFSET;
+      left = triggerRect.left + (triggerRect.width - tooltipSize.width) / 2;
       break;
     case "left":
-      top = triggerTopInDocument + (triggerRect.height - tooltipSize.height) / 2;
-      left = triggerLeftInDocument - tooltipSize.width - TOOLTIP_OFFSET;
+      top = triggerRect.top + (triggerRect.height - tooltipSize.height) / 2;
+      left = triggerRect.left - tooltipSize.width - TOOLTIP_OFFSET;
       break;
     case "right":
-      top = triggerTopInDocument + (triggerRect.height - tooltipSize.height) / 2;
-      left = triggerRightInDocument + TOOLTIP_OFFSET;
+      top = triggerRect.top + (triggerRect.height - tooltipSize.height) / 2;
+      left = triggerRect.right + TOOLTIP_OFFSET;
       break;
   }
 
-  return { top: top - viewport.scrollY, left: left - viewport.scrollX };
+  return { top, left };
 }
 
 function clampToViewport(
   top: number,
   left: number,
   tooltipSize: TooltipSize,
-  viewport: ViewportMetrics,
+  viewport: ViewportSize,
 ): { top: number; left: number } {
   const min = TOOLTIP_VIEWPORT_MARGIN;
   const maxLeft = viewport.width - tooltipSize.width - TOOLTIP_VIEWPORT_MARGIN;
@@ -123,7 +108,7 @@ function clampToViewport(
   return { top: clampedTop, left: clampedLeft };
 }
 
-function getOverflowDistance(top: number, left: number, tooltipSize: TooltipSize, viewport: ViewportMetrics): number {
+function getOverflowDistance(top: number, left: number, tooltipSize: TooltipSize, viewport: ViewportSize): number {
   const min = TOOLTIP_VIEWPORT_MARGIN;
   const maxRight = viewport.width - TOOLTIP_VIEWPORT_MARGIN;
   const maxBottom = viewport.height - TOOLTIP_VIEWPORT_MARGIN;
@@ -136,80 +121,31 @@ function getOverflowDistance(top: number, left: number, tooltipSize: TooltipSize
   return overflowTop + overflowLeft + overflowBottom + overflowRight;
 }
 
-function getPlacementAxis(placement: TooltipPlacement): "vertical" | "horizontal" {
-  return placement === "top" || placement === "bottom" ? "vertical" : "horizontal";
-}
-
-function getPlacementOrder(preferredPlacement: TooltipPlacement): TooltipPlacement[] {
-  return [preferredPlacement, ...PLACEMENT_FALLBACKS[preferredPlacement]];
-}
-
-function getAlignmentDistance(
-  placement: TooltipPlacement,
-  triggerRect: DOMRect,
-  top: number,
-  left: number,
-  tooltipSize: TooltipSize,
-): number {
-  if (placement === "top" || placement === "bottom") {
-    const tooltipCenterX = left + tooltipSize.width / 2;
-    const triggerCenterX = triggerRect.left + triggerRect.width / 2;
-    return Math.abs(tooltipCenterX - triggerCenterX);
-  }
-
-  const tooltipCenterY = top + tooltipSize.height / 2;
-  const triggerCenterY = triggerRect.top + triggerRect.height / 2;
-  return Math.abs(tooltipCenterY - triggerCenterY);
-}
-
-function findBestPlacement(
-  preferredPlacement: TooltipPlacement,
+// ponytail: flip-to-opposite + clamp. The prior 6-weight scoring engine
+// (overflow/displacement/alignment/axis-switch/fallback/vertical-priority)
+// never saw left/right in practice — every caller uses top/bottom on top-bar
+// buttons — so the axis and alignment weighting was dead complexity. Flip on
+// *ideal* overflow (not clamped): clamping makes overflow always 0 for small
+// tooltips, so the old engine actually flipped on displacement with a 60px
+// threshold that could leave the tooltip overlapping the trigger. Ideal-overflow
+// flip is what floating-ui does and avoids the overlap.
+export function positionTooltip(
+  preferred: TooltipPlacement,
   triggerRect: DOMRect,
   tooltipSize: TooltipSize,
-  viewport: ViewportMetrics,
+  viewport: ViewportSize,
 ): { top: number; left: number; placement: TooltipPlacement } {
-  const placementsToTry = getPlacementOrder(preferredPlacement);
-  const preferredAxis = getPlacementAxis(preferredPlacement);
-  const scoredCandidates = placementsToTry.map((placement, index) => {
-    const ideal = calculateIdealPosition(placement, triggerRect, tooltipSize, viewport);
+  const score = (placement: TooltipPlacement) => {
+    const ideal = calculateIdealPosition(placement, triggerRect, tooltipSize);
+    const overflow = getOverflowDistance(ideal.top, ideal.left, tooltipSize, viewport);
     const clamped = clampToViewport(ideal.top, ideal.left, tooltipSize, viewport);
-    const overflow = getOverflowDistance(clamped.top, clamped.left, tooltipSize, viewport);
-    const displacement = Math.abs(clamped.top - ideal.top) + Math.abs(clamped.left - ideal.left);
-    const alignmentDistance = getAlignmentDistance(placement, triggerRect, clamped.top, clamped.left, tooltipSize);
-    const currentAxis = getPlacementAxis(placement);
-    const axisSwitchPenalty = currentAxis === preferredAxis ? 0 : AXIS_SWITCH_WEIGHT;
-    const verticalPriorityPenalty =
-      preferredAxis === "vertical" && currentAxis === "horizontal" ? VERTICAL_PRIORITY_PENALTY : 0;
-
-    const score =
-      overflow * OVERFLOW_WEIGHT +
-      displacement * DISPLACEMENT_WEIGHT +
-      alignmentDistance * ALIGNMENT_WEIGHT +
-      axisSwitchPenalty +
-      verticalPriorityPenalty +
-      index * FALLBACK_WEIGHT;
-
-    return { top: clamped.top, left: clamped.left, placement, score, overflow };
-  });
-
-  const bestByScore = (candidates: typeof scoredCandidates) => {
-    return candidates.reduce((best, current) => (current.score < best.score ? current : best));
+    return { ...clamped, placement, overflow };
   };
 
-  if (preferredAxis === "vertical") {
-    const verticalCandidates = scoredCandidates.filter(
-      (candidate) => getPlacementAxis(candidate.placement) === "vertical",
-    );
-    const verticalFitCandidates = verticalCandidates.filter((candidate) => candidate.overflow === 0);
-
-    if (verticalFitCandidates.length > 0) {
-      const bestVertical = bestByScore(verticalFitCandidates);
-      return { top: bestVertical.top, left: bestVertical.left, placement: bestVertical.placement };
-    }
-  }
-
-  const bestCandidate = bestByScore(scoredCandidates);
-  return { top: bestCandidate.top, left: bestCandidate.left, placement: bestCandidate.placement };
+  const first = score(preferred);
+  if (first.overflow === 0) return first;
+  const second = score(OPPOSITE_PLACEMENT[preferred]);
+  return second.overflow < first.overflow ? second : first;
 }
 
 export function Tooltip({
@@ -286,7 +222,7 @@ export function Tooltip({
     if (!triggerElement) return false;
 
     const triggerRect = triggerElement.getBoundingClientRect();
-    const viewport = getViewportMetrics();
+    const viewport = getViewportSize();
 
     const tooltipElement = tooltipRef.current;
     if (!tooltipElement) return false;
@@ -294,7 +230,7 @@ export function Tooltip({
     const tooltipRect = tooltipElement.getBoundingClientRect();
     const measuredSize = { width: tooltipRect.width, height: tooltipRect.height };
 
-    const bestPosition = findBestPlacement(placement, triggerRect, measuredSize, viewport);
+    const bestPosition = positionTooltip(placement, triggerRect, measuredSize, viewport);
 
     setPosition({ top: bestPosition.top, left: bestPosition.left });
     setActualPlacement(bestPosition.placement);
