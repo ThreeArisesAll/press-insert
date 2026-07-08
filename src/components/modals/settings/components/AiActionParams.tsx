@@ -100,7 +100,6 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
         <SegmentedControl
           className="!p-0 !bg-transparent"
           label={t("settings.toneOutput")}
-          labelClassName="text-sm text-foreground"
           options={tl(WRITING_TONE_OPTIONS)}
           value={config.function_params.writing_improve.tone}
           onChange={(value) => {
@@ -119,7 +118,6 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
         <SegmentedControl
           className="!p-0 !bg-transparent"
           label={t("settings.optimizePromptOutputFormat")}
-          labelClassName="text-sm text-foreground"
           options={tl(PROMPT_OUTPUT_OPTIONS)}
           value={config.function_params.prompt_optimize.output_format}
           onChange={(value) => {
@@ -138,7 +136,6 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
         <SegmentedControl
           className="!p-0 !bg-transparent"
           label={t("settings.duration")}
-          labelClassName="text-sm text-foreground"
           options={TIKTOK_SCRIPT_DURATION_OPTIONS}
           value={config.function_params.tiktok_script.duration}
           onChange={(value) => {
@@ -157,7 +154,6 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
         <SegmentedControl
           className="!p-0 !bg-transparent"
           label={t("settings.tikTokScriptTone")}
-          labelClassName="text-sm text-foreground"
           options={tl(TIKTOK_SCRIPT_TONE_OPTIONS)}
           value={config.function_params.tiktok_script.tone}
           onChange={(value) => {
@@ -176,7 +172,6 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
         <SegmentedControl
           className="!p-0 !bg-transparent"
           label={t("settings.xPostTone")}
-          labelClassName="text-sm text-foreground"
           options={tl(X_POST_TONE_OPTIONS)}
           value={config.function_params.x_post.tone}
           onChange={(value) => {
@@ -192,7 +187,6 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
         <SegmentedControl
           className="!p-0 !bg-transparent"
           label={t("settings.xPostMaxLength")}
-          labelClassName="text-sm text-foreground"
           options={X_POST_MAX_LENGTH_OPTIONS}
           value={config.function_params.x_post.max_length}
           onChange={(value) => {

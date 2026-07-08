@@ -6,7 +6,6 @@ export interface SegmentedControlProps<T extends string> {
   className?: string;
   label: string;
   description?: string;
-  labelClassName?: string;
   options: Array<{ value: T; label: string }>;
   value: T;
   onChange: (value: T) => void;
@@ -22,7 +21,6 @@ export const SegmentedControl = <T extends string>({
   className,
   label,
   description,
-  labelClassName = "text-sm text-foreground",
   options,
   value,
   onChange,
@@ -31,7 +29,7 @@ export const SegmentedControl = <T extends string>({
 
   return (
     <div className={`rounded-xl bg-surface p-4 ${className ? ` ${className}` : ""}`}>
-      <p className={labelClassName}>{label}</p>
+      <p className="text-sm text-foreground">{label}</p>
       {description ?
         <p className="mt-1 text-xs text-foreground-variant">{description}</p>
       : null}
