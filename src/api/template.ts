@@ -21,16 +21,7 @@ export async function resolveDirectInsertTemplateValues(
   return invoke<void>("resolve_pi_direct_insert_template_values", { input: { requestId, values, error } });
 }
 
-/**
- * Check for pending direct-insert template requests that were emitted before
- * the frontend event listener was registered (P1-5 race-condition fix).
- *
- * Called on mount to recover any template-value requests whose events were
- * lost because the backend emitted them before React's `useEffect` registered
- * the `pi://template_values_requested` listener.
- *
- * @returns Array of pending template requests (may be empty).
- */
+// ponytail: recovers template-value requests whose events fired before the FE listener registered (P1-5 race); empty = none pending.
 export async function checkPendingTemplateRequests(): Promise<DirectInsertTemplateValuesRequest[]> {
   return invoke<DirectInsertTemplateValuesRequest[]>("check_pending_template_requests");
 }

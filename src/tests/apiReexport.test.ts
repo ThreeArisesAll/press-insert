@@ -99,9 +99,6 @@ describe("api/index.ts re-export completeness", () => {
   });
 
   it("exports all window API functions", () => {
-    expect(typeof api.showMainWindow).toBe("function");
-    expect(typeof api.hideMainWindow).toBe("function");
-    expect(typeof api.toggleAlwaysOnTop).toBe("function");
     expect(typeof api.setWindowBehavior).toBe("function");
   });
 

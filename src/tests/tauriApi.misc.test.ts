@@ -36,9 +36,6 @@ import {
   cancelAiTask,
   validateAiProvider,
   // Window
-  showMainWindow,
-  hideMainWindow,
-  toggleAlwaysOnTop,
   setWindowBehavior,
   // Data Exchange
   exportCustomLibrariesToFile,
@@ -225,13 +222,16 @@ describe("tauri API shortcut and insert operations", () => {
       });
     });
 
-    it("passes templateValues when empty object (non-empty keys check)", async () => {
+    it("passes empty templateValues through (Rust unwrap_or_default handles it)", async () => {
       mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted", needs_manual_paste: false });
 
       await copyAndPasteContent(42, {});
 
-      // Empty object — no keys, so should call without templateValues
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(42) });
+      // ponytail: no FE branch on emptiness — Rust unwrap_or_default makes Some({}) == None
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
+        contentId: asContentId(42),
+        templateValues: {},
+      });
     });
 
     it("throws on failure", async () => {
@@ -704,31 +704,6 @@ describe("tauri API AI engine operations", () => {
 describe("tauri API window operations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it("showMainWindow shows the main window", async () => {
-    mockInvoke.mockResolvedValueOnce(undefined);
-
-    await showMainWindow();
-
-    expect(mockInvoke).toHaveBeenCalledWith("show_main_window");
-  });
-
-  it("hideMainWindow hides the main window", async () => {
-    mockInvoke.mockResolvedValueOnce(undefined);
-
-    await hideMainWindow();
-
-    expect(mockInvoke).toHaveBeenCalledWith("hide_main_window");
-  });
-
-  it("toggleAlwaysOnTop toggles and returns new state", async () => {
-    mockInvoke.mockResolvedValueOnce(true);
-
-    const result = await toggleAlwaysOnTop();
-
-    expect(mockInvoke).toHaveBeenCalledWith("toggle_always_on_top");
-    expect(result).toBe(true);
   });
 
   it("setWindowBehavior sets normal mode", async () => {

@@ -1,7 +1,3 @@
-/**
- * Settings API
- */
-
 import { invoke } from "@tauri-apps/api/core";
 
 export async function getSetting(key: string): Promise<string | null> {

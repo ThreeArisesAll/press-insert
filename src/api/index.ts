@@ -75,7 +75,7 @@ export { getSetting, setSetting } from "./settings";
 export { getAiEngineConfig, setAiEngineConfig, startAiTask, cancelAiTask, validateAiProvider } from "./ai";
 
 // Window
-export { showMainWindow, hideMainWindow, toggleAlwaysOnTop, setWindowBehavior } from "./window";
+export { setWindowBehavior } from "./window";
 
 // Data Exchange
 export type {
