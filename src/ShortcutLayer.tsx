@@ -30,13 +30,6 @@ export function ShortcutLayer({
   onMoveLibraryRight,
 }: ShortcutLayerProps) {
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
-  const showAppNotice = useCallback(
-    (message: string, type: "info" | "error" = "info") => {
-      enqueueNotification({ message, type });
-    },
-    [enqueueNotification],
-  );
-
   const openModal = useModalStore((state) => state.openModal);
   const closeModal = useModalStore((state) => state.closeModal);
   const isLicenseManagerOpen = useModalStore((state) => state.isModalOpen("licenseManager"));
@@ -61,15 +54,15 @@ export function ShortcutLayer({
   useQuickInsertKeyHandler({
     onInserted: (result) => {
       if (result.needs_manual_paste) {
-        showAppNotice(
-          result.message || "Manual paste required. Press your configured paste shortcut to paste.",
-          "info",
-        );
+        enqueueNotification({
+          message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
+          type: "info",
+        });
       }
     },
     onError: (error) => {
       const message = error instanceof Error ? error.message : String(error);
-      showAppNotice(message || "Failed to insert content.", "error");
+      enqueueNotification({ message: message || "Failed to insert content.", type: "error" });
     },
   });
 

@@ -18,7 +18,6 @@
  */
 import { useCallback, useRef } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
-import { useNotificationStore } from "../store";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentUiStore } from "../store";
 
@@ -54,7 +53,6 @@ const shouldPassthroughEsc = (): boolean => {
 export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) {
   const { enabled = true, onEscIntercepted } = options;
   const interceptedRef = useRef(false);
-  const enqueueNotification = useNotificationStore((state) => state.enqueue);
 
   const handleEscKey = useCallback(
     (event: KeyboardEvent): void => {
@@ -80,7 +78,7 @@ export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) 
 
       onEscIntercepted?.();
     },
-    [enabled, enqueueNotification, onEscIntercepted],
+    [enabled, onEscIntercepted],
   );
 
   useGlobalKeydown(handleEscKey, { enabled, priority: 100 });
