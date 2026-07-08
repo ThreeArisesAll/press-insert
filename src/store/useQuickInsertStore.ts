@@ -26,6 +26,8 @@ interface QuickInsertStore {
 
   setAdvisoryError: (error: QuickInsertError | null) => void;
 
+  clearErrors: () => void;
+
   addConfirmedToken: (token: string) => void;
 
   removeLastConfirmedToken: () => void;
@@ -56,6 +58,11 @@ export const useQuickInsertStore = create<QuickInsertStore>((set) => {
 
     setAdvisoryError: (advisoryError) => {
       set({ advisoryError });
+    },
+
+    // ponytail: no-op when already clear so callers can fire unconditionally without extra renders
+    clearErrors: () => {
+      set((state) => (state.error || state.advisoryError ? { error: null, advisoryError: null } : state));
     },
 
     addConfirmedToken: (token) => {

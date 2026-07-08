@@ -170,19 +170,3 @@ export function resolveOrderedSelectionMiddleClickInsert(
       : [],
   };
 }
-
-/** Create a combo preview item with a display-friendly preview string for the given content. */
-export function createComboPreviewItem(
-  id: number,
-  content: Content,
-): { id: number; content: Content; isFile: boolean; preview: string } {
-  return {
-    id,
-    content,
-    isFile: content.content_type === CONTENT_TYPE.FILE,
-    preview:
-      content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
-      : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
-      : getContentPlaceholder(content.content_type),
-  };
-}

@@ -5,8 +5,7 @@ import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { useQuickInsertStore, type QuickInsertFlowState, type QuickInsertError } from "../store/useQuickInsertStore";
 import type { Content } from "../types";
-import { CONTENT_TYPE } from "../constants/contentType";
-import { getContentPlaceholder } from "../utils/contentType";
+import { getContentPreviewText, isFileContent } from "../utils/contentType";
 import { buildContentTokenIndex, findContentByToken } from "../utils/contentRapidId";
 import { buildOrderedContentInsertPayload, executeOrderedContentInsert } from "../utils/insertExecution";
 import { useAutoAppendComboSpace } from "../store/useUiPreferencesStore";
@@ -168,8 +167,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           }
           useQuickInsertStore.getState().addConfirmedToken(currentBuf);
           setInputBuffer("");
-          if (store.error) store.setError(null);
-          if (store.advisoryError) store.setAdvisoryError(null);
+          store.clearErrors();
         }
         return;
       }
@@ -199,12 +197,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           setInputBuffer(newBuffer);
         }
 
-        if (store.error) {
-          store.setError(null);
-        }
-        if (store.advisoryError) {
-          store.setAdvisoryError(null);
-        }
+        store.clearErrors();
         if (store.quickInsertState !== "inputting") {
           store.activateInputMode();
         }
@@ -237,24 +230,17 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
         if (currentBuffer.length > 1) {
           setInputBuffer(currentBuffer.slice(0, -1));
-          if (store.error) {
-            store.setError(null);
-          }
-          if (store.advisoryError) {
-            store.setAdvisoryError(null);
-          }
+          store.clearErrors();
         } else if (currentBuffer.length === 1 && currentConfirmedTokens.length === 0) {
           cancel();
         } else if (currentBuffer.length === 0 && currentConfirmedTokens.length > 0) {
           const lastConfirmed = currentConfirmedTokens[currentConfirmedTokens.length - 1];
           useQuickInsertStore.getState().removeLastConfirmedToken();
           setInputBuffer(lastConfirmed);
-          if (store.error) store.setError(null);
-          if (store.advisoryError) store.setAdvisoryError(null);
+          store.clearErrors();
         } else if (currentBuffer.length === 1 && currentConfirmedTokens.length > 0) {
           setInputBuffer("");
-          if (store.error) store.setError(null);
-          if (store.advisoryError) store.setAdvisoryError(null);
+          store.clearErrors();
         }
         return;
       }
@@ -306,20 +292,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     return findContentByToken(contentIndex, inputBuffer);
   }, [quickInsertState, inputBuffer, contentIndex, contents]);
 
-  const previewText = useMemo(() => {
-    if (!matchedContent) {
-      return "";
-    }
-    if (matchedContent.content_type === CONTENT_TYPE.TEXT) {
-      return matchedContent.text_value || "";
-    }
-    if (matchedContent.content_type === CONTENT_TYPE.URL) {
-      return matchedContent.url_value || "";
-    }
-    return getContentPlaceholder(matchedContent.content_type);
-  }, [matchedContent]);
+  const previewText = useMemo(() => getContentPreviewText(matchedContent), [matchedContent]);
 
-  const isFile = matchedContent?.content_type === CONTENT_TYPE.FILE;
+  const isFile = isFileContent(matchedContent);
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
   const autoAppendComboSpace = useAutoAppendComboSpace();
@@ -332,14 +307,10 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       const content = findContentByToken(contentIndex, token);
       if (content) {
         orderedContents.push(content);
-        const isFileItem = content.content_type === CONTENT_TYPE.FILE;
-        const itemPreview =
-          content.content_type === CONTENT_TYPE.TEXT ? content.text_value || ""
-          : content.content_type === CONTENT_TYPE.URL ? content.url_value || ""
-          : getContentPlaceholder(content.content_type);
+        const isFileItem = isFileContent(content);
         items.push({
           token,
-          previewText: itemPreview,
+          previewText: getContentPreviewText(content),
           isFile: isFileItem,
           filePath: isFileItem ? (content.file_path ?? null) : null,
         });
@@ -372,10 +343,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   ]);
 
   const hasConfirmedError = useCallback(() => Boolean(useQuickInsertStore.getState().error), []);
-  const setAdvisory = useCallback(
-    (e: QuickInsertError | null) => useQuickInsertStore.getState().setAdvisoryError(e),
-    [],
-  );
+  const setAdvisoryError = useQuickInsertStore((s) => s.setAdvisoryError);
 
   useRapidIdNotFoundDebounce({
     isActive: quickInsertState === "inputting",
@@ -383,7 +351,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     hasMatch: Boolean(matchedContent),
     errorKey: "inputIndicator.notFound",
     hasConfirmedError,
-    setAdvisoryError: setAdvisory,
+    setAdvisoryError,
   });
 
   return {

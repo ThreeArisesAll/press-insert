@@ -7,6 +7,7 @@
 
 import type { Content } from "../types";
 import { contentTypeRegistry } from "./contentTypeRegistry";
+import { CONTENT_TYPE } from "../constants/contentType";
 
 // Re-export the registry and its types
 export { contentTypeRegistry } from "./contentTypeRegistry";
@@ -25,6 +26,17 @@ export function getContentPlaceholder(contentType: string | undefined): string {
   const def = contentTypeRegistry.get(contentType);
   if (def) return def.placeholder;
   return "[File]";
+}
+
+/**
+ * Preview text for a content item: the text/url value, or a type placeholder for files/other.
+ * Returns "" for null/undefined content.
+ */
+export function getContentPreviewText(content: Content | null | undefined): string {
+  if (!content) return "";
+  if (content.content_type === CONTENT_TYPE.TEXT) return content.text_value || "";
+  if (content.content_type === CONTENT_TYPE.URL) return content.url_value || "";
+  return getContentPlaceholder(content.content_type);
 }
 
 /**
