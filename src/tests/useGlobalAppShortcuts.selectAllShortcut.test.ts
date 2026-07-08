@@ -34,7 +34,6 @@ const mockInvoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 vi.mock("../utils/templateInsert", () => ({
-  resolveTemplateValuesForContent: vi.fn(async () => ({})),
   resolveTemplateValuesForText: vi.fn(async () => ({})),
   EMPTY_TEMPLATE_VALUES: {},
 }));

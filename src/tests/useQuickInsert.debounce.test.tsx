@@ -14,7 +14,6 @@ const mockInvoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 vi.mock("../utils/templateInsert", () => ({
-  resolveTemplateValuesForContent: vi.fn(async () => ({})),
   resolveTemplateValuesForText: vi.fn(async () => ({})),
   EMPTY_TEMPLATE_VALUES: {},
 }));
@@ -353,7 +352,7 @@ describe("useQuickInsert flow (no debounce)", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
 
-    // Flush microtasks so resolveTemplateValuesForContent completes and invoke is called
+    // Flush microtasks so resolveTemplateValuesForText completes and invoke is called
     await act(async () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
@@ -397,7 +396,7 @@ describe("useQuickInsert flow (no debounce)", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
 
-    // Flush microtasks so resolveTemplateValuesForContent completes and invoke is called
+    // Flush microtasks so resolveTemplateValuesForText completes and invoke is called
     await act(async () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });

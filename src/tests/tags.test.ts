@@ -5,34 +5,20 @@ import { MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../constants/limits";
 describe("tags utils", () => {
   describe("normalizeTag", () => {
     it("trims whitespace from tag", () => {
-      expect(normalizeTag("  hello  ").tag).toBe("hello");
+      expect(normalizeTag("  hello  ")).toBe("hello");
     });
 
     it("removes leading hashes", () => {
-      expect(normalizeTag("#test").tag).toBe("test");
-      expect(normalizeTag("##test").tag).toBe("test");
+      expect(normalizeTag("#test")).toBe("test");
+      expect(normalizeTag("##test")).toBe("test");
     });
 
     it("converts to lowercase", () => {
-      expect(normalizeTag("HELLO").tag).toBe("hello");
-    });
-
-    it("returns invalid for long tags", () => {
-      const longTag = "a".repeat(MAX_TAG_LENGTH + 100);
-      const result = normalizeTag(longTag);
-      expect(result.tag.length).toBe(MAX_TAG_LENGTH);
-      expect(result.valid).toBe(false);
-    });
-
-    it("returns valid for tags within limit", () => {
-      const tag = "a".repeat(MAX_TAG_LENGTH);
-      const result = normalizeTag(tag);
-      expect(result.tag.length).toBe(MAX_TAG_LENGTH);
-      expect(result.valid).toBe(true);
+      expect(normalizeTag("HELLO")).toBe("hello");
     });
 
     it("returns empty string for whitespace-only tags", () => {
-      expect(normalizeTag("   ").tag).toBe("");
+      expect(normalizeTag("   ")).toBe("");
     });
   });
 

@@ -4,7 +4,7 @@ import { useContentFormMediaState } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
-import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../../constants/limits";
+import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
 
 type ContentType = Content["content_type"];
@@ -93,7 +93,7 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
       return { parsedTags, isValid: false };
     }
 
-    if (hasInvalidTag || parsedTags.length > MAX_TAGS_PER_CONTENT) {
+    if (hasInvalidTag) {
       setShowTagTruncationWarning(true);
       return { parsedTags, isValid: false };
     }

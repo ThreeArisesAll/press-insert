@@ -1,13 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import {
-  resolveTemplateValuesForText,
-  resolveTemplateValuesForContent,
-  EMPTY_TEMPLATE_VALUES,
-  type TemplateValues,
-} from "../utils/templateInsert";
+import { resolveTemplateValuesForText, EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import * as tauriApi from "../api";
 import { useTemplateVariablesStore } from "../store";
-import { createContent } from "./helpers/contentFactory";
 
 vi.mock("../api", () => ({ extractTemplateVariables: vi.fn() }));
 
@@ -58,43 +52,6 @@ describe("templateInsert", () => {
 
       expect(result).toEqual(mockResult);
       expect(mockRequestVariables).toHaveBeenCalledWith(mockVariables);
-    });
-  });
-
-  describe("resolveTemplateValuesForContent", () => {
-    it("returns empty values when content is null", async () => {
-      const result = await resolveTemplateValuesForContent(null);
-      expect(result).toEqual(EMPTY_TEMPLATE_VALUES);
-    });
-
-    it("returns empty values when content is undefined", async () => {
-      const result = await resolveTemplateValuesForContent(undefined);
-      expect(result).toEqual(EMPTY_TEMPLATE_VALUES);
-    });
-
-    it("returns empty values for non-text content", async () => {
-      const result = await resolveTemplateValuesForContent(
-        createContent({ content_type: "file", file_path: "/test/image.png" }),
-      );
-      expect(result).toEqual(EMPTY_TEMPLATE_VALUES);
-    });
-
-    it("returns empty values for text content with no text value", async () => {
-      const result = await resolveTemplateValuesForContent({ ...createContent(), text_value: null });
-      expect(result).toEqual(EMPTY_TEMPLATE_VALUES);
-    });
-
-    it("resolves template values for text content with variables", async () => {
-      const extractTemplateVariablesSpy = vi.mocked(tauriApi.extractTemplateVariables);
-      extractTemplateVariablesSpy.mockResolvedValue(["name"]);
-      const mockResult: TemplateValues = { name: "Bob" };
-      const mockRequestVariables = vi.fn().mockResolvedValue(mockResult);
-      mockStore(mockRequestVariables);
-
-      const result = await resolveTemplateValuesForContent(createContent({ text_value: "Hello, {{name}}!" }));
-
-      expect(result).toEqual(mockResult);
-      expect(extractTemplateVariablesSpy).toHaveBeenCalledWith("Hello, {{name}}!");
     });
   });
 });

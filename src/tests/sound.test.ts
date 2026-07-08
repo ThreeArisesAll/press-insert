@@ -91,7 +91,7 @@ describe("playSound", () => {
   });
 
   it("silently swallows errors thrown in the try block", () => {
-    // Force getOrCreateAudio to throw by making Audio constructor fail
+    // Force Audio creation to throw by making the constructor fail
     vi.stubGlobal(
       "Audio",
       vi.fn(() => {

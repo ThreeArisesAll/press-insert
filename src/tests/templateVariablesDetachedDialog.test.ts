@@ -80,7 +80,6 @@ vi.mock("../api", () => ({
 import {
   requestTemplateVariablesDetached,
   TEMPLATE_VARIABLES_CANCELLED_EVENT,
-  TEMPLATE_VARIABLES_FAILED_EVENT,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
 } from "../utils/templateVariablesDetachedDialog";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -202,7 +201,6 @@ describe("templateVariablesDetachedDialog", () => {
       await vi.waitFor(() => {
         expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_RESOLVED_EVENT, expect.any(Function));
         expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_CANCELLED_EVENT, expect.any(Function));
-        expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_FAILED_EVENT, expect.any(Function));
       });
 
       await resolveWithDestroyed();
@@ -246,7 +244,7 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(3);
+        expect(mockListen).toHaveBeenCalledTimes(2);
       });
 
       const requestId = getCurrentRequestId();
@@ -261,7 +259,7 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(3);
+        expect(mockListen).toHaveBeenCalledTimes(2);
       });
 
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, null);
@@ -276,7 +274,7 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(3);
+        expect(mockListen).toHaveBeenCalledTimes(2);
       });
 
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: getCurrentRequestId(), values: { name: "Alice" } });
@@ -289,7 +287,7 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(3);
+        expect(mockListen).toHaveBeenCalledTimes(2);
       });
 
       fireEvent(TEMPLATE_VARIABLES_CANCELLED_EVENT, { requestId: getCurrentRequestId() });
@@ -298,28 +296,15 @@ describe("templateVariablesDetachedDialog", () => {
       expect(result).toBeNull();
     });
 
-    it("rejects on failed event", async () => {
-      const promise = requestTemplateVariablesDetached(["name"]);
-
-      await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(3);
-      });
-
-      fireEvent(TEMPLATE_VARIABLES_FAILED_EVENT, { requestId: getCurrentRequestId(), error: "Emit failed" });
-
-      await expect(promise).rejects.toThrow("Emit failed");
-    });
-
     it("ignores lifecycle events with mismatched requestId", async () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(3);
+        expect(mockListen).toHaveBeenCalledTimes(2);
       });
 
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: "other", values: { name: "Alice" } });
       fireEvent(TEMPLATE_VARIABLES_CANCELLED_EVENT, { requestId: "other" });
-      fireEvent(TEMPLATE_VARIABLES_FAILED_EVENT, { requestId: "other", error: "bad" });
 
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: getCurrentRequestId(), values: { name: "Bob" } });
 

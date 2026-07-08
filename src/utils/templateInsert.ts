@@ -1,9 +1,7 @@
-import type { Content } from "../types";
-import { CONTENT_TYPE } from "../constants/contentType";
-import { extractTemplateVariables } from "../api";
+import { extractTemplateVariables, type TemplateValues } from "../api";
 import { useTemplateVariablesStore } from "../store";
 
-export type TemplateValues = Record<string, string>;
+export type { TemplateValues };
 
 export const EMPTY_TEMPLATE_VALUES: TemplateValues = {};
 
@@ -14,13 +12,4 @@ export async function resolveTemplateValuesForText(text: string): Promise<Templa
   }
 
   return useTemplateVariablesStore.getState().requestVariables(variables);
-}
-
-export async function resolveTemplateValuesForContent(
-  content: Content | null | undefined,
-): Promise<TemplateValues | null> {
-  if (!content || content.content_type !== CONTENT_TYPE.TEXT || !content.text_value) {
-    return EMPTY_TEMPLATE_VALUES;
-  }
-  return resolveTemplateValuesForText(content.text_value);
 }

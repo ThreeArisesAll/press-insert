@@ -8,10 +8,6 @@ export function orderStarToggleTargetContentIds(
   targetContentIds: ContentId[],
   orderedVisibleContentIds: ContentId[],
 ): ContentId[] {
-  if (targetContentIds.length <= 1) {
-    return [...targetContentIds];
-  }
-
   const targetIdSet = new Set(targetContentIds);
   const orderedTargetContentIds = orderedVisibleContentIds.filter((contentId) => targetIdSet.has(contentId));
 
@@ -43,10 +39,6 @@ export function getStarToggleActionLabel(targetContents: Content[], t?: (key: st
 
   if (targetContents.length === 0) {
     return star;
-  }
-
-  if (targetContents.length === 1) {
-    return targetContents[0].is_starred ? unstar : star;
   }
 
   const allStarred = targetContents.every((content) => content.is_starred);

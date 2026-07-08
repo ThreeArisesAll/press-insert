@@ -1,14 +1,7 @@
 import { MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../constants/limits";
 
-interface TagResult {
-  tag: string;
-  valid: boolean;
-}
-
-export function normalizeTag(raw: string): TagResult {
-  const trimmed = raw.trim().replace(/^#+/, "").toLowerCase();
-  const valid = trimmed.length <= MAX_TAG_LENGTH;
-  return { tag: valid ? trimmed : trimmed.slice(0, MAX_TAG_LENGTH), valid };
+export function normalizeTag(raw: string): string {
+  return raw.trim().replace(/^#+/, "").toLowerCase();
 }
 
 export interface NormalizeTagsResult {
@@ -22,14 +15,10 @@ export function normalizeTags(rawTags: string[]): NormalizeTagsResult {
   let hasInvalidTag = false;
 
   for (const rawTag of rawTags) {
-    const { tag, valid } = normalizeTag(rawTag);
-    if (!tag) {
-      continue;
-    }
-    if (seen.has(tag)) {
-      continue;
-    }
-    if (!valid) {
+    const tag = normalizeTag(rawTag);
+    if (!tag) continue;
+    if (seen.has(tag)) continue;
+    if (tag.length > MAX_TAG_LENGTH) {
       hasInvalidTag = true;
       continue;
     }

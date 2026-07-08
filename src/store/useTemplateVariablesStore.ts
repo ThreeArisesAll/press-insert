@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import { closeExistingDialogWindow, requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
-import { EMPTY_TEMPLATE_VALUES } from "../utils/templateInsert";
+import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { validateTemplateValues } from "../utils/templateVariableValues";
 
-export type TemplateValues = Record<string, string>;
+export type { TemplateValues };
 export type TemplateVariablesMode = "inline" | "detached";
 
 // Routing decision: direct-insert (main window hidden) uses the detached

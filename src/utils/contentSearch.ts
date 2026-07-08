@@ -83,7 +83,7 @@ export function sortContentsForSearchResults(a: Content, b: Content, context: Co
 }
 
 export function hasActiveContentSearch(filters: ContentSearchFilters): boolean {
-  const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag).tag).filter(Boolean);
+  const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag)).filter(Boolean);
 
   return (
     filters.query.trim().length > 0 ||
@@ -98,8 +98,8 @@ export function collectAvailableTags(contents: Content[]): string[] {
   for (const content of contents) {
     for (const tag of content.tags ?? []) {
       const normalized = normalizeTag(tag);
-      if (normalized.tag) {
-        unique.add(normalized.tag);
+      if (normalized) {
+        unique.add(normalized);
       }
     }
   }
@@ -116,7 +116,7 @@ export function filterContentsForSearch(
   const normalizedQuery = filters.query.trim().toLowerCase();
   const shouldMatchRapidId = filters.matchRapidId ?? true;
   const normalizedContentTypes = normalizeSearchContentTypes(filters.contentTypes);
-  const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag).tag).filter(Boolean);
+  const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag)).filter(Boolean);
   const shouldMatchLibraryName = filters.scope === "global";
 
   const scopedContents =
@@ -131,7 +131,7 @@ export function filterContentsForSearch(
 
     const contentTags =
       normalizedSelectedTags.length > 0 || normalizedQuery ?
-        (content.tags ?? []).map((tag) => normalizeTag(tag).tag).filter(Boolean)
+        (content.tags ?? []).map((tag) => normalizeTag(tag)).filter(Boolean)
       : [];
 
     if (normalizedSelectedTags.length > 0) {
