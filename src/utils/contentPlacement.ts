@@ -1,15 +1,11 @@
 import { Content, ContentId } from "../types";
 import { compareContentStarGroup, compareContentPosition } from "./contentReorder";
 
-function sortByPositionAndId(contents: Content[]): Content[] {
-  return [...contents].sort((a, b) => a.position - b.position || a.id - b.id);
-}
-
 export function repositionContentsAfterStarToggle(contents: Content[], updatedContent: Content): Content[] {
   const remainingContents = contents.filter((content) => content.id !== updatedContent.id);
   const targetLibraryContents = remainingContents.filter((content) => content.library_id === updatedContent.library_id);
-  const starredContents = sortByPositionAndId(targetLibraryContents.filter((content) => content.is_starred));
-  const unstarredContents = sortByPositionAndId(targetLibraryContents.filter((content) => !content.is_starred));
+  const starredContents = targetLibraryContents.filter((content) => content.is_starred).sort(compareContentPosition);
+  const unstarredContents = targetLibraryContents.filter((content) => !content.is_starred).sort(compareContentPosition);
 
   const reorderedLibraryContents = (
     updatedContent.is_starred ?

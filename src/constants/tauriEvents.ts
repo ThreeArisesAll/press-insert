@@ -16,13 +16,6 @@ export const EVENT_PI_INSERT_SUCCESS = "pi://insert_success";
 export const EVENT_PI_DIRECT_INSERT_CLEARED = "pi://direct_insert_cleared";
 export const EVENT_PI_LISTENER_DIED = "pi://listener_died";
 
-export const EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED = "pi://direct_insert_bridge_disconnected";
-
-export interface DirectInsertBridgeDisconnectedDetail {
-  requestId: string;
-  lastError: string;
-}
-
 export const EVENT_AI_STREAM = "ai://stream";
 export const EVENT_AI_COMPLETED = "ai://completed";
 export const EVENT_AI_FAILED = "ai://failed";

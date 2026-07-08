@@ -1,12 +1,6 @@
-import { asContentId, asLibraryId } from "../types";
+import { asContentId } from "../types";
 import { describe, expect, it } from "vitest";
-import type { Content } from "../types";
-import {
-  buildContentRapidIdIndex,
-  buildContentTokenIndex,
-  findContentByRapidIdIndexed,
-  getContentRapidId,
-} from "../utils/contentRapidId";
+import { buildContentTokenIndex, getContentRapidId } from "../utils/contentRapidId";
 import { createContent } from "./helpers/contentFactory";
 
 describe("contentRapidId utils", () => {
@@ -50,37 +44,6 @@ describe("contentRapidId utils", () => {
     });
   });
 
-  describe("buildContentRapidIdIndex", () => {
-    it("builds index by rapid_id", () => {
-      const contents = [
-        createContent({ id: asContentId(1), rapid_id: asContentId(10) }),
-        createContent({ id: asContentId(2), rapid_id: asContentId(20) }),
-        createContent({ id: asContentId(3), rapid_id: asContentId(30) }),
-      ];
-      const index = buildContentRapidIdIndex(contents);
-
-      expect(index.get(10)?.id).toBe(1);
-      expect(index.get(20)?.id).toBe(2);
-      expect(index.get(30)?.id).toBe(3);
-    });
-
-    it("uses id as fallback when rapid_id is missing", () => {
-      const content1 = createContent({ id: asContentId(1), rapid_id: asContentId(10) });
-      const content2 = createContent({ id: asContentId(2) });
-      delete content2.rapid_id;
-      const contents = [content1, content2];
-      const index = buildContentRapidIdIndex(contents);
-
-      expect(index.get(10)?.id).toBe(1);
-      expect(index.get(2)?.id).toBe(2);
-    });
-
-    it("handles empty contents array", () => {
-      const index = buildContentRapidIdIndex([]);
-      expect(index.size).toBe(0);
-    });
-  });
-
   describe("buildContentTokenIndex", () => {
     it("indexes by rapid_id as string key", () => {
       const contents = [
@@ -106,25 +69,6 @@ describe("contentRapidId utils", () => {
 
     it("handles empty contents array", () => {
       expect(buildContentTokenIndex([]).size).toBe(0);
-    });
-  });
-
-  describe("findContentByRapidIdIndexed", () => {
-    it("finds content from index first", () => {
-      const contents = [
-        createContent({ id: asContentId(1), rapid_id: asContentId(10) }),
-        createContent({ id: asContentId(2), rapid_id: asContentId(20) }),
-      ];
-      const index = buildContentRapidIdIndex(contents);
-
-      expect(findContentByRapidIdIndexed(index, 10)?.id).toBe(1);
-    });
-
-    it("returns null when not found in index", () => {
-      const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(10) })];
-      const index = buildContentRapidIdIndex(contents);
-
-      expect(findContentByRapidIdIndexed(index, 99)).toBe(null);
     });
   });
 });

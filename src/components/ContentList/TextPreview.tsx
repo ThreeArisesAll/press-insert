@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import { useI18n } from "../../i18n";
 import { smartTruncate, truncateNoteText } from "../../utils/textTruncation";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
-import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 import type { Content } from "../../types";
 
 interface TextPreviewProps {
@@ -15,9 +14,9 @@ export const TextPreview: React.FC<TextPreviewProps> = ({ content, isSelected })
 
   const previewTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
 
-  const contentPreview = useMemo(() => {
-    return contentTypeRegistry.getDisplayValue(content);
-  }, [content]);
+  // ponytail: TextPreview is the TEXT-type preview; read its own field directly
+  // instead of routing through the generic registry (which created a circular import).
+  const contentPreview = useMemo(() => content.text_value || "", [content]);
 
   const truncatedPreview = useMemo(
     () => smartTruncate(contentPreview, { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1, atWordBoundary: true }),

@@ -1,4 +1,4 @@
-import type { Content, ContentId, LibraryId } from "../types";
+import type { Content, ContentId } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 
 export type SortMode = "manual" | "content-type" | "rapid-id" | "content";
@@ -89,21 +89,10 @@ export const resolveSwapSourceStarred = (
   swapSourceContentIds: ContentId[],
   contentById: Map<ContentId, Content>,
 ): boolean | null => {
-  if (swapSourceContentIds.length === 0) return null;
-
-  const sourceItems: Content[] = [];
-  for (const id of swapSourceContentIds) {
-    const content = contentById.get(id);
-    if (content) sourceItems.push(content);
-  }
-
+  const sourceItems = swapSourceContentIds.map((id) => contentById.get(id)).filter((c): c is Content => Boolean(c));
   if (sourceItems.length === 0) return null;
-
-  const allStarred = sourceItems.every((c) => c.is_starred);
-  const allNotStarred = sourceItems.every((c) => !c.is_starred);
-
-  if (allStarred) return true;
-  if (allNotStarred) return false;
+  if (sourceItems.every((c) => c.is_starred)) return true;
+  if (sourceItems.every((c) => !c.is_starred)) return false;
   return null;
 };
 

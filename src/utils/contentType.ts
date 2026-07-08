@@ -5,11 +5,8 @@ import { CONTENT_TYPE } from "../constants/contentType";
 export { contentTypeRegistry } from "./contentTypeRegistry";
 export type { ContentTypeDefinition, ContentPreviewComponentProps } from "./contentTypeRegistry";
 
-export function getContentPlaceholder(contentType: string | undefined): string {
-  if (!contentType) return "[File]";
-  const def = contentTypeRegistry.get(contentType);
-  if (def) return def.placeholder;
-  return "[File]";
+export function getContentPlaceholder(contentType?: string): string {
+  return contentTypeRegistry.get(contentType ?? "")?.placeholder ?? "[File]";
 }
 
 export function getContentPreviewText(content: Content | null | undefined): string {

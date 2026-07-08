@@ -1,9 +1,5 @@
 import { resolveDirectInsertTemplateValues, type DirectInsertTemplateValuesRequest } from "../api";
 import { useTemplateVariablesStore } from "../store";
-import {
-  EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED,
-  type DirectInsertBridgeDisconnectedDetail,
-} from "../constants/tauriEvents";
 
 const inFlightRequestIds = new Set<string>();
 
@@ -28,14 +24,14 @@ export async function handleDirectInsertTemplateValuesRequest(
     try {
       await resolveDirectInsertTemplateValues(requestId, null, message);
     } catch (resolveError) {
+      // ponytail: both IPC calls failed — backend IPC is dead. The orphaned
+      // pending job self-heals on the next trigger (PendingTemplateJobStore
+      // eviction by new-trigger/lookup-failed). Logged only; no recovery
+      // prompt was ever wired. Re-add an event + listener together if one is
+      // needed.
       console.error(
         "[directInsertTemplateBridge] Both resolve and error-report IPC calls failed; pending job is orphaned:",
         { requestId, originalError: message, resolveError },
-      );
-      window.dispatchEvent(
-        new CustomEvent<DirectInsertBridgeDisconnectedDetail>(EVENT_PI_DIRECT_INSERT_BRIDGE_DISCONNECTED, {
-          detail: { requestId, lastError: message },
-        }),
       );
     }
   } finally {
