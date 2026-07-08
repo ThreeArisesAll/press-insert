@@ -150,8 +150,6 @@ use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Runtime};
 
-const LOG_ROTATE_LIMIT_BYTES: u64 = 10 * 1024 * 1024;
-
 /// Position QA floating window at bottom-center of screen on first show
 static QA_WINDOW_POSITIONED: AtomicBool = AtomicBool::new(false);
 pub static TRAY_MICROPHONE_WATCHER_STOPPING: AtomicBool = AtomicBool::new(false);
@@ -454,52 +452,6 @@ pub fn log_dir_path() -> std::path::PathBuf {
         }
     }
     std::env::temp_dir().join("PressInsert")
-}
-
-// ── Log Initialization ──
-
-fn rotate_log_if_too_large(path: &std::path::Path) -> std::io::Result<()> {
-    let Ok(metadata) = std::fs::metadata(path) else {
-        return Ok(());
-    };
-    if metadata.len() <= LOG_ROTATE_LIMIT_BYTES {
-        return Ok(());
-    }
-    let archive = path.with_file_name("press-insert.log.1");
-    match std::fs::remove_file(&archive) {
-        Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(e),
-    }
-    std::fs::rename(path, archive)
-}
-
-pub fn init_file_logger() {
-    use simplelog::{
-        ColorChoice, CombinedLogger, ConfigBuilder, LevelFilter, TermLogger, TerminalMode,
-        WriteLogger,
-    };
-    let log_dir = log_dir_path();
-    let _ = std::fs::create_dir_all(&log_dir);
-    let log_file = log_dir.join("press-insert.log");
-    if let Err(e) = rotate_log_if_too_large(&log_file) {
-        eprintln!("[logger] WARN log rotation failed: {e}");
-    }
-    let config = ConfigBuilder::new().set_time_format_rfc3339().build();
-    let mut loggers: Vec<Box<dyn simplelog::SharedLogger>> = vec![TermLogger::new(
-        LevelFilter::Info,
-        config.clone(),
-        TerminalMode::Mixed,
-        ColorChoice::Auto,
-    )];
-    if let Ok(file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&log_file)
-    {
-        loggers.push(WriteLogger::new(LevelFilter::Info, config, file));
-    }
-    let _ = CombinedLogger::init(loggers);
 }
 
 // ── Main Window Hide ──

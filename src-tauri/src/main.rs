@@ -20,7 +20,6 @@ use press_insert_lib::{
     database,
     dispatch_cli_intent,
     hide_main_window,
-    init_file_logger,
     license,
     make_qa_window_draggable_macos,
     media_protocol,
@@ -210,11 +209,9 @@ fn main() {
                 .app_data_dir()
                 .expect("Failed to resolve app data dir");
             std::fs::create_dir_all(&app_data_dir).ok();
-            observability::init_logging(&app_data_dir);
+            observability::init_logging();
             observability::maybe_backup_database(&app_data_dir);
 
-            // PressInsert: Initialize file logger
-            init_file_logger();
             log::info!("=== PressInsert started (with PressInsert engine) ===");
 
             // ── macOS: App menu — minimal Edit submenu (Cut/Copy/Paste only) ──

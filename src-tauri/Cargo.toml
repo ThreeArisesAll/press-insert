@@ -16,7 +16,7 @@ path = "src/lib.rs"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
-tauri-build = { version = "2.0", features = [] }
+tauri-build = "2.0"
 
 [dependencies]
 tauri = { version = "2", features = ["macos-private-api", "protocol-asset", "tray-icon", "image-png", "unstable"] }
@@ -49,7 +49,6 @@ thiserror = "2"
 anyhow = "1"
 log = "0.4"
 percent-encoding = "2"
-simplelog = "0.12"
 parking_lot = "0.12"
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
@@ -59,8 +58,9 @@ global-hotkey = "0.6"
 cpal = "0.15"
 enigo = "0.2"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
+tracing-log = "0.2"
 
 # Test dependencies
 [dev-dependencies]

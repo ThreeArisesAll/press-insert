@@ -49,45 +49,26 @@ fn compile_storekit_bridge() {
         other => panic!("Unsupported macOS arch: {other}"),
     };
 
-    // Compile Swift source to object file.
-    let object_file = out_dir.join("bridge.o");
-    let swift_module = out_dir.join("bridge.swiftmodule");
-
+    // swiftc -emit-library -static archives into a .a itself; no manual
+    // swiftc -c + ar two-step, and no dead .swiftmodule nobody reads.
+    let static_lib = out_dir.join("libstorekit_bridge.a");
     let swiftc_status = std::process::Command::new("swiftc")
         .args([
-            "-c",
+            "-emit-library",
+            "-static",
             swift_source.to_str().expect("path is valid utf-8"),
             "-target",
             target_triple,
-            "-emit-object",
-            "-emit-module",
             "-module-name",
             "storekit_bridge",
             "-o",
-            object_file.to_str().expect("path is valid utf-8"),
-            "-emit-module-path",
-            swift_module.to_str().expect("path is valid utf-8"),
+            static_lib.to_str().expect("path is valid utf-8"),
         ])
         .status()
         .expect("swiftc failed to execute — is Xcode installed?");
 
     if !swiftc_status.success() {
         panic!("swiftc compilation failed");
-    }
-
-    // Archive object file into static library.
-    let static_lib = out_dir.join("libstorekit_bridge.a");
-    let lib_status = std::process::Command::new("ar")
-        .args([
-            "rcs",
-            static_lib.to_str().expect("path is valid utf-8"),
-            object_file.to_str().expect("path is valid utf-8"),
-        ])
-        .status()
-        .expect("ar failed to execute");
-
-    if !lib_status.success() {
-        panic!("ar archive failed");
     }
 
     println!("cargo:rustc-link-search=native={}", out_dir.display());
