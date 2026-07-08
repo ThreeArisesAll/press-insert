@@ -42,7 +42,6 @@ const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
 const SEPARATOR_KEYS = ["+", ","];
 
-/** Maximum buffer length for a single token (ID or alias). */
 const MAX_TOKEN_BUFFER_LEN = 64;
 
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
@@ -178,9 +177,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       if (/^[a-zA-Z0-9_-]$/.test(key)) {
-        // Ctrl/Cmd/Alt + key combos are application shortcuts (select-all, new
-        // content, swap, reload, etc.), not Quick Insert input. Skip to let
-        // lower-priority handlers (useGlobalAppShortcuts) process them.
         if (e.ctrlKey || e.metaKey || e.altKey) {
           return;
         }

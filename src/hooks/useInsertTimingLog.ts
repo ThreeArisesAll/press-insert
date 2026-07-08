@@ -1,10 +1,3 @@
-/**
- * Dev-only hook that subscribes to structured insert timing events
- * emitted by the Rust backend and logs them to the console.
- *
- * In production builds this hook is a no-op.
- */
-
 import { useTauriEventListener } from "./useTauriEventListener";
 import { EVENT_PERFORMANCE_INSERT_TIMING } from "../constants/tauriEvents";
 
@@ -35,11 +28,6 @@ export function useInsertTimingLog() {
           `${t.outcome} total=${t.total_ms}ms | ${stages.join(" → ")}`,
       );
     },
-    {
-      enabled: import.meta.env.DEV,
-      onError: () => {
-        // Event system may not be available in test environments
-      },
-    },
+    { enabled: import.meta.env.DEV, onError: () => {} },
   );
 }

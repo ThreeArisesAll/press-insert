@@ -235,11 +235,8 @@ export const ContentList: React.FC<ContentListProps> = ({
     contentById,
     orderedSelectedContentIds,
     orderedSelectedContentIdsRef,
-    contentByIdRef,
     orderedVisibleContentIdsRef: sortedContentIdsRef,
     inputMode,
-    inputModeRef,
-    libraryId,
     resolveSwapSourceLibraryId: useCallback(
       (_newIds: ContentId[], _contentById: Map<ContentId, Content>) => libraryId,
       [libraryId],

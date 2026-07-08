@@ -1,15 +1,3 @@
-/**
- * useQuickInsertKeyHandler Hook
- *
- * Standalone Enter key quick insert handler
- * Can be used anywhere in the application without depending on InsertWindow component
- *
- * Features:
- * - Listens for global Enter key events
- * - Executes quick insert in normal mode
- * - Coordinates with locate mode to avoid conflicts
- */
-
 import { useCallback } from "react";
 import { useContentDataStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
@@ -21,47 +9,19 @@ import { playSound } from "../utils/sound";
 
 const QUICK_INSERT_BLOCKED_TAGS = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"];
 
-/**
- * Hook configuration options
- */
 export interface UseQuickInsertKeyHandlerOptions {
-  /** Callback after quick insert succeeds */
   onInserted?: (result: CopyPasteResult) => void;
-  /** Callback after quick insert fails */
   onError?: (error: unknown) => void;
-  /** Whether enabled (default true) */
   enabled?: boolean;
 }
 
-/**
- * Quick insert keyboard handler Hook
- *
- * @example
- * ```tsx
- * function App() {
- *   useQuickInsertKeyHandler({
- *     onInserted: (result) => {
- *       if (result.needs_manual_paste) {
- *         toast.info('Please manually paste');
- *       }
- *     },
- *   });
- *   // ...
- * }
- * ```
- */
 export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOptions = {}): void {
   const { onInserted, onError, enabled = true } = options;
 
-  // Enter key handler function
-  // NOTE: Must be synchronous — useGlobalKeydown's dispatchKeydown does not await handlers.
-  // Async work is fired-and-forgotten with void to keep event dispatch unblocked.
   const handleKeyDown = useCallback(
     (event: KeyboardEvent): void => {
       const currentInputMode = useInputModeStore.getState().inputMode;
 
-      // Only handle Enter key in normal mode
-      // In locate mode, let useQuickInsert handle it
       if (event.defaultPrevented || event.key !== "Enter" || currentInputMode !== "normal") {
         return;
       }
@@ -72,7 +32,6 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
         return;
       }
 
-      // Don't handle if no content selected
       const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
       if (currentSelectedContentId === null) {
         return;
@@ -85,11 +44,9 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
         )
         .filter((content): content is NonNullable<typeof content> => Boolean(content));
 
-      // Prevent event propagation to stop other handlers
       event.preventDefault();
       event.stopPropagation();
 
-      // Fire async insert without blocking the synchronous event dispatch chain
       const contentsToInsert =
         orderedSelectedContents.length > 0 ?
           orderedSelectedContents

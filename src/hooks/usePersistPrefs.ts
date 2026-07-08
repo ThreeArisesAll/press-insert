@@ -1,10 +1,6 @@
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import type { UserPreferences } from "../lib/types";
 
-/**
- * Shared persistence helper that wraps save + refresh-on-error.
- * Used by settings pages to persist user preferences with consistent error handling.
- */
 export function usePersistPrefs(namespace: string) {
   const { refresh, updatePrefs: savePrefs } = useHotkeySettings();
 

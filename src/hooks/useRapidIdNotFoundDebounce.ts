@@ -1,17 +1,8 @@
 import { useEffect } from "react";
 import type { QuickInsertError } from "../store/useQuickInsertStore";
 
-/**
- * Delay (ms) before a non-matching Rapid ID surfaces an advisory not-found
- * error while the user pauses typing.
- */
 export const RAPID_ID_NOT_FOUND_DEBOUNCE_MS = 1000;
 
-/**
- * Debounced not-found detection. Surfaces an advisory error after a typing
- * pause, without requiring Enter. Confirmed errors (set by the caller on
- * Enter/flush) take precedence.
- */
 export function useRapidIdNotFoundDebounce(options: {
   isActive: boolean;
   buffer: string;

@@ -1,9 +1,3 @@
-/**
- * useKeyboardNavigation — global keydown handler (priority 20) for content-list
- * keyboard nav: arrows/Home/End/PageUp-Down move selection, Delete deletes,
- * Escape cancels swap mode. Works in both "content-list" and "search-results"
- * scopes via caller-provided callbacks.
- */
 import { useCallback } from "react";
 import { Content, ContentId } from "../../types";
 import { useModalStore } from "../../store/useModalStore";
@@ -27,10 +21,6 @@ const KEY_TO_DIRECTION: Record<string, NavigationDirection> = {
 
 type NavigateCallback = (direction: NavigationDirection, modifiers: { ctrlKey: boolean; shiftKey: boolean }) => void;
 
-/**
- * Map a navigation/delete key to an action via the provided callbacks.
- * Returns `true` if the event was a navigation or Delete key.
- */
 function handleNavigationKey(event: KeyboardEvent, navigate: NavigateCallback, deleteHandler: () => void): boolean {
   const direction = KEY_TO_DIRECTION[event.key];
   if (direction) {
@@ -101,7 +91,6 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
         return;
       }
 
-      // Shared delete handler: resolves the ordered selection for the delete modal.
       const buildDeleteHandler = (id: ContentId | null) => () => {
         if (id === null) return;
         const { selectedContentIds, selectionScope } = useSelectionStore.getState();
@@ -111,7 +100,6 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
         );
       };
 
-      // ContentList mode: delegate to navigateSelection
       if (navigateSelection) {
         const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
         handleNavigationKey(
@@ -122,7 +110,6 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
         return;
       }
 
-      // SearchResultsList mode: inline navigation with onSelectResult
       if (onSelectResult && contentIdToIndex && selectedContentId !== undefined) {
         const currentIndex = selectedContentId !== null ? (contentIdToIndex.get(selectedContentId) ?? -1) : -1;
         handleNavigationKey(
@@ -130,10 +117,7 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
           (direction, modifiers) => {
             const targetIndex = resolveNavigationTarget(currentIndex, direction, contents.length, PAGE_JUMP_SIZE);
             if (targetIndex !== null) {
-              // Preserve original behavior: ctrlKey only for prev/next directions
               const ctrlKey = direction === "prev" || direction === "next" ? modifiers.ctrlKey : false;
-              // Mark as keyboard navigation so the handler selects (never
-              // toggles/deselects) the target for plain navigation.
               onSelectResult(contents[targetIndex], { ctrlKey, shiftKey: modifiers.shiftKey, isNavigation: true });
             }
           },
@@ -158,5 +142,4 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
 }
 
-// Exported for testing
 export { handleNavigationKey, KEY_TO_DIRECTION };

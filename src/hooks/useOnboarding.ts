@@ -1,13 +1,3 @@
-/**
- * useOnboarding Hook
- *
- * Checks accessibility + microphone permissions on mount.
- * Returns `showOnboarding: true` while either permission is missing,
- * and a `dismiss` callback to proceed to the main app.
- *
- * In non-Tauri environments, always returns `showOnboarding: false`.
- */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkAccessibilityPermission, checkMicrophonePermission } from "../lib/ipc";
 import type { PermissionStatus } from "../lib/types";

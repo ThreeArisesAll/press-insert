@@ -1,12 +1,3 @@
-/**
- * useDataLoader Hook
- *
- * Handles app data loading and synchronization:
- * - Load libraries and contents from database
- * - Listen for clipboard events and auto-refresh
- * - Listen for library switching and load corresponding content
- */
-
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Content, LibraryId } from "../types";
@@ -17,14 +8,9 @@ import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 import { EVENT_CLIPBOARD_NEW } from "../constants/tauriEvents";
 
-// Global variables to track data loading status, prevent repeated loading caused by React StrictMode
 let globalDataLoaded = false;
 let globalLoadPromise: Promise<void> | null = null;
 
-/**
- * Merge library contents, deduplicating by content ID.
- * Replaces existing contents for the target library while preserving others.
- */
 function mergeLibraryContents(
   currentContents: Content[],
   libraryId: LibraryId,
@@ -35,18 +21,12 @@ function mergeLibraryContents(
   return [...otherLibrariesContents, ...uniqueIncoming.values()];
 }
 
-/**
- * Whether app store already has loaded data.
- */
 function hasStoreData(): boolean {
   const libraries = useLibraryStore.getState().libraries;
   const contents = useContentDataStore.getState().contents;
   return libraries.length > 0 || contents.length > 0;
 }
 
-/**
- * Clear and reset a Tauri listener ref.
- */
 function clearListenerRef(unlistenRef: MutableRefObject<(() => void) | null>): void {
   if (unlistenRef.current) {
     unlistenRef.current();
@@ -54,49 +34,31 @@ function clearListenerRef(unlistenRef: MutableRefObject<(() => void) | null>): v
   }
 }
 
-/**
- * Hook return value
- */
 export interface UseDataLoaderReturn {
-  /** Whether data is loading */
   isLoading: boolean;
-  /** Loading error message */
   error: string | null;
-  /** Reload data */
   refetch: () => Promise<void>;
 }
 
-/**
- * Data loading Hook
- *
- * Responsible for loading libraries and contents from backend database and listening for clipboard events
- */
 export function useDataLoader(): UseDataLoaderReturn {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Refs for cleanup - Use independent refs to avoid conflicts
   const clipboardUnlistenRef = useRef<(() => void) | null>(null);
   const isInitializedRef = useRef(false);
   const reloadRequestIdRef = useRef(0);
   const librarySwitchRequestIdRef = useRef(0);
 
-  /**
-   * Load all libraries and contents
-   * Use global state to ensure no repeated loading even if component remounts
-   */
   const loadAllData = useCallback(async (force = false): Promise<void> => {
     if (force) {
       globalDataLoaded = false;
     }
 
-    // If data has already been loaded, just read from store
     if (!force && globalDataLoaded && hasStoreData()) {
       setIsLoading(false);
       return;
     }
 
-    // If loading is in progress, wait for completion
     if (globalLoadPromise) {
       await globalLoadPromise;
       if (!force) {
@@ -108,7 +70,6 @@ export function useDataLoader(): UseDataLoaderReturn {
       }
     }
 
-    // Create loading Promise
     globalLoadPromise = (async () => {
       setIsLoading(true);
       setError(null);
@@ -157,10 +118,6 @@ export function useDataLoader(): UseDataLoaderReturn {
     return globalLoadPromise;
   }, []);
 
-  /**
-   * Reload one library's contents and merge into global store.
-   * Uses request ID to ignore stale results when called rapidly.
-   */
   const reloadLibraryContents = useCallback(
     async (libraryId: LibraryId, options: { trackNewClipboardContent?: boolean } = {}): Promise<void> => {
       const { trackNewClipboardContent = false } = options;
@@ -180,10 +137,6 @@ export function useDataLoader(): UseDataLoaderReturn {
         useContentDataStore.getState().setContents(newContents);
 
         if (trackNewClipboardContent && useLibraryStore.getState().selectedLibraryId === libraryId) {
-          // Detect the new or re-promoted clipboard item.
-          // A pure ID check misses re-promoted duplicates (move-to-top preserves
-          // the original ID but changes its position), so we also detect items
-          // whose position changed.
           const oldPositionById = new Map(
             currentContents.filter((c) => c.library_id === libraryId).map((c) => [c.id, c.position] as const),
           );
@@ -205,7 +158,6 @@ export function useDataLoader(): UseDataLoaderReturn {
     [],
   );
 
-  /** Skips reload when any modal is open to avoid disrupting in-progress editing. */
   const reloadClipboardLibrary = useCallback(async (): Promise<void> => {
     if (useModalStore.getState().isAnyModalOpen()) {
       return;
@@ -225,27 +177,22 @@ export function useDataLoader(): UseDataLoaderReturn {
     });
   }, [loadAllData, reloadLibraryContents]);
 
-  // Initial load
   useEffect(() => {
-    // Prevent StrictMode double call
     if (isInitializedRef.current) {
       return;
     }
     isInitializedRef.current = true;
 
-    // Start loading immediately
     loadAllData().catch((err) => {
       console.error("[useDataLoader] Unhandled error in loadAllData:", err);
       setIsLoading(false);
     });
 
     return () => {
-      // Clean up clipboard listener
       clearListenerRef(clipboardUnlistenRef);
     };
   }, [loadAllData]);
 
-  // Listen for clipboard new content events
   useEffect(() => {
     let disposed = false;
     const setupClipboardListener = async () => {
@@ -271,7 +218,6 @@ export function useDataLoader(): UseDataLoaderReturn {
     };
   }, [reloadClipboardLibrary]);
 
-  // Sync clipboard library when window regains focus in case events were missed while hidden.
   useEffect(() => {
     const handleFocus = () => {
       void reloadClipboardLibrary();
@@ -283,7 +229,6 @@ export function useDataLoader(): UseDataLoaderReturn {
     };
   }, [reloadClipboardLibrary]);
 
-  // Listen for library switching, lazy load content
   const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
 
   useEffect(() => {

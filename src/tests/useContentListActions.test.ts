@@ -244,7 +244,6 @@ describe("useStarActions", () => {
 
 describe("useSwapActions", () => {
   const mockPersistPositions = vi.fn();
-  const mockPersistPositionsByLibrary = vi.fn();
 
   const content1 = createContent({ id: asContentId(1), position: 0 });
   const content2 = createContent({ id: asContentId(2), position: 1 });
@@ -256,7 +255,6 @@ describe("useSwapActions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPersistPositions.mockResolvedValue(undefined);
-    mockPersistPositionsByLibrary.mockResolvedValue(undefined);
   });
 
   it("initializes with empty swapSourceContentIds", async () => {
@@ -266,12 +264,10 @@ describe("useSwapActions", () => {
         scope: "content-list",
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         contentById,
-        libraryId: asLibraryId(1),
         orderedSelectedContentIds: [],
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
-        persistPositionsByLibrary: mockPersistPositionsByLibrary,
       }),
     );
 
@@ -285,12 +281,10 @@ describe("useSwapActions", () => {
         scope: "content-list",
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         contentById,
-        libraryId: asLibraryId(1),
         orderedSelectedContentIds: [],
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
-        persistPositionsByLibrary: mockPersistPositionsByLibrary,
       }),
     );
 
@@ -309,12 +303,10 @@ describe("useSwapActions", () => {
         scope: "content-list",
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         contentById,
-        libraryId: asLibraryId(1),
         orderedSelectedContentIds: [],
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
-        persistPositionsByLibrary: mockPersistPositionsByLibrary,
       }),
     );
 
@@ -338,13 +330,11 @@ describe("useSwapActions", () => {
         scope: "content-list",
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         contentById,
-        libraryId: asLibraryId(1),
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         orderedSelectedContentIds: [1, 2],
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
-        persistPositionsByLibrary: mockPersistPositionsByLibrary,
       }),
     );
 
@@ -366,13 +356,11 @@ describe("useSwapActions", () => {
         scope: "content-list",
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         contentById,
-        libraryId: asLibraryId(1),
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         orderedSelectedContentIds: [1, 2],
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
-        persistPositionsByLibrary: mockPersistPositionsByLibrary,
       }),
     );
 
@@ -397,13 +385,11 @@ describe("useSwapActions", () => {
         scope: "content-list",
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         contentById,
-        libraryId: asLibraryId(1),
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         orderedSelectedContentIds: [1, 2],
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
-        persistPositionsByLibrary: mockPersistPositionsByLibrary,
       }),
     );
 

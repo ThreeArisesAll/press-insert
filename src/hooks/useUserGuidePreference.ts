@@ -10,7 +10,6 @@ function getHideUserGuideOnStartupPreference(): boolean {
     return savedPreference === "true";
   }
 
-  // Backward compatibility: previous versions used a one-time "welcome seen" key.
   return localStorage.getItem(LEGACY_USER_GUIDE_SEEN_KEY) === "true";
 }
 
@@ -47,7 +46,6 @@ export function useUserGuidePreference(): UseUserGuidePreferenceResult {
     openUserGuideModal();
   }, [openUserGuideModal]);
 
-  // Auto-open user guide on first run (when preference hasn't been set)
   useEffect(() => {
     if (!getHideUserGuideOnStartupPreference()) {
       openUserGuideModal();

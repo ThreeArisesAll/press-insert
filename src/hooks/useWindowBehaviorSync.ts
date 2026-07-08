@@ -1,13 +1,3 @@
-/**
- * useWindowBehaviorSync Hook
- *
- * Synchronizes window behavior state between backend and frontend.
- * This is needed because:
- * 1. System tray menu changes happen in backend
- * 2. Events may not be delivered when window is hidden
- * 3. We need to sync state when window becomes visible
- */
-
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
@@ -16,28 +6,17 @@ import { useTauriEventListener } from "./useTauriEventListener";
 import { EVENT_WINDOW_BEHAVIOR_CHANGED } from "../constants/tauriEvents";
 import type { WindowBehavior } from "../types";
 
-// Constants
 const WINDOW_BEHAVIOR_CMD = "get_window_behavior";
 const VALID_WINDOW_BEHAVIORS = ["normal", "minimize", "always-on-top"] as const;
 
-/**
- * Type guard to validate window behavior value from backend.
- */
 function isValidWindowBehavior(value: string): value is WindowBehavior {
   return VALID_WINDOW_BEHAVIORS.includes(value as WindowBehavior);
 }
 
-/**
- * Updates the window behavior in the store.
- * Zustand's setState already handles shallow comparison optimization.
- */
 function updateWindowBehavior(newMode: WindowBehavior): void {
   useUiPreferencesStore.setState({ windowBehavior: newMode });
 }
 
-/**
- * Sync window behavior from backend to frontend store.
- */
 async function syncFromBackend(): Promise<void> {
   try {
     const mode = await invoke<string>(WINDOW_BEHAVIOR_CMD);
@@ -50,13 +29,6 @@ async function syncFromBackend(): Promise<void> {
   }
 }
 
-/**
- * Hook to sync window behavior state from backend
- *
- * This sets up:
- * 1. Event listener for backend changes (tray menu, etc.)
- * 2. Initial sync on mount
- */
 export function useWindowBehaviorSync(): void {
   const isInitializedRef = useRef(false);
 
@@ -74,13 +46,11 @@ export function useWindowBehaviorSync(): void {
   );
 
   useEffect(() => {
-    // Prevent multiple initializations (e.g., React StrictMode)
     if (isInitializedRef.current) {
       return;
     }
     isInitializedRef.current = true;
 
-    // Initial sync
     void syncFromBackend();
   }, []);
 }

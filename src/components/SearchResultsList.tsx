@@ -117,11 +117,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     return map;
   }, [results]);
 
-  const inputModeRef = React.useRef(inputMode);
-  React.useEffect(() => {
-    inputModeRef.current = inputMode;
-  }, [inputMode]);
-
   // ============================================================
   // Shared content list actions via hook
   // ============================================================
@@ -142,11 +137,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     contentById,
     orderedSelectedContentIds,
     orderedSelectedContentIdsRef,
-    contentByIdRef: { current: contentById } as React.MutableRefObject<Map<ContentId, Content>>,
     orderedVisibleContentIdsRef: resultContentIdsRef,
     inputMode,
-    inputModeRef,
-    libraryId: null,
     orderStarToggleUpdates: React.useCallback(
       (targetContents: Content[]) => orderSearchResultStarToggleUpdates(targetContents, sortMode),
       [sortMode],

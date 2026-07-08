@@ -1,35 +1,3 @@
-/**
- * ## useLibraryHandlers
- *
- * Provides a complete set of library CRUD and management handlers for the
- * sidebar / library panel.
- *
- * Handlers:
- * * `handleCreateLibrary(name)` — calls the create API, adds the library to
- *   the store, and selects it.
- * * `handleRenameLibrary(id, name)` — renames a library, updates the store,
- *   and shows an error notice on failure.
- * * `handleDeleteLibrary(id)` — deletes a library, removes its contents from
- *   the store, and handles the case where the deleted library was selected.
- * * `handleClearLibrarySuccess()` — filters out the active library's contents
- *   from the store after a successful clear.
- * * `handleMoveContents(targetId, contentIds)` — moves selected content
- *   between libraries, clearing selection afterward.
- * * `handleMoveToLibrary(libraryId)` — moves swap-source content to the
- *   target library, clears swap state, and plays a sound.
- * * `handleMoveLibraryLeft` / `handleMoveLibraryRight` — reorders libraries
- *   left/right via position swaps, excluding clipboard libraries from
- *   reordering.
- * * `handleRenameLibraryClick` / `handleDeleteLibraryClick` /
- *   `handleClearLibrary` / `handleCreateContent` — open the respective
- *   modal dialogs.
- *
- * Operations that touch the backend show an app notice (via
- * `showAppNotice`) on failure.
- *
- * @param options - {@link UseLibraryHandlersOptions}
- * @returns An object containing all library management handlers.
- */
 import { useCallback } from "react";
 import type { ContentId, Library } from "../types";
 import { asLibraryId, type LibraryId } from "../types";

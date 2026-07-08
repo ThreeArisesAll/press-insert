@@ -28,7 +28,7 @@ import { useKeyboardNavigation } from "./useKeyboardNavigation";
 import { useMiddleClickInsert } from "./useMiddleClickInsert";
 import type { ContentListActionsConfig, ContentListActionsReturn } from "./types";
 
-export type { ContentListActionsConfig, ContentListActionsReturn, NavigationDirection } from "./types";
+export type { ContentListActionsConfig, ContentListActionsReturn } from "./types";
 
 export function useContentListActions(config: ContentListActionsConfig): ContentListActionsReturn {
   const {
@@ -39,7 +39,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     orderedSelectedContentIdsRef,
     orderedVisibleContentIdsRef,
     inputMode,
-    libraryId,
     orderStarToggleUpdates,
     resolveSwapSourceLibraryId,
     persistPositions,
@@ -72,11 +71,9 @@ export function useContentListActions(config: ContentListActionsConfig): Content
   const { handleSwapActivate, handleSwapExecute, swapSourceContentIds, setSwapSourceContentIds } = useSwapActions({
     scope,
     contentById,
-    libraryId,
     orderedSelectedContentIds,
     resolveSwapSourceLibraryId,
     persistPositions,
-    persistPositionsByLibrary,
   });
 
   // ============================================================

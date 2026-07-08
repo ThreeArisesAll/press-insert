@@ -10,16 +10,13 @@ type GlobalKeydownHandler = (event: KeyboardEvent) => void;
 interface Subscriber {
   priority: number;
   handler: GlobalKeydownHandler;
-  subscribeOrder: number; // Used for tie-breaking in sort
+  subscribeOrder: number;
 }
 
-// Module-level constants
 const IS_BROWSER = typeof window !== "undefined";
 
-// Track stopped events using WeakMap instead of mutating DOM events
 const stoppedEvents = new WeakMap<KeyboardEvent, boolean>();
 
-// Module-level state
 const subscribers = new Map<number, Subscriber>();
 let nextSubscriberId = 1;
 let isListenerAttached = false;
@@ -32,11 +29,9 @@ const getOrderedSubscribers = (): Subscriber[] => {
   }
 
   orderedSubscribersCache = Array.from(subscribers.values()).sort((a, b) => {
-    // Higher priority first
     if (a.priority !== b.priority) {
       return b.priority - a.priority;
     }
-    // Earlier subscription first for tie-breaking
     return a.subscribeOrder - b.subscribeOrder;
   });
   subscribersOrderDirty = false;
@@ -88,7 +83,6 @@ const subscribeGlobalKeydown = (handler: GlobalKeydownHandler, priority: number)
   return () => {
     subscribers.delete(id);
     subscribersOrderDirty = true;
-    // Clear cache to help GC
     orderedSubscribersCache = [];
     maybeDetachListener();
   };

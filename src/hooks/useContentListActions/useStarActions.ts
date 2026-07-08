@@ -1,25 +1,5 @@
-/**
- * ## useStarActions
- *
- * Manages star (favorite) toggle with optimistic updates and position
- * recalculation.
- *
- * When the user toggles a star on one or more content items:
- * 1. Resolves the target content IDs (selected items or single-clicked item).
- * 2. Orders them by their current visible position.
- * 3. Optimistically flips `is_starred` and recalculates positions for all
- *    affected items in each library.
- * 4. Persists the changes to the backend.
- * 5. On failure, refreshes the affected libraries to restore consistent state.
- *
- * Tracks which IDs are currently being updated (`updatingStarIds`) so the UI
- * can show a pending state.
- *
- * @param input - {@link UseStarActionsInput}
- * @returns {@link UseStarActionsReturn}
- */
 import { useCallback, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { setContentStarred, getContentsBulk } from "../../api";
 import { useI18n } from "../../i18n";
 import { Content, ContentId, LibraryId } from "../../types";
 import { useContentDataStore } from "../../store/useContentDataStore";
@@ -102,7 +82,6 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         .map((id) => currentContentById.get(id))
         .filter((content): content is Content => Boolean(content));
 
-      // Apply search-specific ordering if provided
       const targetContentsForUpdate = orderStarToggleUpdates ? orderStarToggleUpdates(targetContents) : targetContents;
 
       if (targetContents.length === 0) {
@@ -120,13 +99,10 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         }
 
         try {
-          let refreshedAppContents = useContentDataStore.getState().contents;
-          for (const affectedLibraryId of libraryIds) {
-            const { getContents } = await import("../../api");
-            const refreshedContents = await getContents(affectedLibraryId);
-            refreshedAppContents = mergeRefreshedLibrariesContents(refreshedAppContents, refreshedContents);
-          }
-          useContentDataStore.getState().setContents(refreshedAppContents);
+          const refreshed = await getContentsBulk(libraryIds);
+          useContentDataStore
+            .getState()
+            .setContents(mergeRefreshedLibrariesContents(useContentDataStore.getState().contents, refreshed));
           return true;
         } catch (refreshError) {
           console.error(`Failed to recover libraries after ${scope} star reorder failure:`, refreshError);
@@ -138,9 +114,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         const updatedContents: Content[] = [];
 
         for (const targetContent of targetContentsForUpdate) {
-          const updated = await invoke<Content>("update_content_starred", {
-            input: { id: targetContent.id, is_starred: !targetContent.is_starred },
-          });
+          const updated = await setContentStarred(targetContent.id, !targetContent.is_starred);
           updatedContents.push(updated);
         }
 
@@ -180,8 +154,10 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
           }
         }
       } catch (error) {
-        const successfulLibraryIds = [...new Set(targetContents.map((content) => content.library_id))];
-        const recovered = await refreshAffectedLibraries(successfulLibraryIds);
+        // ponytail: refresh all *target* libraries, not just succeeded ones —
+        // the invoke loop fails partway so we can't know which wrote; over-refresh is safe.
+        const targetLibraryIds = [...new Set(targetContents.map((content) => content.library_id))];
+        const recovered = await refreshAffectedLibraries(targetLibraryIds);
         if (!recovered) {
           useContentDataStore.getState().setContents(currentContents);
         }

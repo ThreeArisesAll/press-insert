@@ -1,28 +1,3 @@
-/**
- * ## useGlobalAppShortcuts
- *
- * Registers a single global keydown handler (priority 10) that manages
- * application-wide keyboard shortcuts. These shortcuts work regardless of
- * which element has focus (except when a modal is open or a text input is
- * focused).
- *
- * Shortcut map:
- * | Key              | Action                              |
- * |------------------|-------------------------------------|
- * | Escape           | Close license manager / clear selection |
- * | Cmd/Ctrl+R       | Reload the page                     |
- * | Cmd/Ctrl+Shift+N | Create a new library                |
- * | Cmd/Ctrl+N       | Create new content                  |
- * | Cmd/Ctrl+L       | Toggle libraries menu               |
- * | Cmd/Ctrl+A       | Select all content                  |
- * | Cmd/Ctrl+S       | Activate swap mode                  |
- * | ArrowLeft/Right  | Switch libraries / move libraries   |
- *
- * Library switching with Arrow keys: with Ctrl/Cmd held, moves the library
- * position instead of switching selection.
- *
- * @param options - {@link UseGlobalAppShortcutsOptions}
- */
 import { useCallback } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useModalStore, useContentDataStore, useLibraryStore } from "../store";
@@ -62,7 +37,6 @@ export function useGlobalAppShortcuts({
   onMoveLibraryLeft,
   onMoveLibraryRight,
 }: UseGlobalAppShortcutsOptions) {
-  // Escape key: close license manager, or clear content selection
   const handleEscapeKey = useCallback((): boolean => {
     if (isLicenseManagerOpen) {
       closeLicenseManager();
@@ -82,7 +56,6 @@ export function useGlobalAppShortcuts({
     return false;
   }, [isLicenseManagerOpen, closeLicenseManager]);
 
-  // Global keyboard handler
   const handleGlobalKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -92,8 +65,6 @@ export function useGlobalAppShortcuts({
         return;
       }
 
-      // Cmd/Ctrl + R → reload page
-      // Cmd/Ctrl + Shift + R → hard reload
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "r") {
         event.preventDefault();
         window.location.reload();
@@ -108,14 +79,12 @@ export function useGlobalAppShortcuts({
 
       if (isEditableTarget) return;
 
-      // Cmd/Ctrl + Shift + N → new library
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && normalizedKey === "n") {
         event.preventDefault();
         openCreateLibraryModal();
         return;
       }
 
-      // Cmd/Ctrl + N → new content
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "n") {
         event.preventDefault();
         const currentSelectedLibraryId = useLibraryStore.getState().selectedLibraryId;
@@ -125,14 +94,12 @@ export function useGlobalAppShortcuts({
         return;
       }
 
-      // Ctrl/Cmd + L → toggle libraries menu
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "l") {
         event.preventDefault();
         window.dispatchEvent(new CustomEvent("libraries-menu:toggle"));
         return;
       }
 
-      // Ctrl/Cmd + A → select all content in current view
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "a") {
         event.preventDefault();
         if (isSearchActive) {
@@ -148,7 +115,6 @@ export function useGlobalAppShortcuts({
         return;
       }
 
-      // Ctrl/Cmd + S → activate swap position for the current selection
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "s") {
         event.preventDefault();
         const expectedScope = isSearchActive ? "search-results" : "content-list";
@@ -160,12 +126,10 @@ export function useGlobalAppShortcuts({
         return;
       }
 
-      // Arrow navigation between libraries
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         const modifier = event.metaKey || event.ctrlKey;
 
         if (modifier) {
-          // Ctrl/Cmd + ArrowLeft/Right → move library position
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
 
@@ -182,7 +146,6 @@ export function useGlobalAppShortcuts({
             onMoveLibraryRight(selectedId.toString());
           }
         } else {
-          // ArrowLeft/Right → switch selected library
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
 

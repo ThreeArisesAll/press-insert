@@ -1,10 +1,3 @@
-/**
- * useAppShellHandlers — all callback handlers extracted from AppShell.
- *
- * Reads minimal store state needed to construct handlers (openModal,
- * setSelectedLibraryId), and returns every handler that AppShell previously
- * defined inline.
- */
 import { useCallback } from "react";
 import type { Content, LibraryId } from "../types";
 import { asLibraryId } from "../types";
@@ -29,8 +22,6 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
   const openModal = useModalStore((state) => state.openModal);
   const setSelectedLibraryId = useLibraryStore((state) => state.setSelectedLibraryId);
 
-  // ── Modal openers ──────────────────────────────────────────────────────────
-
   const openRenameLibraryModal = useCallback(
     (id: LibraryId) => openModal("renameLibrary", { libraryId: id }),
     [openModal],
@@ -44,8 +35,6 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
   const openCreateLibraryModal = useCallback(() => openModal("createLibrary"), [openModal]);
   const openSettingsCenter = useCallback(() => openModal("settingsCenter"), [openModal]);
   const openLicenseManager = useCallback(() => openModal("licenseManager"), [openModal]);
-
-  // ── Navigation handlers ────────────────────────────────────────────────────
 
   const handleSelectLibrary = useCallback(
     (libraryId: string) => {
@@ -81,9 +70,6 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
         return;
       }
 
-      // Keyboard navigation must never toggle (deselect) the target — it
-      // always lands on the target as a single selection. Plain clicks keep
-      // the toggle semantics (click a selected-only item to deselect).
       if (isNavigation) {
         selectSingleContent(content.id, "search-results");
       } else {

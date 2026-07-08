@@ -1,11 +1,3 @@
-/**
- * useAppShellData — aggregated store reads for AppShell.
- *
- * Pulls state from every sub-store that AppShell needs, and returns a single
- * structured object. Keeps AppShell free of direct store selector calls.
- *
- * Does NOT include handler callbacks — those live in useAppShellHandlers.
- */
 import { useMemo } from "react";
 import {
   useAppLibraryViewData,
@@ -26,15 +18,11 @@ import { useUserGuidePreference } from "./useUserGuidePreference";
 import { sortContentsForDisplay } from "../utils/contentReorder";
 
 export function useAppShellData() {
-  // ── Domain data ────────────────────────────────────────────────────────────
-
   const libraries = useLibraryStore((state) => state.libraries);
   const contents = useContentDataStore((state) => state.contents);
   const { currentContents, libraryListData, libraryById } = useAppLibraryViewData();
   const moveState = useContentUiStore((state) => state.moveState);
   const selectedContentId = useContentDataStore((state) => state.selectedContentId);
-
-  // ── UI preferences ─────────────────────────────────────────────────────────
 
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
@@ -42,11 +30,7 @@ export function useAppShellData() {
   const contentSortDirection = useContentSortDirection();
   const { setContentSortMode, setContentSortDirection } = useUIActions();
 
-  // ── Notice helper ──────────────────────────────────────────────────────────
-
   const showAppNotice = useAppNotice();
-
-  // ── Feature hooks ──────────────────────────────────────────────────────────
 
   const { aiEngineConfig } = useAiEngineConfig();
 
@@ -75,13 +59,9 @@ export function useAppShellData() {
     return sortContentsForDisplay(searchResults, contentSortMode, contentSortDirection);
   }, [searchResults, contentSortMode, contentSortDirection, isSearchActive]);
 
-  // ── Content list height ────────────────────────────────────────────────────
-
   const { contentListAreaRef, contentListHeight } = useContentListHeight();
 
   const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents]);
-
-  // ── Quick Insert & Combo Insert ────────────────────────────────────────────
 
   const quickInsert = useQuickInsert({
     onInsertError: (error) => {
@@ -89,8 +69,6 @@ export function useAppShellData() {
       showAppNotice(message || "Failed to insert content.", "error");
     },
   });
-
-  // ── User guide ─────────────────────────────────────────────────────────────
 
   const { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen } =
     useUserGuidePreference();

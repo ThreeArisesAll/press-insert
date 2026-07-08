@@ -1,19 +1,3 @@
-/**
- * ## useMiddleClickInsert
- *
- * Handles middle-click (mouse button 1) insertion of content into the
- * foreground application.
- *
- * When middle-clicking on a content item:
- * 1. If the item is part of the current selection, inserts *all* selected
- *    items in order via {@link executeOrderedContentInsert}.
- * 2. Otherwise, inserts just the clicked item.
- * 3. Plays a sound on successful insert.
- *
- * Skips insertion when not in "normal" input mode, when the default action
- * is already prevented, or (optionally) when clicking on interactive child
- * elements.
- */
 import { useCallback } from "react";
 import { Content } from "../../types";
 import { executeOrderedContentInsert, resolveOrderedSelectionMiddleClickInsert } from "../../utils/insertExecution";
