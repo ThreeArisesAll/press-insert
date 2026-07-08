@@ -13,7 +13,7 @@ import { MediaContentField } from "./shared/ContentMediaFields";
 import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
 import { EditUrlContentForm } from "./shared/EditUrlContentForm";
 import { CONTENT_TYPE } from "../../constants/contentType";
-import { resolveImageSrc } from "../../utils/imageSrc";
+import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 
@@ -97,7 +97,7 @@ export function EditContentModal(): React.JSX.Element | null {
 
   const isSaveDisabled = isSubmitDisabled || !hasChanges;
 
-  const displayFilePreviewSrc = resolveImageSrc(filePreviewUrl);
+  const displayFilePreviewSrc = resolveMediaSrc(filePreviewUrl);
 
   useEffect(() => {
     if (contentType === CONTENT_TYPE.FILE && previewSrc && previewSrc !== displayFilePreviewSrc) {
@@ -161,8 +161,8 @@ export function EditContentModal(): React.JSX.Element | null {
               <MediaPreviewTrigger
                 contentType={CONTENT_TYPE.FILE}
                 filePath={filePath}
-                src={resolveImageSrc(filePreviewUrl)}
-                onOpenPreview={() => openPreview(resolveImageSrc(filePreviewUrl), filePath)}
+                src={resolveMediaSrc(filePreviewUrl)}
+                onOpenPreview={() => openPreview(resolveMediaSrc(filePreviewUrl), filePath)}
                 ariaLabel={t("editContent.filePreview")}
                 onMediaError={() => setFilePreviewUrl("")}
               />

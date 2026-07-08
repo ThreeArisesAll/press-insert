@@ -6,7 +6,7 @@ import { useNotificationStore } from "../../store";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import { Refresh } from "../Icon";
 import { Tooltip } from "../Tooltip";
-import { resolveImageSrc } from "../../utils/imageSrc";
+import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { openExternal } from "../../lib/ipc";
 import { smartTruncate } from "../../utils/textTruncation";
 import { CONTENT_TYPE } from "../../constants/contentType";
@@ -39,7 +39,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
 
   const thumbnailSrc = useMemo(() => {
     if (!content.thumbnail_path) return null;
-    return resolveImageSrc(content.thumbnail_path);
+    return resolveMediaSrc(content.thumbnail_path);
   }, [content.thumbnail_path]);
 
   const [displayThumbnailSrc, setDisplayThumbnailSrc] = useState<string | null>(thumbnailSrc);

@@ -3,7 +3,7 @@ import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
-import { resolveImageSrc } from "../../utils/imageSrc";
+import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { isPlatformPlayableVideo } from "../../utils/videoCompatibility";
 import { computeMetadataTimeoutMs } from "../../utils/videoTimeout";
 import { generateVideoThumbnail } from "../../lib/ipc";
@@ -25,7 +25,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
 
   const videoSrc = useMemo(() => {
     if (!sourcePath) return null;
-    return resolveImageSrc(sourcePath);
+    return resolveMediaSrc(sourcePath);
   }, [sourcePath]);
 
   const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(() => {
@@ -77,7 +77,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
           setThumbFailed(true);
           return;
         }
-        setOfflineThumbSrc(resolveImageSrc(thumbPath));
+        setOfflineThumbSrc(resolveMediaSrc(thumbPath));
       })
       .catch(() => {
         if (!cancelled) setThumbFailed(true);

@@ -2,7 +2,7 @@ import React from "react";
 import { Refresh } from "../../Icon";
 import { NoteInput } from "./NoteInput";
 import { Tooltip } from "../../Tooltip";
-import { resolveImageSrc } from "../../../utils/imageSrc";
+import { resolveMediaSrc } from "../../../utils/mediaSrc";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
 
 type EditUrlContentFormProps = {
@@ -87,12 +87,12 @@ export function EditUrlContentForm({
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() => onOpenImagePreview(resolveImageSrc(thumbnailPath))}
+              onClick={() => onOpenImagePreview(resolveMediaSrc(thumbnailPath))}
               aria-label={thumbnailPreviewLabel}
               className="rounded-sm perfect-flat"
             >
               <img
-                src={resolveImageSrc(thumbnailPath)}
+                src={resolveMediaSrc(thumbnailPath)}
                 alt={thumbnailPreviewLabel}
                 className="max-h-28 max-w-96 object-contain rounded-sm"
                 onError={() => onThumbnailPathChange("")}

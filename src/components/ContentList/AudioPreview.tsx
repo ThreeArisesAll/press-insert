@@ -3,7 +3,7 @@ import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
-import { resolveImageSrc } from "../../utils/imageSrc";
+import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { FileInfoText } from "./FileInfoText";
 import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
@@ -22,7 +22,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
 
   const audioSrc = useMemo(() => {
     if (!sourcePath) return null;
-    return resolveImageSrc(sourcePath);
+    return resolveMediaSrc(sourcePath);
   }, [sourcePath]);
 
   const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);

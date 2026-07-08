@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import type { Content } from "../../../types";
-import { resolveImageSrc } from "../../../utils/imageSrc";
+import { resolveMediaSrc } from "../../../utils/mediaSrc";
 import { getContentRapidId } from "../../../utils/contentRapidId";
 import { DefaultThumbnail } from "../../DefaultThumbnail";
 import { useI18n } from "../../../i18n";
@@ -58,12 +58,12 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
 
   const computedFilePreviewSrc = useMemo(() => {
     if (content.content_type !== CONTENT_TYPE.FILE || !content.file_path) return null;
-    return resolveImageSrc(content.file_path);
+    return resolveMediaSrc(content.file_path);
   }, [content]);
 
   const computedThumbnailPreviewSrc = useMemo(() => {
     if (content.content_type !== CONTENT_TYPE.URL || !content.thumbnail_path) return null;
-    return resolveImageSrc(content.thumbnail_path);
+    return resolveMediaSrc(content.thumbnail_path);
   }, [content]);
 
   const filePreviewCategory = useMemo(() => {

@@ -4,7 +4,7 @@ import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
-import { resolveImageSrc } from "../../utils/imageSrc";
+import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { FileInfoText } from "./FileInfoText";
 import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
@@ -23,7 +23,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
 
   const imageSrc = useMemo(() => {
     if (!sourcePath) return null;
-    return resolveImageSrc(sourcePath);
+    return resolveMediaSrc(sourcePath);
   }, [sourcePath]);
 
   const [displayImageSrc, setDisplayImageSrc] = useState<string | null>(imageSrc);
