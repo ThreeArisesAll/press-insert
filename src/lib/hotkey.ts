@@ -6,7 +6,7 @@ export function defaultQaShortcut(): ShortcutBinding {
   return { primary: ";", modifiers: defaultAppShortcutModifiers() };
 }
 
-export function defaultAppShortcutModifiers(): string[] {
+function defaultAppShortcutModifiers(): string[] {
   return currentPlatform().isMac ? ["cmd", "shift"] : ["ctrl", "shift"];
 }
 
@@ -16,7 +16,7 @@ export function getHotkeyTriggerLabel(trigger: HotkeyTrigger | null | undefined)
   return i18n.t(`hotkey.triggers.${trigger}`);
 }
 
-export function getHotkeyBindingCodes(binding: HotkeyBinding | null | undefined): string[] {
+function getHotkeyBindingCodes(binding: HotkeyBinding | null | undefined): string[] {
   if (!binding) return [];
   if (Array.isArray(binding.keys)) {
     return binding.keys.map((key) => key.code.trim()).filter(Boolean);
@@ -31,14 +31,10 @@ export function getHotkeyBindingLabel(binding: HotkeyBinding | null | undefined)
   return codes.map(getHotkeyCodeLabel).join("+");
 }
 
-export function getHotkeyCodeLabel(code: string): string {
+function getHotkeyCodeLabel(code: string): string {
   const zh = i18n.language.toLowerCase().startsWith("zh");
   const isMac = currentPlatform().isMac;
-  // Alt on macOS is Option (⌥), Meta on macOS is Command (⌘).
-  // Previously returned "Alt" / "Win" uniformly for all platforms, causing macOS users to see
-  // "Right Option" displayed as "Right Alt" and "Left Cmd" as "Left Win" — platform mismatch.
-  // Now platform-aware below, using ⌥/⌘ to match formatPrimary output ("Right ⌥", etc.).
-  // OSLeft/OSRight are aliases of MetaLeft/MetaRight on all platforms — normalize before lookup.
+  // Alt=⌥, Meta=⌘ on macOS (match formatPrimary). OSLeft/Right alias MetaLeft/Right — normalize first.
   const lookupCode =
     code === "OSLeft" ? "MetaLeft"
     : code === "OSRight" ? "MetaRight"
@@ -165,7 +161,7 @@ export function formatComboLabelParts(binding: ComboBinding | QaHotkeyBinding | 
     }
   }
 
-  parts.push(formatPrimary(binding.primary));
+  parts.push(formatPrimary(binding.primary, platform));
   return parts;
 }
 
@@ -205,7 +201,7 @@ function modifierDisplayName(tag: string, platform: { isMac: boolean; isWindows:
   return tag;
 }
 
-function formatPrimary(primary: string): string {
+function formatPrimary(primary: string, platform: { isMac: boolean; isWindows: boolean }): string {
   const trimmed = primary.trim();
   if (!trimmed) return "?";
   // Single letters → uppercase
@@ -213,7 +209,7 @@ function formatPrimary(primary: string): string {
     return trimmed.toUpperCase();
   }
   // macOS symbols for common named keys
-  const isMac = currentPlatform().isMac;
+  const isMac = platform.isMac;
   if (isMac) {
     switch (trimmed.toLowerCase()) {
       case "space":
@@ -257,13 +253,13 @@ function formatPrimary(primary: string): string {
     case "rightcommand":
       return (
         isMac ? "Right ⌘"
-        : currentPlatform().isWindows ? "Right Win"
+        : platform.isWindows ? "Right Win"
         : "Right Super"
       );
     case "leftcommand":
       return (
         isMac ? "Left ⌘"
-        : currentPlatform().isWindows ? "Left Win"
+        : platform.isWindows ? "Left Win"
         : "Left Super"
       );
     case "fn":

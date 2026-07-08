@@ -28,12 +28,6 @@ import { OL_DATA } from "./mockData";
 import { defaultQaShortcut, formatComboLabel } from "./hotkey";
 import { checkTauriInternals } from "../utils/tauriEnvironment";
 
-declare global {
-  interface Window {
-    __TAURI_INTERNALS__?: unknown;
-  }
-}
-
 const isTauri = checkTauriInternals();
 
 export async function invokeOrMock<T>(
@@ -211,43 +205,49 @@ function makeMockStylePack(
   };
 }
 
+function createBuiltinStylePacks(prompts: StyleSystemPrompts): StylePack[] {
+  return [
+    makeMockStylePack(
+      "builtin.raw",
+      "builtin",
+      "raw",
+      "原文",
+      "尽量保留原话顺序和语气，只做必要的断句与标点整理。",
+      prompts.raw,
+      ["原文", "最小改写"],
+    ),
+    makeMockStylePack(
+      "builtin.light",
+      "builtin",
+      "light",
+      "轻度润色",
+      "把口述整理成顺畅、自然、可直接发送的文字，不扩写事实。",
+      prompts.light,
+      ["沟通", "自然"],
+    ),
+    makeMockStylePack(
+      "builtin.structured",
+      "builtin",
+      "structured",
+      "清晰结构",
+      "适合多事项和多主题口述，自动整理为层次清楚的结构化输出。",
+      prompts.structured,
+      ["结构化", "条理"],
+    ),
+    makeMockStylePack(
+      "builtin.formal",
+      "builtin",
+      "formal",
+      "正式表达",
+      "适合邮件、同步和工作沟通场景，语气更完整、专业、克制。",
+      prompts.formal,
+      ["正式", "工作沟通"],
+    ),
+  ];
+}
+
 let mockStylePacks: StylePack[] = [
-  makeMockStylePack(
-    "builtin.raw",
-    "builtin",
-    "raw",
-    "原文",
-    "尽量保留原话顺序和语气，只做必要的断句与标点整理。",
-    mockSettings.styleSystemPrompts.raw,
-    ["原文", "最小改写"],
-  ),
-  makeMockStylePack(
-    "builtin.light",
-    "builtin",
-    "light",
-    "轻度润色",
-    "把口述整理成顺畅、自然、可直接发送的文字，不扩写事实。",
-    mockSettings.styleSystemPrompts.light,
-    ["沟通", "自然"],
-  ),
-  makeMockStylePack(
-    "builtin.structured",
-    "builtin",
-    "structured",
-    "清晰结构",
-    "适合多事项和多主题口述，自动整理为层次清楚的结构化输出。",
-    mockSettings.styleSystemPrompts.structured,
-    ["结构化", "条理"],
-  ),
-  makeMockStylePack(
-    "builtin.formal",
-    "builtin",
-    "formal",
-    "正式表达",
-    "适合邮件、同步和工作沟通场景，语气更完整、专业、克制。",
-    mockSettings.styleSystemPrompts.formal,
-    ["正式", "工作沟通"],
-  ),
+  ...createBuiltinStylePacks(mockSettings.styleSystemPrompts),
   {
     ...makeMockStylePack(
       "custom.creator-note",
@@ -707,46 +707,9 @@ export function setStylePackEnabled(id: string, enabled: boolean): Promise<Style
 
 export function resetBuiltinStylePack(id: string): Promise<StylePack> {
   return invokeOrMock("reset_builtin_style_pack", { id }, () => {
-    const builtinDefaults: Record<string, StylePack> = {
-      "builtin.raw": makeMockStylePack(
-        "builtin.raw",
-        "builtin",
-        "raw",
-        "原文",
-        "尽量保留原话顺序和语气，只做必要的断句与标点整理。",
-        mockDefaultStyleSystemPrompts.raw,
-        ["原文", "最小改写"],
-      ),
-      "builtin.light": makeMockStylePack(
-        "builtin.light",
-        "builtin",
-        "light",
-        "轻度润色",
-        "把口述整理成顺畅、自然、可直接发送的文字，不扩写事实。",
-        "把口述整理成自然、顺畅、可直接发送的文字，去掉口头禅和重复，保留原意与语气。",
-        ["沟通", "自然"],
-      ),
-      "builtin.structured": makeMockStylePack(
-        "builtin.structured",
-        "builtin",
-        "structured",
-        "清晰结构",
-        "面向 AI 编程协作、技术排障和模型资讯，优先保证术语与结构准确。",
-        mockDefaultStyleSystemPrompts.structured,
-        ["AI 编程", "技术结构化"],
-      ),
-      "builtin.formal": makeMockStylePack(
-        "builtin.formal",
-        "builtin",
-        "formal",
-        "正式表达",
-        "适合邮件、同步和工作沟通场景，语气更完整、专业、克制。",
-        "输出适合工作沟通、邮件和汇报场景的正式表达，不扩写事实。",
-        ["正式", "工作沟通"],
-      ),
-    };
+    const builtinDefaults = createBuiltinStylePacks(mockDefaultStyleSystemPrompts);
     const current = mockStylePacks.find((pack) => pack.id === id);
-    const reset = builtinDefaults[id];
+    const reset = builtinDefaults.find((pack) => pack.id === id);
     if (!current || !reset) {
       throw new Error(`style pack not found: ${id}`);
     }

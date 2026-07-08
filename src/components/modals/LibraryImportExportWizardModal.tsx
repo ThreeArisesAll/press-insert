@@ -15,6 +15,11 @@ import {
   type ImportCustomLibrariesJsonResult,
   type ImportMode,
 } from "../../api";
+import {
+  EVENT_DATA_TRANSFER_COMPLETED,
+  EVENT_DATA_TRANSFER_FAILED,
+  EVENT_DATA_TRANSFER_PROGRESS,
+} from "../../constants/tauriEvents";
 import { playSound } from "../../utils/sound";
 import { Folder, Upload } from "../Icon";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";

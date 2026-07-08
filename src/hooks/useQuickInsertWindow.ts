@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { showInsertWindow, hideInsertWindow } from "../api";
+import { EVENT_INSERT_KEY_PRESSED } from "../constants/tauriEvents";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { playSound } from "../utils/sound";
