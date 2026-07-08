@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Event } from "@tauri-apps/api/event";
-import { cancelAiTask, startAiTask } from "../../api";
+import { cancelAiTask, startAiTask, toTaskProviderConfig } from "../../api";
 import type { AiCompletedEvent, AiFailedEvent, AiStreamEvent, AiFunctionType } from "../../types";
 import { checkTauriInternals } from "../../utils/tauriEnvironment";
 import { useNotificationStore } from "../../store/useNotificationStore";
@@ -193,16 +193,7 @@ export function useAiTaskRunner({
         const started = await startAiTask({
           function_type: functionType,
           input_text: sourceText,
-          provider: {
-            provider_type: provider.provider_type,
-            api_base_url: provider.api_base_url,
-            api_key: provider.api_key,
-            model: provider.model,
-            max_tokens: provider.max_tokens,
-            temperature: provider.temperature,
-            timeout_ms: provider.timeout_ms,
-            instance_id: provider.id,
-          },
+          provider: toTaskProviderConfig(provider),
           function_params: aiEngineConfig.function_params,
           custom_prompt: customPrompt,
         });

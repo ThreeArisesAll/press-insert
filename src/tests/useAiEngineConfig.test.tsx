@@ -5,7 +5,10 @@ import * as tauriApi from "../api";
 import * as tauriEnvironment from "../utils/tauriEnvironment";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
-vi.mock("../api");
+vi.mock("../api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api")>();
+  return { ...actual, getAiEngineConfig: vi.fn(), setAiEngineConfig: vi.fn(), validateAiProvider: vi.fn() };
+});
 vi.mock("../utils/tauriEnvironment");
 
 const mockGetAiEngineConfig = vi.mocked(tauriApi.getAiEngineConfig);

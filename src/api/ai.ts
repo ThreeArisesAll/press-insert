@@ -1,10 +1,26 @@
-/**
- * AI Engine API
- */
-
 import { invoke } from "@tauri-apps/api/core";
-import type { AiEngineConfig, AiTaskInput, AiStartTaskResult, AiValidateProviderResult } from "../types";
+import type {
+  AiEngineConfig,
+  AiProviderConfig,
+  AiTaskInput,
+  AiTaskProviderConfig,
+  AiStartTaskResult,
+  AiValidateProviderResult,
+} from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+
+export function toTaskProviderConfig(provider: AiProviderConfig): AiTaskProviderConfig {
+  return {
+    provider_type: provider.provider_type,
+    api_base_url: provider.api_base_url,
+    api_key: provider.api_key,
+    model: provider.model,
+    max_tokens: provider.max_tokens,
+    temperature: provider.temperature,
+    timeout_ms: provider.timeout_ms,
+    instance_id: provider.id,
+  };
+}
 
 function mergeKeyed<T extends Record<string, object>>(
   defaults: T,

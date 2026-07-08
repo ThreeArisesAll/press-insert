@@ -69,7 +69,14 @@ export { activateLicense, validateLicense, getLicenseInfo, purchasePro, restoreP
 export { getSetting, setSetting } from "./settings";
 
 // AI
-export { getAiEngineConfig, setAiEngineConfig, startAiTask, cancelAiTask, validateAiProvider } from "./ai";
+export {
+  getAiEngineConfig,
+  setAiEngineConfig,
+  startAiTask,
+  cancelAiTask,
+  validateAiProvider,
+  toTaskProviderConfig,
+} from "./ai";
 
 // Window
 export { setWindowBehavior } from "./window";

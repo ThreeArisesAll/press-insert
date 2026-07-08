@@ -3,6 +3,7 @@ import {
   getAiEngineConfig as getAiEngineConfigApi,
   setAiEngineConfig as setAiEngineConfigApi,
   validateAiProvider as validateAiProviderApi,
+  toTaskProviderConfig,
 } from "../api";
 import type { AiEngineConfig, AiProviderConfig } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
@@ -16,22 +17,11 @@ export function useAiEngineConfig(): UseAiEngineConfigResult {
   const [aiEngineConfig, setAiEngineConfig] = useState<AiEngineConfig>(DEFAULT_AI_ENGINE_CONFIG);
   const aiConfigHydratedRef = useRef(false);
 
-  const handleAiEngineConfigChange = useCallback((config: AiEngineConfig) => {
-    setAiEngineConfig(config);
-  }, []);
-
-  const handleValidateAiProvider = useCallback((provider: AiProviderConfig) => {
-    return validateAiProviderApi({
-      provider_type: provider.provider_type,
-      api_base_url: provider.api_base_url,
-      api_key: provider.api_key,
-      model: provider.model,
-      max_tokens: provider.max_tokens,
-      temperature: provider.temperature,
-      timeout_ms: provider.timeout_ms,
-      instance_id: provider.id,
-    });
-  }, []);
+  // ponytail: setAiEngineConfig is already a stable identity; no useCallback wrapper needed.
+  const handleValidateAiProvider = useCallback(
+    (provider: AiProviderConfig) => validateAiProviderApi(toTaskProviderConfig(provider)),
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -69,5 +59,5 @@ export function useAiEngineConfig(): UseAiEngineConfigResult {
     return () => clearTimeout(timer);
   }, [aiEngineConfig]);
 
-  return { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider };
+  return { aiEngineConfig, handleAiEngineConfigChange: setAiEngineConfig, handleValidateAiProvider };
 }
