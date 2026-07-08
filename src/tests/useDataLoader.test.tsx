@@ -10,7 +10,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInv
 vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockListen(...args) }));
 
 type DataLoaderModules = {
-  useDataLoader: () => { isLoading: boolean; error: string | null; refetch: () => Promise<void> };
+  useDataLoader: () => { isLoading: boolean; error: string | null };
   useContentUiStore: { getState: () => { lastAddedContentId: number | null } };
   useContentDataStore: {
     getState: () => { contents: Array<{ id: number; library_id: number }>; selectedContentId: number | null };

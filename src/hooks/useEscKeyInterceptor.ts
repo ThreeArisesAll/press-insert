@@ -1,69 +1,45 @@
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentUiStore } from "../store";
 
-interface UseEscKeyInterceptorOptions {
-  enabled?: boolean;
-  onEscIntercepted?: () => void;
-}
-
-const isTextInputFocused = (): boolean => {
+// ponytail: merged isTextInputFocused + isInsideDropdown — one activeElement read, one guard
+const isInteractiveFocus = (): boolean => {
   const active = document.activeElement;
   if (!active) return false;
-  const tagName = active.tagName.toLowerCase();
-  return tagName === "input" || tagName === "textarea" || active.getAttribute("contenteditable") === "true";
+  const tag = active.tagName.toLowerCase();
+  return (
+    tag === "input" ||
+    tag === "textarea" ||
+    active.getAttribute("contenteditable") === "true" ||
+    active.closest("[role='listbox'], [role='menu'], [role='dialog']") !== null
+  );
 };
 
-const isInsideDropdown = (): boolean => {
-  const active = document.activeElement;
-  if (!active) return false;
-  const dropdown = active.closest("[role='listbox'], [role='menu'], [role='dialog']");
-  return dropdown !== null;
-};
+const shouldPassthroughEsc = (): boolean =>
+  useInputModeStore.getState().isLocateMode || useContentUiStore.getState().sharedSwapContentIds.length > 0;
 
-const shouldPassthroughEsc = (): boolean => {
-  if (useInputModeStore.getState().isLocateMode) {
-    return true;
-  }
-  if (useContentUiStore.getState().sharedSwapContentIds.length > 0) {
-    return true;
-  }
-  return false;
-};
-
-export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) {
-  const { enabled = true, onEscIntercepted } = options;
+export function useEscKeyInterceptor() {
   const interceptedRef = useRef(false);
 
-  const handleEscKey = useCallback(
-    (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || !enabled || interceptedRef.current) {
+  useGlobalKeydown(
+    (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || interceptedRef.current) {
         return;
       }
-
       interceptedRef.current = true;
       setTimeout(() => {
         interceptedRef.current = false;
       }, 100);
 
-      if (!isTextInputFocused() && !isInsideDropdown()) {
-        event.preventDefault();
-
-        if (shouldPassthroughEsc()) {
-          onEscIntercepted?.();
-          return;
-        }
-
+      if (isInteractiveFocus()) {
+        return;
+      }
+      event.preventDefault();
+      if (!shouldPassthroughEsc()) {
         stopGlobalKeydownDispatch(event);
       }
-
-      onEscIntercepted?.();
     },
-    [enabled, onEscIntercepted],
+    { priority: 100 },
   );
-
-  useGlobalKeydown(handleEscKey, { enabled, priority: 100 });
 }
-
-export type { UseEscKeyInterceptorOptions };

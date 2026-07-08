@@ -131,7 +131,10 @@ describe("useQuickInsert combo insert chaining", () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
-    expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", { parts: [{ kind: "text", text: "Alpha Beta" }] });
+    expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", {
+      parts: [{ kind: "text", text: "Alpha Beta" }],
+      templateValues: {},
+    });
     expect(result.current.quickInsertState).toBe("normal");
   });
 

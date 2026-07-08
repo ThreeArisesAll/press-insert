@@ -17,8 +17,7 @@ function mergeLibraryContents(
   incomingContents: Content[],
 ): Content[] {
   const otherLibrariesContents = currentContents.filter((content) => content.library_id !== libraryId);
-  const uniqueIncoming = new Map(incomingContents.map((content) => [content.id, content]));
-  return [...otherLibrariesContents, ...uniqueIncoming.values()];
+  return [...otherLibrariesContents, ...incomingContents];
 }
 
 function hasStoreData(): boolean {
@@ -37,7 +36,6 @@ function clearListenerRef(unlistenRef: MutableRefObject<(() => void) | null>): v
 export interface UseDataLoaderReturn {
   isLoading: boolean;
   error: string | null;
-  refetch: () => Promise<void>;
 }
 
 export function useDataLoader(): UseDataLoaderReturn {
@@ -49,25 +47,15 @@ export function useDataLoader(): UseDataLoaderReturn {
   const reloadRequestIdRef = useRef(0);
   const librarySwitchRequestIdRef = useRef(0);
 
-  const loadAllData = useCallback(async (force = false): Promise<void> => {
-    if (force) {
-      globalDataLoaded = false;
-    }
-
-    if (!force && globalDataLoaded && hasStoreData()) {
+  const loadAllData = useCallback(async (): Promise<void> => {
+    if (globalDataLoaded && hasStoreData()) {
       setIsLoading(false);
       return;
     }
 
     if (globalLoadPromise) {
       await globalLoadPromise;
-      if (!force) {
-        return;
-      }
-      if (hasStoreData()) {
-        setIsLoading(false);
-        return;
-      }
+      return;
     }
 
     globalLoadPromise = (async () => {
@@ -265,5 +253,5 @@ export function useDataLoader(): UseDataLoaderReturn {
     };
   }, [selectedLibraryId]);
 
-  return { isLoading, error, refetch: () => loadAllData(true) };
+  return { isLoading, error };
 }

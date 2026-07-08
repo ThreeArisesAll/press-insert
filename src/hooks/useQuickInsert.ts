@@ -7,12 +7,11 @@ import { useQuickInsertStore, type QuickInsertFlowState, type QuickInsertError }
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder } from "../utils/contentType";
-import { findContentByToken } from "../utils/contentRapidId";
+import { buildContentTokenIndex, findContentByToken } from "../utils/contentRapidId";
 import { buildOrderedContentInsertPayload, executeOrderedContentInsert } from "../utils/insertExecution";
 import { useAutoAppendComboSpace } from "../store/useUiPreferencesStore";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
-import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
 import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
 import { useLibraryChangeReset } from "./useLibraryChangeReset";
 import { useRapidIdNotFoundDebounce } from "./useRapidIdNotFoundDebounce";
@@ -61,7 +60,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const enqueueNotification = useNotificationStore((s) => s.enqueue);
 
   const shouldSkipKeyEvent = useKeyboardInputGuard();
-  const contentIndex = useContentRapidIdIndex(contents);
+  const contentIndex = useMemo(() => buildContentTokenIndex(contents), [contents]);
 
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;

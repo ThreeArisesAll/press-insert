@@ -130,6 +130,7 @@ describe("useQuickInsertKeyHandler", () => {
           { kind: "text", text: "Second item" },
           { kind: "file", filePath: "/tmp/mock-image.png" },
         ],
+        templateValues: {},
       });
     });
   });

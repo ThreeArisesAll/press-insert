@@ -1,7 +1,12 @@
 import { asContentId, asLibraryId } from "../types";
 import { describe, expect, it } from "vitest";
 import type { Content } from "../types";
-import { buildContentRapidIdIndex, findContentByRapidIdIndexed, getContentRapidId } from "../utils/contentRapidId";
+import {
+  buildContentRapidIdIndex,
+  buildContentTokenIndex,
+  findContentByRapidIdIndexed,
+  getContentRapidId,
+} from "../utils/contentRapidId";
 import { createContent } from "./helpers/contentFactory";
 
 describe("contentRapidId utils", () => {
@@ -73,6 +78,34 @@ describe("contentRapidId utils", () => {
     it("handles empty contents array", () => {
       const index = buildContentRapidIdIndex([]);
       expect(index.size).toBe(0);
+    });
+  });
+
+  describe("buildContentTokenIndex", () => {
+    it("indexes by rapid_id as string key", () => {
+      const contents = [
+        createContent({ id: asContentId(10), rapid_id: asContentId(1), text_value: "Alpha" }),
+        createContent({ id: asContentId(20), rapid_id: asContentId(2), text_value: "Beta" }),
+      ];
+      const index = buildContentTokenIndex(contents);
+
+      expect(index.get("1")?.text_value).toBe("Alpha");
+      expect(index.get("2")?.text_value).toBe("Beta");
+      expect(index.size).toBe(2);
+    });
+
+    it("indexes alias lowercased alongside the numeric key", () => {
+      const content = createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "X" });
+      content.rapid_alias = "Foo";
+      const index = buildContentTokenIndex([content]);
+
+      expect(index.get("1")?.text_value).toBe("X");
+      expect(index.get("foo")?.text_value).toBe("X");
+      expect(index.get("Foo")).toBeUndefined();
+    });
+
+    it("handles empty contents array", () => {
+      expect(buildContentTokenIndex([]).size).toBe(0);
     });
   });
 

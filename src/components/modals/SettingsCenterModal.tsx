@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
-import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import {
   UserGuide,
   KeyIcon,
@@ -185,7 +184,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const handleDismiss = useCallback(() => {
     handleAiEngineConfigChange(draftConfig);
     onClose();
-    emitSettingsSyncEvent();
   }, [handleAiEngineConfigChange, draftConfig, onClose]);
 
   const handleSaveAndClose = useCallback(() => {
@@ -193,7 +191,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     playSound("/sounds/success-3.mp3");
     markSuccess();
     onClose();
-    emitSettingsSyncEvent();
   }, [handleAiEngineConfigChange, draftConfig, onClose, markSuccess]);
 
   const handleOpenJsonWizard = () => {

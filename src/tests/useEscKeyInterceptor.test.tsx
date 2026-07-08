@@ -42,38 +42,17 @@ describe("useEscKeyInterceptor", () => {
     expect(globalKeydownHandler).not.toBeNull();
   });
 
-  it("should accept custom enabled option", () => {
-    renderHook(() => useEscKeyInterceptor({ enabled: false }));
-
-    expect(globalKeydownHandler).not.toBeNull();
-  });
-
-  it("should call onEscIntercepted callback when provided", () => {
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
-  });
-
   it("should not intercept non-Escape keys", () => {
-    const onEscIntercepted = vi.fn();
+    renderHook(() => useEscKeyInterceptor());
 
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
-
-    const mockEvent = { key: "Enter", defaultPrevented: false, cancelBubble: false } as unknown as KeyboardEvent;
+    const mockEvent = createMockEscapeEvent({ key: "Enter" });
 
     act(() => {
       globalKeydownHandler!(mockEvent);
     });
 
-    expect(onEscIntercepted).not.toHaveBeenCalled();
+    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
   });
 
   it("should prevent default behavior and stop propagation to block window minimize", () => {
@@ -89,38 +68,26 @@ describe("useEscKeyInterceptor", () => {
     expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(mockEvent);
   });
 
-  it("should not intercept when disabled", () => {
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ enabled: false, onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(onEscIntercepted).not.toHaveBeenCalled();
-  });
-
   it("should throttle rapid Escape key presses", () => {
-    const onEscIntercepted = vi.fn();
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
+    renderHook(() => useEscKeyInterceptor());
 
+    const e1 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e1);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(e1.preventDefault).toHaveBeenCalledTimes(1);
 
+    const e2 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e2);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(e2.preventDefault).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(101);
+    const e3 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e3);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(2);
+    expect(e3.preventDefault).toHaveBeenCalledTimes(1);
   });
 });

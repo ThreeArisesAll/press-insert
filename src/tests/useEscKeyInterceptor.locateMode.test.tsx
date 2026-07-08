@@ -1,4 +1,3 @@
-import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
@@ -68,38 +67,6 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
 
     expect(mockEvent.preventDefault).toHaveBeenCalled();
     expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(mockEvent);
-  });
-
-  it("calls onEscIntercepted callback in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
-    expect(mockEvent.preventDefault).toHaveBeenCalled();
-    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
-  });
-
-  it("calls onEscIntercepted callback when not in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: false });
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
   });
 
   it("does not prevent default when text input is focused in locate mode", () => {
@@ -191,45 +158,31 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
     dialog.remove();
   });
 
-  it("does not intercept when disabled even in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ enabled: false, onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
-    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
-    expect(onEscIntercepted).not.toHaveBeenCalled();
-  });
-
   it("throttles rapid Escape presses in locate mode", () => {
     useInputModeStore.setState({ isLocateMode: true });
-    const onEscIntercepted = vi.fn();
 
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
+    renderHook(() => useEscKeyInterceptor());
 
+    const e1 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e1);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(e1.preventDefault).toHaveBeenCalledTimes(1);
     expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
 
+    const e2 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e2);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(e2.preventDefault).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(101);
+    const e3 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e3);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(2);
+    expect(e3.preventDefault).toHaveBeenCalledTimes(1);
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
   });
 
   it("transitions correctly from locate mode to normal mode", () => {

@@ -47,7 +47,7 @@ export function useContentSearch({
   const [searchContentTypes, setSearchContentTypes] = useState<SearchContentType[]>([]);
   const [searchMatchRapidId, setSearchMatchRapidId] = useState(true);
   const [selectedSearchTags, setSelectedSearchTags] = useState<string[]>([]);
-  const searchResultsSortMode = useMemo(() => getSearchResultsSortMode(searchScope), [searchScope]);
+  const searchResultsSortMode = getSearchResultsSortMode(searchScope);
 
   const libraryNamesById = useMemo(() => {
     const map = new Map<number, string>();

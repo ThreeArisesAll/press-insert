@@ -5,12 +5,11 @@
  * key handling. Renders children without adding any DOM elements.
  */
 
-import { useCallback } from "react";
 import type { Content, ContentId } from "./types";
 import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor";
 import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
 import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
-import { useModalStore, useNotificationStore } from "./store";
+import { useNotificationStore } from "./store";
 
 interface ShortcutLayerProps {
   children: React.ReactNode;
@@ -30,20 +29,10 @@ export function ShortcutLayer({
   onMoveLibraryRight,
 }: ShortcutLayerProps) {
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
-  const openModal = useModalStore((state) => state.openModal);
-  const closeModal = useModalStore((state) => state.closeModal);
-  const isLicenseManagerOpen = useModalStore((state) => state.isModalOpen("licenseManager"));
-  const openCreateLibraryModal = useCallback(() => openModal("createLibrary"), [openModal]);
-  const openCreateContentModal = useCallback(() => openModal("createContent"), [openModal]);
-  const closeLicenseManager = useCallback(() => closeModal("licenseManager"), [closeModal]);
 
   useEscKeyInterceptor();
 
   useGlobalAppShortcuts({
-    isLicenseManagerOpen,
-    openCreateLibraryModal,
-    openCreateContentModal,
-    closeLicenseManager,
     isSearchActive,
     sortedSearchResults,
     currentLibraryContentIds,

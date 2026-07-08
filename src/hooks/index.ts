@@ -12,4 +12,3 @@ export { registerGlobalShortcut, unregisterGlobalShortcut } from "../api";
 export type { CopyPasteResult } from "../api";
 
 export { useEscKeyInterceptor } from "./useEscKeyInterceptor";
-export type { UseEscKeyInterceptorOptions } from "./useEscKeyInterceptor";

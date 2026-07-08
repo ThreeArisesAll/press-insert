@@ -100,15 +100,7 @@ function renderShortcuts(options: RenderOptions = {}) {
     if (withQuickInsert) {
       useQuickInsert();
     }
-    useGlobalAppShortcuts({
-      isLicenseManagerOpen: false,
-      openCreateLibraryModal: vi.fn(),
-      openCreateContentModal: vi.fn(),
-      closeLicenseManager: vi.fn(),
-      isSearchActive,
-      sortedSearchResults,
-      currentLibraryContentIds,
-    });
+    useGlobalAppShortcuts({ isSearchActive, sortedSearchResults, currentLibraryContentIds });
   });
 
   if (options.selectedIds !== undefined) {

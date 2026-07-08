@@ -61,20 +61,12 @@ function renderShortcut(options: RenderShortcutOptions = {}) {
   const currentLibraryContentIds = options.currentLibraryContentIds ?? contents.map((c) => c.id);
   const sortedSearchResults = options.sortedSearchResults ?? contents;
 
-  renderHook(() =>
-    useGlobalAppShortcuts({
-      isLicenseManagerOpen: false,
-      openCreateLibraryModal: vi.fn(),
-      openCreateContentModal: vi.fn(),
-      closeLicenseManager: vi.fn(),
-      isSearchActive,
-      sortedSearchResults,
-      currentLibraryContentIds,
-    }),
-  );
+  renderHook(() => useGlobalAppShortcuts({ isSearchActive, sortedSearchResults, currentLibraryContentIds }));
 
   if (options.selectedIds !== undefined) {
-    useSelectionStore.getState().setSelectedContentIds(options.selectedIds ?? [], options.selectionScope ?? "content-list");
+    useSelectionStore
+      .getState()
+      .setSelectedContentIds(options.selectedIds ?? [], options.selectionScope ?? "content-list");
   }
 }
 

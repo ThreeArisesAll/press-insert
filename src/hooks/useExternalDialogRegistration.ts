@@ -6,13 +6,8 @@ export function useExternalDialogRegistration(active: boolean): void {
   const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
 
   useEffect(() => {
-    if (!active) {
-      return;
-    }
-
+    if (!active) return;
     registerExternalDialog();
-    return () => {
-      unregisterExternalDialog();
-    };
+    return unregisterExternalDialog;
   }, [active, registerExternalDialog, unregisterExternalDialog]);
 }

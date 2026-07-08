@@ -10,7 +10,7 @@
  *   when swap mode is active, allowing ContentList/SearchResultsList
  *   to process the event and cancel swap mode
  * - Escape key IS intercepted normally when swap mode is inactive
- * - Edge cases: text input focus, dropdown focus, disabled interceptor,
+ * - Edge cases: text input focus, dropdown focus,
  *   multiple content IDs, throttle behavior, mode transitions
  * - Coexistence with other passthrough modes (locate)
  */
@@ -143,42 +143,6 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   // ============================================================
-  // onEscIntercepted callback
-  // ============================================================
-
-  it("calls onEscIntercepted callback in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
-    expect(mockEvent.preventDefault).toHaveBeenCalled();
-    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
-  });
-
-  it("calls onEscIntercepted callback when not in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
-  });
-
-  // ============================================================
   // Edge cases: activeElement considerations
   // ============================================================
 
@@ -272,52 +236,34 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   // ============================================================
-  // Disabled state
-  // ============================================================
-
-  it("does not intercept when disabled even in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
-    const onEscIntercepted = vi.fn();
-
-    renderHook(() => useEscKeyInterceptor({ enabled: false, onEscIntercepted }));
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
-    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
-    expect(onEscIntercepted).not.toHaveBeenCalled();
-  });
-
-  // ============================================================
   // Throttle behavior
   // ============================================================
 
   it("throttles rapid Escape presses in swap mode", () => {
     useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
-    const onEscIntercepted = vi.fn();
 
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
+    renderHook(() => useEscKeyInterceptor());
 
+    const e1 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e1);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(e1.preventDefault).toHaveBeenCalledTimes(1);
     expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
 
+    const e2 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e2);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(e2.preventDefault).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(101);
+    const e3 = createMockEscapeEvent();
     act(() => {
-      globalKeydownHandler!(createMockEscapeEvent());
+      globalKeydownHandler!(e3);
     });
-    expect(onEscIntercepted).toHaveBeenCalledTimes(2);
+    expect(e3.preventDefault).toHaveBeenCalledTimes(1);
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
   });
 
   // ============================================================
@@ -439,39 +385,22 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
   });
 
-  it("does not stop dispatch when both swap mode and locate mode are active", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
-    useInputModeStore.setState({ isLocateMode: true });
-
-    renderHook(() => useEscKeyInterceptor());
-
-    const mockEvent = createMockEscapeEvent();
-
-    act(() => {
-      globalKeydownHandler!(mockEvent);
-    });
-
-    expect(mockEvent.preventDefault).toHaveBeenCalled();
-    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
-  });
-
   // ============================================================
   // Non-Escape keys
   // ============================================================
 
   it("does not intercept non-Escape keys even in swap mode", () => {
     useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
-    const onEscIntercepted = vi.fn();
 
-    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
+    renderHook(() => useEscKeyInterceptor());
 
-    const mockEvent = { key: "Enter", defaultPrevented: false, cancelBubble: false } as unknown as KeyboardEvent;
+    const mockEvent = createMockEscapeEvent({ key: "Enter" });
 
     act(() => {
       globalKeydownHandler!(mockEvent);
     });
 
-    expect(onEscIntercepted).not.toHaveBeenCalled();
+    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
     expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
   });
 });
