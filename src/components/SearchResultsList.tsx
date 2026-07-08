@@ -176,16 +176,16 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   // Component-specific actions (not shared with ContentList)
   // ============================================================
 
+  // ponytail: local helper — same expression appeared 4× across action handlers
+  const resolveTargetIds = (contentId: ContentId, contentIds?: ContentId[]) =>
+    contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
+
   const actions = React.useMemo(
     () => ({
       onToggleStar: handleToggleStar,
-      onEdit: (contentId: ContentId) => {
-        openEditContentModal(contentId);
-      },
+      onEdit: openEditContentModal,
       onInsert: async (contentId: ContentId, contentIds?: ContentId[]) => {
-        const targetContentIds =
-          contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
-        const orderedContents = targetContentIds.map((id) => contentById.get(id) ?? null);
+        const orderedContents = resolveTargetIds(contentId, contentIds).map((id) => contentById.get(id) ?? null);
 
         try {
           const result = await executeOrderedContentInsert(orderedContents);
@@ -197,21 +197,15 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         }
       },
       onMove: (contentId: ContentId, contentIds?: ContentId[]) => {
-        openMoveContentModal(
-          contentId,
-          contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current),
-        );
+        openMoveContentModal(contentId, resolveTargetIds(contentId, contentIds));
       },
       onDelete: (contentId: ContentId, contentIds?: ContentId[]) => {
-        openDeleteContentModal(
-          contentId,
-          contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current),
-        );
+        openDeleteContentModal(contentId, resolveTargetIds(contentId, contentIds));
       },
       onDuplicate: async (contentId: ContentId, contentIds?: ContentId[]) => {
-        const targetContentIds =
-          contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
-        const sources = targetContentIds.map((id) => contentById.get(id)).filter((c): c is Content => !!c);
+        const sources = resolveTargetIds(contentId, contentIds)
+          .map((id) => contentById.get(id))
+          .filter((c): c is Content => !!c);
         await duplicateContents(sources, {
           t,
           logPrefix: "SearchResultsList",
