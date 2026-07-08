@@ -190,12 +190,6 @@ pub fn get_machine_code() -> Result<String> {
     Ok(format!("{:x}", result)[..32].to_string())
 }
 
-/// Tauri command to get the machine code
-#[tauri::command]
-pub async fn get_machine_code_command() -> std::result::Result<String, String> {
-    get_machine_code().map_err(|e| e.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

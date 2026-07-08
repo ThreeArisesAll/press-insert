@@ -204,47 +204,6 @@ pub async fn validate_license_command(
     }
 }
 
-/// Tauri command to check if user is premium
-#[tauri::command]
-#[allow(unreachable_code)]
-pub async fn check_is_premium_command(app_handle: AppHandle) -> Result<bool, String> {
-    let license = crate::services::get_license(&app_handle)?;
-
-    #[cfg(debug_assertions)]
-    if is_super_license(license.license_key.as_deref()) {
-        return Ok(license.is_active);
-    }
-
-    if !license.is_active {
-        return Ok(false);
-    }
-
-    // Check machine code matches
-    let current_machine_code = match crate::machine_id::get_machine_code() {
-        Ok(code) => code,
-        Err(_) => return Ok(false),
-    };
-
-    if license
-        .machine_code
-        .as_deref()
-        .map(|stored_code| stored_code != current_machine_code)
-        .unwrap_or(true)
-    {
-        return Ok(false);
-    }
-
-    let state = core::LicenseState {
-        is_active: license.is_active,
-        activated_at: license.activated_at,
-        last_validated_at: license.last_validated_at,
-        consecutive_failures: license.consecutive_failures,
-        last_failure_at: license.last_failure_at,
-    };
-
-    Ok(core::is_license_usable(&state))
-}
-
 /// Tauri command to get license info
 #[tauri::command]
 #[allow(unreachable_code)]

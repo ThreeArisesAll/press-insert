@@ -82,8 +82,6 @@ describe("api/index.ts re-export completeness", () => {
   it("exports all license API functions", () => {
     expect(typeof api.activateLicense).toBe("function");
     expect(typeof api.validateLicense).toBe("function");
-    expect(typeof api.getMachineCode).toBe("function");
-    expect(typeof api.checkIsPro).toBe("function");
     expect(typeof api.getLicenseInfo).toBe("function");
   });
 

@@ -27,8 +27,6 @@ import {
   // License
   activateLicense,
   validateLicense,
-  getMachineCode,
-  checkIsPro,
   // Settings
   getSetting,
   // AI Engine
@@ -446,22 +444,6 @@ describe("tauri API license operations", () => {
     expect(mockInvoke).toHaveBeenCalledWith("validate_license_command");
     expect(result.valid).toBe(true);
     expect(result.license_key).toBe("XXXX-XXXX");
-  });
-
-  it("getMachineCode returns machine code", async () => {
-    mockInvoke.mockResolvedValueOnce("MACHINE-123");
-
-    const result = await getMachineCode();
-
-    expect(result).toBe("MACHINE-123");
-  });
-
-  it("checkIsPro returns premium status", async () => {
-    mockInvoke.mockResolvedValueOnce(true);
-
-    const result = await checkIsPro();
-
-    expect(result).toBe(true);
   });
 });
 

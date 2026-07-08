@@ -22,7 +22,6 @@ use press_insert_lib::{
     hide_main_window,
     init_file_logger,
     license,
-    machine_id,
     make_qa_window_draggable_macos,
     media_protocol,
     observability,
@@ -493,11 +492,9 @@ fn main() {
             clipboard::get_clipboard_text,
             clipboard::set_clipboard_text,
             clipboard::get_clipboard_image,
-            // ── PressInsert: Machine ID / License commands ──
-            machine_id::get_machine_code_command,
+            // ── PressInsert: License commands ──
             license::commands::activate_license_command,
             license::commands::validate_license_command,
-            license::commands::check_is_premium_command,
             license::commands::get_license_info_command,
             // ── PressInsert: StoreKit IAP commands (macOS only) ──
             #[cfg(target_os = "macos")]
