@@ -4,6 +4,7 @@ import { asLibraryId, type LibraryId } from "../types";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
+import { useNotificationStore } from "../store";
 import {
   createLibrary as createLibraryApi,
   updateLibrary as updateLibraryApi,
@@ -15,7 +16,6 @@ import { playSound } from "../utils/sound";
 import { moveContentsBetweenLibraries } from "../store/useContentDataStore";
 
 interface UseLibraryHandlersOptions {
-  showAppNotice: (message: string, type: "info" | "error") => void;
   libraryById: Map<LibraryId, Library>;
   selectedLibraryId: LibraryId | null;
   openRenameLibraryModal: (id: LibraryId) => void;
@@ -25,7 +25,6 @@ interface UseLibraryHandlersOptions {
 }
 
 export function useLibraryHandlers({
-  showAppNotice,
   libraryById,
   selectedLibraryId,
   openRenameLibraryModal,
@@ -50,36 +49,30 @@ export function useLibraryHandlers({
     [setSelectedLibraryId],
   );
 
-  const handleRenameLibrary = useCallback(
-    async (id: LibraryId, name: string) => {
-      try {
-        const updatedLibrary = await updateLibraryApi(id, name);
-        useLibraryStore
-          .getState()
-          .updateLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
-      } catch (error) {
-        console.error("Failed to rename library:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to rename library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
+  const handleRenameLibrary = useCallback(async (id: LibraryId, name: string) => {
+    try {
+      const updatedLibrary = await updateLibraryApi(id, name);
+      useLibraryStore
+        .getState()
+        .updateLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
+    } catch (error) {
+      console.error("Failed to rename library:", error);
+      const message = error instanceof Error ? error.message : String(error);
+      useNotificationStore.getState().enqueue({ message: `Failed to rename library: ${message}`, type: "error" });
+    }
+  }, []);
 
-  const handleDeleteLibrary = useCallback(
-    async (id: LibraryId) => {
-      try {
-        await deleteLibraryApi(id);
-        useLibraryStore.getState().deleteLibrary(id);
-        useContentDataStore.getState().removeContentsByLibrary(id);
-      } catch (error) {
-        console.error("Failed to delete library:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to delete library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
+  const handleDeleteLibrary = useCallback(async (id: LibraryId) => {
+    try {
+      await deleteLibraryApi(id);
+      useLibraryStore.getState().deleteLibrary(id);
+      useContentDataStore.getState().removeContentsByLibrary(id);
+    } catch (error) {
+      console.error("Failed to delete library:", error);
+      const message = error instanceof Error ? error.message : String(error);
+      useNotificationStore.getState().enqueue({ message: `Failed to delete library: ${message}`, type: "error" });
+    }
+  }, []);
 
   const handleClearLibrarySuccess = useCallback(() => {
     if (selectedLibraryId === null) return;
@@ -116,71 +109,65 @@ export function useLibraryHandlers({
     });
   }, []);
 
-  const handleMoveLibraryLeft = useCallback(
-    async (libraryId: string) => {
-      const libraryIdNum = parseInt(libraryId, 10);
-      const libraryState = useLibraryStore.getState();
-      const librariesSnapshot = libraryState.libraries;
+  const handleMoveLibraryLeft = useCallback(async (libraryId: string) => {
+    const libraryIdNum = parseInt(libraryId, 10);
+    const libraryState = useLibraryStore.getState();
+    const librariesSnapshot = libraryState.libraries;
 
-      const customLibraries = librariesSnapshot
-        .filter((lib) => lib.library_type !== "clipboard")
-        .sort((a, b) => a.position - b.position);
+    const customLibraries = librariesSnapshot
+      .filter((lib) => lib.library_type !== "clipboard")
+      .sort((a, b) => a.position - b.position);
 
-      const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-      if (currentIndex <= 0) return;
+    const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
+    if (currentIndex <= 0) return;
 
-      const reordered = [...customLibraries];
-      [reordered[currentIndex - 1], reordered[currentIndex]] = [reordered[currentIndex], reordered[currentIndex - 1]];
+    const reordered = [...customLibraries];
+    [reordered[currentIndex - 1], reordered[currentIndex]] = [reordered[currentIndex], reordered[currentIndex - 1]];
 
-      try {
-        await reorderLibrariesApi(reordered.map((lib) => lib.id));
-        const updatedLibraries = librariesSnapshot.map((lib) => {
-          if (lib.library_type === "clipboard") return lib;
-          const newIndex = reordered.findIndex((r) => r.id === lib.id);
-          return { ...lib, position: newIndex };
-        });
-        libraryState.setLibraries(updatedLibraries);
-      } catch (error) {
-        console.error("Failed to reorder libraries:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to reorder library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
+    try {
+      await reorderLibrariesApi(reordered.map((lib) => lib.id));
+      const updatedLibraries = librariesSnapshot.map((lib) => {
+        if (lib.library_type === "clipboard") return lib;
+        const newIndex = reordered.findIndex((r) => r.id === lib.id);
+        return { ...lib, position: newIndex };
+      });
+      libraryState.setLibraries(updatedLibraries);
+    } catch (error) {
+      console.error("Failed to reorder libraries:", error);
+      const message = error instanceof Error ? error.message : String(error);
+      useNotificationStore.getState().enqueue({ message: `Failed to reorder library: ${message}`, type: "error" });
+    }
+  }, []);
 
-  const handleMoveLibraryRight = useCallback(
-    async (libraryId: string) => {
-      const libraryIdNum = parseInt(libraryId, 10);
-      const libraryState = useLibraryStore.getState();
-      const librariesSnapshot = libraryState.libraries;
+  const handleMoveLibraryRight = useCallback(async (libraryId: string) => {
+    const libraryIdNum = parseInt(libraryId, 10);
+    const libraryState = useLibraryStore.getState();
+    const librariesSnapshot = libraryState.libraries;
 
-      const customLibraries = librariesSnapshot
-        .filter((lib) => lib.library_type !== "clipboard")
-        .sort((a, b) => a.position - b.position);
+    const customLibraries = librariesSnapshot
+      .filter((lib) => lib.library_type !== "clipboard")
+      .sort((a, b) => a.position - b.position);
 
-      const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-      if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return;
+    const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
+    if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return;
 
-      const reordered = [...customLibraries];
-      [reordered[currentIndex], reordered[currentIndex + 1]] = [reordered[currentIndex + 1], reordered[currentIndex]];
+    const reordered = [...customLibraries];
+    [reordered[currentIndex], reordered[currentIndex + 1]] = [reordered[currentIndex + 1], reordered[currentIndex]];
 
-      try {
-        await reorderLibrariesApi(reordered.map((lib) => lib.id));
-        const updatedLibraries = librariesSnapshot.map((lib) => {
-          if (lib.library_type === "clipboard") return lib;
-          const newIndex = reordered.findIndex((r) => r.id === lib.id);
-          return { ...lib, position: newIndex };
-        });
-        libraryState.setLibraries(updatedLibraries);
-      } catch (error) {
-        console.error("Failed to reorder libraries:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to reorder library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
+    try {
+      await reorderLibrariesApi(reordered.map((lib) => lib.id));
+      const updatedLibraries = librariesSnapshot.map((lib) => {
+        if (lib.library_type === "clipboard") return lib;
+        const newIndex = reordered.findIndex((r) => r.id === lib.id);
+        return { ...lib, position: newIndex };
+      });
+      libraryState.setLibraries(updatedLibraries);
+    } catch (error) {
+      console.error("Failed to reorder libraries:", error);
+      const message = error instanceof Error ? error.message : String(error);
+      useNotificationStore.getState().enqueue({ message: `Failed to reorder library: ${message}`, type: "error" });
+    }
+  }, []);
 
   const handleRenameLibraryClick = useCallback(
     (libraryId: string) => openRenameLibraryModal(asLibraryId(parseInt(libraryId, 10))),

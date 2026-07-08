@@ -62,7 +62,6 @@ export function AppShell() {
     handleClearLibrary,
     handleCreateContent,
   } = useLibraryHandlers({
-    showAppNotice: data.showAppNotice,
     libraryById: data.libraryById,
     selectedLibraryId: data.selectedLibraryId,
     openRenameLibraryModal: handlers.openRenameLibraryModal,

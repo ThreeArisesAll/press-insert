@@ -12,6 +12,7 @@ import { act, renderHook, waitFor } from "./testUtils";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
+import { useNotificationStore } from "../store";
 import { createContent, createLibrary } from "./helpers/contentFactory";
 import { I18nProvider } from "../i18n/I18nProvider";
 import React from "react";
@@ -57,12 +58,12 @@ function setupStores() {
     sharedSwapContentIds: [],
     sharedSwapSourceLibraryId: null,
   });
+  useNotificationStore.getState().clear();
 }
 
 async function renderHandlers(overrides?: Record<string, unknown>) {
   const { useLibraryHandlers } = await import("../hooks/useLibraryHandlers");
   const props = {
-    showAppNotice: vi.fn(),
     libraryById: new Map<number, import("../types").Library>(),
     selectedLibraryId: asLibraryId(1),
     openRenameLibraryModal: vi.fn(),
@@ -121,18 +122,22 @@ describe("useLibraryHandlers", () => {
       expect(useLibraryStore.getState().libraries[0].name).toBe("Updated");
     });
 
-    it("shows app notice when API call fails", async () => {
+    it("enqueues error notification when API call fails", async () => {
       mockUpdateLibraryApi.mockRejectedValue(new Error("rename failed"));
       useLibraryStore.setState({
         libraries: [createLibrary({ id: asLibraryId(1), name: "Old" })],
         selectedLibraryId: asLibraryId(1),
       });
-      const { result, props } = await renderHandlers();
+      const { result } = await renderHandlers();
       await act(async () => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.handleRenameLibrary(1, "Fail");
       });
-      expect(props.showAppNotice).toHaveBeenCalledWith(expect.stringContaining("rename failed"), "error");
+      expect(useNotificationStore.getState().notifications).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ message: expect.stringContaining("rename failed"), type: "error" }),
+        ]),
+      );
     });
   });
 
@@ -160,14 +165,18 @@ describe("useLibraryHandlers", () => {
       ]);
     });
 
-    it("shows app notice when API call fails", async () => {
+    it("enqueues error notification when API call fails", async () => {
       mockDeleteLibraryApi.mockRejectedValue(new Error("delete failed"));
-      const { result, props } = await renderHandlers();
+      const { result } = await renderHandlers();
       await act(async () => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.handleDeleteLibrary(99);
       });
-      expect(props.showAppNotice).toHaveBeenCalledWith(expect.stringContaining("delete failed"), "error");
+      expect(useNotificationStore.getState().notifications).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ message: expect.stringContaining("delete failed"), type: "error" }),
+        ]),
+      );
     });
   });
 
@@ -299,7 +308,7 @@ describe("useLibraryHandlers", () => {
       expect(mockReorderLibrariesApi).toHaveBeenCalledWith([3, 2]);
     });
 
-    it("shows app notice when API call fails", async () => {
+    it("enqueues error notification when API call fails", async () => {
       mockReorderLibrariesApi.mockRejectedValue(new Error("reorder failed"));
       useLibraryStore.setState({
         libraries: [
@@ -308,11 +317,15 @@ describe("useLibraryHandlers", () => {
         ],
         selectedLibraryId: asLibraryId(1),
       });
-      const { result, props } = await renderHandlers();
+      const { result } = await renderHandlers();
       await act(async () => {
         await result.current.handleMoveLibraryLeft("2");
       });
-      expect(props.showAppNotice).toHaveBeenCalledWith(expect.stringContaining("reorder failed"), "error");
+      expect(useNotificationStore.getState().notifications).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ message: expect.stringContaining("reorder failed"), type: "error" }),
+        ]),
+      );
     });
   });
 

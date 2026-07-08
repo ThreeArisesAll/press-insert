@@ -10,8 +10,7 @@ import { useEffect } from "react";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
-import { useAppNotice } from "./hooks/useAppNotice";
-import { useSelectionStore, useTemplateVariablesStore } from "./store";
+import { useSelectionStore, useTemplateVariablesStore, useNotificationStore } from "./store";
 import { checkPendingTemplateRequests } from "./api";
 import { checkTauriInternals } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
@@ -33,7 +32,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   useWindowBehaviorSync();
   useInsertTimingLog();
 
-  const showAppNotice = useAppNotice();
   const isTauri = checkTauriInternals();
 
   // Selection scope sync — clear selection when switching between search and content-list
@@ -76,7 +74,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
         typeof event.payload === "string" && event.payload.trim().length > 0 ?
           event.payload
         : "Unable to resolve *-/--/=- trigger content.";
-      showAppNotice(message, "error");
+      useNotificationStore.getState().enqueue({ message, type: "error" });
       playSound("/sounds/cancel-2.mp3");
       // A failed direct-insert also implies the backend has torn down its
       // template-values sender; close any in-flight detached popup so the
@@ -150,10 +148,12 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   useTauriEventListener(
     EVENT_PI_LISTENER_DIED,
     () => {
-      showAppNotice(
-        "Direct Insert has stopped working due to an internal error. Please restart the app to restore it.",
-        "error",
-      );
+      useNotificationStore
+        .getState()
+        .enqueue({
+          message: "Direct Insert has stopped working due to an internal error. Please restart the app to restore it.",
+          type: "error",
+        });
       playSound("/sounds/cancel-2.mp3");
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },

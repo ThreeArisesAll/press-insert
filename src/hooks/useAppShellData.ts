@@ -9,7 +9,7 @@ import {
 } from "../store";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
-import { useAppNotice } from "./useAppNotice";
+import { useNotificationStore } from "../store";
 import { useContentSearch } from "./useContentSearch";
 import { useQuickInsert } from "./useQuickInsert";
 import { useAiEngineConfig } from "./useAiEngineConfig";
@@ -29,8 +29,6 @@ export function useAppShellData() {
   const contentSortMode = useContentSortMode();
   const contentSortDirection = useContentSortDirection();
   const { setContentSortMode, setContentSortDirection } = useUIActions();
-
-  const showAppNotice = useAppNotice();
 
   const { aiEngineConfig } = useAiEngineConfig();
 
@@ -66,7 +64,7 @@ export function useAppShellData() {
   const quickInsert = useQuickInsert({
     onInsertError: (error) => {
       const message = error instanceof Error ? error.message : String(error);
-      showAppNotice(message || "Failed to insert content.", "error");
+      useNotificationStore.getState().enqueue({ message: message || "Failed to insert content.", type: "error" });
     },
   });
 
@@ -111,7 +109,6 @@ export function useAppShellData() {
     setSearchMatchRapidId,
     setSearchQuery,
     setSearchScope,
-    showAppNotice,
     sortedSearchResults,
   };
 }
