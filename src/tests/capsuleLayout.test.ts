@@ -8,7 +8,6 @@ describe("capsuleLayout", () => {
       expect(winMetrics.width).toBe(196);
       expect(winMetrics.height).toBe(52);
       expect(winMetrics.textWidth).toBe(104);
-      expect(winMetrics.boxSizing).toBe("border-box");
     });
 
     it("returns correct metrics for macOS", () => {
@@ -16,7 +15,6 @@ describe("capsuleLayout", () => {
       expect(macMetrics.width).toBe(176);
       expect(macMetrics.height).toBe(42);
       expect(macMetrics.textWidth).toBe(84);
-      expect(macMetrics.boxSizing).toBe("border-box");
     });
   });
 
@@ -26,7 +24,6 @@ describe("capsuleLayout", () => {
       expect(winHost.width).toBe(220);
       expect(winHost.height).toBe(84);
       expect(winHost.horizontalInset).toBe(12);
-      expect(winHost.boxSizing).toBe("border-box");
 
       const winMetrics = getCapsulePillMetrics("win");
       expect(winHost.width).toBe(winMetrics.width + winHost.horizontalInset * 2);
@@ -38,12 +35,6 @@ describe("capsuleLayout", () => {
       expect(winHostWithTranslation.width).toBe(220);
       expect(winHostWithTranslation.height).toBe(118);
       expect(winHostWithTranslation.horizontalInset).toBe(12);
-      expect(winHostWithTranslation.boxSizing).toBe("border-box");
-    });
-
-    it("returns correct host metrics for macOS", () => {
-      const macHost = getCapsuleHostMetrics("mac", false);
-      expect(macHost.boxSizing).toBe("border-box");
     });
   });
 

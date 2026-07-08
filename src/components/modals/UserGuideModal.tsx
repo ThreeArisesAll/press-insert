@@ -3,6 +3,7 @@ import { useI18n } from "../../i18n";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import { playSound } from "../../utils/sound";
+import { detectOS } from "../../lib/detectOS";
 
 export interface UserGuideModalProps {
   isOpen: boolean;
@@ -18,7 +19,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   defaultHideOnStartup = false,
 }) => {
   const { t, messages } = useI18n();
-  const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+  const isMac = detectOS() === "mac";
   const modKey = isMac ? "Cmd" : "Ctrl";
   const [currentStep, setCurrentStep] = useState(0);
   const [hideOnStartup, setHideOnStartup] = useState(defaultHideOnStartup);

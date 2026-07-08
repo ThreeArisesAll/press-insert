@@ -199,7 +199,7 @@ function Pill({ os, state, level, insertedChars, message, operating, onCancel, o
       style={{
         width: metrics.width,
         height: metrics.height,
-        boxSizing: metrics.boxSizing,
+        boxSizing: "border-box",
         background: "hsl(var(--background))",
         transform: `scale(${scale.toFixed(4)})`,
         transformOrigin: "center",
@@ -296,7 +296,7 @@ export function Capsule() {
       style={{
         paddingLeft: hostMetrics.horizontalInset,
         paddingRight: hostMetrics.horizontalInset,
-        boxSizing: hostMetrics.boxSizing,
+        boxSizing: "border-box",
         paddingTop: os === "win" ? Math.max(0, hostMetrics.height - metrics.height - hostMetrics.bottomInset) : 0,
         paddingBottom: os === "win" ? hostMetrics.bottomInset : 0,
         animation:

@@ -28,6 +28,7 @@ import { SUPPORTED_LANGUAGES, type ShortcutBinding } from "../lib/types";
 import { useI18n, SUPPORTED_LOCALES } from "../i18n";
 import { blurAllFocusableElements } from "../utils/domFocus";
 import { formatComboLabel } from "../lib/hotkey";
+import { detectOS } from "../lib/detectOS";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import {
   useTheme,
@@ -150,7 +151,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const translationTargetLangRef = useRef<HTMLDivElement>(null);
   const translationTargetLangFirstButtonRef = useRef<HTMLButtonElement>(null);
 
-  const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
+  const isMac = useMemo(() => detectOS() === "mac", []);
 
   const langOptions = useMemo(
     () =>

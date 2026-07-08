@@ -6,7 +6,6 @@ export interface CapsulePillMetrics {
   width: number;
   height: number;
   textWidth: number;
-  boxSizing: "border-box" | "content-box";
 }
 
 export interface CapsuleHostMetrics {
@@ -15,7 +14,6 @@ export interface CapsuleHostMetrics {
   horizontalInset: number;
   bottomInset: number;
   badgeGap: number;
-  boxSizing: "border-box" | "content-box";
 }
 
 export interface CapsuleMessageLayout {
@@ -26,10 +24,10 @@ export interface CapsuleMessageLayout {
 export function getCapsulePillMetrics(os: OS): CapsulePillMetrics {
   if (os === "win") {
     // Windows metrics must stay consistent with the window life-size defined in src-tauri/src/lib.rs.
-    return { width: 196, height: 52, textWidth: 104, boxSizing: "border-box" };
+    return { width: 196, height: 52, textWidth: 104 };
   }
 
-  return { width: 176, height: 42, textWidth: 84, boxSizing: "border-box" };
+  return { width: 176, height: 42, textWidth: 84 };
 }
 
 // macOS uses 1.2.11 calc layout without relying on host metrics; Windows needs a larger host
@@ -44,10 +42,9 @@ export function getCapsuleHostMetrics(os: OS, translationActive: boolean): Capsu
       horizontalInset,
       bottomInset: 12,
       badgeGap: 8,
-      boxSizing: "border-box",
     };
   }
-  return { width: 176, height: 42, horizontalInset: 0, bottomInset: 0, badgeGap: 8, boxSizing: "border-box" };
+  return { width: 176, height: 42, horizontalInset: 0, bottomInset: 0, badgeGap: 8 };
 }
 
 export function getCapsuleMessageLayout(os: OS, kind: CapsuleMessageKind): CapsuleMessageLayout {

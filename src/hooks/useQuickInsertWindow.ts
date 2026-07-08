@@ -122,7 +122,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
 
     const setup = async (): Promise<void> => {
       try {
-        const fn = await listen<unknown>("insert_key_pressed", async () => {
+        const fn = await listen<unknown>(EVENT_INSERT_KEY_PRESSED, async () => {
           onInsertPressed?.();
           const shown = await showWindow();
           if (shown) {

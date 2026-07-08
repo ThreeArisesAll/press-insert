@@ -139,8 +139,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   }, [isOpen]);
 
   const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
-  const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
-  const os = useMemo(() => detectOS(), []);
+  const isMac = useMemo(() => detectOS() === "mac", []);
   const windowBehaviorOptions = useMemo((): Array<{ value: WindowBehavior; label: string }> => {
     const options: Array<{ value: WindowBehavior; label: string }> = [
       { value: "normal", label: t("windowBehavior.normal") },

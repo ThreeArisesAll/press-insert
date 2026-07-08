@@ -8,7 +8,7 @@
  *
  * Adding a new modal:
  *   1. Create the component file
- *   2. Register it in src/constants/modalRegistry.ts (ModalId + lazy import)
+ *   2. Add an entry in src/constants/modalRegistry.ts (ModalId + lazy import)
  *   3. If it needs external props, add a case in getModalProps() below
  */
 
@@ -215,7 +215,7 @@ export function ModalManager({
 
   return (
     <Suspense fallback={null}>
-      {modalRegistry.getAll().map((def) => {
+      {modalRegistry.map((def) => {
         // Determine if this modal is open
         let isOpen = false;
 

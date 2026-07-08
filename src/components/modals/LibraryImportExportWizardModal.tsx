@@ -116,7 +116,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
     const register = async () => {
       try {
-        const progressUnlisten = await listen<DataTransferProgressEvent>("data-transfer://progress", (event) => {
+        const progressUnlisten = await listen<DataTransferProgressEvent>(EVENT_DATA_TRANSFER_PROGRESS, (event) => {
           if (mounted) {
             setProgress(event.payload);
           }
@@ -127,7 +127,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         }
         unlistenProgress = progressUnlisten;
 
-        const completedUnlisten = await listen<DataTransferCompletedEvent>("data-transfer://completed", () => {
+        const completedUnlisten = await listen<DataTransferCompletedEvent>(EVENT_DATA_TRANSFER_COMPLETED, () => {
           if (mounted) {
             setIsRunning(false);
           }
@@ -138,7 +138,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         }
         unlistenCompleted = completedUnlisten;
 
-        const failedUnlisten = await listen<DataTransferFailedEvent>("data-transfer://failed", (event) => {
+        const failedUnlisten = await listen<DataTransferFailedEvent>(EVENT_DATA_TRANSFER_FAILED, (event) => {
           if (mounted) {
             setIsRunning(false);
             setError(event.payload.message);
