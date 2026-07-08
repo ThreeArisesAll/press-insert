@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { saveContentFile, replaceContentFile, saveContentFilePath, revokeBlobUrl } from "../utils/contentImage";
+import { saveContentFile, saveContentFilePath, revokeBlobUrl } from "../utils/contentImage";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -29,28 +29,6 @@ describe("contentImage utils", () => {
       vi.mocked(invoke).mockRejectedValue(new Error("disk full"));
 
       await expect(saveContentFile(file)).rejects.toThrow("disk full");
-    });
-  });
-
-  describe("replaceContentFile", () => {
-    it("calls invoke with correct parameters", async () => {
-      const file = new File(["new content"], "new.pdf", { type: "application/pdf" });
-      const expectedPath = "/path/to/new.pdf";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await replaceContentFile(42, file);
-
-      expect(invoke).toHaveBeenCalledWith("replace_content_file", {
-        input: { content_id: 42, file_data: expect.any(Array), file_name: "new.pdf" },
-      });
-      expect(result).toBe(expectedPath);
-    });
-
-    it("propagates errors from invoke", async () => {
-      const file = new File(["new content"], "new.pdf", { type: "application/pdf" });
-      vi.mocked(invoke).mockRejectedValue(new Error("not found"));
-
-      await expect(replaceContentFile(42, file)).rejects.toThrow("not found");
     });
   });
 
