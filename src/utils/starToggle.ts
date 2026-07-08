@@ -2,7 +2,7 @@ import type { Content, ContentId } from "../types";
 import type { SearchResultsSortMode } from "./contentSearch";
 import { repositionContentsAfterStarToggle } from "./contentPlacement";
 
-export { resolveOrderedSelectionActionContentIds as resolveStarToggleTargetContentIds } from "./moveSelection";
+export { resolveOrderedSelectionActionContentIds as resolveStarToggleTargetContentIds } from "./actionTargets";
 
 export function orderStarToggleTargetContentIds(
   targetContentIds: ContentId[],

@@ -1,29 +1,24 @@
-import { asContentId, asLibraryId } from "../types";
+import { asContentId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createContent } from "./helpers/contentFactory";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import {
   buildOrderedContentInsertPayload,
-  executeContentInsert,
   executeOrderedContentInsert,
   executeOrderedInsertPayload,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
 
-const mockCopyAndPasteContent = vi.fn();
 const mockComboPerformInsertSequence = vi.fn();
-const mockResolveTemplateValuesForContent = vi.fn();
 const mockResolveTemplateValuesForText = vi.fn();
 
 vi.mock("../api", () => ({
-  copyAndPasteContent: (...args: unknown[]) => mockCopyAndPasteContent(...args),
   comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
 }));
 
 vi.mock("../utils/templateInsert", () => ({
   EMPTY_TEMPLATE_VALUES: {},
-  resolveTemplateValuesForContent: (...args: unknown[]) => mockResolveTemplateValuesForContent(...args),
   resolveTemplateValuesForText: (...args: unknown[]) => mockResolveTemplateValuesForText(...args),
 }));
 
@@ -32,9 +27,7 @@ describe("insertExecution", () => {
     vi.clearAllMocks();
     useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
     useContentDataStore.getState().setContents([]);
-    mockCopyAndPasteContent.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
-    mockResolveTemplateValuesForContent.mockResolvedValue({});
     mockResolveTemplateValuesForText.mockResolvedValue({});
   });
 
@@ -83,10 +76,8 @@ describe("insertExecution", () => {
 
     await executeOrderedContentInsert([content]);
 
-    // Single item now goes through comboPerformInsertSequence, not copyAndPasteContent
     expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Solo");
     expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], {});
-    expect(mockCopyAndPasteContent).not.toHaveBeenCalled();
   });
 
   it("executes multi-select insert through combo sequence with one template resolution", async () => {
@@ -136,16 +127,6 @@ describe("insertExecution", () => {
     });
 
     expect(result).toEqual({ success: false, message: "paste manually", needs_manual_paste: true });
-  });
-
-  it("falls back to app-store lookup for single content execution", async () => {
-    const content = createContent({ id: asContentId(42), text_value: "Lookup me" });
-    useContentDataStore.getState().setContents([content]);
-
-    await executeContentInsert(42);
-
-    expect(mockResolveTemplateValuesForContent).toHaveBeenCalledWith(content);
-    expect(mockCopyAndPasteContent).toHaveBeenCalledWith(42, {});
   });
 
   it("treats middle-click on any selected row as ordered full-selection insert", () => {

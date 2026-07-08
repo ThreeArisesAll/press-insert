@@ -1,11 +1,8 @@
 /**
  * Tests for shouldSkipKeyboardEvent
  *
- * Verifies:
- * - Returns true when a modal is open
- * - Returns true when target is an input/textarea
- * - Returns true when target is contentEditable
- * - Returns false for normal keyboard events
+ * Verifies the modal-open composition only — input/textarea/contentEditable
+ * target cases are covered by keyboardTarget.test.ts.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -28,7 +25,7 @@ describe("shouldSkipKeyboardEvent", () => {
     useModalStore.getState().closeAllModals();
   });
 
-  it("returns false for normal keyboard events with no modal open", () => {
+  it("returns false when no modal is open", () => {
     const event = createKeyboardEvent(document.body);
     expect(shouldSkipKeyboardEvent(event)).toBe(false);
   });
@@ -37,25 +34,6 @@ describe("shouldSkipKeyboardEvent", () => {
     useModalStore.getState().openModal("createContent");
 
     const event = createKeyboardEvent(document.body);
-    expect(shouldSkipKeyboardEvent(event)).toBe(true);
-  });
-
-  it("returns true when target is an input element", () => {
-    const input = document.createElement("input");
-    const event = createKeyboardEvent(input);
-    expect(shouldSkipKeyboardEvent(event)).toBe(true);
-  });
-
-  it("returns true when target is a textarea element", () => {
-    const textarea = document.createElement("textarea");
-    const event = createKeyboardEvent(textarea);
-    expect(shouldSkipKeyboardEvent(event)).toBe(true);
-  });
-
-  it("returns true when target is contentEditable", () => {
-    const div = document.createElement("div");
-    div.contentEditable = "true";
-    const event = createKeyboardEvent(div);
     expect(shouldSkipKeyboardEvent(event)).toBe(true);
   });
 

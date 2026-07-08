@@ -11,9 +11,9 @@ export function shouldIgnoreKeyboardTarget(target: EventTarget | null, options: 
     return false;
   }
 
-  const blockedTags = new Set((options.blockedTags ?? DEFAULT_BLOCKED_TAGS).map((tag) => tag.toUpperCase()));
+  const blockedTags = (options.blockedTags ?? DEFAULT_BLOCKED_TAGS).map((tag) => tag.toUpperCase());
 
-  if (blockedTags.has(element.tagName.toUpperCase())) {
+  if (blockedTags.includes(element.tagName.toUpperCase())) {
     return true;
   }
 

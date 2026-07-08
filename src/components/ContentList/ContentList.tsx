@@ -28,7 +28,7 @@ import { createContent, getContents, updateContentsPositions as updateContentsPo
 import { sortContentsForDisplay, resolveSwapSourceStarred } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
 import { playSound } from "../../utils/sound";
-import { resolveOrderedSelectionActionContentIds } from "../../utils/moveSelection";
+import { resolveOrderedSelectionActionContentIds } from "../../utils/actionTargets";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { duplicateContents } from "../../utils/duplicateContents";

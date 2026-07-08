@@ -5,7 +5,7 @@ import { useContentDataStore } from "../../store/useContentDataStore";
 import { useContentUiStore } from "../../store/useContentStore";
 import { useSelectionStore } from "../../store/useSelectionStore";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "../useGlobalKeydown";
-import { resolveOrderedSelectionActionContentIds } from "../../utils/moveSelection";
+import { resolveOrderedSelectionActionContentIds } from "../../utils/actionTargets";
 import { shouldIgnoreKeyboardTarget } from "../../utils/keyboardTarget";
 import { resolveNavigationTarget, type NavigationDirection } from "../../components/ContentList/keyboardNavigation";
 import { PAGE_JUMP_SIZE } from "../../components/ContentList/constants";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveOrderedSelectionActionContentIds } from "../utils/moveSelection";
+import { resolveOrderedSelectionActionContentIds } from "../utils/actionTargets";
 
 describe("resolveOrderedSelectionActionContentIds", () => {
   it("returns the full ordered selection when action is triggered from a selected row", () => {

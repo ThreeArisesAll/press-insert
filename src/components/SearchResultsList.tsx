@@ -12,7 +12,7 @@ import { getContentRowHeight } from "./ContentList/constants";
 import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
-import { resolveOrderedSelectionActionContentIds } from "../utils/moveSelection";
+import { resolveOrderedSelectionActionContentIds } from "../utils/actionTargets";
 import { updateContentsPositions } from "../api";
 import {
   useContentSortMode,

@@ -2,7 +2,7 @@ import { MAX_RAPID_ALIAS_LENGTH } from "../constants/limits";
 
 const RAPID_ALIAS_CHAR_RE = /^[a-zA-Z0-9_-]+$/;
 
-export type RapidAliasValidation = { isValid: boolean; error: string | null };
+type RapidAliasValidation = { isValid: boolean; error: "invalidChars" | "noLetter" | "tooLong" | null };
 
 export function validateRapidAlias(value: string): RapidAliasValidation {
   const trimmed = value.trim();

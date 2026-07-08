@@ -1,16 +1,10 @@
-import { comboPerformInsertSequence, copyAndPasteContent, type ComboInsertPart, type CopyPasteResult } from "../api";
-import { useContentDataStore } from "../store/useContentDataStore";
+import { comboPerformInsertSequence, type ComboInsertPart, type CopyPasteResult } from "../api";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
 import { joinComboTextParts } from "./comboInsertText";
-import {
-  EMPTY_TEMPLATE_VALUES,
-  type TemplateValues,
-  resolveTemplateValuesForContent,
-  resolveTemplateValuesForText,
-} from "./templateInsert";
+import { EMPTY_TEMPLATE_VALUES, type TemplateValues, resolveTemplateValuesForText } from "./templateInsert";
 
 export interface OrderedContentInsertPayload {
   text: string;
@@ -44,21 +38,6 @@ function flushPendingTextParts(
   parts.push({ kind: "text", text });
   previewParts.push(text);
   templateTextParts.push(text);
-}
-
-export async function executeContentInsert(
-  contentId: number,
-  content?: Content | null,
-): Promise<CopyPasteResult | null> {
-  const resolvedContent =
-    content ?? useContentDataStore.getState().contents.find((item) => item.id === contentId) ?? null;
-
-  const templateValues = await resolveTemplateValuesForContent(resolvedContent);
-  if (templateValues === null) {
-    return null;
-  }
-
-  return copyAndPasteContent(contentId, templateValues);
 }
 
 export function buildOrderedContentInsertPayload(
