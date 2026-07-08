@@ -47,9 +47,8 @@ describe("useQuickInsertWindow behavior", () => {
     expect(result.current.isVisible).toBe(true);
   });
 
-  it("hideWindow sets isVisible to false and fires callback", async () => {
-    const onWindowHidden = vi.fn();
-    const { result } = renderHook(() => useQuickInsertWindow({ onWindowHidden }));
+  it("hideWindow sets isVisible to false", async () => {
+    const { result } = renderHook(() => useQuickInsertWindow());
 
     await act(async () => {
       await result.current.showWindow();
@@ -67,24 +66,9 @@ describe("useQuickInsertWindow behavior", () => {
     });
 
     expect(result.current.isVisible).toBe(false);
-    expect(onWindowHidden).toHaveBeenCalledTimes(1);
   });
 
-  it("does not register listener or show window when disabled", async () => {
-    const { result } = renderHook(() => useQuickInsertWindow({ enabled: false }));
-
-    await act(async () => {
-      await Promise.resolve();
-      await result.current.showWindow();
-    });
-
-    expect(mockListen).not.toHaveBeenCalled();
-    expect(mockInvoke).not.toHaveBeenCalled();
-    expect(result.current.isVisible).toBe(false);
-  });
-
-  it("insert-key listener triggers callback and shows window", async () => {
-    const onInsertPressed = vi.fn();
+  it("insert-key listener shows window", async () => {
     let insertHandler: (() => Promise<void>) | null = null;
 
     mockListen.mockImplementation(async (_eventName, cb) => {
@@ -92,7 +76,7 @@ describe("useQuickInsertWindow behavior", () => {
       return () => {};
     });
 
-    const { result } = renderHook(() => useQuickInsertWindow({ onInsertPressed }));
+    const { result } = renderHook(() => useQuickInsertWindow());
 
     await act(async () => {
       await Promise.resolve();
@@ -107,13 +91,11 @@ describe("useQuickInsertWindow behavior", () => {
       await Promise.resolve();
     });
 
-    expect(onInsertPressed).toHaveBeenCalledTimes(1);
     expect(mockInvoke).toHaveBeenCalledWith("show_insert_window");
     expect(result.current.isVisible).toBe(true);
   });
 
   it("retries insert-key listener registration after transient failure", async () => {
-    const onInsertPressed = vi.fn();
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     let insertHandler: (() => Promise<void>) | null = null;
 
@@ -122,7 +104,7 @@ describe("useQuickInsertWindow behavior", () => {
       return () => {};
     });
 
-    const { result } = renderHook(() => useQuickInsertWindow({ onInsertPressed }));
+    const { result } = renderHook(() => useQuickInsertWindow());
 
     await act(async () => {
       await Promise.resolve();
@@ -145,7 +127,6 @@ describe("useQuickInsertWindow behavior", () => {
       await Promise.resolve();
     });
 
-    expect(onInsertPressed).toHaveBeenCalledTimes(1);
     expect(mockInvoke).toHaveBeenCalledWith("show_insert_window");
     expect(result.current.isVisible).toBe(true);
     expect(consoleErrorSpy).toHaveBeenCalled();

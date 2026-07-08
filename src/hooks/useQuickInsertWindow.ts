@@ -6,12 +6,6 @@ import { useGlobalKeydown } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { playSound } from "../utils/sound";
 
-export interface UseQuickInsertWindowOptions {
-  onInsertPressed?: () => void;
-  onWindowHidden?: () => void;
-  enabled?: boolean;
-}
-
 export interface UseQuickInsertWindowReturn {
   isVisible: boolean;
   showWindow: () => Promise<boolean>;
@@ -20,16 +14,11 @@ export interface UseQuickInsertWindowReturn {
 
 const INSERT_LISTENER_RETRY_DELAY_MS = 1000;
 
-export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}): UseQuickInsertWindowReturn {
-  const { onInsertPressed, onWindowHidden, enabled = true } = options;
-
+export function useQuickInsertWindow(): UseQuickInsertWindowReturn {
   const [isVisible, setIsVisible] = useState(false);
   const inputMode = useInputModeStore((state) => state.inputMode);
 
-  // ponytail: no isMountedRef — React 18 makes setState-after-unmount a silent no-op
   const showWindow = useCallback(async (): Promise<boolean> => {
-    if (!enabled) return false;
-
     try {
       await showInsertWindow();
       setIsVisible(true);
@@ -38,22 +27,19 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
       console.error("Failed to show insert window:", error);
       return false;
     }
-  }, [enabled]);
+  }, []);
 
   const hideWindow = useCallback(async (): Promise<void> => {
     try {
       await hideInsertWindow();
       setIsVisible(false);
-      onWindowHidden?.();
     } catch (error) {
       console.error("Failed to hide insert window:", error);
       setIsVisible(false);
     }
-  }, [onWindowHidden]);
+  }, []);
 
   useEffect(() => {
-    if (!enabled) return;
-
     let cancelled = false;
     let unlisten: (() => void) | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -61,7 +47,6 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
     const setup = async (): Promise<void> => {
       try {
         const fn = await listen<unknown>(EVENT_INSERT_KEY_PRESSED, async () => {
-          onInsertPressed?.();
           const shown = await showWindow();
           if (shown) {
             requestAnimationFrame(() => {
@@ -94,7 +79,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
       if (retryTimer) clearTimeout(retryTimer);
       unlisten?.();
     };
-  }, [enabled, onInsertPressed, showWindow]);
+  }, [showWindow]);
 
   const handleEscToHide = useCallback(
     (event: KeyboardEvent): void => {
@@ -110,7 +95,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
     [hideWindow, isVisible, inputMode],
   );
 
-  useGlobalKeydown(handleEscToHide, { enabled, priority: 80 });
+  useGlobalKeydown(handleEscToHide, { priority: 80 });
 
   return { isVisible, showWindow, hideWindow };
 }
