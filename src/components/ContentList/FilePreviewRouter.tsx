@@ -32,12 +32,7 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
   const fileNameColorClass = isSelected ? "text-background" : "text-foreground";
 
   const noteTextPreview = useMemo(
-    () =>
-      smartTruncate(content.note_text || "", {
-        maxLength: CONTENT_PREVIEW_MAX_LENGTH,
-        maxLines: 1,
-        atWordBoundary: true,
-      }),
+    () => smartTruncate(content.note_text || "", { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1 }),
     [content.note_text],
   );
 

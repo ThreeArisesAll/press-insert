@@ -187,7 +187,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                         <span className="truncate">
                           {library.isClipboardHistory ?
                             t("libraryList.clipboardName")
-                          : smartTruncate(library.name, { maxLength: 32, atWordBoundary: true })}
+                          : smartTruncate(library.name, { maxLength: 32 })}
                         </span>
                         <span className={isSelected ? "font-semibold" : ""}>({library.contentCount})</span>
                       </button>

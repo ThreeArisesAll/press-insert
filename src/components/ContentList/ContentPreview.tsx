@@ -29,7 +29,6 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
     const truncatedText = smartTruncate(text, {
       maxLength: CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
       maxLines: CONTENT_ITEM_TOOLTIP_MAX_LINES,
-      atWordBoundary: true,
     });
 
     if (!truncatedText) {

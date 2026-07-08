@@ -19,7 +19,7 @@ export const TextPreview: React.FC<TextPreviewProps> = ({ content, isSelected })
   const contentPreview = useMemo(() => content.text_value || "", [content]);
 
   const truncatedPreview = useMemo(
-    () => smartTruncate(contentPreview, { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1, atWordBoundary: true }),
+    () => smartTruncate(contentPreview, { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1 }),
     [contentPreview],
   );
 

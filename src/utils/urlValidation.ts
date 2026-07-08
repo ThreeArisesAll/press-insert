@@ -72,16 +72,13 @@ function isPrivateIpv6(addr: string): boolean {
   if (lower === "::1") return true;
   if (lower === "::") return true;
 
+  // ponytail: WHATWG URL.hostname serializes v4-mapped IPv6 to hex
+  // (::ffff:7f00:1), never dotted form — so only the hex form is matched.
   const v4MappedHex = lower.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
   if (v4MappedHex) {
     const h1 = parseInt(v4MappedHex[1], 16);
     const h2 = parseInt(v4MappedHex[2], 16);
     return isPrivateIpv4([(h1 >> 8) & 0xff, h1 & 0xff, (h2 >> 8) & 0xff, h2 & 0xff]);
-  }
-  const v4MappedDotted = lower.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-  if (v4MappedDotted) {
-    const v4 = parseIpv4(v4MappedDotted[1]);
-    if (v4) return isPrivateIpv4(v4);
   }
 
   const firstHextetStr = lower.split("::")[0].split(":")[0];

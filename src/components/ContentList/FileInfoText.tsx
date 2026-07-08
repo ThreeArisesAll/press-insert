@@ -16,7 +16,7 @@ export const FileInfoText: React.FC<FileInfoTextProps> = ({ fileName, extension,
   const noteTextClassName = `mt-1 text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
 
   const noteTextPreview = useMemo(
-    () => smartTruncate(noteText || "", { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1, atWordBoundary: true }),
+    () => smartTruncate(noteText || "", { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1 }),
     [noteText],
   );
 

@@ -49,7 +49,6 @@ export const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
     const truncatedContent = smartTruncate(normalizedContent, {
       maxLength: CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
       maxLines: CONTENT_ITEM_TOOLTIP_MAX_LINES,
-      atWordBoundary: true,
     });
 
     return (

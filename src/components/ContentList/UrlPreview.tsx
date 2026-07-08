@@ -28,12 +28,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
   const noteTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
 
   const noteTextPreview = useMemo(
-    () =>
-      smartTruncate(content.note_text || "", {
-        maxLength: CONTENT_PREVIEW_MAX_LENGTH,
-        maxLines: 1,
-        atWordBoundary: true,
-      }),
+    () => smartTruncate(content.note_text || "", { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1 }),
     [content.note_text],
   );
 

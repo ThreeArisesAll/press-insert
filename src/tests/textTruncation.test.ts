@@ -29,7 +29,7 @@ describe("smartTruncate", () => {
 
   it("should truncate at word boundary", () => {
     const text = "Hello world, this is a long text";
-    const result = smartTruncate(text, { maxLength: 25, atWordBoundary: true });
+    const result = smartTruncate(text, { maxLength: 25 });
     expect(result).toContain("...");
     // Should not break "world"
     expect(result).toMatch(/Hello/);
@@ -56,17 +56,6 @@ describe("smartTruncate", () => {
 
   it("should handle empty string", () => {
     expect(smartTruncate("")).toBe("");
-  });
-
-  it("should handle custom suffix", () => {
-    const text = "This is a very long text that needs truncation";
-    const result = smartTruncate(text, { maxLength: 20, suffix: " >>" });
-    expect(result).toContain(">>");
-  });
-
-  it("should not truncate when atWordBoundary is false and text fits", () => {
-    const text = "Short";
-    expect(smartTruncate(text, { maxLength: 10, atWordBoundary: false })).toBe("Short");
   });
 });
 

@@ -16,13 +16,15 @@ export const VIDEO_EXTENSIONS = new Set<string>([
   "ogv",
 ]);
 
-const IS_MAC = detectOS() === "mac";
+// ponytail: module-level Set — avoids per-call array allocation from isPlatformPlayableVideo's hot path.
+const PLAYABLE_EXTENSIONS = new Set<string>(
+  detectOS() === "mac" ? ["mp4", "mov", "m4v"] : ["mp4", "mov", "m4v", "webm", "mkv", "avi"],
+);
 
 export function platformSupportedVideoExtensions(): string[] {
-  return IS_MAC ? ["mp4", "mov", "m4v"] : ["mp4", "mov", "m4v", "webm", "mkv", "avi"];
+  return [...PLAYABLE_EXTENSIONS];
 }
 
 export function isPlatformPlayableVideo(extension: string): boolean {
-  if (!extension) return false;
-  return platformSupportedVideoExtensions().includes(extension.toLowerCase());
+  return PLAYABLE_EXTENSIONS.has(extension.toLowerCase());
 }

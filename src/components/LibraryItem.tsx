@@ -106,11 +106,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
             />
           </svg>
         )}
-        <span>
-          {isClipboardHistory ?
-            t("libraryList.clipboardName")
-          : smartTruncate(name, { maxLength: 32, atWordBoundary: true })}
-        </span>
+        <span>{isClipboardHistory ? t("libraryList.clipboardName") : smartTruncate(name, { maxLength: 32 })}</span>
         <span className="text-xs">({contentCount})</span>
       </div>
     </div>
