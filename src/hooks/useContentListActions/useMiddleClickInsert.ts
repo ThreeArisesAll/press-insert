@@ -7,16 +7,12 @@
  * When middle-clicking on a content item:
  * 1. If the item is part of the current selection, inserts *all* selected
  *    items in order via {@link executeOrderedContentInsert}.
- * 2. Otherwise, inserts just the clicked item via
- *    {@link executeContentInsert}.
+ * 2. Otherwise, inserts just the clicked item.
  * 3. Plays a sound on successful insert.
  *
  * Skips insertion when not in "normal" input mode, when the default action
  * is already prevented, or (optionally) when clicking on interactive child
  * elements.
- *
- * @param input - {@link UseMiddleClickInsertInput}
- * @returns {@link UseMiddleClickInsertReturn}
  */
 import { useCallback } from "react";
 import { Content } from "../../types";
@@ -26,11 +22,8 @@ import { playSound } from "../../utils/sound";
 export interface UseMiddleClickInsertInput {
   scope: "content-list" | "search-results";
   contentById: Map<number, Content>;
-  contentByIdRef: React.RefObject<Map<number, Content>>;
   inputMode: string;
-  inputModeRef: React.RefObject<string>;
   orderedSelectedContentIds: number[];
-  orderedSelectedContentIdsRef: React.RefObject<number[]>;
   filterInteractiveMiddleClick: boolean;
 }
 
@@ -39,21 +32,11 @@ export interface UseMiddleClickInsertReturn {
 }
 
 export function useMiddleClickInsert(input: UseMiddleClickInsertInput): UseMiddleClickInsertReturn {
-  const {
-    scope,
-    contentById,
-    contentByIdRef,
-    inputMode,
-    inputModeRef,
-    orderedSelectedContentIds,
-    orderedSelectedContentIdsRef,
-    filterInteractiveMiddleClick,
-  } = input;
+  const { scope, contentById, inputMode, orderedSelectedContentIds, filterInteractiveMiddleClick } = input;
 
   const handleMiddleClickInsert = useCallback(
     async (contentId: number, e: React.MouseEvent) => {
-      const currentInputMode = inputModeRef?.current ?? inputMode;
-      if (e.defaultPrevented || e.button !== 1 || currentInputMode !== "normal") {
+      if (e.defaultPrevented || e.button !== 1 || inputMode !== "normal") {
         return;
       }
 
@@ -68,19 +51,14 @@ export function useMiddleClickInsert(input: UseMiddleClickInsertInput): UseMiddl
       e.stopPropagation();
 
       try {
-        const content = contentByIdRef?.current?.get(contentId) ?? contentById.get(contentId);
-        const currentOrderedSelectedIds = orderedSelectedContentIdsRef?.current ?? orderedSelectedContentIds;
-        const lookupFn = (selectedId: number) =>
-          contentByIdRef?.current?.get(selectedId) ?? contentById.get(selectedId) ?? null;
-
+        const content = contentById.get(contentId);
         const { shouldInsertOrderedSelection, orderedContents } = resolveOrderedSelectionMiddleClickInsert(
           contentId,
-          currentOrderedSelectedIds,
-          lookupFn,
+          orderedSelectedContentIds,
+          (selectedId) => contentById.get(selectedId) ?? null,
         );
 
-        const contentsToInsert = shouldInsertOrderedSelection ? orderedContents : [content];
-        const result = await executeOrderedContentInsert(contentsToInsert);
+        const result = await executeOrderedContentInsert(shouldInsertOrderedSelection ? orderedContents : [content]);
         if (result?.success) {
           playSound("/sounds/success-2.mp3");
         }
@@ -88,16 +66,7 @@ export function useMiddleClickInsert(input: UseMiddleClickInsertInput): UseMiddl
         console.error(`[${scope}] Middle click insert failed:`, error);
       }
     },
-    [
-      scope,
-      contentById,
-      contentByIdRef,
-      inputMode,
-      inputModeRef,
-      orderedSelectedContentIds,
-      orderedSelectedContentIdsRef,
-      filterInteractiveMiddleClick,
-    ],
+    [scope, contentById, inputMode, orderedSelectedContentIds, filterInteractiveMiddleClick],
   );
 
   return { handleMiddleClickInsert };

@@ -37,10 +37,8 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     contentById,
     orderedSelectedContentIds,
     orderedSelectedContentIdsRef,
-    contentByIdRef,
     orderedVisibleContentIdsRef,
     inputMode,
-    inputModeRef,
     libraryId,
     orderStarToggleUpdates,
     resolveSwapSourceLibraryId,
@@ -103,11 +101,8 @@ export function useContentListActions(config: ContentListActionsConfig): Content
   const { handleMiddleClickInsert } = useMiddleClickInsert({
     scope,
     contentById,
-    contentByIdRef,
     inputMode,
-    inputModeRef,
     orderedSelectedContentIds,
-    orderedSelectedContentIdsRef,
     filterInteractiveMiddleClick,
   });
 

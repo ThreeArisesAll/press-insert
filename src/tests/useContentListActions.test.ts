@@ -9,7 +9,7 @@
  */
 
 import { asContentId, asLibraryId } from "../types";
-import type { Content, ContentId } from "../types";
+import type { ContentId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { handleNavigationKey, KEY_TO_DIRECTION } from "../hooks/useContentListActions/useKeyboardNavigation";
@@ -433,11 +433,8 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "normal",
-        inputModeRef: { current: "normal" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: false,
       }),
     );
@@ -458,11 +455,8 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "insert",
-        inputModeRef: { current: "insert" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: false,
       }),
     );
@@ -483,11 +477,8 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "normal",
-        inputModeRef: { current: "normal" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: false,
       }),
     );
@@ -508,11 +499,8 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "normal",
-        inputModeRef: { current: "normal" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: true,
       }),
     );
