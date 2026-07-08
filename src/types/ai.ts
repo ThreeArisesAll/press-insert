@@ -18,8 +18,6 @@ export interface AiProviderConfig {
   name: string;
   provider_type: AiProviderType;
   api_base_url: string;
-  // Runtime contract still exposes the key for editing and request dispatch,
-  // but desktop persistence stores it outside the generic settings blob.
   api_key: string;
   model: string;
   max_tokens: number;

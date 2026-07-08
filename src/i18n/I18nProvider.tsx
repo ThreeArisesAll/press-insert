@@ -1,44 +1,18 @@
-/**
- * Unified I18nProvider — single i18next instance for all locales.
- *
- * All translation resources are pre-merged in their respective locale files
- * (zh-CN.ts, en.ts, zh-TW.ts, ja.ts, ko.ts). No runtime merging needed.
- *
- * Architecture:
- * - Module-level i18next instance (created once) shared between:
- *   1. <I18nextProvider> React context → useTranslation() in speech/voice components
- *   2. useI18n() custom hook → used in press-insert components
- *   3. Direct default-export import → i18n.language in lib/hotkey.ts etc.
- * - All three paths access the SAME instance, so language changes stay in sync.
- */
-
 import React, { createContext, useCallback, useContext, useMemo, useRef } from "react";
 import i18next from "i18next";
-import { initReactI18next } from "react-i18next";
-import { I18nextProvider } from "react-i18next";
+import { initReactI18next, I18nextProvider } from "react-i18next";
 
-// Locale resources (pre-merged, no runtime merging needed)
 import { zhCN } from "./zh-CN";
 import { en } from "./en";
 import { zhTW } from "./zh-TW";
 import { ja } from "./ja";
 import { ko } from "./ko";
 
-// ── Types ────────────────────────────────────────────────────────────────────
-
 export const SUPPORTED_LOCALES = ["zh-CN", "zh-TW", "en", "ja", "ko"] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
-/** Backward-compatible alias for press-insert consumers. */
-export type Locale = SupportedLocale;
-
-export const FOLLOW_SYSTEM = "system";
-const FOLLOW_SYSTEM_VALUE = FOLLOW_SYSTEM;
-
 const LOCALE_STORAGE_KEY = "press-insert-locale";
 const LEGACY_PRESSINSERT_STORAGE_KEY = "pi.locale";
-
-// ── Locale detection ─────────────────────────────────────────────────────────
 
 function detectSystemLocale(): SupportedLocale {
   if (typeof navigator === "undefined") return "en";
@@ -52,13 +26,6 @@ function detectSystemLocale(): SupportedLocale {
   return "en";
 }
 
-function resolveLocalePreference(pref: SupportedLocale | typeof FOLLOW_SYSTEM_VALUE): SupportedLocale {
-  if (pref === FOLLOW_SYSTEM_VALUE) return detectSystemLocale();
-  return pref;
-}
-
-// ── Persistence ──────────────────────────────────────────────────────────────
-
 function getStoredLocale(): SupportedLocale | null {
   if (typeof window === "undefined") return null;
   const raw =
@@ -67,92 +34,44 @@ function getStoredLocale(): SupportedLocale | null {
   return null;
 }
 
-/**
- * Current persisted preference. Returns 'system' if user hasn't explicitly
- * chosen a locale. Distinct from i18n.language which is always resolved.
- */
-export function getLocalePreference(): SupportedLocale | typeof FOLLOW_SYSTEM_VALUE {
-  return getStoredLocale() ?? FOLLOW_SYSTEM_VALUE;
-}
-
-/** Persist locale to localStorage. Cleans up legacy locale key. */
-export function persistLocale(locale: SupportedLocale): void {
+function persistLocale(locale: SupportedLocale): void {
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     window.localStorage.removeItem(LEGACY_PRESSINSERT_STORAGE_KEY);
-  } catch {
-    // localStorage unavailable (SSR / private browsing)
-  }
+  } catch {}
 }
-
-/**
- * Set user locale preference and immediately switch i18n language.
- * Pass `FOLLOW_SYSTEM` to clear the stored preference and follow
- * navigator.language.
- */
-export async function setLocalePreference(
-  pref: SupportedLocale | typeof FOLLOW_SYSTEM_VALUE,
-): Promise<SupportedLocale> {
-  const resolved = resolveLocalePreference(pref);
-  try {
-    if (pref === FOLLOW_SYSTEM_VALUE) {
-      window.localStorage.removeItem(LOCALE_STORAGE_KEY);
-      window.localStorage.removeItem(LEGACY_PRESSINSERT_STORAGE_KEY);
-    } else {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, pref);
-      window.localStorage.removeItem(LEGACY_PRESSINSERT_STORAGE_KEY);
-    }
-  } catch {
-    // localStorage unavailable
-  }
-  await i18n.changeLanguage(resolved);
-  return resolved;
-}
-
-/** @deprecated Use getStoredLocale() + detectSystemLocale() instead. */
-export function getPersistedLocale(): SupportedLocale {
-  return getStoredLocale() ?? detectSystemLocale();
-}
-
-// ── Translation resources ────────────────────────────────────────────────────
 
 const initialLng: SupportedLocale = getStoredLocale() ?? detectSystemLocale();
 
-// ── Single i18next instance (module-level singleton) ─────────────────────────
-
 const i18n = i18next.createInstance();
-i18n.use(initReactI18next).init({
-  resources: {
-    "zh-CN": { translation: zhCN },
-    "zh-TW": { translation: zhTW },
-    en: { translation: en },
-    ja: { translation: ja },
-    ko: { translation: ko },
-  },
-  lng: initialLng,
-  fallbackLng: "en",
-  supportedLngs: SUPPORTED_LOCALES as unknown as string[],
-  partialBundledLanguages: true, // all resources are bundled — no backend
-  interpolation: { escapeValue: false }, // React already escapes
-  react: { useSuspense: false }, // render immediately
-});
+i18n
+  .use(initReactI18next)
+  .init({
+    resources: {
+      "zh-CN": { translation: zhCN },
+      "zh-TW": { translation: zhTW },
+      en: { translation: en },
+      ja: { translation: ja },
+      ko: { translation: ko },
+    },
+    lng: initialLng,
+    fallbackLng: "en",
+    supportedLngs: SUPPORTED_LOCALES as unknown as string[],
+    partialBundledLanguages: true,
+    interpolation: { escapeValue: false },
+    react: { useSuspense: false },
+  });
 
-/** The single i18next instance shared across the entire application. */
 export default i18n;
-
-// ── React Context ────────────────────────────────────────────────────────────
 
 interface I18nContextValue {
   locale: SupportedLocale;
   setLocale: (locale: SupportedLocale) => void;
   t: (key: string, params?: Record<string, string | number>) => string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   messages: Record<string, any>;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
-
-// ── Provider ─────────────────────────────────────────────────────────────────
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [locale, setLocaleState] = React.useState<SupportedLocale>(
@@ -161,7 +80,6 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const prevLocaleRef = useRef(locale);
 
-  // Sync React state → i18next when locale changes (e.g. from LanguageSection)
   if (prevLocaleRef.current !== locale) {
     i18n.changeLanguage(locale);
     prevLocaleRef.current = locale;
@@ -176,7 +94,6 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const t = useCallback(
     (key: string, params?: Record<string, string | number>): string => {
-      // i18next returns the key itself when translation is missing
       return i18n.t(key, params as Record<string, unknown> | undefined);
     },
     [locale],
@@ -190,8 +107,6 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </I18nextProvider>
   );
 };
-
-// ── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useI18n(): I18nContextValue {
   const ctx = useContext(I18nContext);
