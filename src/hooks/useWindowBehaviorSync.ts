@@ -6,24 +6,19 @@ import { useTauriEventListener } from "./useTauriEventListener";
 import { EVENT_WINDOW_BEHAVIOR_CHANGED } from "../constants/tauriEvents";
 import type { WindowBehavior } from "../types";
 
-const WINDOW_BEHAVIOR_CMD = "get_window_behavior";
 const VALID_WINDOW_BEHAVIORS = ["normal", "minimize", "always-on-top"] as const;
 
 function isValidWindowBehavior(value: string): value is WindowBehavior {
   return VALID_WINDOW_BEHAVIORS.includes(value as WindowBehavior);
 }
 
-function updateWindowBehavior(newMode: WindowBehavior): void {
-  useUiPreferencesStore.setState({ windowBehavior: newMode });
-}
-
 async function syncFromBackend(): Promise<void> {
   try {
-    const mode = await invoke<string>(WINDOW_BEHAVIOR_CMD);
+    const mode = await invoke<string>("get_window_behavior");
     if (!isValidWindowBehavior(mode)) {
       throw new Error(`Invalid window behavior mode from backend: ${mode}`);
     }
-    updateWindowBehavior(mode);
+    useUiPreferencesStore.setState({ windowBehavior: mode });
   } catch (error) {
     console.error("[useWindowBehaviorSync] Failed to sync window behavior:", error);
   }
@@ -35,14 +30,9 @@ export function useWindowBehaviorSync(): void {
   useTauriEventListener<WindowBehavior>(
     EVENT_WINDOW_BEHAVIOR_CHANGED,
     (event) => {
-      updateWindowBehavior(event.payload);
+      useUiPreferencesStore.setState({ windowBehavior: event.payload });
     },
-    {
-      enabled: true,
-      onError: (error) => {
-        console.error("[useWindowBehaviorSync] Failed to setup listener:", error);
-      },
-    },
+    { onError: (error) => console.error("[useWindowBehaviorSync] Failed to setup listener:", error) },
   );
 
   useEffect(() => {

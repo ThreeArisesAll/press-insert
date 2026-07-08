@@ -12,11 +12,15 @@ export function useTauriEventListener<T>(
   options: UseTauriEventListenerOptions = {},
 ): void {
   const { enabled = true, onError } = options;
+  // ponytail: latest-ref pattern — inline-arrow callers would re-register
+  // the listener every render if these sat in the effect deps.
   const handlerRef = useRef(handler);
+  const onErrorRef = useRef(onError);
 
   useEffect(() => {
     handlerRef.current = handler;
-  }, [handler]);
+    onErrorRef.current = onError;
+  }, [handler, onError]);
 
   useEffect(() => {
     if (!enabled) {
@@ -37,12 +41,12 @@ export function useTauriEventListener<T>(
         unlisten = cleanup;
       })
       .catch((error) => {
-        onError?.(error);
+        onErrorRef.current?.(error);
       });
 
     return () => {
       disposed = true;
       unlisten?.();
     };
-  }, [enabled, eventName, onError]);
+  }, [enabled, eventName]);
 }

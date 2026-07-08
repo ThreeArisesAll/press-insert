@@ -13,9 +13,10 @@ import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 import { shouldSkipKeyboardEvent } from "../utils/keyboardInputGuard";
 import { useLibraryChangeReset } from "./useLibraryChangeReset";
-import { useRapidIdNotFoundDebounce } from "./useRapidIdNotFoundDebounce";
 
 export type { QuickInsertFlowState, QuickInsertError } from "../store/useQuickInsertStore";
+
+export const RAPID_ID_NOT_FOUND_DEBOUNCE_MS = 1000;
 
 export interface QuickInsertCallbacks {
   onNotFound?: (input: string) => void;
@@ -41,6 +42,8 @@ const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 const SEPARATOR_KEYS = ["+", ","];
 
 const MAX_TOKEN_BUFFER_LEN = 64;
+
+const NOT_FOUND_ERROR_KEY = "inputIndicator.notFound";
 
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
   const quickInsertState = useQuickInsertStore((s) => s.quickInsertState);
@@ -342,17 +345,19 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     autoAppendComboSpace,
   ]);
 
-  const hasConfirmedError = useCallback(() => Boolean(useQuickInsertStore.getState().error), []);
   const setAdvisoryError = useQuickInsertStore((s) => s.setAdvisoryError);
 
-  useRapidIdNotFoundDebounce({
-    isActive: quickInsertState === "inputting",
-    buffer: inputBuffer,
-    hasMatch: Boolean(matchedContent),
-    errorKey: "inputIndicator.notFound",
-    hasConfirmedError,
-    setAdvisoryError,
-  });
+  // ponytail: inlined — single-use debounce, no need for a separate hook/options-object layer.
+  // Reads store.getState().error at fire-time (not a stale closure) to skip if a confirmed error landed first.
+  useEffect(() => {
+    setAdvisoryError(null);
+    if (quickInsertState !== "inputting" || !inputBuffer || matchedContent) return;
+    const timer = setTimeout(() => {
+      if (useQuickInsertStore.getState().error) return;
+      setAdvisoryError({ key: NOT_FOUND_ERROR_KEY, params: { id: inputBuffer } });
+    }, RAPID_ID_NOT_FOUND_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [quickInsertState, inputBuffer, matchedContent, setAdvisoryError]);
 
   return {
     quickInsertState,

@@ -3,15 +3,17 @@ import type { DependencyList } from "react";
 
 interface UseResolvedElementOptions {
   clearOnChange?: unknown;
-  maxRetries?: number;
 }
+
+// ponytail: no caller overrides the cap; hardcoded to prevent runaway rAF when resolveElement never resolves.
+const MAX_RETRIES = 12;
 
 export function useResolvedElement<T extends HTMLElement>(
   resolveElement: () => T | null,
   dependencies: DependencyList,
   options: UseResolvedElementOptions = {},
 ): T | null {
-  const { clearOnChange, maxRetries = 12 } = options;
+  const { clearOnChange } = options;
   const [element, setElement] = useState<T | null>(null);
   const previousClearKeyRef = useRef(clearOnChange);
 
@@ -20,7 +22,7 @@ export function useResolvedElement<T extends HTMLElement>(
     previousClearKeyRef.current = clearOnChange;
 
     if (clearKeyChanged) {
-      setElement((previous) => (previous === null ? previous : null));
+      setElement(null);
     }
 
     let frameId = 0;
@@ -29,11 +31,11 @@ export function useResolvedElement<T extends HTMLElement>(
     function syncElement(): void {
       const nextElement = resolveElement();
       if (nextElement) {
-        setElement((previous) => (previous === nextElement ? previous : nextElement));
+        setElement(nextElement);
         return;
       }
 
-      if (retries >= maxRetries) {
+      if (retries >= MAX_RETRIES) {
         return;
       }
 
@@ -42,12 +44,8 @@ export function useResolvedElement<T extends HTMLElement>(
     }
 
     frameId = requestAnimationFrame(syncElement);
-    return () => {
-      if (frameId) {
-        cancelAnimationFrame(frameId);
-      }
-    };
-  }, [clearOnChange, maxRetries, resolveElement, ...dependencies]);
+    return () => cancelAnimationFrame(frameId);
+  }, [clearOnChange, resolveElement, ...dependencies]);
 
   return element;
 }

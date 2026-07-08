@@ -13,44 +13,29 @@ function getHideUserGuideOnStartupPreference(): boolean {
   return localStorage.getItem(LEGACY_USER_GUIDE_SEEN_KEY) === "true";
 }
 
-interface UseUserGuidePreferenceResult {
-  hideUserGuideOnStartup: boolean;
-  handleUserGuideModalClose: (hideOnStartup: boolean) => void;
-  handleOpenUserGuide: () => void;
-  isUserGuideModalOpen: boolean;
-}
-
-export function useUserGuidePreference(): UseUserGuidePreferenceResult {
+export function useUserGuidePreference() {
   const [hideUserGuideOnStartup, setHideUserGuideOnStartup] = useState(getHideUserGuideOnStartupPreference);
   const isUserGuideModalOpen = useModalStore((state) => state.isModalOpen("userGuide"));
   const openModal = useModalStore((state) => state.openModal);
   const closeModal = useModalStore((state) => state.closeModal);
-  const openUserGuideModal = useCallback(() => openModal("userGuide"), [openModal]);
-  const closeUserGuideModal = useCallback(() => closeModal("userGuide"), [closeModal]);
-
-  const persistUserGuidePreference = useCallback((hideOnStartup: boolean) => {
-    setHideUserGuideOnStartup(hideOnStartup);
-    localStorage.setItem(USER_GUIDE_HIDE_ON_STARTUP_KEY, String(hideOnStartup));
-    localStorage.removeItem(LEGACY_USER_GUIDE_SEEN_KEY);
-  }, []);
 
   const handleUserGuideModalClose = useCallback(
     (hideOnStartup: boolean) => {
-      persistUserGuidePreference(hideOnStartup);
-      closeUserGuideModal();
+      setHideUserGuideOnStartup(hideOnStartup);
+      localStorage.setItem(USER_GUIDE_HIDE_ON_STARTUP_KEY, String(hideOnStartup));
+      localStorage.removeItem(LEGACY_USER_GUIDE_SEEN_KEY);
+      closeModal("userGuide");
     },
-    [persistUserGuidePreference, closeUserGuideModal],
+    [closeModal],
   );
 
-  const handleOpenUserGuide = useCallback(() => {
-    openUserGuideModal();
-  }, [openUserGuideModal]);
+  const handleOpenUserGuide = useCallback(() => openModal("userGuide"), [openModal]);
 
   useEffect(() => {
     if (!getHideUserGuideOnStartupPreference()) {
-      openUserGuideModal();
+      openModal("userGuide");
     }
-  }, [openUserGuideModal]);
+  }, [openModal]);
 
   return { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen };
 }
