@@ -101,9 +101,6 @@ export interface ContentListActionsReturn {
   /** Handle middle click insert */
   handleMiddleClickInsert: (contentId: ContentId, e: React.MouseEvent) => Promise<void>;
 
-  /** Handle keyboard navigation */
-  handleGlobalKeyDown: (event: KeyboardEvent) => void;
-
   /** Prune selected content IDs that no longer exist */
   pruneSelectedContentIds: () => void;
 }

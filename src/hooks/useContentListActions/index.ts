@@ -85,7 +85,7 @@ export function useContentListActions(config: ContentListActionsConfig): Content
   // Keyboard navigation
   // ============================================================
 
-  const { handleGlobalKeyDown } = useKeyboardNavigation({
+  useKeyboardNavigation({
     contents,
     scope,
     swapSourceContentIds,
@@ -152,7 +152,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     handleSwapExecute,
     handleListBackgroundMouseDown,
     handleMiddleClickInsert,
-    handleGlobalKeyDown,
     pruneSelectedContentIds,
   };
 }
