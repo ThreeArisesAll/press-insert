@@ -26,13 +26,7 @@ export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
         <p className="text-sm text-foreground">{title}</p>
         <p className="text-xs text-foreground-variant mt-1">{description}</p>
       </div>
-      <Toggle
-        on={checked}
-        onToggle={onToggle}
-        aria-label={title}
-        disabled={disabled}
-        className={disabled ? "opacity-40 cursor-not-allowed" : ""}
-      />
+      <Toggle on={checked} onToggle={onToggle} aria-label={title} disabled={disabled} />
     </div>
   );
 };

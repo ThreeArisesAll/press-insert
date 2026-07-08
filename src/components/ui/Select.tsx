@@ -11,7 +11,7 @@ import React, {
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
 import { stopGlobalKeydownDispatch } from "../../hooks/useGlobalKeydown";
-import { Icon } from "../Icon";
+import { ChevronDown, Icon } from "../Icon";
 
 type SelectValue = string | number;
 
@@ -228,21 +228,13 @@ export const Select: React.FC<SelectProps> = ({
         return;
       }
 
-      if ((event.key === "Enter" || event.key === " ") && isOpen && activeIndex >= 0) {
-        event.preventDefault();
-        event.stopPropagation();
-        stopGlobalKeydownDispatch(event.nativeEvent);
-        selectOption(visibleOptions[activeIndex]);
-        return;
-      }
-
       if ((event.key === "Enter" || event.key === " ") && isOpen) {
-        const firstEnabledIndex = findFirstEnabledIndex(visibleOptions);
-        if (firstEnabledIndex >= 0) {
+        const nextIndex = activeIndex >= 0 ? activeIndex : findFirstEnabledIndex(visibleOptions);
+        if (nextIndex >= 0) {
           event.preventDefault();
           event.stopPropagation();
           stopGlobalKeydownDispatch(event.nativeEvent);
-          selectOption(visibleOptions[firstEnabledIndex]);
+          selectOption(visibleOptions[nextIndex]);
         }
         return;
       }
@@ -328,19 +320,9 @@ export const Select: React.FC<SelectProps> = ({
         >
           {displayLabel}
         </span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <ChevronDown
           className={`w-4 h-4 text-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+        />
       </button>
 
       {isOpen && canInteract && (
@@ -505,7 +487,7 @@ export function SelectLite({
   const openMenu = () => {
     if (disabled) return;
     const initial = options.findIndex((opt) => opt.value === value && !opt.disabled);
-    setHighlight(initial >= 0 ? initial : options.findIndex((opt) => !opt.disabled));
+    setHighlight(initial >= 0 ? initial : findFirstEnabledIndex(options));
     setLeaving(false);
     portalContainerRef.current = triggerRef.current?.parentElement ?? document.body;
     setOpen(true);
@@ -532,15 +514,8 @@ export function SelectLite({
     triggerRef.current?.focus();
   };
   const moveHighlight = (direction: 1 | -1) => {
-    if (options.length === 0) return;
-    let next = highlight;
-    for (let i = 0; i < options.length; i += 1) {
-      next = (next + direction + options.length) % options.length;
-      if (!options[next]?.disabled) {
-        setHighlight(next);
-        return;
-      }
-    }
+    const next = findNextEnabledIndex(options, highlight, direction);
+    if (next >= 0) setHighlight(next);
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -587,19 +562,9 @@ export function SelectLite({
         onKeyDown={handleKeyDown}
       >
         <span className="flex-1 min-w-0 overflow-hidden text-xs whitespace-nowrap text-foreground">{displayLabel}</span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <ChevronDown
           className={`w-4 h-4 text-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+        />
       </button>
       {open &&
         anchor &&
