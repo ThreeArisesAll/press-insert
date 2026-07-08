@@ -116,11 +116,16 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
       pendingSaveCountRef.current += 1;
       try {
         await queueSetSettings(resolved);
+      } catch (error) {
+        console.error("[hotkey-settings] failed to save preferences", error);
+        await refresh().catch((refreshError) => {
+          console.warn("[hotkey-settings] failed to refresh preferences after save error", refreshError);
+        });
       } finally {
         pendingSaveCountRef.current -= 1;
       }
     },
-    [queueSetSettings],
+    [queueSetSettings, refresh],
   );
 
   const value = useMemo<HotkeySettingsContextValue>(

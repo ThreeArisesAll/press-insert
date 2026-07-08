@@ -350,12 +350,6 @@ export const zhCN = {
       disabled: "不启用（按 {{shortcut}} 键不触发翻译）",
     },
     hotkey: { title: "翻译" },
-    save: {
-      workingFailed: "惯用语言保存失败，请重试。",
-      targetFailed: "目标语言保存失败，请重试。",
-      hotkeyRegisterFailed: "快捷键注册失败，请重试。",
-      hotkeySaveFailed: "快捷键保存失败，请重试。",
-    },
     howto: {
       title: "使用方法",
       step1: "在任意输入框聚焦光标。",
@@ -373,11 +367,6 @@ export const zhCN = {
     statusEnabled: "已启用",
     statusDisabled: "未启用",
     hotkey: { title: "弹出浮窗", desc: "控制浮窗开关。浮窗内录音用 {{recordHotkey}}。", chordWarning: "" },
-    save: {
-      hotkeyRegisterFailed: "划词追问快捷键注册失败，未继续保存。",
-      hotkeySaveFailed: "划词追问快捷键保存失败，请重试。",
-      historySaveFailed: "Q&A 历史保存设置保存失败，请重试。",
-    },
     history: { title: "保存历史", desc: "开启后在本地保存问答记录，默认关闭。" },
     howto: {
       title: "使用方法",

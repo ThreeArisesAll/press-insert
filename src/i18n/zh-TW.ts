@@ -355,12 +355,6 @@ export const zhTW: typeof zhCN = {
       disabled: "不啓用（按 {{shortcut}} 鍵不觸發翻譯）",
     },
     hotkey: { title: "翻譯快捷鍵" },
-    save: {
-      workingFailed: "慣用語言保存失敗，請重試。",
-      targetFailed: "翻譯目標語言保存失敗，請重試。",
-      hotkeyRegisterFailed: "翻譯快捷鍵註冊失敗，未繼續保存。",
-      hotkeySaveFailed: "翻譯快捷鍵保存失敗，請重試。",
-    },
     howto: {
       title: "使用方法",
       step1: "在任意輸入框聚焦游標。",
@@ -378,11 +372,6 @@ export const zhTW: typeof zhCN = {
     statusEnabled: "已啓用",
     statusDisabled: "未啓用",
     hotkey: { title: "彈出浮窗的快捷鍵", desc: "控制浮窗開關。浮窗內錄音用 {{recordHotkey}}。", chordWarning: "" },
-    save: {
-      hotkeyRegisterFailed: "劃詞追問快捷鍵註冊失敗，未繼續保存。",
-      hotkeySaveFailed: "劃詞追問快捷鍵保存失敗，請重試。",
-      historySaveFailed: "Q&A 歷史保存設置保存失敗，請重試。",
-    },
     history: { title: "保存歷史", desc: "開啟後在本地保存問答記錄，預設關閉。" },
     howto: {
       title: "使用方法",

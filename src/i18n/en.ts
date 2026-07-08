@@ -373,12 +373,6 @@ export const en: typeof zhCN = {
       disabled: "Disabled ({{shortcut}} does nothing)",
     },
     hotkey: { title: "Translation shortcut" },
-    save: {
-      workingFailed: "Failed to save preferred languages. Please try again.",
-      targetFailed: "Failed to save translation target. Please try again.",
-      hotkeyRegisterFailed: "Failed to register the translation shortcut. The preference was not saved.",
-      hotkeySaveFailed: "Failed to save the translation shortcut. Please try again.",
-    },
     howto: {
       title: "How to use",
       step1: "Place cursor in any text field.",
@@ -401,11 +395,6 @@ export const en: typeof zhCN = {
       title: "Hotkey to open the panel",
       desc: "Opens/closes the panel. Recording uses {{recordHotkey}}.",
       chordWarning: "",
-    },
-    save: {
-      hotkeyRegisterFailed: "Failed to register the Selection Ask shortcut. The preference was not saved.",
-      hotkeySaveFailed: "Failed to save the Selection Ask shortcut. Please try again.",
-      historySaveFailed: "Failed to save the Q&A history setting. Please try again.",
     },
     history: { title: "Save history", desc: "Save Q&A records locally when enabled. Off by default." },
     howto: {

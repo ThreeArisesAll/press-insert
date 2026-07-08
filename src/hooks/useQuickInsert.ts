@@ -12,7 +12,7 @@ import { buildOrderedContentInsertPayload, executeOrderedContentInsert } from ".
 import { useAutoAppendComboSpace } from "../store/useUiPreferencesStore";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
-import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
+import { shouldSkipKeyboardEvent } from "../utils/keyboardInputGuard";
 import { useLibraryChangeReset } from "./useLibraryChangeReset";
 import { useRapidIdNotFoundDebounce } from "./useRapidIdNotFoundDebounce";
 
@@ -59,7 +59,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
   const enqueueNotification = useNotificationStore((s) => s.enqueue);
 
-  const shouldSkipKeyEvent = useKeyboardInputGuard();
   const contentIndex = useMemo(() => buildContentTokenIndex(contents), [contents]);
 
   const callbacksRef = useRef(callbacks);
@@ -131,7 +130,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (shouldSkipKeyEvent(e)) {
+      if (shouldSkipKeyboardEvent(e)) {
         return;
       }
 
@@ -265,7 +264,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         void commitInsert();
       }
     },
-    [shouldSkipKeyEvent, setIsLocateMode, setInputMode, activateInputMode, setInputBuffer, cancel, commitInsert],
+    [setIsLocateMode, setInputMode, activateInputMode, setInputBuffer, cancel, commitInsert],
   );
 
   useGlobalKeydown(handleKeyDown, { priority: 60 });

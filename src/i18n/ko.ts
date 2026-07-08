@@ -362,12 +362,6 @@ export const ko: typeof zhCN = {
       disabled: "비활성화 ({{shortcut}} 로 번역 발동 안 함)",
     },
     hotkey: { title: "번역 단축키" },
-    save: {
-      workingFailed: "선호 언어 저장에 실패했습니다. 다시 시도하세요.",
-      targetFailed: "번역 대상 언어 저장에 실패했습니다. 다시 시도하세요.",
-      hotkeyRegisterFailed: "번역 단축키 등록에 실패했습니다. 설정은 저장되지 않았습니다.",
-      hotkeySaveFailed: "번역 단축키 저장에 실패했습니다. 다시 시도하세요.",
-    },
     howto: {
       title: "사용 방법",
       step1: "아무 입력 필드에 커서를 놓으세요.",
@@ -388,11 +382,6 @@ export const ko: typeof zhCN = {
       title: "플로팅 창 단축키",
       desc: "패널 열기/닫기 제어. 패널 내 녹음은 {{recordHotkey}} 사용.",
       chordWarning: "",
-    },
-    save: {
-      hotkeyRegisterFailed: "선택 질문 단축키 등록에 실패했습니다. 설정은 저장되지 않았습니다.",
-      hotkeySaveFailed: "선택 질문 단축키 저장에 실패했습니다. 다시 시도하세요.",
-      historySaveFailed: "Q&A 기록 설정 저장에 실패했습니다. 다시 시도하세요.",
     },
     history: { title: "기록 저장", desc: "활성화 시 Q&A 기록을 로컬에 저장. 기본 OFF." },
     howto: {

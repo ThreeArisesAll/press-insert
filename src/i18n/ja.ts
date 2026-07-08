@@ -362,12 +362,6 @@ export const ja: typeof zhCN = {
       disabled: "無効（{{shortcut}} で翻訳を発動しない）",
     },
     hotkey: { title: "翻訳ショートカット" },
-    save: {
-      workingFailed: "慣用言語の保存に失敗しました。もう一度お試しください。",
-      targetFailed: "翻訳ターゲット言語の保存に失敗しました。もう一度お試しください。",
-      hotkeyRegisterFailed: "翻訳ショートカットの登録に失敗しました。設定は保存されていません。",
-      hotkeySaveFailed: "翻訳ショートカットの保存に失敗しました。もう一度お試しください。",
-    },
     howto: {
       title: "使い方",
       step1: "任意の入力欄にカーソルを置く。",
@@ -388,11 +382,6 @@ export const ja: typeof zhCN = {
       title: "フロートウィンドウのショートカット",
       desc: "パネルの開閉を制御。パネル内の録音は {{recordHotkey}}。",
       chordWarning: "",
-    },
-    save: {
-      hotkeyRegisterFailed: "選択追問ショートカットの登録に失敗しました。設定は保存されていません。",
-      hotkeySaveFailed: "選択追問ショートカットの保存に失敗しました。もう一度お試しください。",
-      historySaveFailed: "Q&A 履歴設定の保存に失敗しました。もう一度お試しください。",
     },
     history: { title: "履歴を保存", desc: "有効時、Q&A 記録をローカルに保存。デフォルト OFF。" },
     howto: {

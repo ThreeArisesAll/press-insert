@@ -11,7 +11,6 @@ import {
 } from "../../../../lib/ipc";
 import { SUPPORTED_LANGUAGES, type HotkeyMode, type MicrophoneDevice, type PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { usePersistPrefs } from "../../../../hooks/usePersistPrefs";
 import { Microphone } from "./Microphone";
 import { LanguageVariants } from "./LanguageVariants";
 import { SettingsSwitch } from "../../../ui/SettingsSwitch";
@@ -24,7 +23,6 @@ import { SectionTitle } from "./shared";
 export function RecordingInputOutput() {
   const { t } = useTranslation();
   const { prefs, capability, updatePrefs: savePrefs } = useHotkeySettings();
-  const persistPrefs = usePersistPrefs("translation");
   const [microphoneDevices, setMicrophoneDevices] = useState<MicrophoneDevice[]>([]);
   const [microphoneDevicesLoaded, setMicrophoneDevicesLoaded] = useState(false);
   const [microphoneDevicesError, setMicrophoneDevicesError] = useState<string | null>(null);
@@ -250,10 +248,7 @@ export function RecordingInputOutput() {
                 onClick={() => {
                   const next =
                     checked ? prefs.workingLanguages.filter((l) => l !== lang) : [...prefs.workingLanguages, lang];
-                  void persistPrefs(
-                    (current) => ({ ...current, workingLanguages: next }),
-                    t("translation.save.workingFailed"),
-                  );
+                  void savePrefs((current) => ({ ...current, workingLanguages: next }));
                 }}
                 className={`rounded-sm px-3 py-2 text-xs transition-colors duration-200 ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary text-foreground-variant hover:text-foreground"}`}
               >

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
+import type { LibraryId } from "../types";
 
-export function useLibraryChangeReset(selectedLibraryId: number | null, onLibraryChange: () => void): void {
-  const lastLibraryIdRef = useRef<number | null>(selectedLibraryId);
+export function useLibraryChangeReset(selectedLibraryId: LibraryId | null, onLibraryChange: () => void): void {
+  const lastLibraryIdRef = useRef<LibraryId | null>(selectedLibraryId);
 
   useEffect(() => {
     if (lastLibraryIdRef.current === selectedLibraryId) {

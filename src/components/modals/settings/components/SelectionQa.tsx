@@ -3,12 +3,9 @@ import { Card } from "./shared";
 import { SettingsSwitch } from "../../../../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";
-import { usePersistPrefs } from "../../../../hooks/usePersistPrefs";
-
 export function SelectionQa() {
   const { t } = useTranslation();
-  const { prefs, loading, error, refresh } = useHotkeySettings();
-  const persistPrefs = usePersistPrefs("selection-ask");
+  const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
 
   const loadingClasses = "cursor-not-allowed opacity-40";
   const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
@@ -51,10 +48,7 @@ export function SelectionQa() {
           description={t("SelectionQa.history.desc")}
           checked={prefs.qaSaveHistory}
           onToggle={() => {
-            void persistPrefs(
-              (current) => ({ ...current, qaSaveHistory: !prefs.qaSaveHistory }),
-              t("SelectionQa.save.historySaveFailed"),
-            );
+            void savePrefs((current) => ({ ...current, qaSaveHistory: !prefs.qaSaveHistory }));
           }}
         />
 

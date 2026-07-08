@@ -5,8 +5,6 @@ import { SelectLite } from "../../../../components/ui/Select";
 import { SUPPORTED_LANGUAGES } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";
-import { usePersistPrefs } from "../../../../hooks/usePersistPrefs";
-
 const cardClasses = { plain: "!bg-background !border-0", note: "!bg-surface-variant !border-0" };
 
 const loadingClasses = "cursor-not-allowed opacity-40";
@@ -14,8 +12,7 @@ const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary 
 
 export function Translation() {
   const { t } = useTranslation();
-  const { prefs, loading, error, refresh } = useHotkeySettings();
-  const persistPrefs = usePersistPrefs("translation");
+  const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
 
   if (!prefs) {
     return (
@@ -44,7 +41,7 @@ export function Translation() {
   }
 
   const onTargetChange = (translationTargetLanguage: string) => {
-    void persistPrefs((current) => ({ ...current, translationTargetLanguage }), t("translation.save.targetFailed"));
+    void savePrefs((current) => ({ ...current, translationTargetLanguage }));
   };
 
   const triggerLabel = formatComboLabel(prefs.dictationHotkey);

@@ -20,24 +20,10 @@ const stoppedEvents = new WeakMap<KeyboardEvent, boolean>();
 const subscribers = new Map<number, Subscriber>();
 let nextSubscriberId = 1;
 let isListenerAttached = false;
-let orderedSubscribersCache: Subscriber[] = [];
-let subscribersOrderDirty = true;
 
-const getOrderedSubscribers = (): Subscriber[] => {
-  if (!subscribersOrderDirty) {
-    return orderedSubscribersCache;
-  }
-
-  orderedSubscribersCache = Array.from(subscribers.values()).sort((a, b) => {
-    if (a.priority !== b.priority) {
-      return b.priority - a.priority;
-    }
-    return a.subscribeOrder - b.subscribeOrder;
-  });
-  subscribersOrderDirty = false;
-
-  return orderedSubscribersCache;
-};
+// ponytail: no sort cache — ~8 subscribers at typing speed, sort is microseconds
+const getOrderedSubscribers = (): Subscriber[] =>
+  Array.from(subscribers.values()).sort((a, b) => b.priority - a.priority || a.subscribeOrder - b.subscribeOrder);
 
 const isDispatchStopped = (event: KeyboardEvent): boolean => {
   return stoppedEvents.get(event) === true || event.cancelBubble;
@@ -77,13 +63,10 @@ const maybeDetachListener = () => {
 const subscribeGlobalKeydown = (handler: GlobalKeydownHandler, priority: number): (() => void) => {
   const id = nextSubscriberId++;
   subscribers.set(id, { priority, handler, subscribeOrder: id });
-  subscribersOrderDirty = true;
   ensureListenerAttached();
 
   return () => {
     subscribers.delete(id);
-    subscribersOrderDirty = true;
-    orderedSubscribersCache = [];
     maybeDetachListener();
   };
 };

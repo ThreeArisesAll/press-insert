@@ -4,42 +4,11 @@ import { getContentsBulk as getContentsBulkApi } from "../api";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
-import type { Content, Library, LibraryId } from "../types";
+import type { Library } from "../types";
 
-interface UseLibraryRefreshResult {
-  reloadAllDataAfterImport: () => Promise<void>;
-  replaceLibraryContents: (libraryId: LibraryId, libraryContents: Content[]) => void;
-  syncLibrariesContents: (libraryIds: LibraryId[]) => Promise<void>;
-}
-
-export function useLibraryRefresh(): UseLibraryRefreshResult {
+export function useLibraryRefresh() {
   const setLibraries = useLibraryStore((state) => state.setLibraries);
   const setSelectedLibraryId = useLibraryStore((state) => state.setSelectedLibraryId);
-
-  const syncLibrariesContents = useCallback(async (libraryIds: LibraryId[]) => {
-    const uniqueLibraryIds = Array.from(new Set(libraryIds));
-    if (uniqueLibraryIds.length === 0) {
-      return;
-    }
-
-    try {
-      const refreshedContents = await getContentsBulkApi(uniqueLibraryIds);
-      const contentState = useContentDataStore.getState();
-      const remainingContents = contentState.contents.filter(
-        (content) => !uniqueLibraryIds.includes(content.library_id),
-      );
-
-      contentState.setContents([...remainingContents, ...refreshedContents]);
-    } catch (error) {
-      console.error("[useLibraryRefresh] Failed to sync library contents:", error);
-    }
-  }, []);
-
-  const replaceLibraryContents = useCallback((libraryId: LibraryId, libraryContents: Content[]) => {
-    const contentState = useContentDataStore.getState();
-    const remainingContents = contentState.contents.filter((content) => content.library_id !== libraryId);
-    contentState.setContents([...remainingContents, ...libraryContents]);
-  }, []);
 
   const reloadAllDataAfterImport = useCallback(async () => {
     try {
@@ -58,5 +27,5 @@ export function useLibraryRefresh(): UseLibraryRefreshResult {
     }
   }, [setLibraries, setSelectedLibraryId]);
 
-  return { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents };
+  return { reloadAllDataAfterImport };
 }

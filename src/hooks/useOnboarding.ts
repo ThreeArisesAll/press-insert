@@ -11,7 +11,6 @@ function isGranted(status: PermissionStatus): boolean {
 
 export function useOnboarding() {
   const [showOnboarding, setShowOnboarding] = useState(true);
-  const [dismissed, setDismissed] = useState(false);
   const pollingRef = useRef<number | null>(null);
 
   const stopPolling = useCallback(() => {
@@ -62,9 +61,8 @@ export function useOnboarding() {
 
   const dismiss = useCallback(() => {
     stopPolling();
-    setDismissed(true);
     setShowOnboarding(false);
   }, [stopPolling]);
 
-  return { showOnboarding: showOnboarding && !dismissed, dismiss };
+  return { showOnboarding, dismiss };
 }

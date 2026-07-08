@@ -28,6 +28,6 @@ export function useInsertTimingLog() {
           `${t.outcome} total=${t.total_ms}ms | ${stages.join(" → ")}`,
       );
     },
-    { enabled: import.meta.env.DEV, onError: () => {} },
+    { enabled: import.meta.env.DEV },
   );
 }

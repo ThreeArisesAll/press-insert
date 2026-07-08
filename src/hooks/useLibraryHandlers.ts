@@ -109,7 +109,8 @@ export function useLibraryHandlers({
     });
   }, []);
 
-  const handleMoveLibraryLeft = useCallback(async (libraryId: string) => {
+  // ponytail: left/right were near-duplicates differing only in swap direction.
+  const reorderLibrary = useCallback(async (libraryId: string, direction: -1 | 1) => {
     const libraryIdNum = parseInt(libraryId, 10);
     const libraryState = useLibraryStore.getState();
     const librariesSnapshot = libraryState.libraries;
@@ -119,17 +120,17 @@ export function useLibraryHandlers({
       .sort((a, b) => a.position - b.position);
 
     const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-    if (currentIndex <= 0) return;
+    const target = currentIndex + direction;
+    if (currentIndex < 0 || target < 0 || target >= customLibraries.length) return;
 
     const reordered = [...customLibraries];
-    [reordered[currentIndex - 1], reordered[currentIndex]] = [reordered[currentIndex], reordered[currentIndex - 1]];
+    [reordered[target], reordered[currentIndex]] = [reordered[currentIndex], reordered[target]];
 
     try {
       await reorderLibrariesApi(reordered.map((lib) => lib.id));
       const updatedLibraries = librariesSnapshot.map((lib) => {
         if (lib.library_type === "clipboard") return lib;
-        const newIndex = reordered.findIndex((r) => r.id === lib.id);
-        return { ...lib, position: newIndex };
+        return { ...lib, position: reordered.findIndex((r) => r.id === lib.id) };
       });
       libraryState.setLibraries(updatedLibraries);
     } catch (error) {
@@ -139,35 +140,8 @@ export function useLibraryHandlers({
     }
   }, []);
 
-  const handleMoveLibraryRight = useCallback(async (libraryId: string) => {
-    const libraryIdNum = parseInt(libraryId, 10);
-    const libraryState = useLibraryStore.getState();
-    const librariesSnapshot = libraryState.libraries;
-
-    const customLibraries = librariesSnapshot
-      .filter((lib) => lib.library_type !== "clipboard")
-      .sort((a, b) => a.position - b.position);
-
-    const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-    if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return;
-
-    const reordered = [...customLibraries];
-    [reordered[currentIndex], reordered[currentIndex + 1]] = [reordered[currentIndex + 1], reordered[currentIndex]];
-
-    try {
-      await reorderLibrariesApi(reordered.map((lib) => lib.id));
-      const updatedLibraries = librariesSnapshot.map((lib) => {
-        if (lib.library_type === "clipboard") return lib;
-        const newIndex = reordered.findIndex((r) => r.id === lib.id);
-        return { ...lib, position: newIndex };
-      });
-      libraryState.setLibraries(updatedLibraries);
-    } catch (error) {
-      console.error("Failed to reorder libraries:", error);
-      const message = error instanceof Error ? error.message : String(error);
-      useNotificationStore.getState().enqueue({ message: `Failed to reorder library: ${message}`, type: "error" });
-    }
-  }, []);
+  const handleMoveLibraryLeft = useCallback((libraryId: string) => reorderLibrary(libraryId, -1), [reorderLibrary]);
+  const handleMoveLibraryRight = useCallback((libraryId: string) => reorderLibrary(libraryId, 1), [reorderLibrary]);
 
   const handleRenameLibraryClick = useCallback(
     (libraryId: string) => openRenameLibraryModal(asLibraryId(parseInt(libraryId, 10))),

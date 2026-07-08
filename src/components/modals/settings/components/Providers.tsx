@@ -147,9 +147,7 @@ export function Providers() {
 
   const onLlmThinking = (enabled: boolean) => {
     if (!prefs) return;
-    void updatePrefs((current) => ({ ...current, llmThinkingEnabled: enabled })).catch((error) => {
-      console.error("[settings] failed to update LLM thinking mode", error);
-    });
+    void updatePrefs((current) => ({ ...current, llmThinkingEnabled: enabled }));
   };
 
   const onAsrProviderChange = async (id: AsrPresetId) => {

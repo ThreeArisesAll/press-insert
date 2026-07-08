@@ -10,6 +10,7 @@
  */
 
 import { asLibraryId } from "../types";
+import type { LibraryId } from "../types";
 import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useLibraryChangeReset } from "../hooks/useLibraryChangeReset";
@@ -17,7 +18,7 @@ import { useLibraryChangeReset } from "../hooks/useLibraryChangeReset";
 describe("useLibraryChangeReset", () => {
   it("does not call onLibraryChange on initial mount", () => {
     const onLibraryChange = vi.fn();
-    renderHook(() => useLibraryChangeReset(1, onLibraryChange));
+    renderHook(() => useLibraryChangeReset(asLibraryId(1), onLibraryChange));
 
     expect(onLibraryChange).not.toHaveBeenCalled();
   });
@@ -62,7 +63,7 @@ describe("useLibraryChangeReset", () => {
     const onLibraryChange = vi.fn();
 
     const { rerender } = renderHook(({ libraryId }) => useLibraryChangeReset(libraryId, onLibraryChange), {
-      initialProps: { libraryId: null as number | null },
+      initialProps: { libraryId: null as LibraryId | null },
     });
 
     rerender({ libraryId: asLibraryId(1) });
@@ -73,7 +74,7 @@ describe("useLibraryChangeReset", () => {
     const onLibraryChange = vi.fn();
 
     const { rerender } = renderHook(({ libraryId }) => useLibraryChangeReset(libraryId, onLibraryChange), {
-      initialProps: { libraryId: 1 as number | null },
+      initialProps: { libraryId: asLibraryId(1) as LibraryId | null },
     });
 
     rerender({ libraryId: null });
