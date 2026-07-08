@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { closeExistingDialogWindow, requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
-import { validateTemplateValues } from "../utils/templateVariableValues";
 
 export type { TemplateValues };
 export type TemplateVariablesMode = "inline" | "detached";
@@ -15,7 +14,6 @@ const DIALOG_STATE_RESET = {
   isOpen: false,
   variables: [],
   values: {},
-  error: null,
   resolver: null,
   inflightDetached: false,
 } as const satisfies Partial<TemplateVariablesStore>;
@@ -25,7 +23,6 @@ interface TemplateVariablesStore {
   variables: string[];
   values: TemplateValues;
   recentValues: TemplateValues;
-  error: string | null;
   resolver: ((value: TemplateValues | null) => void) | null;
   inflightDetached: boolean;
 
@@ -122,7 +119,6 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
   variables: [],
   values: {},
   recentValues: {},
-  error: null,
   resolver: null,
   inflightDetached: false,
 
@@ -162,10 +158,10 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
           return null;
         }
 
-        // ponytail: validateTemplateValues dropped — createDialogValues guarantees every variable present, so it cannot error.
-        const validatedValues = createDialogValues(variables, resolvedValues);
-        set((state) => ({ recentValues: { ...state.recentValues, ...validatedValues } }));
-        return validatedValues;
+        // ponytail: no validation — createDialogValues guarantees every variable present.
+        const confirmedValues = createDialogValues(variables, resolvedValues);
+        set((state) => ({ recentValues: { ...state.recentValues, ...confirmedValues } }));
+        return confirmedValues;
       } catch (error) {
         console.error(
           "[TemplateVariablesStore] Detached template variables window failed:",
@@ -180,26 +176,19 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
     return openInlineDialog(variables, initialValues, set);
   },
 
-  setVariableValue: (variable, value) =>
-    set((state) => {
-      const values = { ...state.values, [variable]: value };
-      return state.error ? { values, error: null } : { values };
-    }),
+  setVariableValue: (variable, value) => set((state) => ({ values: { ...state.values, [variable]: value } })),
 
   confirm: () => {
-    const { variables, values, resolver } = get();
+    const { values, resolver } = get();
     if (!resolver) {
       return;
     }
 
-    const { errorMessage, validatedValues } = validateTemplateValues(variables, values);
-    if (errorMessage) {
-      set({ error: errorMessage });
-      return;
-    }
-
-    resolver(validatedValues);
-    set((state) => ({ ...DIALOG_STATE_RESET, recentValues: { ...state.recentValues, ...validatedValues } }));
+    // ponytail: no completeness check — createDialogValues pre-populates every
+    // variable at open and setVariableValue never removes keys, so `values` is
+    // always complete (same guarantee the detached path relies on).
+    resolver(values);
+    set((state) => ({ ...DIALOG_STATE_RESET, recentValues: { ...state.recentValues, ...values } }));
   },
 
   cancel: () => {

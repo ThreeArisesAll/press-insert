@@ -14,7 +14,6 @@ const resetTemplateVariablesStore = () => {
     variables: [],
     values: {},
     recentValues: {},
-    error: null,
     resolver: null,
     inflightDetached: false,
   });
@@ -65,7 +64,6 @@ describe("useTemplateVariablesStore", () => {
     });
 
     // P2-1 fix: whitespace-only values are preserved, not trimmed to empty.
-    expect(useTemplateVariablesStore.getState().error).toBeNull();
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
     await expect(pending).resolves.toEqual({ name: "   " });
   });

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
-import ModalAlert from "./common/ModalAlert";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
 import { useI18n } from "../../i18n";
 import { useExternalDialogRegistration } from "../../hooks/useExternalDialogRegistration";
@@ -11,7 +10,6 @@ export const TemplateVariablesModal: React.FC = () => {
   const isOpen = useTemplateVariablesStore((state) => state.isOpen);
   const variables = useTemplateVariablesStore((state) => state.variables);
   const values = useTemplateVariablesStore((state) => state.values);
-  const error = useTemplateVariablesStore((state) => state.error);
   const setVariableValue = useTemplateVariablesStore((state) => state.setVariableValue);
   const confirm = useTemplateVariablesStore((state) => state.confirm);
   const cancel = useTemplateVariablesStore((state) => state.cancel);
@@ -106,8 +104,6 @@ export const TemplateVariablesModal: React.FC = () => {
           ))}
         </div>
       </div>
-
-      {error && <ModalAlert>{error}</ModalAlert>}
     </ModalTemplate>
   );
 };

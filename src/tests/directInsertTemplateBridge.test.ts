@@ -18,7 +18,6 @@ const resetTemplateVariablesStore = () => {
     variables: [],
     values: {},
     recentValues: {},
-    error: null,
     resolver: null,
     inflightDetached: false,
   });

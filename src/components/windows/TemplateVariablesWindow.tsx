@@ -109,7 +109,6 @@ export const TemplateVariablesWindow: React.FC = () => {
       return result;
     }, {});
   });
-  const [error, setError] = useState<string | null>(null);
   const [isWindowFocused, setIsWindowFocused] = useState(() => document.hasFocus());
   const firstInputRef = useRef<HTMLInputElement | null>(null);
   // Guards against duplicate emit when confirm/cancel/Escape fire in quick
@@ -278,7 +277,7 @@ export const TemplateVariablesWindow: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [resizeWindowToContent, variables.length, error]);
+  }, [resizeWindowToContent, variables.length]);
 
   const handleConfirm = useCallback(async () => {
     await resolveAndClose(values);
@@ -341,9 +340,6 @@ export const TemplateVariablesWindow: React.FC = () => {
                 value={values[variable] ?? ""}
                 onChange={(event) => {
                   setValues((currentValues) => ({ ...currentValues, [variable]: event.target.value }));
-                  if (error) {
-                    setError(null);
-                  }
                 }}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter") {
@@ -360,12 +356,6 @@ export const TemplateVariablesWindow: React.FC = () => {
           ))}
         </div>
       </div>
-
-      {error && (
-        <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4 mt-4 shrink-0" role="alert">
-          {error}
-        </p>
-      )}
 
       <ModalActions className="mt-4 shrink-0">
         <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleCancel} type="button">
