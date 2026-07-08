@@ -35,26 +35,18 @@ export async function getInsertTargetFocusAnchorContext(): Promise<FocusAnchorCo
   return invoke<FocusAnchorContext | null>("get_insert_target_focus_anchor_context");
 }
 
+// ponytail: Rust does template_values.unwrap_or_default(), so None == Some({});
+// undefined is dropped by JSON.stringify → None, no need to branch on emptiness.
 export async function copyAndPasteContent(
   contentId: number,
   templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
-  if (templateValues && Object.keys(templateValues).length > 0) {
-    return invoke<CopyPasteResult>("copy_and_paste_content", { contentId, templateValues });
-  }
-  return invoke<CopyPasteResult>("copy_and_paste_content", { contentId });
+  return invoke<CopyPasteResult>("copy_and_paste_content", { contentId, templateValues });
 }
-
-// ============================================================================
-// Combo Insert API
-// ============================================================================
 
 export async function comboPerformInsertSequence(
   parts: ComboInsertPart[],
   templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
-  if (templateValues && Object.keys(templateValues).length > 0) {
-    return invoke<CopyPasteResult>("combo_perform_insert", { parts, templateValues });
-  }
-  return invoke<CopyPasteResult>("combo_perform_insert", { parts });
+  return invoke<CopyPasteResult>("combo_perform_insert", { parts, templateValues });
 }
