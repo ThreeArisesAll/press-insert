@@ -1,7 +1,4 @@
-/**
- * Unified API re-exports.
- * All consumers should import from "@/api" or "../api" instead of individual domain files.
- */
+/** Unified API re-exports — import from "../api", not individual domain files. */
 
 // Types
 export type {

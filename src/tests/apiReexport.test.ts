@@ -77,12 +77,15 @@ describe("api/index.ts re-export completeness", () => {
     expect(typeof api.extractTemplateVariables).toBe("function");
     expect(typeof api.renderTemplateText).toBe("function");
     expect(typeof api.resolveDirectInsertTemplateValues).toBe("function");
+    expect(typeof api.checkPendingTemplateRequests).toBe("function");
   });
 
   it("exports all license API functions", () => {
     expect(typeof api.activateLicense).toBe("function");
     expect(typeof api.validateLicense).toBe("function");
     expect(typeof api.getLicenseInfo).toBe("function");
+    expect(typeof api.purchasePro).toBe("function");
+    expect(typeof api.restorePurchases).toBe("function");
   });
 
   it("exports all settings API functions", () => {
