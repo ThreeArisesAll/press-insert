@@ -109,7 +109,6 @@ export const TemplateVariablesWindow: React.FC = () => {
       return result;
     }, {});
   });
-  const [isWindowFocused, setIsWindowFocused] = useState(() => document.hasFocus());
   const firstInputRef = useRef<HTMLInputElement | null>(null);
   // Guards against duplicate emit when confirm/cancel/Escape fire in quick
   // succession (e.g. user clicks Insert then presses Escape before the
@@ -117,12 +116,10 @@ export const TemplateVariablesWindow: React.FC = () => {
   // skipping the second emit avoids a wasted IPC round-trip.
   const settledRef = useRef(false);
 
-  const canSubmit = useMemo(() => {
-    if (!requestId || variables.length === 0) {
-      return false;
-    }
-    return variables.every((variable) => variable in values);
-  }, [requestId, values, variables]);
+  // values is always pre-populated with every variable (via reduce in useState
+  // init), and setValues never deletes keys, so the every() check is always
+  // true — canSubmit is effectively a constant.
+  const canSubmit = !!requestId && variables.length > 0;
 
   const reportFailureToBackend = useCallback(
     async (errorMessage: string): Promise<void> => {
@@ -216,19 +213,6 @@ export const TemplateVariablesWindow: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    const handleFocus = () => setIsWindowFocused(true);
-    const handleBlur = () => setIsWindowFocused(false);
-
-    window.addEventListener("focus", handleFocus);
-    window.addEventListener("blur", handleBlur);
-
-    return () => {
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("blur", handleBlur);
-    };
-  }, []);
-
   const resizeWindowToContent = useCallback(async () => {
     const root = rootRef.current;
     if (!root) {
@@ -263,20 +247,10 @@ export const TemplateVariablesWindow: React.FC = () => {
   }, [maxHeight]);
 
   useEffect(() => {
-    let cancelled = false;
-    const run = async () => {
-      await new Promise<void>((resolve) => {
-        window.requestAnimationFrame(() => resolve());
-      });
-      if (!cancelled) {
-        await resizeWindowToContent();
-      }
-    };
-    void run();
-
-    return () => {
-      cancelled = true;
-    };
+    const id = requestAnimationFrame(() => {
+      void resizeWindowToContent();
+    });
+    return () => cancelAnimationFrame(id);
   }, [resizeWindowToContent, variables.length]);
 
   const handleConfirm = useCallback(async () => {
@@ -286,7 +260,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   return (
     <div
       ref={rootRef}
-      className={`relative w-full max-h-[800px] overflow-hidden bg-background text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col transition-opacity duration-200 ${isWindowFocused ? "opacity-100" : "opacity-80"}`}
+      className="relative w-full max-h-[800px] overflow-hidden bg-background text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col"
     >
       <button
         type="button"
