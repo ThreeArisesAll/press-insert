@@ -36,14 +36,6 @@ export function ShortcutRecorder({
     pendingModifier.current = null;
   };
 
-  useEffect(
-    () => () => {
-      clearPendingModifier();
-      void setShortcutRecordingActive(false);
-    },
-    [],
-  );
-
   useEffect(() => {
     void setShortcutRecordingActive(recording);
     if (recording) {
@@ -51,6 +43,7 @@ export function ShortcutRecorder({
     }
     return () => {
       if (recording) {
+        clearPendingModifier();
         void setShortcutRecordingActive(false);
         activeRecordingCount--;
       }
@@ -137,7 +130,6 @@ export function ShortcutRecorder({
         <div className={controlsGroupClasses}>
           <button
             onClick={() => {
-              if (disabled) return;
               setRecording(true);
               setError(null);
               clearPendingModifier();

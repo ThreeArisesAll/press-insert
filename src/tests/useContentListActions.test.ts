@@ -165,7 +165,7 @@ describe("KEY_TO_DIRECTION", () => {
 // ============================================================
 
 describe("useStarActions", () => {
-  const mockPersistPositionsByLibrary = vi.fn();
+  const mockPersistPositions = vi.fn();
 
   const content1 = createContent({ id: asContentId(1), is_starred: false, position: 0 });
   const content2 = createContent({ id: asContentId(2), is_starred: true, position: 1 });
@@ -176,7 +176,7 @@ describe("useStarActions", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockPersistPositionsByLibrary.mockResolvedValue(undefined);
+    mockPersistPositions.mockResolvedValue(undefined);
     mockInvoke.mockImplementation((cmd: string) => {
       if (cmd === "update_content_starred")
         return Promise.resolve(createContent({ id: asContentId(1), is_starred: true, position: 0 }));
@@ -193,7 +193,7 @@ describe("useStarActions", () => {
           contentById,
           orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
           orderedVisibleContentIdsRef: { current: [asContentId(1), asContentId(2)] } as React.RefObject<ContentId[]>,
-          persistPositionsByLibrary: mockPersistPositionsByLibrary,
+          persistPositions: mockPersistPositions,
         }),
       { wrapper },
     );
@@ -211,7 +211,7 @@ describe("useStarActions", () => {
           contentById,
           orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
           orderedVisibleContentIdsRef: { current: [asContentId(1), asContentId(2)] } as React.RefObject<ContentId[]>,
-          persistPositionsByLibrary: mockPersistPositionsByLibrary,
+          persistPositions: mockPersistPositions,
         }),
       { wrapper },
     );
@@ -229,7 +229,7 @@ describe("useStarActions", () => {
           contentById,
           orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
           orderedVisibleContentIdsRef: { current: [asContentId(1), asContentId(2)] } as React.RefObject<ContentId[]>,
-          persistPositionsByLibrary: mockPersistPositionsByLibrary,
+          persistPositions: mockPersistPositions,
         }),
       { wrapper },
     );

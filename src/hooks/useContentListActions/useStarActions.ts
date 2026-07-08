@@ -18,7 +18,7 @@ export interface UseStarActionsInput {
   orderedSelectedContentIdsRef: React.RefObject<ContentId[]>;
   orderedVisibleContentIdsRef: React.RefObject<ContentId[]>;
   orderStarToggleUpdates?: (contents: Content[]) => Content[];
-  persistPositionsByLibrary: (changes: Map<number, Array<{ id: number; position: number }>>) => Promise<void>;
+  persistPositions: (libraryId: LibraryId, positions: Array<{ id: ContentId; position: number }>) => Promise<void>;
 }
 
 export interface UseStarActionsReturn {
@@ -34,7 +34,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
     orderedSelectedContentIdsRef,
     orderedVisibleContentIdsRef,
     orderStarToggleUpdates,
-    persistPositionsByLibrary,
+    persistPositions,
   } = input;
   const { t } = useI18n();
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<ContentId>>(new Set());
@@ -144,7 +144,10 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
 
         if (changedPositionsByLibrary.size > 0) {
           try {
-            await persistPositionsByLibrary(changedPositionsByLibrary);
+            // ponytail: fan-out is trivial — both callers had identical Promise.all wrappers.
+            await Promise.all(
+              [...changedPositionsByLibrary.entries()].map(([libId, positions]) => persistPositions(libId, positions)),
+            );
           } catch (positionError) {
             console.error(`Failed to persist ${scope} star reorder:`, positionError);
             const recovered = await refreshAffectedLibraries(affectedLibraryIds);
@@ -170,13 +173,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         });
       }
     },
-    [
-      scope,
-      orderedSelectedContentIdsRef,
-      orderedVisibleContentIdsRef,
-      orderStarToggleUpdates,
-      persistPositionsByLibrary,
-    ],
+    [scope, orderedSelectedContentIdsRef, orderedVisibleContentIdsRef, orderStarToggleUpdates, persistPositions],
   );
 
   return { handleToggleStar, resolveStarActionLabel, updatingStarIds };

@@ -20,7 +20,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     orderStarToggleUpdates,
     resolveSwapSourceLibraryId,
     persistPositions,
-    persistPositionsByLibrary,
     navigateSelection,
     onSelectResult,
     contentIdToIndex,
@@ -35,7 +34,7 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     orderedSelectedContentIdsRef,
     orderedVisibleContentIdsRef,
     orderStarToggleUpdates,
-    persistPositionsByLibrary,
+    persistPositions,
   });
 
   const { handleSwapActivate, handleSwapExecute, swapSourceContentIds, setSwapSourceContentIds } = useSwapActions({

@@ -12,7 +12,6 @@ export interface ContentListActionsConfig {
   orderStarToggleUpdates?: (contents: Content[]) => Content[];
   resolveSwapSourceLibraryId: (newIds: ContentId[], contentById: Map<ContentId, Content>) => LibraryId | null;
   persistPositions: (libraryId: LibraryId, positions: Array<{ id: ContentId; position: number }>) => Promise<void>;
-  persistPositionsByLibrary: (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => Promise<void>;
   navigateSelection?: (direction: NavigationDirection, shiftKey: boolean) => void;
   onSelectResult?: (
     content: Content,

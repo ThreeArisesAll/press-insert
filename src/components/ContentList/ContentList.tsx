@@ -246,16 +246,6 @@ export const ContentList: React.FC<ContentListProps> = ({
         updateContentsPositionsApi(libraryId, positions),
       [],
     ),
-    persistPositionsByLibrary: useCallback(
-      async (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => {
-        await Promise.all(
-          [...changes.entries()].map(([affectedLibraryId, changedPositions]) =>
-            updateContentsPositionsApi(affectedLibraryId, changedPositions),
-          ),
-        );
-      },
-      [],
-    ),
     navigateSelection: moveSelection,
     blurOnBackgroundClick: true,
   });

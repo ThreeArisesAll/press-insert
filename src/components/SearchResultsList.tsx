@@ -154,14 +154,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         updateContentsPositions(libraryId, positions),
       [],
     ),
-    persistPositionsByLibrary: React.useCallback(
-      async (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => {
-        await Promise.all(
-          [...changes.entries()].map(([libId, positions]) => updateContentsPositions(libId, positions)),
-        );
-      },
-      [],
-    ),
     onSelectResult,
     contentIdToIndex,
     selectedContentId,

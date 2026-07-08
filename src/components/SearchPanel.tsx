@@ -70,11 +70,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     };
   }, [focusSearchInput]);
 
-  const hasActiveScopeFilter = scope !== "current";
-  const hasActiveRapidIdFilter = !matchRapidId;
-  const hasActiveContentTypeFilter = contentTypes.length > 0;
-  const hasActiveFilters =
-    hasActiveScopeFilter || hasActiveContentTypeFilter || selectedTags.length > 0 || hasActiveRapidIdFilter;
+  const hasActiveFilters = scope !== "current" || contentTypes.length > 0 || selectedTags.length > 0 || !matchRapidId;
   const filterButtonCornerClass = hasActiveFilters ? "rounded-r-xl" : "rounded-xl";
 
   const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
