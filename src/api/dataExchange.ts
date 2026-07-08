@@ -1,7 +1,3 @@
-/**
- * Data Exchange API (import/export)
- */
-
 import { invoke } from "@tauri-apps/api/core";
 
 export type ImportMode = "incremental" | "overwrite";
@@ -10,20 +6,6 @@ export type ExportMissingImagePolicy = "strict" | "best-effort";
 export interface ImportFilePayload {
   fileName?: string;
   fileDataBase64?: string;
-}
-
-interface ExportCustomLibrariesJsonResult {
-  json_data: string;
-  file_name: string;
-  library_count: number;
-  content_count: number;
-  image_count: number;
-  video_count: number;
-  audio_count: number;
-  skipped_image_count: number;
-  skipped_video_count: number;
-  skipped_audio_count: number;
-  warnings: string[];
 }
 
 export interface ExportCustomLibrariesToFileResult {
@@ -81,19 +63,6 @@ export interface DataTransferFailedEvent {
   operation: "import" | "export";
   code: string;
   message: string;
-}
-
-/**
- * Internal debug/migration helper.
- * Do not use this in feature UI flows; prefer `exportCustomLibrariesToFile`.
- */
-async function exportCustomLibrariesJsonInternal(
-  pretty = true,
-  missingImagePolicy: ExportMissingImagePolicy = "strict",
-): Promise<ExportCustomLibrariesJsonResult> {
-  return invoke<ExportCustomLibrariesJsonResult>("export_custom_libraries_json", {
-    input: { pretty, missing_image_policy: missingImagePolicy },
-  });
 }
 
 export async function exportCustomLibrariesToFile(

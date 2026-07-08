@@ -6,30 +6,13 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AiEngineConfig, AiTaskInput, AiStartTaskResult, AiValidateProviderResult } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
-function mergeAiBindings(
-  defaults: AiEngineConfig["bindings"],
-  parsed: Partial<AiEngineConfig["bindings"]>,
-): AiEngineConfig["bindings"] {
-  return {
-    translation: { ...defaults.translation, ...(parsed.translation ?? {}) },
-    writing_improve: { ...defaults.writing_improve, ...(parsed.writing_improve ?? {}) },
-    prompt_optimize: { ...defaults.prompt_optimize, ...(parsed.prompt_optimize ?? {}) },
-    tiktok_script: { ...defaults.tiktok_script, ...(parsed.tiktok_script ?? {}) },
-    x_post: { ...defaults.x_post, ...(parsed.x_post ?? {}) },
-  };
-}
-
-function mergeAiFunctionParams(
-  defaults: AiEngineConfig["function_params"],
-  parsed: Partial<AiEngineConfig["function_params"]>,
-): AiEngineConfig["function_params"] {
-  return {
-    translation: { ...defaults.translation, ...(parsed.translation ?? {}) },
-    writing_improve: { ...defaults.writing_improve, ...(parsed.writing_improve ?? {}) },
-    prompt_optimize: { ...defaults.prompt_optimize, ...(parsed.prompt_optimize ?? {}) },
-    tiktok_script: { ...defaults.tiktok_script, ...(parsed.tiktok_script ?? {}) },
-    x_post: { ...defaults.x_post, ...(parsed.x_post ?? {}) },
-  };
+function mergeKeyed<T extends Record<string, object>>(
+  defaults: T,
+  parsed: { [K in keyof T]?: Partial<T[K]> } | undefined,
+): T {
+  return Object.fromEntries(
+    (Object.keys(defaults) as (keyof T)[]).map((key) => [key, { ...defaults[key], ...(parsed?.[key] ?? {}) }]),
+  ) as unknown as T;
 }
 
 export async function getAiEngineConfig(): Promise<AiEngineConfig> {
@@ -44,8 +27,8 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
     return {
       ...DEFAULT_AI_ENGINE_CONFIG,
       ...parsed,
-      bindings: mergeAiBindings(DEFAULT_AI_ENGINE_CONFIG.bindings, parsed.bindings ?? {}),
-      function_params: mergeAiFunctionParams(DEFAULT_AI_ENGINE_CONFIG.function_params, parsed.function_params ?? {}),
+      bindings: mergeKeyed(DEFAULT_AI_ENGINE_CONFIG.bindings, parsed.bindings),
+      function_params: mergeKeyed(DEFAULT_AI_ENGINE_CONFIG.function_params, parsed.function_params),
       providers: Array.isArray(parsed.providers) ? parsed.providers : [],
       custom_functions:
         Array.isArray(parsed.custom_functions) ?

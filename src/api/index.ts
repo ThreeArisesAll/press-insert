@@ -22,22 +22,16 @@ export { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, 
 export {
   getContents,
   getContentsBulk,
-  getContent,
   createContent,
-  updateContent,
-  updateContentRapidId,
   updateContentRapidAlias,
   setContentTags,
   deleteContent,
   clearLibraryContents,
   moveContentToLibrary,
-  reorderContents,
   updateContentsPositions,
-  toggleContentStar,
   setContentStarred,
   savePageThumbnailFromPath,
   updateContentThumbnail,
-  searchContents,
 } from "./contents";
 
 // Clipboard

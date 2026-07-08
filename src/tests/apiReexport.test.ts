@@ -41,20 +41,16 @@ describe("api/index.ts re-export completeness", () => {
   it("exports all content API functions", () => {
     expect(typeof api.getContents).toBe("function");
     expect(typeof api.getContentsBulk).toBe("function");
-    expect(typeof api.getContent).toBe("function");
     expect(typeof api.createContent).toBe("function");
-    expect(typeof api.updateContent).toBe("function");
-    expect(typeof api.updateContentRapidId).toBe("function");
+    expect(typeof api.updateContentRapidAlias).toBe("function");
     expect(typeof api.setContentTags).toBe("function");
     expect(typeof api.deleteContent).toBe("function");
     expect(typeof api.clearLibraryContents).toBe("function");
     expect(typeof api.moveContentToLibrary).toBe("function");
-    expect(typeof api.reorderContents).toBe("function");
     expect(typeof api.updateContentsPositions).toBe("function");
-    expect(typeof api.toggleContentStar).toBe("function");
+    expect(typeof api.setContentStarred).toBe("function");
     expect(typeof api.savePageThumbnailFromPath).toBe("function");
     expect(typeof api.updateContentThumbnail).toBe("function");
-    expect(typeof api.searchContents).toBe("function");
   });
 
   it("exports all clipboard API functions", () => {
