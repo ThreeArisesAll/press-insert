@@ -4,18 +4,16 @@ import type { VocabPreset, VocabPresetStore } from "./types";
 
 export const DEFAULT_VOCAB_PRESETS: VocabPreset[] = defaultPresetsJson as VocabPreset[];
 
+// ponytail: no null/missing guards — VocabPresetStore is serde-deserialized on the
+// Rust side (#[serde(default)] + Default); the frontend gets a fully-typed store or a thrown error.
 export async function loadVocabPresets(): Promise<VocabPreset[]> {
   const store = await listVocabPresets();
   const builtin = new Map(DEFAULT_VOCAB_PRESETS.map((p) => [p.id, p] as const));
-  for (const id of store.disabledBuiltinPresetIds || []) {
-    builtin.delete(id);
-  }
-  for (const preset of store.overrides || []) {
-    if (!preset || !preset.id) continue;
+  for (const id of store.disabledBuiltinPresetIds) builtin.delete(id);
+  for (const preset of store.overrides) {
     if (builtin.has(preset.id)) builtin.set(preset.id, preset);
   }
-  const custom = (store.custom || []).filter((p) => p && p.id);
-  return [...builtin.values(), ...custom];
+  return [...builtin.values(), ...store.custom];
 }
 
 export async function persistVocabPresets(presets: VocabPreset[]) {
@@ -29,14 +27,10 @@ export async function persistVocabPresets(presets: VocabPreset[]) {
       continue;
     }
     seenBuiltin.add(preset.id);
-    if (JSON.stringify(base) !== JSON.stringify(preset)) {
-      store.overrides.push(preset);
-    }
+    if (JSON.stringify(base) !== JSON.stringify(preset)) store.overrides.push(preset);
   }
   for (const id of builtinMap.keys()) {
-    if (!seenBuiltin.has(id)) {
-      store.disabledBuiltinPresetIds.push(id);
-    }
+    if (!seenBuiltin.has(id)) store.disabledBuiltinPresetIds.push(id);
   }
   await saveVocabPresets(store);
 }

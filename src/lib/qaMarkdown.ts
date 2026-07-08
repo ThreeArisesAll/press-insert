@@ -11,6 +11,10 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// ponytail: reverses ONLY escapeHtml's 5 entities (not &colon; etc. — expanding
+// arbitrary entities would bypass normalizeHref's protocol check). Idempotency
+// guard: a source href already containing &amp; must not double-encode to
+// &amp;amp; on re-escape. Not redundant — do not remove.
 function decodeHtmlEntities(raw: string): string {
   return raw
     .replace(/&amp;/g, "&")
@@ -55,7 +59,5 @@ export function renderQaPlainText(raw: string): string {
 }
 
 export function renderQaMarkdown(markdown: string): string {
-  // Preserve markdown semantics (especially code blocks), but escape raw HTML tokens
-  // to plain text to prevent injection attacks.
   return marked.parse(markdown, { async: false, gfm: true, breaks: true, renderer: QA_MARKDOWN_RENDERER }) as string;
 }

@@ -1,7 +1,3 @@
-// mockData.ts — typed mirror of the original design handoff data.js.
-// Values must remain identical to the source so the dev UI matches the
-// design canvas pixel-for-pixel.
-
 export interface MockVocabItem {
   word: string;
   count: number;
