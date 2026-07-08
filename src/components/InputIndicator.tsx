@@ -22,6 +22,11 @@ interface KeyHint {
   label: string;
 }
 
+/** A token is a Rapid Alias (not a Rapid ID) if it contains at least one letter. */
+function isAliasToken(token: string): boolean {
+  return /[a-z]/i.test(token);
+}
+
 const DEFAULT_KEY_HINTS: KeyHint[] = [{ key: "Esc", label: "inputIndicator.escCancel" }];
 const INPUT_KEY_HINTS: KeyHint[] = [
   { key: "Esc", label: "inputIndicator.escCancel" },
@@ -39,8 +44,16 @@ function resolveKeyHints(quickInsertState: QuickInsertFlowState): KeyHint[] {
   }
 }
 
-function getStatusText(isError: boolean, t: (key: string, params?: Record<string, string | number>) => string): string {
-  return isError ? t("inputIndicator.invalidId") : t("inputIndicator.title");
+function getStatusText(
+  isError: boolean,
+  error: QuickInsertError | null,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  if (!isError) return t("inputIndicator.title");
+  if (error?.key === "inputIndicator.notFound" && error.params?.id && isAliasToken(String(error.params.id))) {
+    return t("inputIndicator.invalidAlias");
+  }
+  return t("inputIndicator.invalidId");
 }
 
 function getStatusSubtext(
@@ -51,12 +64,15 @@ function getStatusSubtext(
   t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
   if (isError && error) {
+    if (error.key === "inputIndicator.notFound" && error.params?.id && isAliasToken(String(error.params.id))) {
+      return t("inputIndicator.aliasNotFound", error.params);
+    }
     return t(error.key, error.params);
   }
 
   switch (quickInsertState) {
     case "inputting":
-      return t("inputIndicator.typingId");
+      return isAliasToken(currentIdBuffer) ? t("inputIndicator.typingAlias") : t("inputIndicator.typingId");
     case "insert":
       return t("inputIndicator.inserting");
     default:
@@ -76,6 +92,27 @@ function getTokensDisplay(confirmedTokens: string[], currentIdBuffer: string): s
   }
 
   return confirmedStr;
+}
+
+function renderTokenBadge(confirmedTokens: string[], currentIdBuffer: string, fallback: string): ReactElement | string {
+  const allTokens = [...confirmedTokens];
+  if (currentIdBuffer) allTokens.push(currentIdBuffer);
+
+  if (allTokens.length === 0) return fallback;
+
+  const trailingPlus = !currentIdBuffer && confirmedTokens.length > 0;
+
+  return (
+    <>
+      {allTokens.map((token, i) => (
+        <Fragment key={i}>
+          {i > 0 && " + "}
+          <span>{token}</span>
+        </Fragment>
+      ))}
+      {trailingPlus && " +"}
+    </>
+  );
 }
 
 export function InputIndicator({
@@ -111,7 +148,7 @@ export function InputIndicator({
   const isError = error !== null;
   const canCancel = Boolean(cancel) && quickInsertState !== "insert";
   const keyHints = canCancel ? resolveKeyHints(quickInsertState) : [];
-  const statusText = getStatusText(isError, t);
+  const statusText = getStatusText(isError, error, t);
   const statusSubtext = getStatusSubtext(quickInsertState, isError, error, currentIdBuffer, t);
 
   const tokensDisplay = getTokensDisplay(confirmedTokens, currentIdBuffer);
@@ -149,12 +186,12 @@ export function InputIndicator({
           <div
             className={`
               flex flex-shrink-0 items-center justify-center rounded-xl p-4
-              text-md text-background uppercase
+              text-md text-background
               ${surfaceTransitionClass}
               ${isError ? "bg-destructive" : "bg-secondary"}
             `}
           >
-            {displayIndex}
+            {renderTokenBadge(confirmedTokens, currentIdBuffer, t("inputIndicator.title"))}
           </div>
 
           <div className="text-center">
