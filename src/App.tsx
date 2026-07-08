@@ -4,7 +4,7 @@
  * and global side effects. Delegates all UI rendering to AppShell.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useI18n } from "./i18n";
 import { LoadingState } from "./components/LoadingState";
 import { Onboarding } from "./components/Onboarding";
@@ -23,13 +23,7 @@ const App = () => {
 
   useAppInitialization();
   const { isLoading: isDataLoading, error: dataLoadError } = useDataLoader();
-  const [isLoading, setIsLoading] = useState(true);
   const { showOnboarding, dismiss: dismissOnboarding } = useOnboarding();
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
 
   // ========================================================================
   // Global side effects
@@ -49,7 +43,7 @@ const App = () => {
   // Render
   // ========================================================================
 
-  if (isLoading || isDataLoading) {
+  if (isDataLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <LoadingState type="spinner" message={dataLoadError ? `Error: ${dataLoadError}` : t("loading.spinner")} />

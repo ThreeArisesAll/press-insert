@@ -73,6 +73,8 @@ export function AppShell() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
+  const isListEmpty = data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0;
+
   return (
     <AppInitializer isSearchActive={data.isSearchActive}>
       <ShortcutLayer
@@ -133,18 +135,12 @@ export function AppShell() {
                         <SortModeSelector
                           sortMode={data.contentSortMode}
                           onChange={data.setContentSortMode}
-                          disabled={
-                            data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0
-                          }
+                          disabled={isListEmpty}
                         />
                         <SortDirectionToggle
                           direction={data.contentSortDirection}
                           onChange={data.setContentSortDirection}
-                          disabled={
-                            (data.isSearchActive ?
-                              data.searchResults.length === 0
-                            : data.currentContents.length === 0) || data.contentSortMode === "manual"
-                          }
+                          disabled={isListEmpty || data.contentSortMode === "manual"}
                         />
                       </div>
                     }

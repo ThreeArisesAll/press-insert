@@ -1,4 +1,3 @@
-import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import InsertWindow from "./components/InsertWindow";
@@ -58,10 +57,6 @@ function resolveWindowComponent() {
   }
 }
 
-const RootWrapper = import.meta.env.DEV ? React.Fragment : React.StrictMode;
-
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <I18nProvider>
-    <RootWrapper>{resolveWindowComponent()}</RootWrapper>
-  </I18nProvider>,
-);
+// ponytail: RootWrapper removed — DEV used Fragment, PROD used StrictMode (no-op),
+// so StrictMode was never active. Re-add <React.StrictMode> in dev if double-invoke checks are wanted.
+ReactDOM.createRoot(document.getElementById("root")).render(<I18nProvider>{resolveWindowComponent()}</I18nProvider>);

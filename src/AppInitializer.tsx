@@ -34,19 +34,15 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   useInsertTimingLog();
 
   const showAppNotice = useAppNotice();
+  const isTauri = checkTauriInternals();
 
   // Selection scope sync — clear selection when switching between search and content-list
   const selectionScope = useSelectionStore((state) => state.selectionScope);
   const clearOrderedSelection = useSelectionStore((state) => state.clearSelection);
 
   useEffect(() => {
-    if (isSearchActive) {
-      if (selectionScope === "content-list") {
-        clearOrderedSelection();
-      }
-      return;
-    }
-    if (selectionScope === "search-results") {
+    const expectedScope = isSearchActive ? "search-results" : "content-list";
+    if (selectionScope !== null && selectionScope !== expectedScope) {
       clearOrderedSelection();
     }
   }, [clearOrderedSelection, isSearchActive, selectionScope]);
@@ -57,7 +53,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   // The dedup guard in `handleDirectInsertTemplateValuesRequest` prevents
   // double-processing if the event also arrives via the listener.
   useEffect(() => {
-    if (!checkTauriInternals()) {
+    if (!isTauri) {
       return;
     }
     void (async () => {
@@ -88,7 +84,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
-      enabled: checkTauriInternals(),
+      enabled: isTauri,
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_LOOKUP_FAILED:", error);
       },
@@ -109,7 +105,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
-      enabled: checkTauriInternals(),
+      enabled: isTauri,
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_DIRECT_INSERT_CLEARED:", error);
       },
@@ -122,7 +118,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       void handleDirectInsertTemplateValuesRequest(event.payload);
     },
     {
-      enabled: checkTauriInternals(),
+      enabled: isTauri,
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_TEMPLATE_VALUES_REQUESTED:", error);
       },
@@ -139,7 +135,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
-      enabled: checkTauriInternals(),
+      enabled: isTauri,
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_INSERT_SUCCESS:", error);
       },
@@ -162,7 +158,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
-      enabled: checkTauriInternals(),
+      enabled: isTauri,
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_LISTENER_DIED:", error);
       },
