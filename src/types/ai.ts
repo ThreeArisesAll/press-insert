@@ -88,18 +88,9 @@ export interface AiEngineConfig {
   custom_functions: CustomAiFunctionConfig[];
 }
 
-function getTranslationLanguagesSummary(params: AiTranslationParams): string {
-  if (params.target_languages_priority.length === 0) {
-    return "en, zh-CN, ja";
-  }
-
-  return params.target_languages_priority.join(", ");
-}
-
 export function buildDefaultTranslationSystemPrompt(params: AiTranslationParams): string {
-  return `You are a professional translation assistant. Translate accurately and preserve meaning. Produce translations following priority languages: ${getTranslationLanguagesSummary(
-    params,
-  )}. Do NOT add language code prefixes or labels to the output. Provide clean translation text only.`;
+  const langs = params.target_languages_priority.length ? params.target_languages_priority.join(", ") : "en, zh-CN, ja";
+  return `You are a professional translation assistant. Translate accurately and preserve meaning. Produce translations following priority languages: ${langs}. Do NOT add language code prefixes or labels to the output. Provide clean translation text only.`;
 }
 
 export function buildDefaultWritingImproveSystemPrompt(params: AiWritingImproveParams): string {

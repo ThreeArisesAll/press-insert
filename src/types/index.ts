@@ -67,39 +67,6 @@ export interface SetContentTagsResult {
 }
 
 /**
- * License type definition
- * Represents the application's license information
- */
-export interface License {
-  /** License ID */
-  id: number;
-  /** License key */
-  license_key: string | null;
-  /** Machine code */
-  machine_code: string | null;
-  /** License instance ID (device binding) */
-  instance_id: string | null;
-  /** Activation timestamp */
-  activated_at: number | null;
-  /** Last validation timestamp */
-  last_validated_at: number | null;
-  /** Validation status */
-  validation_status: string;
-  /** Deactivation timestamp */
-  deactivated_at: number | null;
-  /** Whether deactivation still needs server sync */
-  deactivation_pending_sync: boolean;
-  /** Number of sync attempts for pending deactivation */
-  deactivation_sync_attempts: number;
-  /** Last deactivation sync error */
-  last_deactivation_sync_error: string | null;
-  /** Whether active */
-  is_active: boolean;
-  /** Whether premium/pro license */
-  is_premium: boolean;
-}
-
-/**
  * License information returned from backend commands
  */
 export interface LicenseInfo {
@@ -115,6 +82,16 @@ export interface LicenseInfo {
   deactivation_pending_sync: boolean;
   deactivation_sync_attempts: number;
   last_deactivation_sync_error: string | null;
+}
+
+/**
+ * License type definition
+ * Represents the application's license information (extends LicenseInfo with local store fields)
+ */
+// ponytail: License = LicenseInfo + local id; machine_code stays string (inherited).
+// store-level `license: License | null` covers the no-license case.
+export interface License extends LicenseInfo {
+  id: number;
 }
 
 /**
