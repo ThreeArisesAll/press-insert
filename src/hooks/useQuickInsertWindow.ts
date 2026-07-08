@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { showInsertWindow, hideInsertWindow } from "../api";
 import { EVENT_INSERT_KEY_PRESSED } from "../constants/tauriEvents";
@@ -26,39 +26,23 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
   const [isVisible, setIsVisible] = useState(false);
   const inputMode = useInputModeStore((state) => state.inputMode);
 
-  const isMountedRef = useRef(true);
-
-  useEffect(() => {
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
+  // ponytail: no isMountedRef — React 18 makes setState-after-unmount a silent no-op
   const showWindow = useCallback(async (): Promise<boolean> => {
-    if (!enabled || !isMountedRef.current) return false;
+    if (!enabled) return false;
 
     try {
       await showInsertWindow();
-
-      if (!isMountedRef.current) return false;
-
       setIsVisible(true);
       return true;
     } catch (error) {
       console.error("Failed to show insert window:", error);
-      setIsVisible(false);
       return false;
     }
   }, [enabled]);
 
   const hideWindow = useCallback(async (): Promise<void> => {
-    if (!isMountedRef.current) return;
-
     try {
       await hideInsertWindow();
-
-      if (!isMountedRef.current) return;
-
       setIsVisible(false);
       onWindowHidden?.();
     } catch (error) {

@@ -39,9 +39,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
 
       const { selectedContentIds } = useSelectionStore.getState();
       const orderedSelectedContents = selectedContentIds
-        .map(
-          (selectedId) => useContentDataStore.getState().contents.find((content) => content.id === selectedId) ?? null,
-        )
+        .map((selectedId) => useContentDataStore.getState().contents.find((content) => content.id === selectedId))
         .filter((content): content is NonNullable<typeof content> => Boolean(content));
 
       event.preventDefault();
@@ -50,7 +48,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
       const contentsToInsert =
         orderedSelectedContents.length > 0 ?
           orderedSelectedContents
-        : [useContentDataStore.getState().contents.find((c) => c.id === currentSelectedContentId) ?? null];
+        : [useContentDataStore.getState().contents.find((c) => c.id === currentSelectedContentId)];
       void executeOrderedContentInsert(contentsToInsert)
         .then((result) => {
           if (!result) return;
