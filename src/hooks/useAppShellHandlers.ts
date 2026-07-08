@@ -52,25 +52,22 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
       const isShift = options?.shiftKey ?? false;
       const isNavigation = options?.isNavigation ?? false;
 
+      // ponytail: focus is set on every path → hoist past the else-if chain instead of per-branch dup + return
       if (isShift && isCtrl) {
-        const resultContentIds = sortedSearchResults.map((r) => r.id);
-        extendRangeContent(content.id, resultContentIds, "search-results");
-        setContentFocusId(content.id);
-        return;
-      }
-      if (isShift) {
-        const resultContentIds = sortedSearchResults.map((r) => r.id);
-        selectRangeContent(content.id, resultContentIds, "search-results");
-        setContentFocusId(content.id);
-        return;
-      }
-      if (isCtrl) {
+        extendRangeContent(
+          content.id,
+          sortedSearchResults.map((r) => r.id),
+          "search-results",
+        );
+      } else if (isShift) {
+        selectRangeContent(
+          content.id,
+          sortedSearchResults.map((r) => r.id),
+          "search-results",
+        );
+      } else if (isCtrl) {
         toggleCtrlSelectedContent(content.id, "search-results");
-        setContentFocusId(content.id);
-        return;
-      }
-
-      if (isNavigation) {
+      } else if (isNavigation) {
         selectSingleContent(content.id, "search-results");
       } else {
         toggleSingleContent(content.id, "search-results");

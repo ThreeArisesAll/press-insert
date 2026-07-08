@@ -79,7 +79,6 @@ export function useAppShellData() {
     contentListHeight,
     contentSortDirection,
     contentSortMode,
-    contents,
     currentContents,
     currentLibraryContentIds,
     handleClearSearchTags,
