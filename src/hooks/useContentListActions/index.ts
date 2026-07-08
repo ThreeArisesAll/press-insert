@@ -1,25 +1,3 @@
-/**
- * ## useContentListActions
- *
- * Composition hook that wires together four sub-hooks to provide the complete
- * interaction surface for a content list or search-results list:
- *
- * * **Star actions** — optimistic star/unstar with position recalculation.
- * * **Swap actions** — single-item swap and multi-item group move (with
- *   cross-library support).
- * * **Keyboard navigation** — arrow keys, Home/End, PageUp/PageDown, Delete,
- *   Escape-to-cancel-swap.
- * * **Middle-click insert** — middle-click (mouse button 1) to insert content
- *   into the foreground app.
- *
- * Also provides inline helpers for pruning stale selected IDs and clearing
- * selection on background click.
- *
- * @param config - See {@link ContentListActionsConfig} for the full parameter
- *   contract.
- * @returns All handlers and state needed by a content list component.
- *   See {@link ContentListActionsReturn}.
- */
 import { useCallback } from "react";
 import { clearContentSelection, pruneSelectedContentIds as pruneSelectionInStores } from "../../store/stateActions";
 import { useStarActions } from "./useStarActions";
@@ -51,10 +29,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     filterInteractiveMiddleClick = false,
   } = config;
 
-  // ============================================================
-  // Star actions
-  // ============================================================
-
   const { handleToggleStar, resolveStarActionLabel, updatingStarIds } = useStarActions({
     scope,
     contentById,
@@ -64,10 +38,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     persistPositionsByLibrary,
   });
 
-  // ============================================================
-  // Swap actions
-  // ============================================================
-
   const { handleSwapActivate, handleSwapExecute, swapSourceContentIds, setSwapSourceContentIds } = useSwapActions({
     scope,
     contentById,
@@ -75,10 +45,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     resolveSwapSourceLibraryId,
     persistPositions,
   });
-
-  // ============================================================
-  // Keyboard navigation
-  // ============================================================
 
   useKeyboardNavigation({
     contents,
@@ -91,10 +57,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     selectedContentId,
   });
 
-  // ============================================================
-  // Middle click insert
-  // ============================================================
-
   const { handleMiddleClickInsert } = useMiddleClickInsert({
     scope,
     contentById,
@@ -103,10 +65,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     filterInteractiveMiddleClick,
   });
 
-  // ============================================================
-  // Prune selected content IDs
-  // ============================================================
-
   const pruneSelectedContentIds = useCallback(() => {
     pruneSelectionInStores(
       contents.map((c) => c.id),
@@ -114,17 +72,12 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     );
   }, [scope, contents]);
 
-  // ============================================================
-  // Background mouse down
-  // ============================================================
-
   const handleListBackgroundMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
       if (!e.currentTarget.contains(target)) return;
-      if (target.closest("[data-content-id]")) return;
-      if (target.closest('[data-content-context-menu="true"]')) return;
+      if (target.closest('[data-content-id], [data-content-context-menu="true"]')) return;
 
       clearContentSelection();
       if (blurOnBackgroundClick && document.activeElement instanceof HTMLElement) {
