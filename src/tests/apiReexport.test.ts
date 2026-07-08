@@ -31,7 +31,6 @@ import type {
 describe("api/index.ts re-export completeness", () => {
   it("exports all library API functions", () => {
     expect(typeof api.getLibraries).toBe("function");
-    expect(typeof api.getLibrary).toBe("function");
     expect(typeof api.createLibrary).toBe("function");
     expect(typeof api.updateLibrary).toBe("function");
     expect(typeof api.deleteLibrary).toBe("function");

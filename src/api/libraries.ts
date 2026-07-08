@@ -9,10 +9,6 @@ export async function getLibraries(): Promise<Library[]> {
   return invoke<Library[]>("get_libraries");
 }
 
-export async function getLibrary(id: LibraryId): Promise<Library | null> {
-  return invoke<Library | null>("get_library", { id });
-}
-
 export async function createLibrary(name: string, libraryType: "clipboard" | "custom"): Promise<Library> {
   return invoke<Library>("create_library", { input: { name, library_type: libraryType } });
 }

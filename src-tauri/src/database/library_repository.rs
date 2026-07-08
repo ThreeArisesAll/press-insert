@@ -193,15 +193,6 @@ pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, PressI
     })
 }
 
-pub async fn get_library(
-    app_handle: AppHandle,
-    id: LibraryId,
-) -> Result<Library, PressInsertError> {
-    crate::database::with_database_read(&app_handle, |db| {
-        db.get_library(id).map_err(PressInsertError::Database)
-    })
-}
-
 pub async fn update_library(
     app_handle: AppHandle,
     input: UpdateLibraryInput,

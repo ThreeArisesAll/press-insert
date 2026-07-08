@@ -16,7 +16,7 @@ export type {
 } from "./types";
 
 // Libraries
-export { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "./libraries";
+export { getLibraries, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "./libraries";
 
 // Contents
 export {

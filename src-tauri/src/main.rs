@@ -430,7 +430,6 @@ fn main() {
             // ── PressInsert: Library commands ──
             database::create_library,
             database::get_libraries,
-            database::get_library,
             database::update_library,
             database::reset_database,
             database::update_library_position,

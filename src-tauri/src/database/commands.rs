@@ -24,7 +24,7 @@ use crate::error::PressInsertError;
 /// 3. **Named arg** – `app_handle` + `$name: $type`:
 ///    ```ignore
 ///    db_command!(/// Doc comment
-///        get_library(id: ContentId) -> Library => super::library_repository::get_library);
+///        get_content(id: ContentId) -> Content => super::content_repository::get_content);
 ///    ```
 macro_rules! db_command {
     // No extra args (only app_handle)
@@ -80,11 +80,6 @@ pub async fn create_library(
 db_command!(
     /// Get all libraries.
     get_libraries() -> Vec<Library> => super::library_repository::get_libraries
-);
-
-db_command!(
-    /// Get a single library by ID.
-    get_library(id: LibraryId) -> Library => super::library_repository::get_library
 );
 
 db_command!(

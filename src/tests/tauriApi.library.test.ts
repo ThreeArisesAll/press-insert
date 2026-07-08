@@ -1,6 +1,6 @@
 import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "../api";
+import { getLibraries, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "../api";
 import { createTestLibrary } from "./helpers/searchTestData";
 
 const mockInvoke = vi.fn();
@@ -14,7 +14,10 @@ describe("tauri API library operations", () => {
 
   describe("getLibraries", () => {
     it("returns all libraries", async () => {
-      const libraries = [createTestLibrary({ id: asLibraryId(1), name: "Work" }), createTestLibrary({ id: asLibraryId(2), name: "Personal" })];
+      const libraries = [
+        createTestLibrary({ id: asLibraryId(1), name: "Work" }),
+        createTestLibrary({ id: asLibraryId(2), name: "Personal" }),
+      ];
       mockInvoke.mockResolvedValueOnce(libraries);
 
       const result = await getLibraries();
@@ -28,35 +31,6 @@ describe("tauri API library operations", () => {
       mockInvoke.mockRejectedValueOnce(new Error("Database connection failed"));
 
       await expect(getLibraries()).rejects.toThrow("Database connection failed");
-    });
-  });
-
-  describe("getLibrary", () => {
-    it("returns a library by ID", async () => {
-      const library = createTestLibrary({ id: asLibraryId(5), name: "Favorites" });
-      mockInvoke.mockResolvedValueOnce(library);
-
-      // @ts-expect-error strictNullChecks — branded type mismatch in test
-      const result = await getLibrary(5);
-
-      expect(mockInvoke).toHaveBeenCalledWith("get_library", { id: asContentId(5) });
-      expect(result).toEqual(library);
-    });
-
-    it("returns null when library is not found", async () => {
-      mockInvoke.mockResolvedValueOnce(null);
-
-      // @ts-expect-error strictNullChecks — branded type mismatch in test
-      const result = await getLibrary(999);
-
-      expect(result).toBeNull();
-    });
-
-    it("throws when get_library fails", async () => {
-      mockInvoke.mockRejectedValueOnce(new Error("Invalid ID"));
-
-      // @ts-expect-error strictNullChecks — branded type mismatch in test
-      await expect(getLibrary(-1)).rejects.toThrow("Invalid ID");
     });
   });
 
@@ -134,9 +108,15 @@ describe("tauri API library operations", () => {
       await reorderLibraries([10, 20, 30]);
 
       expect(mockInvoke).toHaveBeenCalledTimes(3);
-      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_library_position", { input: { id: asContentId(10), position: 0 } });
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", { input: { id: asContentId(20), position: 1 } });
-      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", { input: { id: asContentId(30), position: 2 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_library_position", {
+        input: { id: asContentId(10), position: 0 },
+      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", {
+        input: { id: asContentId(20), position: 1 },
+      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", {
+        input: { id: asContentId(30), position: 2 },
+      });
     });
 
     it("handles empty ID list without invoking backend", async () => {
