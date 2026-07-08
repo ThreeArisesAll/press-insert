@@ -1,7 +1,3 @@
-/**
- * Content placement utilities for star-toggle repositioning and insertion.
- */
-
 import { Content, ContentId } from "../types";
 import { compareContentStarGroup, compareContentPosition } from "./contentReorder";
 
@@ -9,11 +5,6 @@ function sortByPositionAndId(contents: Content[]): Content[] {
   return [...contents].sort((a, b) => a.position - b.position || a.id - b.id);
 }
 
-/**
- * Repositions a content item after a star toggle so it becomes the newest item
- * at the top of its destination group while keeping other items in their
- * existing manual order.
- */
 export function repositionContentsAfterStarToggle(contents: Content[], updatedContent: Content): Content[] {
   const remainingContents = contents.filter((content) => content.id !== updatedContent.id);
   const targetLibraryContents = remainingContents.filter((content) => content.library_id === updatedContent.library_id);
@@ -34,12 +25,6 @@ export function repositionContentsAfterStarToggle(contents: Content[], updatedCo
   ];
 }
 
-/**
- * Inserts a new content item while shifting existing positions to preserve
- * backend ordering semantics (`position >= new.position` in the same library).
- *
- * This mirrors the database insertion behavior used by `create_content`.
- */
 export function insertContentWithPositionShift(contents: Content[], newContent: Content): Content[] {
   const contentsWithoutNew = contents.filter((content) => content.id !== newContent.id);
 
@@ -56,18 +41,6 @@ export function insertContentWithPositionShift(contents: Content[], newContent: 
   return [...shiftedContents, newContent];
 }
 
-/**
- * Reposition contents so each copy is placed immediately after its source,
- * mirroring the swap position-rebuild pattern.
- *
- * Copies are removed from the list, remaining items are sorted by
- * (star-group, position, id), then each copy is re-inserted right after its
- * source. All positions are re-indexed from 0.
- *
- * @param libraryContents - All contents in a single library (including copies).
- * @param copyBySourceId - Map from source content ID to its duplicate's ID.
- * @returns Updated contents with new positions, and the set of changed positions.
- */
 export function repositionAfterDuplicate(
   libraryContents: Content[],
   copyBySourceId: Map<ContentId, ContentId>,

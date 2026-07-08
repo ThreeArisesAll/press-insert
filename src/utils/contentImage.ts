@@ -14,7 +14,6 @@ export async function saveContentFile(file: File): Promise<string> {
   });
 }
 
-/** Validates that the file exists and returns its canonical absolute path (no copy). */
 export async function saveContentFilePath(filePath: string): Promise<string> {
   return invoke<string>("save_content_file_path", { input: { file_path: filePath } });
 }

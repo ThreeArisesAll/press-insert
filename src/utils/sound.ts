@@ -12,13 +12,6 @@ function getOrCreateAudio(path: string): HTMLAudioElement {
   return audio;
 }
 
-/**
- * Play a sound effect file. Fire-and-forget: errors are silently swallowed
- * so a missing or malformed file never disrupts the caller.
- *
- * Calling again while the same sound is still playing restarts it from the
- * beginning — suitable for rapid key presses.
- */
 export function playSound(path: string): void {
   if (!useUiPreferencesStore.getState().soundEnabled) return;
   try {
@@ -27,7 +20,5 @@ export function playSound(path: string): void {
     audio.play().catch((err) => {
       console.error("[Sound] Failed to play:", path, err);
     });
-  } catch {
-    /* non-critical — ignore */
-  }
+  } catch {}
 }

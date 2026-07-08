@@ -1,10 +1,3 @@
-/**
- * Shared content duplication logic for ContentList and SearchResultsList.
- *
- * Creates copies of the given source contents, preserving star status, tags,
- * and all editable fields (except rapid_alias). Each copy is repositioned
- * immediately after its source, mirroring the swap position-rebuild pattern.
- */
 import { createContent, getContents, setContentStarred, setContentTags, updateContentsPositions } from "../api";
 import { useContentDataStore, useNotificationStore } from "../store";
 import { mergeRefreshedLibrariesContents } from "./libraryContentSync";
@@ -13,11 +6,8 @@ import { playSound } from "./sound";
 import type { Content, ContentId, LibraryId } from "../types";
 
 interface DuplicateOptions {
-  /** i18n translate function, for error messages */
   t: (key: string, params?: Record<string, string | number>) => string;
-  /** Called with all created copy IDs (in source order) on success */
   onCreatedIds?: (ids: ContentId[]) => void;
-  /** Log prefix for console.error (e.g. "ContentList") */
   logPrefix: string;
 }
 
@@ -38,7 +28,7 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
         source.note_text ?? null,
         source.url_value ?? null,
         source.thumbnail_path ?? null,
-        null, // ponytail: rapid_alias intentionally not copied per requirement
+        null,
       );
       if (source.is_starred) {
         await setContentStarred(created.id, true);
@@ -54,7 +44,6 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
       createdIds.push(created.id);
     }
 
-    // Reposition copies next to their sources (mirrors swap rebuild)
     const affectedLibraryIds = [...new Set(sources.map((c) => c.library_id))];
     const refreshed = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
 

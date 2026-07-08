@@ -191,11 +191,6 @@ export async function requestTemplateVariablesDetached(
   return resultPromise;
 }
 
-// Known limitation: despite the focus-anchor context being available, this
-// centers the dialog on the monitor work area rather than positioning it near
-// the cursor anchor. TemplateVariablesWindow.resizeWindowToContent also
-// re-centers after mount, so anchor-based placement would need coordination
-// across both call sites; left as a future improvement.
 const centerDialogOnMonitor = async (dialogWindow: WebviewWindow, context: FocusAnchorContext): Promise<boolean> => {
   try {
     const windowSize = await dialogWindow.outerSize();

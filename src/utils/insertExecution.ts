@@ -23,7 +23,6 @@ export interface OrderedSelectionMiddleClickResolution {
   orderedContents: Content[];
 }
 
-/** Flush accumulated text parts into the parts/preview/template arrays, joining with auto-space rules. */
 function flushPendingTextParts(
   pendingTextParts: string[],
   parts: ComboInsertPart[],
@@ -47,9 +46,6 @@ function flushPendingTextParts(
   templateTextParts.push(text);
 }
 
-/**
- * Resolve template variables and execute insertion for a single content item.
- */
 export async function executeContentInsert(
   contentId: number,
   content?: Content | null,
@@ -65,9 +61,6 @@ export async function executeContentInsert(
   return copyAndPasteContent(contentId, templateValues);
 }
 
-/**
- * Build the ordered insert payload used by combo insert and Ctrl multi-select.
- */
 export function buildOrderedContentInsertPayload(
   contents: Array<Content | null | undefined>,
   autoAppendSpace?: boolean,
@@ -106,9 +99,6 @@ export function buildOrderedContentInsertPayload(
   return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), parts };
 }
 
-/**
- * Execute an already-built ordered insert payload.
- */
 export async function executeOrderedInsertPayload(
   payload: OrderedContentInsertPayload,
   templateValuesOverride?: TemplateValues,
@@ -130,10 +120,6 @@ export async function executeOrderedInsertPayload(
   return comboPerformInsertSequence(payload.parts, templateValues);
 }
 
-/**
- * Execute one or more content items in the provided order.
- * All quantities go through the unified ordered insert path.
- */
 export async function executeOrderedContentInsert(
   contents: Array<Content | null | undefined>,
 ): Promise<CopyPasteResult | null> {
@@ -146,12 +132,6 @@ export async function executeOrderedContentInsert(
   return executeOrderedInsertPayload(payload);
 }
 
-/**
- * Resolve the semantic rule for middle-click on a list row:
- * if the clicked row belongs to the current multi-selection, insert every
- * selected item in the current selection order; otherwise fall back to
- * single-item insertion.
- */
 export function resolveOrderedSelectionMiddleClickInsert(
   clickedContentId: number,
   orderedSelectedContentIds: number[],

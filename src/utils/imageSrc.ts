@@ -1,12 +1,5 @@
 import { convertFileSrc as tauriConvertFileSrc } from "@tauri-apps/api/core";
 
-/**
- * Custom URI scheme backed by `media_protocol.rs` on the Rust side.
- *
- * Used for all local filesystem paths so the asset protocol's `$APPDATA/**`
- * scope can stay tight — files picked from anywhere on disk (e.g.
- * `~/Pictures/rosie.jpg`) stream through this scheme instead.
- */
 const MEDIA_URI_PROTOCOL = "pi-media";
 
 const URL_SCHEME_PATTERN = /^(https?:|data:(?:image|video|audio)\/|blob:|asset:|tauri:|file:|pi-media:)/i;

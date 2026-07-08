@@ -5,9 +5,6 @@ export interface KeyboardTargetOptions {
 
 const DEFAULT_BLOCKED_TAGS = ["INPUT", "TEXTAREA"];
 
-/**
- * Whether global shortcuts should ignore the current keyboard event target.
- */
 export function shouldIgnoreKeyboardTarget(target: EventTarget | null, options: KeyboardTargetOptions = {}): boolean {
   const element = target instanceof HTMLElement ? target : null;
   if (!element) {

@@ -1,34 +1,6 @@
-/**
- * Join combo text parts with natural separators.
- * - Only append spaces when needed between parts.
- * - Never append any punctuation automatically.
- */
-
-export function joinComboTextParts(parts: string[], autoAppendSpace: boolean = true): string {
-  let combinedText = "";
-
-  parts.forEach((part) => {
-    if (!part) {
-      return;
-    }
-
-    if (!combinedText) {
-      combinedText = part;
-      return;
-    }
-
-    if (!autoAppendSpace) {
-      combinedText += part;
-      return;
-    }
-
-    if (/^\s/.test(part)) {
-      combinedText += part;
-      return;
-    }
-
-    combinedText = /\s$/.test(combinedText) ? `${combinedText}${part}` : `${combinedText} ${part}`;
-  });
-
-  return combinedText;
+export function joinComboTextParts(parts: string[], autoAppendSpace = true): string {
+  return parts.filter(Boolean).reduce((acc, part) => {
+    if (!acc) return part;
+    return autoAppendSpace && !/^\s/.test(part) && !/\s$/.test(acc) ? `${acc} ${part}` : acc + part;
+  }, "");
 }
