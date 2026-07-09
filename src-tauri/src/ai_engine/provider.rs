@@ -35,12 +35,7 @@ fn normalize_endpoint(base: &str, path: &str) -> String {
     if trimmed_base.ends_with(path) {
         return trimmed_base.to_string();
     }
-
-    if path.starts_with('/') {
-        format!("{trimmed_base}{path}")
-    } else {
-        format!("{trimmed_base}/{path}")
-    }
+    format!("{trimmed_base}/{path}")
 }
 
 fn normalize_openai_compatible_endpoint(base: &str) -> String {
@@ -195,11 +190,7 @@ pub fn classify_reqwest_error(error: reqwest::Error) -> AiTaskError {
     AiTaskError::new("network", format!("Network request failed: {error}"), true)
 }
 
-pub fn classify_http_error(
-    status: StatusCode,
-    body: String,
-    retry_after: Option<u64>,
-) -> AiTaskError {
+pub fn classify_http_error(status: StatusCode, body: String) -> AiTaskError {
     let body_trimmed = body.trim();
     let message = if body_trimmed.is_empty() {
         format!("Provider returned HTTP {}", status.as_u16())
@@ -213,8 +204,7 @@ pub fn classify_http_error(
             "rate_limit",
             "Rate limit reached. Please wait and retry.",
             true,
-        )
-        .with_retry_after(retry_after),
+        ),
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => AiTaskError::new(
             "auth",
             "Authentication failed. Please verify API key.",

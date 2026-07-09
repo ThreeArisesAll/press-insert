@@ -218,7 +218,6 @@ pub(crate) struct AiTaskError {
     pub code: String,
     pub message: String,
     pub retryable: bool,
-    pub retry_after_secs: Option<u64>,
 }
 
 impl AiTaskError {
@@ -227,12 +226,6 @@ impl AiTaskError {
             code: code.to_string(),
             message: message.into(),
             retryable,
-            retry_after_secs: None,
         }
-    }
-
-    pub fn with_retry_after(mut self, retry_after_secs: Option<u64>) -> Self {
-        self.retry_after_secs = retry_after_secs;
-        self
     }
 }

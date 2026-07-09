@@ -213,7 +213,7 @@ async fn validate_provider_request(input: AiStartTaskInput) -> Result<(), AiTask
     if !response.status().is_success() {
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
-        return Err(provider::classify_http_error(status, body, None));
+        return Err(provider::classify_http_error(status, body));
     }
 
     Ok(())
@@ -261,7 +261,7 @@ async fn execute_provider_stream(
         }
 
         let body = response.text().await.unwrap_or_default();
-        return Err(provider::classify_http_error(status, body, retry_after));
+        return Err(provider::classify_http_error(status, body));
     }
 
     let mut stream = response.bytes_stream();
@@ -638,21 +638,16 @@ mod tests {
     }
 
     #[test]
-    fn classify_http_error_rate_limit_retryable_with_retry_after() {
-        let error =
-            provider::classify_http_error(StatusCode::TOO_MANY_REQUESTS, String::new(), Some(30));
+    fn classify_http_error_rate_limit_is_retryable() {
+        let error = provider::classify_http_error(StatusCode::TOO_MANY_REQUESTS, String::new());
         assert_eq!(error.code, "rate_limit");
         assert!(error.retryable);
-        assert_eq!(error.retry_after_secs, Some(30));
     }
 
     #[test]
     fn classify_http_error_unauthorized_not_retryable() {
-        let error = provider::classify_http_error(
-            StatusCode::UNAUTHORIZED,
-            "invalid key".to_string(),
-            None,
-        );
+        let error =
+            provider::classify_http_error(StatusCode::UNAUTHORIZED, "invalid key".to_string());
         assert_eq!(error.code, "auth");
         assert!(!error.retryable);
     }
@@ -674,7 +669,7 @@ mod tests {
 
     #[test]
     fn classify_http_error_forbidden_not_retryable() {
-        let error = provider::classify_http_error(StatusCode::FORBIDDEN, String::new(), None);
+        let error = provider::classify_http_error(StatusCode::FORBIDDEN, String::new());
         assert_eq!(error.code, "auth");
         assert!(!error.retryable);
     }
@@ -684,7 +679,6 @@ mod tests {
         let error = provider::classify_http_error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "server error".to_string(),
-            None,
         );
         assert_eq!(error.code, "provider_error");
         assert!(error.retryable);
@@ -692,8 +686,7 @@ mod tests {
 
     #[test]
     fn classify_http_error_client_error_not_retryable() {
-        let error =
-            provider::classify_http_error(StatusCode::NOT_FOUND, "not found".to_string(), None);
+        let error = provider::classify_http_error(StatusCode::NOT_FOUND, "not found".to_string());
         assert_eq!(error.code, "provider_error");
         assert!(!error.retryable);
     }
@@ -701,7 +694,7 @@ mod tests {
     #[test]
     fn classify_http_error_truncates_long_body() {
         let long_body = "x".repeat(300);
-        let error = provider::classify_http_error(StatusCode::BAD_REQUEST, long_body.clone(), None);
+        let error = provider::classify_http_error(StatusCode::BAD_REQUEST, long_body.clone());
         let message = error.message;
         assert!(message.len() < long_body.len() + 100);
         assert!(message.contains("HTTP 400"));
@@ -709,19 +702,18 @@ mod tests {
 
     #[test]
     fn classify_http_error_timeout_retryable() {
-        let error = provider::classify_http_error(StatusCode::REQUEST_TIMEOUT, String::new(), None);
+        let error = provider::classify_http_error(StatusCode::REQUEST_TIMEOUT, String::new());
         assert_eq!(error.code, "timeout");
         assert!(error.retryable);
 
-        let error = provider::classify_http_error(StatusCode::GATEWAY_TIMEOUT, String::new(), None);
+        let error = provider::classify_http_error(StatusCode::GATEWAY_TIMEOUT, String::new());
         assert_eq!(error.code, "timeout");
         assert!(error.retryable);
     }
 
     #[test]
     fn classify_http_error_empty_body_uses_status_only() {
-        let error =
-            provider::classify_http_error(StatusCode::SERVICE_UNAVAILABLE, String::new(), None);
+        let error = provider::classify_http_error(StatusCode::SERVICE_UNAVAILABLE, String::new());
         assert!(error.message.contains("HTTP 503"));
         assert!(!error.message.contains(": "));
     }
