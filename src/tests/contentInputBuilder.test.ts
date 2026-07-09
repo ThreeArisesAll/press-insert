@@ -1,6 +1,14 @@
 import { asContentId } from "../types";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { buildContentInputBase, persistMediaFiles } from "../components/modals/shared/contentInputBuilder";
+import { initVideoExtensions } from "../utils/videoCompatibility";
+
+beforeEach(() => {
+  initVideoExtensions({
+    canonical: ["mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "flv", "mpeg", "mpg", "ts", "3gp", "ogv"],
+    playable: ["mp4", "mov", "m4v"],
+  });
+});
 
 vi.mock("../utils/contentFile", () => ({ saveContentFile: vi.fn(), saveContentFilePath: vi.fn() }));
 

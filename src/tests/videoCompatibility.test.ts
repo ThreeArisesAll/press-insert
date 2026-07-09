@@ -1,11 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
+  initVideoExtensions,
   isPlatformPlayableVideo,
   platformSupportedVideoExtensions,
   VIDEO_EXTENSIONS,
 } from "../utils/videoCompatibility";
 
+const TEST_CANONICAL = ["mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "flv", "mpeg", "mpg", "ts", "3gp", "ogv"];
+const TEST_PLAYABLE = ["mp4", "mov", "m4v"];
+
 describe("videoCompatibility", () => {
+  beforeEach(() => {
+    initVideoExtensions({ canonical: TEST_CANONICAL, playable: TEST_PLAYABLE });
+  });
+
   describe("VIDEO_EXTENSIONS (canonical set)", () => {
     it("includes all 13 recognized containers", () => {
       const expected = ["mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "flv", "mpeg", "mpg", "ts", "3gp", "ogv"];

@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
 import { formatFileSize, getFileExtension, getPreviewCategory } from "../utils/filePreview";
+import { initVideoExtensions } from "../utils/videoCompatibility";
+
+beforeEach(() => {
+  initVideoExtensions({
+    canonical: ["mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "flv", "mpeg", "mpg", "ts", "3gp", "ogv"],
+    playable: ["mp4", "mov", "m4v"],
+  });
+});
 
 describe("getFileExtension", () => {
   it("returns lowercase extension after the last dot", () => {

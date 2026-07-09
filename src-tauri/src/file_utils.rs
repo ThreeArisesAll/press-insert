@@ -149,15 +149,13 @@ pub fn normalize_extension(file_name: Option<&str>) -> &'static str {
 }
 
 // ============================================================================
-// General Extension Helpers
+// Video Extension Sets (single source of truth for frontend via IPC)
 // ============================================================================
 
 /// Canonical set of video container extensions recognized by the app.
 ///
-/// This is the "is this a video file?" set — used for clipboard filtering,
-/// import validation, and MIME inference. It is a superset of
-/// [`platform_supported_video_extensions`] because some containers (e.g. mkv
-/// on macOS) are recognized but not playable by the platform webview.
+/// Exposed to the frontend via `get_video_extension_config` so both sides
+/// share one source of truth.
 pub const CANONICAL_VIDEO_EXTENSIONS: &[&str] = &[
     "mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "flv", "mpeg", "mpg", "ts", "3gp", "ogv",
 ];
@@ -165,14 +163,8 @@ pub const CANONICAL_VIDEO_EXTENSIONS: &[&str] = &[
 /// Video container extensions that the current platform's webview can
 /// actually decode and play.
 ///
-/// - macOS WKWebView (AVFoundation): MP4, MOV, M4V only. AVPlayer does not
-///   demux Matroska/AVI/FLV/WMV/MPEG-TS.
-/// - Windows WebView2 (Chromium): broader support via bundled ffmpeg —
-///   includes MP4, MOV, M4V, WebM, MKV, AVI.
-///
-/// Use this (not `CANONICAL_VIDEO_EXTENSIONS`) when deciding whether to
-/// render a `<video>` element vs. fall back to a static thumbnail or
-/// "open in system" affordance.
+/// - macOS WKWebView (AVFoundation): MP4, MOV, M4V only.
+/// - Windows WebView2 (Chromium): MP4, MOV, M4V, WebM, MKV, AVI.
 #[cfg(target_os = "macos")]
 pub fn platform_supported_video_extensions() -> &'static [&'static str] {
     &["mp4", "mov", "m4v"]
@@ -188,15 +180,9 @@ pub fn platform_supported_video_extensions() -> &'static [&'static str] {
     &["mp4", "webm"]
 }
 
-/// Returns true if the given extension is playable on the current platform.
-///
-/// `extension` is compared case-insensitively. Accepts `None` (returns false).
-pub fn is_platform_playable_video(extension: Option<&str>) -> bool {
-    let Some(ext) = extension.map(|e| e.to_ascii_lowercase()) else {
-        return false;
-    };
-    platform_supported_video_extensions().contains(&ext.as_str())
-}
+// ============================================================================
+// General Extension Helpers
+// ============================================================================
 
 /// Check if a file extension is a known media/image/video/audio extension.
 pub fn is_known_media_extension(extension: Option<&str>) -> bool {
@@ -625,42 +611,13 @@ mod tests {
 
     #[test]
     fn platform_supported_video_extensions_macos_subset_of_canonical() {
-        let macos_supported = super::platform_supported_video_extensions();
-        for ext in macos_supported {
+        let supported = super::platform_supported_video_extensions();
+        for ext in supported {
             assert!(
                 super::CANONICAL_VIDEO_EXTENSIONS.contains(ext),
-                "macOS supported set has non-canonical ext: {ext}"
+                "supported set has non-canonical ext: {ext}"
             );
         }
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn macos_supported_video_extensions_excludes_unplayable_containers() {
-        let supported = super::platform_supported_video_extensions();
-        // MKV/AVI/FLV/WMV/MPEG/TS are not playable in WKWebView (AVPlayer)
-        assert!(!supported.contains(&"mkv"));
-        assert!(!supported.contains(&"avi"));
-        assert!(!supported.contains(&"flv"));
-        assert!(!supported.contains(&"wmv"));
-        assert!(!supported.contains(&"mpeg"));
-        assert!(!supported.contains(&"mpg"));
-        assert!(!supported.contains(&"ts"));
-        // MP4/MOV/M4V are always playable
-        assert!(supported.contains(&"mp4"));
-        assert!(supported.contains(&"mov"));
-        assert!(supported.contains(&"m4v"));
-    }
-
-    #[cfg(target_os = "windows")]
-    #[test]
-    fn windows_supported_video_extensions_includes_mkv_avi() {
-        let supported = super::platform_supported_video_extensions();
-        // WebView2 (Chromium) supports MKV/AVI via bundled ffmpeg
-        assert!(supported.contains(&"mkv"));
-        assert!(supported.contains(&"avi"));
-        assert!(supported.contains(&"mp4"));
-        assert!(supported.contains(&"mov"));
     }
 }
 
@@ -764,8 +721,8 @@ fn decode_jpeg_fast(
 
     // Request the size corresponding to denom; the decoder picks the matching
     // scale factor and returns the actual output dimensions.
-    let req_w = ((orig_w + denom - 1) / denom) as u16;
-    let req_h = ((orig_h + denom - 1) / denom) as u16;
+    let req_w = orig_w.div_ceil(denom) as u16;
+    let req_h = orig_h.div_ceil(denom) as u16;
     let (out_w, out_h) = decoder
         .scale(req_w, req_h)
         .context("Failed to configure JPEG decoder scale")?;

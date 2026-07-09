@@ -517,6 +517,7 @@ fn main() {
             pressinsert_commands::set_settings,
             pressinsert_commands::get_supported_language_variants,
             pressinsert_commands::check_network,
+            pressinsert_commands::get_video_extension_config,
             // ── PressInsert: Hotkey & IME status ──
             pressinsert_commands::get_hotkey_status,
             pressinsert_commands::get_hotkey_capability,

@@ -1,25 +1,20 @@
-import { detectOS } from "../lib/detectOS";
+/**
+ * Video extension sets — populated from the backend (`get_video_extension_config`)
+ * at startup via `initVideoExtensions`. The backend is the single source of truth;
+ * these Sets start empty and are filled before any component reads them
+ * (useDataLoader runs during the loading phase, before AppShell renders).
+ */
+export const VIDEO_EXTENSIONS = new Set<string>();
+const PLAYABLE_EXTENSIONS = new Set<string>();
 
-export const VIDEO_EXTENSIONS = new Set<string>([
-  "mp4",
-  "mov",
-  "m4v",
-  "webm",
-  "mkv",
-  "avi",
-  "wmv",
-  "flv",
-  "mpeg",
-  "mpg",
-  "ts",
-  "3gp",
-  "ogv",
-]);
-
-// ponytail: module-level Set — avoids per-call array allocation from isPlatformPlayableVideo's hot path.
-const PLAYABLE_EXTENSIONS = new Set<string>(
-  detectOS() === "mac" ? ["mp4", "mov", "m4v"] : ["mp4", "mov", "m4v", "webm", "mkv", "avi"],
-);
+export function initVideoExtensions(config: { canonical: string[]; playable: string[] }): void {
+  // ponytail: defensive — IPC payload is a trust boundary; skip on malformed input.
+  if (!config?.canonical || !config?.playable) return;
+  VIDEO_EXTENSIONS.clear();
+  for (const ext of config.canonical) VIDEO_EXTENSIONS.add(ext.toLowerCase());
+  PLAYABLE_EXTENSIONS.clear();
+  for (const ext of config.playable) PLAYABLE_EXTENSIONS.add(ext.toLowerCase());
+}
 
 export function platformSupportedVideoExtensions(): string[] {
   return [...PLAYABLE_EXTENSIONS];

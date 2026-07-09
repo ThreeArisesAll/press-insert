@@ -133,7 +133,7 @@ PressInsert 是一个基于 `Tauri 2 + React + Rust` 的桌面效率应用。最
   - **视频**（mp4/mov/webm/mkv/avi 等 13 种）→ `VideoPreview` / `VideoPreviewDialog`：具有**平台感知二级路由**，通过平台感知判断当前平台 webview 能否解码该容器格式（macOS 支持 mp4/mov/m4v，Windows 额外支持 webm/mkv/avi）；可播放时渲染 `<video>` 首帧 + 播放图标覆盖层（带 metadata 超时兜底）；不可播放时调用后端生成首帧 JPEG 离线缩略图（macOS `qlmanage` / Windows `IShellItemImageFactory`）；均失败时回退 `DefaultThumbnail` + 失败警示角标；点击打开带控件的弹窗
   - **音频**（mp3/wav/flac/ogg/aac 等 10 种）→ `AudioPreview` / `AudioPreviewDialog`：列表中显示 CSS 黑胶唱片视觉 + 播放图标；点击打开带控件的弹窗
   - **通用文件**（pdf/docx/xlsx 等）→ `GenericFilePreview` / `GenericFileInfoDialog`：显示文件图标 + 扩展名 + 文件大小，点击弹窗显示完整文件信息并提供"系统默认应用打开"按钮（通过 IPC 调用系统默认应用打开）
-  - 视频扩展名集合 `VIDEO_EXTENSIONS` 与后端 `CANONICAL_VIDEO_EXTENSIONS`（`src-tauri/src/file_utils.rs`）保持镜像同步
+  - 视频扩展名集合以后端为唯一真相源（`src-tauri/src/file_utils.rs` 的 `CANONICAL_VIDEO_EXTENSIONS` / `platform_supported_video_extensions`），前端启动时通过 `get_video_extension_config` IPC 拉取并注入 `videoCompatibility.ts`，消除两端硬编码漂移
   - 后端仅对图像有专属处理（剪贴板 PNG 编码、尺寸校验、缩略图压缩），视频和音频无后端特殊处理
 - 自定义库支持 PressInsert `ZIP` 导入 / 导出（ZIP 内包含 JSON 清单与媒体文件，导入后按清单中的原始媒体路径还原，如果原始路径不可用则保存到 `imported_media` 目录）
 - 自定义库导入/导出需先激活许可证；未激活时会阻止导入和导出并提示先激活

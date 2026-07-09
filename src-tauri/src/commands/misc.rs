@@ -114,6 +114,23 @@ pub fn export_error_log(target_path: String) -> Result<(), String> {
         .map_err(|e| format!("Failed to copy log: {}", e))
 }
 
+/// Single source of truth for video extension sets — frontend fetches this
+/// at startup via `initVideoExtensions` so both sides never drift.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoExtensionConfig {
+    pub canonical: Vec<&'static str>,
+    pub playable: Vec<&'static str>,
+}
+
+#[tauri::command]
+pub fn get_video_extension_config() -> VideoExtensionConfig {
+    VideoExtensionConfig {
+        canonical: crate::file_utils::CANONICAL_VIDEO_EXTENSIONS.to_vec(),
+        playable: crate::file_utils::platform_supported_video_extensions().to_vec(),
+    }
+}
+
 // ─────────────────────────── unused but exported (silences dead_code) ───────────────────────────
 
 #[allow(dead_code)]
