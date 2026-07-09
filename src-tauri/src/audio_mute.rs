@@ -1,22 +1,6 @@
 //! Temporary system-output mute while recording.
 
-pub struct AudioMuteGuard {
-    inner: platform::PlatformMuteGuard,
-}
-
-impl AudioMuteGuard {
-    pub fn activate() -> Result<Self, String> {
-        Ok(Self {
-            inner: platform::activate()?,
-        })
-    }
-}
-
-impl Drop for AudioMuteGuard {
-    fn drop(&mut self) {
-        self.inner.restore();
-    }
-}
+pub use platform::AudioMuteGuard;
 
 #[cfg(target_os = "windows")]
 mod platform {
@@ -29,20 +13,22 @@ mod platform {
         CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
     };
 
-    pub struct PlatformMuteGuard {
+    pub struct AudioMuteGuard {
         was_muted: bool,
     }
 
-    pub fn activate() -> Result<PlatformMuteGuard, String> {
-        let was_muted = endpoint_muted()?;
-        if !was_muted {
-            set_endpoint_muted(true)?;
+    impl AudioMuteGuard {
+        pub fn activate() -> Result<Self, String> {
+            let was_muted = endpoint_muted()?;
+            if !was_muted {
+                set_endpoint_muted(true)?;
+            }
+            Ok(Self { was_muted })
         }
-        Ok(PlatformMuteGuard { was_muted })
     }
 
-    impl PlatformMuteGuard {
-        pub fn restore(&mut self) {
+    impl Drop for AudioMuteGuard {
+        fn drop(&mut self) {
             if let Err(err) = set_endpoint_muted(self.was_muted) {
                 log::warn!("[audio-mute] restore endpoint mute failed: {err}");
             }
@@ -101,20 +87,22 @@ mod platform {
 mod platform {
     use std::process::Command;
 
-    pub struct PlatformMuteGuard {
+    pub struct AudioMuteGuard {
         was_muted: bool,
     }
 
-    pub fn activate() -> Result<PlatformMuteGuard, String> {
-        let was_muted = output_muted()?;
-        if !was_muted {
-            set_output_muted(true)?;
+    impl AudioMuteGuard {
+        pub fn activate() -> Result<Self, String> {
+            let was_muted = output_muted()?;
+            if !was_muted {
+                set_output_muted(true)?;
+            }
+            Ok(Self { was_muted })
         }
-        Ok(PlatformMuteGuard { was_muted })
     }
 
-    impl PlatformMuteGuard {
-        pub fn restore(&mut self) {
+    impl Drop for AudioMuteGuard {
+        fn drop(&mut self) {
             if let Err(err) = set_output_muted(self.was_muted) {
                 log::warn!("[audio-mute] restore output mute failed: {err}");
             }
