@@ -35,10 +35,3 @@ if (typeof window !== "undefined" && !window.localStorage) {
 }
 
 globalThis.mockInvoke = vi.fn();
-
-// Mock window.__TAURI__ for tests that check Tauri availability
-Object.defineProperty(window, "__TAURI__", {
-  value: { core: { invoke: () => Promise.resolve() } },
-  writable: true,
-  configurable: true,
-});

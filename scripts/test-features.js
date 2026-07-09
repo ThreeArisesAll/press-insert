@@ -13,8 +13,8 @@ async function testPressInsertFeatures() {
   console.log("========================================\n");
 
   // Check Tauri environment
-  const isTauri = typeof window !== "undefined" && "__TAURI__" in window;
-  const invoke = window.__TAURI__?.core?.invoke;
+  const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+  const invoke = window.__TAURI_INTERNALS__?.invoke;
 
   console.log("[Environment Check]");
   console.log("  Tauri environment:", isTauri ? "✅ Yes" : "❌ No (browser mode)");
@@ -87,15 +87,21 @@ async function testPressInsertFeatures() {
   // Test 5: Event listening
   console.log("\n[Test 5: Insert Key Event Listening]");
   try {
-    const unlisten = await window.__TAURI__.event.listen("insert_key_pressed", () => {
-      console.log("  🎯 Insert key event triggered! Time:", new Date().toLocaleTimeString());
+    const internals = window.__TAURI_INTERNALS__;
+    const eventId = await internals.invoke("plugin:event|listen", {
+      event: "insert_key_pressed",
+      target: { kind: "Any" },
+      handler: internals.transformCallback(() => {
+        console.log("  🎯 Insert key event triggered! Time:", new Date().toLocaleTimeString());
+      }),
     });
     console.log("  ✅ Insert key event listener set up");
     console.log("  💡 Now press Insert key to test!");
 
     // Auto cleanup after 5 seconds
     setTimeout(() => {
-      unlisten();
+      window.__TAURI_EVENT_PLUGIN_INTERNALS__.unregisterListener("insert_key_pressed", eventId);
+      internals.invoke("plugin:event|unlisten", { event: "insert_key_pressed", eventId });
       console.log("  🔄 Event listener cleaned up (test ended)");
     }, 5000);
   } catch (e) {

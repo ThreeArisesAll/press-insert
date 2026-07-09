@@ -6,10 +6,10 @@ async function testTauriCommands() {
 
   // Test 1: Check if we're in Tauri environment
   console.log("1. Environment check:");
-  console.log("   __TAURI__ exists:", typeof window.__TAURI__ !== "undefined");
-  console.log("   invoke exists:", typeof window.__TAURI__?.core?.invoke !== "undefined");
+  console.log("   __TAURI_INTERNALS__ exists:", typeof window.__TAURI_INTERNALS__ !== "undefined");
+  console.log("   invoke exists:", typeof window.__TAURI_INTERNALS__?.invoke !== "undefined");
 
-  const invoke = window.__TAURI__?.core?.invoke;
+  const invoke = window.__TAURI_INTERNALS__?.invoke;
   if (!invoke) {
     console.error("   ❌ invoke NOT available - not in Tauri environment!");
     return;

@@ -10,7 +10,6 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "withGlobalTauri": true,
     "macOSPrivateApi": true,
     "windows": [
       {
@@ -20,11 +19,7 @@
         "height": 840,
         "minWidth": 720,
         "minHeight": 840,
-        "resizable": true,
         "center": true,
-        "decorations": true,
-        "transparent": false,
-        "hiddenTitle": false,
         "visible": false
       },
       {
@@ -41,7 +36,6 @@
         "resizable": false,
         "focus": false,
         "visible": false,
-        "center": false,
         "acceptFirstMouse": true
       },
       {
@@ -58,7 +52,6 @@
         "resizable": false,
         "focus": false,
         "visible": false,
-        "center": false,
         "acceptFirstMouse": true
       }
     ],
@@ -84,7 +77,6 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",
@@ -98,20 +90,8 @@
     "category": "Productivity",
     "shortDescription": "ID-first text and image insertion with global shortcuts",
     "longDescription": "PressInsert is an ID-first productivity app for instant text and image insertion using global shortcuts. Organize reusable content in libraries, insert by Rapid IDs, and speed up repetitive input workflows.",
-    "macOS": {
-      "frameworks": [],
-      "minimumSystemVersion": "12.0",
-      "exceptionDomain": "",
-      "signingIdentity": null,
-      "entitlements": null,
-      "providerShortName": null
-    },
-    "windows": {
-      "certificateThumbprint": null,
-      "digestAlgorithm": "sha256",
-      "timestampUrl": "",
-      "nsis": { "installMode": "perMachine" }
-    }
+    "macOS": { "minimumSystemVersion": "12.0" },
+    "windows": { "nsis": { "installMode": "perMachine" } }
   },
   "plugins": { "shell": { "open": true } }
 }

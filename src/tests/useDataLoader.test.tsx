@@ -43,8 +43,6 @@ describe("useDataLoader", () => {
   });
 
   it("loads libraries and contents, then syncs app/content/library stores", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
-
     const libraries = [
       {
         id: asContentId(10),
@@ -122,8 +120,6 @@ describe("useDataLoader", () => {
   });
 
   it("keeps stores empty when backend returns no libraries at startup", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
-
     mockInvoke.mockImplementation((command: string) => {
       if (command === "get_libraries") {
         return Promise.resolve([]);
@@ -148,8 +144,6 @@ describe("useDataLoader", () => {
   });
 
   it("reloads selected clipboard library on clipboard event and tracks new content id", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
-
     const libraries = [
       {
         id: asContentId(10),
@@ -233,8 +227,6 @@ describe("useDataLoader", () => {
   });
 
   it("refreshes clipboard library on clipboard event even when another library is selected", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
-
     const libraries = [
       {
         id: asContentId(10),
@@ -347,8 +339,6 @@ describe("useDataLoader", () => {
   });
 
   it("syncs clipboard library on window focus when clipboard event was missed", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
-
     const libraries = [
       {
         id: asContentId(10),
@@ -432,8 +422,6 @@ describe("useDataLoader", () => {
   });
 
   it("does not drop latest clipboard state for consecutive clipboard events", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
-
     const libraries = [
       {
         id: asContentId(10),
@@ -570,8 +558,6 @@ describe("useDataLoader", () => {
   });
 
   it("cleans up late clipboard listener registration after unmount", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
-
     const libraries = [
       {
         id: asContentId(10),

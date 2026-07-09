@@ -12,7 +12,7 @@ async function diagnoseE2EData() {
   console.log("  PressInsert E2E Test Data Diagnostics");
   console.log("========================================\n");
 
-  const invoke = window.__TAURI__?.core?.invoke;
+  const invoke = window.__TAURI_INTERNALS__?.invoke;
   if (!invoke) {
     console.error("❌ Error: Not in Tauri environment!");
     return;

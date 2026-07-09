@@ -7,7 +7,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use tracing_appender::rolling;
-use tracing_log::LogTracer;
 use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 /// Maximum number of database backups to retain.
@@ -28,9 +27,8 @@ const MAX_LOG_RETENTION_DAYS: u64 = 30;
 /// The `PRESS_INSERT_LOG` environment variable can override the log level
 /// (e.g., `PRESS_INSERT_LOG=debug`).
 pub fn init_logging() {
-    // Bridge `log` crate macros (log::info!, etc.) into the tracing subscriber
-    // so all log output — tracing and log — lands in one file.
-    LogTracer::init().ok();
+    // `.init()` bridges `log` crate macros into tracing automatically
+    // (tracing-subscriber's "tracing-log" default feature).
     let log_dir = crate::log_dir_path();
     fs::create_dir_all(&log_dir).ok();
 
