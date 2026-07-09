@@ -8,11 +8,8 @@
 //! webview cannot decode (e.g. H.265 on Windows without HEVC Video
 //! Extensions, AV1 on older macOS).
 //!
-//! Codec detection uses two complementary paths:
-//!   1. mp4parse (`CodecType`) — robust full parse for H.264/AV1/VP9/VP8/MP4V.
-//!   2. Manual `stsd` fourcc sniff — fills the HEVC gap (mp4parse has no
-//!      HEVC variant in any version) and acts as a fallback when mp4parse
-//!      returns `Unknown`.
+//! Codec detection walks the ISO BMFF box tree to the `stsd` sample entry
+//! and reads the fourcc directly — one path covers all codecs including HEVC.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
@@ -61,51 +58,10 @@ pub fn probe_video(path: &Path) -> Option<VideoProbeResult> {
         return None;
     }
 
-    // Path 1: mp4parse for well-known codecs.
-    let parsed_codec = probe_with_mp4parse(path).unwrap_or(VideoCodec::Unknown);
-
-    // Path 2: fourcc sniff fills HEVC gap + fallback for Unknown.
-    let codec = if parsed_codec != VideoCodec::Unknown {
-        parsed_codec
-    } else {
-        sniff_video_codec(path).unwrap_or(VideoCodec::Unknown)
-    };
-
+    let codec = sniff_video_codec(path).unwrap_or(VideoCodec::Unknown);
     let faststart = check_faststart(path).unwrap_or(false);
 
     Some(VideoProbeResult { codec, faststart })
-}
-
-fn probe_with_mp4parse(path: &Path) -> Option<VideoCodec> {
-    let file = std::fs::File::open(path).ok()?;
-    let mut reader = std::io::BufReader::new(file);
-    let context = mp4parse::read_mp4(&mut reader).ok()?;
-    let codec_type = context
-        .tracks
-        .iter()
-        .find(|t| t.track_type == mp4parse::TrackType::Video)
-        .and_then(|t| t.stsd.as_ref())?
-        .descriptions
-        .iter()
-        .find_map(|e| match e {
-            mp4parse::SampleEntry::Video(v) => Some(&v.codec_type),
-            _ => None,
-        })?;
-    Some(map_codec_type(codec_type))
-}
-
-fn map_codec_type(c: &mp4parse::CodecType) -> VideoCodec {
-    use mp4parse::CodecType;
-    match c {
-        CodecType::H264 => VideoCodec::H264,
-        CodecType::AV1 => VideoCodec::Av1,
-        CodecType::VP9 => VideoCodec::Vp9,
-        CodecType::VP8 => VideoCodec::Vp8,
-        CodecType::MP4V => VideoCodec::Mpeg4Part2,
-        // H263, EncryptedVideo, Unknown and audio types are not actionable
-        // for our platform-warning set; defer to the fourcc sniff fallback.
-        _ => VideoCodec::Unknown,
-    }
 }
 
 /// Walk top-level ISO BMFF boxes to find the first box with the given name.
@@ -225,32 +181,11 @@ fn sniff_video_codec(path: &Path) -> Option<VideoCodec> {
         .find(|c| *c != VideoCodec::Unknown)
 }
 
-/// Walk top-level ISO BMFF boxes to determine if `moov` precedes `mdat`.
+/// True if `moov` precedes `mdat` in the top-level box order.
 fn check_faststart(path: &Path) -> Option<bool> {
-    let mut file = std::fs::File::open(path).ok()?;
-    let file_size = file.metadata().ok()?.len();
-    let mut offset: u64 = 0;
-    let mut moov_seen = false;
-    while offset + 8 <= file_size {
-        let mut header = [0u8; 8];
-        file.seek(SeekFrom::Start(offset)).ok()?;
-        if file.read_exact(&mut header).is_err() {
-            return None;
-        }
-        let size = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as u64;
-        let kind = &header[4..8];
-        let box_name = std::str::from_utf8(kind).unwrap_or("");
-        match box_name {
-            "moov" => moov_seen = true,
-            "mdat" => return Some(moov_seen),
-            _ => {}
-        }
-        if size < 8 {
-            return None;
-        }
-        offset += size;
-    }
-    Some(false)
+    let (moov_offset, _) = find_top_level_box(path, "moov")?;
+    let (mdat_offset, _) = find_top_level_box(path, "mdat")?;
+    Some(moov_offset < mdat_offset)
 }
 
 #[cfg(test)]
@@ -276,22 +211,6 @@ mod tests {
     fn probe_video_returns_none_for_nonprobeable_extension() {
         // Non-probeable extension short-circuits to None before opening.
         assert!(probe_video(Path::new("/nonexistent/v.mkv")).is_none());
-    }
-
-    #[test]
-    fn map_codec_type_translates_known_variants() {
-        use mp4parse::CodecType;
-        assert_eq!(map_codec_type(&CodecType::H264), VideoCodec::H264);
-        assert_eq!(map_codec_type(&CodecType::AV1), VideoCodec::Av1);
-        assert_eq!(map_codec_type(&CodecType::VP9), VideoCodec::Vp9);
-        assert_eq!(map_codec_type(&CodecType::VP8), VideoCodec::Vp8);
-        assert_eq!(map_codec_type(&CodecType::MP4V), VideoCodec::Mpeg4Part2);
-        assert_eq!(map_codec_type(&CodecType::Unknown), VideoCodec::Unknown);
-        assert_eq!(
-            map_codec_type(&CodecType::EncryptedVideo),
-            VideoCodec::Unknown
-        );
-        assert_eq!(map_codec_type(&CodecType::H263), VideoCodec::Unknown);
     }
 
     #[test]

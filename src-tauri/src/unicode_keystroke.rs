@@ -32,12 +32,8 @@
 //! - TIS (`switch_to_ascii` / `restore_input_source`) dispatch to main thread to avoid macOS 14+
 //!   `dispatch_assert_queue_fail` SIGTRAP on TSM/TIS main thread.
 
-#[allow(unused_imports)]
-use tauri::{AppHandle, Runtime};
-
 #[derive(Debug, thiserror::Error)]
 pub enum TypeError {
-    #[allow(dead_code)]
     #[error("{source} after {typed_chars} chars were sent")]
     Partial {
         typed_chars: usize,
@@ -67,6 +63,18 @@ impl TypeError {
     }
 }
 
+/// Wrap `source` in `TypeError::Partial` only if some chars were already sent; otherwise return as-is.
+fn partial_or_original(typed_chars: usize, source: TypeError) -> TypeError {
+    if typed_chars == 0 {
+        source
+    } else {
+        TypeError::Partial {
+            typed_chars,
+            source: Box::new(source),
+        }
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum TisError {
     #[error("dispatch to main thread failed: {0}")]
@@ -82,7 +90,7 @@ pub enum TisError {
 // ═══════════════════════════════════════════════════════════════════════════
 #[cfg(target_os = "macos")]
 mod macos_impl {
-    use super::{TisError, TypeError};
+    use super::{partial_or_original, TisError, TypeError};
     use crate::macos_cg::{
         CFRelease, CGEventCreateKeyboardEvent, CGEventKeyboardSetUnicodeString, CGEventPost,
         CGEventSetFlags, CGEventSourceCreate, KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE,
@@ -118,17 +126,6 @@ mod macos_impl {
             std::thread::sleep(INTER_KEYSTROKE_DELAY);
         }
         Ok(typed_chars)
-    }
-
-    fn partial_or_original(typed_chars: usize, source: TypeError) -> TypeError {
-        if typed_chars == 0 {
-            source
-        } else {
-            TypeError::Partial {
-                typed_chars,
-                source: Box::new(source),
-            }
-        }
     }
 
     fn send_one_codepoint(ch: char) -> Result<(), TypeError> {
@@ -278,7 +275,7 @@ mod macos_impl {
 // ═══════════════════════════════════════════════════════════════════════════
 #[cfg(target_os = "windows")]
 mod windows_impl {
-    use super::{TisError, TypeError};
+    use super::{partial_or_original, TisError, TypeError};
     use std::time::Duration;
     use tauri::{AppHandle, Runtime};
     use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -317,17 +314,6 @@ mod windows_impl {
             }
         }
         Ok(typed_chars)
-    }
-
-    fn partial_or_original(typed_chars: usize, source: TypeError) -> TypeError {
-        if typed_chars == 0 {
-            source
-        } else {
-            TypeError::Partial {
-                typed_chars,
-                source: Box::new(source),
-            }
-        }
     }
 
     fn send_utf16_unit(unit: u16, key_up: bool) -> Result<(), TypeError> {
@@ -408,13 +394,11 @@ mod tests {
 // Public exports (dispatched to corresponding implementation by cfg)
 // ═══════════════════════════════════════════════════════════════════════════
 #[cfg(target_os = "macos")]
-#[allow(unused_imports)]
 pub use macos_impl::{
     restore_input_source, switch_to_ascii, type_unicode_chunk, PreviousInputSource,
 };
 
 #[cfg(target_os = "windows")]
-#[allow(unused_imports)]
 pub use windows_impl::{
     restore_input_source, switch_to_ascii, type_unicode_chunk, PreviousInputSource,
 };
