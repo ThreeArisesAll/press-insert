@@ -174,29 +174,22 @@ pub fn maybe_backup_database(app_data_dir: &Path) {
 
 /// Returns true if a backup file in the directory is newer than `BACKUP_INTERVAL_SECS`.
 fn has_recent_backup(backup_dir: &Path) -> bool {
+    // ponytail: stdlib SystemTime suffices (matches prune_old_logs); a
+    // future-dated mtime still counts as recent since cutoff is in the past.
+    let cutoff =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(BACKUP_INTERVAL_SECS as u64);
+
     let Ok(entries) = fs::read_dir(backup_dir) else {
         return false;
     };
 
-    let now = chrono::Utc::now();
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.extension().map_or(false, |ext| ext == "db") {
-            continue;
-        }
-        if let Ok(metadata) = fs::metadata(&path) {
-            if let Ok(modified) = metadata.modified() {
-                let modified_time: chrono::DateTime<chrono::Utc> = modified.into();
-                let age = now.signed_duration_since(modified_time);
-                if age.num_seconds() < BACKUP_INTERVAL_SECS {
-                    return true;
-                }
-            }
-        }
-    }
-
-    false
+    entries.flatten().any(|e| {
+        e.path().extension().map_or(false, |ext| ext == "db")
+            && fs::metadata(e.path())
+                .ok()
+                .and_then(|m| m.modified().ok())
+                .map_or(false, |t| t >= cutoff)
+    })
 }
 
 /// Remove backup files beyond the `MAX_BACKUPS` limit, keeping the newest.

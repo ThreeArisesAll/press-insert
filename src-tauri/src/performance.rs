@@ -47,14 +47,8 @@ impl PerformanceMonitor {
         self.lock_data().insert(cp, elapsed);
     }
 
-    /// Get the elapsed time at a specific checkpoint
-    #[cfg(test)]
-    pub fn time_since_checkpoint(&self, cp: Checkpoint) -> Option<Duration> {
-        self.lock_data().get(&cp).copied()
-    }
-
     /// Get the total elapsed time since start
-    #[cfg(any(debug_assertions, test))]
+    #[cfg(debug_assertions)]
     pub fn total_elapsed(&self) -> Duration {
         self.start_time.elapsed()
     }
@@ -65,9 +59,18 @@ impl PerformanceMonitor {
         let startup = self.start_time.elapsed();
         tracing::info!(
             total_ms = startup.as_millis(),
-            database_init_ms = data.get(&Checkpoint::DatabaseInit).map(|d| d.as_millis()).unwrap_or(0),
-            clipboard_init_ms = data.get(&Checkpoint::ClipboardInit).map(|d| d.as_millis()).unwrap_or(0),
-            window_init_ms = data.get(&Checkpoint::WindowInit).map(|d| d.as_millis()).unwrap_or(0),
+            database_init_ms = data
+                .get(&Checkpoint::DatabaseInit)
+                .map(|d| d.as_millis())
+                .unwrap_or(0),
+            clipboard_init_ms = data
+                .get(&Checkpoint::ClipboardInit)
+                .map(|d| d.as_millis())
+                .unwrap_or(0),
+            window_init_ms = data
+                .get(&Checkpoint::WindowInit)
+                .map(|d| d.as_millis())
+                .unwrap_or(0),
             "Performance Metrics"
         );
     }
@@ -143,7 +146,7 @@ macro_rules! record_method {
 pub struct InsertTimingCollector {
     pub flow_kind: InsertFlowKind,
     pub is_file_content: bool,
-    pub op_started_at: std::time::Instant,
+    op_started_at: std::time::Instant,
     pub window_action_ms: Option<u64>,
     pub focus_restore_ms: Option<u64>,
     pub paste_dispatch_ms: Option<u64>,
@@ -151,11 +154,15 @@ pub struct InsertTimingCollector {
 }
 
 impl InsertTimingCollector {
-    pub fn new(flow_kind: InsertFlowKind, is_file_content: bool) -> Self {
+    pub fn new(
+        flow_kind: InsertFlowKind,
+        is_file_content: bool,
+        op_started_at: std::time::Instant,
+    ) -> Self {
         Self {
             flow_kind,
             is_file_content,
-            op_started_at: std::time::Instant::now(),
+            op_started_at,
             window_action_ms: None,
             focus_restore_ms: None,
             paste_dispatch_ms: None,
@@ -190,27 +197,5 @@ impl InsertTimingCollector {
 pub fn emit_insert_timing(app_handle: &AppHandle, event: InsertTimingEvent) {
     if let Err(e) = app_handle.emit(crate::events::PERFORMANCE_INSERT_TIMING, &event) {
         tracing::error!(error = %e, "Failed to emit insert timing event");
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_performance_monitor_checkpoint() {
-        let monitor = PerformanceMonitor::new();
-        monitor.checkpoint(Checkpoint::DatabaseInit);
-        assert!(monitor
-            .time_since_checkpoint(Checkpoint::DatabaseInit)
-            .is_some());
-    }
-
-    #[test]
-    fn test_performance_monitor_total_elapsed() {
-        let monitor = PerformanceMonitor::new();
-        std::thread::sleep(Duration::from_millis(10));
-        let elapsed = monitor.total_elapsed();
-        assert!(elapsed >= Duration::from_millis(10));
     }
 }

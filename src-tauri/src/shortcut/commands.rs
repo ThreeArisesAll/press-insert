@@ -357,8 +357,8 @@ pub async fn combo_perform_insert(
     let mut timing = crate::performance::InsertTimingCollector::new(
         crate::performance::InsertFlowKind::Combo,
         has_file_part,
+        op_started_at,
     );
-    timing.op_started_at = op_started_at;
 
     let _session_guard = track_err!(
         state,

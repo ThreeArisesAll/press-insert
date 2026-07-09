@@ -144,8 +144,8 @@ impl ShortcutGlobalState {
         let mut timing = crate::performance::InsertTimingCollector::new(
             crate::performance::InsertFlowKind::Single,
             false,
+            op_started_at,
         );
-        timing.op_started_at = op_started_at;
 
         let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
             app_handle,

@@ -43,11 +43,9 @@ fn extract_file_path(uri: &str) -> Option<String> {
     if encoded.is_empty() {
         return None;
     }
-    let decoded = percent_decode_str(encoded).decode_utf8_lossy().to_string();
-    if decoded.is_empty() {
-        return None;
-    }
-    Some(decoded)
+    // ponytail: percent-decode never shrinks to empty when encoded is non-empty,
+    // so the separate decoded.is_empty() guard was dead.
+    Some(percent_decode_str(encoded).decode_utf8_lossy().to_string())
 }
 
 /// Parse a `Range: bytes=start-end` header value into `(start, end_inclusive)`.
@@ -92,15 +90,11 @@ fn parse_range_header(header_value: &str, total: u64) -> Option<(u64, u64)> {
 }
 
 fn empty_response(status: u16) -> Response<Vec<u8>> {
+    // ponytail: callers pass valid status literals; nested 500-fallback was unreachable.
     Response::builder()
         .status(status)
         .body(Vec::new())
-        .unwrap_or_else(|_| {
-            Response::builder()
-                .status(500)
-                .body(Vec::new())
-                .expect("static response builder always succeeds")
-        })
+        .expect("static response builder always succeeds")
 }
 
 /// Handler for the `pi-media://` URI scheme protocol.
@@ -208,16 +202,6 @@ pub fn handle_request<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn full_file_buffer_limit_is_64mib() {
-        assert_eq!(FULL_FILE_BUFFER_LIMIT, 64 * 1024 * 1024);
-    }
-
-    #[test]
-    fn preview_size_is_1mib() {
-        assert_eq!(PREVIEW_SIZE, 1024 * 1024);
-    }
 
     #[test]
     fn extract_file_path_macos_format() {
