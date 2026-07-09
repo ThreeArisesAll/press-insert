@@ -71,23 +71,8 @@ impl GlobalHotkeyMonitor {
     /// **Note**: The `global-hotkey` crate requires the manager to be constructed on the main
     /// thread on macOS. The caller must ensure this is triggered from the main thread.
     pub fn start(binding: ShortcutBinding, tx: Sender<HotkeyEvent>) -> Result<Self, HotkeyError> {
-        let runtime = GlobalHotkeyRuntime::shared()
-            .map_err(|e| ComboHotkeyError::ManagerInitFailed(e.to_string()))?;
-
         let hotkey = parse_binding(&binding)?;
-        let (registered, rx) = runtime
-            .register(hotkey)
-            .map_err(|e| ComboHotkeyError::RegisterFailed(e.to_string()))?;
-
-        // runtime dispatches by hotkey id; keep the id check here as a defense line,
-        // in case a future mis-routing connects process-level events back to the wrong hotkey.
-        let hotkey_id = registered.hotkey().id();
-        let tx_for_thread = tx.clone();
-        std::thread::Builder::new()
-            .name("press-insert-combo-hotkey-forward".into())
-            .spawn(move || forward_loop(hotkey_id, rx, tx_for_thread))
-            .map_err(|e| ComboHotkeyError::RegisterFailed(format!("spawn forward thread: {e}")))?;
-
+        let registered = register_and_forward(hotkey, &tx)?;
         Ok(Self {
             inner: Arc::new(Inner {
                 registered: Mutex::new(Some(registered)),
@@ -105,19 +90,7 @@ impl GlobalHotkeyMonitor {
                 return Ok(());
             }
         }
-        let runtime = GlobalHotkeyRuntime::shared()
-            .map_err(|e| ComboHotkeyError::ManagerInitFailed(e.to_string()))?;
-        let (registered, rx) = runtime
-            .register(next)
-            .map_err(|e| ComboHotkeyError::RegisterFailed(e.to_string()))?;
-        let hotkey_id = registered.hotkey().id();
-        std::thread::Builder::new()
-            .name("press-insert-combo-hotkey-forward".into())
-            .spawn({
-                let tx = self.inner.tx.clone();
-                move || forward_loop(hotkey_id, rx, tx)
-            })
-            .map_err(|e| ComboHotkeyError::RegisterFailed(format!("spawn forward thread: {e}")))?;
+        let registered = register_and_forward(next, &self.inner.tx)?;
         *current = Some(registered);
         Ok(())
     }
@@ -129,11 +102,28 @@ impl Drop for ComboHotkeyMonitor {
     }
 }
 
-fn forward_loop(hotkey_id: u32, rx: Receiver<GlobalHotKeyEvent>, tx: Sender<HotkeyEvent>) {
+/// Register `hotkey` with the shared runtime and spawn the forward thread draining its
+/// dedicated event channel into `tx`. The runtime already routes by hotkey id into a per-key
+/// channel (`global_hotkey_runtime::dispatch`), so no per-consumer id filter is needed here.
+fn register_and_forward(
+    hotkey: global_hotkey::hotkey::HotKey,
+    tx: &Sender<HotkeyEvent>,
+) -> Result<RegisteredHotkey, HotkeyError> {
+    let runtime =
+        GlobalHotkeyRuntime::shared().map_err(|e| HotkeyError::ManagerInitFailed(e.to_string()))?;
+    let (registered, rx) = runtime
+        .register(hotkey)
+        .map_err(|e| HotkeyError::RegisterFailed(e.to_string()))?;
+    let tx = tx.clone();
+    std::thread::Builder::new()
+        .name("press-insert-combo-hotkey-forward".into())
+        .spawn(move || forward_loop(rx, tx))
+        .map_err(|e| HotkeyError::RegisterFailed(format!("spawn forward thread: {e}")))?;
+    Ok(registered)
+}
+
+fn forward_loop(rx: Receiver<GlobalHotKeyEvent>, tx: Sender<HotkeyEvent>) {
     while let Ok(event) = rx.recv() {
-        if event.id() != hotkey_id {
-            continue;
-        }
         let hotkey_event = match event.state() {
             HotKeyState::Pressed => HotkeyEvent::Pressed,
             HotKeyState::Released => HotkeyEvent::Released,
@@ -240,34 +230,28 @@ mod tests {
     }
 
     #[test]
-    fn forward_loop_ignores_unrelated_hotkey_ids() {
+    fn forward_loop_maps_state_and_exits_on_close() {
         let (event_tx, event_rx) = std::sync::mpsc::channel();
         let (out_tx, out_rx) = std::sync::mpsc::channel();
 
         event_tx
             .send(GlobalHotKeyEvent {
-                id: 7,
+                id: 1,
                 state: HotKeyState::Pressed,
             })
             .unwrap();
         event_tx
             .send(GlobalHotKeyEvent {
-                id: 8,
+                id: 1,
                 state: HotKeyState::Released,
-            })
-            .unwrap();
-        event_tx
-            .send(GlobalHotKeyEvent {
-                id: 8,
-                state: HotKeyState::Pressed,
             })
             .unwrap();
         drop(event_tx);
 
-        forward_loop(8, event_rx, out_tx);
+        forward_loop(event_rx, out_tx);
 
-        assert!(matches!(out_rx.recv().unwrap(), HotkeyEvent::Released));
         assert!(matches!(out_rx.recv().unwrap(), HotkeyEvent::Pressed));
+        assert!(matches!(out_rx.recv().unwrap(), HotkeyEvent::Released));
         assert!(out_rx.try_recv().is_err());
     }
 

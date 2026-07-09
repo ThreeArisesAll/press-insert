@@ -47,9 +47,6 @@ use tauri::Manager;
 #[cfg(any(target_os = "macos", windows))]
 use tauri_plugin_autostart::MacosLauncher;
 
-// Use qualified paths for constants to avoid naming conflicts
-use constants::{env, log_prefix};
-
 fn has_autostart_flag(args: &[String]) -> bool {
     args.iter()
         .any(|arg| arg == constants::startup::AUTOSTART_ARG)
@@ -112,7 +109,7 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
 fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
-    let log_performance = std::env::var(env::PRESS_INSERT_PERF_LOG).is_ok();
+    let log_performance = std::env::var("PRESS_INSERT_PERF_LOG").is_ok();
     let launch_args: Vec<String> = std::env::args().collect();
     if cfg!(debug_assertions) && maybe_run_startup_self_check(&launch_args) {
         return;
@@ -166,7 +163,7 @@ fn main() {
                 "[single-instance] another instance launched, focusing existing main window"
             );
             if let Err(error) =
-                window::restore_main_window_for_interaction(app, log_prefix::SINGLE_INSTANCE)
+                window::restore_main_window_for_interaction(app, "[single-instance]")
             {
                 tracing::error!(error = %error, "Failed to restore main window for single-instance activation");
             }
@@ -405,7 +402,8 @@ fn main() {
             #[cfg(debug_assertions)]
             {
                 let total = perf_monitor.total_elapsed().as_millis();
-                if total > constants::performance::SLOW_STARTUP_THRESHOLD_MS {
+                // ponytail: 1s slow-startup threshold; raise if noisy in CI
+                if total > 1000 {
                     tracing::warn!(duration_ms = total, "Slow startup detected");
                 }
             }

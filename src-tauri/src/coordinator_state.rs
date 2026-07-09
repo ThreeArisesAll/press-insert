@@ -114,17 +114,19 @@ pub(crate) fn finish_starting_session_state(
     state: &mut SessionState,
     session_id: SessionId,
 ) -> BeginOutcome {
-    if state.session_id != session_id {
-        BeginOutcome::StaleContinuation
-    } else if state.cancelled || state.phase != SessionPhase::Starting {
-        BeginOutcome::CancelRaced
-    } else {
-        state.phase = SessionPhase::Listening;
-        let pending = std::mem::replace(&mut state.pending_stop, false);
-        if pending {
-            BeginOutcome::PendingStop
-        } else {
-            BeginOutcome::Started
+    // ponytail: delegate the race guard to the read-only peek so the guard has one source of truth;
+    // commit only adds the Starting→Listening transition + pending_stop drain.
+    match startup_race_status(state, session_id) {
+        StartupRaceStatus::StaleContinuation => BeginOutcome::StaleContinuation,
+        StartupRaceStatus::CancelRaced => BeginOutcome::CancelRaced,
+        StartupRaceStatus::ActiveStarting => {
+            state.phase = SessionPhase::Listening;
+            let pending = std::mem::replace(&mut state.pending_stop, false);
+            if pending {
+                BeginOutcome::PendingStop
+            } else {
+                BeginOutcome::Started
+            }
         }
     }
 }

@@ -52,17 +52,13 @@ fn apply_num_rule(text: &str, pattern: &str, replacement: &str) -> String {
         let Some((match_start, token_start)) = next_prefix_match(text, cursor, prefix) else {
             break;
         };
-        let Some(token_end) = consume_number_token(text, token_start) else {
+        let Some(token_end) =
+            consume_number_token(text, token_start).filter(|&end| text[end..].starts_with(suffix))
+        else {
             output.push_str(&text[cursor..next_char_boundary(text, match_start)]);
             cursor = next_char_boundary(text, match_start);
             continue;
         };
-        let after_number = &text[token_end..];
-        if !after_number.starts_with(suffix) {
-            output.push_str(&text[cursor..next_char_boundary(text, match_start)]);
-            cursor = next_char_boundary(text, match_start);
-            continue;
-        }
 
         let match_end = token_end + suffix.len();
         output.push_str(&text[cursor..match_start]);

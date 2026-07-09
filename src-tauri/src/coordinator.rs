@@ -166,10 +166,7 @@ struct PreparedWindowsImeSessionSlot {
 
 impl Coordinator {
     pub fn new() -> Self {
-        let history = HistoryStore::new().unwrap_or_else(|e| {
-            log::error!("[coord] HistoryStore init failed: {e}; falling back to empty");
-            HistoryStore::new().expect("history store init")
-        });
+        let history = HistoryStore::new().expect("history store init");
         let prefs = PreferencesStore::new().expect("preferences store init");
         let style_packs = StylePackStore::new(&prefs).expect("style pack store init");
         let vocab = DictionaryStore::new().expect("dictionary store init");
