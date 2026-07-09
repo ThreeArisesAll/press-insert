@@ -357,10 +357,11 @@ pub async fn probe_video_codec(
     })
 }
 
-/// Generate a first-frame JPEG thumbnail for a video file (macOS only via
-/// `qlmanage`). Returns the absolute path to the JPEG, or an empty string
-/// when generation is unavailable or the codec is unsupported. Returns
-/// `Validation` error only when the input path does not point to a file.
+/// Generate a first-frame JPEG thumbnail for a video file (macOS `qlmanage`
+/// / Windows `IShellItemImageFactory`). Returns the absolute path to the
+/// JPEG, or an empty string when generation is unavailable or the codec is
+/// unsupported. Returns `Validation` error only when the input path does not
+/// point to a file.
 pub async fn generate_video_thumbnail(
     app_handle: AppHandle,
     input: super::GenerateVideoThumbnailInput,

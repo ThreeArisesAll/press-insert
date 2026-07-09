@@ -5,8 +5,8 @@
 //! `qlmanage` can hang on some inputs, so a hard timeout kills the child
 //! after `QLMANAGE_TIMEOUT` to avoid blocking the backend indefinitely.
 //!
-//! Windows: not yet implemented. WebView2 already supports more containers
-//! via bundled ffmpeg, so the urgency is lower.
+//! Windows: `IShellItemImageFactory` (Vista+) — the Shell-native thumbnail
+//! extractor, covering all containers the Shell knows about.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -26,9 +26,7 @@ const QLMANAGE_TIMEOUT: Duration = Duration::from_secs(30);
 pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<PathBuf> {
     use std::process::Command;
 
-    if !out_dir.exists() {
-        std::fs::create_dir_all(out_dir).ok()?;
-    }
+    std::fs::create_dir_all(out_dir).ok()?;
 
     // Validate the basename BEFORE spawning qlmanage so a malformed path
     // fails fast instead of launching a subprocess that will be ignored.
@@ -78,24 +76,7 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
     let png_bytes = std::fs::read(&qlmanage_output).ok()?;
     let _ = std::fs::remove_file(&qlmanage_output);
 
-    let jpeg_bytes = crate::file_utils::compress_and_resize_image(
-        &png_bytes,
-        crate::database::THUMBNAIL_MAX_WIDTH,
-        crate::database::THUMBNAIL_MAX_HEIGHT,
-        crate::database::THUMBNAIL_JPEG_QUALITY,
-    )
-    .ok()?;
-
-    let target_name = format!(
-        "video_thumb_{}.jpg",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos()
-    );
-    let target_path = out_dir.join(target_name);
-    std::fs::write(&target_path, &jpeg_bytes).ok()?;
-    Some(target_path)
+    finalize_thumb(out_dir, png_bytes)
 }
 
 /// Windows: uses `IShellItemImageFactory` (Vista+) — the Shell-native
@@ -108,18 +89,13 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
 pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<PathBuf> {
     use windows::core::{Interface, PCWSTR};
     use windows::Win32::Foundation::SIZE;
-    use windows::Win32::Graphics::Gdi::{
-        DeleteDC, DeleteObject, GetDIBits, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
-        DIB_RGB_COLORS,
-    };
+    use windows::Win32::Graphics::Gdi::DeleteObject;
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
     use windows::Win32::UI::Shell::{
         IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK,
     };
 
-    if !out_dir.exists() {
-        std::fs::create_dir_all(out_dir).ok()?;
-    }
+    std::fs::create_dir_all(out_dir).ok()?;
 
     // COM must be initialized on the calling thread. spawn_blocking threads
     // are reused, so we init+uninit per call to be safe. S_FALSE / changed-mode
@@ -149,25 +125,7 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
             let _ = DeleteObject(hbmp);
         }
 
-        // Reuse the shared JPEG pipeline for consistent size/quality.
-        let jpeg_bytes = crate::file_utils::compress_and_resize_image(
-            &png_bytes,
-            crate::database::THUMBNAIL_MAX_WIDTH,
-            crate::database::THUMBNAIL_MAX_HEIGHT,
-            crate::database::THUMBNAIL_JPEG_QUALITY,
-        )
-        .ok()?;
-
-        let target_name = format!(
-            "video_thumb_{}.jpg",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos(),
-        );
-        let target_path = out_dir.join(target_name);
-        std::fs::write(&target_path, &jpeg_bytes).ok()?;
-        Some(target_path)
+        finalize_thumb(out_dir, png_bytes)
     })();
 
     // CoUninitialize must be called once for each successful CoInitializeEx.
@@ -182,7 +140,8 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
 #[cfg(target_os = "windows")]
 fn hbitmap_to_png(hbmp: &windows::Win32::Graphics::Gdi::HBITMAP) -> Option<Vec<u8>> {
     use windows::Win32::Graphics::Gdi::{
-        CreateCompatibleDC, DeleteDC, GetDIBits, GetObjectW, SelectObject, BITMAP, DIB_RGB_COLORS,
+        CreateCompatibleDC, DeleteDC, GetDIBits, GetObjectW, SelectObject, BITMAP, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
     };
 
     // Probe dimensions first via GetObjectW.
@@ -255,6 +214,31 @@ fn hbitmap_to_png(hbmp: &windows::Win32::Graphics::Gdi::HBITMAP) -> Option<Vec<u
         .write_to(&mut out, image::ImageFormat::Png)
         .ok()?;
     Some(out.into_inner())
+}
+
+/// Run the shared PNG→JPEG thumbnail pipeline and write a uniquely-named
+/// file into `out_dir`. Both platform paths funnel their raw pixels through
+/// here so size/quality stay consistent.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn finalize_thumb(out_dir: &Path, png_bytes: Vec<u8>) -> Option<PathBuf> {
+    let jpeg_bytes = crate::file_utils::compress_and_resize_image(
+        &png_bytes,
+        crate::database::THUMBNAIL_MAX_WIDTH,
+        crate::database::THUMBNAIL_MAX_HEIGHT,
+        crate::database::THUMBNAIL_JPEG_QUALITY,
+    )
+    .ok()?;
+
+    let target_name = format!(
+        "video_thumb_{}.jpg",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
+    );
+    let target_path = out_dir.join(target_name);
+    std::fs::write(&target_path, &jpeg_bytes).ok()?;
+    Some(target_path)
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
