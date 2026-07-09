@@ -6,10 +6,8 @@
 //! and one dispatcher instead of racing on `GlobalHotKeyEvent::receiver()`.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
-use std::time::Duration;
 
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
@@ -21,10 +19,6 @@ static RUNTIME: OnceLock<Result<Arc<GlobalHotkeyRuntime>, String>> = OnceLock::n
 pub struct GlobalHotkeyRuntime {
     manager: GlobalHotKeyManager,
     routes: Mutex<HashMap<u32, Sender<GlobalHotKeyEvent>>>,
-    /// Shutdown signal for the dispatcher loop. The process-singleton is not
-    /// dropped in production paths, but integration tests / future RunEvent::Exit
-    /// hooks can call `request_shutdown` to exit the dispatcher. Audit 3.4.4.
-    shutdown: AtomicBool,
 }
 
 // global-hotkey 0.6 does not mark its manager Send/Sync on all platforms even
@@ -46,7 +40,6 @@ impl GlobalHotkeyRuntime {
                     let runtime = Arc::new(Self {
                         manager,
                         routes: Mutex::new(HashMap::new()),
-                        shutdown: AtomicBool::new(false),
                     });
                     start_dispatcher(Arc::clone(&runtime));
                     Ok(runtime)
@@ -56,14 +49,6 @@ impl GlobalHotkeyRuntime {
             .as_ref()
             .map(Arc::clone)
             .map_err(|e| e.clone())
-    }
-
-    /// Signal the dispatcher loop to exit at its next 250 ms tick. Idempotent.
-    /// Currently called only from tests; production app shutdown lets the OS
-    /// reap the process. Audit 3.4.4.
-    #[allow(dead_code)]
-    pub fn request_shutdown(&self) {
-        self.shutdown.store(true, Ordering::SeqCst);
     }
 
     pub fn register(
@@ -114,14 +99,8 @@ fn start_dispatcher(runtime: Arc<GlobalHotkeyRuntime>) {
         .name("press-insert-global-hotkey-dispatch".into())
         .spawn(move || {
             let receiver = GlobalHotKeyEvent::receiver();
-            loop {
-                if runtime.shutdown.load(Ordering::SeqCst) {
-                    return;
-                }
-                match receiver.recv_timeout(Duration::from_millis(250)) {
-                    Ok(event) => runtime.dispatch(event),
-                    Err(_) => continue,
-                }
+            while let Ok(event) = receiver.recv() {
+                runtime.dispatch(event);
             }
         })
         .expect("spawn global hotkey dispatcher");
