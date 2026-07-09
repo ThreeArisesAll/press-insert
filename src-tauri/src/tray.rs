@@ -162,32 +162,18 @@ mod tests {
     use crate::window::WindowBehaviorMode;
 
     #[test]
-    fn tooltip_normal_mode() {
-        let tooltip = super::build_tooltip(&WindowBehaviorMode::Normal);
-        assert!(tooltip.contains("PressInsert"));
-        assert!(tooltip.contains("Normal"));
-        assert!(tooltip.contains('\u{00B7}'));
-    }
-
-    #[test]
-    fn tooltip_minimize_mode() {
-        let tooltip = super::build_tooltip(&WindowBehaviorMode::Minimize);
-        assert!(tooltip.contains("PressInsert"));
-        assert!(tooltip.contains("Minimize to Tray"));
-        assert!(tooltip.contains('\u{00B7}'));
-    }
-
-    #[test]
-    fn tooltip_always_on_top_mode() {
-        let tooltip = super::build_tooltip(&WindowBehaviorMode::AlwaysOnTop);
-        assert!(tooltip.contains("PressInsert"));
-        assert!(tooltip.contains("Always on Top"));
-        assert!(tooltip.contains('\u{00B7}'));
-    }
-
-    #[test]
-    fn tooltip_format_with_middle_dot_separator() {
-        let tooltip = super::build_tooltip(&WindowBehaviorMode::Normal);
-        assert_eq!(tooltip, "PressInsert · Normal");
+    fn tooltip_all_modes() {
+        assert_eq!(
+            super::build_tooltip(&WindowBehaviorMode::Normal),
+            "PressInsert · Normal"
+        );
+        assert_eq!(
+            super::build_tooltip(&WindowBehaviorMode::Minimize),
+            "PressInsert · Minimize to Tray"
+        );
+        assert_eq!(
+            super::build_tooltip(&WindowBehaviorMode::AlwaysOnTop),
+            "PressInsert · Always on Top"
+        );
     }
 }

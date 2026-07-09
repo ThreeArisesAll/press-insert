@@ -38,89 +38,32 @@ impl ShortcutBinding {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct QaHotkeyBinding {
-    pub primary: String,
-    pub modifiers: Vec<String>,
-}
+/// Legacy type aliases — same wire format as `ShortcutBinding`, kept for readability at call sites.
+pub type QaHotkeyBinding = ShortcutBinding;
+pub type ComboBinding = ShortcutBinding;
 
-impl Default for QaHotkeyBinding {
+impl Default for ShortcutBinding {
     fn default() -> Self {
-        #[cfg(target_os = "macos")]
-        {
-            Self {
-                primary: ";".into(),
-                modifiers: vec!["cmd".into(), "shift".into()],
-            }
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            Self {
-                primary: ";".into(),
-                modifiers: vec!["ctrl".into(), "shift".into()],
-            }
-        }
-    }
-}
-
-impl QaHotkeyBinding {
-    pub fn display_label(&self) -> String {
-        let mut parts: Vec<String> = Vec::new();
-
-        let modifier_order = ["cmd", "ctrl", "alt", "shift", "super"];
-        for tag in modifier_order {
-            if self.modifiers.iter().any(|m| m.eq_ignore_ascii_case(tag)) {
-                parts.push(modifier_display(tag).to_string());
-            }
-        }
-        let key_label = display_primary(&self.primary);
-        parts.push(key_label);
-        parts.join("+")
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct ComboBinding {
-    pub primary: String,
-    pub modifiers: Vec<String>,
-}
-
-impl ComboBinding {
-    pub fn display_label(&self) -> String {
-        let qa = QaHotkeyBinding {
-            primary: self.primary.clone(),
-            modifiers: self.modifiers.clone(),
-        };
-        qa.display_label()
+        Self::default_qa()
     }
 }
 
 fn modifier_display(tag: &str) -> &'static str {
     match tag {
         "cmd" => {
-            #[cfg(target_os = "macos")]
-            {
+            if cfg!(target_os = "macos") {
                 "Cmd"
-            }
-            #[cfg(target_os = "windows")]
-            {
+            } else if cfg!(target_os = "windows") {
                 "Ctrl"
-            }
-            #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-            {
+            } else {
                 "Super"
             }
         }
         "ctrl" => "Ctrl",
         "alt" => {
-            #[cfg(target_os = "macos")]
-            {
+            if cfg!(target_os = "macos") {
                 "Option"
-            }
-            #[cfg(not(target_os = "macos"))]
-            {
+            } else {
                 "Alt"
             }
         }
@@ -344,8 +287,6 @@ pub struct HotkeyCapability {
     pub adapter: HotkeyAdapterKind,
     pub available_triggers: Vec<HotkeyTrigger>,
     pub requires_accessibility_permission: bool,
-    pub supports_modifier_only_trigger: bool,
-    pub supports_side_specific_modifiers: bool,
     pub explicit_fallback_available: bool,
     pub status_hint: Option<String>,
 }
@@ -367,8 +308,6 @@ impl HotkeyCapability {
                     HotkeyTrigger::Custom,
                 ],
                 requires_accessibility_permission: true,
-                supports_modifier_only_trigger: true,
-                supports_side_specific_modifiers: true,
                 explicit_fallback_available: false,
                 status_hint: Some(
                     "After granting Accessibility permission, you usually need to fully quit and reopen PressInsert.".into(),
@@ -390,8 +329,6 @@ impl HotkeyCapability {
                     HotkeyTrigger::Custom,
                 ],
                 requires_accessibility_permission: false,
-                supports_modifier_only_trigger: true,
-                supports_side_specific_modifiers: true,
                 explicit_fallback_available: false,
                 status_hint: Some(
                     "By default, \"Right Ctrl + Click\" is recommended. If you prefer push-to-talk, switch to \"Hold\" in recording settings. If unresponsive, check the hook installation status on the permissions page."

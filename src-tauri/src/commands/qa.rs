@@ -9,8 +9,8 @@ pub fn get_qa_hotkey_label(coord: CoordinatorState<'_>) -> String {
 #[tauri::command]
 pub fn set_qa_hotkey(coord: CoordinatorState<'_>, binding: ShortcutBinding) -> Result<(), String> {
     crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())?;
-    if binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift") {
-        return Err("Shift 单键目前只能用于翻译快捷键".into());
+    if crate::shortcut_binding::is_bare_shift(&binding) {
+        return Err("Shift single key can currently only be used for the translation hotkey".into());
     }
     let mut prefs = coord.prefs().get();
     reject_dictation_qa_hotkey_overlap(&prefs.dictation_hotkey, &binding)?;

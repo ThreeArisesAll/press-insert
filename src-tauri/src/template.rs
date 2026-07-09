@@ -63,35 +63,11 @@ pub fn extract_variables(text: &str) -> Vec<String> {
     variables
 }
 
-/// Sanitize a template variable value by removing or replacing control
-/// characters that could cause command injection or text formatting issues.
+/// Sanitize a template variable value for safe pasting.
 ///
-/// # Security rationale
-///
-/// Template variable values are user-provided text that gets substituted
-/// into template strings and pasted into the target application. If the
-/// target is a terminal, control characters like `\n` can trigger command
-/// execution (e.g. `echo hello\nrm -rf /`), and `\t` can trigger
-/// auto-completion. Even in non-terminal apps, stray `\r` characters can
-/// cause display corruption.
-///
-/// # Behavior
-///
-/// * **Terminal targets**: `\n` → space, `\r` → removed, `\t` → space.
-///   This prevents command injection via newline injection and avoids
-///   triggering shell auto-completion.
-/// * **Non-terminal targets**: `\r` → removed. `\n` is preserved so that
-///   multi-line text (e.g. addresses, code snippets) renders correctly in
-///   text editors, email clients, and chat apps.
-///
-/// # Parameters
-///
-/// * `value` — the raw template variable value as provided by the user.
-/// * `target_is_terminal` — whether the paste target is a known terminal
-///   application. When in doubt, pass `false` to preserve multi-line text;
-///   the `\r` removal is always applied as a safe baseline.
-///
-/// # Examples
+/// Terminals: `\n`/`\t` → space, `\r` → removed — prevents command
+/// injection via newline and shell auto-completion. Non-terminals: only
+/// `\r` is removed so multi-line text (addresses, code) renders correctly.
 ///
 /// ```
 /// # use press_insert_lib::template::sanitize_template_value;
@@ -113,14 +89,8 @@ pub fn sanitize_template_value(value: &str, target_is_terminal: bool) -> String 
     }
 }
 
-/// Sanitize all values in a template values map.
-///
-/// Convenience wrapper around [`sanitize_template_value`] that applies the
-/// sanitization to every value in the map, returning a new `HashMap`.
-///
-/// Call this before passing template values to [`render_text`] when the
-/// rendered text will be pasted into a target application (i.e. not for
-/// preview/render-only use cases).
+/// Sanitize every value in a template values map. Call before
+/// [`render_text`] when the result will be pasted (not preview-only).
 pub fn sanitize_template_values(
     values: &HashMap<String, String>,
     target_is_terminal: bool,

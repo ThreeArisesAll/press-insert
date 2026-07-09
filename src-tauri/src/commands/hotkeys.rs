@@ -79,8 +79,10 @@ pub fn set_combo_hotkey(coord: CoordinatorState<'_>, binding: ComboBinding) -> R
 pub(crate) fn reject_bare_shift_dictation_shortcut(
     binding: &ShortcutBinding,
 ) -> Result<(), String> {
-    if binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift") {
-        return Err("Shift single key can currently only be used for the translation hotkey".into());
+    if crate::shortcut_binding::is_bare_shift(binding) {
+        return Err(
+            "Shift single key can currently only be used for the translation hotkey".into(),
+        );
     }
     Ok(())
 }
@@ -138,14 +140,22 @@ pub(crate) fn reject_dictation_translation_hotkey_overlap(
     dictation: &ShortcutBinding,
     translation: &ShortcutBinding,
 ) -> Result<(), String> {
-    reject_hotkey_overlap(dictation, translation, "Translation hotkey cannot be the same as the dictation hotkey")
+    reject_hotkey_overlap(
+        dictation,
+        translation,
+        "Translation hotkey cannot be the same as the dictation hotkey",
+    )
 }
 
 pub(crate) fn reject_qa_translation_hotkey_overlap(
     qa: &ShortcutBinding,
     translation: &ShortcutBinding,
 ) -> Result<(), String> {
-    reject_hotkey_overlap(qa, translation, "Translation hotkey cannot be the same as the QA hotkey")
+    reject_hotkey_overlap(
+        qa,
+        translation,
+        "Translation hotkey cannot be the same as the QA hotkey",
+    )
 }
 
 fn shortcut_bindings_overlap(left: &ShortcutBinding, right: &ShortcutBinding) -> bool {

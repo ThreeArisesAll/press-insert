@@ -73,6 +73,8 @@ pub mod global_hotkey_runtime;
 pub mod hotkey;
 pub mod insertion;
 pub mod llm_gemini;
+#[cfg(target_os = "macos")]
+pub mod macos_cg;
 pub mod net;
 pub mod permissions;
 pub mod persistence;

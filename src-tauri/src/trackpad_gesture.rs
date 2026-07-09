@@ -20,6 +20,8 @@
 // ---------------------------------------------------------------------------
 
 #[cfg(target_os = "macos")]
+use crate::macos_cg::*;
+#[cfg(target_os = "macos")]
 use std::os::raw::c_void;
 #[cfg(target_os = "macos")]
 use std::panic::{self, AssertUnwindSafe};
@@ -34,92 +36,8 @@ use tauri::AppHandle;
 use tauri::Emitter;
 
 // ============================================================
-// FFI declarations — CoreGraphics
-// ============================================================
-
-#[cfg(target_os = "macos")]
-#[link(name = "CoreGraphics", kind = "framework")]
-#[allow(clashing_extern_declarations)]
-extern "C" {
-    fn CGEventTapCreate(
-        tap: i32,
-        place: i32,
-        options: i32,
-        events_of_interest: u64,
-        callback: unsafe extern "C" fn(
-            proxy: *mut c_void,
-            event_type: i32,
-            event: *mut c_void,
-            user_info: *mut c_void,
-        ) -> *mut c_void,
-        user_info: *mut c_void,
-    ) -> *mut c_void;
-
-    fn CGEventGetIntegerValueField(event: *mut c_void, field: u32) -> i64;
-    fn CGEventGetFlags(event: *mut c_void) -> u64;
-    fn CGEventTapEnable(tap: *mut c_void, enable: bool);
-}
-
-// ============================================================
-// FFI declarations — CoreFoundation
-// ============================================================
-
-#[cfg(target_os = "macos")]
-#[link(name = "CoreFoundation", kind = "framework")]
-#[allow(clashing_extern_declarations)]
-extern "C" {
-    fn CFMachPortCreateRunLoopSource(
-        allocator: *mut c_void,
-        port: *mut c_void,
-        order: i32,
-    ) -> *mut c_void;
-    fn CFRunLoopGetCurrent() -> *mut c_void;
-    fn CFRunLoopAddSource(rl: *mut c_void, source: *mut c_void, mode: *const c_void);
-    fn CFRunLoopRun();
-    fn CFRunLoopStop(rl: *mut c_void);
-    // Note: CFRelease is declared as `fn CFRelease(cf: *const c_void)` in
-    // shortcut/foreground/macos.rs and other files. We match to avoid
-    // clashing_extern_declarations warnings.
-    fn CFRelease(cf: *const c_void);
-}
-
-// kCFRunLoopCommonModes — a CoreFoundation global constant (CFStringRef).
-#[cfg(target_os = "macos")]
-#[allow(clashing_extern_declarations)]
-extern "C" {
-    static kCFRunLoopCommonModes: *const c_void;
-}
-
-// ============================================================
 // Constants
 // ============================================================
-
-/// `kCGHIDEventTap` = 1 — intercept at the HID level.
-const CG_HID_EVENT_TAP: i32 = 1;
-/// `kCGHeadInsertEventTap` = 0 — insert our tap at the head of the event queue.
-const CG_HEAD_INSERT_EVENT_TAP: i32 = 0;
-/// `kCGEventTapOptionListenOnly` = 1 — observe without consuming events.
-const CG_EVENT_TAP_OPTION_LISTEN_ONLY: i32 = 1;
-/// `kCGEventScrollWheel` = 22.
-const CG_EVENT_TYPE_SCROLL_WHEEL: i32 = 22;
-/// `kCGEventTapDisabledByTimeout` — special event type sent when the tap times out.
-/// In Apple headers this is `(CGEventType)0xFFFFFFFE`, which is `-2` as `i32`.
-const CG_EVENT_TYPE_TAP_DISABLED_BY_TIMEOUT: i32 = -2;
-/// Event mask bit for scroll wheel events.
-const CG_EVENT_MASK_SCROLL_WHEEL: u64 = 1u64 << CG_EVENT_TYPE_SCROLL_WHEEL;
-
-/// `kCGScrollWheelEventDeltaAxis1` = 11 — line-based scroll delta (vertical).
-const K_CG_SCROLL_WHEEL_DELTA_AXIS_1: u32 = 11;
-/// `kCGScrollWheelEventPhase` = 99 — scroll gesture phase.
-const K_CG_SCROLL_WHEEL_EVENT_PHASE: u32 = 99;
-/// `kCGScrollWheelEventMomentumPhase` = 100 — momentum scroll phase.
-const K_CG_SCROLL_WHEEL_EVENT_MOMENTUM_PHASE: u32 = 100;
-
-/// `kCGScrollPhaseBegan` = 1.
-const K_CG_SCROLL_PHASE_BEGAN: i64 = 1;
-
-/// `kCGEventFlagMaskCommand` = 0x00100000 — Cmd (⌘) key.
-const K_CG_EVENT_FLAG_MASK_COMMAND: u64 = 0x00100000;
 
 /// Scroll delta threshold — deltaY must exceed this (absolute) to trigger.
 /// Using the line-based delta field (kCGScrollWheelEventDeltaAxis1):
@@ -195,11 +113,6 @@ pub fn init_trackpad_gesture_listener(app_handle: &AppHandle) {
         run_loop_ref: OnceLock::new(),
         event_tap_ref: OnceLock::new(),
     });
-    // Reset shutdown flag (in case of re-initialization after cleanup)
-    if let Some(state) = TRACKPAD_GESTURE_STATE.get() {
-        state.shutdown_requested.store(false, Ordering::SeqCst);
-        state.in_gesture.store(false, Ordering::Relaxed);
-    }
 
     match thread::Builder::new()
         .name("trackpad-gesture".into())
@@ -220,7 +133,7 @@ pub fn shutdown_trackpad_gesture_listener() {
 
         // Stop the CFRunLoop on the listener thread so it can exit cleanly.
         if let Some(rl) = state.run_loop_ref.get() {
-            unsafe { CFRunLoopStop(rl.0) };
+            unsafe { CFRunLoopStop(rl.0 as CGRunLoopRef) };
         }
     }
 
@@ -255,10 +168,10 @@ fn run_event_tap_loop() {
 
     let tap = unsafe {
         CGEventTapCreate(
-            CG_HID_EVENT_TAP,
-            CG_HEAD_INSERT_EVENT_TAP,
-            CG_EVENT_TAP_OPTION_LISTEN_ONLY,
-            CG_EVENT_MASK_SCROLL_WHEEL,
+            KCG_SESSION_EVENT_TAP,
+            KCG_HEAD_INSERT_EVENT_TAP,
+            KCG_EVENT_TAP_OPTION_LISTEN_ONLY,
+            1u64 << KCG_EVENT_SCROLL_WHEEL,
             event_tap_callback,
             std::ptr::null_mut(),
         )
@@ -275,9 +188,9 @@ fn run_event_tap_loop() {
     }
 
     // Store the tap ref so we can re-enable it after a timeout.
-    let _ = state.event_tap_ref.set(CfPtr(tap));
+    let _ = state.event_tap_ref.set(CfPtr(tap as *mut c_void));
 
-    let source = unsafe { CFMachPortCreateRunLoopSource(std::ptr::null_mut(), tap, 0) };
+    let source = unsafe { CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0) };
     if source.is_null() {
         tracing::error!("Failed to create CFRunLoopSource");
         unsafe { CFRelease(tap as *const c_void) };
@@ -285,7 +198,7 @@ fn run_event_tap_loop() {
     }
 
     let run_loop = unsafe { CFRunLoopGetCurrent() };
-    let _ = state.run_loop_ref.set(CfPtr(run_loop));
+    let _ = state.run_loop_ref.set(CfPtr(run_loop as *mut c_void));
 
     unsafe {
         CFRunLoopAddSource(run_loop, source, kCFRunLoopCommonModes);
@@ -309,16 +222,16 @@ fn run_event_tap_loop() {
 #[cfg(target_os = "macos")]
 unsafe extern "C" fn event_tap_callback(
     _proxy: *mut c_void,
-    event_type: i32,
-    event: *mut c_void,
+    event_type: CGEventType,
+    event: CGEventRef,
     _user_info: *mut c_void,
-) -> *mut c_void {
+) -> CGEventRef {
     // Handle tap-disabled-by-timeout: re-enable the tap so it keeps working.
-    if event_type == CG_EVENT_TYPE_TAP_DISABLED_BY_TIMEOUT {
+    if event_type == KCG_EVENT_TAP_DISABLED_BY_TIMEOUT {
         tracing::warn!("Event tap disabled by timeout, re-enabling");
         if let Some(state) = TRACKPAD_GESTURE_STATE.get() {
             if let Some(tap_ref) = state.event_tap_ref.get() {
-                CGEventTapEnable(tap_ref.0, true);
+                CGEventTapEnable(tap_ref.0 as CGEventTapRef, true);
             }
         }
         return std::ptr::null_mut();
@@ -343,7 +256,7 @@ unsafe extern "C" fn event_tap_callback(
 /// Checks for the Cmd modifier and scroll delta threshold, then emits
 /// the appropriate Tauri event.
 #[cfg(target_os = "macos")]
-fn handle_scroll_event(event: *mut c_void) {
+fn handle_scroll_event(event: CGEventRef) {
     let state = match TRACKPAD_GESTURE_STATE.get() {
         Some(s) => s,
         None => return,
@@ -355,7 +268,7 @@ fn handle_scroll_event(event: *mut c_void) {
 
     // ---- Modifier key check ----
     let flags = unsafe { CGEventGetFlags(event) };
-    if (flags & K_CG_EVENT_FLAG_MASK_COMMAND) == 0 {
+    if (flags & KCG_EVENT_FLAG_MASK_COMMAND) == 0 {
         // Cmd key not held — skip this event but don't reset IN_GESTURE.
         // The user might momentarily release Cmd mid-swipe; we don't want to
         // lose the gesture state. It will be reset on the next Began phase.
@@ -363,9 +276,9 @@ fn handle_scroll_event(event: *mut c_void) {
     }
 
     // ---- Scroll phase for debouncing ----
-    let touch_phase = unsafe { CGEventGetIntegerValueField(event, K_CG_SCROLL_WHEEL_EVENT_PHASE) };
+    let touch_phase = unsafe { CGEventGetIntegerValueField(event, KCG_SCROLL_WHEEL_EVENT_PHASE) };
     let momentum_phase =
-        unsafe { CGEventGetIntegerValueField(event, K_CG_SCROLL_WHEEL_EVENT_MOMENTUM_PHASE) };
+        unsafe { CGEventGetIntegerValueField(event, KCG_SCROLL_WHEEL_EVENT_MOMENTUM_PHASE) };
 
     // Skip momentum scrolling (inertial scrolling after fingers lift).
     // We only want the intentional, fingers-on-trackpad gesture.
@@ -374,20 +287,19 @@ fn handle_scroll_event(event: *mut c_void) {
     }
 
     // Reset gesture tracking when a new touch begins.
-    if touch_phase == K_CG_SCROLL_PHASE_BEGAN {
+    if touch_phase == KCG_SCROLL_PHASE_BEGAN {
         state.in_gesture.store(false, Ordering::Relaxed);
     }
 
     // Skip "Ended" and "Cancelled" phases — no useful delta.
-    // kCGScrollPhaseEnded = 4, kCGScrollPhaseCancelled = 5
-    if touch_phase == 4 || touch_phase == 5 {
+    if touch_phase == KCG_SCROLL_PHASE_ENDED || touch_phase == KCG_SCROLL_PHASE_CANCELLED {
         return;
     }
 
     // ---- Scroll delta check ----
-    // We check delta BEFORE phase filtering so that Began events with
-    // non-zero delta can trigger (some macOS versions report delta on Began).
-    let delta_y = unsafe { CGEventGetIntegerValueField(event, K_CG_SCROLL_WHEEL_DELTA_AXIS_1) };
+    // Note: some macOS versions report non-zero delta on the Began phase.
+    let delta_y =
+        unsafe { CGEventGetIntegerValueField(event, KCG_SCROLL_WHEEL_EVENT_DELTA_AXIS_1) };
 
     if delta_y.abs() < SCROLL_THRESHOLD {
         return;

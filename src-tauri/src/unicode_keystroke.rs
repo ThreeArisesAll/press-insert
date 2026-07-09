@@ -83,6 +83,11 @@ pub enum TisError {
 #[cfg(target_os = "macos")]
 mod macos_impl {
     use super::{TisError, TypeError};
+    use crate::macos_cg::{
+        CFRelease, CGEventCreateKeyboardEvent, CGEventKeyboardSetUnicodeString, CGEventPost,
+        CGEventSetFlags, CGEventSourceCreate, KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE,
+        KCG_HID_EVENT_TAP,
+    };
     use std::ffi::c_void;
     use std::time::Duration;
     use tauri::{AppHandle, Runtime};
@@ -242,47 +247,16 @@ mod macos_impl {
         Ok(())
     }
 
-    // ─── FFI ───
-    type CGEventTapLocation = u32;
-    type CGEventSourceStateID = i32;
-    type CGKeyCode = u16;
-    type CGEventFlags = u64;
+    // ─── FFI (TIS / Carbon — CGEvent FFI lives in crate::macos_cg) ───
     type CFStringEncoding = u32;
     type CFAllocatorRef = *const c_void;
     type CFStringRef = *const c_void;
     type TISInputSourceRef = *mut c_void;
 
-    const KCG_HID_EVENT_TAP: CGEventTapLocation = 0;
-    const KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE: CGEventSourceStateID = 1;
     const K_CF_STRING_ENCODING_ASCII: CFStringEncoding = 0x0600;
-
-    #[repr(C)]
-    struct OpaqueCGEvent(c_void);
-    type CGEventRef = *mut OpaqueCGEvent;
-    #[repr(C)]
-    struct OpaqueCGEventSource(c_void);
-    type CGEventSourceRef = *mut OpaqueCGEventSource;
-
-    #[link(name = "CoreGraphics", kind = "framework")]
-    extern "C" {
-        fn CGEventSourceCreate(state_id: CGEventSourceStateID) -> CGEventSourceRef;
-        fn CGEventCreateKeyboardEvent(
-            source: CGEventSourceRef,
-            virtual_key: CGKeyCode,
-            key_down: bool,
-        ) -> CGEventRef;
-        fn CGEventSetFlags(event: CGEventRef, flags: CGEventFlags);
-        fn CGEventKeyboardSetUnicodeString(
-            event: CGEventRef,
-            string_length: usize,
-            unicode_string: *const u16,
-        );
-        fn CGEventPost(tap: CGEventTapLocation, event: CGEventRef);
-    }
 
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
-        fn CFRelease(cf: *const c_void);
         fn CFStringCreateWithCString(
             alloc: CFAllocatorRef,
             c_str: *const i8,

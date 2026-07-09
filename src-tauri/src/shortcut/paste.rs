@@ -2,8 +2,9 @@
 //!
 //! * Windows — [`SendInput`] with `VK_CONTROL` + `VK_V` (and optionally
 //!   `VK_SHIFT` for Ctrl+Shift+V). Alt+Tab uses `VK_MENU` + `VK_TAB`.
-//! * macOS — [`CGEvent`] (`CGEventCreateKeyboardEvent`) for Cmd+V and
-//!   Cmd+Shift+V.
+//! * macOS — [`CGEvent`] (`CGEventCreateKeyboardEvent`) full key-event sequence
+//!   (modifier keyDown → key keyDown/keyUp → modifier keyUp) for Cmd+V and
+//!   Cmd+Shift+Option+V, following Apple's recommended approach.
 //!
 //! The public entry point is [`simulate_paste_for_app`], which reads the
 //! user's preferred paste mode from settings.
@@ -122,24 +123,22 @@ pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {
 
 #[cfg(target_os = "macos")]
 pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {
-    use std::process::Command;
-
-    let script = match mode {
-        PasteHotkeyMode::CtrlShiftV => {
-            "tell application \"System Events\" to keystroke \"v\" using {command down, shift down, option down}"
-        }
-        PasteHotkeyMode::Standard => {
-            "tell application \"System Events\" to keystroke \"v\" using command down"
-        }
+    use crate::macos_cg::{
+        post_shortcut, KCG_EVENT_FLAG_MASK_ALTERNATE, KCG_EVENT_FLAG_MASK_COMMAND,
+        KCG_EVENT_FLAG_MASK_SHIFT, KVK_COMMAND, KVK_OPTION, KVK_SHIFT,
     };
 
-    let result = Command::new("osascript").arg("-e").arg(script).output();
-
-    match result {
-        Ok(output) if output.status.success() => Ok(()),
-        Ok(_) => Err("AppleScript failed".to_string()),
-        Err(e) => Err(format!("Failed to execute AppleScript: {}", e)),
-    }
+    /// kVK_ANSI_V
+    const KEY_V: u16 = 9;
+    let (modifiers, flags) = match mode {
+        PasteHotkeyMode::Standard => (&[KVK_COMMAND][..], KCG_EVENT_FLAG_MASK_COMMAND),
+        // Terminal paste: Cmd+Shift+Option+V (matches prior AppleScript behavior)
+        PasteHotkeyMode::CtrlShiftV => (
+            &[KVK_COMMAND, KVK_SHIFT, KVK_OPTION][..],
+            KCG_EVENT_FLAG_MASK_COMMAND | KCG_EVENT_FLAG_MASK_SHIFT | KCG_EVENT_FLAG_MASK_ALTERNATE,
+        ),
+    };
+    post_shortcut(KEY_V, modifiers, flags)
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -216,18 +215,13 @@ pub(crate) fn simulate_alt_tab_internal() -> Result<(), String> {
 
 #[cfg(target_os = "macos")]
 pub(crate) fn simulate_alt_tab_internal() -> Result<(), String> {
-    use std::process::Command;
-
-    let result = Command::new("osascript")
-        .arg("-e")
-        .arg("tell application \"System Events\" to key code 48 using command down")
-        .output();
-
-    match result {
-        Ok(output) if output.status.success() => Ok(()),
-        Ok(_) => Err("AppleScript Cmd+Tab failed".to_string()),
-        Err(e) => Err(format!("Failed to execute AppleScript Cmd+Tab: {}", e)),
-    }
+    /// kVK_Tab
+    const KEY_TAB: u16 = 48;
+    crate::macos_cg::post_shortcut(
+        KEY_TAB,
+        &[crate::macos_cg::KVK_COMMAND],
+        crate::macos_cg::KCG_EVENT_FLAG_MASK_COMMAND,
+    )
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]

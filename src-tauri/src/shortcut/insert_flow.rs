@@ -748,8 +748,8 @@ async fn paste_sequence_part<R: Runtime>(
     // Per-part focus verification: before pasting each part, verify focus is
     // still on the target window. If not, attempt to restore it.
     //
-    // On macOS, simulate_paste_for_app uses osascript to send Cmd+V to the
-    // "current frontmost application". If focus has shifted away from the
+    // On macOS, simulate_paste_for_app posts Cmd+V via CGEvent to the
+    // current frontmost application. If focus has shifted away from the
     // target application (e.g. due to the template values popup bringing the
     // PressInsert window to the foreground), the paste would go to the wrong
     // application. Force focus back to the target before pasting.

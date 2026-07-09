@@ -457,7 +457,7 @@ pub(crate) fn is_unconfigured_shortcut(binding: &crate::types::ShortcutBinding) 
 }
 
 pub(crate) fn is_builtin_translation_shift(binding: &crate::types::ShortcutBinding) -> bool {
-    binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift")
+    crate::shortcut_binding::is_bare_shift(binding)
 }
 
 pub(crate) fn modifier_shortcut_triggers(

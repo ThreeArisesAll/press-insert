@@ -155,63 +155,59 @@ fn run_audio_thread(
 
     let _ = startup_tx.send(Ok(()));
 
-    const WATCHDOG_CHECK_INTERVAL_MS: u64 = 1000;
+    // ponytail: watchdog folded into the main poll loop — the main thread was
+    // idle (only polling stop_flag every 50 ms), so a dedicated watchdog
+    // thread + its Arc clones and join were pure overhead.
+    const WATCHDOG_CHECK_INTERVAL_MS: u128 = 1000;
     const CALLBACK_TIMEOUT_SECS: u64 = 3;
     const FIRST_CALLBACK_DEADLINE_SECS: u64 = 5;
 
-    let stop_flag_for_watchdog = Arc::clone(&stop_flag);
-    let state_for_watchdog = Arc::clone(&state);
-    let runtime_error_tx_for_watchdog = runtime_error_tx.clone();
-
-    let watchdog_handle = thread::Builder::new()
-        .name("press-insert-recorder-watchdog".into())
-        .spawn(move || {
-            let watchdog_start_time = std::time::Instant::now();
-
-            while !stop_flag_for_watchdog.load(Ordering::SeqCst) {
-                thread::sleep(std::time::Duration::from_millis(WATCHDOG_CHECK_INTERVAL_MS));
-
-                if stop_flag_for_watchdog.load(Ordering::SeqCst) {
-                    break;
-                }
-
-                let last_callback = *state_for_watchdog.last_callback_time.lock();
-                match last_callback {
-                    Some(last_time) => {
-                        let elapsed = last_time.elapsed();
-                        if elapsed.as_secs() > CALLBACK_TIMEOUT_SECS {
-                            log::error!(
-                                "[recorder] watchdog: recording callback stopped for {} seconds, triggering error recovery",
-                                elapsed.as_secs()
-                            );
-                            let _ =
-                                runtime_error_tx_for_watchdog.send(RecorderError::EngineFailed(
-                                    format!("recording callback silently stopped for {} seconds", elapsed.as_secs()),
-                                ));
-                            break;
-                        }
-                    }
-                    None => {
-                        let elapsed = watchdog_start_time.elapsed();
-                        if elapsed.as_secs() > FIRST_CALLBACK_DEADLINE_SECS {
-                            log::error!(
-                                "[recorder] watchdog: no callback received within {} seconds, triggering error recovery",
-                                elapsed.as_secs()
-                            );
-                            let _ =
-                                runtime_error_tx_for_watchdog.send(RecorderError::EngineFailed(
-                                    format!("no callback received within {} seconds after recording started", elapsed.as_secs()),
-                                ));
-                            break;
-                        }
-                    }
-                }
-            }
-        })
-        .ok();
+    let watchdog_start = std::time::Instant::now();
+    let mut last_watchdog_check = std::time::Instant::now();
+    let mut watchdog_fired = false;
 
     while !stop_flag.load(Ordering::SeqCst) {
         thread::sleep(std::time::Duration::from_millis(50));
+
+        if stop_flag.load(Ordering::SeqCst)
+            || watchdog_fired
+            || last_watchdog_check.elapsed().as_millis() < WATCHDOG_CHECK_INTERVAL_MS
+        {
+            continue;
+        }
+        last_watchdog_check = std::time::Instant::now();
+
+        let last_callback = *state.last_callback_time.lock();
+        match last_callback {
+            Some(last_time) => {
+                let elapsed = last_time.elapsed();
+                if elapsed.as_secs() > CALLBACK_TIMEOUT_SECS {
+                    log::error!(
+                        "[recorder] watchdog: recording callback stopped for {} seconds, triggering error recovery",
+                        elapsed.as_secs()
+                    );
+                    let _ = runtime_error_tx.send(RecorderError::EngineFailed(format!(
+                        "recording callback silently stopped for {} seconds",
+                        elapsed.as_secs()
+                    )));
+                    watchdog_fired = true;
+                }
+            }
+            None => {
+                let elapsed = watchdog_start.elapsed();
+                if elapsed.as_secs() > FIRST_CALLBACK_DEADLINE_SECS {
+                    log::error!(
+                        "[recorder] watchdog: no callback received within {} seconds, triggering error recovery",
+                        elapsed.as_secs()
+                    );
+                    let _ = runtime_error_tx.send(RecorderError::EngineFailed(format!(
+                        "no callback received within {} seconds after recording started",
+                        elapsed.as_secs()
+                    )));
+                    watchdog_fired = true;
+                }
+            }
+        }
     }
 
     if let Err(err) = stream.pause() {
@@ -219,10 +215,6 @@ fn run_audio_thread(
     }
     drop(stream);
     log::info!("[recorder] cpal Stream dropped (mic released)");
-
-    if let Some(handle) = watchdog_handle {
-        let _ = handle.join();
-    }
 }
 
 fn build_input_stream(
@@ -237,7 +229,7 @@ fn build_input_stream(
 
     let supported = device
         .default_input_config()
-        .map_err(|e| classify_default_config_err(e.to_string()))?;
+        .map_err(|e| classify_audio_err(e.to_string(), "default_input_config"))?;
 
     let sample_format = supported.sample_format();
     let config: StreamConfig = supported.config();
@@ -293,22 +285,12 @@ fn select_input_device(
         .ok_or_else(|| RecorderError::EngineFailed("no default input device".into()))
 }
 
-fn classify_default_config_err(msg: String) -> RecorderError {
+fn classify_audio_err(msg: String, context: &str) -> RecorderError {
     let lower = msg.to_lowercase();
     if lower.contains("permission") || lower.contains("denied") || lower.contains("authoriz") {
         RecorderError::PermissionDenied
     } else {
-        RecorderError::EngineFailed(format!("default_input_config: {msg}"))
-    }
-}
-
-fn classify_build_stream_err(err: cpal::BuildStreamError) -> RecorderError {
-    let msg = err.to_string();
-    let lower = msg.to_lowercase();
-    if lower.contains("permission") || lower.contains("denied") || lower.contains("authoriz") {
-        RecorderError::PermissionDenied
-    } else {
-        RecorderError::EngineFailed(format!("build_input_stream: {msg}"))
+        RecorderError::EngineFailed(format!("{context}: {msg}"))
     }
 }
 
@@ -358,7 +340,7 @@ fn build_stream_for_format(
                     err_cb,
                     None,
                 )
-                .map_err(classify_build_stream_err)
+                .map_err(|e| classify_audio_err(e.to_string(), "build_input_stream"))
         }};
     }
 

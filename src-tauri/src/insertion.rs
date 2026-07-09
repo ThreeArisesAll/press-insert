@@ -31,7 +31,7 @@ pub fn insert_via_unicode_keystrokes(text: &str) -> InsertStatus {
     }
 }
 
-/// macOS path: write clipboard + post Cmd+V.
+/// macOS path: write clipboard + post Cmd+V via full key-event sequence (Apple recommended).
 #[cfg(target_os = "macos")]
 pub fn insert(text: &str, _paste_shortcut: PasteShortcut) -> InsertStatus {
     if text.is_empty() {
@@ -103,7 +103,13 @@ fn simulate_paste() -> Result<(), String> {
     ) {
         return Err("accessibility permission is not granted".into());
     }
-    macos::post_cmd_v()
+    /// kVK_ANSI_V
+    const KEY_V: u16 = 9;
+    crate::macos_cg::post_shortcut(
+        KEY_V,
+        &[crate::macos_cg::KVK_COMMAND],
+        crate::macos_cg::KCG_EVENT_FLAG_MASK_COMMAND,
+    )
 }
 
 /// Splits `PasteShortcut` into `(modifiers, primary)`, order determines press/release order.
@@ -209,83 +215,6 @@ mod windows_unicode {
         } else {
             Err(std::io::Error::last_os_error().to_string())
         }
-    }
-}
-
-// ── macOS CGEvent paste ──
-// Directly call CoreGraphics FFI to send Cmd+V, avoiding enigo's TSM assertion when triggered outside main thread.
-
-#[cfg(target_os = "macos")]
-mod macos {
-    use std::ffi::c_void;
-
-    #[repr(C)]
-    struct OpaqueCGEvent(c_void);
-    type CGEventRef = *mut OpaqueCGEvent;
-
-    #[repr(C)]
-    struct OpaqueCGEventSource(c_void);
-    type CGEventSourceRef = *mut OpaqueCGEventSource;
-
-    type CGEventTapLocation = u32;
-    type CGEventSourceStateID = i32;
-    type CGKeyCode = u16;
-    type CGEventFlags = u64;
-
-    const KCG_HID_EVENT_TAP: CGEventTapLocation = 0;
-    const KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE: CGEventSourceStateID = 1;
-    const KCG_EVENT_FLAG_MASK_COMMAND: CGEventFlags = 0x00100000;
-    /// Virtual keycode for "V" on US/ANSI keyboard (kVK_ANSI_V).
-    const KEY_V: CGKeyCode = 9;
-
-    #[link(name = "CoreGraphics", kind = "framework")]
-    extern "C" {
-        fn CGEventSourceCreate(state_id: CGEventSourceStateID) -> CGEventSourceRef;
-        fn CGEventCreateKeyboardEvent(
-            source: CGEventSourceRef,
-            virtual_key: CGKeyCode,
-            key_down: bool,
-        ) -> CGEventRef;
-        fn CGEventSetFlags(event: CGEventRef, flags: CGEventFlags);
-        fn CGEventPost(tap: CGEventTapLocation, event: CGEventRef);
-    }
-
-    #[link(name = "CoreFoundation", kind = "framework")]
-    extern "C" {
-        fn CFRelease(cf: *const c_void);
-    }
-
-    /// Simulate Cmd+V: construct V down/up events, add Cmd flag, then post to HID event stream in order.
-    pub fn post_cmd_v() -> Result<(), String> {
-        unsafe {
-            let source = CGEventSourceCreate(KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE);
-            // source being NULL is still legal for post (Apple docs allow), not treated as fatal error.
-            let down = CGEventCreateKeyboardEvent(source, KEY_V, true);
-            let up = CGEventCreateKeyboardEvent(source, KEY_V, false);
-            if down.is_null() || up.is_null() {
-                if !source.is_null() {
-                    CFRelease(source as *const c_void);
-                }
-                if !down.is_null() {
-                    CFRelease(down as *const c_void);
-                }
-                if !up.is_null() {
-                    CFRelease(up as *const c_void);
-                }
-                return Err("CGEventCreateKeyboardEvent returned null".into());
-            }
-            CGEventSetFlags(down, KCG_EVENT_FLAG_MASK_COMMAND);
-            CGEventSetFlags(up, KCG_EVENT_FLAG_MASK_COMMAND);
-            CGEventPost(KCG_HID_EVENT_TAP, down);
-            CGEventPost(KCG_HID_EVENT_TAP, up);
-
-            CFRelease(down as *const c_void);
-            CFRelease(up as *const c_void);
-            if !source.is_null() {
-                CFRelease(source as *const c_void);
-            }
-        }
-        Ok(())
     }
 }
 

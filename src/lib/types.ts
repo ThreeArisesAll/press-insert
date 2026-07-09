@@ -79,8 +79,6 @@ export interface HotkeyCapability {
   adapter: HotkeyAdapterKind;
   availableTriggers: HotkeyTrigger[];
   requiresAccessibilityPermission: boolean;
-  supportsModifierOnlyTrigger: boolean;
-  supportsSideSpecificModifiers: boolean;
   explicitFallbackAvailable: boolean;
   statusHint: string | null;
 }

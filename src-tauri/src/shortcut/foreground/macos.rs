@@ -4,6 +4,7 @@
 use std::os::raw::c_void;
 
 use crate::insert_session::ForegroundWindowInfo;
+use crate::macos_cg::CFRelease;
 use crate::shortcut::types::FocusAnchorRect;
 
 #[derive(Debug, Clone)]
@@ -60,7 +61,6 @@ fn parse_macos_application_handle(window_handle: &str) -> Option<MacOsApplicatio
 #[allow(clashing_extern_declarations)]
 extern "C" {
     fn CGWindowListCopyWindowInfo(option: u32, relativeToWindow: u32) -> *mut ();
-    fn CFRelease(cf: *const c_void);
 }
 
 fn resolve_macos_handle_to_pid_and_window_id(handle: &str) -> Option<(i32, Option<u32>)> {

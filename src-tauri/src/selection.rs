@@ -37,45 +37,46 @@ pub fn capture_selection() -> Option<SelectionContext> {
 
     // 1. macOS AX direct read
     #[cfg(target_os = "macos")]
-    if let Some(text) = macos_ax::read_selected_text() {
-        let trimmed = text.trim();
-        if !trimmed.is_empty() {
-            log::info!(
-                "[selection] AX read OK ({} chars){}",
-                trimmed.chars().count(),
-                source_app
-                    .as_deref()
-                    .map(|a| format!(" front_app={a}"))
-                    .unwrap_or_default()
-            );
-            return Some(SelectionContext {
-                text: truncate_selection(trimmed),
-                source_app,
-            });
-        }
+    if let Some(ctx) = try_build_context(macos_ax::read_selected_text(), &source_app, "AX read") {
+        return Some(ctx);
     }
 
     // 2. Simulate copy fallback (macOS / Windows)
     #[cfg(any(target_os = "macos", target_os = "windows"))]
-    if let Some(text) = simulate_copy_and_read() {
-        let trimmed = text.trim();
-        if !trimmed.is_empty() {
-            log::info!(
-                "[selection] simulate-copy fallback OK ({} chars){}",
-                trimmed.chars().count(),
-                source_app
-                    .as_deref()
-                    .map(|a| format!(" front_app={a}"))
-                    .unwrap_or_default()
-            );
-            return Some(SelectionContext {
-                text: truncate_selection(trimmed),
-                source_app,
-            });
-        }
+    if let Some(ctx) = try_build_context(
+        simulate_copy_and_read(),
+        &source_app,
+        "simulate-copy fallback",
+    ) {
+        return Some(ctx);
     }
 
     None
+}
+
+/// Trims, logs, and wraps captured text into a `SelectionContext`. Returns `None` when empty.
+fn try_build_context(
+    text: Option<String>,
+    source_app: &Option<String>,
+    method: &str,
+) -> Option<SelectionContext> {
+    let text = text?;
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    log::info!(
+        "[selection] {method} OK ({} chars){}",
+        trimmed.chars().count(),
+        source_app
+            .as_deref()
+            .map(|a| format!(" front_app={a}"))
+            .unwrap_or_default()
+    );
+    Some(SelectionContext {
+        text: truncate_selection(trimmed),
+        source_app: source_app.clone(),
+    })
 }
 
 /// Truncates length to head + tail + marker.
@@ -112,7 +113,10 @@ fn simulate_copy_and_read() -> Option<String> {
 
     // b) Write sentinel to clipboard — later used to check if simulate-copy actually overwrote it
     //    (if still sentinel, Cmd+C didn't work or target app has no selection).
-    let sentinel = format!("__pressinsert_qa_sentinel_{}__", uuid_like_token());
+    let sentinel = format!(
+        "__pressinsert_qa_sentinel_{}__",
+        uuid::Uuid::new_v4().simple()
+    );
     if let Err(e) = clipboard.set_text(sentinel.clone()) {
         log::warn!("[selection] clipboard set_text(sentinel) failed: {e}");
         // Even if sentinel setup fails, still try Cmd+C to see if we can get something directly
@@ -150,19 +154,16 @@ fn simulate_copy_and_read() -> Option<String> {
     Some(captured)
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-fn uuid_like_token() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    format!("{nanos:x}")
-}
-
 #[cfg(target_os = "macos")]
 fn post_copy_shortcut() -> bool {
-    macos_paste::post_cmd_c().is_ok()
+    /// kVK_ANSI_C
+    const KEY_C: u16 = 8;
+    crate::macos_cg::post_shortcut(
+        KEY_C,
+        &[crate::macos_cg::KVK_COMMAND],
+        crate::macos_cg::KCG_EVENT_FLAG_MASK_COMMAND,
+    )
+    .is_ok()
 }
 
 #[cfg(target_os = "windows")]
@@ -306,79 +307,6 @@ mod macos_ax {
         }
         let cstr = CStr::from_ptr(buf.as_ptr() as *const c_char);
         cstr.to_str().ok().map(|s| s.to_string())
-    }
-}
-
-// ─────────────────────────── macOS Cmd+C post ───────────────────────────
-
-#[cfg(target_os = "macos")]
-mod macos_paste {
-    use std::ffi::c_void;
-
-    #[repr(C)]
-    struct OpaqueCGEvent(c_void);
-    type CGEventRef = *mut OpaqueCGEvent;
-
-    #[repr(C)]
-    struct OpaqueCGEventSource(c_void);
-    type CGEventSourceRef = *mut OpaqueCGEventSource;
-
-    type CGEventTapLocation = u32;
-    type CGEventSourceStateID = i32;
-    type CGKeyCode = u16;
-    type CGEventFlags = u64;
-
-    const KCG_HID_EVENT_TAP: CGEventTapLocation = 0;
-    const KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE: CGEventSourceStateID = 1;
-    const KCG_EVENT_FLAG_MASK_COMMAND: CGEventFlags = 0x0010_0000;
-    /// kVK_ANSI_C
-    const KEY_C: CGKeyCode = 8;
-
-    #[link(name = "CoreGraphics", kind = "framework")]
-    extern "C" {
-        fn CGEventSourceCreate(state_id: CGEventSourceStateID) -> CGEventSourceRef;
-        fn CGEventCreateKeyboardEvent(
-            source: CGEventSourceRef,
-            virtual_key: CGKeyCode,
-            key_down: bool,
-        ) -> CGEventRef;
-        fn CGEventSetFlags(event: CGEventRef, flags: CGEventFlags);
-        fn CGEventPost(tap: CGEventTapLocation, event: CGEventRef);
-    }
-
-    #[link(name = "CoreFoundation", kind = "framework")]
-    extern "C" {
-        fn CFRelease(cf: *const c_void);
-    }
-
-    pub fn post_cmd_c() -> Result<(), String> {
-        unsafe {
-            let source = CGEventSourceCreate(KCG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE);
-            let down = CGEventCreateKeyboardEvent(source, KEY_C, true);
-            let up = CGEventCreateKeyboardEvent(source, KEY_C, false);
-            if down.is_null() || up.is_null() {
-                if !source.is_null() {
-                    CFRelease(source as *const c_void);
-                }
-                if !down.is_null() {
-                    CFRelease(down as *const c_void);
-                }
-                if !up.is_null() {
-                    CFRelease(up as *const c_void);
-                }
-                return Err("CGEventCreateKeyboardEvent returned null".into());
-            }
-            CGEventSetFlags(down, KCG_EVENT_FLAG_MASK_COMMAND);
-            CGEventSetFlags(up, KCG_EVENT_FLAG_MASK_COMMAND);
-            CGEventPost(KCG_HID_EVENT_TAP, down);
-            CGEventPost(KCG_HID_EVENT_TAP, up);
-            CFRelease(down as *const c_void);
-            CFRelease(up as *const c_void);
-            if !source.is_null() {
-                CFRelease(source as *const c_void);
-            }
-        }
-        Ok(())
     }
 }
 

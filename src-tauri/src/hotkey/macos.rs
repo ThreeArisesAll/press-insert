@@ -8,6 +8,7 @@ use super::shared::{
     update_shared_binding, update_shared_modifier_shortcuts, Shared, StartupTx,
 };
 use super::{HotkeyAdapter, HotkeyEvent};
+use crate::macos_cg::*;
 use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
 
 pub(super) fn start_adapter(
@@ -28,8 +29,8 @@ pub(super) fn start_adapter(
 }
 
 struct MacShutdownHandles {
-    tap: std::sync::Mutex<Option<CfMachPortRef>>,
-    runloop: std::sync::Mutex<Option<CfRunLoopRef>>,
+    tap: std::sync::Mutex<Option<CGEventTapRef>>,
+    runloop: std::sync::Mutex<Option<CGRunLoopRef>>,
 }
 
 unsafe impl Send for MacShutdownHandles {}
@@ -73,89 +74,7 @@ impl HotkeyAdapter for MacHotkeyAdapter {
     }
 }
 
-#[repr(C)]
-struct OpaqueCgEvent(c_void);
-type CgEventRef = *mut OpaqueCgEvent;
-
-#[repr(C)]
-struct OpaqueCfMachPort(c_void);
-type CfMachPortRef = *mut OpaqueCfMachPort;
-
-#[repr(C)]
-struct OpaqueCfRunLoop(c_void);
-type CfRunLoopRef = *mut OpaqueCfRunLoop;
-
-#[repr(C)]
-struct OpaqueCfRunLoopSource(c_void);
-type CfRunLoopSourceRef = *mut OpaqueCfRunLoopSource;
-
-type CfStringRef = *const c_void;
-type CfAllocatorRef = *const c_void;
-
-type CgEventMask = u64;
-type CgEventType = u32;
-type CgEventTapLocation = u32;
-type CgEventTapPlacement = u32;
-type CgEventTapOptions = u32;
-type CgEventField = u32;
-type CgEventFlags = u64;
-
-const SESSION_EVENT_TAP: CgEventTapLocation = 1;
-const HEAD_INSERT: CgEventTapPlacement = 0;
-const TAP_OPTION_DEFAULT: CgEventTapOptions = 0;
-
-const KEY_DOWN: CgEventType = 10;
-const FLAGS_CHANGED: CgEventType = 12;
-const TAP_DISABLED_BY_TIMEOUT: CgEventType = 0xFFFF_FFFE;
-const TAP_DISABLED_BY_USER_INPUT: CgEventType = 0xFFFF_FFFF;
-
-const KEYBOARD_EVENT_KEYCODE: CgEventField = 9;
-
-const FLAG_MASK_SHIFT: CgEventFlags = 0x0002_0000;
-const FLAG_MASK_CONTROL: CgEventFlags = 0x0004_0000;
-const FLAG_MASK_ALTERNATE: CgEventFlags = 0x0008_0000;
-const FLAG_MASK_COMMAND: CgEventFlags = 0x0010_0000;
-const FLAG_MASK_SECONDARY_FN: CgEventFlags = 0x0080_0000;
-
 const ESC_KEYCODE: i64 = 53;
-
-type CgEventTapCallBack = extern "C" fn(
-    proxy: *mut c_void,
-    event_type: CgEventType,
-    event: CgEventRef,
-    user_info: *mut c_void,
-) -> CgEventRef;
-
-#[link(name = "CoreGraphics", kind = "framework")]
-#[allow(clashing_extern_declarations)]
-extern "C" {
-    fn CGEventTapCreate(
-        tap: CgEventTapLocation,
-        place: CgEventTapPlacement,
-        options: CgEventTapOptions,
-        events_of_interest: CgEventMask,
-        callback: CgEventTapCallBack,
-        user_info: *mut c_void,
-    ) -> CfMachPortRef;
-    fn CGEventTapEnable(tap: CfMachPortRef, enable: bool);
-    fn CGEventGetIntegerValueField(event: CgEventRef, field: CgEventField) -> i64;
-    fn CGEventGetFlags(event: CgEventRef) -> CgEventFlags;
-}
-
-#[link(name = "CoreFoundation", kind = "framework")]
-#[allow(clashing_extern_declarations)]
-extern "C" {
-    fn CFMachPortCreateRunLoopSource(
-        allocator: CfAllocatorRef,
-        port: CfMachPortRef,
-        order: isize,
-    ) -> CfRunLoopSourceRef;
-    fn CFRunLoopGetCurrent() -> CfRunLoopRef;
-    fn CFRunLoopAddSource(rl: CfRunLoopRef, source: CfRunLoopSourceRef, mode: CfStringRef);
-    fn CFRunLoopRun();
-    fn CFRunLoopStop(rl: CfRunLoopRef);
-    static kCFRunLoopCommonModes: CfStringRef;
-}
 
 struct CallbackContext {
     shared: Arc<Shared>,
@@ -171,7 +90,7 @@ fn run_listen_loop(
     tx: Sender<HotkeyEvent>,
     status_tx: StartupTx<Arc<MacShutdownHandles>>,
 ) {
-    let mask: CgEventMask = (1u64 << FLAGS_CHANGED) | (1u64 << KEY_DOWN);
+    let mask: CGEventMask = (1u64 << KCG_FLAGS_CHANGED) | (1u64 << KCG_KEY_DOWN);
     let handles = Arc::new(MacShutdownHandles {
         tap: std::sync::Mutex::new(None),
         runloop: std::sync::Mutex::new(None),
@@ -184,9 +103,9 @@ fn run_listen_loop(
 
     unsafe {
         let tap = CGEventTapCreate(
-            SESSION_EVENT_TAP,
-            HEAD_INSERT,
-            TAP_OPTION_DEFAULT,
+            KCG_SESSION_EVENT_TAP,
+            KCG_HEAD_INSERT_EVENT_TAP,
+            KCG_EVENT_TAP_OPTION_DEFAULT,
             mask,
             tap_callback,
             context as *mut c_void,
@@ -217,35 +136,35 @@ fn run_listen_loop(
     }
 }
 
-extern "C" fn tap_callback(
+unsafe extern "C" fn tap_callback(
     _proxy: *mut c_void,
-    event_type: CgEventType,
-    event: CgEventRef,
+    event_type: CGEventType,
+    event: CGEventRef,
     user_info: *mut c_void,
-) -> CgEventRef {
+) -> CGEventRef {
     if user_info.is_null() {
         return event;
     }
-    let ctx = unsafe { &*(user_info as *const CallbackContext) };
+    let ctx = &*(user_info as *const CallbackContext);
 
     match event_type {
-        TAP_DISABLED_BY_TIMEOUT | TAP_DISABLED_BY_USER_INPUT => {
+        KCG_EVENT_TAP_DISABLED_BY_TIMEOUT | KCG_EVENT_TAP_DISABLED_BY_USER_INPUT => {
             if let Some(tap) = *ctx.handles.tap.lock().unwrap() {
-                unsafe { CGEventTapEnable(tap, true) };
+                CGEventTapEnable(tap, true);
             }
             return event;
         }
-        FLAGS_CHANGED => handle_flags_changed(ctx, event),
-        KEY_DOWN => handle_key_down(ctx, event),
+        KCG_FLAGS_CHANGED => handle_flags_changed(ctx, event),
+        KCG_KEY_DOWN => handle_key_down(ctx, event),
         _ => {}
     }
     event
 }
 
-fn handle_flags_changed(ctx: &CallbackContext, event: CgEventRef) {
+fn handle_flags_changed(ctx: &CallbackContext, event: CGEventRef) {
     let flags = unsafe { CGEventGetFlags(event) };
 
-    let shift_active = (flags & FLAG_MASK_SHIFT) != 0;
+    let shift_active = (flags & KCG_EVENT_FLAG_MASK_SHIFT) != 0;
     let shift_was_held = ctx.shared.translation_modifier_held.load(Ordering::SeqCst);
     if shift_active && !shift_was_held {
         ctx.shared
@@ -258,7 +177,7 @@ fn handle_flags_changed(ctx: &CallbackContext, event: CgEventRef) {
             .store(false, Ordering::SeqCst);
     }
 
-    let keycode = unsafe { CGEventGetIntegerValueField(event, KEYBOARD_EVENT_KEYCODE) };
+    let keycode = unsafe { CGEventGetIntegerValueField(event, KCG_KEYBOARD_EVENT_KEYCODE) };
     handle_optional_modifier_trigger(
         ctx,
         keycode,
@@ -300,7 +219,7 @@ fn handle_flags_changed(ctx: &CallbackContext, event: CgEventRef) {
 fn handle_optional_modifier_trigger(
     ctx: &CallbackContext,
     keycode: i64,
-    flags: CgEventFlags,
+    flags: CGEventFlags,
     trigger: Option<HotkeyTrigger>,
     held: &std::sync::atomic::AtomicBool,
     event: HotkeyEvent,
@@ -321,8 +240,8 @@ fn handle_optional_modifier_trigger(
     }
 }
 
-fn handle_key_down(ctx: &CallbackContext, event: CgEventRef) {
-    let keycode = unsafe { CGEventGetIntegerValueField(event, KEYBOARD_EVENT_KEYCODE) };
+fn handle_key_down(ctx: &CallbackContext, event: CGEventRef) {
+    let keycode = unsafe { CGEventGetIntegerValueField(event, KCG_KEYBOARD_EVENT_KEYCODE) };
     if keycode == ESC_KEYCODE {
         send_or_log(&ctx.tx, HotkeyEvent::Cancelled);
     }
@@ -342,14 +261,14 @@ fn trigger_to_keycode(trigger: HotkeyTrigger) -> i64 {
     }
 }
 
-fn trigger_to_flag_mask(trigger: HotkeyTrigger) -> CgEventFlags {
+fn trigger_to_flag_mask(trigger: HotkeyTrigger) -> CGEventFlags {
     match trigger {
-        HotkeyTrigger::LeftControl | HotkeyTrigger::RightControl => FLAG_MASK_CONTROL,
-        HotkeyTrigger::RightCommand | HotkeyTrigger::LeftCommand => FLAG_MASK_COMMAND,
+        HotkeyTrigger::LeftControl | HotkeyTrigger::RightControl => KCG_EVENT_FLAG_MASK_CONTROL,
+        HotkeyTrigger::RightCommand | HotkeyTrigger::LeftCommand => KCG_EVENT_FLAG_MASK_COMMAND,
         HotkeyTrigger::LeftOption | HotkeyTrigger::RightOption | HotkeyTrigger::RightAlt => {
-            FLAG_MASK_ALTERNATE
+            KCG_EVENT_FLAG_MASK_ALTERNATE
         }
-        HotkeyTrigger::Fn => FLAG_MASK_SECONDARY_FN,
+        HotkeyTrigger::Fn => KCG_EVENT_FLAG_MASK_SECONDARY_FN,
         HotkeyTrigger::MediaPlayPause => 0,
         HotkeyTrigger::Custom => unreachable!("custom combo hotkeys use ComboHotkeyMonitor"),
     }

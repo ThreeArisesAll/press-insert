@@ -12,11 +12,13 @@ pub enum ShortcutBindingError {
     UnsupportedKey(String),
 }
 
+/// Bare `Shift` with no modifiers — handled by the keyboard hook, not `global_hotkey`.
+pub fn is_bare_shift(binding: &ShortcutBinding) -> bool {
+    binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift")
+}
+
 pub fn validate_binding(binding: &ShortcutBinding) -> Result<(), ShortcutBindingError> {
-    if legacy_modifier_trigger(binding).is_some() {
-        return Ok(());
-    }
-    if binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift") {
+    if legacy_modifier_trigger(binding).is_some() || is_bare_shift(binding) {
         return Ok(());
     }
     parse_global_hotkey(binding)?;
