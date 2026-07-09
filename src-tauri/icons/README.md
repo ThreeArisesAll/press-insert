@@ -19,7 +19,7 @@ Bundler-referenced (see `tauri.conf.json` → `bundle.icon`):
 
 Source master (not bundled, kept for regeneration):
 
-- `icon-new.png` - 1024x1024 master; all icons above are derived from this
+- `icon-source.png` - 1024x1024 master; all icons above are derived from this
 
 ## macOS Icon Specifications
 
