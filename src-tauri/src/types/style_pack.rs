@@ -1,9 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::builtin_prompts::{
-    default_formal_style_system_prompt, default_light_style_system_prompt,
-    default_raw_style_system_prompt, default_structured_style_system_prompt,
-};
+use super::builtin_prompts::default_style_system_prompt_for_mode;
 use super::polish::PolishMode;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -121,7 +118,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             version: "1.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Raw,
-            prompt: default_raw_style_system_prompt(),
+            prompt: default_style_system_prompt_for_mode(PolishMode::Raw),
             examples: vec![StylePackExample {
                 title: Some("Minimal Cleanup".into()),
                 input: "今天下午那个会先别取消我晚点再确认一下然后把下周二也先空出来".into(),
@@ -144,7 +141,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             version: "2.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Light,
-            prompt: default_light_style_system_prompt(),
+            prompt: default_style_system_prompt_for_mode(PolishMode::Light),
             examples: vec![
                 StylePackExample {
                     title: Some("Engineering Direct + Technical Term Restoration".into()),
@@ -179,7 +176,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             version: "2.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Structured,
-            prompt: default_structured_style_system_prompt(),
+            prompt: default_style_system_prompt_for_mode(PolishMode::Structured),
             examples: vec![
                 StylePackExample {
                     title: Some("Long GitHub Request · 4 Topics".into()),
@@ -214,7 +211,7 @@ pub fn builtin_style_pack_for_mode(mode: PolishMode) -> StylePack {
             version: "2.0.0".into(),
             kind: StylePackKind::Builtin,
             base_mode: PolishMode::Formal,
-            prompt: default_formal_style_system_prompt(),
+            prompt: default_style_system_prompt_for_mode(PolishMode::Formal),
             examples: vec![
                 StylePackExample {
                     title: Some("Engineering Formal + Field Normalization".into()),

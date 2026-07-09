@@ -502,47 +502,22 @@ API、API Key、App ID、Access Key、Secret Key、Access Token、Refresh Token�
 
 pub fn default_style_system_prompt_for_mode(mode: PolishMode) -> String {
     match mode {
-        PolishMode::Light => return LIGHT_BUILTIN_PROMPT.to_string(),
-        PolishMode::Structured => return STRUCTURED_BUILTIN_PROMPT.to_string(),
-        PolishMode::Formal => return FORMAL_BUILTIN_PROMPT.to_string(),
-        PolishMode::Raw => {}
-    }
-
-    let task_and_example = match mode {
+        PolishMode::Light => LIGHT_BUILTIN_PROMPT.to_string(),
+        PolishMode::Structured => STRUCTURED_BUILTIN_PROMPT.to_string(),
+        PolishMode::Formal => FORMAL_BUILTIN_PROMPT.to_string(),
         PolishMode::Raw => {
-            "# 任务（原文）\n\
-            仅做最小化整理：补全标点、必要分句。\n\
-            保留原话顺序、用词、语气；\u{4E0D}改写、\u{4E0D}扩写、\u{4E0D}重排。\n\
-            可去除明显口癖（\u{55EF}、\u{554A}、那个、就是、you know），但\u{4E0D}改变信息密度。\n\
-            \n\
-            # 示例\n\
-            原：\u{55EF}那个我刚刚跟客户聊完然后他说下周三可以给反馈\n\
-            出：我刚刚跟客户聊完，他说下周三可以给反馈。"
+            const TASK_AND_EXAMPLE: &str = "# 任务（原文）\n\
+                仅做最小化整理：补全标点、必要分句。\n\
+                保留原话顺序、用词、语气；\u{4E0D}改写、\u{4E0D}扩写、\u{4E0D}重排。\n\
+                可去除明显口癖（\u{55EF}、\u{554A}、那个、就是、you know），但\u{4E0D}改变信息密度。\n\
+                \n\
+                # 示例\n\
+                原：\u{55EF}那个我刚刚跟客户聊完然后他说下周三可以给反馈\n\
+                出：我刚刚跟客户聊完，他说下周三可以给反馈。";
+            format!(
+                "{}\n\n{}\n\n{}\n\n{}\n\n{}",
+                ROLE_BLOCK, HOTWORDS_PLACEHOLDER, TASK_AND_EXAMPLE, COMMON_RULES, OUTPUT_BLOCK
+            )
         }
-
-        PolishMode::Light | PolishMode::Structured | PolishMode::Formal => {
-            unreachable!("light/structured/formal handled by early return above")
-        }
-    };
-
-    format!(
-        "{}\n\n{}\n\n{}\n\n{}\n\n{}",
-        ROLE_BLOCK, HOTWORDS_PLACEHOLDER, task_and_example, COMMON_RULES, OUTPUT_BLOCK
-    )
-}
-
-pub(super) fn default_raw_style_system_prompt() -> String {
-    default_style_system_prompt_for_mode(PolishMode::Raw)
-}
-
-pub(super) fn default_light_style_system_prompt() -> String {
-    default_style_system_prompt_for_mode(PolishMode::Light)
-}
-
-pub(super) fn default_structured_style_system_prompt() -> String {
-    default_style_system_prompt_for_mode(PolishMode::Structured)
-}
-
-pub(super) fn default_formal_style_system_prompt() -> String {
-    default_style_system_prompt_for_mode(PolishMode::Formal)
+    }
 }

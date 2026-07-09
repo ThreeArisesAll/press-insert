@@ -1,9 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::builtin_prompts::{
-    default_formal_style_system_prompt, default_light_style_system_prompt,
-    default_raw_style_system_prompt, default_structured_style_system_prompt,
-};
+use super::builtin_prompts::default_style_system_prompt_for_mode;
 use super::polish::PolishMode;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
@@ -87,10 +84,10 @@ impl StyleSystemPrompts {
 impl Default for StyleSystemPrompts {
     fn default() -> Self {
         Self {
-            raw: default_raw_style_system_prompt(),
-            light: default_light_style_system_prompt(),
-            structured: default_structured_style_system_prompt(),
-            formal: default_formal_style_system_prompt(),
+            raw: default_style_system_prompt_for_mode(PolishMode::Raw),
+            light: default_style_system_prompt_for_mode(PolishMode::Light),
+            structured: default_style_system_prompt_for_mode(PolishMode::Structured),
+            formal: default_style_system_prompt_for_mode(PolishMode::Formal),
         }
     }
 }
