@@ -6,15 +6,20 @@ This directory contains the application icons for PressInsert.
 
 Icons have been generated using Tauri's icon generation tool. For production use, you should replace these with custom-designed icons that reflect your brand.
 
-## Required Icon Files
+## Icon Files
 
-- `32x32.png` - Small icon for Windows
-- `64x64.png` - Medium icon for Windows/macOS
-- `128x128.png` - Standard icon for macOS/Windows
+Bundler-referenced (see `tauri.conf.json` → `bundle.icon`):
+
+- `32x32.png` - Small icon (also tray fallback in `tray.rs`)
+- `64x64.png` - Medium icon
+- `128x128.png` - Standard icon
 - `128x128@2x.png` - High-DPI variant (256x256)
 - `icon.icns` - macOS application icon (contains all standard sizes)
 - `icon.ico` - Windows executable icon
-- `icon.png` - Source icon (512x512, generated from 1024x1024 master)
+
+Source master (not bundled, kept for regeneration):
+
+- `icon-new.png` - 1024x1024 master; all icons above are derived from this
 
 ## macOS Icon Specifications
 
