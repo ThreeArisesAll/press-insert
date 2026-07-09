@@ -36,57 +36,33 @@ fn extract_provider_ids(config: &Value) -> Vec<String> {
         .collect()
 }
 
-fn clone_provider_maps(config: &Value) -> Vec<HashMap<String, Value>> {
-    config
-        .get(PROVIDERS_KEY)
-        .and_then(Value::as_array)
-        .into_iter()
-        .flat_map(|providers| providers.iter())
-        .filter_map(|provider| {
-            provider.as_object().map(|provider_object| {
-                provider_object
-                    .iter()
-                    .map(|(key, value)| (key.clone(), value.clone()))
-                    .collect::<HashMap<String, Value>>()
-            })
-        })
-        .collect()
-}
-
-fn set_provider_maps(config: &mut Value, provider_maps: Vec<HashMap<String, Value>>) {
-    let provider_values = provider_maps
-        .into_iter()
-        .map(|provider_map| {
-            let provider_object = provider_map.into_iter().collect();
-            Value::Object(provider_object)
-        })
-        .collect();
-
-    if let Some(config_object) = config.as_object_mut() {
-        config_object.insert(PROVIDERS_KEY.to_string(), Value::Array(provider_values));
-    }
-}
-
 fn materialize_runtime_provider_secrets<S: SecretStore>(
     config: &Value,
     secret_store: &S,
 ) -> Result<(Value, Option<String>), String> {
     let mut runtime_config = config.clone();
     let mut sanitized_config = config.clone();
-    let runtime_provider_maps = clone_provider_maps(&runtime_config);
-    let sanitized_provider_maps = clone_provider_maps(&sanitized_config);
 
-    if runtime_provider_maps.is_empty() {
-        return Ok((runtime_config, None));
-    }
+    // ponytail: mutate serde_json::Value in place. The old clone_provider_maps /
+    // set_provider_maps round-tripped through Vec<HashMap<String, Value>>, which is
+    // both wasteful and lossy — HashMap is unordered, so every save reshuffled
+    // provider field order in the persisted config.
+    let (runtime_providers, sanitized_providers) = match (
+        runtime_config
+            .get_mut(PROVIDERS_KEY)
+            .and_then(Value::as_array_mut),
+        sanitized_config
+            .get_mut(PROVIDERS_KEY)
+            .and_then(Value::as_array_mut),
+    ) {
+        (Some(rt), Some(san)) if !rt.is_empty() => (rt, san),
+        _ => return Ok((runtime_config, None)),
+    };
 
-    let mut next_runtime_provider_maps = Vec::with_capacity(runtime_provider_maps.len());
-    let mut next_sanitized_provider_maps = Vec::with_capacity(sanitized_provider_maps.len());
     let mut sanitized_changed = false;
-
-    for (mut runtime_provider, mut sanitized_provider) in runtime_provider_maps
-        .into_iter()
-        .zip(sanitized_provider_maps.into_iter())
+    for (runtime_provider, sanitized_provider) in runtime_providers
+        .iter_mut()
+        .zip(sanitized_providers.iter_mut())
     {
         let provider_id = runtime_provider
             .get(PROVIDER_ID_KEY)
@@ -101,8 +77,6 @@ fn materialize_runtime_provider_secrets<S: SecretStore>(
             .to_string();
 
         if provider_id.is_empty() {
-            next_runtime_provider_maps.push(runtime_provider);
-            next_sanitized_provider_maps.push(sanitized_provider);
             continue;
         }
 
@@ -123,29 +97,27 @@ fn materialize_runtime_provider_secrets<S: SecretStore>(
             None => String::new(),
         };
 
-        runtime_provider.insert(
-            PROVIDER_API_KEY_KEY.to_string(),
-            Value::String(effective_api_key),
-        );
+        if let Some(obj) = runtime_provider.as_object_mut() {
+            obj.insert(
+                PROVIDER_API_KEY_KEY.to_string(),
+                Value::String(effective_api_key),
+            );
+        }
 
-        let sanitized_api_key = sanitized_provider
+        let sanitized_had_key = sanitized_provider
             .get(PROVIDER_API_KEY_KEY)
             .and_then(Value::as_str)
-            .unwrap_or("");
-        if !sanitized_api_key.is_empty() {
+            .is_some_and(|key| !key.is_empty());
+        if sanitized_had_key {
             sanitized_changed = true;
         }
-        sanitized_provider.insert(
-            PROVIDER_API_KEY_KEY.to_string(),
-            Value::String(String::new()),
-        );
-
-        next_runtime_provider_maps.push(runtime_provider);
-        next_sanitized_provider_maps.push(sanitized_provider);
+        if let Some(obj) = sanitized_provider.as_object_mut() {
+            obj.insert(
+                PROVIDER_API_KEY_KEY.to_string(),
+                Value::String(String::new()),
+            );
+        }
     }
-
-    set_provider_maps(&mut runtime_config, next_runtime_provider_maps);
-    set_provider_maps(&mut sanitized_config, next_sanitized_provider_maps);
 
     let sanitized_json = if sanitized_changed {
         Some(serde_json::to_string(&sanitized_config).map_err(|error| error.to_string())?)
@@ -162,11 +134,11 @@ fn split_runtime_and_sanitized_config<S: SecretStore>(
 ) -> Result<(String, Vec<String>), String> {
     let runtime_config: Value =
         serde_json::from_str(raw_json).map_err(|error| error.to_string())?;
-    let runtime_provider_maps = clone_provider_maps(&runtime_config);
+    let providers = runtime_config.get(PROVIDERS_KEY).and_then(Value::as_array);
 
     // Validate provider name uniqueness (trimmed, case-insensitive).
     let mut seen_names: HashMap<String, &str> = HashMap::new();
-    for provider in &runtime_provider_maps {
+    for provider in providers.into_iter().flat_map(|arr| arr.iter()) {
         let name = provider
             .get("name")
             .and_then(Value::as_str)
@@ -220,17 +192,17 @@ fn split_runtime_and_sanitized_config<S: SecretStore>(
         seen_fn_names.insert(key, cf.get("id").and_then(Value::as_str).unwrap_or(""));
     }
 
-    let mut sanitized_provider_maps = Vec::with_capacity(runtime_provider_maps.len());
+    // Persist provider secrets to the secret store; collect live provider ids.
+    // Separate pass from validation so a duplicate-name error can't leave half-written secrets.
     let mut provider_ids = Vec::new();
-
-    for runtime_provider in runtime_provider_maps {
-        let provider_id = runtime_provider
+    for provider in providers.into_iter().flat_map(|arr| arr.iter()) {
+        let provider_id = provider
             .get(PROVIDER_ID_KEY)
             .and_then(Value::as_str)
             .map(str::trim)
             .unwrap_or("")
             .to_string();
-        let api_key = runtime_provider
+        let api_key = provider
             .get(PROVIDER_API_KEY_KEY)
             .and_then(Value::as_str)
             .unwrap_or("")
@@ -253,17 +225,23 @@ fn split_runtime_and_sanitized_config<S: SecretStore>(
             }
             provider_ids.push(provider_id);
         }
-
-        let mut sanitized_provider = runtime_provider;
-        sanitized_provider.insert(
-            PROVIDER_API_KEY_KEY.to_string(),
-            Value::String(String::new()),
-        );
-        sanitized_provider_maps.push(sanitized_provider);
     }
 
+    // Build sanitized config: clone, then wipe every provider api_key in place.
     let mut sanitized_config = runtime_config.clone();
-    set_provider_maps(&mut sanitized_config, sanitized_provider_maps);
+    if let Some(providers) = sanitized_config
+        .get_mut(PROVIDERS_KEY)
+        .and_then(Value::as_array_mut)
+    {
+        for provider in providers {
+            if let Some(obj) = provider.as_object_mut() {
+                obj.insert(
+                    PROVIDER_API_KEY_KEY.to_string(),
+                    Value::String(String::new()),
+                );
+            }
+        }
+    }
     let sanitized_json =
         serde_json::to_string(&sanitized_config).map_err(|error| error.to_string())?;
 
@@ -576,79 +554,6 @@ mod tests {
         });
         let ids = super::extract_provider_ids(&config);
         assert_eq!(ids, vec!["openai"]);
-    }
-
-    #[test]
-    fn clone_provider_maps_clones_all_providers() {
-        let config = json!({
-            "providers": [
-                { "id": "openai", "name": "OpenAI" },
-                { "id": "anthropic", "name": "Anthropic" },
-            ]
-        });
-        let maps = super::clone_provider_maps(&config);
-        assert_eq!(maps.len(), 2);
-        assert_eq!(maps[0].get("id").unwrap(), &json!("openai"));
-        assert_eq!(maps[1].get("id").unwrap(), &json!("anthropic"));
-    }
-
-    #[test]
-    fn clone_provider_maps_returns_empty_for_empty_providers() {
-        let config = json!({ "providers": [] });
-        let maps = super::clone_provider_maps(&config);
-        assert!(maps.is_empty());
-    }
-
-    #[test]
-    fn clone_provider_maps_returns_empty_when_providers_key_missing() {
-        let config = json!({ "version": 1 });
-        let maps = super::clone_provider_maps(&config);
-        assert!(maps.is_empty());
-    }
-
-    #[test]
-    fn clone_provider_maps_preserves_all_fields() {
-        let config = json!({
-            "providers": [
-                { "id": "openai", "api_key": "secret", "extra": 42 },
-            ]
-        });
-        let maps = super::clone_provider_maps(&config);
-        assert_eq!(maps.len(), 1);
-        assert_eq!(maps[0].get("id").unwrap(), &json!("openai"));
-        assert_eq!(maps[0].get("api_key").unwrap(), &json!("secret"));
-        assert_eq!(maps[0].get("extra").unwrap(), &json!(42));
-    }
-
-    #[test]
-    fn set_provider_maps_replaces_providers_in_config() {
-        let mut config = json!({
-            "version": 1,
-            "providers": [{ "id": "old" }],
-        });
-        let mut new_map = HashMap::new();
-        new_map.insert("id".to_string(), json!("new"));
-        super::set_provider_maps(&mut config, vec![new_map]);
-        assert_eq!(config["providers"][0]["id"], json!("new"));
-        assert_eq!(config["version"], json!(1));
-    }
-
-    #[test]
-    fn set_provider_maps_with_empty_maps_clears_providers() {
-        let mut config = json!({
-            "providers": [{ "id": "old" }],
-        });
-        super::set_provider_maps(&mut config, vec![]);
-        assert_eq!(config["providers"], json!([]));
-    }
-
-    #[test]
-    fn set_provider_maps_is_noop_when_config_is_not_object() {
-        let mut config = json!("not an object");
-        let mut new_map = HashMap::new();
-        new_map.insert("id".to_string(), json!("test"));
-        super::set_provider_maps(&mut config, vec![new_map]);
-        assert_eq!(config, json!("not an object"));
     }
 
     #[test]
