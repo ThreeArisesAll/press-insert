@@ -1,8 +1,8 @@
 //! Centralized event name constants for Tauri IPC events.
 //!
-//! Every backend `emit()` call must reference a constant from this module
-//! instead of using inline string literals. This ensures the frontend
-//! `TauriEvent` type union and backend emit sites stay in sync.
+//! Backend `emit()` sites reference these constants; the frontend mirror is
+//! `src/constants/tauriEvents.ts`, hand-synced (no codegen — fine at this
+//! scale).
 
 // ── Clipboard ────────────────────────────────────────────────────────
 /// Emitted when new clipboard content is saved to the database.
@@ -66,3 +66,20 @@ pub const AI_STREAM: &str = "ai://stream";
 pub const AI_COMPLETED: &str = "ai://completed";
 /// AI operation failed.
 pub const AI_FAILED: &str = "ai://failed";
+
+// ── Settings / State ─────────────────────────────────────────────────
+/// User preferences changed (settings save, tray menu, style pack).
+/// Sources: `commands/settings.rs`, `commands/style_packs.rs`, `lib.rs`
+pub const PREFS_CHANGED: &str = "prefs:changed";
+/// Credentials were added or removed.
+/// Source: `commands/credentials.rs`
+pub const CREDENTIALS_CHANGED: &str = "credentials:changed";
+/// System microphone device list changed.
+/// Source: `lib.rs`
+pub const MICROPHONE_DEVICES_CHANGED: &str = "microphone:devices-changed";
+/// Live microphone input level for the settings preview meter.
+/// Source: `commands/misc.rs`
+pub const MICROPHONE_LEVEL: &str = "microphone:level";
+/// Vocabulary hotword hit count updated after a dictation session.
+/// Source: `coordinator/dictation_end.rs`
+pub const VOCAB_UPDATED: &str = "vocab:updated";

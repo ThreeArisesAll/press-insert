@@ -15,6 +15,7 @@ import {
 import { STYLES } from "../../settings";
 import type { PolishMode, StylePack, StyleSystemPrompts } from "../../../../lib/types";
 import { Btn, Pill } from "./shared";
+import { EVENT_PREFS_CHANGED } from "../../../../constants/tauriEvents";
 import { X, Icon } from "../../../Icon";
 
 type BusyAction =
@@ -155,7 +156,7 @@ export function StylePacks() {
     (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
-        unlisten = await listen("prefs:changed", () => {
+        unlisten = await listen(EVENT_PREFS_CHANGED, () => {
           void loadPacks(selectedId);
         });
         if (cancelled && unlisten) unlisten();

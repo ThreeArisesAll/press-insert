@@ -19,3 +19,9 @@ export const EVENT_PI_LISTENER_DIED = "pi://listener_died";
 export const EVENT_AI_STREAM = "ai://stream";
 export const EVENT_AI_COMPLETED = "ai://completed";
 export const EVENT_AI_FAILED = "ai://failed";
+
+export const EVENT_PREFS_CHANGED = "prefs:changed";
+export const EVENT_CREDENTIALS_CHANGED = "credentials:changed";
+export const EVENT_MICROPHONE_DEVICES_CHANGED = "microphone:devices-changed";
+export const EVENT_MICROPHONE_LEVEL = "microphone:level";
+export const EVENT_VOCAB_UPDATED = "vocab:updated";

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../../../lib/ipc";
 import type { MicrophoneDevice } from "../../../../lib/types";
 import { SelectLite, type SelectLiteOption } from "../../../ui/Select";
+import { EVENT_MICROPHONE_LEVEL } from "../../../../constants/tauriEvents";
 
 interface MicrophoneProps {
   devices: MicrophoneDevice[];
@@ -42,7 +43,7 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
           if (isTauri) {
             const { listen } = await import("@tauri-apps/api/event");
             if (cancelled) return;
-            const stopListening = await listen<{ level: number }>("microphone:level", (event) => {
+            const stopListening = await listen<{ level: number }>(EVENT_MICROPHONE_LEVEL, (event) => {
               setLevel(Math.max(0, Math.min(1, event.payload.level ?? 0)));
             });
             if (cancelled) {

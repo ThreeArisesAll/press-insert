@@ -14,6 +14,7 @@ import {
 import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../../../../lib/types";
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../../../../lib/vocabPresets";
 import { Btn, Card } from "./shared";
+import { EVENT_VOCAB_UPDATED } from "../../../../constants/tauriEvents";
 
 const NEW_PRESET_DRAFT_ID = "__new__";
 const NUM_TOKEN = "{num}";
@@ -82,7 +83,7 @@ export function Vocab() {
     let cancelled = false;
     (async () => {
       const { listen } = await import("@tauri-apps/api/event");
-      const handle = await listen("vocab:updated", () => {
+      const handle = await listen(EVENT_VOCAB_UPDATED, () => {
         void refresh();
       });
       if (cancelled) handle();

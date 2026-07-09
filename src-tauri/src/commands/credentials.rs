@@ -98,7 +98,7 @@ pub fn set_credential(window: Window, account: String, value: String) -> Result<
     } else {
         CredentialsVault::set(acc, &value).map_err(|e| e.to_string())?;
     }
-    let _ = window.emit("credentials:changed", ());
+    let _ = window.emit(crate::events::CREDENTIALS_CHANGED, ());
     Ok(())
 }
 

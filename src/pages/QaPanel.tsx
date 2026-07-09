@@ -4,6 +4,7 @@ import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../lib/ipc";
 import type { QaChatMessage, QaStatePayload, UserPreferences } from "../lib/types";
 import { getHotkeyBindingLabel } from "../lib/hotkey";
 import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
+import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
 
 const SELECTION_PREVIEW_MAX = 60;
 
@@ -78,7 +79,7 @@ export function QaPanel() {
         const levelHandle = await listen<{ level: number }>("qa:level", (event) => {
           setLevel(event.payload.level ?? 0);
         });
-        const prefsHandle = await listen<UserPreferences>("prefs:changed", (event) => {
+        const prefsHandle = await listen<UserPreferences>(EVENT_PREFS_CHANGED, (event) => {
           setRecordHotkeyLabel(getHotkeyBindingLabel(event.payload?.hotkey));
         });
         if (cancelled) {

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getHotkeyCapability, getSettings, isTauri, setSettings } from "../lib/ipc";
 import type { HotkeyCapability, UserPreferences } from "../lib/types";
+import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
 
 interface HotkeySettingsContextValue {
   prefs: UserPreferences | null;
@@ -76,7 +77,7 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
-        const handle = await listen<UserPreferences>("prefs:changed", (event) => {
+        const handle = await listen<UserPreferences>(EVENT_PREFS_CHANGED, (event) => {
           const nextPrefs = event.payload;
           if (!nextPrefs) return;
           // Ignore stale events from previous saves while we have pending

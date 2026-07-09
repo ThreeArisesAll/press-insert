@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { isTauri } from "../lib/ipc";
 import { playRecordStartCue, stopAudioCue } from "../lib/audioCue";
 import type { CapsuleState, UserPreferences } from "../lib/types";
+import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
 
 interface CapsulePayload {
   state: CapsuleState;
@@ -36,7 +37,7 @@ export function AudioCueListener() {
     let cancelled = false;
     (async () => {
       const { listen } = await import("@tauri-apps/api/event");
-      listen<UserPreferences>("prefs:changed", (event) => {
+      listen<UserPreferences>(EVENT_PREFS_CHANGED, (event) => {
         const next = event.payload;
         if (next) audioCueEnabledRef.current = next.audioCueOnRecord !== false;
       })

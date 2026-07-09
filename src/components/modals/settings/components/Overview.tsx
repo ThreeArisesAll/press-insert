@@ -6,6 +6,7 @@ import { getCredentials, listHistory } from "../../../../lib/ipc";
 import type { CredentialsStatus, DictationSession, PolishMode } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Btn, Card, Pill } from "./shared";
+import { EVENT_CREDENTIALS_CHANGED } from "../../../../constants/tauriEvents";
 
 function useModeLabels(): Record<PolishMode, string> {
   const { t } = useTranslation();
@@ -104,7 +105,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
-        const handle = await listen("credentials:changed", () => {
+        const handle = await listen(EVENT_CREDENTIALS_CHANGED, () => {
           if (cancelled) return;
           refreshCredentials();
         });

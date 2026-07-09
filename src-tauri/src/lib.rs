@@ -810,7 +810,7 @@ pub fn start_tray_microphone_watcher(app: AppHandle) {
                             "[tray] refresh microphone menu after device change failed: {err}"
                         );
                     }
-                    let _ = refresh_app.emit("microphone:devices-changed", serde_json::json!({}));
+                    let _ = refresh_app.emit(crate::events::MICROPHONE_DEVICES_CHANGED, serde_json::json!({}));
                 });
             }
         })
@@ -832,7 +832,7 @@ pub fn handle_microphone_tray_menu_event(app: &AppHandle, id: &str) {
         log::warn!("[tray] save microphone preference failed: {err}");
         return;
     }
-    let _ = app.emit("prefs:changed", &prefs);
+    let _ = app.emit(crate::events::PREFS_CHANGED, &prefs);
     commands::sync_tray_microphone_selection(&items, &selected.device_name);
 }
 

@@ -73,7 +73,7 @@ pub async fn start_microphone_level_monitor(
         let consumer: Arc<dyn AudioConsumer> = Arc::new(LevelProbeConsumer);
         let level_app = app.clone();
         let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
-            let _ = level_app.emit("microphone:level", serde_json::json!({ "level": level }));
+            let _ = level_app.emit(crate::events::MICROPHONE_LEVEL, serde_json::json!({ "level": level }));
         });
         let (recorder, _runtime_errors, _archive_active) =
             Recorder::start(microphone_device_name, consumer, level_handler, None)

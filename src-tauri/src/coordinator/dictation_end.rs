@@ -484,7 +484,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     };
     if total_hits > 0 {
         if let Some(app) = inner.app.lock().clone() {
-            let _ = app.emit("vocab:updated", total_hits);
+            let _ = app.emit(crate::events::VOCAB_UPDATED, total_hits);
         }
     }
 

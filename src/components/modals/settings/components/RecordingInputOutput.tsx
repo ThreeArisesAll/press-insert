@@ -19,6 +19,7 @@ import { Toggle } from "../../../ui/Toggle";
 import { STYLES } from "../constants";
 import { clamp } from "../utils";
 import { SectionTitle } from "./shared";
+import { EVENT_MICROPHONE_DEVICES_CHANGED } from "../../../../constants/tauriEvents";
 
 export function RecordingInputOutput() {
   const { t } = useTranslation();
@@ -64,7 +65,7 @@ export function RecordingInputOutput() {
     async function listenForDeviceChanges() {
       const { listen } = await import("@tauri-apps/api/event");
       if (cancelled) return;
-      const stopListening = await listen("microphone:devices-changed", () => {
+      const stopListening = await listen(EVENT_MICROPHONE_DEVICES_CHANGED, () => {
         void loadMicrophoneDevices(undefined, { showLoading: false });
       });
       if (cancelled) {

@@ -10,8 +10,8 @@ fn refresh_tray_menu_async(app: &AppHandle) {
 }
 
 fn emit_prefs_changed(app: &AppHandle, prefs: &UserPreferences) {
-    let _ = app.emit("prefs:changed", prefs);
-    let _ = app.emit_to("main", "prefs:changed", prefs);
+    let _ = app.emit(crate::events::PREFS_CHANGED, prefs);
+    let _ = app.emit_to("main", crate::events::PREFS_CHANGED, prefs);
 }
 
 pub(crate) fn sync_style_pack_prefs_and_persist(

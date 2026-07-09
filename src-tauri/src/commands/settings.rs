@@ -133,6 +133,6 @@ pub fn set_settings(
     // Suppress unused warning: tray_microphones is now retrieved via app.state in the closure,
     // but the function signature retains the State parameter so Tauri can inject it before calling.
     let _ = tray_microphones;
-    let _ = app.emit("prefs:changed", &prefs);
+    let _ = app.emit(crate::events::PREFS_CHANGED, &prefs);
     Ok(())
 }
