@@ -1,42 +1,13 @@
-//! PressInsert - Tauri Desktop Application
-//! Main entry point for the application.
-
-// Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-// All modules live in the library crate (lib.rs); the binary just re-uses them.
 #[cfg(target_os = "windows")]
 use press_insert_lib::apply_windows_caption_color;
 use press_insert_lib::{
-    ai_config,
-    ai_engine,
-    // PressInsert helper functions (pub in lib.rs)
-    cli,
-    clipboard,
-    commands as pressinsert_commands,
-    constants,
-    coordinator,
-    data_exchange,
-    database,
-    dispatch_cli_intent,
-    hide_main_window,
-    license,
-    make_qa_window_draggable_macos,
-    media_protocol,
-    observability,
-    performance,
-    pi_trigger,
-    position_capsule_bottom_center,
-    position_qa_window,
-    screenshot,
-    services,
-    shortcut,
-    show_main_window_full,
-    storekit,
-    template,
-    trackpad_gesture,
-    tray,
-    window,
+    ai_config, ai_engine, cli, clipboard, commands as pressinsert_commands, constants, coordinator,
+    data_exchange, database, dispatch_cli_intent, hide_main_window, license,
+    make_qa_window_draggable_macos, media_protocol, observability, performance, pi_trigger,
+    position_capsule_bottom_center, position_qa_window, screenshot, services, shortcut,
+    show_main_window_full, storekit, template, trackpad_gesture, tray, window,
     TRAY_MICROPHONE_WATCHER_STOPPING,
 };
 
@@ -65,7 +36,6 @@ fn maybe_run_startup_self_check(args: &[String]) -> bool {
     let result = serde_json::json!({
         "autostart": has_autostart_flag(args),
     });
-    // Self-check output is consumed by the parent process, keep as println
     println!("{result}");
     true
 }
@@ -89,19 +59,15 @@ fn main() {
     }
     let is_autostart_launch = has_autostart_flag(&launch_args);
 
-    // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
     let pending_template_job_store = pi_trigger::PendingTemplateJobStore::new();
 
-    // ── PressInsert: Initialize Coordinator ──
     let coordinator = Arc::new(coordinator::Coordinator::new());
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        // Merge single-instance: PressInsert + secondary instance handling
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // PressInsert: CLI intent dispatch (e.g. --toggle-dictation)
             if let Some(intent) = cli::parse_cli_intent(&args) {
                 log::info!(
                     "[single-instance] another instance launched with intent={intent:?}, dispatching"
@@ -109,7 +75,6 @@ fn main() {
                 dispatch_cli_intent(app, intent);
                 return;
             }
-            // Skip main window display in silent startup mode
             if let Some(coord) = app
                 .try_state::<Arc<coordinator::Coordinator>>()
                 .map(|s| Arc::clone(&*s))
@@ -121,17 +86,14 @@ fn main() {
                     return;
                 }
             }
-            // PressInsert: DevBackendQuit
             if cfg!(debug_assertions) && args.iter().any(|a| a == constants::startup::DEV_BACKEND_QUIT_ARG) {
                 tracing::info!("Dev-only backend quit requested via secondary instance");
                 app.exit(0);
                 return;
             }
-            // PressInsert: Ignore autostart relaunch
             if args.iter().any(|a| a == constants::startup::AUTOSTART_ARG) {
                 return;
             }
-            // Default: restore main window
             log::info!(
                 "[single-instance] another instance launched, focusing existing main window"
             );
@@ -150,10 +112,6 @@ fn main() {
         ));
     }
 
-    // Custom `pi-media://` URI scheme: streams files from arbitrary
-    // filesystem paths (e.g. ~/Pictures/rosie.jpg) into the webview without
-    // broadening the asset protocol scope. Used for reference-strategy
-    // content picked via the native file dialog.
     builder = builder
         .register_uri_scheme_protocol(media_protocol::SCHEME, media_protocol::handle_request);
 
@@ -162,7 +120,6 @@ fn main() {
         .manage(pending_template_job_store)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
-        // PressInsert state management
         .manage(coordinator.clone())
         .manage(pressinsert_commands::MicrophoneMonitorState::new(None))
         .manage(pressinsert_commands::TrayMicrophoneMenuState::new(
@@ -171,9 +128,6 @@ fn main() {
 
     let app = app
         .setup(move |app| {
-            // ========================================
-            // Phase 0: Observability
-            // ========================================
             let app_data_dir = app
                 .path()
                 .app_data_dir()
@@ -184,17 +138,6 @@ fn main() {
 
             log::info!("=== PressInsert started (with PressInsert engine) ===");
 
-            // ── macOS: App menu — minimal Edit submenu (Cut/Copy/Paste only) ──
-            // Tauri's default menu ships "Edit > Select All" (Cmd+A) and
-            // "View > Reload" (Cmd+R); their keyEquivalents fire at the OS level
-            // BEFORE the webview keydown, so JS preventDefault() never sees them
-            // (breaks our Cmd+A content-select and Cmd+R reload handling).
-            //
-            // Do NOT replace the menu with an empty one: WKWebView relies on the
-            // native Edit menu's Cut/Copy/Paste items to dispatch those editing
-            // commands — an empty menu kills Cmd+X/C/V in every <input>/<textarea>.
-            // ponytail: Select All + Reload intentionally omitted so Cmd+A/Cmd+R
-            // keep falling through to JS; add back if native text-select needed.
             #[cfg(target_os = "macos")]
             {
                 use tauri::menu::{MenuBuilder, PredefinedMenuItem, SubmenuBuilder};
@@ -216,27 +159,19 @@ fn main() {
                 }
             }
 
-            // ========================================
-            // Phase 1: Critical initialization
-            // =========================================
-
-            // PressInsert: Bind coordinator to AppHandle
             coordinator.bind_app(app.handle().clone());
 
-            // Bootstrap database schema/migrations on startup (critical - required for all operations)
             let database_state = database::DatabaseState::new(app.handle()).map_err(|error| {
                 std::io::Error::other(format!("Failed to bootstrap database: {}", error))
             })?;
             app.manage(database_state);
             perf_monitor.checkpoint(Checkpoint::DatabaseInit);
 
-            // Initialize window state and tray (critical - required for UI)
             window::init_window_state(app.handle(), is_autostart_launch).map_err(|error| {
                 std::io::Error::other(format!("Failed to initialize window state: {}", error))
             })?;
             perf_monitor.checkpoint(Checkpoint::WindowInit);
 
-            // ── PressInsert: Capsule window positioning ──
             if let Some(capsule) = app.get_webview_window("capsule") {
                 if let Err(e) = position_capsule_bottom_center(&capsule, false) {
                     log::warn!("[capsule] position failed: {e}");
@@ -244,7 +179,6 @@ fn main() {
                 let _ = capsule.hide();
             }
 
-            // ── PressInsert: QA floating window positioning ──
             if let Some(qa) = app.get_webview_window("qa") {
                 if let Err(e) = position_qa_window(&qa) {
                     log::warn!("[qa] position failed: {e}");
@@ -256,7 +190,6 @@ fn main() {
                 log::info!("[qa] qa window not declared in tauri.conf.json");
             }
 
-            // ── Main window vibrancy (macOS only: depends on NSVisualEffectView) ──
             if let Some(main) = app.get_webview_window("main") {
                 #[cfg(target_os = "macos")]
                 {
@@ -283,7 +216,6 @@ fn main() {
                     }
                     apply_windows_caption_color(&main);
                 }
-                // PressInsert: Silent start / force show
                 let force_show = std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
                     .ok()
                     .as_deref()
@@ -298,25 +230,16 @@ fn main() {
                 }
             }
 
-            // PressInsert: macOS Accessibility permission
             #[cfg(target_os = "macos")]
             {
                 let status = press_insert_lib::permissions::request_accessibility();
                 log::info!("[startup] Accessibility status = {:?}", status);
             }
 
-            // ========================================
-            // PressInsert Tray (single, consolidated icon)
-            // ========================================
             tray::init(app, &coordinator).map_err(|error| {
                 std::io::Error::other(format!("Failed to initialize system tray: {}", error))
             })?;
 
-            // ========================================
-            // Phase 2: Important but non-critical initialization
-            // ========================================
-
-            // Clipboard manager can be lazy loaded if configured
             clipboard::init_clipboard_manager(app.handle());
             let manager: tauri::State<'_, clipboard::ClipboardManager> = app.state();
             if let Err(e) = manager.start() {
@@ -324,11 +247,6 @@ fn main() {
             }
             perf_monitor.checkpoint(Checkpoint::ClipboardInit);
 
-            // ========================================
-            // Phase 3: Background initialization
-            // ========================================
-
-            // Spawn background task for async initialization (shortcut registration, DBus, etc.)
             tauri::async_runtime::spawn({
                 let app_handle = app.handle().clone();
                 async move {
@@ -338,16 +256,12 @@ fn main() {
                 }
             });
 
-            // Initialize global *-/--/=- trigger listener
             pi_trigger::init_pi_trigger_listener(app.handle());
 
-            // Initialize trackpad gesture listener (macOS: Cmd+scroll to show/hide window)
             trackpad_gesture::init_trackpad_gesture_listener(app.handle());
 
-            // ── PressInsert: Start hotkey listener ──
             coordinator.start_hotkey_listener();
 
-            // PressInsert: Re-check PRESSINSERT_SHOW_MAIN_ON_START
             if std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
                 .ok()
                 .as_deref()
@@ -356,22 +270,16 @@ fn main() {
                 show_main_window_full(app.handle());
             }
 
-            // PressInsert: First launch CLI intent dispatch
             let first_run_args: Vec<String> = std::env::args().collect();
             if let Some(intent) = cli::parse_cli_intent(&first_run_args) {
                 log::info!("[startup] first-run CLI intent={intent:?}, dispatching");
                 dispatch_cli_intent(app.handle(), intent);
             }
 
-            // ========================================
-            // Performance logging
-            // ========================================
-
             if log_performance {
                 perf_monitor.log_metrics();
             }
 
-            // Log performance warning in debug builds
             #[cfg(debug_assertions)]
             {
                 let total = perf_monitor.total_elapsed().as_millis();
@@ -394,14 +302,12 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            // ── PressInsert: Library commands ──
             database::create_library,
             database::get_libraries,
             database::update_library,
             database::reset_database,
             database::update_library_position,
             database::delete_library,
-            // ── PressInsert: Content commands ──
             database::save_content_file,
             database::save_content_file_path,
             database::probe_video_codec,
@@ -429,7 +335,6 @@ fn main() {
             database::update_content_thumbnail,
             screenshot::commands::refresh_url_thumbnail,
             screenshot::commands::capture_and_save_url_thumbnail,
-            // ── PressInsert: Settings commands ──
             database::get_setting,
             database::set_setting,
             ai_config::get_ai_engine_config,
@@ -439,20 +344,16 @@ fn main() {
             ai_engine::ai_validate_provider,
             pi_trigger::resolve_pi_direct_insert_template_values,
             pi_trigger::check_pending_template_requests,
-            // ── PressInsert: Data exchange commands ──
             data_exchange::export_custom_libraries_to_file,
             data_exchange::detect_import_json_format,
             data_exchange::import_custom_libraries_json,
-            // ── PressInsert: Template commands ──
             template::extract_template_variables,
             template::render_template_text,
-            // ── PressInsert: Window behavior commands ──
             window::commands::set_window_behavior,
             window::commands::get_window_behavior,
             window::commands::show_main_window,
             window::commands::hide_main_window,
             window::commands::toggle_always_on_top,
-            // ── PressInsert: Clipboard commands ──
             clipboard::start_clipboard_monitoring,
             clipboard::stop_clipboard_monitoring,
             clipboard::is_clipboard_monitoring_enabled,
@@ -460,18 +361,15 @@ fn main() {
             clipboard::get_clipboard_text,
             clipboard::set_clipboard_text,
             clipboard::get_clipboard_image,
-            // ── PressInsert: License commands ──
             license::commands::activate_license_command,
             license::commands::validate_license_command,
             license::commands::get_license_info_command,
-            // ── PressInsert: StoreKit IAP commands (macOS only) ──
             #[cfg(target_os = "macos")]
             storekit::commands::purchase_pro_command,
             #[cfg(target_os = "macos")]
             storekit::commands::restore_purchases_command,
             #[cfg(target_os = "macos")]
             storekit::commands::check_storekit_entitlement_command,
-            // ── PressInsert: Shortcut commands ──
             shortcut::register_insert_shortcut,
             shortcut::unregister_insert_shortcut,
             shortcut::show_insert_window,
@@ -479,19 +377,14 @@ fn main() {
             shortcut::get_foreground_window_info_cmd,
             shortcut::get_insert_target_focus_anchor_context,
             shortcut::copy_and_paste_content,
-            // ── PressInsert: Combo insert commands ──
             shortcut::combo_perform_insert,
-            // ── PressInsert: Screenshot commands ──
             screenshot::capture_page_screenshot,
-            // ═══════════════════════════════════════
-            // ── PressInsert: Settings & Preferences ──
             pressinsert_commands::get_settings,
             pressinsert_commands::get_default_style_system_prompts,
             pressinsert_commands::set_settings,
             pressinsert_commands::get_supported_language_variants,
             pressinsert_commands::check_network,
             pressinsert_commands::get_video_extension_config,
-            // ── PressInsert: Hotkey & IME status ──
             pressinsert_commands::get_hotkey_status,
             pressinsert_commands::get_hotkey_capability,
             pressinsert_commands::set_shortcut_recording_active,
@@ -499,14 +392,12 @@ fn main() {
             pressinsert_commands::list_microphone_devices,
             pressinsert_commands::start_microphone_level_monitor,
             pressinsert_commands::stop_microphone_level_monitor,
-            // ── PressInsert: Credentials & History ──
             pressinsert_commands::get_credentials,
             pressinsert_commands::set_credential,
             pressinsert_commands::list_history,
             pressinsert_commands::delete_history_entry,
             pressinsert_commands::clear_history,
             pressinsert_commands::read_audio_recording,
-            // ── PressInsert: Dictionary & Correction ──
             pressinsert_commands::list_vocab,
             pressinsert_commands::add_vocab,
             pressinsert_commands::remove_vocab,
@@ -517,7 +408,6 @@ fn main() {
             pressinsert_commands::set_correction_rule_enabled,
             pressinsert_commands::list_vocab_presets,
             pressinsert_commands::save_vocab_presets,
-            // ── PressInsert: Dictation ──
             pressinsert_commands::start_dictation,
             pressinsert_commands::stop_dictation,
             pressinsert_commands::cancel_dictation,
@@ -525,7 +415,6 @@ fn main() {
             #[cfg(debug_assertions)]
             pressinsert_commands::inject_hotkey_click_for_dev,
             pressinsert_commands::repolish,
-            // ── PressInsert: Style packs ──
             pressinsert_commands::list_style_packs,
             pressinsert_commands::create_style_pack_from_template,
             pressinsert_commands::save_style_pack,
@@ -538,20 +427,17 @@ fn main() {
             pressinsert_commands::export_style_pack_to_zip,
             pressinsert_commands::set_default_polish_mode,
             pressinsert_commands::set_style_enabled,
-            // ── PressInsert: Permissions ──
             pressinsert_commands::check_accessibility_permission,
             pressinsert_commands::request_accessibility_permission,
             pressinsert_commands::check_microphone_permission,
             pressinsert_commands::request_microphone_permission,
             pressinsert_commands::open_system_settings,
             pressinsert_commands::trigger_microphone_prompt,
-            // ── PressInsert: Provider credentials ──
             pressinsert_commands::read_credential,
             pressinsert_commands::set_active_asr_provider,
             pressinsert_commands::set_active_llm_provider,
             pressinsert_commands::validate_provider_credentials,
             pressinsert_commands::list_provider_models,
-            // ── PressInsert: Hotkey configuration ──
             pressinsert_commands::get_qa_hotkey_label,
             pressinsert_commands::set_qa_hotkey,
             pressinsert_commands::validate_shortcut_binding,
@@ -561,7 +447,6 @@ fn main() {
             pressinsert_commands::qa_window_pin,
             pressinsert_commands::validate_combo_hotkey,
             pressinsert_commands::set_combo_hotkey,
-            // ── PressInsert: Misc ──
             pressinsert_commands::export_error_log,
         ])
         .build(tauri::generate_context!())
@@ -571,14 +456,12 @@ fn main() {
         });
 
     app.run(|app_handle, event| match event {
-        // ── PressInsert: Ready → Start all hotkey listeners ──
         tauri::RunEvent::Ready => {
             let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
             coordinator.start_qa_hotkey_listener();
             coordinator.start_combo_hotkey_listener();
             coordinator.start_translation_hotkey_listener();
         }
-        // ── PressInsert + PressInsert: Exit ──
         tauri::RunEvent::ExitRequested { .. } => {
             window::set_quitting(app_handle);
             cleanup_on_exit(app_handle, "ExitRequested", "during exit request");
@@ -600,7 +483,6 @@ fn main() {
                 let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
             }
         }
-        // ── PressInsert: Main window close → hide instead of quit ──
         tauri::RunEvent::WindowEvent { label, event, .. } => {
             if label == "main" {
                 if let tauri::WindowEvent::CloseRequested { ref api, .. } = event {

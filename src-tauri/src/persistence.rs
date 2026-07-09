@@ -94,35 +94,33 @@ fn store_credentials_cache(root: &CredsRoot) {
 
 // ───────────────────────── path helpers ─────────────────────────
 
+#[cfg(target_os = "macos")]
 fn data_dir() -> Result<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let home = std::env::var("HOME").context("HOME not set")?;
-        Ok(PathBuf::from(home)
-            .join("Library")
-            .join("Application Support")
-            .join("PressInsert"))
-    }
+    let home = std::env::var("HOME").context("HOME not set")?;
+    Ok(PathBuf::from(home)
+        .join("Library")
+        .join("Application Support")
+        .join("PressInsert"))
+}
 
-    #[cfg(target_os = "windows")]
-    {
-        let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
-        Ok(PathBuf::from(appdata).join("PressInsert"))
-    }
+#[cfg(target_os = "windows")]
+fn data_dir() -> Result<PathBuf> {
+    let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
+    Ok(PathBuf::from(appdata).join("PressInsert"))
+}
 
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
-            if !xdg.is_empty() {
-                return Ok(PathBuf::from(xdg).join("PressInsert"));
-            }
+#[cfg(all(unix, not(target_os = "macos")))]
+fn data_dir() -> Result<PathBuf> {
+    if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+        if !xdg.is_empty() {
+            return Ok(PathBuf::from(xdg).join("PressInsert"));
         }
-        let home = std::env::var("HOME").context("HOME not set")?;
-        Ok(PathBuf::from(home)
-            .join(".local")
-            .join("share")
-            .join("PressInsert"))
     }
+    let home = std::env::var("HOME").context("HOME not set")?;
+    Ok(PathBuf::from(home)
+        .join(".local")
+        .join("share")
+        .join("PressInsert"))
 }
 
 fn ensure_dir(dir: &Path) -> Result<()> {
@@ -226,32 +224,19 @@ pub fn recording_path_for_session(session_id: &str) -> Result<PathBuf> {
 /// Atomic write: write to a unique `*.tmp-<uuid>` first, then rename onto the
 /// target path. The unique suffix lets concurrent writers each own their own
 /// tmp file, so a parallel rename never finds its source already taken.
+///
+/// `private` tightens the tmp file to 0o600 (unix) **before** rename (issue #609 M-01):
+/// avoids a world-readable window between rename and chmod. Used for history.json and its
+/// HMAC sidecar (plaintext/integrity data); other configs pass `false`.
 fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        ensure_dir(parent)?;
-    }
-    let file_name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let tmp_path = path.with_file_name(format!("{file_name}.tmp-{}", Uuid::new_v4().simple()));
-    fs::write(&tmp_path, contents)
-        .with_context(|| format!("write tmp failed: {}", tmp_path.display()))?;
-    if let Err(err) = fs::rename(&tmp_path, path) {
-        let _ = fs::remove_file(&tmp_path);
-        return Err(err).with_context(|| format!("rename failed: {}", path.display()));
-    }
-    Ok(())
+    atomic_write_impl(path, contents, false)
 }
 
-/// Same as `atomic_write`, but sets tmp file to 0o600 before rename (unix).
-///
-/// issue #609 M-01: Previously there was a world-readable window between rename and chmod
-/// (tmp created by umask, target file readable by other users on the same machine before
-/// permissions were tightened after rename). Setting chmod on tmp before rename ensures the
-/// target file is 0o600 the moment it appears, with no exposure window. Only used for history.json
-/// and its sidecar (contains plaintext/integrity data); other configs use regular `atomic_write`.
 fn atomic_write_private(path: &Path, contents: &[u8]) -> Result<()> {
+    atomic_write_impl(path, contents, true)
+}
+
+fn atomic_write_impl(path: &Path, contents: &[u8], private: bool) -> Result<()> {
     if let Some(parent) = path.parent() {
         ensure_dir(parent)?;
     }
@@ -262,7 +247,9 @@ fn atomic_write_private(path: &Path, contents: &[u8]) -> Result<()> {
     let tmp_path = path.with_file_name(format!("{file_name}.tmp-{}", Uuid::new_v4().simple()));
     fs::write(&tmp_path, contents)
         .with_context(|| format!("write tmp failed: {}", tmp_path.display()))?;
-    restrict_file_permissions_best_effort(&tmp_path);
+    if private {
+        restrict_file_permissions_best_effort(&tmp_path);
+    }
     if let Err(err) = fs::rename(&tmp_path, path) {
         let _ = fs::remove_file(&tmp_path);
         return Err(err).with_context(|| format!("rename failed: {}", path.display()));
@@ -2255,19 +2242,11 @@ impl DictionaryStore {
 
 /// Counts non-overlapping occurrences of `needle` in `haystack`. Both inputs should already be lowercased by caller.
 fn count_occurrences(haystack: &str, needle: &str) -> u64 {
-    if needle.is_empty() || haystack.len() < needle.len() {
+    // ponytail: str::matches is already non-overlapping; empty pattern would over-count, guard it.
+    if needle.is_empty() {
         return 0;
     }
-    let mut count: u64 = 0;
-    let mut start = 0usize;
-    while let Some(pos) = haystack[start..].find(needle) {
-        count = count.saturating_add(1);
-        start = start + pos + needle.len();
-        if start >= haystack.len() {
-            break;
-        }
-    }
-    count
+    haystack.matches(needle).count() as u64
 }
 
 pub fn list_vocab_presets() -> Result<VocabPresetStore> {
@@ -2828,6 +2807,15 @@ mod tests {
         );
         assert_eq!(loaded.disabled_builtin_preset_ids, vec!["chef".to_string()]);
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn count_occurrences_non_overlapping_and_empty_guard() {
+        use super::count_occurrences;
+        assert_eq!(count_occurrences("hello hello HELLO", "hello"), 2);
+        assert_eq!(count_occurrences("aaa", "aa"), 1); // non-overlapping
+        assert_eq!(count_occurrences("abc", ""), 0); // empty needle guarded
+        assert_eq!(count_occurrences("", "x"), 0);
     }
 
     #[test]

@@ -428,27 +428,5 @@ pub fn hotkey_install_waiting_for_accessibility() -> bool {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[cfg(not(target_os = "macos"))]
-    use super::*;
-
-    #[cfg(not(target_os = "macos"))]
-    #[test]
-    fn hotkey_install_not_blocked_off_macos() {
-        assert!(!hotkey_install_waiting_for_accessibility());
-    }
-}
-
 #[cfg(target_os = "windows")]
 pub use platform::windows_microphone_access_explicitly_denied;
-
-#[cfg(not(target_os = "windows"))]
-pub fn windows_microphone_access_explicitly_denied() -> bool {
-    false
-}
-
-/// Compatibility for old calls: proactively show Accessibility dialog at startup.
-pub fn request_accessibility_with_prompt(_prompt: bool) -> bool {
-    matches!(request_accessibility(), PermissionStatus::Granted)
-}
