@@ -45,7 +45,7 @@ mod tests {
         build_polish_history_messages, compose_hotword_block_preview, compose_system_prompt,
         context_premise,
     };
-    use crate::polish::sse::{append_utf8_sse_chunk, finish_utf8_sse_chunks};
+    use crate::polish::sse::{append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks};
     use serde_json::json;
     use std::borrow::Cow;
     use std::ffi::OsString;
@@ -160,6 +160,31 @@ mod tests {
         assert!(err.to_string().contains("middle of a UTF-8 codepoint"));
     }
 
+    #[test]
+    fn find_sse_event_end_finds_lf_delimiter() {
+        let s = "data: {\"a\":1}\n\nrest";
+        assert_eq!(find_sse_event_end(s), Some((13, 2)));
+    }
+
+    #[test]
+    fn find_sse_event_end_finds_crlf_delimiter() {
+        let s = "data: {\"a\":1}\r\n\r\nrest";
+        assert_eq!(find_sse_event_end(s), Some((13, 4)));
+    }
+
+    #[test]
+    fn find_sse_event_end_picks_earliest_when_mixed() {
+        let s = "data: lf\n\ndata: crlf\r\n\r\nrest";
+        let (idx, len) = find_sse_event_end(s).unwrap();
+        assert_eq!(&s[..idx], "data: lf");
+        assert_eq!(len, 2);
+    }
+
+    #[test]
+    fn find_sse_event_end_returns_none_when_no_complete_event() {
+        assert_eq!(find_sse_event_end("data: incompl"), None);
+    }
+
     #[tokio::test]
     async fn polish_streaming_handles_multibyte_split_in_http_chunk() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -249,6 +274,50 @@ mod tests {
 
         assert_eq!(output, "答🙂案");
         assert_eq!(*deltas.lock().unwrap(), "答🙂案");
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn polish_streaming_handles_crlf_normalized_sse_frames() {
+        // Regression: some CDNs / HTTP-2 middleboxes normalize SSE line endings to CRLF.
+        // Old `find("\n\n")` never matched `\r\n\r\n`, so the entire stream accumulated
+        // in the buffer without being split into events → empty stream error.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let event = "data: {\"choices\":[{\"delta\":{\"content\":\"你好\"}}]}\r\n\r\n";
+
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = read_http_request(&mut stream);
+            write_chunked_sse_response(&mut stream, &[event.as_bytes()]);
+        });
+
+        let provider = OpenAICompatibleLLMProvider::new(OpenAICompatibleConfig::new(
+            "ark",
+            "Ark",
+            format!("http://{}", addr),
+            "",
+            "test-model",
+        ));
+        let deltas = StdMutex::new(String::new());
+        let output = provider
+            .polish_streaming(
+                "原文",
+                PolishMode::Raw,
+                &[],
+                "",
+                &[],
+                &HashMap::new(),
+                None,
+                &[],
+                |delta| deltas.lock().unwrap().push_str(delta),
+                || false,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(output, "你好");
+        assert_eq!(*deltas.lock().unwrap(), "你好");
         server.join().unwrap();
     }
 

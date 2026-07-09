@@ -17,14 +17,6 @@ pub fn insert(text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
     insert_via_clipboard(text, paste_shortcut)
 }
 
-#[cfg(not(target_os = "macos"))]
-pub fn insert_via_clipboard_fallback(text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
-    if text.is_empty() {
-        return InsertStatus::CopiedFallback;
-    }
-    insert_via_clipboard(text, paste_shortcut)
-}
-
 #[cfg(target_os = "windows")]
 pub fn insert_via_unicode_keystrokes(text: &str) -> InsertStatus {
     if text.is_empty() {
@@ -66,7 +58,7 @@ pub fn copy_fallback(text: &str) -> InsertStatus {
 #[cfg(target_os = "macos")]
 fn macos_insert_status_after_paste(result: Result<(), String>) -> InsertStatus {
     match result {
-        Ok(()) => insertion_success_status(),
+        Ok(()) => InsertStatus::Inserted,
         Err(err) => {
             log::warn!("[insertion] simulated paste failed: {}", err);
             InsertStatus::CopiedFallback
@@ -100,7 +92,7 @@ fn insert_via_clipboard(text: &str, paste_shortcut: PasteShortcut) -> InsertStat
         return InsertStatus::CopiedFallback;
     }
 
-    insertion_success_status()
+    InsertStatus::PasteSent
 }
 
 #[cfg(target_os = "macos")]
@@ -161,16 +153,6 @@ fn simulate_paste(shortcut: PasteShortcut) -> Result<(), String> {
         Some(err) => Err(err),
         None => Ok(()),
     }
-}
-
-#[cfg(target_os = "macos")]
-fn insertion_success_status() -> InsertStatus {
-    InsertStatus::Inserted
-}
-
-#[cfg(not(target_os = "macos"))]
-fn insertion_success_status() -> InsertStatus {
-    InsertStatus::PasteSent
 }
 
 #[cfg(target_os = "windows")]
@@ -335,13 +317,6 @@ mod tests {
             insert("", PasteShortcut::CtrlV),
             InsertStatus::CopiedFallback
         );
-        #[cfg(not(target_os = "macos"))]
-        {
-            assert_eq!(
-                insert_via_clipboard_fallback("", PasteShortcut::CtrlV),
-                InsertStatus::CopiedFallback
-            );
-        }
         assert_eq!(copy_fallback(""), InsertStatus::CopiedFallback);
     }
 

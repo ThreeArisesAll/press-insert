@@ -15,7 +15,7 @@ use super::types::{
 };
 use crate::database::{Content, ContentType};
 use crate::insert_session::{
-    active_insert_session, begin_insert_session, build_macos_application_handle,
+    active_insert_session, begin_insert_session_atomic, build_macos_application_handle,
     build_macos_focus_handle, clear_insert_session, derive_focus_target,
     end_main_window_input_flow, ensure_insert_session_available, foreground_matches_target_window,
     set_main_window_visibility, target_window_has_strong_target, ForegroundWindowInfo,
@@ -780,7 +780,7 @@ fn foreground_matching_rejects_different_app() {
 #[test]
 fn direct_insert_session_blocks_main_window_owner() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session(
+    begin_insert_session_atomic(
         &state,
         InsertSessionOwner::DirectInsert,
         Some(InsertTargetIdentity {
@@ -788,7 +788,7 @@ fn direct_insert_session_blocks_main_window_owner() {
             strength: InsertTargetStrength::Strong,
         }),
     )
-    .expect("begin_insert_session should succeed");
+    .expect("begin_insert_session_atomic should succeed");
 
     let error = ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)
         .expect_err("main window flow should be blocked by direct insert");
@@ -801,7 +801,7 @@ fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
     // MainWindow session.  It receives the same conflict error that
     // MainWindow gets when DirectInsert is active.
     let state = ShortcutGlobalState::new();
-    begin_insert_session(
+    begin_insert_session_atomic(
         &state,
         InsertSessionOwner::MainWindow,
         Some(InsertTargetIdentity {
@@ -809,7 +809,7 @@ fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
             strength: InsertTargetStrength::Strong,
         }),
     )
-    .expect("begin_insert_session should succeed");
+    .expect("begin_insert_session_atomic should succeed");
     set_main_window_visibility(&state, true).expect("visibility update should succeed");
 
     let guard_result = InsertSessionGuard::new(
@@ -848,7 +848,7 @@ fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
 #[test]
 fn activate_main_window_input_flow_is_blocked_by_direct_insert_session() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session(
+    begin_insert_session_atomic(
         &state,
         InsertSessionOwner::DirectInsert,
         Some(InsertTargetIdentity {
@@ -856,7 +856,7 @@ fn activate_main_window_input_flow_is_blocked_by_direct_insert_session() {
             strength: InsertTargetStrength::Strong,
         }),
     )
-    .expect("begin_insert_session should succeed");
+    .expect("begin_insert_session_atomic should succeed");
 
     let error = activate_main_window_input_flow(
         &state,
@@ -891,7 +891,7 @@ fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
     // end_main_window_input_flow (which clears the MainWindow owner only)
     // should not affect the DirectInsert session.
     let state = ShortcutGlobalState::new();
-    begin_insert_session(
+    begin_insert_session_atomic(
         &state,
         InsertSessionOwner::DirectInsert,
         Some(InsertTargetIdentity {
@@ -899,7 +899,7 @@ fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
             strength: InsertTargetStrength::Strong,
         }),
     )
-    .expect("begin_insert_session should succeed");
+    .expect("begin_insert_session_atomic should succeed");
 
     end_main_window_input_flow(&state).expect("late main window cleanup should complete safely");
 
@@ -923,7 +923,7 @@ fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
 #[test]
 fn insert_session_preserves_weak_target_metadata() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session(
+    begin_insert_session_atomic(
         &state,
         InsertSessionOwner::DirectInsert,
         Some(InsertTargetIdentity {
@@ -931,7 +931,7 @@ fn insert_session_preserves_weak_target_metadata() {
             strength: InsertTargetStrength::Weak,
         }),
     )
-    .expect("begin_insert_session should succeed");
+    .expect("begin_insert_session_atomic should succeed");
 
     let session = active_insert_session(&state)
         .expect("active_insert_session should succeed")
@@ -945,7 +945,7 @@ fn insert_session_preserves_weak_target_metadata() {
 #[test]
 fn clear_insert_session_only_removes_matching_owner() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session(
+    begin_insert_session_atomic(
         &state,
         InsertSessionOwner::DirectInsert,
         Some(InsertTargetIdentity {
@@ -953,7 +953,7 @@ fn clear_insert_session_only_removes_matching_owner() {
             strength: InsertTargetStrength::Strong,
         }),
     )
-    .expect("begin_insert_session should succeed");
+    .expect("begin_insert_session_atomic should succeed");
 
     clear_insert_session(&state, InsertSessionOwner::MainWindow)
         .expect("clear_insert_session should succeed");
@@ -974,7 +974,7 @@ fn clear_insert_session_only_removes_matching_owner() {
 #[test]
 fn end_main_window_input_flow_clears_session_and_visibility() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session(
+    begin_insert_session_atomic(
         &state,
         InsertSessionOwner::MainWindow,
         Some(InsertTargetIdentity {
@@ -982,7 +982,7 @@ fn end_main_window_input_flow_clears_session_and_visibility() {
             strength: InsertTargetStrength::Strong,
         }),
     )
-    .expect("begin_insert_session should succeed");
+    .expect("begin_insert_session_atomic should succeed");
     set_main_window_visibility(&state, true).expect("visibility update should succeed");
 
     end_main_window_input_flow(&state).expect("main window flow cleanup should succeed");

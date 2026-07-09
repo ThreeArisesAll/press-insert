@@ -68,11 +68,8 @@ pub(crate) fn trim_non_empty(value: Option<&str>) -> Option<String> {
 
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
 pub fn normalize_window_title(value: Option<&str>) -> Option<String> {
-    let collapsed = value?
-        .split_whitespace()
-        .filter(|segment| !segment.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
+    // ponytail: split_whitespace never yields empty segments, so no filter needed.
+    let collapsed = value?.split_whitespace().collect::<Vec<_>>().join(" ");
     trim_non_empty(Some(collapsed.as_str()))
 }
 
@@ -81,9 +78,8 @@ fn derive_insert_target_identity(
     prefix: &str,
     strength: InsertTargetStrength,
 ) -> Option<InsertTargetIdentity> {
-    let value = value.map(str::trim).filter(|value| !value.is_empty())?;
     Some(InsertTargetIdentity {
-        key: format!("{prefix}:{value}"),
+        key: format!("{prefix}:{}", trim_non_empty(value)?),
         strength,
     })
 }
@@ -164,18 +160,10 @@ pub(crate) fn active_insert_session(
     Ok(lock_active_session(state)?.clone())
 }
 
-pub(crate) fn begin_insert_session(
-    state: &ShortcutGlobalState,
-    owner: InsertSessionOwner,
-    target: Option<InsertTargetIdentity>,
-) -> Result<(), String> {
-    *lock_active_session(state)? = Some(build_insert_session(owner, target));
-    Ok(())
-}
-
 /// Atomically check session availability and begin a new session under a
-/// single lock, eliminating the TOCTOU window between
-/// [`ensure_insert_session_available`] and [`begin_insert_session`].
+/// single lock, eliminating the TOCTOU window that a separate
+/// check-then-set pair (e.g. [`ensure_insert_session_available`] followed
+/// by a write) would leave open.
 ///
 /// This is the session-acquisition primitive used by
 /// [`InsertSessionGuard::new`] to prevent two concurrent callers from
@@ -253,8 +241,8 @@ impl<'a> InsertSessionGuard<'a> {
     ) -> Result<Self, String> {
         // Atomically check session availability and begin the session under a
         // single lock.  This eliminates the TOCTOU race where two concurrent
-        // callers could both pass `ensure_insert_session_available` and then
-        // both call `begin_insert_session`, overwriting each other's session.
+        // callers could both pass the availability check and then both write,
+        // overwriting each other's session.
         //
         // Symmetric session conflict resolution: neither owner force-ends the
         // other's active session.  Both directions return a conflict error so

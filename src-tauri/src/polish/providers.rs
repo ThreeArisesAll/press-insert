@@ -20,7 +20,7 @@ use crate::polish::prompt_assembly::{
     context_premise,
 };
 use crate::polish::prompts;
-use crate::polish::sse::{append_utf8_sse_chunk, finish_utf8_sse_chunks};
+use crate::polish::sse::{append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks};
 use crate::polish::thinking::apply_openai_compatible_thinking_control;
 use crate::polish::types::{
     CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, BODY_PREVIEW_LIMIT,
@@ -836,9 +836,9 @@ impl CodexOAuthLLMProvider {
             let Some(chunk) = chunk_opt else { break };
             append_utf8_sse_chunk(&mut buffer, &mut utf8_pending, &chunk)?;
 
-            while let Some(idx) = buffer.find("\n\n") {
+            while let Some((idx, delim_len)) = find_sse_event_end(&buffer) {
                 let event = buffer[..idx].to_string();
-                buffer.drain(..idx + 2);
+                buffer.drain(..idx + delim_len);
                 handle_codex_sse_event(&event, &mut full_text, &mut final_text, &on_delta);
             }
         }

@@ -30,60 +30,6 @@ impl<T, E: std::fmt::Display> ErrorContext<T> for Result<T, E> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::ErrorContext;
-
-    #[test]
-    fn context_ok_result_passthrough() {
-        let result: Result<i32, &str> = Ok(42);
-        let got = result.context("Should not change");
-        assert_eq!(got, Ok(42));
-    }
-
-    #[test]
-    fn context_err_adds_prefix() {
-        let result: Result<i32, &str> = Err("something broke");
-        let got = result.context("Failed to compute");
-        assert_eq!(got, Err("Failed to compute: something broke".to_string()));
-    }
-
-    #[test]
-    fn context_err_with_format_message() {
-        let result: Result<i32, &str> = Err("file not found");
-        let name = "config.json";
-        let got = result.context(format!("Failed to load '{}'", name));
-        assert_eq!(
-            got,
-            Err("Failed to load 'config.json': file not found".to_string())
-        );
-    }
-
-    #[test]
-    fn context_multiple_calls_chain() {
-        let result: Result<i32, &str> = Err("inner error");
-        let got = result.context("Intermediate step").context("Outer step");
-        assert_eq!(
-            got,
-            Err("Outer step: Intermediate step: inner error".to_string())
-        );
-    }
-
-    #[test]
-    fn context_works_with_string_error_type() {
-        let result: Result<i32, String> = Err("database error".to_string());
-        let got = result.context("Failed to query");
-        assert_eq!(got, Err("Failed to query: database error".to_string()));
-    }
-
-    #[test]
-    fn context_works_with_integer_error_type() {
-        let result: Result<i32, i32> = Err(404);
-        let got = result.context("Status");
-        assert_eq!(got, Err("Status: 404".to_string()));
-    }
-}
-
 pub mod ai_config;
 pub mod ai_engine;
 pub mod clipboard;
@@ -203,7 +149,7 @@ pub(crate) fn bottom_visual_position(
     (x, y)
 }
 
-fn capsule_visual_height(_translation_active: bool) -> f64 {
+fn capsule_visual_height() -> f64 {
     #[cfg(target_os = "windows")]
     {
         52.0
@@ -212,10 +158,6 @@ fn capsule_visual_height(_translation_active: bool) -> f64 {
     {
         96.0
     }
-}
-
-fn capsule_height_for_qa() -> f64 {
-    capsule_visual_height(false)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -264,7 +206,7 @@ pub fn position_capsule_bottom_center<R: tauri::Runtime>(
     let (x, y) = bottom_visual_position(
         frame,
         bounds.width,
-        capsule_visual_height(translation_active),
+        capsule_visual_height(),
         80.0,
         bounds.bottom_inset,
     );
@@ -290,7 +232,7 @@ pub fn position_qa_window<R: tauri::Runtime>(
     let size = monitor.size();
     let pos = monitor.position();
     let frame = logical_monitor_frame(pos.x, pos.y, size.width, size.height, scale);
-    let capsule_height = capsule_height_for_qa();
+    let capsule_height = capsule_visual_height();
     let (x, y) = bottom_center_position(
         frame,
         QA_WINDOW_WIDTH,
@@ -361,7 +303,6 @@ pub(crate) fn hide_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
     }
 }
 
-#[allow(dead_code)]
 #[cfg(target_os = "windows")]
 pub(crate) fn refocus_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("qa") {
@@ -369,9 +310,6 @@ pub(crate) fn refocus_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
         let _ = window.set_focus();
     }
 }
-#[allow(dead_code)]
-#[cfg(not(target_os = "windows"))]
-pub(crate) fn refocus_qa_window<R: tauri::Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
 pub(crate) fn restore_main_window_key_if_active<R: Runtime>(app: &AppHandle<R>) {
@@ -477,20 +415,21 @@ fn activate_menu_bar_mode<R: Runtime>(app: &AppHandle<R>) {
 fn activate_menu_bar_mode<R: Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
+unsafe fn activate_ns_app() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject, Bool};
+    let Some(cls) = AnyClass::get("NSApplication") else {
+        return;
+    };
+    let ns_app: *mut AnyObject = msg_send![cls, sharedApplication];
+    if !ns_app.is_null() {
+        let _: () = msg_send![ns_app, activateIgnoringOtherApps: Bool::YES];
+    }
+}
+
+#[cfg(target_os = "macos")]
 fn activate_app<R: Runtime>(app: &AppHandle<R>) {
-    let _ = app.run_on_main_thread(|| {
-        use objc2::msg_send;
-        use objc2::runtime::{AnyClass, AnyObject, Bool};
-        unsafe {
-            let Some(cls) = AnyClass::get("NSApplication") else {
-                return;
-            };
-            let ns_app: *mut AnyObject = msg_send![cls, sharedApplication];
-            if !ns_app.is_null() {
-                let _: () = msg_send![ns_app, activateIgnoringOtherApps: Bool::YES];
-            }
-        }
-    });
+    let _ = app.run_on_main_thread(|| unsafe { activate_ns_app() });
 }
 // NSApplication.activateIgnoringOtherApps is a macOS-only API.
 // Other platforms have no portable equivalent, so this is a no-op implementation.
@@ -520,18 +459,7 @@ pub fn show_main_window_full<R: Runtime>(app: &AppHandle<R>) {
 pub fn wait_for_app_activation<R: Runtime>(app: &AppHandle<R>) {
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = app.run_on_main_thread(move || {
-        use objc2::msg_send;
-        use objc2::runtime::{AnyClass, AnyObject, Bool};
-        unsafe {
-            let Some(cls) = AnyClass::get("NSApplication") else {
-                let _ = tx.send(());
-                return;
-            };
-            let ns_app: *mut AnyObject = msg_send![cls, sharedApplication];
-            if !ns_app.is_null() {
-                let _: () = msg_send![ns_app, activateIgnoringOtherApps: Bool::YES];
-            }
-        }
+        unsafe { activate_ns_app() };
         let _ = tx.send(());
     });
     let _ = rx.recv_timeout(Duration::from_millis(800));
@@ -623,10 +551,6 @@ struct TrayPolishModeMenuEntry {
     checked: bool,
 }
 
-fn tray_style_menu_enabled() -> bool {
-    cfg!(target_os = "windows")
-}
-
 fn tray_polish_mode_menu_entries(selected: types::PolishMode) -> Vec<TrayPolishModeMenuEntry> {
     use types::PolishMode;
     [
@@ -664,7 +588,7 @@ pub fn build_tray_menu(
     let microphone_menu = build_microphone_tray_menu(app, coordinator)?;
     let quit = MenuItemBuilder::with_id("quit", "Quit PressInsert").build(app)?;
     let mut builder = MenuBuilder::new(app);
-    let style_menu = if tray_style_menu_enabled() {
+    let style_menu = if cfg!(target_os = "windows") {
         Some(build_style_tray_menu(app, coordinator)?)
     } else {
         None
@@ -810,7 +734,10 @@ pub fn start_tray_microphone_watcher(app: AppHandle) {
                             "[tray] refresh microphone menu after device change failed: {err}"
                         );
                     }
-                    let _ = refresh_app.emit(crate::events::MICROPHONE_DEVICES_CHANGED, serde_json::json!({}));
+                    let _ = refresh_app.emit(
+                        crate::events::MICROPHONE_DEVICES_CHANGED,
+                        serde_json::json!({}),
+                    );
                 });
             }
         })

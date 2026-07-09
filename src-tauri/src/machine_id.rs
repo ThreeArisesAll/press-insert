@@ -12,6 +12,8 @@ pub enum MachineIdError {
     IoError(#[from] std::io::Error),
     #[error("Unsupported platform")]
     UnsupportedPlatform,
+    #[error("No stable machine identifiers available")]
+    NoIdentifiers,
 }
 
 /// Result type for machine ID operations
@@ -43,39 +45,28 @@ fn run_and_extract(
             }
         }
     }
-    Err(MachineIdError::UnsupportedPlatform)
+    // ponytail: command ran but no identifier matched (or exited non-zero).
+    // The platform IS supported — we just couldn't extract a value.
+    Err(MachineIdError::NoIdentifiers)
 }
 
-fn normalize_identifier(raw: &str) -> Option<String> {
-    let normalized = raw.trim().to_string();
-    if normalized.is_empty() {
-        None
-    } else {
-        Some(normalized)
-    }
-}
-
-fn collect_identifier(parts: &mut Vec<String>, candidate: Result<String>) {
-    if let Ok(value) = candidate {
-        if let Some(normalized) = normalize_identifier(&value) {
-            parts.push(normalized);
-        }
-    }
-}
-
-fn build_machine_code_from_parts(parts: Vec<String>) -> Result<String> {
+/// Combine the first available identifiers (skipping errors/empties) into one
+/// stable machine code, joined by `-`.
+fn combine_identifiers(candidates: Vec<Result<String>>) -> Result<String> {
+    let parts: Vec<String> = candidates
+        .into_iter()
+        .filter_map(|r| r.ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
     if parts.is_empty() {
-        return Err(MachineIdError::IoError(std::io::Error::new(
-            std::io::ErrorKind::NotFound,
-            "No stable machine identifiers available",
-        )));
+        return Err(MachineIdError::NoIdentifiers);
     }
-
     Ok(parts.join("-"))
 }
 
 #[cfg(target_os = "windows")]
-pub fn get_cpu_id() -> Result<String> {
+fn get_cpu_id() -> Result<String> {
     let result = run_and_extract("wmic", &["cpu", "get", "ProcessorId", "/value"], |line| {
         line.starts_with("ProcessorId=")
             .then(|| line.trim_start_matches("ProcessorId=").trim().to_string())
@@ -100,7 +91,7 @@ pub fn get_cpu_id() -> Result<String> {
 }
 
 #[cfg(target_os = "windows")]
-pub fn get_machine_guid() -> Result<String> {
+fn get_machine_guid() -> Result<String> {
     run_and_extract(
         "reg",
         &[
@@ -120,7 +111,7 @@ pub fn get_machine_guid() -> Result<String> {
 }
 
 #[cfg(target_os = "macos")]
-pub fn get_hardware_uuid() -> Result<String> {
+fn get_hardware_uuid() -> Result<String> {
     run_and_extract("ioreg", &["-rd1", "-c", "IOPlatformExpertDevice"], |line| {
         if line.contains("\"IOPlatformUUID\"") {
             line.split('"').nth(3).map(String::from)
@@ -131,7 +122,7 @@ pub fn get_hardware_uuid() -> Result<String> {
 }
 
 #[cfg(target_os = "macos")]
-pub fn get_serial_number() -> Result<String> {
+fn get_serial_number() -> Result<String> {
     let result = run_and_extract("ioreg", &["-rd1", "-c", "IOPlatformExpertDevice"], |line| {
         if line.contains("IOPlatformSerialNumber") {
             line.split('"').nth(3).map(String::from)
@@ -162,19 +153,12 @@ fn get_cpu_id() -> Result<String> {
 
 #[cfg(target_os = "windows")]
 fn get_platform_machine_code() -> Result<String> {
-    let mut parts = Vec::new();
-    collect_identifier(&mut parts, get_machine_guid());
-    collect_identifier(&mut parts, get_cpu_id());
-    build_machine_code_from_parts(parts)
+    combine_identifiers(vec![get_machine_guid(), get_cpu_id()])
 }
 
 #[cfg(target_os = "macos")]
 fn get_platform_machine_code() -> Result<String> {
-    let mut parts = Vec::new();
-    collect_identifier(&mut parts, get_hardware_uuid());
-    collect_identifier(&mut parts, get_serial_number());
-    collect_identifier(&mut parts, get_cpu_id());
-    build_machine_code_from_parts(parts)
+    combine_identifiers(vec![get_hardware_uuid(), get_serial_number(), get_cpu_id()])
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
@@ -195,76 +179,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn normalize_identifier_normal_string() {
-        assert_eq!(normalize_identifier("abc123"), Some("abc123".to_string()));
+    fn combine_identifiers_all_empty_or_err_returns_no_identifiers() {
+        assert!(matches!(
+            combine_identifiers(vec![
+                Err(MachineIdError::UnsupportedPlatform),
+                Ok("   ".to_string()),
+            ]),
+            Err(MachineIdError::NoIdentifiers)
+        ));
     }
 
     #[test]
-    fn normalize_identifier_trims_whitespace() {
-        assert_eq!(normalize_identifier("  hello  "), Some("hello".to_string()));
-    }
-
-    #[test]
-    fn normalize_identifier_empty_string() {
-        assert_eq!(normalize_identifier(""), None);
-    }
-
-    #[test]
-    fn normalize_identifier_whitespace_only() {
-        assert_eq!(normalize_identifier("   "), None);
-    }
-
-    #[test]
-    fn collect_identifier_ok_value_gets_added() {
-        let mut parts = Vec::new();
-        collect_identifier(&mut parts, Ok("uuid-123".to_string()));
-        assert_eq!(parts, vec!["uuid-123"]);
-    }
-
-    #[test]
-    fn collect_identifier_err_value_gets_skipped() {
-        let mut parts = Vec::new();
-        collect_identifier(&mut parts, Err(MachineIdError::UnsupportedPlatform));
-        assert!(parts.is_empty());
-    }
-
-    #[test]
-    fn collect_identifier_ok_but_empty_after_normalize_gets_skipped() {
-        let mut parts = Vec::new();
-        collect_identifier(&mut parts, Ok("   ".to_string()));
-        assert!(parts.is_empty());
-    }
-
-    #[test]
-    fn build_machine_code_from_parts_single_part() {
-        assert_eq!(
-            build_machine_code_from_parts(vec!["abc".to_string()]).unwrap(),
-            "abc"
-        );
-    }
-
-    #[test]
-    fn build_machine_code_from_parts_multiple_parts_joined() {
-        assert_eq!(
-            build_machine_code_from_parts(vec![
-                "abc".to_string(),
-                "def".to_string(),
-                "ghi".to_string()
-            ])
-            .unwrap(),
-            "abc-def-ghi"
-        );
-    }
-
-    #[test]
-    fn build_machine_code_from_parts_empty_returns_not_found() {
-        let result = build_machine_code_from_parts(Vec::new());
-        assert!(result.is_err());
-        match result {
-            Err(MachineIdError::IoError(e)) => {
-                assert_eq!(e.kind(), std::io::ErrorKind::NotFound);
-            }
-            _ => panic!("Expected IoError with NotFound kind"),
-        }
+    fn combine_identifiers_joins_ok_values_skipping_err_and_empty() {
+        let code = combine_identifiers(vec![
+            Ok("uuid-1".to_string()),
+            Err(MachineIdError::UnsupportedPlatform),
+            Ok("  ".to_string()),
+            Ok(" serial-2 ".to_string()),
+        ])
+        .unwrap();
+        assert_eq!(code, "uuid-1-serial-2");
     }
 }

@@ -51,6 +51,22 @@ pub(crate) fn drain_complete_utf8(buffer: &mut String, pending: &mut Vec<u8>) ->
     }
 }
 
+/// Earliest SSE frame delimiter in `s`: `\n\n` (len 2) or `\r\n\r\n` (len 4).
+/// Returns `(byte_index, delimiter_len)` or `None` if no complete event boundary.
+///
+/// Both delimiters are pure ASCII; `\r\n\r\n` (0d 0a 0d 0a) does not contain
+/// `\n\n` (0a 0a) as a substring, so the two searches never overlap ambiguously.
+pub(crate) fn find_sse_event_end(s: &str) -> Option<(usize, usize)> {
+    let lf = s.find("\n\n").map(|i| (i, 2));
+    let crlf = s.find("\r\n\r\n").map(|i| (i, 4));
+    match (lf, crlf) {
+        (Some(a), Some(b)) => Some(if a.0 <= b.0 { a } else { b }),
+        (Some(a), None) => Some(a),
+        (None, Some(b)) => Some(b),
+        (None, None) => None,
+    }
+}
+
 /// Drain an OpenAI-compatible chat-completions SSE stream from a
 /// `reqwest::Response`, parsing `choices[0].delta.content` deltas and
 /// forwarding each to `on_delta`.
@@ -92,9 +108,9 @@ where
         let Some(chunk) = chunk_opt else { break };
         append_utf8_sse_chunk(&mut buffer, &mut utf8_pending, &chunk)?;
 
-        while let Some(idx) = buffer.find("\n\n") {
+        while let Some((idx, delim_len)) = find_sse_event_end(&buffer) {
             let event = buffer[..idx].to_string();
-            buffer.drain(..idx + 2);
+            buffer.drain(..idx + delim_len);
             for line in event.lines() {
                 let Some(payload) = line
                     .strip_prefix("data: ")

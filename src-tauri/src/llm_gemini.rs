@@ -175,12 +175,8 @@ impl GeminiProvider {
         working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
-        let (system_prompt, user_prompt) = compose_translate_prompts(
-            raw_text,
-            target_language,
-            working_languages,
-            front_app,
-        );
+        let (system_prompt, user_prompt) =
+            compose_translate_prompts(raw_text, target_language, working_languages, front_app);
 
         let contents = vec![user_content(&user_prompt)];
         let body = self.build_generate_body(&system_prompt, contents);
@@ -213,11 +209,8 @@ impl GeminiProvider {
         F: Fn(&str) + Send + Sync,
         C: Fn() -> bool + Send + Sync,
     {
-        let system_prompt = compose_qa_system_prompt(
-            working_languages,
-            language_variants,
-            front_app,
-        );
+        let system_prompt =
+            compose_qa_system_prompt(working_languages, language_variants, front_app);
 
         let contents = qa_messages_to_contents(messages);
         let body = self.build_generate_body(&system_prompt, contents);
@@ -247,25 +240,25 @@ impl GeminiProvider {
         })
     }
 
-    async fn send_unary(&self, url: &str, body: &Value) -> Result<String, LLMError> {
-        let mut request = self
+    /// Shared request builder: Content-Type + optional `x-goog-api-key` + JSON body.
+    /// `streaming` adds `Accept: text/event-stream`.
+    fn build_request(&self, url: &str, body: &Value, streaming: bool) -> reqwest::RequestBuilder {
+        let mut req = self
             .client
             .post(url)
             .header("Content-Type", "application/json");
-        if !self.config.api_key.trim().is_empty() {
-            request = request.header("x-goog-api-key", self.config.api_key.as_str());
+        if streaming {
+            req = req.header("Accept", "text/event-stream");
         }
-        let request = request.json(body);
+        if !self.config.api_key.trim().is_empty() {
+            req = req.header("x-goog-api-key", self.config.api_key.as_str());
+        }
+        req.json(body)
+    }
 
-        let response = match request.send().await {
-            Ok(r) => r,
-            Err(e) => {
-                if e.is_timeout() {
-                    return Err(LLMError::Timeout);
-                }
-                return Err(LLMError::Network(e.to_string()));
-            }
-        };
+    async fn send_unary(&self, url: &str, body: &Value) -> Result<String, LLMError> {
+        let request = self.build_request(url, body, false);
+        let response = request.send().await.map_err(map_send_err)?;
 
         let status = response.status();
         let body_text = response
@@ -298,25 +291,8 @@ impl GeminiProvider {
         F: Fn(&str) + Send + Sync,
         C: Fn() -> bool + Send + Sync,
     {
-        let mut request = self
-            .client
-            .post(url)
-            .header("Content-Type", "application/json")
-            .header("Accept", "text/event-stream");
-        if !self.config.api_key.trim().is_empty() {
-            request = request.header("x-goog-api-key", self.config.api_key.as_str());
-        }
-        let request = request.json(body);
-
-        let response = match request.send().await {
-            Ok(r) => r,
-            Err(e) => {
-                if e.is_timeout() {
-                    return Err(LLMError::Timeout);
-                }
-                return Err(LLMError::Network(e.to_string()));
-            }
-        };
+        let request = self.build_request(url, body, true);
+        let response = request.send().await.map_err(map_send_err)?;
 
         let status = response.status();
         if !status.is_success() {
@@ -408,6 +384,15 @@ impl GeminiProvider {
 }
 
 // ─────────────────────── Internal helpers ───────────────────────
+
+/// Timeout → `LLMError::Timeout`, everything else → `Network`. Shared by `send_unary` / `send_streaming`.
+fn map_send_err(e: reqwest::Error) -> LLMError {
+    if e.is_timeout() {
+        LLMError::Timeout
+    } else {
+        LLMError::Network(e.to_string())
+    }
+}
 
 fn user_content(text: &str) -> Value {
     json!({ "role": "user", "parts": [{ "text": text }] })

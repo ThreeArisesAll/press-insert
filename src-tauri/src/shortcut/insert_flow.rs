@@ -13,9 +13,9 @@
 use super::focus_restore::build_focus_restore_plan;
 use super::insert_step::{plan_insert_sequence, InsertStep};
 use crate::insert_session::{
-    begin_insert_session, derive_focus_target, end_main_window_input_flow,
-    ensure_insert_session_available, set_main_window_visibility, ForegroundWindowInfo,
-    InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
+    begin_insert_session_atomic, derive_focus_target, end_main_window_input_flow,
+    set_main_window_visibility, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
+    ShortcutGlobalState,
 };
 use crate::shortcut::clipboard_ops::{
     copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
@@ -171,8 +171,10 @@ pub(crate) fn activate_main_window_input_flow<F>(
 where
     F: FnOnce() -> Result<(), String>,
 {
-    ensure_insert_session_available(state, InsertSessionOwner::MainWindow)?;
-    begin_insert_session(state, InsertSessionOwner::MainWindow, target)?;
+    // ponytail: atomic check-and-set closes the TOCTOU window that
+    // ensure_insert_session_available + begin_insert_session left open
+    // (see begin_insert_session_atomic doc). Same conflict error messages.
+    begin_insert_session_atomic(state, InsertSessionOwner::MainWindow, target)?;
 
     if let Err(error) = activate_window() {
         let _ = end_main_window_input_flow(state);

@@ -2,8 +2,8 @@
 
 use super::ShortcutGlobalState;
 use crate::insert_session::{
-    active_insert_session, begin_insert_session, clear_insert_session, end_main_window_input_flow,
-    ForegroundWindowInfo, InsertSessionOwner,
+    active_insert_session, begin_insert_session_atomic, clear_insert_session,
+    end_main_window_input_flow, ForegroundWindowInfo, InsertSessionOwner,
 };
 
 #[test]
@@ -20,7 +20,7 @@ fn session_lifecycle() {
     assert!(active_insert_session(&coordinator).unwrap().is_none());
 
     // Begin a session
-    begin_insert_session(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
+    begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
     let session = active_insert_session(&coordinator).unwrap().unwrap();
     assert_eq!(session.owner, InsertSessionOwner::MainWindow);
 
@@ -34,7 +34,7 @@ fn conflict_detection() {
     let coordinator = ShortcutGlobalState::new();
 
     // Begin Main Window session
-    begin_insert_session(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
+    begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
 
     // Direct Insert should conflict
     let result = coordinator.ensure_session_available(InsertSessionOwner::DirectInsert);
@@ -79,7 +79,7 @@ fn target_window_snapshot() {
 fn end_main_window_input_flow_clears_state() {
     let coordinator = ShortcutGlobalState::new();
 
-    begin_insert_session(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
+    begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
     coordinator.set_window_visible(true).unwrap();
 
     end_main_window_input_flow(&coordinator).unwrap();
@@ -120,7 +120,7 @@ fn shortcut_global_state_wraps_coordinator() {
 fn cancel_clears_sessions() {
     let coordinator = ShortcutGlobalState::new();
 
-    begin_insert_session(&coordinator, InsertSessionOwner::DirectInsert, None).unwrap();
+    begin_insert_session_atomic(&coordinator, InsertSessionOwner::DirectInsert, None).unwrap();
     assert!(active_insert_session(&coordinator).unwrap().is_some());
 
     coordinator.cancel();
