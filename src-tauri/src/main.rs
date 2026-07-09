@@ -353,7 +353,6 @@ fn main() {
             window::commands::get_window_behavior,
             window::commands::show_main_window,
             window::commands::hide_main_window,
-            window::commands::toggle_always_on_top,
             clipboard::start_clipboard_monitoring,
             clipboard::stop_clipboard_monitoring,
             clipboard::is_clipboard_monitoring_enabled,

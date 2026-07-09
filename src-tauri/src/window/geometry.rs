@@ -19,22 +19,6 @@ pub(crate) struct MonitorBounds {
 
 const WINDOW_GEOMETRY_SETTING_KEY: &str = "window_geometry";
 
-pub(crate) fn parse_persisted_window_geometry(value: &str) -> Option<PersistedWindowGeometry> {
-    serde_json::from_str::<PersistedWindowGeometry>(value).ok()
-}
-
-fn capture_window_geometry(window: &WebviewWindow) -> Result<PersistedWindowGeometry, String> {
-    let position = window.outer_position().map_err(|e| e.to_string())?;
-    let size = window.outer_size().map_err(|e| e.to_string())?;
-
-    Ok(PersistedWindowGeometry {
-        x: position.x,
-        y: position.y,
-        width: size.width,
-        height: size.height,
-    })
-}
-
 pub(crate) fn get_monitor_bounds(window: &WebviewWindow) -> Result<Vec<MonitorBounds>, String> {
     window
         .available_monitors()
@@ -97,8 +81,11 @@ pub(crate) fn restore_window_geometry(
 pub(crate) fn get_saved_window_geometry(
     app_handle: &AppHandle,
 ) -> Result<Option<PersistedWindowGeometry>, String> {
-    crate::services::get_setting(app_handle, WINDOW_GEOMETRY_SETTING_KEY)
-        .map(|value| value.as_deref().and_then(parse_persisted_window_geometry))
+    crate::services::get_setting(app_handle, WINDOW_GEOMETRY_SETTING_KEY).map(|value| {
+        value
+            .as_deref()
+            .and_then(|v| serde_json::from_str::<PersistedWindowGeometry>(v).ok())
+    })
 }
 
 pub fn persist_main_window_geometry(app_handle: &AppHandle) -> Result<(), String> {
@@ -106,8 +93,15 @@ pub fn persist_main_window_geometry(app_handle: &AppHandle) -> Result<(), String
         return Ok(());
     };
 
-    let geometry = capture_window_geometry(&window)?;
-    let serialized = serde_json::to_string(&geometry).map_err(|e| e.to_string())?;
+    let position = window.outer_position().map_err(|e| e.to_string())?;
+    let size = window.outer_size().map_err(|e| e.to_string())?;
+    let serialized = serde_json::to_string(&PersistedWindowGeometry {
+        x: position.x,
+        y: position.y,
+        width: size.width,
+        height: size.height,
+    })
+    .map_err(|e| e.to_string())?;
 
     crate::services::set_setting(app_handle, WINDOW_GEOMETRY_SETTING_KEY, &serialized)?;
 

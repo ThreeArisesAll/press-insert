@@ -6,12 +6,8 @@ pub mod init;
 
 // Re-export all public items to maintain crate::window::X access paths
 pub use behavior::{
-    apply_window_behavior, get_stored_window_behavior, set_quitting, set_window_behavior_mode,
-    SetWindowBehaviorInput, WindowBehaviorMode, WindowState,
-};
-pub use commands::{
-    get_window_behavior, hide_main_window, set_window_behavior, show_main_window,
-    toggle_always_on_top,
+    get_stored_window_behavior, set_quitting, set_window_behavior_mode, SetWindowBehaviorInput,
+    WindowBehaviorMode, WindowState,
 };
 pub use focus::restore_main_window_for_interaction;
 pub use geometry::persist_main_window_geometry;
@@ -20,12 +16,12 @@ pub use init::init_window_state;
 #[cfg(test)]
 mod tests {
     use crate::window::behavior::{
-        get_startup_window_presentation, parse_persisted_window_behavior, should_close_to_tray,
+        get_startup_window_presentation, parse_persisted_window_behavior,
         StartupWindowPresentation, WindowBehaviorMode,
     };
     use crate::window::geometry::{
-        is_window_geometry_within_monitor, parse_persisted_window_geometry,
-        should_restore_window_geometry, MonitorBounds, PersistedWindowGeometry,
+        is_window_geometry_within_monitor, should_restore_window_geometry, MonitorBounds,
+        PersistedWindowGeometry,
     };
 
     #[test]
@@ -86,19 +82,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_persisted_window_geometry_accepts_json_payload() {
-        assert_eq!(
-            parse_persisted_window_geometry(r#"{"x":120,"y":80,"width":900,"height":700}"#),
-            Some(PersistedWindowGeometry {
-                x: 120,
-                y: 80,
-                width: 900,
-                height: 700,
-            })
-        );
-    }
-
-    #[test]
     fn window_geometry_restore_requires_geometry_to_fit_monitor_bounds() {
         let geometry = PersistedWindowGeometry {
             x: -1400,
@@ -150,13 +133,6 @@ mod tests {
         }];
 
         assert!(!should_restore_window_geometry(&geometry, &monitors));
-    }
-
-    #[test]
-    fn close_action_is_minimize_to_tray_for_all_window_modes() {
-        assert!(should_close_to_tray(&WindowBehaviorMode::Normal));
-        assert!(should_close_to_tray(&WindowBehaviorMode::Minimize));
-        assert!(should_close_to_tray(&WindowBehaviorMode::AlwaysOnTop));
     }
 
     #[test]

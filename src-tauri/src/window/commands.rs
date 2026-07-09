@@ -3,7 +3,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
 use crate::window::{
     get_stored_window_behavior, restore_main_window_for_interaction, set_window_behavior_mode,
-    SetWindowBehaviorInput, WindowBehaviorMode,
+    SetWindowBehaviorInput,
 };
 
 /// Set window behavior mode
@@ -38,29 +38,4 @@ pub async fn hide_main_window(app_handle: AppHandle) -> Result<(), String> {
     let shortcut_state: State<ShortcutGlobalState> = app_handle.state();
     end_main_window_input_flow(shortcut_state.inner())?;
     Ok(())
-}
-
-/// Toggle always on top state
-#[tauri::command]
-pub async fn toggle_always_on_top(app_handle: AppHandle) -> Result<bool, String> {
-    if let Some(window) = app_handle.get_webview_window("main") {
-        let current = window.is_always_on_top().map_err(|e| e.to_string())?;
-        let new_state = !current;
-
-        window
-            .set_always_on_top(new_state)
-            .map_err(|e| e.to_string())?;
-
-        // Update stored mode
-        let new_mode = if new_state {
-            WindowBehaviorMode::AlwaysOnTop
-        } else {
-            WindowBehaviorMode::Normal
-        };
-        set_window_behavior_mode(&app_handle, new_mode)?;
-
-        Ok(new_state)
-    } else {
-        Ok(false)
-    }
 }

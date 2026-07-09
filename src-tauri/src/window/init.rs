@@ -2,8 +2,8 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
 use crate::window::behavior::{
-    get_startup_window_presentation, parse_persisted_window_behavior, should_close_to_tray,
-    WindowState, WINDOW_BEHAVIOR_SETTING_KEY,
+    get_startup_window_presentation, parse_persisted_window_behavior, WindowState,
+    WINDOW_BEHAVIOR_SETTING_KEY,
 };
 use crate::window::geometry::{
     get_monitor_bounds, get_saved_window_geometry, restore_window_geometry,
@@ -13,14 +13,14 @@ use crate::window::{get_stored_window_behavior, WindowBehaviorMode};
 
 /// Initialize window state from settings
 pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> Result<(), String> {
-    // Initialize window state
     app_handle.manage(WindowState::default());
 
-    // Load saved behavior mode from settings
     let saved_mode = crate::services::get_setting(app_handle, WINDOW_BEHAVIOR_SETTING_KEY)?
         .as_deref()
         .and_then(parse_persisted_window_behavior)
         .unwrap_or(WindowBehaviorMode::Normal);
+
+    let startup_presentation = get_startup_window_presentation(&saved_mode, launch_in_background);
 
     // Store initial window behavior in memory without re-writing database state.
     {
@@ -29,10 +29,9 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
             .behavior_mode
             .lock()
             .map_err(|e| format!("Failed to lock window state: {}", e))?;
-        *current_mode = saved_mode.clone();
+        *current_mode = saved_mode;
     }
 
-    let startup_presentation = get_startup_window_presentation(&saved_mode, launch_in_background);
     if let Some(window) = app_handle.get_webview_window("main") {
         if let Some(saved_geometry) = get_saved_window_geometry(app_handle)? {
             let monitor_bounds = get_monitor_bounds(&window)?;
@@ -46,18 +45,13 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
             .map_err(|e| e.to_string())?;
 
         if startup_presentation.visible {
-            let _ = window.unminimize();
             window.show().map_err(|e| e.to_string())?;
         } else {
             window.hide().map_err(|e| e.to_string())?;
         }
-    }
 
-    // Setup window close event handler
-    // In Tauri 2.0, we use the window's on_window_event method
-    if let Some(window) = app_handle.get_webview_window("main") {
+        // Close-to-tray: prevent close, hide instead (unless quitting).
         let app_handle_clone = app_handle.clone();
-
         window.on_window_event(move |event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 // During quit (e.g. NSApp.terminate()), let the window close
@@ -70,44 +64,38 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
 
                 let mode = get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
 
-                if should_close_to_tray(&mode) {
-                    // Always send close action to tray instead of exiting the app.
-                    api.prevent_close();
-                    if let Some(w) = app_handle_clone.get_webview_window("main") {
-                        // For non-AlwaysOnTop modes, disable always-on-top so the
-                        // window does not stay topmost while hidden in the tray.
-                        // AlwaysOnTop mode preserves its flag since topmost is
-                        // the expected behavior when the window is shown again.
-                        if mode != WindowBehaviorMode::AlwaysOnTop {
-                            if let Err(e) = w.set_always_on_top(false) {
-                                tracing::error!(error = %e, "Failed to disable always-on-top on close-to-tray");
-                            }
+                // Always send close action to tray instead of exiting the app.
+                api.prevent_close();
+                if let Some(w) = app_handle_clone.get_webview_window("main") {
+                    // For non-AlwaysOnTop modes, disable always-on-top so the
+                    // window does not stay topmost while hidden in the tray.
+                    // AlwaysOnTop mode preserves its flag since topmost is
+                    // the expected behavior when the window is shown again.
+                    if mode != WindowBehaviorMode::AlwaysOnTop {
+                        if let Err(e) = w.set_always_on_top(false) {
+                            tracing::error!(error = %e, "Failed to disable always-on-top on close-to-tray");
                         }
-                        let _ = w.hide();
                     }
-                    let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
-                    if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
-                        tracing::error!(error = %error, "Failed to clear main window input flow on tray close");
-                    }
+                    let _ = w.hide();
+                }
+                let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
+                if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
+                    tracing::error!(error = %error, "Failed to clear main window input flow on tray close");
                 }
             }
         });
-    }
 
-    // Setup minimize-to-tray behavior for Windows
-    #[cfg(target_os = "windows")]
-    {
-        if let Some(window) = app_handle.get_webview_window("main") {
+        // Minimize-to-tray polling for Windows.
+        // Tauri 2.0 doesn't expose a minimize event, so poll instead.
+        // This task runs for the app lifetime; tokio cleans it up on exit.
+        #[cfg(target_os = "windows")]
+        {
             let app_handle_clone = app_handle.clone();
             let window_clone = window.clone();
-
-            // Tauri 2.0 doesn't expose a minimize event, so poll instead.
-            // This task runs for the app lifetime; tokio cleans it up on exit.
             tauri::async_runtime::spawn(async move {
                 let mut was_minimized = false;
                 loop {
                     tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
-
                     if let Ok(true) = window_clone.is_minimized() {
                         let mode =
                             get_stored_window_behavior(&app_handle_clone).unwrap_or_default();

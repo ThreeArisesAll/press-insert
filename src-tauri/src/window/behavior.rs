@@ -67,13 +67,6 @@ pub fn set_quitting(app_handle: &AppHandle) {
     state.is_quitting.store(true, Ordering::SeqCst);
 }
 
-pub(crate) fn should_close_to_tray(_mode: &WindowBehaviorMode) -> bool {
-    // Every existing mode closes to tray. When adding a variant that should NOT
-    // close to tray, change this to an explicit match so the compiler enforces
-    // the decision for each variant.
-    true
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct StartupWindowPresentation {
     pub(crate) always_on_top: bool,
@@ -100,7 +93,7 @@ pub(crate) fn parse_persisted_window_behavior(value: &str) -> Option<WindowBehav
 // ============================================================================
 
 /// Apply window behavior based on the current mode
-pub fn apply_window_behavior(
+pub(crate) fn apply_window_behavior(
     app_handle: &AppHandle,
     mode: &WindowBehaviorMode,
 ) -> Result<(), String> {
