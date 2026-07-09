@@ -1,4 +1,3 @@
-#![allow(dead_code, unused_imports, unused_variables)]
 use std::time::Duration;
 
 use crate::windows_ime_protocol::ImeSubmitStatus;
@@ -15,13 +14,14 @@ const IME_NATIVE_ASYNC_COMMIT_TIMEOUT_MS: u64 =
 // commits and duplicates insertion.
 pub const IME_SUBMIT_TIMEOUT: Duration =
     Duration::from_millis(IME_NATIVE_ASYNC_COMMIT_TIMEOUT_MS + IME_SUBMIT_TIMEOUT_MARGIN_MS);
-const IME_PIPE_RETRY_INTERVAL: Duration = Duration::from_millis(25);
-
+#[cfg(any(target_os = "windows", test))]
 const ERROR_FILE_NOT_FOUND: u32 = 2;
+#[cfg(any(target_os = "windows", test))]
 const ERROR_PATH_NOT_FOUND: u32 = 3;
+#[cfg(any(target_os = "windows", test))]
 const ERROR_SEM_TIMEOUT: u32 = 121;
+#[cfg(any(target_os = "windows", test))]
 const ERROR_PIPE_BUSY: u32 = 231;
-const NMPWAIT_NOWAIT: u32 = 0x00000001;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowsImeIpcError {
@@ -48,6 +48,7 @@ impl std::error::Error for WindowsImeIpcError {}
 
 pub type WindowsImeIpcResult<T> = Result<T, WindowsImeIpcError>;
 
+#[cfg(any(target_os = "windows", test))]
 fn map_wait_named_pipe_error(error_code: Option<u32>) -> WindowsImeIpcError {
     match error_code {
         Some(ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND | ERROR_PIPE_BUSY) => {
@@ -59,6 +60,7 @@ fn map_wait_named_pipe_error(error_code: Option<u32>) -> WindowsImeIpcError {
     }
 }
 
+#[cfg(any(target_os = "windows", test))]
 fn is_retryable_pipe_error(error_code: Option<u32>) -> bool {
     matches!(
         error_code,
@@ -184,12 +186,15 @@ mod windows_pipe {
 
     use super::{
         ImeSubmitRequest, PendingImeSubmit, WindowsImeIpcError, WindowsImeIpcResult,
-        IME_CLIENT_WAIT_TIMEOUT, IME_PIPE_RETRY_INTERVAL, IME_SUBMIT_TIMEOUT,
+        IME_CLIENT_WAIT_TIMEOUT, IME_SUBMIT_TIMEOUT,
     };
     use crate::windows_ime_protocol::{
         decode_message, encode_message, ime_pipe_candidate_names_for_target,
         ime_pipe_name_for_target, ImePipeMessage, PRESSINSERT_IME_PROTOCOL_VERSION,
     };
+
+    const IME_PIPE_RETRY_INTERVAL: Duration = Duration::from_millis(25);
+    const NMPWAIT_NOWAIT: u32 = 0x00000001;
 
     extern "system" {
         fn WaitNamedPipeW(lpNamedPipeName: *const u16, nTimeOut: u32) -> i32;
@@ -337,7 +342,7 @@ mod windows_pipe {
             .chain(std::iter::once(0))
             .collect::<Vec<u16>>();
 
-        let is_ready = unsafe { WaitNamedPipeW(pipe_name.as_ptr(), super::NMPWAIT_NOWAIT) };
+        let is_ready = unsafe { WaitNamedPipeW(pipe_name.as_ptr(), NMPWAIT_NOWAIT) };
         if is_ready != 0 {
             return Ok(());
         }
