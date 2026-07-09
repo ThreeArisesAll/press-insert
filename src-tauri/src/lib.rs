@@ -77,7 +77,6 @@ pub mod net;
 pub mod permissions;
 pub mod persistence;
 pub mod polish;
-pub mod qa_hotkey;
 pub mod recorder;
 pub mod selection;
 pub mod shortcut_binding;

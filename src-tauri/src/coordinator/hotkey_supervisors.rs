@@ -133,7 +133,7 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
         // the manager to be constructed on the main thread. Otherwise register() appears to succeed
         // but events are never dispatched — this was issue #118. PR #119's first version missed
         // this critical step, causing hotkey presses to produce no response. Here we use
-        // run_on_main_thread to jump QaHotkeyMonitor::start to the main thread, then return
+        // run_on_main_thread to jump ComboHotkeyMonitor::start to the main thread, then return
         // the result via a channel.
         let app = inner.app.lock().clone();
         let app = match app {
@@ -145,11 +145,12 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
             }
         };
 
-        let (tx, rx) = mpsc::channel::<QaHotkeyEvent>();
-        let (init_tx, init_rx) = mpsc::sync_channel::<Result<QaHotkeyMonitor, QaHotkeyError>>(1);
+        let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
+        let (init_tx, init_rx) =
+            mpsc::sync_channel::<Result<ComboHotkeyMonitor, ComboHotkeyError>>(1);
         let binding_for_main = binding.clone();
         let _ = app.run_on_main_thread(move || {
-            let result = QaHotkeyMonitor::start(binding_for_main, tx);
+            let result = ComboHotkeyMonitor::start(binding_for_main, tx);
             let _ = init_tx.send(result);
         });
 
@@ -194,17 +195,17 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
     }
 }
 
-pub(crate) fn qa_hotkey_bridge_loop(inner: Arc<Inner>, rx: mpsc::Receiver<QaHotkeyEvent>) {
+pub(crate) fn qa_hotkey_bridge_loop(inner: Arc<Inner>, rx: mpsc::Receiver<ComboHotkeyEvent>) {
     while let Ok(evt) = rx.recv() {
         if inner.shortcut_recording_active.load(Ordering::SeqCst) {
             continue;
         }
         let inner_cloned = Arc::clone(&inner);
         match evt {
-            QaHotkeyEvent::Pressed => {
+            ComboHotkeyEvent::Pressed => {
                 async_runtime::spawn(async move { handle_qa_hotkey_pressed(&inner_cloned).await });
             }
-            QaHotkeyEvent::Released => { /* QA hotkey ignores release edges */ }
+            ComboHotkeyEvent::Released => { /* QA hotkey ignores release edges */ }
         }
     }
 }

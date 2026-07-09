@@ -31,7 +31,6 @@ use crate::polish::{
     ActiveLLMProvider, CodexOAuthConfig, CodexOAuthLLMProvider, OpenAICompatibleConfig,
     OpenAICompatibleLLMProvider, CODEX_DEFAULT_MODEL, CODEX_OAUTH_PROVIDER_ID,
 };
-use crate::qa_hotkey::{QaHotkeyError, QaHotkeyEvent, QaHotkeyMonitor};
 use crate::recorder::{Recorder, RecorderError};
 use crate::selection::capture_selection;
 #[cfg(target_os = "windows")]
@@ -147,7 +146,7 @@ pub(crate) struct Inner {
     combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     translation_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     translation_modifier_seen: AtomicBool,
-    qa_hotkey: Mutex<Option<QaHotkeyMonitor>>,
+    qa_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     last_capsule_state: Mutex<Option<CapsuleState>>,
     qa_state: Mutex<QaSessionState>,
     capsule_layout: Mutex<Option<CapsuleLayoutState>>,
@@ -354,8 +353,8 @@ impl Coordinator {
                 }
                 return;
             }
-            let (tx, rx) = mpsc::channel::<QaHotkeyEvent>();
-            match QaHotkeyMonitor::start(binding_for_main, tx) {
+            let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
+            match ComboHotkeyMonitor::start(binding_for_main, tx) {
                 Ok(monitor) => {
                     *inner_clone.qa_hotkey.lock() = Some(monitor);
                     log::info!("[coord] QA hotkey listener installed on main thread (via update)");

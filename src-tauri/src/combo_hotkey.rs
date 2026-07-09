@@ -19,18 +19,15 @@ use crate::shortcut_binding::{parse_global_hotkey, ShortcutBindingError};
 use crate::types::ShortcutBinding;
 
 #[derive(Debug, Clone, Copy)]
-pub enum HotkeyEvent {
+pub enum ComboHotkeyEvent {
     /// User pressed the configured combo key.
     Pressed,
     /// User released the configured combo key (used to end recording in Hold mode).
     Released,
 }
 
-// Backward-compat aliases.
-pub type ComboHotkeyEvent = HotkeyEvent;
-
 #[derive(Debug, thiserror::Error)]
-pub enum HotkeyError {
+pub enum ComboHotkeyError {
     #[error("Unsupported modifier: {0}")]
     UnsupportedModifier(String),
     #[error("Unsupported key: {0}")]
@@ -41,36 +38,33 @@ pub enum HotkeyError {
     ManagerInitFailed(String),
 }
 
-/// Backward-compat alias.
-pub type ComboHotkeyError = HotkeyError;
-
 /// Global hotkey listener for combo-style shortcut keys. Unregisters on `Drop`.
 ///
 /// Internally uses the `global-hotkey` crate; the event forwarding thread holds a shared `Sender`.
 /// Forwards both Pressed **and** Released edge events.
-pub struct GlobalHotkeyMonitor {
+pub struct ComboHotkeyMonitor {
     inner: Arc<Inner>,
 }
 
 struct Inner {
     registered: Mutex<Option<RegisteredHotkey>>,
-    tx: Sender<HotkeyEvent>,
+    tx: Sender<ComboHotkeyEvent>,
 }
 
 // global-hotkey 0.6's GlobalHotKeyManager internally holds HHOOK / window handle and other
-// `*mut c_void` on Windows; the crate doesn't mark them Send/Sync. Same as qa_hotkey.rs.
+// `*mut c_void` on Windows; the crate doesn't mark them Send/Sync.
 unsafe impl Send for Inner {}
 unsafe impl Sync for Inner {}
 
-/// Backward-compat alias.
-pub type ComboHotkeyMonitor = GlobalHotkeyMonitor;
-
-impl GlobalHotkeyMonitor {
+impl ComboHotkeyMonitor {
     /// Start the listener and register a combo key. `tx` receives an event on each press/release edge.
     ///
     /// **Note**: The `global-hotkey` crate requires the manager to be constructed on the main
     /// thread on macOS. The caller must ensure this is triggered from the main thread.
-    pub fn start(binding: ShortcutBinding, tx: Sender<HotkeyEvent>) -> Result<Self, HotkeyError> {
+    pub fn start(
+        binding: ShortcutBinding,
+        tx: Sender<ComboHotkeyEvent>,
+    ) -> Result<Self, ComboHotkeyError> {
         let hotkey = parse_binding(&binding)?;
         let registered = register_and_forward(hotkey, &tx)?;
         Ok(Self {
@@ -82,7 +76,7 @@ impl GlobalHotkeyMonitor {
     }
 
     /// Replace the currently registered combo key (when user changed it in Settings).
-    pub fn update_binding(&self, binding: ShortcutBinding) -> Result<(), HotkeyError> {
+    pub fn update_binding(&self, binding: ShortcutBinding) -> Result<(), ComboHotkeyError> {
         let next = parse_binding(&binding)?;
         let mut current = self.inner.registered.lock();
         if let Some(prev) = current.as_ref() {
@@ -107,26 +101,26 @@ impl Drop for ComboHotkeyMonitor {
 /// channel (`global_hotkey_runtime::dispatch`), so no per-consumer id filter is needed here.
 fn register_and_forward(
     hotkey: global_hotkey::hotkey::HotKey,
-    tx: &Sender<HotkeyEvent>,
-) -> Result<RegisteredHotkey, HotkeyError> {
-    let runtime =
-        GlobalHotkeyRuntime::shared().map_err(|e| HotkeyError::ManagerInitFailed(e.to_string()))?;
+    tx: &Sender<ComboHotkeyEvent>,
+) -> Result<RegisteredHotkey, ComboHotkeyError> {
+    let runtime = GlobalHotkeyRuntime::shared()
+        .map_err(|e| ComboHotkeyError::ManagerInitFailed(e.to_string()))?;
     let (registered, rx) = runtime
         .register(hotkey)
-        .map_err(|e| HotkeyError::RegisterFailed(e.to_string()))?;
+        .map_err(|e| ComboHotkeyError::RegisterFailed(e.to_string()))?;
     let tx = tx.clone();
     std::thread::Builder::new()
         .name("press-insert-combo-hotkey-forward".into())
         .spawn(move || forward_loop(rx, tx))
-        .map_err(|e| HotkeyError::RegisterFailed(format!("spawn forward thread: {e}")))?;
+        .map_err(|e| ComboHotkeyError::RegisterFailed(format!("spawn forward thread: {e}")))?;
     Ok(registered)
 }
 
-fn forward_loop(rx: Receiver<GlobalHotKeyEvent>, tx: Sender<HotkeyEvent>) {
+fn forward_loop(rx: Receiver<GlobalHotKeyEvent>, tx: Sender<ComboHotkeyEvent>) {
     while let Ok(event) = rx.recv() {
         let hotkey_event = match event.state() {
-            HotKeyState::Pressed => HotkeyEvent::Pressed,
-            HotKeyState::Released => HotkeyEvent::Released,
+            HotKeyState::Pressed => ComboHotkeyEvent::Pressed,
+            HotKeyState::Released => ComboHotkeyEvent::Released,
         };
         if let Err(e) = tx.send(hotkey_event) {
             log::warn!("[hotkey] event dispatch failed: {e}");
@@ -137,15 +131,17 @@ fn forward_loop(rx: Receiver<GlobalHotKeyEvent>, tx: Sender<HotkeyEvent>) {
 }
 
 /// Test if a combo key can be registered (does not actually register, only validates format).
-pub fn validate_binding(binding: &ShortcutBinding) -> Result<(), HotkeyError> {
+pub fn validate_binding(binding: &ShortcutBinding) -> Result<(), ComboHotkeyError> {
     parse_binding(binding)?;
     Ok(())
 }
 
-fn parse_binding(binding: &ShortcutBinding) -> Result<global_hotkey::hotkey::HotKey, HotkeyError> {
+fn parse_binding(
+    binding: &ShortcutBinding,
+) -> Result<global_hotkey::hotkey::HotKey, ComboHotkeyError> {
     parse_global_hotkey(binding).map_err(|e| match e {
-        ShortcutBindingError::UnsupportedModifier(m) => HotkeyError::UnsupportedModifier(m),
-        ShortcutBindingError::UnsupportedKey(k) => HotkeyError::UnsupportedKey(k),
+        ShortcutBindingError::UnsupportedModifier(m) => ComboHotkeyError::UnsupportedModifier(m),
+        ShortcutBindingError::UnsupportedKey(k) => ComboHotkeyError::UnsupportedKey(k),
     })
 }
 
@@ -189,7 +185,7 @@ mod tests {
         };
         assert!(matches!(
             parse_binding(&binding),
-            Err(HotkeyError::UnsupportedModifier(_))
+            Err(ComboHotkeyError::UnsupportedModifier(_))
         ));
     }
 
@@ -201,7 +197,7 @@ mod tests {
         };
         assert!(matches!(
             parse_binding(&binding),
-            Err(HotkeyError::UnsupportedKey(_))
+            Err(ComboHotkeyError::UnsupportedKey(_))
         ));
     }
 
@@ -213,7 +209,7 @@ mod tests {
         };
         assert!(matches!(
             validate_binding(&binding),
-            Err(HotkeyError::UnsupportedKey(_))
+            Err(ComboHotkeyError::UnsupportedKey(_))
         ));
     }
 
@@ -225,7 +221,7 @@ mod tests {
         };
         assert!(matches!(
             validate_binding(&binding),
-            Err(HotkeyError::UnsupportedKey(_))
+            Err(ComboHotkeyError::UnsupportedKey(_))
         ));
     }
 
@@ -250,8 +246,8 @@ mod tests {
 
         forward_loop(event_rx, out_tx);
 
-        assert!(matches!(out_rx.recv().unwrap(), HotkeyEvent::Pressed));
-        assert!(matches!(out_rx.recv().unwrap(), HotkeyEvent::Released));
+        assert!(matches!(out_rx.recv().unwrap(), ComboHotkeyEvent::Pressed));
+        assert!(matches!(out_rx.recv().unwrap(), ComboHotkeyEvent::Released));
         assert!(out_rx.try_recv().is_err());
     }
 
