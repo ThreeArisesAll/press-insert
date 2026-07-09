@@ -52,33 +52,6 @@ fn has_autostart_flag(args: &[String]) -> bool {
         .any(|arg| arg == constants::startup::AUTOSTART_ARG)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)]
-enum SecondaryInstanceAction {
-    RestoreMainWindow,
-    Ignore,
-    DevBackendQuit,
-}
-
-#[allow(dead_code)]
-fn has_dev_backend_quit_flag(args: &[String]) -> bool {
-    cfg!(debug_assertions)
-        && args
-            .iter()
-            .any(|arg| arg == constants::startup::DEV_BACKEND_QUIT_ARG)
-}
-
-#[allow(dead_code)]
-fn get_secondary_instance_action(args: &[String]) -> SecondaryInstanceAction {
-    if has_dev_backend_quit_flag(args) {
-        SecondaryInstanceAction::DevBackendQuit
-    } else if has_autostart_flag(args) {
-        SecondaryInstanceAction::Ignore
-    } else {
-        SecondaryInstanceAction::RestoreMainWindow
-    }
-}
-
 fn has_startup_self_check_flag(args: &[String]) -> bool {
     args.iter()
         .any(|arg| arg == constants::startup::SELF_CHECK_ARGS)
@@ -642,10 +615,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        get_secondary_instance_action, has_autostart_flag, has_dev_backend_quit_flag,
-        has_startup_self_check_flag, maybe_run_startup_self_check, SecondaryInstanceAction,
-    };
+    use super::{has_autostart_flag, has_startup_self_check_flag, maybe_run_startup_self_check};
     use crate::constants;
 
     #[test]
@@ -669,15 +639,6 @@ mod tests {
     }
 
     #[test]
-    fn secondary_instance_restore_is_default_without_flags() {
-        let args = vec!["press-insert.exe".to_string()];
-        assert_eq!(
-            get_secondary_instance_action(&args),
-            SecondaryInstanceAction::RestoreMainWindow
-        );
-    }
-
-    #[test]
     fn detects_startup_self_check_flag() {
         let args = vec![
             "press-insert.exe".to_string(),
@@ -690,38 +651,5 @@ mod tests {
     fn startup_self_check_not_triggered_without_flag() {
         let args = vec!["press-insert.exe".to_string()];
         assert!(!maybe_run_startup_self_check(&args));
-    }
-
-    #[test]
-    fn detects_dev_backend_quit_flag_in_debug_builds() {
-        let args = vec![
-            "press-insert.exe".to_string(),
-            constants::startup::DEV_BACKEND_QUIT_ARG.to_string(),
-        ];
-        assert!(has_dev_backend_quit_flag(&args));
-    }
-
-    #[test]
-    fn secondary_instance_action_prefers_dev_backend_quit_over_restore() {
-        let args = vec![
-            "press-insert.exe".to_string(),
-            constants::startup::DEV_BACKEND_QUIT_ARG.to_string(),
-        ];
-        assert_eq!(
-            get_secondary_instance_action(&args),
-            SecondaryInstanceAction::DevBackendQuit
-        );
-    }
-
-    #[test]
-    fn secondary_instance_action_ignores_autostart_launches() {
-        let args = vec![
-            "press-insert.exe".to_string(),
-            constants::startup::AUTOSTART_ARG.to_string(),
-        ];
-        assert_eq!(
-            get_secondary_instance_action(&args),
-            SecondaryInstanceAction::Ignore
-        );
     }
 }
