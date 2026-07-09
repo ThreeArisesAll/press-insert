@@ -28,30 +28,17 @@ pub enum PressInsertError {
 
 // Manual Serialize — thiserror doesn't derive Serialize, and the
 // `#[from]` fields contain foreign error types that aren't Serialize.
-// We serialize just the message; the variant `kind` is never read by the
-// frontend (it stringifies the rejection via `String(error)`), so carrying
-// it is dead weight.
+// Serialize as a plain string: the frontend rejects to `String(error)`,
+// so an object shape shows `[object Object]`; a string shows the message.
+// ponytail: to_string() keeps the thiserror Display prefix ("Database error:",
+// etc.) — useful context for users, and the clean-message stripping never
+// shipped (it was buried in an object nobody read correctly).
 impl Serialize for PressInsertError {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
     {
-        use serde::ser::SerializeMap;
-
-        let message = match self {
-            PressInsertError::Database(e) => e.to_string(),
-            PressInsertError::Io(e) => e.to_string(),
-            PressInsertError::Validation { message } => message.clone(),
-            PressInsertError::NotFound { resource, id } => {
-                format!("{} with id {}", resource, id)
-            }
-            PressInsertError::PermissionDenied(msg) => msg.clone(),
-            PressInsertError::Internal(msg) => msg.clone(),
-        };
-
-        let mut map = serializer.serialize_map(Some(1))?;
-        map.serialize_entry("message", &message)?;
-        map.end()
+        serializer.serialize_str(&self.to_string())
     }
 }
 

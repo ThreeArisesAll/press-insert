@@ -187,6 +187,12 @@ import { shallow } from "zustand/shallow";
 useStore(selector, shallow);
 ```
 
+### **Tauri 命令错误**：`PressInsertError` 序列化为纯字符串
+
+- `PressInsertError`（`src-tauri/src/error.rs`）实现 `Serialize` 为 `serialize_str(&self.to_string())`，即 Tauri 命令失败时前端收到的是**字符串**（含 thiserror Display 前缀，如 `"Database error: ..."`），**不是** `{ kind, message }` 对象。
+- 前端 catch 必须用 `error instanceof Error ? error.message : String(error)` 模式读取 rejection——字符串 rejection 走 `String(error)` 分支得到消息文本；对象 rejection 会得 `[object Object]`。
+- 禁止给 `PressInsertError` 加回 `kind`/结构化字段：全前端无一处读 `error.kind`，是死字段。如需区分错误类型，改在 Rust 侧 match variant 做不同处理，而非把 variant 名透传到前端。
+
 ---
 
 ## 测试
