@@ -84,6 +84,8 @@ pub mod selection;
 pub mod shortcut_binding;
 pub mod types;
 pub mod unicode_keystroke;
+#[cfg(target_os = "windows")]
+pub mod win_com;
 pub mod windows_ime_ipc;
 pub mod windows_ime_profile;
 pub mod windows_ime_protocol;

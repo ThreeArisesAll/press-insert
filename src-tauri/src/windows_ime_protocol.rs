@@ -32,7 +32,6 @@ where
         .collect::<Vec<_>>();
 
     same_process_pipe_names.sort();
-    same_process_pipe_names.dedup();
     candidates.extend(same_process_pipe_names);
     candidates
 }
@@ -89,19 +88,6 @@ pub fn decode_message(line: &str) -> Result<ImePipeMessage, serde_json::Error> {
     serde_json::from_str(line)
 }
 
-pub fn is_result_for_pending_session(
-    message: &ImePipeMessage,
-    pending_session_id: &str,
-) -> Result<(), &'static str> {
-    match message {
-        ImePipeMessage::SubmitResult { session_id, .. } if session_id == pending_session_id => {
-            Ok(())
-        }
-        ImePipeMessage::SubmitResult { .. } => Err("submit result belongs to a different session"),
-        _ => Err("message is not a submit result"),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,22 +138,5 @@ mod tests {
                 r"\\.\pipe\PressInsertImeSubmit-1234-9999".to_string(),
             ]
         );
-    }
-
-    #[test]
-    fn stale_submit_result_is_rejected() {
-        let result = ImePipeMessage::SubmitResult {
-            protocol_version: PRESSINSERT_IME_PROTOCOL_VERSION,
-            session_id: "old-session".to_string(),
-            status: ImeSubmitStatus::Committed,
-            error_code: Some("ime-busy".to_string()),
-        };
-
-        let json = encode_message(&result).expect("encode");
-        assert!(json.contains("\"errorCode\""));
-        assert!(!json.contains("\"error_code\""));
-
-        assert!(is_result_for_pending_session(&result, "current-session").is_err());
-        assert!(is_result_for_pending_session(&result, "old-session").is_ok());
     }
 }

@@ -5,22 +5,6 @@ use crate::windows_ime_profile::{
 };
 use crate::windows_ime_protocol::ImeSubmitStatus;
 
-#[derive(Debug)]
-pub enum WindowsImeSessionError {
-    Profile(String),
-    Ipc(String),
-}
-
-impl std::fmt::Display for WindowsImeSessionError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Profile(message) | Self::Ipc(message) => write!(f, "{message}"),
-        }
-    }
-}
-
-impl std::error::Error for WindowsImeSessionError {}
-
 pub fn map_ime_status_to_insert_status(status: ImeSubmitStatus) -> InsertStatus {
     match status {
         ImeSubmitStatus::Committed => InsertStatus::Inserted,
@@ -93,7 +77,6 @@ impl WindowsImeSessionController {
             let saved_profile = match self.profile_manager.capture_active_profile() {
                 Ok(snapshot) => snapshot,
                 Err(error) => {
-                    let error = WindowsImeSessionError::Profile(error.to_string());
                     log::warn!("[windows-ime] capture active profile failed: {error}");
                     return PreparedWindowsImeSession::unavailable();
                 }
@@ -105,7 +88,6 @@ impl WindowsImeSessionController {
                     pressinsert_activated: true,
                 },
                 Err(error) => {
-                    let error = WindowsImeSessionError::Profile(error.to_string());
                     log::warn!("[windows-ime] activate PressInsert profile failed: {error}");
                     PreparedWindowsImeSession::activation_failed(saved_profile)
                 }
@@ -122,18 +104,16 @@ impl WindowsImeSessionController {
         &self,
         prepared: &PreparedWindowsImeSession,
         request: ImeSubmitRequest,
-    ) -> Result<InsertStatus, WindowsImeSessionError> {
+    ) -> Result<InsertStatus, String> {
         if !prepared.is_ready_for_tsf_submit() {
-            return Err(WindowsImeSessionError::Ipc(
-                "PressInsert IME session is not active".to_string(),
-            ));
+            return Err("PressInsert IME session is not active".to_string());
         }
 
         let status = self
             .ipc
             .submit_text(request)
             .await
-            .map_err(|error| WindowsImeSessionError::Ipc(error.to_string()))?;
+            .map_err(|error| error.to_string())?;
         if should_fallback_after_ime_result(status) {
             log::warn!(
                 "[windows-ime] TSF submit returned {status:?}; falling back to non-TSF insertion"
@@ -176,12 +156,6 @@ impl WindowsImeSessionController {
     }
 }
 
-impl Default for WindowsImeSessionController {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,9 +192,7 @@ mod tests {
             )
             .await;
 
-        assert!(
-            matches!(result, Err(WindowsImeSessionError::Ipc(message)) if message == "PressInsert IME session is not active")
-        );
+        assert_eq!(result.unwrap_err(), "PressInsert IME session is not active");
     }
 
     #[test]

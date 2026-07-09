@@ -4,14 +4,13 @@ pub use platform::AudioMuteGuard;
 
 #[cfg(target_os = "windows")]
 mod platform {
-    use windows::Win32::Foundation::{BOOL, RPC_E_CHANGED_MODE};
+    use crate::win_com::ComApartment;
+    use windows::Win32::Foundation::BOOL;
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{
         eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator,
     };
-    use windows::Win32::System::Com::{
-        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
-    };
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
 
     pub struct AudioMuteGuard {
         was_muted: bool,
@@ -55,31 +54,20 @@ mod platform {
     fn with_endpoint_volume<T>(
         f: impl FnOnce(&IAudioEndpointVolume) -> Result<T, String>,
     ) -> Result<T, String> {
-        unsafe {
-            let hr = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-            let uninit_com = hr.is_ok();
-            if !hr.is_ok() && hr != RPC_E_CHANGED_MODE {
-                return Err(format!("CoInitializeEx failed: {hr:?}"));
-            }
+        // RAII: CoUninitialize runs on success, error, AND panic unwind — the
+        // previous hand-rolled init/uninit skipped uninit if `f` panicked.
+        let _com = ComApartment::new()?;
 
-            let result = (|| {
-                let enumerator: IMMDeviceEnumerator =
-                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
-                        .map_err(|e| format!("create audio device enumerator failed: {e}"))?;
-                let device = enumerator
-                    .GetDefaultAudioEndpoint(eRender, eConsole)
-                    .map_err(|e| format!("get default render endpoint failed: {e}"))?;
-                let endpoint: IAudioEndpointVolume = device
-                    .Activate(CLSCTX_ALL, None)
-                    .map_err(|e| format!("activate endpoint volume failed: {e}"))?;
-                f(&endpoint)
-            })();
-
-            if uninit_com {
-                CoUninitialize();
-            }
-            result
-        }
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                .map_err(|e| format!("create audio device enumerator failed: {e}"))?;
+        let device = enumerator
+            .GetDefaultAudioEndpoint(eRender, eConsole)
+            .map_err(|e| format!("get default render endpoint failed: {e}"))?;
+        let endpoint: IAudioEndpointVolume = device
+            .Activate(CLSCTX_ALL, None)
+            .map_err(|e| format!("activate endpoint volume failed: {e}"))?;
+        f(&endpoint)
     }
 }
 

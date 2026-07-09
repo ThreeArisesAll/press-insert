@@ -90,7 +90,6 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
     use windows::core::{Interface, PCWSTR};
     use windows::Win32::Foundation::SIZE;
     use windows::Win32::Graphics::Gdi::DeleteObject;
-    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
     use windows::Win32::UI::Shell::{
         IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK,
     };
@@ -98,41 +97,34 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
     std::fs::create_dir_all(out_dir).ok()?;
 
     // COM must be initialized on the calling thread. spawn_blocking threads
-    // are reused, so we init+uninit per call to be safe. S_FALSE / changed-mode
-    // are non-fatal — the apartment is already there.
-    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    // are reused, so we init+uninit per call via the RAII guard. The guard
+    // only calls CoUninitialize when CoInitializeEx actually succeeded
+    // (S_OK/S_FALSE) — never on RPC_E_CHANGED_MODE, which the previous
+    // hand-rolled code got wrong (unconditional CoUninitialize over-released
+    // another apartment's ref count).
+    let _com = crate::win_com::ComApartment::new().ok()?;
 
-    // Scope all COM work so Drop runs before CoUninitializeEx.
-    let result = (|| -> Option<PathBuf> {
-        // Wide path for the Shell API.
-        let wide: Vec<u16> = video_path
-            .to_string_lossy()
-            .encode_utf16()
-            .chain(std::iter::once(0u16))
-            .collect();
-        let shell_item: IShellItem =
-            unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.ok()?;
-        let factory: IShellItemImageFactory = shell_item.cast().ok()?;
+    // Wide path for the Shell API.
+    let wide: Vec<u16> = video_path
+        .to_string_lossy()
+        .encode_utf16()
+        .chain(std::iter::once(0u16))
+        .collect();
+    let shell_item: IShellItem =
+        unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.ok()?;
+    let factory: IShellItemImageFactory = shell_item.cast().ok()?;
 
-        // Request a thumbnail up to 640×400 — matches THUMBNAIL_MAX_WIDTH/HEIGHT
-        // so the downstream image pipeline doesn't upscale.
-        let hbmp =
-            unsafe { factory.GetImage(SIZE { cx: 640, cy: 400 }, SIIGBF_BIGGERSIZEOK) }.ok()?;
+    // Request a thumbnail up to 640×400 — matches THUMBNAIL_MAX_WIDTH/HEIGHT
+    // so the downstream image pipeline doesn't upscale.
+    let hbmp = unsafe { factory.GetImage(SIZE { cx: 640, cy: 400 }, SIIGBF_BIGGERSIZEOK) }.ok()?;
 
-        // Convert HBITMAP → BGRA pixels via GetDIBits on a compatible DC.
-        let png_bytes = hbitmap_to_png(&hbmp)?;
-        unsafe {
-            let _ = DeleteObject(hbmp);
-        }
-
-        finalize_thumb(out_dir, png_bytes)
-    })();
-
-    // CoUninitialize must be called once for each successful CoInitializeEx.
+    // Convert HBITMAP → BGRA pixels via GetDIBits on a compatible DC.
+    let png_bytes = hbitmap_to_png(&hbmp)?;
     unsafe {
-        CoUninitialize();
+        let _ = DeleteObject(hbmp);
     }
-    result
+
+    finalize_thumb(out_dir, png_bytes)
 }
 
 /// Copy an HBITMAP into a PNG byte vector. Returns `None` on any GDI failure

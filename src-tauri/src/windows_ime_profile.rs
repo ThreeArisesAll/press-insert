@@ -182,15 +182,12 @@ impl WindowsImeProfileManager {
 #[cfg(target_os = "windows")]
 mod windows_impl {
     use super::*;
+    use crate::win_com::ComApartment;
     use std::ffi::c_void;
     use std::path::Path;
     use std::ptr;
-    use windows::core::{GUID, HRESULT};
-    use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
-    use windows::Win32::System::Com::{
-        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
-        COINIT_APARTMENTTHREADED,
-    };
+    use windows::core::GUID;
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
     use windows::Win32::UI::Input::KeyboardAndMouse::HKL;
     use windows::Win32::UI::TextServices::{
         CLSID_TF_InputProcessorProfiles, ITfInputProcessorProfileMgr, ITfInputProcessorProfiles,
@@ -210,53 +207,6 @@ mod windows_impl {
     const PRESSINSERT_PROFILE_ACTIVATION_FLAGS: u32 =
         TF_IPPMF_FORSESSION | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE | TF_IPPMF_ENABLEPROFILE;
     const PROFILE_RESTORE_FLAGS: u32 = TF_IPPMF_FORSESSION | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE;
-
-    pub(super) struct ComInitializeOwnership {
-        pub(super) should_uninitialize: bool,
-    }
-
-    pub(super) fn coinitialize_result_ownership(
-        result: HRESULT,
-    ) -> WindowsImeProfileResult<ComInitializeOwnership> {
-        if result == RPC_E_CHANGED_MODE {
-            return Ok(ComInitializeOwnership {
-                should_uninitialize: false,
-            });
-        }
-
-        result
-            .ok()
-            .map(|_| ComInitializeOwnership {
-                should_uninitialize: true,
-            })
-            .map_err(|err| WindowsImeProfileError::WindowsApi(format!("CoInitializeEx: {err}")))
-    }
-
-    struct ComApartment {
-        should_uninitialize: bool,
-    }
-
-    impl ComApartment {
-        fn initialize() -> WindowsImeProfileResult<Self> {
-            let ownership = coinitialize_result_ownership(unsafe {
-                CoInitializeEx(None, COINIT_APARTMENTTHREADED)
-            })?;
-            Ok(Self {
-                should_uninitialize: ownership.should_uninitialize,
-            })
-        }
-    }
-
-    impl Drop for ComApartment {
-        fn drop(&mut self) {
-            if !self.should_uninitialize {
-                return;
-            }
-            unsafe {
-                CoUninitialize();
-            }
-        }
-    }
 
     pub fn capture_active_profile() -> WindowsImeProfileResult<ImeProfileSnapshot> {
         let profile = with_profile_manager(|manager| {
@@ -549,7 +499,7 @@ mod windows_impl {
     fn with_profile_manager<T>(
         operation: impl FnOnce(&ITfInputProcessorProfileMgr) -> windows::core::Result<T>,
     ) -> WindowsImeProfileResult<T> {
-        let _com = ComApartment::initialize()?;
+        let _com = ComApartment::new().map_err(WindowsImeProfileError::WindowsApi)?;
         let manager: ITfInputProcessorProfileMgr = unsafe {
             CoCreateInstance(&CLSID_TF_InputProcessorProfiles, None, CLSCTX_INPROC_SERVER)
         }
@@ -563,7 +513,7 @@ mod windows_impl {
     fn with_input_processor_profiles<T>(
         operation: impl FnOnce(&ITfInputProcessorProfiles) -> windows::core::Result<T>,
     ) -> WindowsImeProfileResult<T> {
-        let _com = ComApartment::initialize()?;
+        let _com = ComApartment::new().map_err(WindowsImeProfileError::WindowsApi)?;
         let profiles: ITfInputProcessorProfiles = unsafe {
             CoCreateInstance(&CLSID_TF_InputProcessorProfiles, None, CLSCTX_INPROC_SERVER)
         }
@@ -700,7 +650,6 @@ mod windows_tests {
     use super::*;
     use std::ffi::c_void;
     use std::ptr;
-    use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
     use windows::Win32::UI::Input::KeyboardAndMouse::HKL;
     use windows::Win32::UI::TextServices::GUID_TFCAT_TIP_KEYBOARD;
 
@@ -755,12 +704,5 @@ mod windows_tests {
 
         assert_eq!(formatted, "{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}");
         assert!(parse_guid(&formatted).is_ok());
-    }
-
-    #[test]
-    fn com_changed_mode_is_accepted_without_uninitializing() {
-        let ownership = windows_impl::coinitialize_result_ownership(RPC_E_CHANGED_MODE).unwrap();
-
-        assert!(!ownership.should_uninitialize);
     }
 }
