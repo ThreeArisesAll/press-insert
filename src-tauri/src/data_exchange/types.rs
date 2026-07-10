@@ -314,7 +314,6 @@ pub(super) struct ExportMediaAsset {
     pub bytes: Vec<u8>,
     pub mime: Option<String>,
     pub sha256: String,
-    pub original_path: String,
 }
 
 #[derive(Debug, Clone)]

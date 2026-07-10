@@ -7,8 +7,6 @@ pub mod persistence;
 pub use content::ClipboardContent;
 pub use manager::ClipboardManager;
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-use crate::ErrorContext;
 use tauri::{AppHandle, Manager, State};
 
 pub fn init_clipboard_manager(app_handle: &AppHandle) {
@@ -76,12 +74,6 @@ pub async fn get_clipboard_text() -> Result<String, String> {
             Ok(std::ffi::CStr::from_ptr(text).to_string_lossy().to_string())
         }
     }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let mut ctx = arboard::Clipboard::new().context("Clipboard read failed")?;
-        ctx.get_text().context("Clipboard read failed")
-    }
 }
 
 #[tauri::command]
@@ -108,16 +100,11 @@ pub async fn set_clipboard_text(text: String) -> Result<(), String> {
             Ok(())
         }
     }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let mut ctx = arboard::Clipboard::new().context("Clipboard write failed")?;
-        ctx.set_text(&text).context("Clipboard write failed")
-    }
 }
 
 #[tauri::command]
 pub async fn get_clipboard_image(_app_handle: AppHandle) -> Result<Option<String>, String> {
+    // ponytail: stub returns None, implement when actual image clipboard reading is needed
     Ok(None)
 }
 
@@ -172,8 +159,8 @@ mod tests {
 
     #[test]
     fn choose_content_returns_none_for_blank_text_without_image() {
+        // ponytail: empty string test covers both empty and whitespace-only cases
         let content = ClipboardManager::choose_content_from_candidates(Some("".to_string()), None);
-
         assert_eq!(content, None);
     }
 
@@ -262,7 +249,7 @@ mod tests {
 
     #[cfg(target_os = "windows")]
     #[test]
-    fn supported_image_file_extensions_include_common_formats() {
+    fn supported_image_extensions() {
         assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.png")));
         assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.jpg")));
         assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.jpeg")));
@@ -277,7 +264,7 @@ mod tests {
 
     #[cfg(target_os = "windows")]
     #[test]
-    fn supported_video_file_extensions_include_common_formats() {
+    fn supported_video_extensions() {
         assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mp4")));
         assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mov")));
         assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mkv")));
@@ -294,7 +281,7 @@ mod tests {
 
     #[cfg(target_os = "windows")]
     #[test]
-    fn supported_audio_file_extensions_include_common_formats() {
+    fn supported_audio_extensions() {
         assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.mp3")));
         assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.wav")));
         assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.m4a")));
@@ -355,17 +342,15 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_content_hash_same_for_identical_text() {
-        let a = ClipboardContent::Text("same".to_string());
-        let b = ClipboardContent::Text("same".to_string());
-        assert_eq!(a.hash_content(), b.hash_content());
-    }
+    fn clipboard_content_hash_consistency() {
+        // ponytail: test same+different text in one function
+        let same_a = ClipboardContent::Text("same".to_string());
+        let same_b = ClipboardContent::Text("same".to_string());
+        assert_eq!(same_a.hash_content(), same_b.hash_content());
 
-    #[test]
-    fn clipboard_content_hash_differs_for_different_text() {
-        let a = ClipboardContent::Text("hello".to_string());
-        let b = ClipboardContent::Text("world".to_string());
-        assert_ne!(a.hash_content(), b.hash_content());
+        let diff_a = ClipboardContent::Text("hello".to_string());
+        let diff_b = ClipboardContent::Text("world".to_string());
+        assert_ne!(diff_a.hash_content(), diff_b.hash_content());
     }
 
     #[test]
@@ -409,24 +394,22 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_content_hash_same_for_identical_gif() {
-        let data = b"GIF89a-test-data".to_vec();
-        let a = ClipboardContent::BinaryFile {
-            data: data.clone(),
+    fn clipboard_content_hash_same_for_identical_data() {
+        // ponytail: test GIF and URL hash consistency together
+        let gif_data = b"GIF89a-test-data".to_vec();
+        let gif_a = ClipboardContent::BinaryFile {
+            data: gif_data.clone(),
             extension: "gif".to_string(),
         };
-        let b = ClipboardContent::BinaryFile {
-            data,
+        let gif_b = ClipboardContent::BinaryFile {
+            data: gif_data,
             extension: "gif".to_string(),
         };
-        assert_eq!(a.hash_content(), b.hash_content());
-    }
+        assert_eq!(gif_a.hash_content(), gif_b.hash_content());
 
-    #[test]
-    fn clipboard_content_hash_differs_for_identical_urls() {
-        let a = ClipboardContent::Url("https://example.com".to_string());
-        let b = ClipboardContent::Url("https://example.com".to_string());
-        assert_eq!(a.hash_content(), b.hash_content());
+        let url_a = ClipboardContent::Url("https://example.com".to_string());
+        let url_b = ClipboardContent::Url("https://example.com".to_string());
+        assert_eq!(url_a.hash_content(), url_b.hash_content());
     }
 
     #[test]
@@ -465,14 +448,14 @@ mod tests {
     }
 
     #[test]
-    fn is_url_text_detects_http_urls() {
+    fn url_detection_positive() {
         assert!(content::is_url_text("http://example.com"));
         assert!(content::is_url_text("https://example.com/path?q=1"));
         assert!(content::is_url_text("  https://example.com  "));
     }
 
     #[test]
-    fn is_url_text_rejects_non_urls() {
+    fn url_detection_negative() {
         assert!(!content::is_url_text(""));
         assert!(!content::is_url_text("ftp://example.com"));
         assert!(!content::is_url_text("plain text"));

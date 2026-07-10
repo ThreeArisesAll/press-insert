@@ -1,9 +1,4 @@
 //! Image encoding, decoding, and dimension validation for clipboard content.
-//!
-//! Provides helpers to convert raw RGBA pixel data and dynamic images into
-//! PNG-encoded bytes, with safety limits on pixel count and raw memory size
-//! to prevent resource exhaustion from large clipboard images.
-
 use crate::clipboard::content::ClipboardContent;
 use crate::ErrorContext;
 /// Hard cap for decoded image pixels to avoid OOM on very large screenshots.
@@ -13,9 +8,6 @@ pub const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 32 * 1024 * 1024;
 pub const MAX_CLIPBOARD_IMAGE_RAW_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Validate image dimensions against pixel and memory limits.
-///
-/// Returns the estimated raw RGBA byte count on success, or an error string
-/// describing why the image is too large.
 pub fn validate_image_dimensions(width: u32, height: u32) -> Result<u64, String> {
     if width == 0 || height == 0 {
         return Err("Image dimensions are zero".to_string());
@@ -50,13 +42,11 @@ pub fn encode_rgba_as_png(rgba_bytes: &[u8], width: u32, height: u32) -> Result<
     use std::io::Cursor;
 
     let mut png_bytes = Vec::new();
-    {
-        let mut cursor = Cursor::new(&mut png_bytes);
-        let encoder = ::image::codecs::png::PngEncoder::new(&mut cursor);
-        encoder
-            .write_image(rgba_bytes, width, height, ::image::ExtendedColorType::Rgba8)
-            .context("Failed to encode PNG")?;
-    }
+    let mut cursor = Cursor::new(&mut png_bytes);
+    let encoder = ::image::codecs::png::PngEncoder::new(&mut cursor);
+    encoder
+        .write_image(rgba_bytes, width, height, ::image::ExtendedColorType::Rgba8)
+        .context("Failed to encode PNG")?;
     Ok(png_bytes)
 }
 
@@ -64,7 +54,7 @@ pub fn encode_rgba_as_png(rgba_bytes: &[u8], width: u32, height: u32) -> Result<
 pub fn dynamic_image_to_png_bytes(image: &::image::DynamicImage) -> Result<Vec<u8>, String> {
     let width = image.width();
     let height = image.height();
-    let _ = validate_image_dimensions(width, height)?;
+    validate_image_dimensions(width, height)?;
     let rgba = image.to_rgba8();
     encode_rgba_as_png(rgba.as_raw(), width, height)
 }
@@ -94,6 +84,5 @@ pub fn image_to_png_bytes(image_data: &arboard::ImageData) -> Result<Vec<u8>, St
             image_data.bytes.len()
         ));
     }
-    let rgba_bytes = &image_data.bytes[..expected_raw_len];
-    encode_rgba_as_png(rgba_bytes, width, height)
+    encode_rgba_as_png(&image_data.bytes[..expected_raw_len], width, height)
 }

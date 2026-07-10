@@ -7,34 +7,27 @@
 //! - Looking up or creating the clipboard library entry.
 
 use std::fs;
-use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::clipboard::content::{ClipboardContent, CLIPBOARD_FILES_DIR};
 use crate::ErrorContext;
 
-use std::sync::atomic::{AtomicU64, Ordering};
-
-static FILENAME_COUNTER: AtomicU64 = AtomicU64::new(0);
-
 /// Generate a unique filename for a clipboard item with the given extension.
-/// Combines nanosecond timestamps with a monotonic counter to guarantee uniqueness
-/// even when sequential calls land in the same nanosecond.
+/// Uses millisecond timestamp with a thread-local counter for uniqueness.
 pub fn build_clipboard_filename(extension: &str) -> String {
-    let nanos = std::time::SystemTime::now()
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    thread_local! {
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+    }
+
+    let millis = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
-        .as_nanos();
-    let seq = FILENAME_COUNTER.fetch_add(1, Ordering::SeqCst);
-    format!("clipboard_{}_{}.{}", nanos, seq, extension)
-}
-
-/// Ensure that a media directory exists under app_data, creating it if necessary.
-pub fn ensure_media_dir(app_data_dir: &Path, sub_dir: &str) -> Result<PathBuf, String> {
-    let dir = app_data_dir.join(sub_dir);
-    fs::create_dir_all(&dir).context(format!("Failed to create media directory {}", sub_dir))?;
-    Ok(dir)
+        .as_millis();
+    let seq = COUNTER.with(|c| c.fetch_add(1, Ordering::Relaxed));
+    format!("clipboard_{}_{}.{}", millis, seq, extension)
 }
 
 /// Persist clipboard content to disk and database.
@@ -58,15 +51,17 @@ pub fn save_content_static(
             crate::services::create_clipboard_text_content(app_handle, &app_data_dir, text)?
         }
         ClipboardContent::Url(ref url) => {
-            let url =
-                crate::database::truncate_at_char_boundary(url, crate::database::MAX_TEXT_LENGTH);
-            crate::services::create_clipboard_url_content(app_handle, &app_data_dir, &url)?
+            crate::services::create_clipboard_url_content(app_handle, &app_data_dir, url)?
         }
         ClipboardContent::BinaryFile {
             ref data,
             ref extension,
         } => {
-            let files_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_FILES_DIR)?;
+            let files_dir = app_data_dir.join(CLIPBOARD_FILES_DIR);
+            fs::create_dir_all(&files_dir).context(format!(
+                "Failed to create media directory {}",
+                CLIPBOARD_FILES_DIR
+            ))?;
             let filename = build_clipboard_filename(extension);
             let file_path = files_dir.join(&filename);
 
@@ -80,7 +75,7 @@ pub fn save_content_static(
         }
     };
 
-    if let Some(_lib_id) = saved_library_id {
+    if saved_library_id.is_some() {
         let _ = app_handle.emit(crate::events::CLIPBOARD_NEW, ());
     }
 

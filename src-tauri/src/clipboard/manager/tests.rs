@@ -5,13 +5,12 @@
 //! `pub(crate)` and exercised by every monitoring path on every platform.
 //!
 //! Platform-specific paths (Windows `GetClipboardSequenceNumber`, macOS
-//! `NSPasteboard` Objective-C calls) are covered by the integration test
-//! in `tests/clipboard_monitoring.rs` since they require a live OS clipboard.
+//! `NSPasteboard` Objective-C calls) require a live OS clipboard and are
+//! not unit-tested here.
 
 use super::core::ClipboardManager;
 use crate::clipboard::content::ClipboardContent;
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 // -----------------------------------------------------------------------
 // save_if_content_changed
@@ -28,14 +27,11 @@ fn save_if_content_changed_saves_on_first_call() {
 #[test]
 fn save_if_content_changed_skips_duplicate_hash() {
     let last_hash = Arc::new(Mutex::new(Some(42)));
-    let save_count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let save_count_clone = save_count.clone();
-    let saved = ClipboardManager::save_if_content_changed(&last_hash, 42, move || {
-        save_count_clone.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        Ok(())
+    let saved = ClipboardManager::save_if_content_changed(&last_hash, 42, || {
+        panic!("save_fn must not be called")
     });
     assert!(!saved);
-    assert_eq!(save_count.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert_eq!(*last_hash.lock().unwrap(), Some(42));
 }
 
 #[test]
@@ -112,15 +108,11 @@ fn choose_content_returns_image_when_no_text() {
 }
 
 #[test]
-fn choose_content_returns_none_when_both_empty() {
-    let result = ClipboardManager::choose_content_from_candidates(None, None);
-    assert!(result.is_none());
-}
-
-#[test]
-fn choose_content_returns_none_when_text_is_empty_and_no_image() {
-    let result = ClipboardManager::choose_content_from_candidates(Some(String::new()), None);
-    assert!(result.is_none());
+fn choose_content_returns_none_when_no_usable_content() {
+    // No text candidate, no image candidate
+    assert!(ClipboardManager::choose_content_from_candidates(None, None).is_none());
+    // Empty text is filtered by trim(), no image to fall back to
+    assert!(ClipboardManager::choose_content_from_candidates(Some(String::new()), None).is_none());
 }
 
 // -----------------------------------------------------------------------

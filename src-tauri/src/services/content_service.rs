@@ -11,9 +11,6 @@ use crate::database;
 use crate::database::{Content, LibraryType};
 use crate::error::PressInsertError;
 
-/// Name of the clipboard-history library.
-const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
-
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /// Get the clipboard library ID, creating the library if it does not exist.
@@ -30,7 +27,7 @@ fn get_or_create_clipboard_library(db: &database::Database) -> Result<i64, Press
     let library = db
         .create_library(
             database::CreateLibraryInput {
-                name: CLIPBOARD_LIBRARY_NAME.to_string(),
+                name: database::DEFAULT_CLIPBOARD_LIBRARY_NAME.to_string(),
                 library_type: LibraryType::Clipboard,
             },
             /* is_premium */ false,

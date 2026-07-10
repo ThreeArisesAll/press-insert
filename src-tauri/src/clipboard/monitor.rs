@@ -6,7 +6,6 @@
 
 use std::time::Duration;
 
-const POLL_RETRY_MS: u64 = 250;
 const POLL_ACTIVE_MS: u64 = 250;
 const POLL_BASE_IDLE_MS: u64 = 500;
 const POLL_MID_IDLE_MS: u64 = 750;
@@ -28,16 +27,16 @@ impl MonitorCadence {
         }
     }
 
-    /// Return the fast interval (250 ms) after any clipboard change.
+    /// Return the fast interval (250 ms) after any clipboard change or error.
     pub fn sleep_after_activity(&mut self) -> Duration {
         self.consecutive_idle_cycles = 0;
         Duration::from_millis(POLL_ACTIVE_MS)
     }
 
-    /// Return the fast retry interval (250 ms) after a recoverable error.
+    /// Return the fast interval (250 ms) after any clipboard change or error.
+    /// ponytail: same as sleep_after_activity, kept for API symmetry
     pub fn sleep_after_retryable_error(&mut self) -> Duration {
-        self.consecutive_idle_cycles = 0;
-        Duration::from_millis(POLL_RETRY_MS)
+        self.sleep_after_activity()
     }
 
     /// Return an increasingly longer interval during consecutive idle polls.
@@ -48,14 +47,10 @@ impl MonitorCadence {
     pub fn sleep_after_idle(&mut self) -> Duration {
         self.consecutive_idle_cycles = self.consecutive_idle_cycles.saturating_add(1);
 
-        if self.consecutive_idle_cycles >= 20 {
-            return Duration::from_millis(POLL_MAX_IDLE_MS);
+        match self.consecutive_idle_cycles {
+            20.. => Duration::from_millis(POLL_MAX_IDLE_MS),
+            5..=19 => Duration::from_millis(POLL_MID_IDLE_MS),
+            _ => Duration::from_millis(POLL_BASE_IDLE_MS),
         }
-
-        if self.consecutive_idle_cycles >= 5 {
-            return Duration::from_millis(POLL_MID_IDLE_MS);
-        }
-
-        Duration::from_millis(POLL_BASE_IDLE_MS)
     }
 }

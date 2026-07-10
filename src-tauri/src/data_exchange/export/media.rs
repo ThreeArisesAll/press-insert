@@ -18,10 +18,7 @@ pub(in crate::data_exchange) fn push_export_warning(warnings: &mut Vec<String>, 
     }
 }
 
-pub(in crate::data_exchange) fn validate_export_media_path(
-    path: &str,
-    _app_data_dir: &Path,
-) -> Result<String, String> {
+pub(in crate::data_exchange) fn validate_export_media_path(path: &str) -> Result<(), String> {
     let media_path = Path::new(path);
     if !media_path.is_absolute() {
         return Err("Media path must be absolute".to_string());
@@ -38,7 +35,18 @@ pub(in crate::data_exchange) fn validate_export_media_path(
         return Err(format!("Media file '{}' does not exist", path));
     }
 
-    Ok(path.to_string())
+    Ok(())
+}
+
+/// Maps a skip warning to the result based on the missing-image policy.
+fn policy_skip(
+    policy: MissingImagePolicy,
+    warning: String,
+) -> Result<ExportMediaAssetResolution, String> {
+    match policy {
+        MissingImagePolicy::Strict => Err(warning),
+        MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
+    }
 }
 
 pub(in crate::data_exchange) fn resolve_export_media_asset(
@@ -48,7 +56,6 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
     media_path: Option<&str>,
     max_bytes: usize,
     policy: MissingImagePolicy,
-    app_data_dir: &Path,
 ) -> Result<ExportMediaAssetResolution, String> {
     let path = match media_path {
         Some(value) if !value.trim().is_empty() => value,
@@ -57,23 +64,16 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
                 "Skipped {} content {} in library '{}': {} path is missing",
                 media_kind, rapid_id, library_name, media_kind
             );
-            return match policy {
-                MissingImagePolicy::Strict => Err(warning),
-                MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
-            };
+            return policy_skip(policy, warning);
         }
     };
 
-    // Defense-in-depth: validate path is within allowed media directories
-    if let Err(error) = validate_export_media_path(path, app_data_dir) {
+    if let Err(error) = validate_export_media_path(path) {
         let warning = format!(
             "Skipped {} content {} in library '{}': path validation failed for '{}': {}",
             media_kind, rapid_id, library_name, path, error
         );
-        return match policy {
-            MissingImagePolicy::Strict => Err(warning),
-            MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
-        };
+        return policy_skip(policy, warning);
     }
 
     let bytes = match fs::read(path) {
@@ -83,10 +83,7 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
                 "Skipped {} content {} in library '{}': failed to read '{}': {}",
                 media_kind, rapid_id, library_name, path, error
             );
-            return match policy {
-                MissingImagePolicy::Strict => Err(warning),
-                MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
-            };
+            return policy_skip(policy, warning);
         }
     };
 
@@ -95,16 +92,12 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
             "Skipped {} content {} in library '{}': '{}' exceeds max size ({} bytes)",
             media_kind, rapid_id, library_name, path, max_bytes
         );
-        return match policy {
-            MissingImagePolicy::Strict => Err(warning),
-            MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
-        };
+        return policy_skip(policy, warning);
     }
 
     Ok(ExportMediaAssetResolution::Include(ExportMediaAsset {
         sha256: hash_hex(&bytes),
         bytes,
         mime: infer_mime(path),
-        original_path: path.to_string(),
     }))
 }

@@ -11,40 +11,27 @@ use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedContent) -> String {
     let tags_part = content.tags.join(",");
-    let note_text_part = content
-        .note_text
-        .as_deref()
-        .unwrap_or_default()
-        .trim()
-        .to_string();
-    match content.content_type {
-        ContentType::Text => {
-            let text_part = content
-                .text_value
-                .as_deref()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
-            format!("{}|{}|{}", text_part, note_text_part, tags_part)
-        }
-        ContentType::File => {
-            let file_part = content
-                .file
-                .as_ref()
-                .map(|value| value.sha256.clone())
-                .unwrap_or_else(|| MISSING_FILE_SENTINEL.to_string());
-            format!("{}|{}|{}", file_part, note_text_part, tags_part)
-        }
-        ContentType::Url => {
-            let url_part = content
-                .url_value
-                .as_deref()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
-            format!("{}|{}|{}", url_part, note_text_part, tags_part)
-        }
-    }
+    let note_text_part = content.note_text.as_deref().unwrap_or_default().trim();
+    let type_part = match content.content_type {
+        ContentType::Text => content
+            .text_value
+            .as_deref()
+            .unwrap_or_default()
+            .trim()
+            .to_string(),
+        ContentType::File => content
+            .file
+            .as_ref()
+            .map(|value| value.sha256.clone())
+            .unwrap_or_else(|| MISSING_FILE_SENTINEL.to_string()),
+        ContentType::Url => content
+            .url_value
+            .as_deref()
+            .unwrap_or_default()
+            .trim()
+            .to_string(),
+    };
+    format!("{}|{}|{}", type_part, note_text_part, tags_part)
 }
 
 pub(in crate::data_exchange) fn insert_content_row(
@@ -148,9 +135,13 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
     {
         let ct =
             ContentType::from_str(&content_type).context("Invalid content_type in database")?;
-        let fingerprint = if let Some(value) = content_fingerprint {
-            let trimmed = value.trim();
-            if trimmed.is_empty() {
+        let fingerprint = match content_fingerprint
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(existing) => existing.to_string(),
+            None => {
                 let payload_key = compute_payload_key_from_db_row(
                     hash_cache,
                     ct,
@@ -167,30 +158,9 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                     "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",
                     params![computed, id],
                 )
-                .context("Failed to persist missing content fingerprint")?;
+                .context("Failed to persist content fingerprint")?;
                 computed
-            } else {
-                trimmed.to_string()
             }
-        } else {
-            let payload_key = compute_payload_key_from_db_row(
-                hash_cache,
-                ct,
-                DbContentRowRefs {
-                    text_value: text_value.as_deref(),
-                    file_path: file_path.as_deref(),
-                    note_text: note_text.as_deref(),
-                    tags_json: tags.as_deref(),
-                    url_value: url_value.as_deref(),
-                },
-            );
-            let computed = build_content_fingerprint(ct, &payload_key);
-            tx.execute(
-                "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",
-                params![computed, id],
-            )
-            .context("Failed to persist content fingerprint")?;
-            computed
         };
         fingerprints.insert(fingerprint);
     }

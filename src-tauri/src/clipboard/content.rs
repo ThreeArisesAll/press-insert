@@ -7,42 +7,17 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-// ============================================================================
-// Constants
-// ============================================================================
-
-/// Name of the clipboard-history library stored in the database.
-pub const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
-
-/// Type identifier for the clipboard-history library.
-pub const CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
-
 /// Maximum clipboard read size (1 GiB) to prevent DoS attacks.
 pub const MAX_CLIPBOARD_READ_SIZE: usize = 1024 * 1024 * 1024;
 
 /// Sub-directory name for clipboard files (unified for all media types).
 pub const CLIPBOARD_FILES_DIR: &str = "clipboard_files";
 
-/// Database content-type label for files (unified for all media types).
-pub const CONTENT_TYPE_FILE: &str = "file";
-
-/// Database content-type label for URLs.
-pub const CONTENT_TYPE_URL: &str = "url";
-
-// Magic byte signatures
-
 /// PNG magic byte header.
 pub const PNG_MAGIC: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
-/// GIF87a magic byte header.
-pub const GIF87A_MAGIC: &[u8] = b"GIF87a";
-
-/// GIF89a magic byte header.
-pub const GIF89A_MAGIC: &[u8] = b"GIF89a";
-
-// ============================================================================
-// Clipboard Content Type
-// ============================================================================
+const GIF87A_MAGIC: &[u8] = b"GIF87a";
+const GIF89A_MAGIC: &[u8] = b"GIF89a";
 
 /// Represents a single clipboard entry with its raw data variant.
 #[derive(Debug, Clone, PartialEq)]
@@ -78,10 +53,6 @@ impl ClipboardContent {
         hasher.finish()
     }
 }
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
 
 /// Returns true if the byte buffer has a non-empty, valid size for clipboard content.
 pub fn is_valid_clipboard_size(bytes: &[u8]) -> bool {

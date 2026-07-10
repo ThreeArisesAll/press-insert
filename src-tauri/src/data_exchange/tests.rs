@@ -2131,8 +2131,7 @@ mod export_media_tests {
 
     #[test]
     fn validate_export_media_path_rejects_relative_path() {
-        let dir = tempfile::tempdir().expect("create temp dir");
-        let result = validate_export_media_path("relative/path.png", dir.path());
+        let result = validate_export_media_path("relative/path.png");
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(
@@ -2152,7 +2151,7 @@ mod export_media_tests {
             .join("nonexistent.png")
             .to_string_lossy()
             .to_string();
-        let result = validate_export_media_path(&nonexistent_path, app_data_dir);
+        let result = validate_export_media_path(&nonexistent_path);
         assert!(result.is_err(), "non-existent file should be rejected");
         let err = result.unwrap_err();
         assert!(
@@ -2168,8 +2167,7 @@ mod export_media_tests {
         let outside_path = dir.path().join("outside_dir").join("image.png");
         fs::create_dir_all(outside_path.parent().expect("parent")).expect("create dir");
         fs::write(&outside_path, b"data").expect("write file");
-        let app_data_dir = setup_app_data_dir().path().to_path_buf();
-        let result = validate_export_media_path(&outside_path.to_string_lossy(), &app_data_dir);
+        let result = validate_export_media_path(&outside_path.to_string_lossy());
         assert!(
             result.is_ok(),
             "absolute path should be accepted: {:?}",
@@ -2183,7 +2181,7 @@ mod export_media_tests {
         let app_data_dir = dir.path();
         let file_path = app_data_dir.join("content_images").join("photo.png");
         fs::write(&file_path, b"image-data").expect("write file");
-        let result = validate_export_media_path(&file_path.to_string_lossy(), app_data_dir);
+        let result = validate_export_media_path(&file_path.to_string_lossy());
         assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
     }
 
@@ -2193,7 +2191,7 @@ mod export_media_tests {
         let app_data_dir = dir.path();
         let file_path = app_data_dir.join("imported_media").join("clip.mp4");
         fs::write(&file_path, b"video-data").expect("write file");
-        let result = validate_export_media_path(&file_path.to_string_lossy(), app_data_dir);
+        let result = validate_export_media_path(&file_path.to_string_lossy());
         assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
     }
 
@@ -2211,14 +2209,12 @@ mod export_media_tests {
             Some(&file_path.to_string_lossy()),
             MAX_FILE_BYTES,
             MissingImagePolicy::Strict,
-            app_data_dir,
         );
         assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
         match result.unwrap() {
             ExportMediaAssetResolution::Include(asset) => {
                 assert_eq!(asset.bytes, file_data);
                 assert_eq!(asset.sha256, hash_hex(file_data));
-                assert_eq!(asset.original_path, file_path.to_string_lossy().to_string());
             }
             ExportMediaAssetResolution::Skip(reason) => {
                 panic!("expected Include, got Skip: {}", reason)
@@ -2228,7 +2224,6 @@ mod export_media_tests {
 
     #[test]
     fn resolve_export_media_asset_skips_missing_path() {
-        let dir = setup_app_data_dir();
         let result = resolve_export_media_asset(
             "Lib",
             1,
@@ -2236,7 +2231,6 @@ mod export_media_tests {
             None,
             MAX_FILE_BYTES,
             MissingImagePolicy::BestEffort,
-            dir.path(),
         );
         assert!(result.is_ok());
         match result.unwrap() {
@@ -2831,14 +2825,12 @@ mod normalize_tests {
 
 mod bundle_tests {
     use super::*;
-    use std::io::{BufWriter, Cursor, Write};
 
     fn make_test_asset(bytes: &[u8], mime: Option<&str>, sha256: &str) -> ExportMediaAsset {
         ExportMediaAsset {
             bytes: bytes.to_vec(),
             mime: mime.map(|s| s.to_string()),
             sha256: sha256.to_string(),
-            original_path: "/path/to/file".to_string(),
         }
     }
 
@@ -2863,109 +2855,5 @@ mod bundle_tests {
         let asset = make_test_asset(b"raw-data", None, "ghi789");
         let path = build_bundle_media_entry_path(&asset);
         assert_eq!(path, "media/ghi789.bin");
-    }
-
-    // --- write_export_media_asset_to_zip tests ---
-
-    fn write_assets_to_temp_zip(
-        assets: &[ExportMediaAsset],
-    ) -> Result<(Vec<ExportImage>, Vec<u8>), String> {
-        let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
-        let file_path = dir.path().join("test.zip");
-        let file = fs::File::create(&file_path).map_err(|e| e.to_string())?;
-        let mut zip_writer = ZipWriter::new(BufWriter::new(file));
-        let mut cached_entries: HashMap<String, String> = HashMap::new();
-        let mut results = Vec::new();
-
-        for asset in assets {
-            let img = write_export_media_asset_to_zip(&mut zip_writer, asset, &mut cached_entries)?;
-            results.push(img);
-        }
-
-        let mut writer = zip_writer.finish().map_err(|e| e.to_string())?;
-        writer.flush().map_err(|e| e.to_string())?;
-
-        drop(writer);
-        let zip_bytes = fs::read(&file_path).map_err(|e| e.to_string())?;
-        Ok((results, zip_bytes))
-    }
-
-    fn read_zip_entry_names(zip_bytes: &[u8]) -> Vec<String> {
-        let reader = ::zip::ZipArchive::new(Cursor::new(zip_bytes)).expect("valid ZIP");
-        reader.file_names().map(|n| n.to_string()).collect()
-    }
-
-    #[test]
-    fn write_export_media_asset_creates_zip_entry() {
-        let asset = make_test_asset(b"image-bytes", Some("image/png"), "sha_png");
-        let (results, zip_bytes) =
-            write_assets_to_temp_zip(&[asset.clone()]).expect("write should succeed");
-
-        assert_eq!(results.len(), 1);
-        let img = &results[0];
-        assert!(img.base64.is_none(), "bundle mode should not set base64");
-        assert_eq!(img.file.as_deref(), Some("media/sha_png.png"));
-        assert_eq!(img.mime.as_deref(), Some("image/png"));
-        assert_eq!(img.sha256.as_deref(), Some("sha_png"));
-        assert_eq!(img.original_path.as_deref(), Some("/path/to/file"));
-
-        let entry_names = read_zip_entry_names(&zip_bytes);
-        assert!(
-            entry_names.contains(&"media/sha_png.png".to_string()),
-            "ZIP should contain the media entry, got: {:?}",
-            entry_names
-        );
-    }
-
-    #[test]
-    fn write_export_media_asset_deduplicates_identical_assets() {
-        let asset = make_test_asset(b"same-bytes", Some("image/png"), "same_hash");
-        let (results, zip_bytes) = write_assets_to_temp_zip(&[asset.clone(), asset.clone()])
-            .expect("write should succeed");
-
-        assert_eq!(results.len(), 2);
-        // Both should reference the same ZIP entry path
-        assert_eq!(
-            results[0].file, results[1].file,
-            "identical assets should share entry path"
-        );
-
-        let entry_names = read_zip_entry_names(&zip_bytes);
-        let media_entries: Vec<_> = entry_names
-            .iter()
-            .filter(|n| n.starts_with("media/"))
-            .collect();
-        assert_eq!(
-            media_entries.len(),
-            1,
-            "identical assets should produce only one ZIP entry, got: {:?}",
-            media_entries
-        );
-    }
-
-    #[test]
-    fn write_export_media_asset_handles_different_assets() {
-        let asset1 = make_test_asset(b"png-bytes", Some("image/png"), "hash_a");
-        let asset2 = make_test_asset(b"jpg-bytes", Some("image/jpeg"), "hash_b");
-        let (results, zip_bytes) =
-            write_assets_to_temp_zip(&[asset1, asset2]).expect("write should succeed");
-
-        assert_eq!(results.len(), 2);
-        assert_eq!(results[0].file.as_deref(), Some("media/hash_a.png"));
-        assert_eq!(results[1].file.as_deref(), Some("media/hash_b.jpg"));
-        assert_ne!(
-            results[0].file, results[1].file,
-            "different assets should have separate entries"
-        );
-
-        let entry_names = read_zip_entry_names(&zip_bytes);
-        assert!(
-            entry_names.contains(&"media/hash_a.png".to_string()),
-            "ZIP should contain first asset entry"
-        );
-        assert!(
-            entry_names.contains(&"media/hash_b.jpg".to_string()),
-            "ZIP should contain second asset entry"
-        );
     }
 }

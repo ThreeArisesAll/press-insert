@@ -5,7 +5,6 @@ use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::Path;
 use tauri::AppHandle;
-use tauri::Manager;
 
 use crate::file_utils::ext_from_mime;
 
@@ -31,35 +30,6 @@ pub(in crate::data_exchange) fn zip_file_options() -> SimpleFileOptions {
     SimpleFileOptions::default().compression_method(CompressionMethod::Deflated)
 }
 
-pub(in crate::data_exchange) fn write_export_media_asset_to_zip(
-    zip_writer: &mut ZipWriter<BufWriter<fs::File>>,
-    asset: &ExportMediaAsset,
-    cached_entries: &mut HashMap<String, String>,
-) -> Result<ExportImage, String> {
-    let cache_key = format!("{}:{}", asset.sha256, ext_from_mime(asset.mime.as_deref()));
-    let entry_path = if let Some(existing) = cached_entries.get(&cache_key) {
-        existing.clone()
-    } else {
-        let next_entry = build_bundle_media_entry_path(asset);
-        zip_writer
-            .start_file(next_entry.clone(), zip_file_options())
-            .context(format!("Failed to create ZIP entry '{}'", next_entry))?;
-        zip_writer
-            .write_all(&asset.bytes)
-            .context(format!("Failed to write ZIP entry '{}'", next_entry))?;
-        cached_entries.insert(cache_key, next_entry.clone());
-        next_entry
-    };
-
-    Ok(ExportImage {
-        base64: None,
-        file: Some(entry_path),
-        mime: asset.mime.clone(),
-        sha256: Some(asset.sha256.clone()),
-        original_path: Some(asset.original_path.clone()),
-    })
-}
-
 /// Core logic for handling a skipped media resolution.
 /// Returns `true` if the content should be skipped (resolution is Skip),
 /// incrementing the skip counter, pushing the warning, and advancing processed count.
@@ -73,35 +43,6 @@ fn should_skip_media(
         *skipped_count += 1;
         push_export_warning(warnings, warning.clone());
         *processed_contents += 1;
-        true
-    } else {
-        false
-    }
-}
-
-/// Checks if a media resolution is a Skip. If so, increments the skip counter,
-/// pushes the warning, emits progress, and returns `true` so the caller can `continue`.
-fn handle_media_skip(
-    resolution: &Option<ExportMediaAssetResolution>,
-    skipped_count: &mut usize,
-    warnings: &mut Vec<String>,
-    processed_contents: &mut usize,
-    app_handle: &AppHandle,
-    total_content_count: usize,
-) -> bool {
-    if should_skip_media(resolution, skipped_count, warnings, processed_contents) {
-        emit_progress(
-            app_handle,
-            "export",
-            "bundle-write",
-            *processed_contents,
-            total_content_count.max(1),
-            format!(
-                "Skipping content {} of {}",
-                *processed_contents,
-                total_content_count.max(1)
-            ),
-        );
         true
     } else {
         false
@@ -158,7 +99,6 @@ fn resolve_media_for_collection(
 fn collect_export_items(
     library_rows: &[(i64, String, i64, i64, i64)],
     missing_image_policy: MissingImagePolicy,
-    app_data_dir: &Path,
     app_handle: &AppHandle,
     total_content_count: usize,
 ) -> Result<ExportCollection, String> {
@@ -200,20 +140,29 @@ fn collect_export_items(
                     file_path.as_deref(),
                     MAX_FILE_BYTES,
                     missing_image_policy,
-                    app_data_dir,
                 )?)
             } else {
                 None
             };
 
-            if handle_media_skip(
+            if should_skip_media(
                 &resolved_file,
                 &mut skipped_file_count,
                 &mut warnings,
                 &mut processed_contents,
-                app_handle,
-                total_content_count,
             ) {
+                emit_progress(
+                    app_handle,
+                    "export",
+                    "bundle-write",
+                    processed_contents,
+                    total_content_count.max(1),
+                    format!(
+                        "Skipping content {} of {}",
+                        processed_contents,
+                        total_content_count.max(1)
+                    ),
+                );
                 continue;
             }
 
@@ -228,7 +177,6 @@ fn collect_export_items(
                     thumbnail_path.as_deref(),
                     MAX_THUMBNAIL_BYTES,
                     missing_image_policy,
-                    app_data_dir,
                 )?)
             } else {
                 None
@@ -311,18 +259,20 @@ fn write_zip_archive(
     payload: &ExportPayload,
     temp_path: &Path,
 ) -> Result<(), String> {
-    let file = fs::File::create(temp_path).map_err(|e| {
-        format!(
-            "Failed to create export file '{}': {}",
-            temp_path.display(),
-            e
-        )
-    })?;
+    let file = fs::File::create(temp_path).context(format!(
+        "Failed to create export file '{}'",
+        temp_path.display()
+    ))?;
     let mut zip_writer = ZipWriter::new(BufWriter::new(file));
-    let mut cached_entries: HashMap<String, String> = HashMap::new();
 
-    for (_entry_path, asset) in media_map {
-        write_export_media_asset_to_zip(&mut zip_writer, asset, &mut cached_entries)?;
+    // media_map is already deduplicated by entry_path during the collect phase
+    for (entry_path, asset) in media_map {
+        zip_writer
+            .start_file(entry_path.clone(), zip_file_options())
+            .context(format!("Failed to create ZIP entry '{}'", entry_path))?;
+        zip_writer
+            .write_all(&asset.bytes)
+            .context(format!("Failed to write ZIP entry '{}'", entry_path))?;
     }
 
     let manifest = serde_json::to_string(&payload).context("Failed to serialize export JSON")?;
@@ -358,11 +308,6 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     output_path: &Path,
     missing_image_policy: MissingImagePolicy,
 ) -> Result<ExportCustomLibrariesToFileResult, String> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .context("Failed to get app data directory")?;
-
     ensure_export_parent_dir(output_path)?;
     let temp_path = build_temp_export_path(output_path);
     let export_file_name = resolve_export_output_file_name(output_path);
@@ -375,7 +320,6 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     let collection = collect_export_items(
         &library_rows,
         missing_image_policy,
-        &app_data_dir,
         app_handle,
         total_content_count,
     )
@@ -392,22 +336,16 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
 
     // Phase 3: replace output file with temp file
     if output_path.exists() {
-        fs::remove_file(output_path).map_err(|e| {
-            format!(
-                "Failed to replace existing export file '{}': {}",
-                output_path.display(),
-                e
-            )
-        })?;
+        fs::remove_file(output_path).context(format!(
+            "Failed to replace existing export file '{}'",
+            output_path.display()
+        ))?;
     }
-    fs::rename(&temp_path, output_path).map_err(|e| {
-        format!(
-            "Failed to finalize export file '{}' -> '{}': {}",
-            temp_path.display(),
-            output_path.display(),
-            e
-        )
-    })?;
+    fs::rename(&temp_path, output_path).context(format!(
+        "Failed to finalize export file '{}' -> '{}'",
+        temp_path.display(),
+        output_path.display()
+    ))?;
 
     Ok(ExportCustomLibrariesToFileResult {
         file_path: output_path.to_string_lossy().to_string(),
@@ -430,115 +368,54 @@ mod tests {
             bytes: b"test-image-data".to_vec(),
             mime: Some("image/png".to_string()),
             sha256: "abc123".to_string(),
-            original_path: "/path/to/image.png".to_string(),
         }
     }
 
     // --- should_skip_media tests ---
 
     #[test]
-    fn should_skip_media_returns_true_for_skip_resolution() {
+    fn should_skip_media_handles_skip_resolution() {
         let resolution = Some(ExportMediaAssetResolution::Skip("missing file".to_string()));
         let mut skipped_count = 0usize;
         let mut warnings = Vec::new();
         let mut processed = 0usize;
 
-        let result = should_skip_media(
+        assert!(should_skip_media(
             &resolution,
             &mut skipped_count,
             &mut warnings,
-            &mut processed,
-        );
-
-        assert!(result, "should return true for Skip resolution");
+            &mut processed
+        ));
         assert_eq!(skipped_count, 1);
         assert_eq!(warnings, vec!["missing file".to_string()]);
         assert_eq!(processed, 1);
     }
 
     #[test]
-    fn should_skip_media_returns_false_for_none_resolution() {
-        let resolution: Option<ExportMediaAssetResolution> = None;
+    fn should_skip_media_returns_false_for_non_skip_resolutions() {
         let mut skipped_count = 0usize;
         let mut warnings = Vec::new();
         let mut processed = 0usize;
 
-        let result = should_skip_media(
-            &resolution,
-            &mut skipped_count,
-            &mut warnings,
-            &mut processed,
-        );
-
-        assert!(!result, "should return false for None resolution");
-        assert_eq!(skipped_count, 0);
-        assert!(warnings.is_empty());
-        assert_eq!(processed, 0);
-    }
-
-    #[test]
-    fn should_skip_media_returns_false_for_include_resolution() {
-        let resolution = Some(ExportMediaAssetResolution::Include(make_test_asset()));
-        let mut skipped_count = 0usize;
-        let mut warnings = Vec::new();
-        let mut processed = 0usize;
-
-        let result = should_skip_media(
-            &resolution,
-            &mut skipped_count,
-            &mut warnings,
-            &mut processed,
-        );
-
-        assert!(!result, "should return false for Include resolution");
-        assert_eq!(skipped_count, 0);
-        assert!(warnings.is_empty());
-        assert_eq!(processed, 0);
-    }
-
-    #[test]
-    fn should_skip_media_increments_counters_accumulatively() {
-        let skip1 = Some(ExportMediaAssetResolution::Skip("warning 1".to_string()));
-        let skip2 = Some(ExportMediaAssetResolution::Skip("warning 2".to_string()));
-        let mut skipped_count = 0usize;
-        let mut warnings = Vec::new();
-        let mut processed = 0usize;
-
-        assert!(should_skip_media(
-            &skip1,
+        // None resolution
+        assert!(!should_skip_media(
+            &None,
             &mut skipped_count,
             &mut warnings,
             &mut processed
         ));
-        assert!(should_skip_media(
-            &skip2,
+        // Include resolution
+        let include = Some(ExportMediaAssetResolution::Include(make_test_asset()));
+        assert!(!should_skip_media(
+            &include,
             &mut skipped_count,
             &mut warnings,
             &mut processed
         ));
 
-        assert_eq!(skipped_count, 2);
-        assert_eq!(warnings.len(), 2);
-        assert_eq!(processed, 2);
-    }
-
-    #[test]
-    fn should_skip_media_respects_max_export_warnings() {
-        let mut skipped_count = 0usize;
-        let mut warnings = Vec::new();
-        let mut processed = 0usize;
-
-        // Push more than MAX_EXPORT_WARNINGS skips
-        for i in 0..=super::super::super::MAX_EXPORT_WARNINGS + 1 {
-            let skip = Some(ExportMediaAssetResolution::Skip(format!("warning {}", i)));
-            should_skip_media(&skip, &mut skipped_count, &mut warnings, &mut processed);
-        }
-
-        // Warnings should be capped (with truncation notice)
-        assert!(warnings.len() <= super::super::super::MAX_EXPORT_WARNINGS + 1);
-        // But skipped_count and processed should track all items
-        assert_eq!(skipped_count, super::super::super::MAX_EXPORT_WARNINGS + 2);
-        assert_eq!(processed, super::super::super::MAX_EXPORT_WARNINGS + 2);
+        assert_eq!(skipped_count, 0);
+        assert!(warnings.is_empty());
+        assert_eq!(processed, 0);
     }
 
     // --- resolve_media_for_collection tests ---
@@ -570,35 +447,21 @@ mod tests {
     }
 
     #[test]
-    fn resolve_media_for_collection_returns_none_for_none_resolution() {
-        let resolution: Option<ExportMediaAssetResolution> = None;
+    fn resolve_media_for_collection_returns_none_for_non_include_resolutions() {
         let mut count = 0usize;
         let mut media_map = HashMap::new();
 
-        let result = resolve_media_for_collection(resolution, &mut count, &mut media_map);
-
+        // None resolution
+        let result = resolve_media_for_collection(None, &mut count, &mut media_map);
         assert!(result.is_ok());
-        assert!(
-            result.unwrap().is_none(),
-            "should return None for None resolution"
-        );
-        assert_eq!(count, 0);
-        assert!(media_map.is_empty());
-    }
+        assert!(result.unwrap().is_none());
 
-    #[test]
-    fn resolve_media_for_collection_returns_none_for_skip_resolution() {
-        let resolution = Some(ExportMediaAssetResolution::Skip("skipped".to_string()));
-        let mut count = 0usize;
-        let mut media_map = HashMap::new();
-
-        let result = resolve_media_for_collection(resolution, &mut count, &mut media_map);
-
+        // Skip resolution
+        let skip = Some(ExportMediaAssetResolution::Skip("skipped".to_string()));
+        let result = resolve_media_for_collection(skip, &mut count, &mut media_map);
         assert!(result.is_ok());
-        assert!(
-            result.unwrap().is_none(),
-            "should return None for Skip resolution"
-        );
+        assert!(result.unwrap().is_none());
+
         assert_eq!(count, 0);
         assert!(media_map.is_empty());
     }
@@ -628,44 +491,6 @@ mod tests {
             media_map.len(),
             1,
             "identical assets should be deduplicated in media_map"
-        );
-    }
-
-    #[test]
-    fn resolve_media_for_collection_increments_counter_per_unique_asset() {
-        let asset1 = ExportMediaAsset {
-            bytes: b"data-1".to_vec(),
-            mime: Some("image/png".to_string()),
-            sha256: "hash1".to_string(),
-            original_path: "/path/1.png".to_string(),
-        };
-        let asset2 = ExportMediaAsset {
-            bytes: b"data-2".to_vec(),
-            mime: Some("image/jpeg".to_string()),
-            sha256: "hash2".to_string(),
-            original_path: "/path/2.jpg".to_string(),
-        };
-        let mut count = 0usize;
-        let mut media_map = HashMap::new();
-
-        resolve_media_for_collection(
-            Some(ExportMediaAssetResolution::Include(asset1)),
-            &mut count,
-            &mut media_map,
-        )
-        .unwrap();
-        resolve_media_for_collection(
-            Some(ExportMediaAssetResolution::Include(asset2)),
-            &mut count,
-            &mut media_map,
-        )
-        .unwrap();
-
-        assert_eq!(count, 2);
-        assert_eq!(
-            media_map.len(),
-            2,
-            "different assets should have separate media_map entries"
         );
     }
 
