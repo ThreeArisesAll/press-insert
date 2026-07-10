@@ -225,13 +225,7 @@ pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
                     });
                 }
                 // Try to decode and convert to PNG
-                let png_bytes = ::image::load_from_memory(&bytes)
-                    .ok()
-                    .and_then(|img| image::dynamic_image_to_png_bytes(&img).ok());
-                return png_bytes.map(|data| ClipboardContent::BinaryFile {
-                    data,
-                    extension: "png".to_string(),
-                });
+                return image::decode_to_png_content(&bytes);
             }
 
             // Video and audio files
@@ -255,14 +249,7 @@ pub(crate) fn read_macos_image_fallback_content() -> Option<ClipboardContent> {
 /// Read TIFF image data from the macOS pasteboard and convert to PNG.
 fn read_macos_tiff_clipboard_content() -> Option<ClipboardContent> {
     let bytes = read_pasteboard_data_for_type("public.tiff")?;
-    let decoded = ::image::load_from_memory_with_format(&bytes, ::image::ImageFormat::Tiff)
-        .or_else(|_| ::image::load_from_memory(&bytes))
-        .ok()?;
-    let png_bytes = image::dynamic_image_to_png_bytes(&decoded).ok()?;
-    Some(ClipboardContent::BinaryFile {
-        data: png_bytes,
-        extension: "png".to_string(),
-    })
+    image::decode_to_png_content(&bytes)
 }
 
 /// Read PNG image data from the macOS pasteboard.
@@ -274,12 +261,7 @@ fn read_macos_png_clipboard_content() -> Option<ClipboardContent> {
             extension: "png".to_string(),
         });
     }
-    let decoded = ::image::load_from_memory(&bytes).ok()?;
-    let png_bytes = image::dynamic_image_to_png_bytes(&decoded).ok()?;
-    Some(ClipboardContent::BinaryFile {
-        data: png_bytes,
-        extension: "png".to_string(),
-    })
+    image::decode_to_png_content(&bytes)
 }
 
 /// Check if the macOS pasteboard contains GIF data.

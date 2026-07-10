@@ -4,6 +4,7 @@
 //! PNG-encoded bytes, with safety limits on pixel count and raw memory size
 //! to prevent resource exhaustion from large clipboard images.
 
+use crate::clipboard::content::ClipboardContent;
 use crate::ErrorContext;
 /// Hard cap for decoded image pixels to avoid OOM on very large screenshots.
 pub const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 32 * 1024 * 1024;
@@ -66,6 +67,17 @@ pub fn dynamic_image_to_png_bytes(image: &::image::DynamicImage) -> Result<Vec<u
     let _ = validate_image_dimensions(width, height)?;
     let rgba = image.to_rgba8();
     encode_rgba_as_png(rgba.as_raw(), width, height)
+}
+
+/// Decode raw image bytes (any format the `image` crate auto-detects) to a
+/// PNG `ClipboardContent`. Returns `None` if decoding or PNG encoding fails.
+pub fn decode_to_png_content(bytes: &[u8]) -> Option<ClipboardContent> {
+    let image = ::image::load_from_memory(bytes).ok()?;
+    let png_bytes = dynamic_image_to_png_bytes(&image).ok()?;
+    Some(ClipboardContent::BinaryFile {
+        data: png_bytes,
+        extension: "png".to_string(),
+    })
 }
 
 /// Convert arboard image data to PNG bytes with dimension and buffer-size checks.

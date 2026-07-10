@@ -11,7 +11,7 @@ use tauri::AppHandle;
 
 use crate::clipboard::content::{
     self, has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent,
-    MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
+    PNG_MAGIC,
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
@@ -52,18 +52,19 @@ pub(crate) fn start_platform_monitoring(
             }
 
             // Check for GIF before arboard (which decodes images)
+            let try_save = |content: ClipboardContent| -> bool {
+                let hash = content.hash_content();
+                super::core::ClipboardManager::save_if_content_changed(&last_hash, hash, || {
+                    persistence::save_content_static(&app_handle, content)
+                })
+            };
+
             let mut observed_change = false;
             if let Some(gif_data) = check_for_gif() {
-                let content = ClipboardContent::BinaryFile {
+                observed_change = try_save(ClipboardContent::BinaryFile {
                     data: gif_data,
                     extension: "gif".to_string(),
-                };
-                let content_hash = content.hash_content();
-                observed_change = super::core::ClipboardManager::save_if_content_changed(
-                    &last_hash,
-                    content_hash,
-                    || persistence::save_content_static(&app_handle, content),
-                );
+                });
             } else {
                 // Standard clipboard reading via arboard
                 let mut ctx = match arboard::Clipboard::new() {
@@ -77,12 +78,7 @@ pub(crate) fn start_platform_monitoring(
                 if let Some(content) =
                     super::core::ClipboardManager::read_clipboard_content(&mut ctx)
                 {
-                    let content_hash = content.hash_content();
-                    observed_change = super::core::ClipboardManager::save_if_content_changed(
-                        &last_hash,
-                        content_hash,
-                        || persistence::save_content_static(&app_handle, content),
-                    );
+                    observed_change = try_save(content);
                 }
             }
 
@@ -184,12 +180,7 @@ fn read_windows_png_clipboard_content() -> Option<ClipboardContent> {
         });
     }
 
-    let image = ::image::load_from_memory(&bytes).ok()?;
-    let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-    Some(ClipboardContent::BinaryFile {
-        data: png_bytes,
-        extension: "png".to_string(),
-    })
+    image::decode_to_png_content(&bytes)
 }
 
 /// Read WebP image data from the Windows clipboard and convert to PNG.
@@ -209,18 +200,11 @@ fn read_windows_webp_clipboard_content() -> Option<ClipboardContent> {
         if raw::get_vec(format_code, &mut bytes).is_err() {
             continue;
         }
-        if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_READ_SIZE || !is_webp_signature(&bytes) {
+        if !is_valid_clipboard_size(&bytes) || !is_webp_signature(&bytes) {
             continue;
         }
 
-        let image = ::image::load_from_memory_with_format(&bytes, ::image::ImageFormat::WebP)
-            .or_else(|_| ::image::load_from_memory(&bytes))
-            .ok()?;
-        let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-        return Some(ClipboardContent::BinaryFile {
-            data: png_bytes,
-            extension: "png".to_string(),
-        });
+        return image::decode_to_png_content(&bytes);
     }
 
     None
@@ -242,17 +226,11 @@ fn read_windows_dib_clipboard_content() -> Option<ClipboardContent> {
 
     let mut dib_bytes = Vec::new();
     raw::get_vec(dib_format, &mut dib_bytes).ok()?;
-    if dib_bytes.is_empty() || dib_bytes.len() > MAX_CLIPBOARD_READ_SIZE {
+    if !is_valid_clipboard_size(&dib_bytes) {
         return None;
     }
     let bmp_bytes = wrap_dib_with_bitmap_file_header(&dib_bytes)?;
-    let image =
-        ::image::load_from_memory_with_format(&bmp_bytes, ::image::ImageFormat::Bmp).ok()?;
-    let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-    Some(ClipboardContent::BinaryFile {
-        data: png_bytes,
-        extension: "png".to_string(),
-    })
+    image::decode_to_png_content(&bmp_bytes)
 }
 
 /// Read bitmap data from the Windows clipboard and convert to PNG.
@@ -265,16 +243,10 @@ fn read_windows_bitmap_clipboard_content() -> Option<ClipboardContent> {
 
     let mut bmp_bytes = Vec::new();
     raw::get_bitmap(&mut bmp_bytes).ok()?;
-    if bmp_bytes.is_empty() || bmp_bytes.len() > MAX_CLIPBOARD_READ_SIZE {
+    if !is_valid_clipboard_size(&bmp_bytes) {
         return None;
     }
-    let image =
-        ::image::load_from_memory_with_format(&bmp_bytes, ::image::ImageFormat::Bmp).ok()?;
-    let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-    Some(ClipboardContent::BinaryFile {
-        data: png_bytes,
-        extension: "png".to_string(),
-    })
+    image::decode_to_png_content(&bmp_bytes)
 }
 
 /// Wrap DIB (Device-Independent Bitmap) bytes with a BMP file header.
@@ -377,14 +349,8 @@ pub(crate) fn read_windows_hdrop_file_content() -> Option<ClipboardContent> {
                         extension: "png".to_string(),
                     });
                 }
-
-                if let Ok(image_data) = ::image::load_from_memory(&bytes) {
-                    if let Ok(png_bytes) = image::dynamic_image_to_png_bytes(&image_data) {
-                        return Some(ClipboardContent::BinaryFile {
-                            data: png_bytes,
-                            extension: "png".to_string(),
-                        });
-                    }
+                if let Some(content) = image::decode_to_png_content(&bytes) {
+                    return Some(content);
                 }
                 continue;
             }
