@@ -4,9 +4,10 @@
 //! records, including field updates, tag management, position changes, and
 //! media cleanup.
 
-use super::super::media::{collect_content_file_paths, validate_media_path};
+use super::super::media::{collect_content_file_paths, validate_media_paths_for_type};
 use super::rapid_id::{validate_rapid_alias, MAX_RAPID_ID};
 use crate::database::*;
+use crate::error::PressInsertError;
 use rusqlite::OptionalExtension;
 
 impl Database {
@@ -25,56 +26,34 @@ impl Database {
     /// - `url_value` does not start with `http://` or `https://`
     pub fn update_content(&self, input: UpdateContentInput) -> SqliteResult<Content> {
         let existing = self.get_content(input.id)?;
-        let (text_value, file_path, note_text, url_value, thumbnail_path) =
-            match existing.content_type {
-                ContentType::Text => {
-                    let text = require_non_empty_text("text_value", &input.text_value)?;
-                    if text.chars().count() > MAX_TEXT_LENGTH {
-                        return Err(rusqlite::Error::InvalidParameterName(format!(
-                            "text_value too long. Maximum length is {} characters",
-                            MAX_TEXT_LENGTH
-                        )));
-                    }
-                    (
-                        Some(text),
-                        None,
-                        normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                        None,
-                        None,
-                    )
-                }
-                ContentType::File => (
-                    None,
-                    Some(require_non_empty_text("file_path", &input.file_path)?),
-                    normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                    None,
-                    None,
-                ),
-                ContentType::Url => {
-                    let url = require_non_empty_text("url_value", &input.url_value)?;
-                    let trimmed = url.trim();
-                    if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
-                        return Err(rusqlite::Error::InvalidParameterName(
-                            "url_value must start with http:// or https://".to_string(),
-                        ));
-                    }
-                    (
-                        None,
-                        None,
-                        normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                        Some(url),
-                        normalize_optional_non_empty_text("thumbnail_path", &input.thumbnail_path)?,
-                    )
-                }
-            };
+        // ponytail: note_text validation hoisted — all content types use the same logic
+        let note_text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
         if let Some(ref note) = note_text {
-            if note.chars().count() > MAX_TEXT_LENGTH {
-                return Err(rusqlite::Error::InvalidParameterName(format!(
-                    "note_text too long. Maximum length is {} characters",
-                    MAX_TEXT_LENGTH
-                )));
-            }
+            validate_max_length("note_text", note)?;
         }
+        let (text_value, file_path, url_value, thumbnail_path) = match existing.content_type {
+            ContentType::Text => {
+                let text = require_non_empty_text("text_value", &input.text_value)?;
+                validate_max_length("text_value", &text)?;
+                (Some(text), None, None, None)
+            }
+            ContentType::File => (
+                None,
+                Some(require_non_empty_text("file_path", &input.file_path)?),
+                None,
+                None,
+            ),
+            ContentType::Url => {
+                let url = require_non_empty_text("url_value", &input.url_value)?;
+                validate_url_scheme(&url)?;
+                (
+                    None,
+                    None,
+                    Some(url),
+                    normalize_optional_non_empty_text("thumbnail_path", &input.thumbnail_path)?,
+                )
+            }
+        };
 
         let now = chrono::Utc::now().timestamp();
 
@@ -201,11 +180,9 @@ impl Database {
         input: UpdateContentStarredInput,
     ) -> SqliteResult<Content> {
         let now = chrono::Utc::now().timestamp();
-        let is_starred_int = if input.is_starred { 1 } else { 0 };
-
         self.conn.execute(
             "UPDATE contents SET is_starred = ?1, updated_at = ?2 WHERE id = ?3",
-            params![is_starred_int, now, input.id],
+            params![input.is_starred, now, input.id],
         )?;
 
         self.get_content(input.id)
@@ -223,15 +200,9 @@ impl Database {
         &self,
         input: UpdateContentRapidIdInput,
     ) -> SqliteResult<Content> {
-        if input.rapid_id <= 0 {
-            return Err(rusqlite::Error::InvalidParameterName(
-                "Rapid ID must be a positive integer".to_string(),
-            ));
-        }
-
-        if input.rapid_id > MAX_RAPID_ID {
+        if input.rapid_id <= 0 || input.rapid_id > MAX_RAPID_ID {
             return Err(rusqlite::Error::InvalidParameterName(format!(
-                "Rapid ID must not exceed {}",
+                "Rapid ID must be between 1 and {}",
                 MAX_RAPID_ID
             )));
         }
@@ -310,32 +281,23 @@ impl Database {
     /// Update a content record and clean up media files from the previous
     /// version that are no longer referenced.
     ///
-    /// Validates media paths against allowed directories before updating.
+    /// Validates media paths (file exists, is not a directory) before updating.
     pub fn update_content_with_image_cleanup(
         &self,
         input: UpdateContentInput,
         app_data_dir: &Path,
-    ) -> Result<Content, String> {
+    ) -> Result<Content, PressInsertError> {
         let content_id = input.id;
-        let before_update = self.get_content(content_id).map_err(|e| e.to_string())?;
+        let before_update = self.get_content(content_id)?;
 
-        // Validate media path against allowed directories before updating
-        match before_update.content_type {
-            ContentType::File => {
-                if let Some(ref path) = input.file_path {
-                    validate_media_path(path, app_data_dir)?;
-                }
-            }
-            ContentType::Url => {
-                if let Some(ref path) = input.thumbnail_path {
-                    validate_media_path(path, app_data_dir)?;
-                }
-            }
-            _ => {}
-        }
+        validate_media_paths_for_type(
+            before_update.content_type,
+            &input.file_path,
+            &input.thumbnail_path,
+        )?;
 
         let candidate_paths = collect_content_file_paths(&before_update);
-        let updated = self.update_content(input).map_err(|e| e.to_string())?;
+        let updated = self.update_content(input)?;
 
         self.cleanup_candidate_file_paths(
             content_id,

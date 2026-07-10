@@ -8,8 +8,8 @@ use crate::database::ContentType;
 
 use super::{
     events::emit_progress, export::build_content_fingerprint, ContentMediaPaths, FileHashCache,
-    ImportCounters, ImportMode, InsertContentRowMeta, NormalizedContent, NormalizedImage,
-    NormalizedPayload, PayloadStats, IMPORT_IMAGE_FULL_SWEEP_THRESHOLD,
+    ImportCounters, ImportMode, InsertContentRowMeta, NormalizedContent, NormalizedPayload,
+    PayloadStats, IMPORT_IMAGE_FULL_SWEEP_THRESHOLD,
 };
 
 mod db_ops;
@@ -27,32 +27,11 @@ pub(in crate::data_exchange) use media_fs::*;
 pub(in crate::data_exchange) use normalize::*;
 pub(in crate::data_exchange) use validate::*;
 
-fn resolve_media_path_for_type(
-    media: &NormalizedImage,
-    existing_path: Option<&str>,
-    import_image_dir: &Path,
-    hash_cache: &mut FileHashCache,
-    image_path_cache: &mut HashMap<String, String>,
-    written_files: &mut Vec<PathBuf>,
-    stale_candidates: &mut HashSet<String>,
-) -> Result<String, String> {
-    if let Some(path) = existing_path {
-        if should_reuse_existing_path_for_import_media(hash_cache, path, media, import_image_dir) {
-            return Ok(path.to_string());
-        }
-        stale_candidates.insert(path.to_string());
-    }
-    write_import_image(import_image_dir, media, image_path_cache, written_files)
-}
-
 fn resolve_content_media_paths(
     content: &NormalizedContent,
-    existing_paths: Option<&ContentMediaPaths>,
     import_image_dir: Option<&Path>,
-    hash_cache: &mut FileHashCache,
     image_path_cache: &mut HashMap<String, String>,
     written_files: &mut Vec<PathBuf>,
-    stale_candidates: &mut HashSet<String>,
 ) -> Result<ContentMediaPaths, String> {
     let image_dir =
         || import_image_dir.ok_or_else(|| "Import image directory is unavailable".to_string());
@@ -62,14 +41,11 @@ fn resolve_content_media_paths(
             .file
             .as_ref()
             .ok_or_else(|| "File payload missing for import content".to_string())?;
-        Some(resolve_media_path_for_type(
-            file,
-            existing_paths.and_then(|p| p.file_path.as_deref()),
+        Some(write_import_image(
             image_dir()?,
-            hash_cache,
+            file,
             image_path_cache,
             written_files,
-            stale_candidates,
         )?)
     } else {
         None
@@ -77,19 +53,15 @@ fn resolve_content_media_paths(
 
     let thumbnail_path = if content.content_type == ContentType::Url {
         if let Some(thumb) = content.thumbnail.as_ref() {
-            Some(resolve_media_path_for_type(
-                thumb,
-                existing_paths.and_then(|p| p.thumbnail_path.as_deref()),
+            Some(write_import_image(
                 image_dir()?,
-                hash_cache,
+                thumb,
                 image_path_cache,
                 written_files,
-                stale_candidates,
             )?)
         } else {
             content.thumbnail_path.as_deref().and_then(|path| {
-                import_image_dir
-                    .and_then(|dir| resolve_allowed_restore_path(path, dir))
+                resolve_allowed_restore_path(path)
                     .filter(|resolved| resolved.exists())
                     .map(|resolved| resolved.to_string_lossy().to_string())
             })
@@ -121,9 +93,7 @@ pub(in crate::data_exchange) fn run_import(
     let mut image_path_cache: HashMap<String, String> = HashMap::new();
     let mut file_hash_cache = FileHashCache::default();
     let mut stale_image_candidates: HashSet<String> = HashSet::new();
-    let import_image_dir = if stats.file_count > 0
-        || stats.content_count > 0
-    {
+    let import_image_dir = if stats.content_count > 0 {
         Some(ensure_import_image_dir(app_handle)?)
     } else {
         None
@@ -266,83 +236,49 @@ pub(in crate::data_exchange) fn run_import(
                     continue;
                 }
 
-                if matches!(mode, ImportMode::Incremental) {
-                    if fingerprints.contains(&fingerprint) {
-                        // fingerprint 匹配意味着核心字段（text/file/url + note + tags）
-                        // 已与本地一致；按设计不覆盖本地 is_starred 与 position。
-                        counters.contents_skipped += 1;
-                        processed_contents += 1;
-                        emit_progress(
-                            app_handle,
-                            "import",
-                            "apply",
+                if matches!(mode, ImportMode::Incremental) && fingerprints.contains(&fingerprint) {
+                    // fingerprint 匹配意味着核心字段（text/file/url + note + tags）
+                    // 已与本地一致；按设计不覆盖本地 is_starred 与 position。
+                    counters.contents_skipped += 1;
+                    processed_contents += 1;
+                    emit_progress(
+                        app_handle,
+                        "import",
+                        "apply",
+                        processed_contents,
+                        stats.content_count.max(1),
+                        format!(
+                            "Skipping existing content {} of {}",
                             processed_contents,
-                            stats.content_count.max(1),
-                            format!(
-                                "Skipping existing content {} of {}",
-                                processed_contents,
-                                stats.content_count.max(1)
-                            ),
-                        );
-                        continue;
-                    } else {
-                        let media_paths = resolve_content_media_paths(
-                            content,
-                            None,
-                            import_image_dir.as_deref(),
-                            &mut file_hash_cache,
-                            &mut image_path_cache,
-                            &mut written_files,
-                            &mut stale_image_candidates,
-                        )?;
-
-                        insert_content_row(
-                            &tx,
-                            library_id,
-                            content,
-                            InsertContentRowMeta {
-                                content_fingerprint: &fingerprint,
-                                rapid_id: next_rapid_id,
-                                position: next_position,
-                                now,
-                            },
-                            media_paths,
-                        )?;
-
-                        next_rapid_id += 1;
-                        next_position += 1;
-                        counters.contents_added += 1;
-                    }
-                } else {
-                    let media_paths = resolve_content_media_paths(
-                        content,
-                        None,
-                        import_image_dir.as_deref(),
-                        &mut file_hash_cache,
-                        &mut image_path_cache,
-                        &mut written_files,
-                        &mut stale_image_candidates,
-                    )?;
-
-                    let payload_key = payload_key_for_content(content);
-                    let fingerprint = build_content_fingerprint(content.content_type, &payload_key);
-                    insert_content_row(
-                        &tx,
-                        library_id,
-                        content,
-                        InsertContentRowMeta {
-                            content_fingerprint: &fingerprint,
-                            rapid_id: next_rapid_id,
-                            position: next_position,
-                            now,
-                        },
-                        media_paths,
-                    )?;
-
-                    next_rapid_id += 1;
-                    next_position += 1;
-                    counters.contents_added += 1;
+                            stats.content_count.max(1)
+                        ),
+                    );
+                    continue;
                 }
+
+                let media_paths = resolve_content_media_paths(
+                    content,
+                    import_image_dir.as_deref(),
+                    &mut image_path_cache,
+                    &mut written_files,
+                )?;
+
+                insert_content_row(
+                    &tx,
+                    library_id,
+                    content,
+                    InsertContentRowMeta {
+                        content_fingerprint: &fingerprint,
+                        rapid_id: next_rapid_id,
+                        position: next_position,
+                        now,
+                    },
+                    media_paths,
+                )?;
+
+                next_rapid_id += 1;
+                next_position += 1;
+                counters.contents_added += 1;
 
                 processed_contents += 1;
                 emit_progress(

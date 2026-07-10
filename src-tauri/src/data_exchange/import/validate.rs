@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use crate::database::ContentType;
+
 use super::super::{
     NormalizedPayload, PayloadStats, MAX_FILE_BYTES, MAX_LIBRARY_NAME, MAX_TEXT_LENGTH,
     MAX_TOTAL_CONTENTS, MAX_TOTAL_LIBRARIES,
@@ -65,8 +67,19 @@ pub(in crate::data_exchange) fn validate_payload(
                 }
             }
 
-            match content.content_type.as_str() {
-                "text" => {
+            // ponytail: note_text length is type-independent — one check replaces
+            // duplicated blocks in the text and file arms.
+            if let Some(note_text) = content.note_text.as_deref() {
+                if note_text.chars().count() > MAX_TEXT_LENGTH {
+                    return Err(format!(
+                        "Note text too long at library '{}', content {}",
+                        name, content_idx
+                    ));
+                }
+            }
+
+            match content.content_type {
+                ContentType::Text => {
                     let text = content.text_value.as_deref().ok_or_else(|| {
                         format!(
                             "Text content missing text_value at library '{}', content {}",
@@ -79,16 +92,8 @@ pub(in crate::data_exchange) fn validate_payload(
                             name, content_idx
                         ));
                     }
-                    if let Some(note_text) = content.note_text.as_deref() {
-                        if note_text.chars().count() > MAX_TEXT_LENGTH {
-                            return Err(format!(
-                                "Text note text too long at library '{}', content {}",
-                                name, content_idx
-                            ));
-                        }
-                    }
                 }
-                "image" | "video" | "audio" | "file" => {
+                ContentType::File => {
                     let file = content.file.as_ref().ok_or_else(|| {
                         format!(
                             "File content missing file payload at library '{}', content {}",
@@ -101,22 +106,9 @@ pub(in crate::data_exchange) fn validate_payload(
                             name, content_idx
                         ));
                     }
-                    if let Some(note_text) = content.note_text.as_deref() {
-                        if note_text.chars().count() > MAX_TEXT_LENGTH {
-                            return Err(format!(
-                                "File note text too long at library '{}', content {}",
-                                name, content_idx
-                            ));
-                        }
-                    }
                     stats.file_count += 1;
                 }
-                other => {
-                    return Err(format!(
-                        "Unsupported content type '{}' at library '{}', content {}",
-                        other, name, content_idx
-                    ));
-                }
+                ContentType::Url => {}
             }
         }
     }

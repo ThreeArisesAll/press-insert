@@ -25,7 +25,7 @@ pub fn build_clipboard_filename(extension: &str) -> String {
     let millis = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
-        .as_millis();
+        .as_millis() as u64;
     let seq = COUNTER.with(|c| c.fetch_add(1, Ordering::Relaxed));
     format!("clipboard_{}_{}.{}", millis, seq, extension)
 }

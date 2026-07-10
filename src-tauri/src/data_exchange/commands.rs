@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 use tauri::AppHandle;
 
-use super::db::ensure_data_transfer_license_active;
 use super::events::{emit_completed, emit_failed, emit_progress};
 use super::export::{
     ensure_zip_output_path, export_custom_libraries_to_file_internal, validate_export_path,
@@ -9,6 +8,7 @@ use super::export::{
 use super::helpers::{acquire_data_transfer_lock, normalize_missing_image_policy};
 use super::import::{detect_and_normalize_import_input, run_import, validate_payload};
 use super::types::*;
+use crate::services::is_premium_entitled;
 
 /// Export custom libraries to a ZIP file at the specified path.
 #[tauri::command]
@@ -18,28 +18,27 @@ pub async fn export_custom_libraries_to_file(
 ) -> Result<ExportCustomLibrariesToFileResult, String> {
     let _lock_guard = acquire_data_transfer_lock()?;
     ensure_data_transfer_license_active(&app_handle, "export")?;
+    let fail = |code: &str, error: String| -> String {
+        emit_failed(&app_handle, "export", code, &error);
+        error
+    };
     let missing_image_policy =
         match normalize_missing_image_policy(input.missing_image_policy.as_deref()) {
             Ok(value) => value,
-            Err(error) => {
-                emit_failed(&app_handle, "export", "INVALID_POLICY", &error);
-                return Err(error);
-            }
+            Err(e) => return Err(fail("INVALID_POLICY", e)),
         };
     let trimmed_path = input.file_path.trim();
     if trimmed_path.is_empty() {
-        let error = "Export file path cannot be empty".to_string();
-        emit_failed(&app_handle, "export", "INVALID_PATH", &error);
-        return Err(error);
+        return Err(fail(
+            "INVALID_PATH",
+            "Export file path cannot be empty".into(),
+        ));
     }
 
     let raw_output_path = ensure_zip_output_path(&PathBuf::from(trimmed_path));
     let output_path = match validate_export_path(&raw_output_path) {
         Ok(path) => path,
-        Err(error) => {
-            emit_failed(&app_handle, "export", "INVALID_PATH", &error);
-            return Err(error);
-        }
+        Err(e) => return Err(fail("INVALID_PATH", e)),
     };
 
     emit_progress(
@@ -71,10 +70,7 @@ pub async fn export_custom_libraries_to_file(
             );
             Ok(result)
         }
-        Err(error) => {
-            emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
-            Err(error)
-        }
+        Err(e) => Err(fail("EXPORT_FAILED", e)),
     }
 }
 
@@ -129,6 +125,10 @@ pub async fn import_custom_libraries_json(
     let _lock_guard = acquire_data_transfer_lock()?;
     ensure_data_transfer_license_active(&app_handle, "import")?;
     let mode = input.mode;
+    let fail = |code: &str, error: String| -> String {
+        emit_failed(&app_handle, "import", code, &error);
+        error
+    };
 
     emit_progress(&app_handle, "import", "parse", 0, 1, "Parsing import file");
     let normalized = match detect_and_normalize_import_input(
@@ -137,18 +137,12 @@ pub async fn import_custom_libraries_json(
         input.file_data_base64.as_deref(),
     ) {
         Ok(value) => value,
-        Err(error) => {
-            emit_failed(&app_handle, "import", "DETECT_FAILED", &error);
-            return Err(error);
-        }
+        Err(e) => return Err(fail("DETECT_FAILED", e)),
     };
 
     let stats = match validate_payload(&normalized) {
         Ok(value) => value,
-        Err(error) => {
-            emit_failed(&app_handle, "import", "VALIDATION_FAILED", &error);
-            return Err(error);
-        }
+        Err(e) => return Err(fail("VALIDATION_FAILED", e)),
     };
 
     emit_progress(
@@ -183,9 +177,22 @@ pub async fn import_custom_libraries_json(
                 contents_skipped: counters.contents_skipped,
             })
         }
-        Err(error) => {
-            emit_failed(&app_handle, "import", "IMPORT_FAILED", &error);
-            Err(error)
-        }
+        Err(e) => Err(fail("IMPORT_FAILED", e)),
     }
+}
+
+fn ensure_data_transfer_license_active(
+    app_handle: &AppHandle,
+    operation: &str,
+) -> Result<(), String> {
+    if !is_premium_entitled(app_handle) {
+        emit_failed(
+            app_handle,
+            operation,
+            "LICENSE_REQUIRED",
+            super::DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE,
+        );
+        return Err(super::DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE.to_string());
+    }
+    Ok(())
 }

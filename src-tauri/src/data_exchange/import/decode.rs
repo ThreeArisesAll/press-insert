@@ -5,6 +5,13 @@ use super::super::zip::normalize_bundle_entry_key;
 use super::super::{hash_hex, ExportImage, NormalizedImage, MAX_FILE_BYTES};
 use crate::ErrorContext;
 
+fn too_large_err(kind: &str, max_bytes: usize) -> String {
+    format!(
+        "{} too large. Maximum supported {} size is {} bytes",
+        kind, kind, max_bytes
+    )
+}
+
 pub(in crate::data_exchange) fn decode_binary_bytes(
     bytes: Vec<u8>,
     expected_sha: Option<&str>,
@@ -17,15 +24,13 @@ pub(in crate::data_exchange) fn decode_binary_bytes(
         return Err(format!("{} data cannot be empty", kind));
     }
     if bytes.len() > max_bytes {
-        return Err(format!(
-            "{} too large. Maximum supported {} size is {} bytes",
-            kind, kind, max_bytes
-        ));
+        return Err(too_large_err(kind, max_bytes));
     }
 
     let sha = hash_hex(&bytes);
     if let Some(value) = expected_sha {
-        if !value.trim().is_empty() && value.trim().to_lowercase() != sha {
+        let trimmed = value.trim();
+        if !trimmed.is_empty() && trimmed.to_lowercase() != sha {
             return Err(format!(
                 "{} SHA256 does not match the provided checksum",
                 kind
@@ -53,12 +58,8 @@ pub(in crate::data_exchange) fn decode_binary_payload(
         return Err(format!("{} base64 data cannot be empty", kind));
     }
 
-    let approx_size = (base64_data.len() / 4) * 3;
-    if approx_size > max_bytes {
-        return Err(format!(
-            "{} too large. Maximum supported {} size is {} bytes",
-            kind, kind, max_bytes
-        ));
+    if (base64_data.len() / 4) * 3 > max_bytes {
+        return Err(too_large_err(kind, max_bytes));
     }
 
     let bytes = BASE64_ENGINE

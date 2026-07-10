@@ -1,7 +1,7 @@
 use crate::database::content_repository;
 use crate::database::media_store;
 use crate::database::{self, Content, ContentId};
-use crate::database::{SavePageThumbnailInput, UpdateContentThumbnailInput};
+use crate::database::UpdateContentThumbnailInput;
 use crate::screenshot::{self, CapturePageScreenshotInput};
 use tauri::AppHandle;
 
@@ -36,10 +36,7 @@ pub async fn refresh_url_thumbnail(
 
     let thumbnail_path = media_store::save_page_thumbnail(
         app_handle.clone(),
-        SavePageThumbnailInput {
-            file_name: Some(format!("url_thumb_{}.png", content_id)),
-            bytes: screenshot.png_bytes,
-        },
+        screenshot.png_bytes,
     )
     .await
     .map_err(|e| e.to_string())?;
@@ -71,12 +68,7 @@ pub async fn capture_and_save_url_thumbnail(
 
     let thumbnail_path = media_store::save_page_thumbnail(
         app_handle,
-        SavePageThumbnailInput {
-            // file_name is ignored by save_page_thumbnail (it generates its
-            // own unique name), but the field is required by the input type.
-            file_name: None,
-            bytes: screenshot.png_bytes,
-        },
+        screenshot.png_bytes,
     )
     .await
     .map_err(|e| e.to_string())?;

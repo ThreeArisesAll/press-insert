@@ -28,12 +28,7 @@ impl Database {
             .map_err(rusqlite::Error::InvalidParameterName)?;
         let text_value = if normalized_content_type.is_text() {
             let text = require_non_empty_text("text_value", &input.text_value)?;
-            if text.chars().count() > MAX_TEXT_LENGTH {
-                return Err(rusqlite::Error::InvalidParameterName(format!(
-                    "text_value too long. Maximum length is {} characters",
-                    MAX_TEXT_LENGTH
-                )));
-            }
+            validate_max_length("text_value", &text)?;
             Some(text)
         } else {
             None
@@ -45,12 +40,7 @@ impl Database {
         };
         let (url_value, thumbnail_path) = if normalized_content_type == ContentType::Url {
             let url = require_non_empty_text("url_value", &input.url_value)?;
-            let trimmed = url.trim();
-            if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
-                return Err(rusqlite::Error::InvalidParameterName(
-                    "url_value must start with http:// or https://".to_string(),
-                ));
-            }
+            validate_url_scheme(&url)?;
             (
                 Some(url),
                 normalize_optional_non_empty_text("thumbnail_path", &input.thumbnail_path)?,
@@ -61,12 +51,7 @@ impl Database {
         let note_text = if normalized_content_type.is_file() || normalized_content_type.is_text() {
             let text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
             if let Some(ref note) = text {
-                if note.chars().count() > MAX_TEXT_LENGTH {
-                    return Err(rusqlite::Error::InvalidParameterName(format!(
-                        "note_text too long. Maximum length is {} characters",
-                        MAX_TEXT_LENGTH
-                    )));
-                }
+                validate_max_length("note_text", note)?;
             }
             text
         } else {
@@ -135,12 +120,7 @@ impl Database {
         if text_value.trim().is_empty() {
             return Err("text_value cannot be empty".to_string());
         }
-        if text_value.chars().count() > MAX_TEXT_LENGTH {
-            return Err(format!(
-                "text_value too long. Maximum length is {} characters",
-                MAX_TEXT_LENGTH
-            ));
-        }
+        validate_max_length("text_value", text_value).map_err(|e| e.to_string())?;
 
         self.create_content_replacing_duplicates(
             library_id,
@@ -171,16 +151,8 @@ impl Database {
         if url_value.trim().is_empty() {
             return Err("url_value cannot be empty".to_string());
         }
-        let trimmed = url_value.trim();
-        if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
-            return Err("url_value must start with http:// or https://".to_string());
-        }
-        if url_value.chars().count() > MAX_TEXT_LENGTH {
-            return Err(format!(
-                "url_value too long. Maximum length is {} characters",
-                MAX_TEXT_LENGTH
-            ));
-        }
+        validate_url_scheme(url_value).map_err(|e| e.to_string())?;
+        validate_max_length("url_value", url_value).map_err(|e| e.to_string())?;
 
         self.create_content_replacing_duplicates(
             library_id,
@@ -280,27 +252,26 @@ impl Database {
                 })
                 .map_err(|e| e.to_string())?;
 
-            let mut duplicates: Vec<(i64, i64)> = Vec::new();
+            let mut primary: Option<(i64, i64)> = None;
+            let mut extra_ids: Vec<i64> = Vec::new();
             let mut extra_paths = HashSet::new();
 
-            for (i, row) in duplicate_rows.enumerate() {
+            for row in duplicate_rows {
                 let (id, position, file_path, thumbnail_path) = row.map_err(|e| e.to_string())?;
-                if i == 0 {
-                    // Primary: the duplicate closest to the top — will be preserved.
-                    duplicates.push((id, position));
+                if primary.is_none() {
+                    primary = Some((id, position));
                 } else {
-                    // Extras: additional duplicates — to be deleted.
-                    duplicates.push((id, position));
+                    extra_ids.push(id);
                     insert_non_empty_path(&mut extra_paths, &file_path);
                     insert_non_empty_path(&mut extra_paths, &thumbnail_path);
                 }
             }
 
-            if let Some(&(primary_id, primary_position)) = duplicates.first() {
+            if let Some((primary_id, primary_position)) = primary {
                 // --- Duplicate exists: move to top instead of delete+recreate ---
 
                 // Delete extra duplicates (keep the primary).
-                for &(id, _) in duplicates.iter().skip(1) {
+                for &id in &extra_ids {
                     self.conn
                         .execute("DELETE FROM contents WHERE id = ?1", params![id])
                         .map_err(|e| e.to_string())?;
@@ -354,18 +325,12 @@ impl Database {
                 let next_rapid_id: i64 =
                     self.allocate_next_rapid_id().map_err(|e| e.to_string())?;
 
-                let text_value_for_insert: Option<&str> = match content_type {
-                    ContentType::Text => Some(value_field),
-                    ContentType::Url | ContentType::File => None,
-                };
-                let url_value_for_insert: Option<&str> = match content_type {
-                    ContentType::Url => url_value,
-                    ContentType::Text | ContentType::File => None,
-                };
-                let file_path_for_insert: Option<&str> = match content_type {
-                    ContentType::File => Some(value_field),
-                    ContentType::Text | ContentType::Url => None,
-                };
+                let (text_value_for_insert, url_value_for_insert, file_path_for_insert) =
+                    match content_type {
+                        ContentType::Text => (Some(value_field), None, None),
+                        ContentType::Url => (None, url_value, None),
+                        ContentType::File => (None, None, Some(value_field)),
+                    };
 
                 self.conn
                     .execute(
@@ -417,27 +382,27 @@ impl Database {
     ///
     /// Returns the position of the first non-starred item (so the new item is
     /// inserted before it), or `MAX(position) + 1` if all items are starred.
-    pub(super) fn compute_insertion_position(&self, library_id: i64) -> SqliteResult<i64> {
-        let first_non_starred_position: Option<i64> = self.conn.query_row(
-            "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
+    pub(in crate::database) fn compute_insertion_position(
+        &self,
+        library_id: i64,
+    ) -> SqliteResult<i64> {
+        // ponytail: single-query COALESCE — MIN(CASE...) finds first non-starred
+        // slot; falls through to MAX(position)+1 when all are starred or empty.
+        self.conn.query_row(
+            "SELECT COALESCE(
+                MIN(CASE WHEN is_starred = 0 THEN position END),
+                COALESCE(MAX(position), -1) + 1
+            ) FROM contents WHERE library_id = ?1",
             params![library_id],
             |row| row.get(0),
-        )?;
-        match first_non_starred_position {
-            Some(position) => Ok(position),
-            None => self.conn.query_row(
-                "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-                params![library_id],
-                |row| row.get(0),
-            ),
-        }
+        )
     }
 
     /// Shift positions of existing content items to make room for a new insertion.
     ///
     /// Increments `position` by 1 for all items in the library at or after the
     /// insertion position.
-    pub(super) fn shift_positions_for_insert(
+    pub(in crate::database) fn shift_positions_for_insert(
         &self,
         library_id: i64,
         insertion_position: i64,

@@ -20,11 +20,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_import_input(
     file_name: Option<&str>,
     file_data_base64: Option<&str>,
 ) -> Result<NormalizedPayload, String> {
-    if json_data
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .is_some()
-    {
+    if json_data.map_or(false, |v| !v.trim().is_empty()) {
         return Err("JSON import is no longer supported. Please import a .zip file.".to_string());
     }
 
@@ -74,15 +70,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
         .as_object()
         .ok_or_else(|| "Invalid JSON format: expected top-level object".to_string())?;
 
-    let format = object
-        .get("format")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
-    let version = object
-        .get("version")
-        .and_then(Value::as_u64)
-        .map(|v| v as u32);
+    let format = object.get("format").and_then(Value::as_str).unwrap_or("");
 
     if format == EXPORT_FORMAT {
         let parsed: ExportPayload =
@@ -105,21 +93,27 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
 
             let mut contents = Vec::with_capacity(library.contents.len());
             for (content_idx, content) in library.contents.into_iter().enumerate() {
-                match content.content_type.as_str() {
+                let content_type = content.content_type;
+                let base = NormalizedContent {
+                    content_type: ContentType::Text,
+                    text_value: None,
+                    url_value: None,
+                    note_text: content.note_text,
+                    tags: crate::database::normalize_tags(&content.tags).tags,
+                    file: None,
+                    thumbnail_path: None,
+                    thumbnail: None,
+                    is_starred: content.is_starred,
+                    position: content.position,
+                    created_at: Some(content.created_at),
+                    updated_at: Some(content.updated_at),
+                    rapid_alias: content.rapid_alias,
+                };
+                match content_type.as_str() {
                     "text" => contents.push(NormalizedContent {
                         content_type: ContentType::Text,
                         text_value: content.text_value,
-                        url_value: None,
-                        note_text: content.note_text,
-                        tags: crate::database::normalize_tags(&content.tags).tags,
-                        file: None,
-                        thumbnail_path: None,
-                        thumbnail: None,
-                        is_starred: content.is_starred,
-                        position: content.position,
-                        created_at: Some(content.created_at),
-                        updated_at: Some(content.updated_at),
-                        rapid_alias: content.rapid_alias,
+                        ..base
                     }),
                     "image" | "video" | "audio" | "file" => {
                         let file = content.file.ok_or_else(|| {
@@ -131,18 +125,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         let decoded = decode_image_payload(file, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::File,
-                            text_value: None,
-                            url_value: None,
-                            note_text: content.note_text,
-                            tags: crate::database::normalize_tags(&content.tags).tags,
                             file: Some(decoded),
-                            thumbnail_path: None,
-                            thumbnail: None,
-                            is_starred: content.is_starred,
-                            position: content.position,
-                            created_at: Some(content.created_at),
-                            updated_at: Some(content.updated_at),
-                            rapid_alias: content.rapid_alias,
+                            ..base
                         });
                     }
                     "url" => {
@@ -152,18 +136,10 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             .transpose()?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Url,
-                            text_value: None,
                             url_value: content.url_value,
-                            note_text: content.note_text,
-                            tags: crate::database::normalize_tags(&content.tags).tags,
-                            file: None,
                             thumbnail_path: content.thumbnail_path,
                             thumbnail: decoded_thumbnail,
-                            is_starred: content.is_starred,
-                            position: content.position,
-                            created_at: Some(content.created_at),
-                            updated_at: Some(content.updated_at),
-                            rapid_alias: content.rapid_alias,
+                            ..base
                         });
                     }
                     other => {
@@ -186,7 +162,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
 
         return Ok(NormalizedPayload {
             detected_format: EXPORT_FORMAT.to_string(),
-            version,
+            version: Some(parsed.version),
             libraries,
         });
     }
@@ -208,21 +184,27 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
 
             let mut contents = Vec::with_capacity(library.contents.len());
             for (content_idx, content) in library.contents.into_iter().enumerate() {
-                match content.content_type.as_str() {
+                let content_type = content.content_type;
+                let base = NormalizedContent {
+                    content_type: ContentType::Text,
+                    text_value: None,
+                    url_value: None,
+                    note_text: content.note_text,
+                    tags: crate::database::normalize_tags(&content.tags).tags,
+                    file: None,
+                    thumbnail_path: None,
+                    thumbnail: None,
+                    is_starred: content.is_starred.unwrap_or(false),
+                    position: content.position.unwrap_or(content_idx as i64),
+                    created_at: content.created_at,
+                    updated_at: content.updated_at,
+                    rapid_alias: None,
+                };
+                match content_type.as_str() {
                     "text" => contents.push(NormalizedContent {
                         content_type: ContentType::Text,
                         text_value: content.text_value,
-                        url_value: None,
-                        note_text: content.note_text,
-                        tags: crate::database::normalize_tags(&content.tags).tags,
-                        file: None,
-                        thumbnail_path: None,
-                        thumbnail: None,
-                        is_starred: content.is_starred.unwrap_or(false),
-                        position: content.position.unwrap_or(content_idx as i64),
-                        created_at: content.created_at,
-                        updated_at: content.updated_at,
-                        rapid_alias: None,
+                        ..base
                     }),
                     "image" | "video" | "audio" | "file" => {
                         // Try legacy fields first (image/video/audio), then fallback to base64
@@ -262,18 +244,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         let decoded = decode_image_payload(file, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::File,
-                            text_value: None,
-                            url_value: None,
-                            note_text: content.note_text,
-                            tags: crate::database::normalize_tags(&content.tags).tags,
                             file: Some(decoded),
-                            thumbnail_path: None,
-                            thumbnail: None,
-                            is_starred: content.is_starred.unwrap_or(false),
-                            position: content.position.unwrap_or(content_idx as i64),
-                            created_at: content.created_at,
-                            updated_at: content.updated_at,
-                            rapid_alias: None,
+                            ..base
                         });
                     }
                     other => {

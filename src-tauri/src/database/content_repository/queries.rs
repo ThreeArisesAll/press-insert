@@ -4,10 +4,10 @@
 //! without modifying any records.
 
 use super::CONTENT_SELECT_COLUMNS;
-use crate::database::types::{ContentId, LibraryId};
 use crate::database::*;
 use crate::error::PressInsertError;
 use crate::insert_types::RapidToken;
+use rusqlite::OptionalExtension;
 
 fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
     Ok(Content {
@@ -18,10 +18,7 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
         text_value: row.get(4)?,
         file_path: row.get(5)?,
         note_text: row.get(6)?,
-        tags: parse_tags_json(
-            &row.get::<_, Option<String>>(7)?
-                .unwrap_or_else(|| "[]".to_string()),
-        ),
+        tags: parse_tags_json(&row.get::<_, String>(7)?),
         is_starred: row.get::<_, i32>(8)? == 1,
         position: row.get(9)?,
         created_at: row.get(10)?,
@@ -60,10 +57,9 @@ impl Database {
         )?;
 
         let ids = stmt.query_map(params![library_id, count_to_delete as i64], |row| {
-            Ok(ContentIdOnly { id: row.get(0)? })
+            row.get(0)
         })?;
-
-        ids.map(|r| r.map(|c| c.id)).collect()
+        ids.collect()
     }
 
     pub fn count_contents(&self, library_id: i64) -> SqliteResult<i64> {
@@ -118,14 +114,20 @@ impl Database {
     }
 
     pub fn get_contents_by_tokens(&self, tokens: &[RapidToken]) -> SqliteResult<Vec<Content>> {
-        let ids: Vec<i64> = tokens.iter().filter_map(|t| match t {
-            RapidToken::Id(id) => Some(*id),
-            _ => None,
-        }).collect();
-        let aliases: Vec<String> = tokens.iter().filter_map(|t| match t {
-            RapidToken::Alias(a) => Some(a.to_lowercase()),
-            _ => None,
-        }).collect();
+        let ids: Vec<i64> = tokens
+            .iter()
+            .filter_map(|t| match t {
+                RapidToken::Id(id) => Some(*id),
+                _ => None,
+            })
+            .collect();
+        let aliases: Vec<String> = tokens
+            .iter()
+            .filter_map(|t| match t {
+                RapidToken::Alias(a) => Some(a.to_lowercase()),
+                _ => None,
+            })
+            .collect();
 
         let mut contents = Vec::new();
         if !ids.is_empty() {
@@ -157,17 +159,17 @@ impl Database {
         library_id: i64,
         url_value: &str,
     ) -> SqliteResult<Option<Content>> {
-        let mut stmt = self.conn.prepare(&format!(
-            "SELECT {CONTENT_SELECT_COLUMNS}
-             FROM contents
-             WHERE library_id = ?1 AND content_type = ?2 AND url_value = ?3
-             ORDER BY id DESC LIMIT 1"
-        ))?;
-        let mut rows = stmt.query(params![library_id, ContentType::Url, url_value])?;
-        match rows.next()? {
-            Some(row) => Ok(Some(row_to_content(row)?)),
-            None => Ok(None),
-        }
+        self.conn
+            .query_row(
+                &format!(
+                    "SELECT {CONTENT_SELECT_COLUMNS} FROM contents
+                     WHERE library_id = ?1 AND content_type = ?2 AND url_value = ?3
+                     ORDER BY id DESC LIMIT 1"
+                ),
+                params![library_id, ContentType::Url, url_value],
+                row_to_content,
+            )
+            .optional()
     }
 
     pub fn get_content(&self, id: i64) -> SqliteResult<Content> {
@@ -176,19 +178,6 @@ impl Database {
             params![id],
             |row| row_to_content(row),
         )
-    }
-
-    pub fn get_contents_by_library(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
-        let mut stmt = self.conn.prepare(&format!(
-            "SELECT {CONTENT_SELECT_COLUMNS}
-             FROM contents
-             WHERE library_id = ?1
-             ORDER BY position"
-        ))?;
-
-        let contents = stmt.query_map(params![library_id], |row| row_to_content(row))?;
-
-        contents.collect()
     }
 
     /// Count custom libraries (for export).
@@ -290,19 +279,15 @@ pub async fn get_contents(
     app_handle: AppHandle,
     library_id: LibraryId,
 ) -> Result<Vec<Content>, PressInsertError> {
-    crate::database::with_database_read(&app_handle, |db| {
-        db.get_contents(library_id)
-            .map_err(PressInsertError::Database)
-    })
+    crate::database::with_database(&app_handle, |db| Ok(db.get_contents(library_id)?))
 }
 
 pub async fn get_contents_bulk(
     app_handle: AppHandle,
     input: GetContentsBulkInput,
 ) -> Result<Vec<Content>, PressInsertError> {
-    crate::database::with_database_read(&app_handle, |db| {
-        db.get_contents_bulk(&input.library_ids)
-            .map_err(PressInsertError::Database)
+    crate::database::with_database(&app_handle, |db| {
+        Ok(db.get_contents_bulk(&input.library_ids)?)
     })
 }
 
@@ -310,7 +295,5 @@ pub async fn get_content(
     app_handle: AppHandle,
     id: ContentId,
 ) -> Result<Content, PressInsertError> {
-    crate::database::with_database_read(&app_handle, |db| {
-        db.get_content(id).map_err(PressInsertError::Database)
-    })
+    crate::database::with_database(&app_handle, |db| Ok(db.get_content(id)?))
 }

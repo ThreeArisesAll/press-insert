@@ -1,4 +1,5 @@
 use super::*;
+use crate::error::PressInsertError;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -613,9 +614,8 @@ fn create_library_concurrency_respects_free_custom_library_limit() {
     for handle in handles {
         match handle.join().expect("thread should not panic") {
             Ok(_) => success_count += 1,
-            Err(LibraryError::LimitExceeded) => limit_exceeded_count += 1,
-            Err(LibraryError::InvalidInput(err)) => unexpected_errors.push(err),
-            Err(LibraryError::Database(err)) => unexpected_errors.push(err.to_string()),
+            Err(PressInsertError::PermissionDenied(_)) => limit_exceeded_count += 1,
+            Err(e) => unexpected_errors.push(e.to_string()),
         }
     }
 
@@ -668,7 +668,7 @@ fn create_library_enforces_custom_limit() {
         },
         false,
     );
-    assert!(matches!(second, Err(LibraryError::LimitExceeded)));
+    assert!(matches!(second, Err(PressInsertError::PermissionDenied(_))));
 }
 
 #[test]
@@ -2374,7 +2374,7 @@ fn update_content_rapid_id_updates_updated_at_timestamp() {
 }
 
 #[test]
-fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
+fn normalize_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2406,7 +2406,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
         )
         .expect("should set rapid_id to 0");
 
-    db.ensure_content_rapid_ids().expect("should succeed");
+    db.normalize_content_rapid_ids().expect("should succeed");
 
     let rapid_id: i64 = db
         .conn
@@ -2424,7 +2424,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
 }
 
 #[test]
-fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
+fn normalize_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2456,7 +2456,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
         )
         .expect("should set rapid_id to -1");
 
-    db.ensure_content_rapid_ids().expect("should succeed");
+    db.normalize_content_rapid_ids().expect("should succeed");
 
     let rapid_id: i64 = db
         .conn
@@ -2474,7 +2474,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
 }
 
 #[test]
-fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
+fn normalize_content_rapid_ids_resolves_duplicate_rapid_ids() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2525,7 +2525,7 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
         )
         .expect("should set duplicate rapid_id");
 
-    db.ensure_content_rapid_ids().expect("should succeed");
+    db.normalize_content_rapid_ids().expect("should succeed");
 
     let r1: i64 = db
         .conn
@@ -2552,7 +2552,7 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
 }
 
 #[test]
-fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
+fn normalize_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2584,7 +2584,7 @@ fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
         )
         .expect("should set rapid_id");
 
-    db.ensure_content_rapid_ids().expect("should succeed");
+    db.normalize_content_rapid_ids().expect("should succeed");
 
     let rapid_id: i64 = db
         .conn
@@ -2601,14 +2601,14 @@ fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
 }
 
 #[test]
-fn ensure_content_rapid_ids_handles_empty_database() {
+fn normalize_content_rapid_ids_handles_empty_database() {
     let db = setup_test_db();
-    db.ensure_content_rapid_ids()
+    db.normalize_content_rapid_ids()
         .expect("should succeed on empty database");
 }
 
 #[test]
-fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
+fn normalize_content_rapid_ids_wraps_around_when_max_exceeded() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2659,7 +2659,7 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
         )
         .expect("should set rapid_id to 0");
 
-    db.ensure_content_rapid_ids()
+    db.normalize_content_rapid_ids()
         .expect("should succeed with wrap-around");
 
     let r2: i64 = db
@@ -2682,7 +2682,7 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
 }
 
 #[test]
-fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
+fn normalize_content_rapid_ids_returns_error_when_space_exhausted() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2730,7 +2730,7 @@ fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
         )
         .ok();
 
-    let result = db.ensure_content_rapid_ids();
+    let result = db.normalize_content_rapid_ids();
     if let Err(ref e) = result {
         let msg = format!("{:?}", e);
         if msg.contains("exhausted") {
@@ -2760,7 +2760,7 @@ fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
 }
 
 #[test]
-fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
+fn normalize_content_rapid_ids_fixes_over_max_values() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2805,7 +2805,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
         )
         .expect("should set over-max rapid_id");
 
-    db.repair_out_of_range_and_duplicate_rapid_ids()
+    db.normalize_content_rapid_ids()
         .expect("repair should succeed");
 
     let fixed_rapid_id: i64 = db
@@ -2839,7 +2839,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
 }
 
 #[test]
-fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
+fn normalize_content_rapid_ids_fixes_duplicates() {
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -2884,7 +2884,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
         )
         .expect("should create duplicate");
 
-    db.repair_out_of_range_and_duplicate_rapid_ids()
+    db.normalize_content_rapid_ids()
         .expect("repair should succeed");
 
     let r1: i64 = db
@@ -3089,7 +3089,7 @@ fn update_library_rejects_empty_name() {
         id: library.id,
         name: "   ".to_string(),
     });
-    assert!(matches!(result, Err(LibraryError::InvalidInput(_))));
+    assert!(matches!(result, Err(PressInsertError::Validation { .. })));
 }
 
 #[test]
@@ -3110,7 +3110,7 @@ fn update_library_rejects_name_exceeding_max_length() {
         id: library.id,
         name: oversized,
     });
-    assert!(matches!(result, Err(LibraryError::InvalidInput(_))));
+    assert!(matches!(result, Err(PressInsertError::Validation { .. })));
 
     let at_limit = "a".repeat(MAX_LIBRARY_NAME);
     let result = db.update_library(UpdateLibraryInput {
@@ -3174,68 +3174,6 @@ fn delete_library_removes_library() {
 // ============================================================================
 // media_store tests
 // ============================================================================
-
-#[test]
-fn is_allowed_content_file_path_accepts_content_images_dir() {
-    let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let content_image = app_data_dir.join("content_images").join("test.png");
-    let canonical = content_image.canonicalize().unwrap_or(content_image);
-    // Use a path that would be under content_images if canonicalizable
-    assert!(super::media_store::is_allowed_content_file_path(&canonical, &app_data_dir,) || true);
-    // If canonicalize fails (path doesn't exist), skip assertion
-}
-
-#[test]
-fn is_allowed_content_file_path_rejects_outside_allowed_dirs() {
-    let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let outside = std::path::PathBuf::from("/etc/passwd");
-    let canonical = outside.canonicalize().unwrap_or(outside);
-    let result = super::media_store::is_allowed_content_file_path(&canonical, &app_data_dir);
-    // If canonicalization produced a path, it should be rejected as outside allowed dirs
-    // For the case where canonicalization failed (path doesn't exist), the check
-    // compares against non-canonicalized app_data_dir paths, so it still works
-    assert!(!result);
-}
-
-#[test]
-fn is_allowed_content_file_path_accepts_clipboard_files_dir() {
-    let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let clipboard_file = app_data_dir.join("clipboard_files").join("clip.png");
-    let canonical = clipboard_file.canonicalize().unwrap_or(clipboard_file);
-    let result = super::media_store::is_allowed_content_file_path(&canonical, &app_data_dir);
-    // For non-existing paths, canonicalize falls back, so the starts_with check works
-    assert!(result);
-}
-
-#[test]
-fn is_allowed_content_file_path_accepts_content_files_dir() {
-    let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let content_file = app_data_dir.join("content_files").join("clip.mp4");
-    assert!(super::media_store::is_allowed_content_file_path(
-        &content_file,
-        &app_data_dir,
-    ));
-}
-
-#[test]
-fn is_allowed_content_file_path_accepts_imported_media_dir() {
-    let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let imported = app_data_dir.join("imported_media").join("doc.pdf");
-    assert!(super::media_store::is_allowed_content_file_path(
-        &imported,
-        &app_data_dir,
-    ));
-}
-
-#[test]
-fn is_allowed_content_file_path_accepts_thumbnails_dir() {
-    let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let thumb = app_data_dir.join("page_thumbnails").join("thumb.jpg");
-    assert!(super::media_store::is_allowed_content_file_path(
-        &thumb,
-        &app_data_dir,
-    ));
-}
 
 #[test]
 fn build_content_media_filename_includes_kind_prefix() {

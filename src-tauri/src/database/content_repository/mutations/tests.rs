@@ -38,20 +38,47 @@ fn make_url_input(library_id: i64, url: &str) -> CreateContentInput {
     }
 }
 
+fn make_file_input(library_id: i64, file_path: &str) -> CreateContentInput {
+    CreateContentInput {
+        file_path: Some(file_path.to_string()),
+        library_id,
+        content_type: "file".to_string(),
+        text_value: None,
+        note_text: None,
+        url_value: None,
+        thumbnail_path: None,
+        rapid_alias: None,
+    }
+}
+
+fn make_update_input(id: i64) -> UpdateContentInput {
+    UpdateContentInput {
+        id,
+        text_value: None,
+        file_path: None,
+        note_text: None,
+        url_value: None,
+        thumbnail_path: None,
+    }
+}
+
+fn create_test_library(db: &Database, library_type: LibraryType) -> Library {
+    db.create_library(
+        CreateLibraryInput {
+            name: "Test".to_string(),
+            library_type,
+        },
+        false,
+    )
+    .expect("library should be created")
+}
+
 // --- compute_insertion_position ---
 
 #[test]
 fn compute_insertion_position_returns_zero_for_empty_library() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
 
     let position = db
         .compute_insertion_position(library.id)
@@ -62,15 +89,7 @@ fn compute_insertion_position_returns_zero_for_empty_library() {
 #[test]
 fn compute_insertion_position_returns_first_non_starred_position() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
 
     let starred = db
         .create_content(make_text_input(library.id, "starred"))
@@ -98,15 +117,7 @@ fn compute_insertion_position_returns_first_non_starred_position() {
 #[test]
 fn compute_insertion_position_returns_max_plus_one_when_all_starred() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
 
     let c1 = db
         .create_content(make_text_input(library.id, "starred1"))
@@ -144,15 +155,7 @@ fn allocate_next_rapid_id_returns_one_for_empty_database() {
 #[test]
 fn allocate_next_rapid_id_returns_max_plus_one() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     db.create_content(make_text_input(library.id, "first"))
         .expect("content should be created");
 
@@ -165,15 +168,7 @@ fn allocate_next_rapid_id_returns_max_plus_one() {
 #[test]
 fn allocate_next_rapid_id_wraps_when_max_exceeded() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
 
     let c = db
         .create_content(make_text_input(library.id, "max"))
@@ -196,15 +191,7 @@ fn allocate_next_rapid_id_wraps_when_max_exceeded() {
 #[test]
 fn shift_positions_for_insert_shifts_existing_items() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
 
     // Manually insert two items at known positions to avoid create_content side effects
     db.conn
@@ -247,15 +234,7 @@ fn shift_positions_for_insert_shifts_existing_items() {
 #[test]
 fn create_content_inserts_after_starred_items() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
 
     let starred = db
         .create_content(make_text_input(library.id, "starred"))
@@ -297,15 +276,7 @@ fn create_content_inserts_after_starred_items() {
 fn create_url_content_replacing_duplicates_keeps_only_latest_url() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     db.create_content(make_url_input(library.id, "https://example.com"))
         .expect("first URL should be created");
@@ -331,15 +302,7 @@ fn create_url_content_replacing_duplicates_keeps_only_latest_url() {
 fn create_url_content_replacing_duplicates_rejects_invalid_url() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     let result = db.create_url_content_replacing_duplicates(
         library.id,
@@ -357,15 +320,7 @@ fn create_url_content_replacing_duplicates_rejects_invalid_url() {
 #[test]
 fn update_content_starred_toggles_starred_status() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
         .create_content(make_text_input(library.id, "hello"))
         .expect("content should be created");
@@ -394,15 +349,7 @@ fn update_content_starred_toggles_starred_status() {
 #[test]
 fn update_content_starred_updates_updated_at() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
         .create_content(make_text_input(library.id, "hello"))
         .expect("content should be created");
@@ -425,27 +372,15 @@ fn update_content_starred_updates_updated_at() {
 #[test]
 fn update_content_url_type_updates_url_value() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
         .create_content(make_url_input(library.id, "https://old.com"))
         .expect("URL content should be created");
 
     let updated = db
         .update_content(UpdateContentInput {
-            file_path: None,
-            id: content.id,
-            text_value: None,
-            note_text: None,
             url_value: Some("https://new.com".to_string()),
-            thumbnail_path: None,
+            ..make_update_input(content.id)
         })
         .expect("should update URL content");
     assert_eq!(
@@ -458,26 +393,14 @@ fn update_content_url_type_updates_url_value() {
 #[test]
 fn update_content_url_type_rejects_invalid_url() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
         .create_content(make_url_input(library.id, "https://example.com"))
         .expect("URL content should be created");
 
     let result = db.update_content(UpdateContentInput {
-        file_path: None,
-        id: content.id,
-        text_value: None,
-        note_text: None,
         url_value: Some("ftp://bad.com".to_string()),
-        thumbnail_path: None,
+        ..make_update_input(content.id)
     });
     assert!(result.is_err(), "should reject non-http URL in update");
 }
@@ -487,36 +410,15 @@ fn update_content_url_type_rejects_invalid_url() {
 #[test]
 fn update_content_file_type_updates_file_path() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
-        .create_content(CreateContentInput {
-            file_path: Some("/old/file.png".to_string()),
-            library_id: library.id,
-            content_type: "file".to_string(),
-            text_value: None,
-            note_text: None,
-            url_value: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-        })
+        .create_content(make_file_input(library.id, "/old/file.png"))
         .expect("file content should be created");
 
     let updated = db
         .update_content(UpdateContentInput {
             file_path: Some("/new/file.png".to_string()),
-            id: content.id,
-            text_value: None,
-            note_text: None,
-            url_value: None,
-            thumbnail_path: None,
+            ..make_update_input(content.id)
         })
         .expect("should update file content");
     assert_eq!(
@@ -529,36 +431,15 @@ fn update_content_file_type_updates_file_path() {
 #[test]
 fn update_content_file_type_accepts_any_extension() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
-        .create_content(CreateContentInput {
-            file_path: Some("/old/file.xyz".to_string()),
-            library_id: library.id,
-            content_type: "file".to_string(),
-            text_value: None,
-            note_text: None,
-            url_value: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-        })
+        .create_content(make_file_input(library.id, "/old/file.xyz"))
         .expect("file content with any extension should be created");
 
     let updated = db
         .update_content(UpdateContentInput {
             file_path: Some("/new/file.abc".to_string()),
-            id: content.id,
-            text_value: None,
-            note_text: None,
-            url_value: None,
-            thumbnail_path: None,
+            ..make_update_input(content.id)
         })
         .expect("should update file content with any extension");
     assert_eq!(
@@ -573,15 +454,7 @@ fn update_content_file_type_accepts_any_extension() {
 #[test]
 fn delete_content_removes_record() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
         .create_content(make_text_input(library.id, "to-delete"))
         .expect("content should be created");
@@ -598,15 +471,7 @@ fn delete_content_removes_record() {
 #[test]
 fn update_content_clears_content_fingerprint() {
     let db = setup_test_db();
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Test".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Custom);
     let content = db
         .create_content(make_text_input(library.id, "hello"))
         .expect("content should be created");
@@ -619,12 +484,8 @@ fn update_content_clears_content_fingerprint() {
         .expect("should seed fingerprint");
 
     db.update_content(UpdateContentInput {
-        file_path: None,
-        id: content.id,
         text_value: Some("updated".to_string()),
-        note_text: None,
-        url_value: None,
-        thumbnail_path: None,
+        ..make_update_input(content.id)
     })
     .expect("should update content");
 
@@ -648,15 +509,7 @@ fn update_content_clears_content_fingerprint() {
 fn create_text_content_replacing_duplicates_does_not_remove_url_duplicates() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     // Create a URL content with the same value as the text we'll deduplicate
     db.create_content(make_url_input(library.id, "https://same-value.com"))
@@ -699,15 +552,7 @@ fn create_text_content_replacing_duplicates_does_not_remove_url_duplicates() {
 fn replacing_duplicates_preserves_rapid_id_and_created_at() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     let original = db
         .create_content(make_text_input(library.id, "hello"))
@@ -739,15 +584,7 @@ fn replacing_duplicates_preserves_rapid_id_and_created_at() {
 fn replacing_duplicates_moves_existing_record_to_top() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     db.create_content(make_text_input(library.id, "first"))
         .expect("content should be created");
@@ -778,15 +615,7 @@ fn replacing_duplicates_moves_existing_record_to_top() {
 fn replacing_duplicates_deletes_extras_but_keeps_primary() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     // create_content always inserts at position 0 and shifts older items down,
     // so the last-created record ends up at the lowest position (primary).
@@ -820,15 +649,7 @@ fn replacing_duplicates_deletes_extras_but_keeps_primary() {
 fn replacing_duplicates_noop_when_already_at_top() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     db.create_content(make_text_input(library.id, "other"))
         .expect("other content should be created");
@@ -857,15 +678,7 @@ fn replacing_duplicates_noop_when_already_at_top() {
 fn replacing_duplicates_creates_new_when_no_match() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     db.create_content(make_text_input(library.id, "existing"))
         .expect("content should be created");
@@ -891,32 +704,11 @@ fn replacing_duplicates_creates_new_when_no_match() {
 
 // --- create_file_content_replacing_duplicates ---
 
-fn make_file_input(library_id: i64, file_path: &str) -> CreateContentInput {
-    CreateContentInput {
-        file_path: Some(file_path.to_string()),
-        library_id,
-        content_type: "file".to_string(),
-        text_value: None,
-        note_text: None,
-        url_value: None,
-        thumbnail_path: None,
-        rapid_alias: None,
-    }
-}
-
 #[test]
 fn file_replacing_duplicates_preserves_existing_record() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     let original = db
         .create_content(make_file_input(library.id, "/data/photo.png"))
@@ -945,15 +737,7 @@ fn file_replacing_duplicates_preserves_existing_record() {
 fn file_replacing_duplicates_creates_new_when_no_match() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     db.create_content(make_file_input(library.id, "/data/old.png"))
         .expect("existing file should be created");
@@ -976,15 +760,7 @@ fn file_replacing_duplicates_creates_new_when_no_match() {
 fn file_replacing_duplicates_rejects_empty_path() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     let result = db.create_file_content_replacing_duplicates(library.id, "", temp_dir.path());
     assert!(result.is_err(), "should reject empty file_path");
@@ -997,15 +773,7 @@ fn file_replacing_duplicates_rejects_empty_path() {
 fn file_replacing_duplicates_keeps_top_and_removes_extras() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let library = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("library should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
 
     // Each new insert pushes existing ones down, so the most recent ends up
     // at position 0. The dedup query orders by position ASC, so the top record
@@ -1038,5 +806,8 @@ fn file_replacing_duplicates_keeps_top_and_removes_extras() {
         result.rapid_id, newest.rapid_id,
         "preserved record should keep its rapid_id"
     );
-    assert_eq!(result.position, 0, "preserved record should be at position 0");
+    assert_eq!(
+        result.position, 0,
+        "preserved record should be at position 0"
+    );
 }

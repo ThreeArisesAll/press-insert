@@ -3,21 +3,8 @@ use crate::error::PressInsertError;
 use crate::file_utils;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-
-#[cfg(test)]
-pub(super) fn is_allowed_content_file_path(canonical_path: &Path, app_data_dir: &Path) -> bool {
-    let allowed_dirs = [
-        app_data_dir.join(CONTENT_FILES_DIR_NAME),
-        app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME),
-        app_data_dir.join("clipboard_files"),
-        app_data_dir.join("imported_media"),
-    ];
-
-    allowed_dirs
-        .iter()
-        .any(|allowed_dir| canonical_path.starts_with(allowed_dir))
-}
 
 /// Monotonic counter guaranteeing filename uniqueness even when two calls
 /// share the same nanosecond timestamp (possible under parallel test
@@ -36,9 +23,35 @@ pub(super) fn build_content_media_filename(kind: &str, extension: &str) -> Strin
     format!("{}{}_{}.{}", kind, nanos, seq, extension)
 }
 
-fn infer_file_mime_type(path: &Path) -> String {
-    crate::file_utils::infer_mime(path.to_string_lossy().as_ref())
-        .unwrap_or_else(|| "application/octet-stream".to_string())
+/// Trim and reject empty file paths. Shared by commands that take a path input.
+fn require_non_empty_path(raw: &str) -> Result<&str, PressInsertError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "File path is empty".to_string(),
+        });
+    }
+    Ok(trimmed)
+}
+
+/// Canonicalize, verify it's a non-empty file. Shared by `save_content_file_path`
+/// and `save_page_thumbnail_from_path`.
+fn canonicalize_and_validate_file(raw_path: &str) -> Result<PathBuf, PressInsertError> {
+    let canonical_path = fs::canonicalize(raw_path).map_err(|e| PressInsertError::Validation {
+        message: format!("File does not exist or cannot be accessed: {}", e),
+    })?;
+    let metadata = fs::metadata(&canonical_path)?;
+    if !metadata.is_file() {
+        return Err(PressInsertError::Validation {
+            message: "Path is not a file".to_string(),
+        });
+    }
+    if metadata.len() == 0 {
+        return Err(PressInsertError::Validation {
+            message: "File is empty".to_string(),
+        });
+    }
+    Ok(canonical_path)
 }
 
 pub async fn save_content_file(
@@ -61,9 +74,7 @@ pub async fn save_content_file(
         });
     }
 
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
-        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
-    })?;
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     let files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
 
     fs::create_dir_all(&files_dir)?;
@@ -81,13 +92,7 @@ pub async fn read_content_file_data_url(
     _app_handle: AppHandle,
     input: ReadContentFileDataUrlInput,
 ) -> Result<String, PressInsertError> {
-    let raw_path = input.file_path.trim();
-    if raw_path.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "File path is empty".to_string(),
-        });
-    }
-
+    let raw_path = require_non_empty_path(&input.file_path)?;
     let canonical_file_path = fs::canonicalize(raw_path)?;
 
     let metadata = fs::metadata(&canonical_file_path)?;
@@ -102,7 +107,8 @@ pub async fn read_content_file_data_url(
     }
 
     let bytes = fs::read(&canonical_file_path)?;
-    let mime_type = infer_file_mime_type(&canonical_file_path);
+    let mime_type = file_utils::infer_mime(canonical_file_path.to_string_lossy().as_ref())
+        .unwrap_or_else(|| "application/octet-stream".to_string());
     let encoded = BASE64_STANDARD.encode(bytes);
 
     Ok(format!("data:{};base64,{}", mime_type, encoded))
@@ -127,12 +133,7 @@ pub async fn get_file_info(
     _app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<super::FileInfo, PressInsertError> {
-    let raw_path = input.file_path.trim();
-    if raw_path.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "File path is empty".to_string(),
-        });
-    }
+    let raw_path = require_non_empty_path(&input.file_path)?;
     let metadata = fs::metadata(raw_path)?;
     Ok(super::FileInfo {
         size: metadata.len(),
@@ -147,12 +148,7 @@ pub async fn open_in_system(
     _app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<(), PressInsertError> {
-    let raw_path = input.file_path.trim();
-    if raw_path.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "File path is empty".to_string(),
-        });
-    }
+    let raw_path = require_non_empty_path(&input.file_path)?;
     if !Path::new(raw_path).exists() {
         return Err(PressInsertError::Validation {
             message: format!("File does not exist: {}", raw_path),
@@ -210,47 +206,22 @@ pub async fn save_content_file_path(
     _app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<String, PressInsertError> {
-    let raw_path = input.file_path.trim();
-    if raw_path.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "File path is empty".to_string(),
-        });
-    }
-
-    // Canonicalize the path to resolve symlinks and normalize
-    let canonical_path = fs::canonicalize(raw_path).map_err(|e| PressInsertError::Validation {
-        message: format!("File does not exist or cannot be accessed: {}", e),
-    })?;
-
-    // Verify it's a file (not a directory)
-    let metadata = fs::metadata(&canonical_path)?;
-    if !metadata.is_file() {
-        return Err(PressInsertError::Validation {
-            message: "Path is not a file".to_string(),
-        });
-    }
-
-    // Verify file is not empty
-    if metadata.len() == 0 {
-        return Err(PressInsertError::Validation {
-            message: "File is empty".to_string(),
-        });
-    }
-
+    let raw_path = require_non_empty_path(&input.file_path)?;
+    let canonical_path = canonicalize_and_validate_file(raw_path)?;
     Ok(canonical_path.to_string_lossy().to_string())
 }
 
 pub async fn save_page_thumbnail(
     app_handle: AppHandle,
-    input: super::SavePageThumbnailInput,
+    bytes: Vec<u8>,
 ) -> Result<String, PressInsertError> {
-    if input.bytes.is_empty() {
+    if bytes.is_empty() {
         return Err(PressInsertError::Validation {
             message: "Thumbnail data is empty".to_string(),
         });
     }
 
-    compress_and_save_thumbnail_bytes(&app_handle, &input.bytes).await
+    compress_and_save_thumbnail_bytes(&app_handle, &bytes).await
 }
 
 /// Save a page thumbnail from a filesystem path. The file is read and
@@ -260,29 +231,8 @@ pub async fn save_page_thumbnail_from_path(
     app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<String, PressInsertError> {
-    let raw_path = input.file_path.trim();
-    if raw_path.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "File path is empty".to_string(),
-        });
-    }
-
-    let canonical_path = fs::canonicalize(raw_path).map_err(|e| PressInsertError::Validation {
-        message: format!("File does not exist or cannot be accessed: {}", e),
-    })?;
-
-    let metadata = fs::metadata(&canonical_path)?;
-    if !metadata.is_file() {
-        return Err(PressInsertError::Validation {
-            message: "Path is not a file".to_string(),
-        });
-    }
-    if metadata.len() == 0 {
-        return Err(PressInsertError::Validation {
-            message: "File is empty".to_string(),
-        });
-    }
-
+    let raw_path = require_non_empty_path(&input.file_path)?;
+    let canonical_path = canonicalize_and_validate_file(raw_path)?;
     let bytes = fs::read(&canonical_path)?;
     compress_and_save_thumbnail_bytes(&app_handle, &bytes).await
 }
@@ -291,12 +241,6 @@ async fn compress_and_save_thumbnail_bytes(
     app_handle: &AppHandle,
     bytes: &[u8],
 ) -> Result<String, PressInsertError> {
-    if bytes.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "Thumbnail data is empty".to_string(),
-        });
-    }
-
     // Image decode + resize is CPU-heavy (Lanczos/Bilinear convolution, JPEG
     // IDCT). Run it on a blocking thread to avoid stalling Tauri's async
     // worker pool — especially important when several thumbnails land at once.
@@ -323,9 +267,7 @@ async fn compress_and_save_thumbnail_bytes(
         });
     }
 
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
-        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
-    })?;
+    let app_data_dir = crate::database::app_data_dir(app_handle)?;
     let thumbnails_dir = app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME);
 
     fs::create_dir_all(&thumbnails_dir)?;
@@ -373,9 +315,7 @@ pub async fn generate_video_thumbnail(
         });
     }
 
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
-        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
-    })?;
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     let thumb_dir = app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME);
 
     // qlmanage spawns a subprocess and polls (up to 30s); run off the async
@@ -408,8 +348,6 @@ fn build_video_warnings(
                 code: "hevc_on_windows".into(),
                 message: VIDEO_WARN_HEVC_ON_WINDOWS.into(),
             });
-            #[cfg(not(target_os = "windows"))]
-            let _ = VIDEO_WARN_HEVC_ON_WINDOWS; // suppress unused const on non-Windows
         }
         VideoCodec::Av1 => warnings.push(super::VideoProbeWarning {
             code: "av1".into(),

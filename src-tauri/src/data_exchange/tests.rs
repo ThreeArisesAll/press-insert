@@ -15,6 +15,24 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
     import::detect_and_normalize_payload_with_assets(json_data, None)
 }
 
+fn make_text_content(text: &str) -> NormalizedContent {
+    NormalizedContent {
+        content_type: ContentType::Text,
+        text_value: Some(text.to_string()),
+        url_value: None,
+        note_text: None,
+        tags: vec![],
+        file: None,
+        thumbnail: None,
+        thumbnail_path: None,
+        rapid_alias: None,
+        is_starred: false,
+        position: 0,
+        created_at: None,
+        updated_at: None,
+    }
+}
+
 fn sample_v1_json() -> String {
     serde_json::json!({
         "format": "press-insert",
@@ -157,19 +175,8 @@ fn detect_and_normalize_v1_tags() {
 #[test]
 fn payload_key_changes_when_tags_change() {
     let base = NormalizedContent {
-        content_type: ContentType::Text,
-        text_value: Some("hello".to_string()),
-        url_value: None,
-        file: None,
-        note_text: None,
         tags: vec!["work".to_string()],
-        thumbnail: None,
-        thumbnail_path: None,
-        rapid_alias: None,
-        is_starred: false,
-        position: 0,
-        created_at: Some(1),
-        updated_at: Some(1),
+        ..make_text_content("hello")
     };
     let with_other_tags = NormalizedContent {
         tags: vec!["personal".to_string()],
@@ -185,19 +192,8 @@ fn payload_key_changes_when_tags_change() {
 #[test]
 fn payload_key_changes_when_note_text_changes_for_text_content() {
     let base = NormalizedContent {
-        content_type: ContentType::Text,
-        text_value: Some("hello".to_string()),
-        url_value: None,
-        file: None,
-        note_text: None,
         tags: vec!["work".to_string()],
-        thumbnail: None,
-        thumbnail_path: None,
-        rapid_alias: None,
-        is_starred: false,
-        position: 0,
-        created_at: Some(1),
-        updated_at: Some(1),
+        ..make_text_content("hello")
     };
     let with_note = NormalizedContent {
         note_text: Some("important note".to_string()),
@@ -289,25 +285,14 @@ fn validate_payload_rejects_text_note_text_exceeding_max_length() {
             created_at: Some(1),
             updated_at: Some(1),
             contents: vec![NormalizedContent {
-                content_type: ContentType::Text,
-                text_value: Some("hello".to_string()),
-                url_value: None,
-                file: None,
                 note_text: Some(oversized_note),
-                tags: vec![],
-                thumbnail: None,
-                thumbnail_path: None,
-                rapid_alias: None,
-                is_starred: false,
-                position: 0,
-                created_at: Some(1),
-                updated_at: Some(1),
+                ..make_text_content("hello")
             }],
         }],
     };
 
     let error = validate_payload(&payload).expect_err("oversized note_text should fail");
-    assert!(error.contains("Text note text too long"));
+    assert!(error.contains("Note text too long"));
 }
 
 #[test]
@@ -641,16 +626,14 @@ fn parse_zip_bundle_payload_with_limit_rejects_when_uncompressed_bytes_exceed_li
 fn resolve_allowed_restore_path_accepts_any_absolute_path() {
     let dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = dir.path().join("app-data");
-    let fallback_dir = app_data_dir.join(IMPORTED_MEDIA_DIR_NAME);
-    fs::create_dir_all(&fallback_dir).expect("create fallback dir");
 
     let allowed_path = app_data_dir.join("content_images").join("image.png");
-    let resolved = resolve_allowed_restore_path(&allowed_path.to_string_lossy(), &fallback_dir)
+    let resolved = resolve_allowed_restore_path(&allowed_path.to_string_lossy())
         .expect("allowed path should be accepted");
     assert_eq!(resolved, allowed_path);
 
     let outside_path = dir.path().join("outside").join("image.png");
-    let resolved = resolve_allowed_restore_path(&outside_path.to_string_lossy(), &fallback_dir)
+    let resolved = resolve_allowed_restore_path(&outside_path.to_string_lossy())
         .expect("outside path should also be accepted");
     assert_eq!(resolved, outside_path);
 }
@@ -707,71 +690,6 @@ fn remove_unreferenced_files_keeps_referenced_and_deletes_orphans() {
     assert!(
         nested_file.exists(),
         "files in nested directories should be untouched"
-    );
-}
-
-#[test]
-fn should_reuse_existing_image_path_requires_hash_match() {
-    let dir = tempfile::tempdir().expect("create temp dir");
-    let image_path = dir.path().join("image.bin");
-    fs::write(&image_path, b"abc").expect("write image file");
-    let image_path_string = image_path.to_string_lossy().to_string();
-    let mut hash_cache = FileHashCache::default();
-
-    assert!(
-        should_reuse_existing_image_path(&mut hash_cache, &image_path_string, &hash_hex(b"abc")),
-        "matching hash should reuse existing file"
-    );
-    assert!(
-        !should_reuse_existing_image_path(&mut hash_cache, &image_path_string, &hash_hex(b"xyz")),
-        "mismatched hash should force rewrite"
-    );
-    assert!(
-        !should_reuse_existing_image_path(&mut hash_cache, "missing-file.bin", &hash_hex(b"abc")),
-        "missing file should force rewrite"
-    );
-}
-
-#[test]
-fn should_reuse_existing_path_for_import_media_respects_restore_path() {
-    let dir = tempfile::tempdir().expect("create temp dir");
-    let app_data_dir = dir.path().join("app-data");
-    let fallback_dir = app_data_dir.join(IMPORTED_MEDIA_DIR_NAME);
-    fs::create_dir_all(&fallback_dir).expect("create fallback dir");
-    let image_path = app_data_dir.join("content_images").join("image.bin");
-    fs::create_dir_all(image_path.parent().expect("image parent"))
-        .expect("create allowed media dir");
-    fs::write(&image_path, b"abc").expect("write image file");
-    let image_path_string = image_path.to_string_lossy().to_string();
-    let mut hash_cache = FileHashCache::default();
-
-    let matching_restore = NormalizedImage {
-        bytes: b"abc".to_vec(),
-        mime: Some("image/png".to_string()),
-        sha256: hash_hex(b"abc"),
-        restore_path: Some(image_path_string.clone()),
-    };
-    assert!(should_reuse_existing_path_for_import_media(
-        &mut hash_cache,
-        &image_path_string,
-        &matching_restore,
-        &fallback_dir
-    ));
-
-    let different_restore = NormalizedImage {
-        bytes: b"abc".to_vec(),
-        mime: Some("image/png".to_string()),
-        sha256: hash_hex(b"abc"),
-        restore_path: Some(dir.path().join("other.bin").to_string_lossy().to_string()),
-    };
-    assert!(
-        !should_reuse_existing_path_for_import_media(
-            &mut hash_cache,
-            &image_path_string,
-            &different_restore,
-            &fallback_dir
-        ),
-        "different restore path should force rewrite"
     );
 }
 
@@ -1141,24 +1059,6 @@ mod validate_payload_tests {
         }
     }
 
-    fn make_text_content(text: &str) -> NormalizedContent {
-        NormalizedContent {
-            content_type: ContentType::Text,
-            text_value: Some(text.to_string()),
-            url_value: None,
-            note_text: None,
-            tags: vec![],
-            file: None,
-            thumbnail: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
-        }
-    }
-
     fn make_file_content(file: NormalizedImage) -> NormalizedContent {
         NormalizedContent {
             content_type: ContentType::File,
@@ -1232,19 +1132,8 @@ mod validate_payload_tests {
             .map(|i| format!("tag{}", i))
             .collect();
         let content = NormalizedContent {
-            content_type: ContentType::Text,
-            text_value: Some("hello".to_string()),
-            url_value: None,
-            file: None,
-            note_text: None,
             tags,
-            thumbnail: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
+            ..make_text_content("hello")
         };
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let error = validate_payload(&payload).expect_err("too many tags should fail");
@@ -1259,19 +1148,8 @@ mod validate_payload_tests {
     fn validate_payload_rejects_tag_too_long() {
         let long_tag = "a".repeat(crate::database::MAX_TAG_LENGTH + 1);
         let content = NormalizedContent {
-            content_type: ContentType::Text,
-            text_value: Some("hello".to_string()),
-            url_value: None,
-            file: None,
-            note_text: None,
             tags: vec![long_tag],
-            thumbnail: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
+            ..make_text_content("hello")
         };
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let error = validate_payload(&payload).expect_err("tag too long should fail");
@@ -1339,97 +1217,20 @@ mod validate_payload_tests {
         let image = make_normalized_image(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
-            content_type: ContentType::File,
-            text_value: None,
-            url_value: None,
             note_text: Some(long_note),
-            tags: vec![],
-            file: Some(image),
-            thumbnail: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
+            ..make_file_content(image)
         };
         let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let error = validate_payload(&payload).expect_err("image note_text too long should fail");
+        let error = validate_payload(&payload).expect_err("file note_text too long should fail");
         assert!(
-            error.contains("File note text too long"),
-            "expected 'Image note text too long' error, got: {}",
-            error
-        );
-    }
-
-    // video content is now unified as file type, tested above
-
-    // video content is now unified as file type, tested above
-
-    #[test]
-    fn validate_payload_rejects_file_video_note_text_too_long() {
-        let video = make_normalized_image(1);
-        let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
-        let content = NormalizedContent {
-            content_type: ContentType::File,
-            text_value: None,
-            url_value: None,
-            note_text: Some(long_note),
-            tags: vec![],
-            file: Some(video),
-            thumbnail: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
-        };
-        let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let error = validate_payload(&payload).expect_err("video note_text too long should fail");
-        assert!(
-            error.contains("File note text too long"),
-            "expected 'Video note text too long' error, got: {}",
-            error
-        );
-    }
-
-    // audio content is now unified as file type, tested above
-
-    // audio content is now unified as file type, tested above
-
-    #[test]
-    fn validate_payload_rejects_file_audio_note_text_too_long() {
-        let audio = make_normalized_image(1);
-        let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
-        let content = NormalizedContent {
-            content_type: ContentType::File,
-            text_value: None,
-            url_value: None,
-            note_text: Some(long_note),
-            tags: vec![],
-            file: Some(audio),
-            thumbnail: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
-        };
-        let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let error = validate_payload(&payload).expect_err("audio note_text too long should fail");
-        assert!(
-            error.contains("File note text too long"),
-            "expected 'Audio note text too long' error, got: {}",
+            error.contains("Note text too long"),
+            "expected 'Note text too long' error, got: {}",
             error
         );
     }
 
     #[test]
-    fn validate_payload_rejects_unsupported_content_type() {
-        // ContentType::Url maps to "url" which is not handled by validate_payload,
-        // so it falls into the `other` catch-all arm.
+    fn validate_payload_accepts_url_content() {
         let content = NormalizedContent {
             content_type: ContentType::Url,
             text_value: None,
@@ -1446,17 +1247,9 @@ mod validate_payload_tests {
             updated_at: None,
         };
         let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let error = validate_payload(&payload).expect_err("unsupported content type should fail");
-        assert!(
-            error.contains("Unsupported content type"),
-            "expected 'Unsupported content type' error, got: {}",
-            error
-        );
-        assert!(
-            error.contains("url"),
-            "error should mention the unsupported type 'url', got: {}",
-            error
-        );
+        let stats = validate_payload(&payload).expect("url content should pass validation");
+        assert_eq!(stats.content_count, 1);
+        assert_eq!(stats.file_count, 0);
     }
 
     #[test]
@@ -1508,71 +1301,6 @@ mod validate_payload_tests {
 
 mod decode_tests {
     use super::*;
-
-    fn decode_binary_bytes(
-        bytes: Vec<u8>,
-        expected_sha: Option<&str>,
-        mime: Option<String>,
-        max_bytes: usize,
-        kind: &str,
-        restore_path: Option<String>,
-    ) -> Result<NormalizedImage, String> {
-        super::import::decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind, restore_path)
-    }
-
-    fn decode_binary_payload(
-        base64_data: &str,
-        expected_sha: Option<&str>,
-        mime: Option<String>,
-        max_bytes: usize,
-        kind: &str,
-        restore_path: Option<String>,
-    ) -> Result<NormalizedImage, String> {
-        super::import::decode_binary_payload(
-            base64_data,
-            expected_sha,
-            mime,
-            max_bytes,
-            kind,
-            restore_path,
-        )
-    }
-
-    fn decode_binary_bundle_file(
-        file_path: &str,
-        expected_sha: Option<&str>,
-        mime: Option<String>,
-        max_bytes: usize,
-        kind: &str,
-        restore_path: Option<String>,
-        bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-    ) -> Result<NormalizedImage, String> {
-        super::import::decode_binary_bundle_file(
-            file_path,
-            expected_sha,
-            mime,
-            max_bytes,
-            kind,
-            restore_path,
-            bundle_assets,
-        )
-    }
-
-    fn decode_media_payload(
-        media: ExportImage,
-        max_bytes: usize,
-        kind: &str,
-        bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-    ) -> Result<NormalizedImage, String> {
-        super::import::decode_media_payload(media, max_bytes, kind, bundle_assets)
-    }
-
-    fn decode_image_payload(
-        media: ExportImage,
-        bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-    ) -> Result<NormalizedImage, String> {
-        super::import::decode_image_payload(media, bundle_assets)
-    }
 
     // --- decode_binary_bytes ---
 
@@ -1851,27 +1579,6 @@ mod decode_tests {
         let result = decode_image_payload(media, None).expect("should fit in MAX_FILE_BYTES");
         assert_eq!(result.bytes.len(), 12);
     }
-
-    #[test]
-    fn decode_file_payload_uses_max_file_bytes() {
-        let data = vec![0u8; 12];
-        let encoded = BASE64_ENGINE.encode(&data);
-        let media = ExportImage {
-            base64: Some(encoded),
-            file: None,
-            mime: None,
-            sha256: None,
-            original_path: None,
-        };
-        // Small limit rejects
-        let error = decode_media_payload(media.clone(), 10, "File", None)
-            .expect_err("should exceed small limit");
-        assert!(error.contains("too large"), "got: {}", error);
-
-        // decode_image_payload uses MAX_FILE_BYTES (same for all file types)
-        let result = decode_image_payload(media, None).expect("should fit in MAX_FILE_BYTES");
-        assert_eq!(result.bytes.len(), 12);
-    }
 }
 
 mod fingerprint_tests {
@@ -1938,95 +1645,27 @@ mod fingerprint_tests {
     }
 
     #[test]
-    fn compute_payload_key_image_content_with_path() {
+    fn compute_payload_key_file_content_with_path() {
         let dir = tempfile::tempdir().expect("create temp dir");
-        let file_path = dir.path().join("image.png");
-        fs::write(&file_path, b"image-content").expect("write image file");
+        let file_path = dir.path().join("file.bin");
+        fs::write(&file_path, b"file-content").expect("write file");
         let path_str = file_path.to_string_lossy().to_string();
 
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
             text_value: None,
             file_path: Some(&path_str),
-            note_text: Some("img note"),
+            note_text: Some("note"),
             tags_json: Some(r#"["tag1"]"#),
             url_value: None,
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
-        let expected_hash = hash_hex(b"image-content");
-        assert_eq!(key, format!("{}|img note|tag1", expected_hash));
+        let expected_hash = hash_hex(b"file-content");
+        assert_eq!(key, format!("{}|note|tag1", expected_hash));
     }
 
     #[test]
-    fn compute_payload_key_image_content_without_path() {
-        let mut cache = FileHashCache::default();
-        let row = DbContentRowRefs {
-            text_value: None,
-            file_path: None,
-            note_text: Some("note"),
-            tags_json: None,
-            url_value: None,
-        };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
-        assert_eq!(key, format!("{}|note|", MISSING_FILE_SENTINEL));
-    }
-
-    #[test]
-    fn compute_payload_key_video_content_with_path() {
-        let dir = tempfile::tempdir().expect("create temp dir");
-        let file_path = dir.path().join("video.mp4");
-        fs::write(&file_path, b"video-content").expect("write video file");
-        let path_str = file_path.to_string_lossy().to_string();
-
-        let mut cache = FileHashCache::default();
-        let row = DbContentRowRefs {
-            text_value: None,
-            file_path: Some(&path_str),
-            note_text: Some("vid note"),
-            tags_json: Some(r#"["clip"]"#),
-            url_value: None,
-        };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
-        let expected_hash = hash_hex(b"video-content");
-        assert_eq!(key, format!("{}|vid note|clip", expected_hash));
-    }
-
-    #[test]
-    fn compute_payload_key_video_content_without_path() {
-        let mut cache = FileHashCache::default();
-        let row = DbContentRowRefs {
-            text_value: None,
-            file_path: None,
-            note_text: None,
-            tags_json: None,
-            url_value: None,
-        };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
-        assert_eq!(key, format!("{}||", MISSING_FILE_SENTINEL));
-    }
-
-    #[test]
-    fn compute_payload_key_audio_content_with_path() {
-        let dir = tempfile::tempdir().expect("create temp dir");
-        let file_path = dir.path().join("audio.mp3");
-        fs::write(&file_path, b"audio-content").expect("write audio file");
-        let path_str = file_path.to_string_lossy().to_string();
-
-        let mut cache = FileHashCache::default();
-        let row = DbContentRowRefs {
-            text_value: None,
-            file_path: Some(&path_str),
-            note_text: Some("aud note"),
-            tags_json: Some(r#"["music"]"#),
-            url_value: None,
-        };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
-        let expected_hash = hash_hex(b"audio-content");
-        assert_eq!(key, format!("{}|aud note|music", expected_hash));
-    }
-
-    #[test]
-    fn compute_payload_key_audio_content_without_path() {
+    fn compute_payload_key_file_content_without_path() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
             text_value: None,
@@ -2086,23 +1725,6 @@ mod export_media_tests {
     use super::*;
     use std::fs;
 
-    fn setup_app_data_dir() -> tempfile::TempDir {
-        let dir = tempfile::tempdir().expect("create temp dir");
-        let app_data_dir = dir.path();
-        for sub in [
-            "content_images",
-            "content_videos",
-            "content_audios",
-            "clipboard_images",
-            "clipboard_videos",
-            "clipboard_audios",
-            "imported_media",
-        ] {
-            fs::create_dir_all(app_data_dir.join(sub)).expect("create sub dir");
-        }
-        dir
-    }
-
     #[test]
     fn push_export_warning_adds_warning() {
         let mut warnings = Vec::new();
@@ -2143,11 +1765,9 @@ mod export_media_tests {
 
     #[test]
     fn validate_export_media_path_rejects_nonexistent_file() {
-        let dir = setup_app_data_dir();
-        let app_data_dir = dir.path();
-        // Test that a non-existent file path is rejected
-        let nonexistent_path = app_data_dir
-            .join("content_images")
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let nonexistent_path = dir
+            .path()
             .join("nonexistent.png")
             .to_string_lossy()
             .to_string();
@@ -2176,30 +1796,9 @@ mod export_media_tests {
     }
 
     #[test]
-    fn validate_export_media_path_accepts_valid_path_in_content_images() {
-        let dir = setup_app_data_dir();
-        let app_data_dir = dir.path();
-        let file_path = app_data_dir.join("content_images").join("photo.png");
-        fs::write(&file_path, b"image-data").expect("write file");
-        let result = validate_export_media_path(&file_path.to_string_lossy());
-        assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
-    }
-
-    #[test]
-    fn validate_export_media_path_accepts_valid_path_in_imported_media() {
-        let dir = setup_app_data_dir();
-        let app_data_dir = dir.path();
-        let file_path = app_data_dir.join("imported_media").join("clip.mp4");
-        fs::write(&file_path, b"video-data").expect("write file");
-        let result = validate_export_media_path(&file_path.to_string_lossy());
-        assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
-    }
-
-    #[test]
     fn resolve_export_media_asset_includes_valid_file() {
-        let dir = setup_app_data_dir();
-        let app_data_dir = dir.path();
-        let file_path = app_data_dir.join("imported_media").join("clip.mp4");
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let file_path = dir.path().join("clip.mp4");
         let file_data = b"mp4-video-bytes";
         fs::write(&file_path, file_data).expect("write file");
         let result = resolve_export_media_asset(

@@ -111,7 +111,7 @@ impl AiEngineState {
         let seq = self.inner.task_counter.fetch_add(1, Ordering::Relaxed) + 1;
         let ts = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis())
+            .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
         format!("ai-{ts}-{seq}")
     }

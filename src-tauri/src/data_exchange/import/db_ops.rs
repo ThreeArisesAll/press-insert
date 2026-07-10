@@ -1,35 +1,24 @@
 use rusqlite::{params, Transaction};
 
-use crate::database::ContentType;
+use crate::{database::ContentType, ErrorContext};
 
-use super::super::export::{build_content_fingerprint, compute_payload_key_from_db_row};
 use super::super::{
+    export::{build_content_fingerprint, compute_payload_key_from_db_row},
     ContentMediaPaths, DbContentRowRefs, FileHashCache, InsertContentRowMeta, NormalizedContent,
     MISSING_FILE_SENTINEL,
 };
-use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedContent) -> String {
     let tags_part = content.tags.join(",");
     let note_text_part = content.note_text.as_deref().unwrap_or_default().trim();
-    let type_part = match content.content_type {
-        ContentType::Text => content
-            .text_value
-            .as_deref()
-            .unwrap_or_default()
-            .trim()
-            .to_string(),
+    let type_part: &str = match content.content_type {
+        ContentType::Text => content.text_value.as_deref().unwrap_or_default().trim(),
         ContentType::File => content
             .file
             .as_ref()
-            .map(|value| value.sha256.clone())
-            .unwrap_or_else(|| MISSING_FILE_SENTINEL.to_string()),
-        ContentType::Url => content
-            .url_value
-            .as_deref()
-            .unwrap_or_default()
-            .trim()
-            .to_string(),
+            .map(|v| v.sha256.as_str())
+            .unwrap_or(MISSING_FILE_SENTINEL),
+        ContentType::Url => content.url_value.as_deref().unwrap_or_default().trim(),
     };
     format!("{}|{}|{}", type_part, note_text_part, tags_part)
 }
@@ -69,7 +58,7 @@ pub(in crate::data_exchange) fn insert_content_row(
             },
             tags_json,
             meta.content_fingerprint,
-            if content.is_starred { 1 } else { 0 },
+            content.is_starred,
             meta.position,
             content.created_at.unwrap_or(meta.now),
             content.updated_at.unwrap_or(meta.now),

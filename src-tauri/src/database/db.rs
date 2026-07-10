@@ -1,5 +1,5 @@
 use rusqlite::Connection;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -7,17 +7,12 @@ use super::constants::*;
 use crate::error::PressInsertError;
 
 pub struct Database {
-    pub(super) conn: Connection,
+    // ponytail: pub(crate) — replaces the one-line conn() accessor; two callers (with_connection, content_service::execute_import) use &db.conn directly.
+    pub(crate) conn: Connection,
 }
 
 pub struct DatabaseState {
     database: Mutex<Database>,
-}
-
-impl Database {
-    pub(crate) fn conn(&self) -> &Connection {
-        &self.conn
-    }
 }
 
 impl DatabaseState {
@@ -66,50 +61,16 @@ impl DatabaseState {
         F: FnOnce(&rusqlite::Connection) -> Result<T, PressInsertError>,
     {
         let db = self.lock()?;
-        operation(db.conn())
+        operation(&db.conn)
     }
 }
 
-/// Acquire a read lock and execute `operation`.
-///
-/// NOTE: Currently backed by `Mutex` (not `RwLock`) because
-/// `rusqlite::Connection` is `!Sync`, which prevents `RwLock<Database>` from
-/// satisfying Tauri's `State<T: Send + Sync>` bound. The function name
-/// documents the *intent* — all callers that only read data should use this
-/// variant. If rusqlite ever becomes `Sync`, this can be upgraded to a true
-/// `RwLock` without changing call sites.
-pub fn with_database_read<R, T, F>(
-    app_handle: &AppHandle<R>,
-    operation: F,
-) -> Result<T, PressInsertError>
-where
-    R: Runtime,
-    F: FnOnce(&Database) -> Result<T, PressInsertError>,
-{
-    let state = app_handle.try_state::<DatabaseState>().ok_or_else(|| {
-        PressInsertError::Internal("Database state is not initialized".to_string())
-    })?;
-    let database = state.lock()?;
-    operation(&database)
-}
-
-/// Acquire a write lock and execute `operation`.
-pub fn with_database_write<R, T, F>(
-    app_handle: &AppHandle<R>,
-    operation: F,
-) -> Result<T, PressInsertError>
-where
-    R: Runtime,
-    F: FnOnce(&Database) -> Result<T, PressInsertError>,
-{
-    let state = app_handle.try_state::<DatabaseState>().ok_or_else(|| {
-        PressInsertError::Internal("Database state is not initialized".to_string())
-    })?;
-    let database = state.lock()?;
-    operation(&database)
-}
-
-/// Backward-compatible alias for `with_database_write`.
+/// Acquire a lock and execute `operation`.
+//
+// ponytail: with_database_read/with_database_write were identical (Mutex, not
+// RwLock — rusqlite::Connection is !Sync).  The read/write split was
+// speculative scaffolding for a rusqlite-becomes-Sync future that hasn't
+// materialised; if it does, re-introducing an RwLock split is trivial.
 pub fn with_database<R, T, F>(
     app_handle: &AppHandle<R>,
     operation: F,
@@ -118,7 +79,11 @@ where
     R: Runtime,
     F: FnOnce(&Database) -> Result<T, PressInsertError>,
 {
-    with_database_write(app_handle, operation)
+    let state = app_handle.try_state::<DatabaseState>().ok_or_else(|| {
+        PressInsertError::Internal("Database state is not initialized".to_string())
+    })?;
+    let database = state.lock()?;
+    operation(&database)
 }
 
 pub(crate) fn capped_library_item_limit(
@@ -131,29 +96,31 @@ pub(crate) fn capped_library_item_limit(
     }
 }
 
+pub(crate) fn app_data_dir<R: Runtime>(
+    app_handle: &AppHandle<R>,
+) -> Result<PathBuf, PressInsertError> {
+    app_handle.path().app_data_dir().map_err(|error| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
+    })
+}
+
 pub(crate) fn enforce_library_item_limit_with_cleanup(
     db: &Database,
     library_id: i64,
     app_data_dir: &Path,
 ) -> Result<(), PressInsertError> {
-    let library = db
-        .get_library(library_id)
-        .map_err(PressInsertError::Database)?;
+    let library = db.get_library(library_id)?;
     let Some(limit) = capped_library_item_limit(library.library_type) else {
         return Ok(());
     };
 
-    let content_count = db
-        .count_contents(library_id)
-        .map_err(PressInsertError::Database)? as usize;
+    let content_count = db.count_contents(library_id)? as usize;
     if content_count <= limit {
         return Ok(());
     }
 
     let count_to_delete = content_count - limit;
-    let oldest_content_ids = db
-        .get_oldest_content_ids(library_id, count_to_delete)
-        .map_err(PressInsertError::Database)?;
+    let oldest_content_ids = db.get_oldest_content_ids(library_id, count_to_delete)?;
 
     for content_id in oldest_content_ids {
         db.delete_content_with_image_cleanup(content_id, app_data_dir)?;

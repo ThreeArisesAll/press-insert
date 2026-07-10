@@ -35,7 +35,7 @@ impl Database {
     pub fn save_license_with_instance(
         &self,
         input: SaveLicenseWithInstanceInput,
-    ) -> SqliteResult<License> {
+    ) -> SqliteResult<()> {
         let now = chrono::Utc::now().timestamp();
 
         self.conn.execute(
@@ -62,26 +62,24 @@ impl Database {
             ],
         )?;
 
-        self.get_license()
+        Ok(())
     }
 
     /// Update license instance ID without changing activation timestamps
-    pub fn update_license_instance_id(&self, instance_id: Option<String>) -> SqliteResult<License> {
+    pub fn update_license_instance_id(&self, instance_id: Option<String>) -> SqliteResult<()> {
         self.conn.execute(
             "UPDATE license SET instance_id = ?1 WHERE id = 1",
             params![instance_id],
         )?;
 
-        self.get_license()
+        Ok(())
     }
 
     /// Update license validation status
     pub fn update_license_validation(
         &self,
         input: UpdateLicenseValidationInput,
-    ) -> SqliteResult<License> {
-        let is_active_int = if input.is_active { 1 } else { 0 };
-
+    ) -> SqliteResult<()> {
         self.conn.execute(
             "UPDATE license
              SET is_active = ?1,
@@ -93,14 +91,14 @@ impl Database {
                  deactivation_sync_attempts = 0,
                  last_deactivation_sync_error = NULL
              WHERE id = 1",
-            params![is_active_int, input.last_validated_at],
+            params![input.is_active, input.last_validated_at],
         )?;
 
-        self.get_license()
+        Ok(())
     }
 
     /// Record a failed online validation attempt
-    pub fn record_license_validation_failure(&self, last_failure_at: i64) -> SqliteResult<License> {
+    pub fn record_license_validation_failure(&self, last_failure_at: i64) -> SqliteResult<()> {
         self.conn.execute(
             "UPDATE license
              SET consecutive_failures = COALESCE(consecutive_failures, 0) + 1,
@@ -109,6 +107,6 @@ impl Database {
             params![last_failure_at],
         )?;
 
-        self.get_license()
+        Ok(())
     }
 }

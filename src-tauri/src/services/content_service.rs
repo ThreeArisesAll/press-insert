@@ -6,7 +6,7 @@
 use std::path::Path;
 use tauri::{AppHandle, Runtime};
 
-use super::db_read;
+use super::db;
 use crate::database;
 use crate::database::{Content, LibraryType};
 use crate::error::PressInsertError;
@@ -63,7 +63,7 @@ pub fn create_clipboard_text_content<R: Runtime>(
 
     let text = database::truncate_at_char_boundary(text, database::MAX_TEXT_LENGTH);
 
-    database::with_database_write(app_handle, |db| {
+    database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         db.create_text_content_replacing_duplicates(lib_id, text, app_data_dir)
             .map_err(PressInsertError::Internal)?;
@@ -87,7 +87,7 @@ pub fn create_clipboard_url_content<R: Runtime>(
 ) -> Result<Option<i64>, String> {
     let url = database::truncate_at_char_boundary(url, database::MAX_TEXT_LENGTH);
 
-    database::with_database_write(app_handle, |db| {
+    database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         db.create_url_content_replacing_duplicates(lib_id, url, app_data_dir)
             .map_err(PressInsertError::Internal)?;
@@ -109,7 +109,7 @@ pub fn create_clipboard_file_content<R: Runtime>(
     app_data_dir: &Path,
     file_path: &str,
 ) -> Result<Option<i64>, String> {
-    database::with_database_write(app_handle, |db| {
+    database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         let content = db
             .create_file_content_replacing_duplicates(lib_id, file_path, app_data_dir)
@@ -130,7 +130,7 @@ pub fn get_contents_by_tokens<R: Runtime>(
     app_handle: &AppHandle<R>,
     tokens: &[crate::insert_types::RapidToken],
 ) -> Result<Vec<Content>, String> {
-    db_read(app_handle, |db| db.get_contents_by_tokens(tokens))
+    db(app_handle, |db| db.get_contents_by_tokens(tokens))
 }
 
 /// Get a single content by its ID.
@@ -140,21 +140,21 @@ pub fn get_content<R: Runtime>(
     app_handle: &AppHandle<R>,
     content_id: i64,
 ) -> Result<Content, String> {
-    db_read(app_handle, |db| db.get_content(content_id))
+    db(app_handle, |db| db.get_content(content_id))
 }
 
 /// Count custom libraries.
 ///
 /// Used by the export module to get the total number of custom libraries.
 pub fn count_custom_libraries<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    db_read(app_handle, |db| db.count_custom_libraries())
+    db(app_handle, |db| db.count_custom_libraries())
 }
 
 /// Count contents in custom libraries.
 ///
 /// Used by the export module to get the total number of contents in custom libraries.
 pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    db_read(app_handle, |db| db.count_custom_contents())
+    db(app_handle, |db| db.count_custom_contents())
 }
 
 /// Get custom libraries with their metadata for export.
@@ -163,7 +163,7 @@ pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<us
 pub fn get_custom_libraries_for_export<R: Runtime>(
     app_handle: &AppHandle<R>,
 ) -> Result<Vec<(i64, String, i64, i64, i64)>, String> {
-    db_read(app_handle, |db| db.get_custom_libraries_for_export())
+    db(app_handle, |db| db.get_custom_libraries_for_export())
 }
 
 /// Get contents for export by library ID.
@@ -190,7 +190,7 @@ pub fn get_contents_for_export<R: Runtime>(
     )>,
     String,
 > {
-    db_read(app_handle, |db| db.get_contents_for_export(library_id))
+    db(app_handle, |db| db.get_contents_for_export(library_id))
 }
 
 /// Execute import operation within a transaction.
@@ -202,8 +202,7 @@ where
     F: FnOnce(&rusqlite::Connection) -> Result<T, String>,
 {
     database::with_database(app_handle, |db| {
-        let conn = db.conn();
-        f(conn).map_err(PressInsertError::Internal)
+        f(&db.conn).map_err(PressInsertError::Internal)
     })
     .map_err(|e| e.to_string())
 }

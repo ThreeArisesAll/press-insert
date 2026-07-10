@@ -1,7 +1,4 @@
 //! Content deletion operations.
-//!
-//! This module contains all database methods that delete content records,
-//! including media file cleanup.
 
 use super::super::media::collect_content_file_paths;
 use crate::database::*;
@@ -9,7 +6,7 @@ use rusqlite::OptionalExtension;
 
 impl Database {
     /// Delete a content record by ID. Does not clean up associated media files.
-    pub fn delete_content(&self, id: i64) -> SqliteResult<()> {
+    pub(super) fn delete_content(&self, id: i64) -> SqliteResult<()> {
         self.conn
             .execute("DELETE FROM contents WHERE id = ?1", params![id])?;
         Ok(())
@@ -23,9 +20,9 @@ impl Database {
         &self,
         id: i64,
         app_data_dir: &Path,
-    ) -> Result<(), String> {
-        let content_before_delete = self.get_content(id).optional().map_err(|e| e.to_string())?;
-        self.delete_content(id).map_err(|e| e.to_string())?;
+    ) -> SqliteResult<()> {
+        let content_before_delete = self.get_content(id).optional()?;
+        self.delete_content(id)?;
 
         if let Some(content) = content_before_delete {
             let candidate_paths = collect_content_file_paths(&content);

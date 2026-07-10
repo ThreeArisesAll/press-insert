@@ -23,10 +23,8 @@ pub(super) fn collect_content_file_paths(content: &Content) -> HashSet<String> {
     paths
 }
 
-pub(super) fn validate_media_path(
-    path: &str,
-    _app_data_dir: &Path,
-) -> Result<String, PressInsertError> {
+// ponytail: was pub(super) + _app_data_dir param (never used) + returned canonical path (callers discarded it)
+fn validate_media_path(path: &str) -> Result<(), PressInsertError> {
     let path = path.trim();
     if path.is_empty() {
         return Err(PressInsertError::Validation {
@@ -35,40 +33,42 @@ pub(super) fn validate_media_path(
     }
 
     let canonical_path = fs::canonicalize(path)?;
-
-    // Verify it's a file (not a directory)
-    let metadata = fs::metadata(&canonical_path)?;
-    if !metadata.is_file() {
+    if !fs::metadata(&canonical_path)?.is_file() {
         return Err(PressInsertError::Validation {
             message: "Path is not a file".to_string(),
         });
     }
-
-    Ok(canonical_path.to_string_lossy().to_string())
+    Ok(())
 }
 
-pub(super) fn validate_content_media_paths(
-    input: &CreateContentInput,
-    app_data_dir: &Path,
+/// Validate media paths (file_path / thumbnail_path) for a content type.
+/// Shared by create (via `validate_content_media_paths`) and update (via
+/// `update_content_with_image_cleanup`).
+pub(super) fn validate_media_paths_for_type(
+    content_type: ContentType,
+    file_path: &Option<String>,
+    thumbnail_path: &Option<String>,
 ) -> Result<(), PressInsertError> {
-    match ContentType::from_str(&input.content_type) {
-        Ok(ContentType::File) => {
-            if let Some(ref path) = input.file_path {
-                validate_media_path(path, app_data_dir)?;
-            }
-        }
-        Ok(ContentType::Url) => {
-            if let Some(ref path) = input.thumbnail_path {
-                validate_media_path(path, app_data_dir)?;
-            }
-        }
-        _ => {}
+    let path = match content_type {
+        ContentType::File => file_path,
+        ContentType::Url => thumbnail_path,
+        _ => return Ok(()),
+    };
+    if let Some(path) = path {
+        validate_media_path(path)?;
     }
     Ok(())
 }
 
-/// The directory name for content files in clipboard libraries.
-const CLIPBOARD_FILES_DIR_NAME: &str = "clipboard_files";
+pub(super) fn validate_content_media_paths(
+    input: &CreateContentInput,
+) -> Result<(), PressInsertError> {
+    match ContentType::from_str(&input.content_type) {
+        Ok(ct) => validate_media_paths_for_type(ct, &input.file_path, &input.thumbnail_path),
+        // Invalid type caught later by create_content
+        Err(_) => Ok(()),
+    }
+}
 
 pub(super) fn media_dir_name_for_library_type(
     library_type: crate::database::LibraryType,
@@ -216,7 +216,7 @@ pub(super) fn move_file_with_fallback(
     destination_path: &Path,
 ) -> Result<(), String> {
     match fs::rename(source_path, destination_path) {
-        Ok(_) => Ok(()),
+        Ok(()) => Ok(()),
         Err(rename_error) => {
             fs::copy(source_path, destination_path).map_err(|copy_error| {
                 format!(
@@ -316,7 +316,7 @@ pub(in crate::database) fn remove_content_file_if_unreferenced(
     }
 
     if db
-        .has_references_to_file_path(&canonical_file_path)
+        .has_references_to_file_path_except_content(&canonical_file_path, None)
         .map_err(|e| e.to_string())?
     {
         return Ok(());
@@ -334,10 +334,6 @@ pub(in crate::database) fn remove_content_file_if_unreferenced(
 }
 
 impl Database {
-    fn has_references_to_file_path(&self, target_path: &Path) -> SqliteResult<bool> {
-        self.has_references_to_file_path_except_content(target_path, None)
-    }
-
     pub(super) fn has_references_to_file_path_except_content(
         &self,
         target_path: &Path,
@@ -375,10 +371,9 @@ impl Database {
     }
 
     fn path_matches(target_key: &str, path_option: &Option<String>) -> bool {
-        path_option
-            .as_deref()
-            .map(|value| crate::file_utils::normalize_path_key(Path::new(value)) == target_key)
-            .unwrap_or(false)
+        path_option.as_deref().is_some_and(|value| {
+            crate::file_utils::normalize_path_key(Path::new(value)) == target_key
+        })
     }
 
     pub(in crate::database) fn collect_library_file_paths(
@@ -444,11 +439,10 @@ impl Database {
 
     /// Atomically replace a content's media file.
     ///
-    /// This method handles two cases:
-    /// 1. If the new file is outside app data directory (user's original file),
-    ///    just update the database path without copying.
-    /// 2. If the new file needs to be saved to app data directory (e.g., clipboard media),
-    ///    perform the full atomic replacement with file write.
+    /// Writes the new file data to a temp file, updates the DB row inside an
+    /// immediate transaction, then renames temp → final. On failure the
+    /// transaction is rolled back and the temp file is deleted. The old media
+    /// file is cleaned up if no other content references it.
     pub fn replace_content_media(
         &self,
         content_id: i64,
@@ -457,26 +451,29 @@ impl Database {
         media_type: &str,
         app_data_dir: &Path,
     ) -> Result<String, String> {
-        // Validate media type
-        match media_type {
-            "file" | "thumbnail" => {}
+        if file_data.is_empty() {
+            return Err("File data is empty".to_string());
+        }
+
+        let (column, dir_name, kind_prefix, max_bytes) = match media_type {
+            "file" => (
+                "file_path",
+                CONTENT_FILES_DIR_NAME,
+                "content_file_",
+                MAX_FILE_DATA_BYTES,
+            ),
+            "thumbnail" => (
+                "thumbnail_path",
+                PAGE_THUMBNAILS_DIR_NAME,
+                "page_thumb_",
+                MAX_IMAGE_DATA_URL_FILE_BYTES,
+            ),
             other => {
                 return Err(format!(
                     "Invalid media_type '{}'. Supported: file, thumbnail",
                     other
                 ))
             }
-        };
-
-        // Validate file data
-        if file_data.is_empty() {
-            return Err("File data is empty".to_string());
-        }
-
-        // Determine size limit
-        let max_bytes = match media_type {
-            "thumbnail" => MAX_IMAGE_DATA_URL_FILE_BYTES,
-            _ => MAX_FILE_DATA_BYTES,
         };
 
         if file_data.len() as u64 > max_bytes {
@@ -487,28 +484,13 @@ impl Database {
             ));
         }
 
-        // Determine directory and filename prefix
-        let (dir_name, kind_prefix, extension_fn): (&str, &str, fn(Option<&str>) -> &'static str) =
-            match media_type {
-                "thumbnail" => (
-                    PAGE_THUMBNAILS_DIR_NAME,
-                    "page_thumb_",
-                    crate::file_utils::normalize_extension,
-                ),
-                _ => (
-                    CONTENT_FILES_DIR_NAME,
-                    "content_file_",
-                    crate::file_utils::normalize_extension,
-                ),
-            };
-
         // Ensure the media directory exists
         let media_dir = app_data_dir.join(dir_name);
         fs::create_dir_all(&media_dir)
             .map_err(|e| format!("Failed to create {} directory: {}", dir_name, e))?;
 
         // Generate filenames (temp + final)
-        let extension = extension_fn(file_name);
+        let extension = crate::file_utils::normalize_extension(file_name);
         let final_filename =
             crate::database::media_store::build_content_media_filename(kind_prefix, extension);
         let final_path = media_dir.join(&final_filename);
@@ -551,21 +533,15 @@ impl Database {
                 .get_content(content_id)
                 .map_err(|e| format!("Failed to read content {}: {}", content_id, e))?;
 
-            let old_path: Option<String> = match media_type {
-                "file" => old_content.file_path.clone(),
-                "thumbnail" => old_content.thumbnail_path.clone(),
-                _ => unreachable!(),
+            let old_path = if media_type == "thumbnail" {
+                old_content.thumbnail_path.clone()
+            } else {
+                old_content.file_path.clone()
             };
 
             // Update the database row with the new path
             let final_path_str = final_path.to_string_lossy().to_string();
             let now = chrono::Utc::now().timestamp();
-
-            let column = match media_type {
-                "file" => "file_path",
-                "thumbnail" => "thumbnail_path",
-                _ => unreachable!(),
-            };
 
             self.conn
                 .execute(
@@ -630,10 +606,8 @@ pub async fn replace_content_media(
     app_handle: AppHandle,
     input: crate::database::ReplaceContentMediaInput,
 ) -> Result<String, PressInsertError> {
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
-        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
-    })?;
-    crate::database::with_database_write(&app_handle, |db| {
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::database::with_database(&app_handle, |db| {
         db.replace_content_media(
             input.content_id,
             &input.file_data,

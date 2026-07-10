@@ -5,8 +5,11 @@ use rusqlite::OptionalExtension;
 impl Database {
     pub fn get_setting(&self, key: &str) -> SqliteResult<Option<String>> {
         self.conn
-            .prepare("SELECT value FROM settings WHERE key = ?1")?
-            .query_row(params![key], |row| row.get::<_, String>(0))
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                params![key],
+                |row| row.get::<_, String>(0),
+            )
             .optional()
     }
 
@@ -24,16 +27,12 @@ pub async fn get_setting(
     app_handle: AppHandle,
     key: String,
 ) -> Result<Option<String>, PressInsertError> {
-    crate::database::with_database_read(&app_handle, |db| {
-        db.get_setting(&key).map_err(PressInsertError::Database)
-    })
+    crate::database::with_database(&app_handle, |db| Ok(db.get_setting(&key)?))
 }
 
 pub async fn set_setting(
     app_handle: AppHandle,
     input: SetSettingInput,
 ) -> Result<(), PressInsertError> {
-    crate::database::with_database(&app_handle, |db| {
-        db.set_setting(input).map_err(PressInsertError::Database)
-    })
+    crate::database::with_database(&app_handle, |db| Ok(db.set_setting(input)?))
 }

@@ -10,7 +10,7 @@ pub(super) struct DbContentRowRefs<'a> {
     pub url_value: Option<&'a str>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub(super) struct ContentMediaPaths {
     pub file_path: Option<String>,
     pub thumbnail_path: Option<String>,
@@ -50,7 +50,6 @@ pub(super) struct DataTransferFailedEvent {
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct ExportCustomLibrariesToFileInput {
     pub file_path: String,
-    #[serde(default)]
     pub missing_image_policy: Option<String>,
 }
 
@@ -68,11 +67,8 @@ pub struct ExportCustomLibrariesToFileResult {
 
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct DetectImportJsonFormatInput {
-    #[serde(default)]
     pub json_data: Option<String>,
-    #[serde(default)]
     pub file_name: Option<String>,
-    #[serde(default)]
     pub file_data_base64: Option<String>,
 }
 
@@ -89,11 +85,8 @@ pub struct DetectImportJsonFormatResult {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImportCustomLibrariesJsonInput {
-    #[serde(default)]
     pub json_data: Option<String>,
-    #[serde(default)]
     pub file_name: Option<String>,
-    #[serde(default)]
     pub file_data_base64: Option<String>,
     pub mode: ImportMode,
 }
@@ -150,21 +143,21 @@ pub(super) struct ExportContent {
     pub position: i64,
     pub created_at: i64,
     pub updated_at: i64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub url_value: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub thumbnail_path: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub thumbnail: Option<ExportImage>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub rapid_alias: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct ExportImage {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub base64: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mime: Option<String>,
@@ -182,13 +175,9 @@ pub(super) struct LegacyPayload {
 #[derive(Debug, Clone, Deserialize)]
 pub(super) struct LegacyLibrary {
     pub name: String,
-    #[serde(default)]
     pub library_type: Option<LibraryType>,
-    #[serde(default)]
     pub position: Option<i64>,
-    #[serde(default)]
     pub created_at: Option<i64>,
-    #[serde(default)]
     pub updated_at: Option<i64>,
     #[serde(default)]
     pub contents: Vec<LegacyContent>,
@@ -197,43 +186,25 @@ pub(super) struct LegacyLibrary {
 #[derive(Debug, Clone, Deserialize)]
 pub(super) struct LegacyContent {
     pub content_type: String,
-    #[serde(default)]
     pub text_value: Option<String>,
-    #[serde(default)]
     pub note_text: Option<String>,
-    #[serde(default)]
     pub image: Option<ExportImage>,
-    #[serde(default)]
     pub video: Option<ExportImage>,
-    #[serde(default)]
     pub audio: Option<ExportImage>,
     #[serde(default)]
     pub tags: Vec<String>,
-    #[serde(default)]
     pub image_base64: Option<String>,
-    #[serde(default)]
     pub image_mime: Option<String>,
-    #[serde(default)]
     pub image_sha256: Option<String>,
-    #[serde(default)]
     pub video_base64: Option<String>,
-    #[serde(default)]
     pub video_mime: Option<String>,
-    #[serde(default)]
     pub video_sha256: Option<String>,
-    #[serde(default)]
     pub audio_base64: Option<String>,
-    #[serde(default)]
     pub audio_mime: Option<String>,
-    #[serde(default)]
     pub audio_sha256: Option<String>,
-    #[serde(default)]
     pub is_starred: Option<bool>,
-    #[serde(default)]
     pub position: Option<i64>,
-    #[serde(default)]
     pub created_at: Option<i64>,
-    #[serde(default)]
     pub updated_at: Option<i64>,
 }
 

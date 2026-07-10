@@ -1,6 +1,24 @@
-use super::types::LibraryId;
 use super::*;
 use crate::error::PressInsertError;
+
+/// Validate and normalize a library name: trim, reject empty, reject too long.
+fn validate_library_name(name: &str) -> Result<String, PressInsertError> {
+    let normalized = name.trim().to_string();
+    if normalized.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "Library name cannot be empty".to_string(),
+        });
+    }
+    if normalized.chars().count() > MAX_LIBRARY_NAME {
+        return Err(PressInsertError::Validation {
+            message: format!(
+                "Library name too long. Maximum length is {} characters",
+                MAX_LIBRARY_NAME
+            ),
+        });
+    }
+    Ok(normalized)
+}
 
 impl Database {
     /// Create a new library.
@@ -13,26 +31,19 @@ impl Database {
         &self,
         input: CreateLibraryInput,
         is_premium: bool,
-    ) -> Result<Library, LibraryError> {
-        let normalized_name = input.name.trim().to_string();
-        if normalized_name.is_empty() {
-            return Err(LibraryError::InvalidInput(
-                "Library name cannot be empty".to_string(),
-            ));
-        }
-        if normalized_name.chars().count() > MAX_LIBRARY_NAME {
-            return Err(LibraryError::InvalidInput(format!(
-                "Library name too long. Maximum length is {} characters",
-                MAX_LIBRARY_NAME
-            )));
-        }
-        let normalized_library_type = input.library_type;
+    ) -> Result<Library, PressInsertError> {
+        let normalized_name = validate_library_name(&input.name)?;
 
+        // ponytail: BEGIN IMMEDIATE (not unchecked_transaction's DEFERRED) —
+        // the free-custom-library limit check is read-then-write; IMMEDIATE
+        // serializes writers before the COUNT(*) read.  The concurrency test
+        // (create_library_concurrency_respects_free_custom_library_limit)
+        // opens separate connections that race on the same file DB.
         let now = chrono::Utc::now().timestamp();
         self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")?;
 
-        let operation_result: Result<i64, LibraryError> = (|| {
-            if !is_premium && normalized_library_type.is_custom() {
+        let operation_result: Result<i64, PressInsertError> = (|| {
+            if !is_premium && input.library_type.is_custom() {
                 let custom_count: i64 = self.conn.query_row(
                     "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
                     [],
@@ -40,7 +51,10 @@ impl Database {
                 )?;
 
                 if custom_count >= FREE_CUSTOM_LIBRARY_LIMIT {
-                    return Err(LibraryError::LimitExceeded);
+                    return Err(PressInsertError::PermissionDenied(
+                        "Library limit exceeded. Free users can create only one custom library."
+                            .to_string(),
+                    ));
                 }
             }
 
@@ -53,13 +67,7 @@ impl Database {
             self.conn.execute(
                 "INSERT INTO libraries (name, library_type, position, created_at, updated_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![
-                    normalized_name,
-                    normalized_library_type,
-                    next_position,
-                    now,
-                    now
-                ],
+                params![normalized_name, input.library_type, next_position, now, now],
             )?;
 
             Ok(self.conn.last_insert_rowid())
@@ -119,19 +127,8 @@ impl Database {
     }
 
     /// Update library name
-    pub fn update_library(&self, input: UpdateLibraryInput) -> Result<Library, LibraryError> {
-        let normalized_name = input.name.trim().to_string();
-        if normalized_name.is_empty() {
-            return Err(LibraryError::InvalidInput(
-                "Library name cannot be empty".to_string(),
-            ));
-        }
-        if normalized_name.chars().count() > MAX_LIBRARY_NAME {
-            return Err(LibraryError::InvalidInput(format!(
-                "Library name too long. Maximum length is {} characters",
-                MAX_LIBRARY_NAME
-            )));
-        }
+    pub fn update_library(&self, input: UpdateLibraryInput) -> Result<Library, PressInsertError> {
+        let normalized_name = validate_library_name(&input.name)?;
 
         let now = chrono::Utc::now().timestamp();
 
@@ -167,11 +164,8 @@ impl Database {
         id: i64,
         app_data_dir: &Path,
     ) -> Result<(), PressInsertError> {
-        let candidate_paths = self
-            .collect_library_file_paths(id)
-            .map_err(PressInsertError::Database)?;
-        self.delete_library(id)
-            .map_err(PressInsertError::Database)?;
+        let candidate_paths = self.collect_library_file_paths(id)?;
+        self.delete_library(id)?;
         self.cleanup_candidate_file_paths(id, "delete_library", candidate_paths, app_data_dir);
         Ok(())
     }
@@ -182,40 +176,29 @@ pub async fn create_library(
     input: CreateLibraryInput,
     is_premium: bool,
 ) -> Result<Library, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| {
-        db.create_library(input, is_premium).map_err(Into::into)
-    })
+    crate::database::with_database(&app_handle, |db| db.create_library(input, is_premium))
 }
 
 pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, PressInsertError> {
-    crate::database::with_database_read(&app_handle, |db| {
-        db.get_libraries().map_err(PressInsertError::Database)
-    })
+    crate::database::with_database(&app_handle, |db| Ok(db.get_libraries()?))
 }
 
 pub async fn update_library(
     app_handle: AppHandle,
     input: UpdateLibraryInput,
 ) -> Result<Library, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| {
-        db.update_library(input).map_err(Into::into)
-    })
+    crate::database::with_database(&app_handle, |db| db.update_library(input))
 }
 
 pub async fn update_library_position(
     app_handle: AppHandle,
     input: UpdateLibraryPositionInput,
 ) -> Result<(), PressInsertError> {
-    crate::database::with_database(&app_handle, |db| {
-        db.update_library_position(input)
-            .map_err(PressInsertError::Database)
-    })
+    crate::database::with_database(&app_handle, |db| Ok(db.update_library_position(input)?))
 }
 
 pub async fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), PressInsertError> {
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
-        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
-    })?;
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
         db.delete_library_with_image_cleanup(id, &app_data_dir)
     })

@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::file_utils::{ext_from_mime, normalize_path_key};
 
-use super::super::{FileHashCache, NormalizedImage, IMPORTED_MEDIA_DIR_NAME};
+use super::super::{NormalizedImage, IMPORTED_MEDIA_DIR_NAME};
 use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn cleanup_written_files(paths: &[PathBuf]) {
@@ -41,7 +41,6 @@ pub(in crate::data_exchange) fn has_unsafe_path_components(path: &Path) -> bool 
 
 pub(in crate::data_exchange) fn resolve_allowed_restore_path(
     restore_path: &str,
-    _fallback_dir: &Path,
 ) -> Option<PathBuf> {
     let trimmed = restore_path.trim();
     if trimmed.is_empty() {
@@ -58,8 +57,6 @@ pub(in crate::data_exchange) fn resolve_allowed_restore_path(
         return None;
     }
 
-    // Allow restoring to any absolute path
-    // The caller will handle fallback if the directory doesn't exist
     Some(candidate)
 }
 
@@ -216,42 +213,6 @@ pub(in crate::data_exchange) fn cleanup_candidate_imported_images(
     Ok(())
 }
 
-pub(in crate::data_exchange) fn should_reuse_existing_image_path(
-    hash_cache: &mut FileHashCache,
-    path: &str,
-    expected_sha256: &str,
-) -> bool {
-    match hash_cache.get_or_compute(path) {
-        Some(hash) => hash == expected_sha256,
-        None => false,
-    }
-}
-
-pub(in crate::data_exchange) fn should_reuse_existing_path_for_import_media(
-    hash_cache: &mut FileHashCache,
-    existing_path: &str,
-    media: &NormalizedImage,
-    fallback_dir: &Path,
-) -> bool {
-    if let Some(restore_path) = media
-        .restore_path
-        .as_deref()
-        .map(str::trim)
-        .filter(|path| !path.is_empty())
-    {
-        let Some(allowed_restore_path) = resolve_allowed_restore_path(restore_path, fallback_dir)
-        else {
-            return false;
-        };
-        let existing_normalized = normalize_path_key(Path::new(existing_path));
-        let restore_normalized = normalize_path_key(&allowed_restore_path);
-        if existing_normalized != restore_normalized {
-            return false;
-        }
-    }
-    should_reuse_existing_image_path(hash_cache, existing_path, &media.sha256)
-}
-
 pub(in crate::data_exchange) fn write_import_image(
     image_dir: &Path,
     image: &NormalizedImage,
@@ -262,66 +223,35 @@ pub(in crate::data_exchange) fn write_import_image(
         return Ok(cached.clone());
     }
 
-    let mut target_path: Option<PathBuf> = None;
-    if let Some(restore_path) = image
+    // Try restore to original path; fall back to imported_media on any failure
+    let target_path = image
         .restore_path
         .as_deref()
         .map(str::trim)
-        .filter(|path| !path.is_empty())
-    {
-        if let Some(resolved) = resolve_allowed_restore_path(restore_path, image_dir) {
-            // Try to use the restored path, but fall back to imported_media if we can't create the directory
-            if let Some(parent) = resolved.parent() {
-                if !parent.as_os_str().is_empty() {
-                    match fs::create_dir_all(parent) {
-                        Ok(_) => target_path = Some(resolved),
-                        Err(e) => {
-                            tracing::warn!(
-                                path = restore_path,
-                                error = %e,
-                                "Failed to create restore directory, falling back to imported_media"
-                            );
-                        }
-                    }
-                } else {
-                    target_path = Some(resolved);
+        .filter(|p| !p.is_empty())
+        .and_then(|restore_path| {
+            let resolved = resolve_allowed_restore_path(restore_path)?;
+            if let Some(parent) = resolved.parent().filter(|p| !p.as_os_str().is_empty()) {
+                if let Err(e) = fs::create_dir_all(parent) {
+                    tracing::warn!(
+                        path = restore_path,
+                        error = %e,
+                        "Failed to create restore directory, falling back to imported_media"
+                    );
+                    return None;
                 }
-            } else {
-                target_path = Some(resolved);
             }
-        } else {
-            tracing::warn!(
-                path = restore_path,
-                fallback = %image_dir.display(),
-                "Invalid restore path, falling back to imported_media"
-            );
-        }
-    }
-
-    let target_path = if let Some(path) = target_path {
-        path
-    } else {
-        let short_hash = &image.sha256[..16.min(image.sha256.len())];
-        let file_name = format!(
-            "imported_{}_{}.{}",
-            Utc::now().timestamp_millis(),
-            short_hash,
-            ext_from_mime(image.mime.as_deref())
-        );
-        image_dir.join(file_name)
-    };
-
-    if let Some(parent) = target_path.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).map_err(|e| {
-                format!(
-                    "Failed to create restore directory '{}' for imported media: {}",
-                    parent.display(),
-                    e
-                )
-            })?;
-        }
-    }
+            Some(resolved)
+        })
+        .unwrap_or_else(|| {
+            let short_hash = &image.sha256[..16.min(image.sha256.len())];
+            image_dir.join(format!(
+                "imported_{}_{}.{}",
+                Utc::now().timestamp_millis(),
+                short_hash,
+                ext_from_mime(image.mime.as_deref())
+            ))
+        });
 
     fs::write(&target_path, &image.bytes).map_err(|e| {
         format!(

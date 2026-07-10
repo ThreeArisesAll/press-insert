@@ -1,5 +1,6 @@
 pub(crate) const FREE_CUSTOM_LIBRARY_LIMIT: i64 = 1;
 pub(crate) const CONTENT_FILES_DIR_NAME: &str = "content_files";
+pub(crate) const CLIPBOARD_FILES_DIR_NAME: &str = "clipboard_files";
 pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
 pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
@@ -20,6 +21,7 @@ pub(crate) const MAX_RAPID_ALIAS_LENGTH: usize = 64;
 
 /// User-facing warning messages for video codec compatibility probes.
 /// Sent verbatim to the frontend; probing is advisory and non-fatal.
+#[cfg(target_os = "windows")]
 pub(crate) const VIDEO_WARN_HEVC_ON_WINDOWS: &str =
     "This video uses H.265/HEVC. Windows requires the paid HEVC Video Extensions from the Microsoft Store to play it; playback may fail.";
 pub(crate) const VIDEO_WARN_AV1: &str =

@@ -42,22 +42,6 @@ impl Serialize for PressInsertError {
     }
 }
 
-// Bridge: LibraryError -> PressInsertError
-impl From<crate::database::LibraryError> for PressInsertError {
-    fn from(e: crate::database::LibraryError) -> Self {
-        match e {
-            crate::database::LibraryError::LimitExceeded => PressInsertError::PermissionDenied(
-                "Library limit exceeded. Free users can create only one custom library."
-                    .to_string(),
-            ),
-            crate::database::LibraryError::InvalidInput(message) => {
-                PressInsertError::Validation { message }
-            }
-            crate::database::LibraryError::Database(db_err) => PressInsertError::Database(db_err),
-        }
-    }
-}
-
 // String errors -> PressInsertError::Internal (bridge for gradual migration)
 impl From<String> for PressInsertError {
     fn from(s: String) -> Self {

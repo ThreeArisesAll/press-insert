@@ -23,17 +23,29 @@ pub(crate) fn normalize_optional_non_empty_text(
     value: &Option<String>,
 ) -> Result<Option<String>, rusqlite::Error> {
     match value {
-        Some(text) => {
-            if text.trim().is_empty() {
-                return Err(rusqlite::Error::InvalidParameterName(format!(
-                    "{} cannot be empty",
-                    field_name
-                )));
-            }
-            Ok(Some(text.clone()))
-        }
+        Some(_) => Ok(Some(require_non_empty_text(field_name, value)?)),
         None => Ok(None),
     }
+}
+
+pub(crate) fn validate_url_scheme(url: &str) -> Result<(), rusqlite::Error> {
+    let url = url.trim();
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "url_value must start with http:// or https://".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_max_length(field_name: &str, text: &str) -> Result<(), rusqlite::Error> {
+    if text.chars().count() > MAX_TEXT_LENGTH {
+        return Err(rusqlite::Error::InvalidParameterName(format!(
+            "{} too long. Maximum length is {} characters",
+            field_name, MAX_TEXT_LENGTH
+        )));
+    }
+    Ok(())
 }
 
 /// Truncates a string at a safe character boundary, avoiding splitting multi-byte characters
@@ -46,11 +58,6 @@ pub(crate) fn truncate_at_char_boundary(text: &str, max_bytes: usize) -> &str {
         end -= 1;
     }
     &text[..end]
-}
-
-/// Truncates a string to at most max_chars characters
-pub(crate) fn truncate_at_char_count(text: &str, max_chars: usize) -> String {
-    text.chars().take(max_chars).collect()
 }
 
 pub(crate) struct NormalizeTagsResult {
@@ -68,10 +75,9 @@ pub(crate) fn normalize_tags(raw_tags: &[String]) -> NormalizeTagsResult {
         if trimmed.is_empty() {
             continue;
         }
-        let char_count = trimmed.chars().count();
-        let capped = if char_count > MAX_TAG_LENGTH {
+        let capped = if trimmed.chars().count() > MAX_TAG_LENGTH {
             truncated_originals.push(tag.clone());
-            truncate_at_char_count(&trimmed, MAX_TAG_LENGTH)
+            trimmed.chars().take(MAX_TAG_LENGTH).collect()
         } else {
             trimmed
         };

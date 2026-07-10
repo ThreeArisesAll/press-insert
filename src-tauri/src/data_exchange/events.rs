@@ -1,9 +1,8 @@
 use tauri::{AppHandle, Emitter};
 
-use super::{
-    DataTransferCompletedEvent, DataTransferFailedEvent, DataTransferProgressEvent,
-    COMPLETED_EVENT, FAILED_EVENT, PROGRESS_EVENT,
-};
+use crate::events::{DATA_TRANSFER_COMPLETED, DATA_TRANSFER_FAILED, DATA_TRANSFER_PROGRESS};
+
+use super::{DataTransferCompletedEvent, DataTransferFailedEvent, DataTransferProgressEvent};
 
 pub(super) fn emit_progress(
     app_handle: &AppHandle,
@@ -23,12 +22,12 @@ pub(super) fn emit_progress(
         percent,
         message: message.into(),
     };
-    let _ = app_handle.emit(PROGRESS_EVENT, payload);
+    let _ = app_handle.emit(DATA_TRANSFER_PROGRESS, payload);
 }
 
 pub(super) fn emit_completed(app_handle: &AppHandle, operation: &str, message: impl Into<String>) {
     let _ = app_handle.emit(
-        COMPLETED_EVENT,
+        DATA_TRANSFER_COMPLETED,
         DataTransferCompletedEvent {
             operation: operation.to_string(),
             message: message.into(),
@@ -43,7 +42,7 @@ pub(super) fn emit_failed(
     message: impl Into<String>,
 ) {
     let _ = app_handle.emit(
-        FAILED_EVENT,
+        DATA_TRANSFER_FAILED,
         DataTransferFailedEvent {
             operation: operation.to_string(),
             code: code.to_string(),

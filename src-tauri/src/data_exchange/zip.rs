@@ -1,11 +1,10 @@
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
-use std::path::Path;
 use zip::ZipArchive;
 
 use super::{
     EXPORT_BUNDLE_MANIFEST_FILE, FALLBACK_ZIP_MEMORY_LIMIT_BYTES, MAX_IMPORT_SIZE,
-    ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR, ZIP_MEMORY_LIMIT_RATIO_NUMERATOR, ZIP_READ_CHUNK_BYTES,
+    ZIP_READ_CHUNK_BYTES,
 };
 use crate::ErrorContext;
 
@@ -18,14 +17,6 @@ pub(super) fn looks_like_zip_payload(bytes: &[u8]) -> bool {
     )
 }
 
-fn has_file_extension(file_name: &str, expected_ext: &str) -> bool {
-    Path::new(file_name)
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.eq_ignore_ascii_case(expected_ext))
-        .unwrap_or(false)
-}
-
 pub(super) fn ensure_supported_import_file_extension(
     file_name: Option<&str>,
 ) -> Result<(), String> {
@@ -33,7 +24,7 @@ pub(super) fn ensure_supported_import_file_extension(
         return Ok(());
     };
 
-    if has_file_extension(name, "zip") {
+    if name.to_ascii_lowercase().ends_with(".zip") {
         return Ok(());
     }
 
@@ -106,13 +97,9 @@ fn detect_device_memory_bytes() -> Option<u64> {
 }
 
 fn zip_total_uncompressed_limit_bytes() -> usize {
-    let detected = detect_device_memory_bytes().and_then(|total| {
-        total
-            .checked_mul(ZIP_MEMORY_LIMIT_RATIO_NUMERATOR)
-            .and_then(|value| value.checked_div(ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR))
-    });
-    detected
-        .and_then(|value| usize::try_from(value).ok())
+    // ponytail: 25% of device memory; total/4 == total*25/100 for all integers
+    detect_device_memory_bytes()
+        .and_then(|total| usize::try_from(total / 4).ok())
         .unwrap_or(FALLBACK_ZIP_MEMORY_LIMIT_BYTES)
 }
 

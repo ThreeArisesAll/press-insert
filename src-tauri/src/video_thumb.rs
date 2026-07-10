@@ -114,9 +114,7 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
         unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.ok()?;
     let factory: IShellItemImageFactory = shell_item.cast().ok()?;
 
-    // Request a thumbnail up to 640×400 — matches THUMBNAIL_MAX_WIDTH/HEIGHT
-    // so the downstream image pipeline doesn't upscale.
-    let hbmp = unsafe { factory.GetImage(SIZE { cx: 640, cy: 400 }, SIIGBF_BIGGERSIZEOK) }.ok()?;
+    let hbmp = unsafe { factory.GetImage(SIZE { cx: crate::database::THUMBNAIL_MAX_WIDTH as i32, cy: crate::database::THUMBNAIL_MAX_HEIGHT as i32 }, SIIGBF_BIGGERSIZEOK) }.ok()?;
 
     // Convert HBITMAP → BGRA pixels via GetDIBits on a compatible DC.
     let png_bytes = hbitmap_to_png(&hbmp)?;

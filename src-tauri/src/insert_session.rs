@@ -37,7 +37,7 @@ pub enum InsertSessionOwner {
 pub(crate) struct InsertSession {
     pub owner: InsertSessionOwner,
     pub target: Option<InsertTargetIdentity>,
-    pub started_at_ms: u128,
+    pub started_at_ms: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,7 +114,7 @@ pub(crate) fn build_insert_session(
 ) -> InsertSession {
     let started_at_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_millis())
+        .map(|duration| duration.as_millis() as u64)
         .unwrap_or(0);
     InsertSession {
         owner,

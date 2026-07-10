@@ -6,7 +6,7 @@
 
 use tauri::{AppHandle, Runtime};
 
-use super::{db_read, db_write};
+use super::db;
 use crate::database;
 
 /// Retrieve a setting value by its key.
@@ -16,7 +16,7 @@ pub fn get_setting<R: Runtime>(
     app_handle: &AppHandle<R>,
     key: &str,
 ) -> Result<Option<String>, String> {
-    db_read(app_handle, |db| db.get_setting(key))
+    db(app_handle, |db| db.get_setting(key))
 }
 
 /// Persist a key-value setting.
@@ -27,7 +27,7 @@ pub fn set_setting<R: Runtime>(
     key: &str,
     value: &str,
 ) -> Result<(), String> {
-    db_write(app_handle, |db| db.set_setting(database::SetSettingInput {
+    db(app_handle, |db| db.set_setting(database::SetSettingInput {
         key: key.to_string(),
         value: value.to_string(),
     }))

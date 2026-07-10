@@ -4,9 +4,8 @@
 //! relocation) and updating content thumbnails.
 
 use super::media::{
-    insert_non_empty_path, relocate_moved_content_media_path, rollback_media_relocation,
+    collect_content_file_paths, relocate_moved_content_media_path, rollback_media_relocation,
 };
-use super::CONTENT_SELECT_COLUMNS;
 use crate::database::*;
 use crate::error::PressInsertError;
 
@@ -46,65 +45,36 @@ impl Database {
 
         let original_position = original_content.position;
         let original_library_id = original_content.library_id;
-        let operation_result: SqliteResult<Content> = (|| {
-            let tx = self.conn.unchecked_transaction()?;
 
+        self.conn
+            .execute_batch("BEGIN IMMEDIATE TRANSACTION")
+            .map_err(|e| e.to_string())?;
+
+        let operation_result: SqliteResult<i64> = (|| {
+            // ponytail: single-query COALESCE replaces 3–5 sequential
+            // MIN/MAX queries in the original implementation.
             let insertion_position: i64 = if original_content.is_starred {
-                let first_starred_position: Option<i64> = tx.query_row(
-                    "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 1",
+                self.conn.query_row(
+                    "SELECT COALESCE(
+                        MIN(CASE WHEN is_starred = 1 THEN position END),
+                        MIN(CASE WHEN is_starred = 0 THEN position END),
+                        COALESCE(MAX(position), -1) + 1
+                    ) FROM contents WHERE library_id = ?1",
                     params![input.new_library_id],
                     |row| row.get(0),
-                )?;
-
-                match first_starred_position {
-                    Some(position) => position,
-                    None => {
-                        let first_normal_position: Option<i64> = tx.query_row(
-                            "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
-                            params![input.new_library_id],
-                            |row| row.get(0),
-                        )?;
-
-                        match first_normal_position {
-                            Some(position) => position,
-                            None => tx.query_row(
-                                "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-                                params![input.new_library_id],
-                                |row| row.get(0),
-                            )?,
-                        }
-                    }
-                }
+                )?
             } else {
-                let first_normal_position: Option<i64> = tx.query_row(
-                    "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
-                    params![input.new_library_id],
-                    |row| row.get(0),
-                )?;
-
-                match first_normal_position {
-                    Some(position) => position,
-                    None => tx.query_row(
-                        "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-                        params![input.new_library_id],
-                        |row| row.get(0),
-                    )?,
-                }
+                self.compute_insertion_position(input.new_library_id)?
             };
 
-            tx.execute(
-                "UPDATE contents
-                 SET position = position + 1
-                 WHERE library_id = ?1 AND position >= ?2",
-                params![input.new_library_id, insertion_position],
-            )?;
+            self.shift_positions_for_insert(input.new_library_id, insertion_position)?;
 
-            tx.execute(
+            self.conn.execute(
                 "DELETE FROM contents WHERE id = ?1",
                 params![input.content_id],
             )?;
 
-            tx.execute(
+            self.conn.execute(
                 "UPDATE contents SET position = position - 1
                  WHERE library_id = ?1 AND position > ?2",
                 params![original_library_id, original_position],
@@ -112,7 +82,7 @@ impl Database {
 
             let tags_json =
                 serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
-            tx.execute(
+            self.conn.execute(
                 "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 params![
@@ -133,20 +103,18 @@ impl Database {
                 ],
             )?;
 
-            let new_content_id = tx.last_insert_rowid();
-            let new_content = tx.query_row(
-                &format!("SELECT {CONTENT_SELECT_COLUMNS} FROM contents WHERE id = ?1"),
-                params![new_content_id],
-                |row| row_to_content(row),
-            )?;
-
-            tx.commit()?;
-            Ok(new_content)
+            Ok(self.conn.last_insert_rowid())
         })();
 
         match operation_result {
-            Ok(new_content) => Ok(new_content),
+            Ok(new_content_id) => {
+                self.conn
+                    .execute_batch("COMMIT")
+                    .map_err(|e| e.to_string())?;
+                self.get_content(new_content_id).map_err(|e| e.to_string())
+            }
             Err(err) => {
+                let _ = self.conn.execute_batch("ROLLBACK");
                 rollback_media_relocation(&rollback_actions);
                 Err(err.to_string())
             }
@@ -154,37 +122,12 @@ impl Database {
     }
 }
 
-fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
-    Ok(Content {
-        id: row.get(0)?,
-        rapid_id: row.get(1)?,
-        library_id: row.get(2)?,
-        content_type: row.get(3)?,
-        text_value: row.get(4)?,
-        file_path: row.get(5)?,
-        note_text: row.get(6)?,
-        tags: parse_tags_json(
-            &row.get::<_, Option<String>>(7)?
-                .unwrap_or_else(|| "[]".to_string()),
-        ),
-        is_starred: row.get::<_, i32>(8)? == 1,
-        position: row.get(9)?,
-        created_at: row.get(10)?,
-        updated_at: row.get(11)?,
-        url_value: row.get(12)?,
-        thumbnail_path: row.get(13)?,
-        rapid_alias: row.get(14)?,
-    })
-}
-
 pub async fn move_content_to_library(
     app_handle: AppHandle,
     input: MoveContentInput,
 ) -> Result<Content, PressInsertError> {
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
-        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
-    })?;
-    crate::database::with_database_write(&app_handle, |db| {
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::database::with_database(&app_handle, |db| {
         let moved_content = db
             .move_content_to_library(input, &app_data_dir)
             .map_err(PressInsertError::Internal)?;
@@ -202,10 +145,8 @@ pub async fn update_content_thumbnail(
     app_handle: AppHandle,
     input: crate::database::UpdateContentThumbnailInput,
 ) -> Result<Content, PressInsertError> {
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|error| {
-        PressInsertError::Internal(format!("Failed to get app data directory: {}", error))
-    })?;
-    crate::database::with_database_write(&app_handle, |db| {
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::database::with_database(&app_handle, |db| {
         let existing = db
             .get_content(input.id)
             .map_err(PressInsertError::Database)?;
@@ -214,16 +155,13 @@ pub async fn update_content_thumbnail(
                 message: "Content is not a URL type".to_string(),
             });
         }
-        let candidate_paths = {
-            let mut paths = HashSet::new();
-            insert_non_empty_path(&mut paths, &existing.thumbnail_path);
-            paths
-        };
+        let candidate_paths = collect_content_file_paths(&existing);
         let now = chrono::Utc::now().timestamp();
         db.conn.execute(
             "UPDATE contents SET thumbnail_path = ?1, content_fingerprint = NULL, updated_at = ?2 WHERE id = ?3",
-            rusqlite::params![input.thumbnail_path, now, input.id],
-        ).map_err(PressInsertError::Database)?;
+            params![input.thumbnail_path, now, input.id],
+        )
+        .map_err(PressInsertError::Database)?;
         db.cleanup_candidate_file_paths(
             input.id,
             "update_content_thumbnail",
