@@ -9,11 +9,11 @@ use base64::Engine;
 use parking_lot::Mutex;
 use serde_json::Value;
 
+use super::pcm::{pcm_duration_ms, split_pcm_by_duration};
+use super::whisper::join_transcript_chunks;
 use crate::asr::wav::encode_wav_16k_mono;
 use crate::asr::RawTranscript;
 
-const PCM_SAMPLE_RATE_HZ: u64 = 16_000;
-const PCM_BYTES_PER_SAMPLE: usize = 2;
 // Official limit: base64-encoded audio data must not exceed 10MB.
 // 180s of 16k/16-bit/mono WAV base64 is ~7.7MB, leaving margin for
 // JSON/data-url prefix and vendor MB calculation differences.
@@ -176,86 +176,6 @@ pub fn extract_mimo_text(json: &Value) -> String {
                 .join("")
         })
         .unwrap_or_default()
-}
-
-fn pcm_duration_ms(pcm: &[u8]) -> u64 {
-    super::pcm::pcm_duration_ms(pcm)
-}
-
-fn split_pcm_by_duration(pcm: &[u8], max_chunk_duration_ms: u64) -> Vec<&[u8]> {
-    if max_chunk_duration_ms == 0 {
-        return vec![pcm];
-    }
-
-    let samples_per_chunk = PCM_SAMPLE_RATE_HZ * max_chunk_duration_ms / 1000;
-    let bytes_per_chunk = samples_per_chunk as usize * PCM_BYTES_PER_SAMPLE;
-    if bytes_per_chunk == 0 || pcm.len() <= bytes_per_chunk {
-        return vec![pcm];
-    }
-
-    pcm.chunks(bytes_per_chunk).collect()
-}
-
-fn join_transcript_chunks(chunks: &[String]) -> String {
-    let mut joined = String::new();
-    for chunk in chunks.iter().map(|chunk| chunk.trim()) {
-        if chunk.is_empty() {
-            continue;
-        }
-        if needs_chunk_separator(&joined, chunk) {
-            joined.push(' ');
-        }
-        joined.push_str(chunk);
-    }
-    joined
-}
-
-fn needs_chunk_separator(current: &str, next: &str) -> bool {
-    let Some(prev) = current.chars().last() else {
-        return false;
-    };
-    let Some(first) = next.chars().next() else {
-        return false;
-    };
-
-    if is_closing_punctuation(first) || is_opening_punctuation(prev) {
-        return false;
-    }
-    if is_cjk(prev) && (is_cjk(first) || is_opening_punctuation(first)) {
-        return false;
-    }
-    if is_cjk(first) && is_closing_punctuation(prev) {
-        return false;
-    }
-    if is_cjk_punctuation(prev) && is_cjk(first) {
-        return false;
-    }
-    true
-}
-
-fn is_cjk(c: char) -> bool {
-    matches!(
-        c as u32,
-        0x4E00..=0x9FFF
-            | 0x3400..=0x4DBF
-            | 0x3040..=0x30FF
-            | 0xAC00..=0xD7AF
-    )
-}
-
-fn is_cjk_punctuation(c: char) -> bool {
-    matches!(
-        c,
-        '。' | '，' | '、' | '！' | '？' | '；' | '：' | '」' | '』' | '）' | '》'
-    )
-}
-
-fn is_closing_punctuation(c: char) -> bool {
-    c.is_ascii_punctuation() && !matches!(c, '(' | '[' | '{' | '"' | '\'') || is_cjk_punctuation(c)
-}
-
-fn is_opening_punctuation(c: char) -> bool {
-    matches!(c, '(' | '[' | '{' | '"' | '\'' | '「' | '『' | '（' | '《')
 }
 
 #[cfg(test)]

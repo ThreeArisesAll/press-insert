@@ -486,7 +486,7 @@ impl Coordinator {
             }
             Err(e) => {
                 *self.inner.hotkey_status.lock() = HotkeyStatus {
-                    adapter: HotkeyMonitor::capability().adapter,
+                    adapter: HotkeyCapability::current().adapter,
                     state: HotkeyStatusState::Failed,
                     message: Some(e.message.clone()),
                     last_error: Some(e),
@@ -507,7 +507,7 @@ impl Coordinator {
     }
 
     pub fn hotkey_capability(&self) -> HotkeyCapability {
-        HotkeyMonitor::capability()
+        HotkeyCapability::current()
     }
 
     pub async fn start_dictation(&self) -> Result<(), String> {

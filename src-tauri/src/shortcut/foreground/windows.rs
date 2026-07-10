@@ -3,6 +3,7 @@
 
 use crate::insert_session::ForegroundWindowInfo;
 use crate::shortcut::types::FocusAnchorRect;
+use windows::Win32::Foundation::HWND;
 
 fn parse_window_handle_to_hwnd(
     window_handle: &str,
@@ -218,7 +219,7 @@ pub fn restore_focus_to_target_window(
         attach_pair(caller_thread, target_thread);
 
         if let Some(focus_hwnd) = target_focus_hwnd {
-            let previous_focus = SetFocus(focus_hwnd);
+            let previous_focus = SetFocus(Some(focus_hwnd));
             tracing::debug!(target = ?focus_hwnd, previous = ?previous_focus, "Pre-foreground SetFocus");
         }
 
@@ -228,7 +229,7 @@ pub fn restore_focus_to_target_window(
         tracing::debug!(result = ?result, "SetForegroundWindow");
 
         if let Some(focus_hwnd) = target_focus_hwnd {
-            let previous_focus = SetFocus(focus_hwnd);
+            let previous_focus = SetFocus(Some(focus_hwnd));
             tracing::debug!(target = ?focus_hwnd, previous = ?previous_focus, "Post-foreground SetFocus");
         }
 
@@ -291,8 +292,7 @@ pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {
     use std::os::windows::ffi::OsStringExt;
     use windows::Win32::System::ProcessStatus::GetModuleBaseNameW;
     use windows::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT, PROCESS_QUERY_INFORMATION,
-        PROCESS_VM_READ,
+        OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
     };
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 

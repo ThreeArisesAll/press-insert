@@ -10,7 +10,7 @@ use super::*;
 pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
     let mut attempts: u32 = 0;
     let mut waiting_for_accessibility_logged = false;
-    let capability = HotkeyMonitor::capability();
+    let capability = HotkeyCapability::current();
     loop {
         if inner.shutdown.load(Ordering::SeqCst) {
             return;

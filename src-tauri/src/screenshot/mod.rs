@@ -12,7 +12,7 @@
 //! - ✅ Windows: Uses WebView2's `ICoreWebView2.CapturePreview`
 
 use crate::ErrorContext;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -73,10 +73,7 @@ const MAX_CONCURRENT_SCREENSHOTS: usize = 3;
 
 /// Global semaphore that gates concurrent screenshot webviews. Lazily
 /// initialized on first use via `OnceLock`.
-///
-/// Also used by `clipboard::persistence` to limit concurrent URL thumbnail
-/// screenshots triggered from the clipboard monitoring path.
-pub fn screenshot_semaphore() -> &'static Semaphore {
+fn screenshot_semaphore() -> &'static Semaphore {
     static SEM: OnceLock<Semaphore> = OnceLock::new();
     SEM.get_or_init(|| Semaphore::new(MAX_CONCURRENT_SCREENSHOTS))
 }
@@ -132,20 +129,11 @@ async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
         .ok_or_else(|| "URL has no host component".to_string())?;
 
     // Fast path: if the host is a direct IP literal, check immediately
-    if let Ok(v4) = host.parse::<Ipv4Addr>() {
-        if is_private_ip(IpAddr::V4(v4)) {
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        if is_private_ip(ip) {
             return Err(format!(
                 "For your data security, screenshots of local or private network addresses ({}) are not allowed. Only public URLs are supported.",
-                v4
-            ));
-        }
-        return Ok(());
-    }
-    if let Ok(v6) = host.parse::<Ipv6Addr>() {
-        if is_private_ip(IpAddr::V6(v6)) {
-            return Err(format!(
-                "For your data security, screenshots of local or private network addresses ({}) are not allowed. Only public URLs are supported.",
-                v6
+                ip
             ));
         }
         return Ok(());

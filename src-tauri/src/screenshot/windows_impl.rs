@@ -43,17 +43,8 @@ pub(super) fn take_snapshot(
         }
     };
 
-    // Create an in-memory IStream that receives the PNG bytes. Passing
-    // a null HGLOBAL asks the system to allocate a fresh HGLOBAL, and
-    // `fDeleteOnRelease = true` causes it to be freed when the last
-    // IStream reference is released.
-    //
-    // COM reference counting handles cleanup automatically:
-    // - The local `stream` binding holds one reference
-    // - `stream_for_callback.clone()` adds another for the callback closure
-    // - When this function returns, `stream` drops and releases its ref
-    // - When the callback completes, `stream_for_callback` drops and releases its ref
-    // - At that point, refcount reaches 0 and the HGLOBAL is freed (fDeleteOnRelease=true)
+    // In-memory IStream; fDeleteOnRelease=true frees the HGLOBAL when
+    // the last COM ref drops (local binding + callback's clone).
     let stream = match unsafe { CreateStreamOnHGlobal(HGLOBAL(std::ptr::null_mut()), true) } {
         Ok(s) => s,
         Err(e) => {
@@ -67,8 +58,6 @@ pub(super) fn take_snapshot(
         }
     };
 
-    // Clone the stream (COM refcount++) so the callback can read it
-    // even after the local binding in this frame goes out of scope.
     let stream_for_callback = stream.clone();
     let tx_for_callback = tx.clone();
 
@@ -106,8 +95,6 @@ pub(super) fn take_snapshot(
         Ok(())
     }));
 
-    // Kick off the capture. The completion handler runs on the UI
-    // thread when WebView2 has finished writing the PNG.
     if let Err(e) = unsafe {
         core_webview2.CapturePreview(
             COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
@@ -141,8 +128,9 @@ fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>, String> {
     // `IStream::Seek` returns `Result<(), Error>` in windows-rs 0.61, so
     // we can `?` after converting the error into a String.
     unsafe { stream.Seek(0, STREAM_SEEK_SET, Some(&mut new_pos)) }.map_err(|e| {
-        tracing::error!(error = %format_error(e), "Failed to seek stream to beginning");
-        format_error(e)
+        let msg = format_error(e);
+        tracing::error!(error = %msg, "Failed to seek stream to beginning");
+        msg
     })?;
 
     let mut output = Vec::new();
@@ -178,7 +166,6 @@ fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>, String> {
             ));
         }
         if (bytes_read as usize) < buffer.len() {
-            // Short read means we hit the end of the stream.
             break;
         }
     }
@@ -196,16 +183,6 @@ fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>, String> {
     Ok(output)
 }
 
-/// Formats a `windows::core::Error` (the wrapper used by `Result<()>`-typed
-/// COM methods and by the `CapturePreview` callback) into a human-readable
-/// string with both the message and hex code, so log lines stay useful even
-/// when the message is empty.
 fn format_error(err: windows::core::Error) -> String {
-    let code = err.code();
-    let message = err.message();
-    if message.is_empty() {
-        format!("HRESULT 0x{:08X}", code.0 as u32)
-    } else {
-        format!("HRESULT 0x{:08X}: {}", code.0 as u32, message)
-    }
+    format!("HRESULT 0x{:08X}: {}", err.code().0 as u32, err.message())
 }

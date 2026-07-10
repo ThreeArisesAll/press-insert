@@ -6,11 +6,10 @@ mod tests;
 use std::sync::Mutex;
 
 use crate::insert_session::{
-    clear_insert_session, derive_focus_target, ensure_insert_session_available,
-    ForegroundWindowInfo, InsertSession, InsertSessionOwner,
+    clear_insert_session, ensure_insert_session_available, ForegroundWindowInfo, InsertSession,
+    InsertSessionOwner,
 };
 use crate::shortcut::clipboard_ops::ClipboardMonitoringPauseGuard;
-use crate::shortcut::foreground::target_window_snapshot;
 use crate::shortcut::insert_flow::{
     begin_main_window_insert_guard, execute_insert_sequence, log_stage_timing,
     prepare_main_window_insert,
@@ -20,7 +19,6 @@ use crate::shortcut::types::{
     prepare_insert_part_from_content, should_skip_file_prepare_error, CopyPasteResult,
     FocusPreparationOptions, InsertFlowKind, PasteHotkeyMode,
 };
-use crate::ErrorContext;
 use tauri::AppHandle;
 
 /// Global state for the insert pipeline — session, window, and previous-window
@@ -32,12 +30,6 @@ pub struct ShortcutGlobalState {
     pub(crate) target_window: Mutex<Option<ForegroundWindowInfo>>,
     /// Whether the main window is currently visible.
     pub(crate) is_window_visible: Mutex<bool>,
-}
-
-impl Default for ShortcutGlobalState {
-    fn default() -> Self {
-        Self::new()
-    }
 }
 
 impl ShortcutGlobalState {
@@ -55,30 +47,6 @@ impl ShortcutGlobalState {
         let _ = clear_insert_session(self, InsertSessionOwner::MainWindow);
     }
 
-    // ── Session management (delegates to insert_session functions) ────
-
-    /// Ensure no conflicting insert session is active.
-    pub(crate) fn ensure_session_available(&self, owner: InsertSessionOwner) -> Result<(), String> {
-        ensure_insert_session_available(self, owner)
-    }
-
-    // ── Window visibility ─────────────────────────────────────────────
-
-    pub fn set_window_visible(&self, visible: bool) -> Result<(), String> {
-        *self
-            .is_window_visible
-            .lock()
-            .context("Failed to lock is_window_visible")? = visible;
-        Ok(())
-    }
-
-    pub fn is_window_visible(&self) -> bool {
-        *self
-            .is_window_visible
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-    }
-
     // ── Target window ───────────────────────────────────────────────
 
     pub fn set_target_window(&self, window: Option<ForegroundWindowInfo>) {
@@ -90,16 +58,6 @@ impl ShortcutGlobalState {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
-    }
-
-    /// Check if the target window has a strong target identity.
-    pub fn target_window_has_strong_target(&self) -> bool {
-        let guard = self.target_window.lock().unwrap_or_else(|e| e.into_inner());
-        guard
-            .as_ref()
-            .and_then(derive_focus_target)
-            .map(|t| t.is_strong())
-            .unwrap_or(false)
     }
 
     // ── Insert flow orchestration ─────────────────────────────────────
@@ -120,16 +78,12 @@ impl ShortcutGlobalState {
             "Insert phase"
         );
 
-        match self
-            .execute_single_insert_inner(app_handle, content_id, template_values)
+        self.execute_single_insert_inner(app_handle, content_id, template_values)
             .await
-        {
-            Ok(result) => Ok(result),
-            Err(e) => {
+            .map_err(|e| {
                 tracing::warn!(context = "[coordinator]", error = %e, "Insert failed");
-                Err(e)
-            }
-        }
+                e
+            })
     }
 
     async fn execute_single_insert_inner(
@@ -138,7 +92,7 @@ impl ShortcutGlobalState {
         content_id: i64,
         template_values: Option<std::collections::HashMap<String, String>>,
     ) -> Result<CopyPasteResult, String> {
-        self.ensure_session_available(InsertSessionOwner::MainWindow)?;
+        ensure_insert_session_available(self, InsertSessionOwner::MainWindow)?;
 
         let op_started_at = std::time::Instant::now();
         let mut timing = crate::performance::InsertTimingCollector::new(
@@ -152,7 +106,7 @@ impl ShortcutGlobalState {
             "[coordinator::execute_single_insert]",
         );
 
-        let prev_snapshot = target_window_snapshot(self)?;
+        let prev_snapshot = self.target_window_snapshot();
         let _session_guard = begin_main_window_insert_guard(self, &prev_snapshot)?;
 
         let content = crate::services::get_content(app_handle, content_id)?;
@@ -245,14 +199,11 @@ impl ShortcutGlobalState {
             Some(_) => crate::performance::InsertOutcome::ManualPaste,
         };
         crate::performance::emit_insert_timing(app_handle, timing.build(timing_outcome));
+        log_stage_timing("[coordinator]", "total", op_started_at);
 
         match paste_error {
-            None => {
-                log_stage_timing("[coordinator]", "total", op_started_at);
-                Ok(build_insert_success_result())
-            }
+            None => Ok(build_insert_success_result()),
             Some(e) => {
-                log_stage_timing("[coordinator]", "total", op_started_at);
                 let paste_hotkey_label =
                     if crate::shortcut::foreground::is_foreground_terminal_app() {
                         PasteHotkeyMode::CtrlShiftV

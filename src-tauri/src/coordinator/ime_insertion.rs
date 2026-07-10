@@ -381,7 +381,7 @@ pub(crate) fn restore_focus_target_if_possible(target: Option<usize>) -> bool {
     if hwnd.0.is_null() {
         return false;
     }
-    if !unsafe { IsWindow(hwnd).as_bool() } {
+    if !unsafe { IsWindow(Some(hwnd)).as_bool() } {
         log::warn!("[coord] original Windows insertion target is no longer a valid window");
         return false;
     }
@@ -531,7 +531,7 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
     let _ = unsafe {
         SetWindowPos(
             hwnd,
-            HWND_TOPMOST,
+            Some(HWND_TOPMOST),
             0,
             0,
             0,
@@ -605,7 +605,7 @@ pub(crate) fn hide_capsule_window_if_present() {
     let _ = unsafe {
         SetWindowPos(
             hwnd,
-            HWND_NOTOPMOST,
+            Some(HWND_NOTOPMOST),
             0,
             0,
             0,

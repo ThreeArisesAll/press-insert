@@ -6,6 +6,7 @@
 use std::path::Path;
 use tauri::{AppHandle, Runtime};
 
+use super::db_read;
 use crate::database;
 use crate::database::{Content, LibraryType};
 use crate::error::PressInsertError;
@@ -127,20 +128,12 @@ pub fn create_clipboard_file_content<R: Runtime>(
     .map_err(|e| e.to_string())
 }
 
-/// Used by the pi_trigger module to look up content for direct insert operations.
-pub fn get_contents_by_rapid_ids<R: Runtime>(
-    app_handle: &AppHandle<R>,
-    rapid_ids: &[i64],
-) -> Result<Vec<Content>, String> {
-    db_read!(app_handle, |db| db.get_contents_by_rapid_ids(rapid_ids))
-}
-
 /// Used by the pi_trigger module to look up content by Rapid tokens (ID or alias).
 pub fn get_contents_by_tokens<R: Runtime>(
     app_handle: &AppHandle<R>,
     tokens: &[crate::insert_types::RapidToken],
 ) -> Result<Vec<Content>, String> {
-    db_read!(app_handle, |db| db.get_contents_by_tokens(tokens))
+    db_read(app_handle, |db| db.get_contents_by_tokens(tokens))
 }
 
 /// Get a single content by its ID.
@@ -150,21 +143,21 @@ pub fn get_content<R: Runtime>(
     app_handle: &AppHandle<R>,
     content_id: i64,
 ) -> Result<Content, String> {
-    db_read!(app_handle, |db| db.get_content(content_id))
+    db_read(app_handle, |db| db.get_content(content_id))
 }
 
 /// Count custom libraries.
 ///
 /// Used by the export module to get the total number of custom libraries.
 pub fn count_custom_libraries<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    db_read!(app_handle, |db| db.count_custom_libraries())
+    db_read(app_handle, |db| db.count_custom_libraries())
 }
 
 /// Count contents in custom libraries.
 ///
 /// Used by the export module to get the total number of contents in custom libraries.
 pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    db_read!(app_handle, |db| db.count_custom_contents())
+    db_read(app_handle, |db| db.count_custom_contents())
 }
 
 /// Get custom libraries with their metadata for export.
@@ -173,7 +166,7 @@ pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<us
 pub fn get_custom_libraries_for_export<R: Runtime>(
     app_handle: &AppHandle<R>,
 ) -> Result<Vec<(i64, String, i64, i64, i64)>, String> {
-    db_read!(app_handle, |db| db.get_custom_libraries_for_export())
+    db_read(app_handle, |db| db.get_custom_libraries_for_export())
 }
 
 /// Get contents for export by library ID.
@@ -200,7 +193,7 @@ pub fn get_contents_for_export<R: Runtime>(
     )>,
     String,
 > {
-    db_read!(app_handle, |db| db.get_contents_for_export(library_id))
+    db_read(app_handle, |db| db.get_contents_for_export(library_id))
 }
 
 /// Execute import operation within a transaction.

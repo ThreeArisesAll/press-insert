@@ -19,20 +19,10 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Runtime};
-use uuid::Uuid;
 
 use super::insert::PendingTemplateJob;
 use super::types::DirectInsertTemplateValuesRequest;
 use crate::events::PI_TEMPLATE_VALUES_REQUESTED;
-
-/// Allocate a cryptographically random request ID.
-///
-/// Uses UUID v4 (122 bits of entropy) so that a malicious webview
-/// cannot enumerate or predict valid request IDs to forge IPC
-/// `resolve` calls (P0-3 fix).
-pub(crate) fn allocate_request_id() -> String {
-    format!("direct-insert-template-{}", Uuid::new_v4())
-}
 
 /// Thread-safe store for Phase 1 → Phase 2 context handoff.
 ///
@@ -95,7 +85,7 @@ impl PendingTemplateJobStore {
 /// Emit a `template_values_requested` event for a pre-allocated `request_id`.
 ///
 /// This is the emit half of the two-step Phase 1 flow (C2 fix):
-/// 1. `allocate_request_id()` — allocate the ID
+/// 1. Allocate a UUID v4 request ID
 /// 2. `PendingTemplateJobStore::insert(...)` — store the job
 /// 3. `emit_template_values_request(...)` — notify the frontend (this fn)
 ///
@@ -119,34 +109,4 @@ pub(crate) fn emit_template_values_request<R: Runtime>(
             },
         )
         .map_err(|error| format!("Failed to request Direct Insert template values: {}", error))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::allocate_request_id;
-
-    #[test]
-    fn allocate_request_id_has_correct_prefix() {
-        let id = allocate_request_id();
-        assert!(
-            id.starts_with("direct-insert-template-"),
-            "request_id should start with 'direct-insert-template-', got: {id}"
-        );
-    }
-
-    #[test]
-    fn allocate_request_id_contains_valid_uuid_v4() {
-        let id = allocate_request_id();
-        let uuid_part = id
-            .strip_prefix("direct-insert-template-")
-            .expect("prefix should be present");
-        let parsed: uuid::Uuid = uuid_part
-            .parse()
-            .expect("UUID part should parse as a valid UUID");
-        assert_eq!(
-            parsed.get_version(),
-            Some(uuid::Version::Random),
-            "UUID should be version 4 (random)"
-        );
-    }
 }

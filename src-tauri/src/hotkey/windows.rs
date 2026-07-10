@@ -1,5 +1,4 @@
-use std::sync::atomic::Ordering;
-use std::sync::atomic::{AtomicPtr, Ordering as AtomicOrdering};
+use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
 
@@ -7,8 +6,8 @@ use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetMessageW, PostThreadMessageW, SetWindowsHookExW,
-    TranslateMessage, UnhookWindowsHookEx, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, MSG,
-    WH_KEYBOARD_LL, WM_QUIT,
+    TranslateMessage, UnhookWindowsHookEx, HC_ACTION, KBDLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL,
+    WM_QUIT,
 };
 
 use super::shared::{
@@ -84,8 +83,7 @@ impl HotkeyAdapter for WindowsHotkeyAdapter {
 
     fn shutdown(&self) {
         unsafe {
-            if let Err(err) = PostThreadMessageW(self.thread_id, WM_QUIT, WPARAM(0), LPARAM(0))
-            {
+            if let Err(err) = PostThreadMessageW(self.thread_id, WM_QUIT, WPARAM(0), LPARAM(0)) {
                 log::warn!("[hotkey] Windows hook exit message send failed: {err}");
             }
         }
@@ -95,31 +93,22 @@ impl HotkeyAdapter for WindowsHotkeyAdapter {
 struct CallbackContext {
     shared: Arc<Shared>,
     tx: Sender<HotkeyEvent>,
-    hook: std::sync::Mutex<Option<HHOOK>>,
 }
-
-unsafe impl Send for CallbackContext {}
-unsafe impl Sync for CallbackContext {}
 
 fn run_listen_loop(shared: Arc<Shared>, tx: Sender<HotkeyEvent>, status_tx: StartupTx<u32>) {
     let thread_id = unsafe { GetCurrentThreadId() };
-    let context = Box::into_raw(Box::new(CallbackContext {
-        shared,
-        tx,
-        hook: std::sync::Mutex::new(None),
-    }));
-    HOOK_CONTEXT.store(context, AtomicOrdering::SeqCst);
+    let context = Box::into_raw(Box::new(CallbackContext { shared, tx }));
+    HOOK_CONTEXT.store(context, Ordering::SeqCst);
 
     unsafe {
-        let hook = SetWindowsHookExW(WH_KEYBOARD_LL, Some(low_level_keyboard_proc), None, 0);
-        match hook {
+        let hook = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(low_level_keyboard_proc), None, 0) {
             Ok(hook) => {
-                *(*context).hook.lock().unwrap() = Some(hook);
                 log::info!("[hotkey] Windows low-level keyboard hook started");
                 let _ = status_tx.send(Ok(thread_id));
+                hook
             }
             Err(err) => {
-                HOOK_CONTEXT.store(std::ptr::null_mut(), AtomicOrdering::SeqCst);
+                HOOK_CONTEXT.store(std::ptr::null_mut(), Ordering::SeqCst);
                 let _ = Box::from_raw(context);
                 let _ = status_tx.send(Err(install_error(
                     "hook_install_failed",
@@ -127,7 +116,7 @@ fn run_listen_loop(shared: Arc<Shared>, tx: Sender<HotkeyEvent>, status_tx: Star
                 )));
                 return;
             }
-        }
+        };
 
         let mut message = MSG::default();
         loop {
@@ -144,10 +133,8 @@ fn run_listen_loop(shared: Arc<Shared>, tx: Sender<HotkeyEvent>, status_tx: Star
             let _ = DispatchMessageW(&message);
         }
 
-        if let Some(hook) = (*context).hook.lock().unwrap().take() {
-            let _ = UnhookWindowsHookEx(hook);
-        }
-        HOOK_CONTEXT.store(std::ptr::null_mut(), AtomicOrdering::SeqCst);
+        let _ = UnhookWindowsHookEx(hook);
+        HOOK_CONTEXT.store(std::ptr::null_mut(), Ordering::SeqCst);
         let _ = Box::from_raw(context);
     }
 }
@@ -172,7 +159,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
 }
 
 unsafe fn callback_context<'a>() -> Option<&'a CallbackContext> {
-    let ptr = HOOK_CONTEXT.load(AtomicOrdering::SeqCst);
+    let ptr = HOOK_CONTEXT.load(Ordering::SeqCst);
     if ptr.is_null() {
         None
     } else {
@@ -302,35 +289,21 @@ fn accept_injected_events() -> bool {
 mod tests {
     use super::*;
     use parking_lot::RwLock;
-    use std::sync::atomic::AtomicBool;
     use std::sync::mpsc;
 
     fn shared(trigger: HotkeyTrigger) -> Arc<Shared> {
         Arc::new(Shared {
             binding: RwLock::new(HotkeyBinding {
                 trigger,
-                mode: crate::types::HotkeyMode::Toggle,
-                keys: None,
+                ..HotkeyBinding::default()
             }),
-            trigger_held: AtomicBool::new(false),
-            qa_trigger: RwLock::new(None),
-            qa_trigger_held: AtomicBool::new(false),
-            translation_trigger: RwLock::new(None),
-            translation_trigger_held: AtomicBool::new(false),
-            translation_modifier_held: AtomicBool::new(false),
+            ..Shared::default()
         })
     }
 
     fn callback_context(shared: Arc<Shared>) -> (CallbackContext, mpsc::Receiver<HotkeyEvent>) {
         let (tx, rx) = mpsc::channel();
-        (
-            CallbackContext {
-                shared,
-                tx,
-                hook: std::sync::Mutex::new(None),
-            },
-            rx,
-        )
+        (CallbackContext { shared, tx }, rx)
     }
 
     fn drain(rx: &mpsc::Receiver<HotkeyEvent>) -> Vec<HotkeyEvent> {

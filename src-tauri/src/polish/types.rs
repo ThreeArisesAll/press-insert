@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use thiserror::Error;
 
-use crate::polish::codex::{decode_jwt_payload, default_codex_auth_path, normalize_codex_model, unix_now_secs};
+use crate::polish::codex::{
+    decode_jwt_payload, default_codex_auth_path, normalize_codex_model, unix_now_secs,
+};
 
 pub(crate) const DEFAULT_TEMPERATURE: f32 = 0.3;
 pub(crate) const DEFAULT_REQUEST_TIMEOUT_SECS: u64 = 30;
@@ -64,8 +66,6 @@ impl OpenAICompatibleConfig {
 
 #[derive(Debug, Error)]
 pub enum LLMError {
-    #[error("missing credentials")]
-    MissingCredentials,
     #[error("network error: {0}")]
     Network(String),
     #[error("timeout")]
@@ -138,10 +138,15 @@ impl CodexOAuthCredentials {
 
     pub fn load_from_path(path: &Path) -> Result<Self, LLMError> {
         let body = std::fs::read_to_string(path).map_err(|e| {
-            LLMError::CodexAuth(format!("Failed to read Codex login file {}: {}", path.display(), e))
+            LLMError::CodexAuth(format!(
+                "Failed to read Codex login file {}: {}",
+                path.display(),
+                e
+            ))
         })?;
-        let json: Value = serde_json::from_str(&body)
-            .map_err(|e| LLMError::CodexAuth(format!("Codex login file is not valid JSON: {}", e)))?;
+        let json: Value = serde_json::from_str(&body).map_err(|e| {
+            LLMError::CodexAuth(format!("Codex login file is not valid JSON: {}", e))
+        })?;
         let tokens = json
             .get("tokens")
             .and_then(|v| v.as_object())

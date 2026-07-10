@@ -8,7 +8,10 @@ use serde_json::{json, Value};
 
 use crate::polish::types::OpenAICompatibleConfig;
 
-pub(crate) fn apply_openai_compatible_thinking_control(body: &mut Value, config: &OpenAICompatibleConfig) {
+pub(crate) fn apply_openai_compatible_thinking_control(
+    body: &mut Value,
+    config: &OpenAICompatibleConfig,
+) {
     // Prefer provider_id preset dispatch; fallback to base_url for custom /
     // undeclared providers, so users using "custom" preset to access MiniMax
     // can also correctly receive thinking control parameters.
@@ -122,11 +125,14 @@ fn openai_compatible_thinking_control_for_base_url(base_url: &str) -> Option<Thi
     None
 }
 
-pub(crate) fn openai_chat_reasoning_effort(model: &str, thinking_enabled: bool) -> Option<&'static str> {
-    let normalized = model
-        .trim()
+pub(crate) fn openai_chat_reasoning_effort(
+    model: &str,
+    thinking_enabled: bool,
+) -> Option<&'static str> {
+    let trimmed = model.trim();
+    let normalized = trimmed
         .strip_prefix("openai/")
-        .unwrap_or_else(|| model.trim())
+        .unwrap_or(trimmed)
         .to_ascii_lowercase();
 
     if normalized.starts_with("gpt-5-pro") {

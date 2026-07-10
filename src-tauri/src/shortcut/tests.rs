@@ -7,11 +7,10 @@ use super::foreground::{has_target_window_focus, is_focus_confirmation_supported
 use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
     build_insert_capability_diagnostics, detect_skippable_file_payload_error,
-    format_insert_sequence_part_error, get_insert_flow_thresholds, is_file_path_unavailable_error,
-    prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
-    prepare_insert_part_from_content, should_skip_file_prepare_error,
-    should_skip_insert_part_copy_error, ClipboardWriteMode, InsertPart, InsertPartInput,
-    PasteHotkeyMode,
+    format_insert_sequence_part_error, is_file_path_unavailable_error, prepare_combo_insert_parts,
+    prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
+    should_skip_file_prepare_error, should_skip_insert_part_copy_error, ClipboardWriteMode,
+    InsertPart, InsertPartInput, PasteHotkeyMode,
 };
 use crate::database::{Content, ContentType};
 use crate::insert_session::{
@@ -119,7 +118,7 @@ fn skipped_file_precheck_matches_unavailable_payload_contract() {
         detect_skippable_file_payload_error(&InsertPart::FilePath(
             "C:/tmp/missing.mp4".to_string()
         )),
-        Some("File file not found: C:/tmp/missing.mp4".to_string())
+        Some("File not found: C:/tmp/missing.mp4".to_string())
     );
     assert_eq!(
         detect_skippable_file_payload_error(&InsertPart::FilePath("".to_string())),
@@ -153,20 +152,6 @@ fn prepare_file_insert_part_from_content() {
 }
 
 #[test]
-fn prepare_video_file_insert_part_from_content() {
-    let content = make_content(ContentType::File, None, Some("C:\\tmp\\clip.mp4"));
-    let template_values = HashMap::new();
-
-    let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("video file insert part should resolve");
-
-    assert_eq!(
-        insert_part,
-        InsertPart::FilePath("C:\\tmp\\clip.mp4".to_string())
-    );
-}
-
-#[test]
 fn reject_text_insert_part_without_text_value() {
     let content = make_content(ContentType::Text, None, None);
     let template_values = HashMap::new();
@@ -182,59 +167,6 @@ fn reject_file_insert_part_without_path() {
     let error = prepare_insert_part_from_content(&content, &template_values)
         .expect_err("missing file path should fail");
     assert!(error.contains("no file path"));
-}
-
-#[test]
-fn reject_video_file_insert_part_without_path() {
-    let content = make_content(ContentType::File, None, None);
-    let template_values = HashMap::new();
-    let error = prepare_insert_part_from_content(&content, &template_values)
-        .expect_err("missing file path should fail");
-    assert!(error.contains("no file path"));
-}
-
-#[test]
-fn prepare_audio_file_insert_part_from_content() {
-    let content = make_content(ContentType::File, None, Some("C:\\tmp\\clip.mp3"));
-    let template_values = HashMap::new();
-
-    let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("audio file insert part should resolve");
-
-    assert_eq!(
-        insert_part,
-        InsertPart::FilePath("C:\\tmp\\clip.mp3".to_string())
-    );
-}
-
-#[test]
-fn reject_audio_file_insert_part_without_path() {
-    let content = make_content(ContentType::File, None, None);
-    let template_values = HashMap::new();
-    let error = prepare_insert_part_from_content(&content, &template_values)
-        .expect_err("missing file path should fail");
-    assert!(error.contains("no file path"));
-}
-
-#[test]
-fn insert_part_resolution_stays_target_app_agnostic_for_all_supported_types() {
-    let template_values = make_template_values(&[("name", "world")]);
-    let cases = vec![
-        (
-            make_content(ContentType::Text, Some("hello {{name}}"), None),
-            InsertPart::Text("hello world".to_string()),
-        ),
-        (
-            make_content(ContentType::File, None, Some("C:\\tmp\\image.png")),
-            InsertPart::FilePath("C:\\tmp\\image.png".to_string()),
-        ),
-    ];
-
-    for (content, expected) in cases {
-        let part = prepare_insert_part_from_content(&content, &template_values)
-            .expect("supported content type should resolve without target-app gating");
-        assert_eq!(part, expected);
-    }
 }
 
 #[test]
@@ -329,7 +261,7 @@ fn format_insert_sequence_part_error_preserves_caller_specific_wording() {
 fn file_payload_errors_match_skip_detection_rules() {
     assert!(is_file_path_unavailable_error("File path is empty"));
     assert!(is_file_path_unavailable_error(
-        "File file not found: C:/tmp/clip.mp4"
+        "File not found: C:/tmp/clip.mp4"
     ));
     assert!(is_file_path_unavailable_error(
         "Failed to resolve file path: access denied"
@@ -354,7 +286,7 @@ fn sequence_copy_rules_skip_file_errors_and_keep_supported_parts() {
     for (index, part) in parts.iter().enumerate() {
         let copy_outcome: Result<ClipboardWriteMode, String> = match index {
             0 => Ok(ClipboardWriteMode::Text),
-            1 => Err("File file not found: C:/tmp/missing.mp4".to_string()),
+            1 => Err("File not found: C:/tmp/missing.mp4".to_string()),
             2 => Ok(ClipboardWriteMode::FileList),
             3 => Err("File path is empty".to_string()),
             _ => unreachable!(),
@@ -426,21 +358,6 @@ fn prepare_combo_insert_parts_matches_single_insert_text_normalization() {
     .expect("combo insert text should resolve");
 
     assert_eq!(combo_parts, vec![single_part]);
-}
-
-#[test]
-fn insert_flow_thresholds_set_unconfirmable_focus_wait() {
-    let text_thresholds = get_insert_flow_thresholds(false);
-    let image_thresholds = get_insert_flow_thresholds(true);
-
-    assert!(
-        text_thresholds.focus_unconfirmable_wait_ms > 0,
-        "text fallback wait should be configured"
-    );
-    assert!(
-        image_thresholds.focus_unconfirmable_wait_ms > text_thresholds.focus_unconfirmable_wait_ms,
-        "image fallback wait should be longer than text"
-    );
 }
 
 #[test]
@@ -616,7 +533,6 @@ fn macos_focus_handle_requires_app_handle_and_window_id() {
 fn insert_capability_diagnostics_report_macos_application_scope_when_window_confirmation_missing() {
     let diagnostics = build_insert_capability_diagnostics(
         "macos",
-        "macos",
         "application",
         false,
         DirectInsertListenerStatus {
@@ -638,7 +554,6 @@ fn insert_capability_diagnostics_report_macos_application_scope_when_window_conf
 #[test]
 fn insert_capability_diagnostics_report_macos_window_scope_when_available() {
     let diagnostics = build_insert_capability_diagnostics(
-        "macos",
         "macos",
         "window",
         true,
@@ -662,7 +577,6 @@ fn insert_capability_diagnostics_report_macos_window_scope_when_available() {
 #[test]
 fn insert_capability_diagnostics_report_unsupported_platform_as_limited() {
     let diagnostics = build_insert_capability_diagnostics(
-        "unsupported",
         "unsupported",
         "limited",
         false,

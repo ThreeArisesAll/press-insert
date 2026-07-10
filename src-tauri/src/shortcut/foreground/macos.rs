@@ -3,9 +3,78 @@
 
 use std::os::raw::c_void;
 
+use cocoa::base::{id, nil, BOOL, YES};
+use cocoa::foundation::{NSAutoreleasePool, NSString};
+use objc::{class, msg_send, sel, sel_impl};
+
 use crate::insert_session::ForegroundWindowInfo;
 use crate::macos_cg::CFRelease;
 use crate::shortcut::types::FocusAnchorRect;
+
+/// Helper function to create NSString keys for dictionary lookups
+fn create_nsstring(key: &str) -> id {
+    unsafe { NSString::alloc(nil).init_str(key) }
+}
+
+/// Helper function to iterate through window list and find matching windows for a PID
+unsafe fn with_window_list_for_pid<T, F>(pid: i32, extractor: F) -> Option<T>
+where
+    F: Fn(id) -> Option<T>,
+{
+    if pid <= 0 {
+        return None;
+    }
+
+    unsafe {
+        let window_list_raw = CGWindowListCopyWindowInfo(1, 0);
+        if window_list_raw.is_null() {
+            return None;
+        }
+        let window_list: id = window_list_raw as id;
+        if window_list == nil {
+            return None;
+        }
+
+        let count: usize = msg_send![window_list, count];
+        let mut result = None;
+
+        for i in 0..count {
+            let info: id = msg_send![window_list, objectAtIndex: i];
+            if info == nil {
+                continue;
+            }
+
+            // Filter by owner PID
+            let owner_pid_key = create_nsstring("kCGWindowOwnerPID");
+            let owner_pid: id = msg_send![info, objectForKey: owner_pid_key];
+            if owner_pid == nil {
+                continue;
+            }
+            let owner_pid_value: i32 = msg_send![owner_pid, intValue];
+            if owner_pid_value != pid {
+                continue;
+            }
+
+            // Only consider on-screen windows (layer 0)
+            let layer_key = create_nsstring("kCGWindowLayer");
+            let layer_val: id = msg_send![info, objectForKey: layer_key];
+            if layer_val != nil {
+                let layer: i32 = msg_send![layer_val, intValue];
+                if layer != 0 {
+                    continue;
+                }
+            }
+
+            if let Some(value) = extractor(info) {
+                result = Some(value);
+                break;
+            }
+        }
+
+        CFRelease(window_list_raw as *const c_void);
+        result
+    }
+}
 
 #[derive(Debug, Clone)]
 struct MacOsForegroundSnapshot {
@@ -26,17 +95,14 @@ enum MacOsApplicationHandle {
     ProcessId(i32),
 }
 
-#[allow(unused_imports)]
-unsafe fn nsstring_to_string(value: cocoa::base::id) -> Option<String> {
-    use cocoa::base::{id, nil};
-    use objc::{sel, sel_impl};
+unsafe fn nsstring_to_string(value: id) -> Option<String> {
     use std::ffi::CStr;
 
     if value == nil {
         return None;
     }
 
-    let utf8: *const std::os::raw::c_char = objc::msg_send![value, UTF8String];
+    let utf8: *const std::os::raw::c_char = msg_send![value, UTF8String];
     if utf8.is_null() {
         return None;
     }
@@ -90,10 +156,6 @@ fn resolve_macos_handle_to_pid_and_window_id(handle: &str) -> Option<(i32, Optio
 }
 
 fn resolve_bundle_id_to_pid(bundle_id: &str) -> Option<i32> {
-    use cocoa::base::{id, nil};
-    use cocoa::foundation::NSString;
-    use objc::{class, msg_send, sel, sel_impl};
-
     unsafe {
         let ns_bundle_id = NSString::alloc(nil).init_str(bundle_id);
         let running_apps: id = msg_send![
@@ -118,10 +180,6 @@ fn resolve_bundle_id_to_pid(bundle_id: &str) -> Option<i32> {
 
 #[allow(unused_imports)]
 fn query_window_bounds_by_pid(pid: i32, window_id: Option<u32>) -> Option<FocusAnchorRect> {
-    use cocoa::base::{id, nil};
-    use cocoa::foundation::NSString;
-    use objc::{class, msg_send, sel, sel_impl};
-
     unsafe {
         let window_list_raw = CGWindowListCopyWindowInfo(1, 0);
         if window_list_raw.is_null() {
@@ -237,71 +295,16 @@ fn query_window_bounds_by_pid(pid: i32, window_id: Option<u32>) -> Option<FocusA
 /// Returns the first on-screen (layer 0) window title for the given PID,
 /// normalized via `normalize_window_title`.
 pub(crate) fn macos_front_window_title_for_pid(pid: i32) -> Option<String> {
-    use cocoa::base::{id, nil};
-    use cocoa::foundation::NSString;
-    use objc::{msg_send, sel, sel_impl};
-
-    if pid <= 0 {
-        return None;
-    }
-
     unsafe {
-        let window_list_raw = CGWindowListCopyWindowInfo(1, 0);
-        if window_list_raw.is_null() {
-            return None;
-        }
-        let window_list: id = window_list_raw as id;
-        if window_list == nil {
-            return None;
-        }
-
-        let count: usize = msg_send![window_list, count];
-        let mut best_title: Option<String> = None;
-
-        for i in 0..count {
-            let info: id = msg_send![window_list, objectAtIndex: i];
-            if info == nil {
-                continue;
-            }
-
-            // Filter by owner PID.
-            let owner_pid_key: id = NSString::alloc(nil).init_str("kCGWindowOwnerPID");
-            let owner_pid: id = msg_send![info, objectForKey: owner_pid_key];
-            if owner_pid == nil {
-                continue;
-            }
-            let owner_pid_value: i32 = msg_send![owner_pid, intValue];
-            if owner_pid_value != pid {
-                continue;
-            }
-
-            // Only consider on-screen windows (layer 0).
-            let layer_key: id = NSString::alloc(nil).init_str("kCGWindowLayer");
-            let layer_val: id = msg_send![info, objectForKey: layer_key];
-            if layer_val != nil {
-                let layer: i32 = msg_send![layer_val, intValue];
-                if layer != 0 {
-                    continue;
-                }
-            }
-
-            // Extract window name (title).
-            let name_key: id = NSString::alloc(nil).init_str("kCGWindowName");
+        with_window_list_for_pid(pid, |info| {
+            let name_key = create_nsstring("kCGWindowName");
             let name_val: id = msg_send![info, objectForKey: name_key];
             if name_val == nil {
-                continue;
+                return None;
             }
-
             let raw_title = nsstring_to_string(name_val);
-            if let Some(title) = crate::insert_session::normalize_window_title(raw_title.as_deref())
-            {
-                best_title = Some(title);
-                break;
-            }
-        }
-
-        CFRelease(window_list_raw as *const c_void);
-        best_title
+            crate::insert_session::normalize_window_title(raw_title.as_deref())
+        })
     }
 }
 
@@ -322,73 +325,24 @@ pub(crate) fn macos_front_window_title_for_pid(pid: i32) -> Option<String> {
 /// window to have a title — windows without titles still have valid window
 /// numbers and are valid targets.
 pub(crate) fn capture_frontmost_window_id(pid: i32) -> Option<u32> {
-    use cocoa::base::{id, nil};
-    use cocoa::foundation::NSString;
-    use objc::{msg_send, sel, sel_impl};
-
-    if pid <= 0 {
-        return None;
-    }
-
     unsafe {
-        let window_list_raw = CGWindowListCopyWindowInfo(1, 0);
-        if window_list_raw.is_null() {
-            return None;
-        }
-        let window_list: id = window_list_raw as id;
-        if window_list == nil {
-            return None;
-        }
-
-        let count: usize = msg_send![window_list, count];
-        let mut result: Option<u32> = None;
-
-        for i in 0..count {
-            let info: id = msg_send![window_list, objectAtIndex: i];
-            if info == nil {
-                continue;
-            }
-
-            let owner_pid_key: id = NSString::alloc(nil).init_str("kCGWindowOwnerPID");
-            let owner_pid: id = msg_send![info, objectForKey: owner_pid_key];
-            if owner_pid == nil {
-                continue;
-            }
-            let owner_pid_value: i32 = msg_send![owner_pid, intValue];
-            if owner_pid_value != pid {
-                continue;
-            }
-
-            let layer_key: id = NSString::alloc(nil).init_str("kCGWindowLayer");
-            let layer_val: id = msg_send![info, objectForKey: layer_key];
-            if layer_val != nil {
-                let layer: i32 = msg_send![layer_val, intValue];
-                if layer != 0 {
-                    continue;
-                }
-            }
-
-            let number_key: id = NSString::alloc(nil).init_str("kCGWindowNumber");
+        with_window_list_for_pid(pid, |info| {
+            let number_key = create_nsstring("kCGWindowNumber");
             let number_val: id = msg_send![info, objectForKey: number_key];
             if number_val == nil {
-                continue;
+                return None;
             }
             let window_number: i32 = msg_send![number_val, intValue];
             if window_number > 0 {
-                result = Some(window_number as u32);
-                break;
+                Some(window_number as u32)
+            } else {
+                None
             }
-        }
-
-        CFRelease(window_list_raw as *const c_void);
-        result
+        })
     }
 }
 
 fn get_macos_monitor_work_area_containing_point(x: i32, y: i32) -> Option<FocusAnchorRect> {
-    use cocoa::base::{id, nil};
-    use objc::{class, msg_send, sel, sel_impl};
-
     unsafe {
         let main_screen: id = msg_send![class!(NSScreen), mainScreen];
         if main_screen == nil {
@@ -489,10 +443,6 @@ fn macos_accessibility_window_query_available() -> bool {
 }
 
 fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
-    use cocoa::base::{id, nil};
-    use cocoa::foundation::NSAutoreleasePool;
-    use objc::{class, msg_send, sel, sel_impl};
-
     unsafe {
         let pool = NSAutoreleasePool::new(nil);
         let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
@@ -540,10 +490,6 @@ fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
 }
 
 fn activate_macos_application(target: &MacOsApplicationHandle) -> Result<(), String> {
-    use cocoa::base::{id, nil, BOOL, YES};
-    use cocoa::foundation::{NSAutoreleasePool, NSString};
-    use objc::{class, msg_send, sel, sel_impl};
-
     unsafe {
         let pool = NSAutoreleasePool::new(nil);
         let running_application_class = class!(NSRunningApplication);

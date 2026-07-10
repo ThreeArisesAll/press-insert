@@ -9,8 +9,6 @@ use serde_json::Value;
 
 use crate::polish::types::LLMError;
 
-pub(crate) use crate::polish::http::safe_str_slice;
-
 pub(crate) fn extract_assistant_content(body: &str) -> Result<String, LLMError> {
     let json: Value = serde_json::from_str(body)
         .map_err(|e| LLMError::ParseError(format!("not valid JSON: {}", e)))?;
@@ -49,10 +47,10 @@ pub(crate) fn strip_thinking_blocks(text: &str) -> Cow<'_, str> {
     let mut cursor = 0;
     let mut output: Option<String> = None;
 
-    while let Some((open_start, open_end)) = find_think_open(&text[cursor..]) {
+    while let Some((open_start, open_end)) = find_think_tag(&text[cursor..], parse_think_open_at) {
         let open_start = cursor + open_start;
         let open_end = cursor + open_end;
-        let Some((_, close_end)) = find_think_close(&text[open_end..]) else {
+        let Some((_, close_end)) = find_think_tag(&text[open_end..], parse_think_close_at) else {
             break;
         };
         let close_end = open_end + close_end;
@@ -72,11 +70,14 @@ pub(crate) fn strip_thinking_blocks(text: &str) -> Cow<'_, str> {
     }
 }
 
-pub(crate) fn find_think_open(text: &str) -> Option<(usize, usize)> {
+fn find_think_tag(
+    text: &str,
+    parser: impl Fn(&str, usize) -> Option<usize>,
+) -> Option<(usize, usize)> {
     let mut cursor = 0;
     while let Some(offset) = text[cursor..].find('<') {
         let start = cursor + offset;
-        if let Some(end) = parse_think_open_at(text, start) {
+        if let Some(end) = parser(text, start) {
             return Some((start, end));
         }
         cursor = start + '<'.len_utf8();
@@ -84,19 +85,7 @@ pub(crate) fn find_think_open(text: &str) -> Option<(usize, usize)> {
     None
 }
 
-pub(crate) fn find_think_close(text: &str) -> Option<(usize, usize)> {
-    let mut cursor = 0;
-    while let Some(offset) = text[cursor..].find('<') {
-        let start = cursor + offset;
-        if let Some(end) = parse_think_close_at(text, start) {
-            return Some((start, end));
-        }
-        cursor = start + '<'.len_utf8();
-    }
-    None
-}
-
-pub(crate) fn parse_think_open_at(text: &str, start: usize) -> Option<usize> {
+fn parse_think_open_at(text: &str, start: usize) -> Option<usize> {
     let tag_start = start + '<'.len_utf8();
     if text.as_bytes().get(tag_start) == Some(&b'/') {
         return None;
@@ -104,7 +93,7 @@ pub(crate) fn parse_think_open_at(text: &str, start: usize) -> Option<usize> {
     parse_think_tag_end(text, tag_start, true)
 }
 
-pub(crate) fn parse_think_close_at(text: &str, start: usize) -> Option<usize> {
+fn parse_think_close_at(text: &str, start: usize) -> Option<usize> {
     let slash = start + '<'.len_utf8();
     if text.as_bytes().get(slash) != Some(&b'/') {
         return None;
@@ -112,7 +101,7 @@ pub(crate) fn parse_think_close_at(text: &str, start: usize) -> Option<usize> {
     parse_think_tag_end(text, slash + '/'.len_utf8(), false)
 }
 
-pub(crate) fn parse_think_tag_end(text: &str, tag_start: usize, allow_attributes: bool) -> Option<usize> {
+fn parse_think_tag_end(text: &str, tag_start: usize, allow_attributes: bool) -> Option<usize> {
     let tag_end = tag_start.checked_add("think".len())?;
     if tag_end > text.len() || !text[tag_start..tag_end].eq_ignore_ascii_case("think") {
         return None;
@@ -138,19 +127,10 @@ pub(crate) fn parse_think_tag_end(text: &str, tag_start: usize, allow_attributes
         None
     }
 }
-pub(crate) fn strip_markdown_fence(text: &str) -> &str {
+fn strip_markdown_fence(text: &str) -> &str {
     if !(text.starts_with("```") && text.ends_with("```")) {
         return text;
     }
-    let mut lines: Vec<&str> = text.lines().collect();
-    if lines.len() < 2 {
-        return text;
-    }
-    lines.remove(0);
-    lines.pop();
-    // Re-borrow as &str by stitching is impossible without alloc; fallback to
-    // returning the original slice if the cheap path can't strip.
-    // Find the byte offsets of the first newline and the last fence to slice in place.
     let after_first_line = match text.find('\n') {
         Some(i) => i + 1,
         None => return text,
@@ -164,7 +144,7 @@ pub(crate) fn strip_markdown_fence(text: &str) -> &str {
     }
     text[after_first_line..before_last_fence].trim_matches(['\n', ' ', '\t', '\r'].as_ref())
 }
-pub(crate) const LEADING_BOILERPLATE_PREFIXES: &[&str] = &[
+const LEADING_BOILERPLATE_PREFIXES: &[&str] = &[
     "根据您给的内容",
     "根据您提供的内容",
     "根据你给的内容",
@@ -180,9 +160,9 @@ pub(crate) const LEADING_BOILERPLATE_PREFIXES: &[&str] = &[
     "结构化整理如下",
 ];
 
-pub(crate) const BOILERPLATE_END_CHARS: &[char] = &['。', '：', ':', '，', ',', '\n'];
+const BOILERPLATE_END_CHARS: &[char] = &['。', '：', ':', '，', ',', '\n'];
 
-pub(crate) fn strip_leading_boilerplate(text: &str) -> &str {
+fn strip_leading_boilerplate(text: &str) -> &str {
     for prefix in LEADING_BOILERPLATE_PREFIXES {
         if let Some(after_prefix) = text.strip_prefix(prefix) {
             // Trim characters after the prefix up to (and including) the first

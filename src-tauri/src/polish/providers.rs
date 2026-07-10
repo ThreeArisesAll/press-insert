@@ -8,24 +8,25 @@ use serde_json::{json, Value};
 
 use std::collections::HashMap;
 
-use crate::types::{PolishMode, QaChatMessage};
 use crate::polish::codex::{
-    codex_input_from_chat_messages, codex_responses_url, default_codex_auth_path, handle_codex_sse_event,
-    normalize_codex_model,
+    codex_input_from_chat_messages, codex_responses_url, default_codex_auth_path,
+    handle_codex_sse_event, normalize_codex_model,
 };
-use crate::polish::http::{chat_completions_url, http_client_builder, safe_str_slice, send_with_transient_retry};
+use crate::polish::http::{
+    chat_completions_url, http_client_builder, safe_str_slice, send_with_transient_retry,
+};
 use crate::polish::output::{clean_polish_output, extract_assistant_content};
 use crate::polish::prompt_assembly::{
-    build_polish_history_messages, compose_polish_prompts, compose_qa_system_prompt, compose_translate_prompts,
-    context_premise,
+    build_polish_history_messages, compose_polish_prompts, compose_qa_system_prompt,
+    compose_translate_prompts,
 };
-use crate::polish::prompts;
 use crate::polish::sse::{append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks};
 use crate::polish::thinking::apply_openai_compatible_thinking_control;
 use crate::polish::types::{
     CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, BODY_PREVIEW_LIMIT,
     CODEX_OAUTH_PROVIDER_ID,
 };
+use crate::types::{PolishMode, QaChatMessage};
 
 pub enum ActiveLLMProvider {
     OpenAI(OpenAICompatibleLLMProvider),
@@ -146,22 +147,12 @@ impl ActiveLLMProvider {
         match self {
             Self::OpenAI(provider) => {
                 provider
-                    .translate_to(
-                        raw_text,
-                        target_language,
-                        working_languages,
-                        front_app,
-                    )
+                    .translate_to(raw_text, target_language, working_languages, front_app)
                     .await
             }
             Self::Codex(provider) => {
                 provider
-                    .translate_to(
-                        raw_text,
-                        target_language,
-                        working_languages,
-                        front_app,
-                    )
+                    .translate_to(raw_text, target_language, working_languages, front_app)
                     .await
             }
         }
@@ -309,7 +300,7 @@ impl OpenAICompatibleLLMProvider {
             prior_turns.len(),
             raw_text.chars().count()
         );
-        self.chat_completion_messages_streaming(messages, on_delta, should_cancel)
+        self.openai_streaming_request(messages, "polish", on_delta, should_cancel)
             .await
     }
 
@@ -332,11 +323,8 @@ impl OpenAICompatibleLLMProvider {
         F: Fn(&str) + Send + Sync,
         C: Fn() -> bool + Send + Sync,
     {
-        let system_prompt = compose_qa_system_prompt(
-            working_languages,
-            language_variants,
-            front_app,
-        );
+        let system_prompt =
+            compose_qa_system_prompt(working_languages, language_variants, front_app);
         self.chat_completion_history_streaming(&system_prompt, messages, on_delta, should_cancel)
             .await
     }
@@ -351,12 +339,8 @@ impl OpenAICompatibleLLMProvider {
         working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
-        let (system_prompt, user_prompt) = compose_translate_prompts(
-            raw_text,
-            target_language,
-            working_languages,
-            front_app,
-        );
+        let (system_prompt, user_prompt) =
+            compose_translate_prompts(raw_text, target_language, working_languages, front_app);
         self.chat_completion(&system_prompt, &user_prompt).await
     }
 
@@ -425,26 +409,37 @@ impl OpenAICompatibleLLMProvider {
         body
     }
 
-    /// Shared HTTP send + body parsing. chat_completion and
-    /// chat_completion_with_polish_history both call here to avoid 30 lines of
-    /// duplicate send/parse code.
-    pub(crate) async fn send_chat_request(
+    /// Build a POST request with Content-Type, auth, and extra headers.
+    /// `streaming` adds `Accept: text/event-stream`.
+    fn build_post_request(
         &self,
         url: &str,
         body: &serde_json::Value,
-    ) -> Result<String, LLMError> {
+        streaming: bool,
+    ) -> reqwest::RequestBuilder {
         let mut request = self
             .client
             .post(url)
             .header("Content-Type", "application/json");
+        if streaming {
+            request = request.header("Accept", "text/event-stream");
+        }
         if !self.config.api_key.trim().is_empty() {
             request = request.header("Authorization", format!("Bearer {}", self.config.api_key));
         }
         for (k, v) in &self.config.extra_headers {
             request = request.header(k.as_str(), v.as_str());
         }
-        let request = request.json(body);
+        request.json(body)
+    }
 
+    /// Shared HTTP send + body parsing for non-streaming chat completions.
+    pub(crate) async fn send_chat_request(
+        &self,
+        url: &str,
+        body: &serde_json::Value,
+    ) -> Result<String, LLMError> {
+        let request = self.build_post_request(url, body, false);
         let response = send_with_transient_retry(request).await?;
 
         let status = response.status();
@@ -467,10 +462,56 @@ impl OpenAICompatibleLLMProvider {
         extract_assistant_content(&body_text)
     }
 
-    /// Same HTTP path as `chat_completion`, but with `stream: true` and SSE chunks
-    /// are parsed on one side and pushed to the caller via `on_delta` (for real-time
-    /// answer streaming into floating window bubbles). Returns the assembled complete
-    /// string for the caller to write to conversation history.
+    /// Shared streaming request: build body + POST with SSE headers, send,
+    /// check status, then drain the SSE stream via `drain_openai_sse_stream`.
+    async fn openai_streaming_request<F, C>(
+        &self,
+        messages: Vec<Value>,
+        log_label: &str,
+        on_delta: F,
+        should_cancel: C,
+    ) -> Result<String, LLMError>
+    where
+        F: Fn(&str) + Send + Sync,
+        C: Fn() -> bool + Send + Sync,
+    {
+        let url = chat_completions_url(&self.config.base_url);
+        let body = self.chat_body(true, messages);
+        let request = self.build_post_request(&url, &body, true);
+
+        let response = send_with_transient_retry(request).await?;
+
+        let status = response.status();
+        if !status.is_success() {
+            let body_text = response
+                .text()
+                .await
+                .map_err(|e| LLMError::Network(e.to_string()))?;
+            let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
+            let preview = safe_str_slice(&body_text, preview_end);
+            log::error!(
+                "[llm] {log_label} streaming HTTP {} body={}",
+                status.as_u16(),
+                preview
+            );
+            return Err(LLMError::InvalidResponse {
+                status: status.as_u16(),
+                body: preview.to_string(),
+            });
+        }
+
+        let mut response = response;
+        crate::polish::sse::drain_openai_sse_stream(
+            &mut response,
+            log_label,
+            on_delta,
+            should_cancel,
+        )
+        .await
+    }
+
+    /// Multi-turn QA streaming. Builds system + history messages, then delegates
+    /// to `openai_streaming_request`.
     pub(crate) async fn chat_completion_history_streaming<F, C>(
         &self,
         system_prompt: &str,
@@ -487,115 +528,15 @@ impl OpenAICompatibleLLMProvider {
         for m in history {
             msgs.push(json!({ "role": m.role, "content": m.content }));
         }
-
-        let url = chat_completions_url(&self.config.base_url);
-        let body = self.chat_body(true, msgs);
-
         log::info!(
             "[llm] POST {} provider={} model={} chat_turns={} stream=true",
-            url,
+            chat_completions_url(&self.config.base_url),
             self.config.provider_id,
             self.config.model,
             history.len()
         );
-
-        let mut request = self
-            .client
-            .post(&url)
-            .header("Content-Type", "application/json")
-            .header("Accept", "text/event-stream");
-        if !self.config.api_key.trim().is_empty() {
-            request = request.header("Authorization", format!("Bearer {}", self.config.api_key));
-        }
-        for (k, v) in &self.config.extra_headers {
-            request = request.header(k.as_str(), v.as_str());
-        }
-        let request = request.json(&body);
-
-        let response = send_with_transient_retry(request).await?;
-
-        let status = response.status();
-        if !status.is_success() {
-            // Still read body on failure for diagnostic purposes.
-            let body_text = response
-                .text()
-                .await
-                .map_err(|e| LLMError::Network(e.to_string()))?;
-            let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
-            let preview = safe_str_slice(&body_text, preview_end);
-            log::error!("[llm] HTTP {} body={}", status.as_u16(), preview);
-            return Err(LLMError::InvalidResponse {
-                status: status.as_u16(),
-                body: preview.to_string(),
-            });
-        }
-
-        let mut response = response;
-        crate::polish::sse::drain_openai_sse_stream(
-            &mut response,
-            "chat",
-            on_delta,
-            should_cancel,
-        )
-        .await
-    }
-
-    /// Send the already-pub(crate) constructed `messages` list (containing system + history +
-    /// current user) with `stream: true` body, parsing SSE frames one by one. Reused
-    /// by `polish_streaming`, using the same SSE parsing logic as
-    /// `chat_completion_history_streaming` — the latter additionally assembles messages
-    /// from `QaChatMessage[]`.
-    pub(crate) async fn chat_completion_messages_streaming<F, C>(
-        &self,
-        messages: Vec<Value>,
-        on_delta: F,
-        should_cancel: C,
-    ) -> Result<String, LLMError>
-    where
-        F: Fn(&str) + Send + Sync,
-        C: Fn() -> bool + Send + Sync,
-    {
-        let url = chat_completions_url(&self.config.base_url);
-        let body = self.chat_body(true, messages);
-
-        let mut request = self
-            .client
-            .post(&url)
-            .header("Content-Type", "application/json")
-            .header("Accept", "text/event-stream");
-        if !self.config.api_key.trim().is_empty() {
-            request = request.header("Authorization", format!("Bearer {}", self.config.api_key));
-        }
-        for (k, v) in &self.config.extra_headers {
-            request = request.header(k.as_str(), v.as_str());
-        }
-        let request = request.json(&body);
-
-        let response = send_with_transient_retry(request).await?;
-
-        let status = response.status();
-        if !status.is_success() {
-            let body_text = response
-                .text()
-                .await
-                .map_err(|e| LLMError::Network(e.to_string()))?;
-            let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
-            let preview = safe_str_slice(&body_text, preview_end);
-            log::error!("[llm] streaming HTTP {} body={}", status.as_u16(), preview);
-            return Err(LLMError::InvalidResponse {
-                status: status.as_u16(),
-                body: preview.to_string(),
-            });
-        }
-
-        let mut response = response;
-        crate::polish::sse::drain_openai_sse_stream(
-            &mut response,
-            "polish",
-            on_delta,
-            should_cancel,
-        )
-        .await
+        self.openai_streaming_request(msgs, "chat", on_delta, should_cancel)
+            .await
     }
 }
 pub struct CodexOAuthLLMProvider {
@@ -699,12 +640,8 @@ impl CodexOAuthLLMProvider {
         working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
-        let (system_prompt, user_prompt) = compose_translate_prompts(
-            raw_text,
-            target_language,
-            working_languages,
-            front_app,
-        );
+        let (system_prompt, user_prompt) =
+            compose_translate_prompts(raw_text, target_language, working_languages, front_app);
         let messages = vec![
             json!({ "role": "system", "content": system_prompt }),
             json!({ "role": "user", "content": user_prompt }),
@@ -725,15 +662,8 @@ impl CodexOAuthLLMProvider {
         F: Fn(&str) + Send + Sync,
         C: Fn() -> bool + Send + Sync,
     {
-        let mut system_prompt = prompts::qa_system_prompt();
-        if let Some(premise) = context_premise(
-            working_languages,
-            language_variants,
-            front_app,
-        ) {
-            system_prompt = format!("{}\n\n{}", premise, system_prompt);
-        }
-
+        let system_prompt =
+            compose_qa_system_prompt(working_languages, language_variants, front_app);
         let mut request_messages = Vec::with_capacity(messages.len() + 1);
         request_messages.push(json!({ "role": "system", "content": system_prompt }));
         for message in messages {

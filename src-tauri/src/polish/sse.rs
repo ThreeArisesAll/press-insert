@@ -15,7 +15,10 @@ pub(crate) fn append_utf8_sse_chunk(
     drain_complete_utf8(buffer, pending)
 }
 
-pub(crate) fn finish_utf8_sse_chunks(buffer: &mut String, pending: &mut Vec<u8>) -> Result<(), LLMError> {
+pub(crate) fn finish_utf8_sse_chunks(
+    buffer: &mut String,
+    pending: &mut Vec<u8>,
+) -> Result<(), LLMError> {
     drain_complete_utf8(buffer, pending)?;
     if pending.is_empty() {
         Ok(())
@@ -26,26 +29,31 @@ pub(crate) fn finish_utf8_sse_chunks(buffer: &mut String, pending: &mut Vec<u8>)
     }
 }
 
-pub(crate) fn drain_complete_utf8(buffer: &mut String, pending: &mut Vec<u8>) -> Result<(), LLMError> {
-    loop {
-        match std::str::from_utf8(pending) {
-            Ok(s) => {
-                buffer.push_str(s);
-                pending.clear();
-                return Ok(());
+pub(crate) fn drain_complete_utf8(
+    buffer: &mut String,
+    pending: &mut Vec<u8>,
+) -> Result<(), LLMError> {
+    // from_utf8 reports the first error; valid_up_to is everything valid before it.
+    // After draining that prefix the remainder is either an incomplete tail
+    // (error_len None → wait for more bytes) or an invalid byte (error_len Some →
+    // error), so no re-scan/loop is needed.
+    match std::str::from_utf8(pending) {
+        Ok(s) => {
+            buffer.push_str(s);
+            pending.clear();
+            Ok(())
+        }
+        Err(e) => {
+            let valid_up_to = e.valid_up_to();
+            if valid_up_to > 0 {
+                buffer
+                    .push_str(std::str::from_utf8(&pending[..valid_up_to]).expect("valid prefix"));
+                pending.drain(..valid_up_to);
             }
-            Err(e) => {
-                let valid_up_to = e.valid_up_to();
-                if valid_up_to > 0 {
-                    let valid = std::str::from_utf8(&pending[..valid_up_to]).expect("valid prefix");
-                    buffer.push_str(valid);
-                    pending.drain(..valid_up_to);
-                    continue;
-                }
-                if e.error_len().is_none() {
-                    return Ok(());
-                }
-                return Err(LLMError::Network(format!("non-utf8 SSE chunk: {e}")));
+            if e.error_len().is_some() {
+                Err(LLMError::Network(format!("non-utf8 SSE chunk: {e}")))
+            } else {
+                Ok(())
             }
         }
     }
@@ -61,8 +69,7 @@ pub(crate) fn find_sse_event_end(s: &str) -> Option<(usize, usize)> {
     let crlf = s.find("\r\n\r\n").map(|i| (i, 4));
     match (lf, crlf) {
         (Some(a), Some(b)) => Some(if a.0 <= b.0 { a } else { b }),
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
+        (Some(a), None) | (None, Some(a)) => Some(a),
         (None, None) => None,
     }
 }
@@ -127,7 +134,7 @@ where
                     Err(e) => {
                         log::warn!(
                             "[llm] {log_label} SSE parse skip: {e}; payload preview: {}",
-                            crate::polish::output::safe_str_slice(payload, 80)
+                            crate::polish::http::safe_str_slice(payload, 80)
                         );
                         continue;
                     }

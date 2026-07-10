@@ -27,6 +27,7 @@ mod types;
 
 use futures_util::StreamExt;
 use reqwest::StatusCode;
+use serde::Serialize;
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -53,42 +54,42 @@ pub async fn ai_start_task(
     input: AiStartTaskInput,
 ) -> Result<AiStartTaskResult, String> {
     if input.input_text.trim().is_empty() {
-        return Err("Input text cannot be empty".to_string());
+        return Err("Input text cannot be empty".into());
     }
     if input.provider.model.trim().is_empty() {
-        return Err("Model cannot be empty".to_string());
+        return Err("Model cannot be empty".into());
     }
     if input.provider.api_base_url.trim().is_empty() {
-        return Err("API endpoint cannot be empty".to_string());
+        return Err("API endpoint cannot be empty".into());
     }
-    if let Some(custom_prompt) = input.custom_prompt.as_ref() {
+    if let Some(custom_prompt) = &input.custom_prompt {
         if custom_prompt.user_prompt.trim().is_empty() {
-            return Err("Custom user prompt cannot be empty".to_string());
+            return Err("Custom user prompt cannot be empty".into());
         }
     }
 
     let task_id = state.next_task_id();
     let cancel_token = state.register_task(task_id.clone()).await;
-    let state_for_run = state.inner().clone();
-    let state_for_cleanup = state_for_run.clone();
-    let app_for_task = app_handle.clone();
-    let task_id_for_spawn = task_id.clone();
+    let state_clone = state.inner().clone();
+    let app_clone = app_handle.clone();
+    let task_id_clone = task_id.clone();
 
     tauri::async_runtime::spawn(async move {
         let outcome = run_ai_task(
-            app_for_task.clone(),
-            state_for_run,
-            task_id_for_spawn.clone(),
+            app_clone.clone(),
+            state_clone.clone(),
+            task_id_clone.clone(),
             input,
             cancel_token,
         )
         .await;
 
         if let Err(error) = outcome {
-            emit_failed_event(
-                &app_for_task,
+            emit(
+                &app_clone,
+                AI_FAILED_EVENT,
                 AiFailedEvent {
-                    task_id: task_id_for_spawn.clone(),
+                    task_id: task_id_clone.clone(),
                     code: error.code,
                     message: error.message,
                     retryable: error.retryable,
@@ -96,7 +97,7 @@ pub async fn ai_start_task(
             );
         }
 
-        state_for_cleanup.remove_task(&task_id_for_spawn).await;
+        state_clone.remove_task(&task_id_clone).await;
     });
 
     Ok(AiStartTaskResult { task_id })
@@ -126,16 +127,16 @@ pub async fn ai_validate_provider(
         custom_prompt: None,
     };
 
-    let validation_result = validate_provider_request(probe_input).await;
-    match validation_result {
+    let latency_ms = started.elapsed().as_millis() as i64;
+    match validate_provider_request(probe_input).await {
         Ok(_) => Ok(AiValidateProviderResult {
             ok: true,
-            latency_ms: Some(started.elapsed().as_millis() as i64),
+            latency_ms,
             error: None,
         }),
         Err(error) => Ok(AiValidateProviderResult {
             ok: false,
-            latency_ms: Some(started.elapsed().as_millis() as i64),
+            latency_ms,
             error: Some(error.message),
         }),
     }
@@ -182,8 +183,9 @@ async fn run_ai_task(
 
     request_result?;
 
-    emit_completed_event(
+    emit(
         &app_handle,
+        AI_COMPLETED_EVENT,
         AiCompletedEvent {
             task_id,
             result_text: accumulated,
@@ -235,8 +237,8 @@ async fn execute_provider_stream(
         input.custom_prompt.as_ref(),
     );
 
-    let provider_type = input.provider.provider_type.as_str();
-    let extract_delta: fn(&Value) -> Option<String> = if provider_type == "anthropic" {
+    let extract_delta: fn(&Value) -> Option<String> = if input.provider.provider_type == "anthropic"
+    {
         provider::extract_anthropic_delta
     } else {
         provider::extract_openai_delta
@@ -309,8 +311,9 @@ async fn execute_provider_stream(
             if let Some(delta_text) = extract_delta(&parsed) {
                 if !delta_text.is_empty() {
                     accumulated.push_str(&delta_text);
-                    emit_stream_event(
+                    emit(
                         app_handle,
+                        AI_STREAM_EVENT,
                         AiStreamEvent {
                             task_id: task_id.to_string(),
                             delta: delta_text,
@@ -323,8 +326,9 @@ async fn execute_provider_stream(
         }
     }
 
-    emit_stream_event(
+    emit(
         app_handle,
+        AI_STREAM_EVENT,
         AiStreamEvent {
             task_id: task_id.to_string(),
             delta: String::new(),
@@ -354,21 +358,9 @@ fn resolve_instance_key(provider: &AiTaskProviderConfig) -> String {
     )
 }
 
-fn emit_stream_event(app_handle: &AppHandle, payload: AiStreamEvent) {
-    if let Err(error) = app_handle.emit(AI_STREAM_EVENT, payload) {
-        tracing::error!(error = %error, "Failed to emit stream event");
-    }
-}
-
-fn emit_completed_event(app_handle: &AppHandle, payload: AiCompletedEvent) {
-    if let Err(error) = app_handle.emit(AI_COMPLETED_EVENT, payload) {
-        tracing::error!(error = %error, "Failed to emit completed event");
-    }
-}
-
-fn emit_failed_event(app_handle: &AppHandle, payload: AiFailedEvent) {
-    if let Err(error) = app_handle.emit(AI_FAILED_EVENT, payload) {
-        tracing::error!(error = %error, "Failed to emit failed event");
+fn emit<T: Serialize + Clone>(app_handle: &AppHandle, event: &str, payload: T) {
+    if let Err(error) = app_handle.emit(event, payload) {
+        tracing::error!(error = %error, "Failed to emit {event} event");
     }
 }
 

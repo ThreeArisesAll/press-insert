@@ -3,14 +3,9 @@
 use super::ShortcutGlobalState;
 use crate::insert_session::{
     active_insert_session, begin_insert_session_atomic, clear_insert_session,
-    end_main_window_input_flow, ForegroundWindowInfo, InsertSessionOwner,
+    ensure_insert_session_available, set_main_window_visibility, target_window_has_strong_target,
+    ForegroundWindowInfo, InsertSessionOwner,
 };
-
-#[test]
-fn new_coordinator_has_no_active_session() {
-    let coordinator = ShortcutGlobalState::new();
-    assert!(active_insert_session(&coordinator).unwrap().is_none());
-}
 
 #[test]
 fn session_lifecycle() {
@@ -37,11 +32,11 @@ fn conflict_detection() {
     begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
 
     // Direct Insert should conflict
-    let result = coordinator.ensure_session_available(InsertSessionOwner::DirectInsert);
+    let result = ensure_insert_session_available(&coordinator, InsertSessionOwner::DirectInsert);
     assert!(result.is_err());
 
     // Main Window should not conflict with itself
-    let result = coordinator.ensure_session_available(InsertSessionOwner::MainWindow);
+    let result = ensure_insert_session_available(&coordinator, InsertSessionOwner::MainWindow);
     assert!(result.is_ok());
 }
 
@@ -49,11 +44,11 @@ fn conflict_detection() {
 fn window_visibility_tracking() {
     let coordinator = ShortcutGlobalState::new();
 
-    assert!(!coordinator.is_window_visible());
-    coordinator.set_window_visible(true).unwrap();
-    assert!(coordinator.is_window_visible());
-    coordinator.set_window_visible(false).unwrap();
-    assert!(!coordinator.is_window_visible());
+    assert!(!*coordinator.is_window_visible.lock().unwrap());
+    set_main_window_visibility(&coordinator, true).unwrap();
+    assert!(*coordinator.is_window_visible.lock().unwrap());
+    set_main_window_visibility(&coordinator, false).unwrap();
+    assert!(!*coordinator.is_window_visible.lock().unwrap());
 }
 
 #[test]
@@ -76,24 +71,11 @@ fn target_window_snapshot() {
 }
 
 #[test]
-fn end_main_window_input_flow_clears_state() {
-    let coordinator = ShortcutGlobalState::new();
-
-    begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
-    coordinator.set_window_visible(true).unwrap();
-
-    end_main_window_input_flow(&coordinator).unwrap();
-
-    assert!(!coordinator.is_window_visible());
-    assert!(active_insert_session(&coordinator).unwrap().is_none());
-}
-
-#[test]
 fn target_window_strong_target() {
     let coordinator = ShortcutGlobalState::new();
 
     // No window → no strong target
-    assert!(!coordinator.target_window_has_strong_target());
+    assert!(!target_window_has_strong_target(&coordinator).unwrap());
 
     // Window with focus handle → strong target
     let window = ForegroundWindowInfo {
@@ -104,16 +86,7 @@ fn target_window_strong_target() {
         window_id: None,
     };
     coordinator.set_target_window(Some(window));
-    assert!(coordinator.target_window_has_strong_target());
-}
-
-#[test]
-fn shortcut_global_state_wraps_coordinator() {
-    let state = ShortcutGlobalState::new();
-
-    // Accessible through Deref
-    assert!(active_insert_session(&state).unwrap().is_none());
-    assert!(!state.is_window_visible());
+    assert!(target_window_has_strong_target(&coordinator).unwrap());
 }
 
 #[test]

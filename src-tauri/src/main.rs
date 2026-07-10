@@ -4,7 +4,7 @@
 use press_insert_lib::apply_windows_caption_color;
 use press_insert_lib::{
     ai_config, ai_engine, cli, clipboard, commands as pressinsert_commands, constants, coordinator,
-    data_exchange, database, dispatch_cli_intent, hide_main_window, license,
+    data_exchange, database, dispatch_cli_intent, hide_main_window, insert_session, license,
     make_qa_window_draggable_macos, media_protocol, observability, performance, pi_trigger,
     position_capsule_bottom_center, position_qa_window, screenshot, services, shortcut,
     show_main_window_full, storekit, template, trackpad_gesture, tray, window,
@@ -59,7 +59,7 @@ fn main() {
     }
     let is_autostart_launch = has_autostart_flag(&launch_args);
 
-    let shortcut_state = shortcut::init_shortcut_state();
+    let shortcut_state = insert_session::ShortcutGlobalState::new();
     let pending_template_job_store = pi_trigger::PendingTemplateJobStore::new();
 
     let coordinator = Arc::new(coordinator::Coordinator::new());

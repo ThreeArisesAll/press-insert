@@ -13,7 +13,9 @@
 
 use crate::ai_engine::types::{
     AiCustomPromptInput, FunctionParams, PromptOptimizeParams, TikTokScriptParams,
-    TranslationParams, WritingImproveParams, XPostParams,
+    TranslationParams, WritingImproveParams, XPostParams, DEFAULT_PROMPT_OUTPUT_FORMAT,
+    DEFAULT_TIKTOK_SCRIPT_DURATION, DEFAULT_TIKTOK_SCRIPT_TONE, DEFAULT_WRITING_TONE,
+    DEFAULT_X_POST_MAX_LENGTH, DEFAULT_X_POST_TONE,
 };
 
 pub fn build_prompts(
@@ -32,49 +34,43 @@ pub fn build_prompts(
         }
     }
 
-    match function_type {
+    let (override_prompt, default_prompt) = match function_type {
         "translation" => (
-            resolve_system_prompt(
-                &params.translation.system_prompt_override,
-                default_translation_system_prompt(&params.translation),
-            ),
-            input_text.to_string(),
+            &params.translation.system_prompt_override,
+            default_translation_system_prompt(&params.translation),
         ),
         "prompt_optimize" => (
-            resolve_system_prompt(
-                &params.prompt_optimize.system_prompt_override,
-                default_prompt_optimize_system_prompt(&params.prompt_optimize),
-            ),
-            input_text.to_string(),
+            &params.prompt_optimize.system_prompt_override,
+            default_prompt_optimize_system_prompt(&params.prompt_optimize),
         ),
         "tiktok_script" => (
-            resolve_system_prompt(
-                &params.tiktok_script.system_prompt_override,
-                default_tiktok_script_system_prompt(&params.tiktok_script),
-            ),
-            input_text.to_string(),
+            &params.tiktok_script.system_prompt_override,
+            default_tiktok_script_system_prompt(&params.tiktok_script),
         ),
         "x_post" => (
-            resolve_system_prompt(
-                &params.x_post.system_prompt_override,
-                default_x_post_system_prompt(&params.x_post),
-            ),
-            input_text.to_string(),
+            &params.x_post.system_prompt_override,
+            default_x_post_system_prompt(&params.x_post),
         ),
         _ => (
-            resolve_system_prompt(
-                &params.writing_improve.system_prompt_override,
-                default_writing_improve_system_prompt(&params.writing_improve),
-            ),
-            input_text.to_string(),
+            &params.writing_improve.system_prompt_override,
+            default_writing_improve_system_prompt(&params.writing_improve),
         ),
-    }
+    };
+
+    let system_prompt = match override_prompt {
+        Some(v) if !v.trim().is_empty() => v.trim().to_string(),
+        _ => default_prompt,
+    };
+    (system_prompt, input_text.to_string())
 }
 
-fn resolve_system_prompt(override_prompt: &Option<String>, default_prompt: String) -> String {
-    match override_prompt {
-        Some(value) if !value.trim().is_empty() => value.trim().to_string(),
-        _ => default_prompt,
+/// Trimmed value, or `default` if empty after trimming.
+fn or_default<'a>(value: &'a str, default: &'a str) -> &'a str {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        default
+    } else {
+        trimmed
     }
 }
 
@@ -91,8 +87,7 @@ pub fn default_translation_system_prompt(params: &TranslationParams) -> String {
 }
 
 pub fn default_writing_improve_system_prompt(params: &WritingImproveParams) -> String {
-    let tone = params.tone.trim();
-    let tone = if tone.is_empty() { "friendly" } else { tone };
+    let tone = or_default(&params.tone, DEFAULT_WRITING_TONE);
 
     format!(
         "You are a writing improvement assistant. Improve grammar, clarity, and structure while preserving meaning. Tone style: {tone}."
@@ -100,12 +95,7 @@ pub fn default_writing_improve_system_prompt(params: &WritingImproveParams) -> S
 }
 
 pub fn default_prompt_optimize_system_prompt(params: &PromptOptimizeParams) -> String {
-    let output_format = params.output_format.trim();
-    let output_format = if output_format.is_empty() {
-        "structured"
-    } else {
-        output_format
-    };
+    let output_format = or_default(&params.output_format, DEFAULT_PROMPT_OUTPUT_FORMAT);
 
     format!(
         "You improve prompts for LLMs. Keep intent unchanged, improve clarity and constraints. Output format preference: {output_format}."
@@ -113,10 +103,8 @@ pub fn default_prompt_optimize_system_prompt(params: &PromptOptimizeParams) -> S
 }
 
 pub fn default_tiktok_script_system_prompt(params: &TikTokScriptParams) -> String {
-    let duration = params.duration.trim();
-    let duration = if duration.is_empty() { "30s" } else { duration };
-    let tone = params.tone.trim();
-    let tone = if tone.is_empty() { "engaging" } else { tone };
+    let duration = or_default(&params.duration, DEFAULT_TIKTOK_SCRIPT_DURATION);
+    let tone = or_default(&params.tone, DEFAULT_TIKTOK_SCRIPT_TONE);
 
     format!(
         "You are a short-form video scriptwriter. Turn the input into a structured TikTok script for spoken delivery. Target duration: {duration}. Tone: {tone}. Output plain text with exactly these section headings in order: Hook, Main Beats, CTA, Shot Ideas. Keep each section concise, specific, and production-ready."
@@ -124,14 +112,8 @@ pub fn default_tiktok_script_system_prompt(params: &TikTokScriptParams) -> Strin
 }
 
 pub fn default_x_post_system_prompt(params: &XPostParams) -> String {
-    let tone = params.tone.trim();
-    let tone = if tone.is_empty() { "engaging" } else { tone };
-    let max_length = params.max_length.trim();
-    let max_length = if max_length.is_empty() {
-        "280"
-    } else {
-        max_length
-    };
+    let tone = or_default(&params.tone, DEFAULT_X_POST_TONE);
+    let max_length = or_default(&params.max_length, DEFAULT_X_POST_MAX_LENGTH);
 
     format!(
         "You are a social media copywriter for X. Turn the input into exactly one publish-ready X post. Tone: {tone}. Maximum length: {max_length} characters. Output plain text only with no title, no explanation, no bullet list, no surrounding quotes, and no alternative versions."

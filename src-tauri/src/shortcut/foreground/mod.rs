@@ -63,16 +63,6 @@ pub(crate) fn update_target_window_from_observed(
     Ok(observed)
 }
 
-pub(crate) fn target_window_snapshot(
-    state: &ShortcutGlobalState,
-) -> Result<Option<ForegroundWindowInfo>, String> {
-    Ok(state
-        .target_window
-        .lock()
-        .context("Failed to lock target_window")?
-        .clone())
-}
-
 pub(crate) fn ensure_focus_on_target_window(state: &ShortcutGlobalState, log_prefix: &str) {
     if let Ok(target_window) = state
         .target_window
@@ -205,39 +195,6 @@ pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
 }
 
 // ---------------------------------------------------------------------------
-// Default implementations (non-Windows, non-macOS)
-// ---------------------------------------------------------------------------
-
-#[cfg(not(any(windows, target_os = "macos")))]
-pub fn restore_focus_to_target_window(
-    _window_handle: &str,
-    _focus_handle: Option<&str>,
-) -> Result<(), String> {
-    Err("This platform is unsupported by PressInsert.".to_string())
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
-    ForegroundWindowInfo {
-        window_title: Some("Unsupported platform".to_string()),
-        process_name: None,
-        window_handle: None,
-        focus_handle: None,
-        window_id: None,
-    }
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-pub(crate) fn has_target_window_focus(_state: &ShortcutGlobalState) -> bool {
-    false
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-pub(crate) fn is_focus_confirmation_supported(_state: &ShortcutGlobalState) -> bool {
-    false
-}
-
-// ---------------------------------------------------------------------------
 // Tests (shared across all platforms; platform-specific tests live in the
 // respective submodules)
 // ---------------------------------------------------------------------------
@@ -318,7 +275,7 @@ mod tests {
     #[test]
     fn target_window_snapshot_returns_none_when_empty() {
         let state = ShortcutGlobalState::new();
-        let result = target_window_snapshot(&state).expect("snapshot should succeed");
+        let result = state.target_window_snapshot();
         assert!(
             result.is_none(),
             "empty state should return None for target window"
@@ -337,7 +294,7 @@ mod tests {
         };
         *state.target_window.lock().expect("lock should succeed") = Some(window);
 
-        let result = target_window_snapshot(&state).expect("snapshot should succeed");
+        let result = state.target_window_snapshot();
         let stored = result.expect("snapshot should return stored window");
         assert_eq!(stored.window_title, Some("TestApp".to_string()));
         assert_eq!(stored.process_name, Some("com.test.app".to_string()));
@@ -367,7 +324,7 @@ mod tests {
             .expect("update should succeed");
         assert_eq!(result.window_title, external.window_title);
 
-        let stored = target_window_snapshot(&state).expect("snapshot should succeed");
+        let stored = state.target_window_snapshot();
         assert_eq!(
             stored.unwrap().window_title,
             external.window_title,

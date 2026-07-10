@@ -5,7 +5,6 @@ pub use platform::AudioMuteGuard;
 #[cfg(target_os = "windows")]
 mod platform {
     use crate::win_com::ComApartment;
-    use windows::Win32::Foundation::BOOL;
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{
         eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator,
@@ -46,7 +45,7 @@ mod platform {
     fn set_endpoint_muted(muted: bool) -> Result<(), String> {
         with_endpoint_volume(|endpoint| unsafe {
             endpoint
-                .SetMute(BOOL(muted as i32), std::ptr::null())
+                .SetMute(muted, std::ptr::null())
                 .map_err(|e| format!("set endpoint mute failed: {e}"))
         })
     }
@@ -59,14 +58,15 @@ mod platform {
         let _com = ComApartment::new()?;
 
         let enumerator: IMMDeviceEnumerator =
-            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }
                 .map_err(|e| format!("create audio device enumerator failed: {e}"))?;
-        let device = enumerator
-            .GetDefaultAudioEndpoint(eRender, eConsole)
-            .map_err(|e| format!("get default render endpoint failed: {e}"))?;
-        let endpoint: IAudioEndpointVolume = device
-            .Activate(CLSCTX_ALL, None)
-            .map_err(|e| format!("activate endpoint volume failed: {e}"))?;
+        let device = unsafe {
+            enumerator.GetDefaultAudioEndpoint(eRender, eConsole)
+        }
+        .map_err(|e| format!("get default render endpoint failed: {e}"))?;
+        let endpoint: IAudioEndpointVolume =
+            unsafe { device.Activate(CLSCTX_ALL, None) }
+                .map_err(|e| format!("activate endpoint volume failed: {e}"))?;
         f(&endpoint)
     }
 }

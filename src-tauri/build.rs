@@ -1,14 +1,20 @@
 fn main() {
-    #[cfg(target_os = "windows")]
-    link_windows_common_controls_v6_manifest_dependency();
+    // Use CARGO_CFG_TARGET_OS (not #[cfg]) because build scripts are compiled
+    // for the HOST platform — #[cfg(target_os = ...)] in build.rs reflects the
+    // host, not the cross-compile target.
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
 
-    #[cfg(target_os = "macos")]
-    compile_storekit_bridge();
+    if target_os == "windows" {
+        link_windows_common_controls_v6_manifest_dependency();
+    }
+
+    if target_os == "macos" {
+        compile_storekit_bridge();
+    }
 
     tauri_build::build();
 }
 
-#[cfg(target_os = "windows")]
 fn link_windows_common_controls_v6_manifest_dependency() {
     let mut source_path = std::path::PathBuf::from(
         std::env::var_os("OUT_DIR").expect("OUT_DIR must be set by Cargo"),
@@ -29,7 +35,6 @@ int pressinsert_common_controls_v6_manifest_dependency_anchor = 0;
     );
 }
 
-#[cfg(target_os = "macos")]
 fn compile_storekit_bridge() {
     let manifest_dir = std::path::PathBuf::from(
         std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set"),

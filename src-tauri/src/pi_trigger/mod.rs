@@ -62,11 +62,7 @@ pub fn emit_insert_success_event<R: Runtime>(app_handle: &AppHandle<R>) {
 pub fn emit_direct_insert_cleared_event<R: Runtime>(app_handle: &AppHandle<R>) {
     tracing::info!("direct_insert_cleared");
     if let Err(error) = app_handle.emit(PI_DIRECT_INSERT_CLEARED, ()) {
-        tracing::error!(
-            event = PI_DIRECT_INSERT_CLEARED,
-            error = %error,
-            "Failed to emit event"
-        );
+        tracing::error!(event = PI_DIRECT_INSERT_CLEARED, error = %error, "Failed to emit event");
     }
 }
 
@@ -126,18 +122,7 @@ fn run_trigger_worker_loop<T, F>(
                     panic = ?panic_payload,
                     "Trigger job panicked in worker loop"
                 );
-                if let Some(state) =
-                    app_handle.try_state::<crate::insert_session::ShortcutGlobalState>()
-                {
-                    state.cancel();
-                }
-                force_resume_input_capture();
-                emit_lookup_failed_event(
-                    &app_handle,
-                    DirectInsertError::Other(
-                        "Internal error during insert. Please try again.".to_string(),
-                    ),
-                );
+                recover_from_panic(&app_handle);
             }
         }
     }
@@ -267,19 +252,7 @@ pub async fn resolve_pi_direct_insert_template_values(
                     panic = ?panic_payload,
                     "Phase 2 panicked during template insert execution"
                 );
-                // Reset coordinator state and resume capture — Phase 2 may have
-                // panicked mid-transition, leaving the coordinator in a non-Idle
-                // phase and keyboard capture suspended.
-                if let Some(state) = app.try_state::<crate::insert_session::ShortcutGlobalState>() {
-                    state.cancel();
-                }
-                force_resume_input_capture();
-                emit_lookup_failed_event(
-                    &app,
-                    DirectInsertError::Other(
-                        "Internal error during insert. Please try again.".to_string(),
-                    ),
-                );
+                recover_from_panic(&app);
             }
         }
     });
@@ -308,9 +281,19 @@ pub fn init_pi_trigger_listener(app_handle: &AppHandle) {
 
     #[cfg(target_os = "macos")]
     macos_impl::init(app_handle);
+}
 
-    #[cfg(not(any(windows, target_os = "macos")))]
-    let _ = app_handle;
+/// Reset coordinator state, resume input capture, and emit a generic
+/// "Internal error" notification. Called from panic recovery paths.
+fn recover_from_panic<R: Runtime>(app_handle: &AppHandle<R>) {
+    if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
+        state.cancel();
+    }
+    force_resume_input_capture();
+    emit_lookup_failed_event(
+        app_handle,
+        DirectInsertError::Other("Internal error during insert. Please try again.".to_string()),
+    );
 }
 
 pub fn shutdown_pi_trigger_listener() {
@@ -330,16 +313,5 @@ pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {
     #[cfg(target_os = "macos")]
     {
         return macos_impl::listener_status();
-    }
-
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        DirectInsertListenerStatus {
-            ready: false,
-            mode: "unsupported".to_string(),
-            detail: Some(
-                "Direct Insert trigger listener is not implemented on this platform.".to_string(),
-            ),
-        }
     }
 }

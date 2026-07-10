@@ -13,22 +13,22 @@
 use super::insert::{derive_direct_insert_target, execute_trigger_job, DirectInsertError};
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
-    reset_buffer_if_idle as shared_reset_buffer_if_idle,
-    touch_last_input as shared_touch_last_input,
+    reset_buffer_if_idle, touch_last_input,
 };
-use crate::insert_types::RapidToken;
 use super::types::{parse_bool_setting, DirectInsertListenerStatus};
+use crate::insert_types::RapidToken;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
-use tauri::AppHandle;
-use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
+use tauri::{AppHandle, Manager};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyboardLayout, SendInput, ToUnicodeEx, INPUT, INPUT_KEYBOARD, KEYBDINPUT,
-    KEYEVENTF_KEYUP, VIRTUAL_KEY,
+    KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_ADD, VK_BACK, VK_CONTROL, VK_LWIN, VK_MENU, VK_MULTIPLY,
+    VK_RETURN, VK_RWIN, VK_SHIFT, VK_SPACE, VK_SUBTRACT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
@@ -37,18 +37,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 const LLKHF_INJECTED_FLAG: u32 = 0x10;
-
-const VK_BACK_CODE: u32 = 0x08;
-const VK_RETURN_CODE: u32 = 0x0D;
-const VK_SPACE_CODE: u32 = 0x20;
-const VK_SHIFT_CODE: i32 = 0x10;
-const VK_CONTROL_CODE: i32 = 0x11;
-const VK_MENU_CODE: i32 = 0x12;
-const VK_LWIN_CODE: i32 = 0x5B;
-const VK_RWIN_CODE: i32 = 0x5C;
-const VK_SUBTRACT_CODE: u32 = 0x6D;
-const VK_ADD_CODE: u32 = 0x6B;
-const VK_MULTIPLY_CODE: u32 = 0x6A;
 
 #[derive(Debug)]
 struct TriggerJob {
@@ -237,7 +225,7 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
             ..Default::default()
         };
         down.Anonymous.ki = KEYBDINPUT {
-            wVk: VIRTUAL_KEY(VK_BACK_CODE as u16),
+            wVk: VK_BACK,
             ..Default::default()
         };
         inputs.push(down);
@@ -247,7 +235,7 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
             ..Default::default()
         };
         up.Anonymous.ki = KEYBDINPUT {
-            wVk: VIRTUAL_KEY(VK_BACK_CODE as u16),
+            wVk: VK_BACK,
             dwFlags: KEYEVENTF_KEYUP,
             ..Default::default()
         };
@@ -301,12 +289,7 @@ fn install_keyboard_hook_loop() {
     state.shutdown_requested.store(false, Ordering::SeqCst);
 
     let hook = match unsafe {
-        SetWindowsHookExW(
-            WH_KEYBOARD_LL,
-            Some(low_level_keyboard_proc),
-            HINSTANCE::default(),
-            0,
-        )
+        SetWindowsHookExW(WH_KEYBOARD_LL, Some(low_level_keyboard_proc), None, 0)
     } {
         Ok(hook) => hook,
         Err(error) => {
@@ -318,7 +301,7 @@ fn install_keyboard_hook_loop() {
 
     let mut message = MSG::default();
     loop {
-        let result = unsafe { GetMessageW(&mut message, HWND(std::ptr::null_mut()), 0, 0) };
+        let result = unsafe { GetMessageW(&mut message, None, 0, 0) };
         if result.0 == -1 {
             tracing::error!("Keyboard hook message loop failed");
             break;
@@ -372,7 +355,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
         clear_runtime_input_buffer(&runtime.input_buffer);
         // Match macOS: refresh the idle timestamp so the next keystroke after
         // leaving the app window is not falsely treated as post-idle input.
-        touch_last_input(runtime);
+        touch_last_input(&runtime.last_input_at);
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
@@ -382,11 +365,11 @@ unsafe extern "system" fn low_level_keyboard_proc(
     // H2 fix: clear the buffer if the previous keystroke was more than
     // BUFFER_IDLE_RESET ago. Mirrors the macOS implementation so Windows
     // users get the same "stale prefix forgotten after 8s idle" behaviour.
-    reset_buffer_if_idle(runtime);
+    reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
 
     let vk_code = keyboard.vkCode;
 
-    if vk_code == VK_RETURN_CODE {
+    if vk_code == VK_RETURN.0 as u32 {
         let mut swallow_enter = false;
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             if let Some((tokens, token_length)) = extract_trigger_from_buffer(&buffer) {
@@ -401,7 +384,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
             buffer.clear();
         }
 
-        touch_last_input(runtime);
+        touch_last_input(&runtime.last_input_at);
         if swallow_enter {
             return LRESULT(1);
         }
@@ -409,15 +392,15 @@ unsafe extern "system" fn low_level_keyboard_proc(
     }
 
     if is_shortcut_modifier_pressed() {
-        touch_last_input(runtime);
+        touch_last_input(&runtime.last_input_at);
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
-    if vk_code == VK_BACK_CODE {
+    if vk_code == VK_BACK.0 as u32 {
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             buffer.pop();
         }
-        touch_last_input(runtime);
+        touch_last_input(&runtime.last_input_at);
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
@@ -427,7 +410,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
         }
     }
 
-    touch_last_input(runtime);
+    touch_last_input(&runtime.last_input_at);
     CallNextHookEx(None, n_code, w_param, l_param)
 }
 
@@ -440,23 +423,23 @@ fn refresh_foreground_window(runtime: &PiTriggerRuntime, foreground_hwnd: isize)
     }
 }
 
-fn touch_last_input(runtime: &PiTriggerRuntime) {
-    shared_touch_last_input(&runtime.last_input_at);
-}
-
-fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
-    shared_reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
-}
-
 fn map_vk_to_char(vk_code: u32, scan_code: u32, shift_pressed: bool) -> Option<char> {
-    match vk_code {
-        0x60..=0x69 => Some((b'0' + (vk_code - 0x60) as u8) as char),
-        VK_SUBTRACT_CODE => Some('-'),
-        VK_ADD_CODE => Some('+'),
-        VK_MULTIPLY_CODE => Some('*'),
-        VK_SPACE_CODE => Some(' '),
-        _ => map_vk_to_char_layout_aware(vk_code, scan_code, shift_pressed),
+    if (0x60..=0x69).contains(&vk_code) {
+        return Some((b'0' + (vk_code - 0x60) as u8) as char);
     }
+    if vk_code == VK_SUBTRACT.0 as u32 {
+        return Some('-');
+    }
+    if vk_code == VK_ADD.0 as u32 {
+        return Some('+');
+    }
+    if vk_code == VK_MULTIPLY.0 as u32 {
+        return Some('*');
+    }
+    if vk_code == VK_SPACE.0 as u32 {
+        return Some(' ');
+    }
+    map_vk_to_char_layout_aware(vk_code, scan_code, shift_pressed)
 }
 
 /// Translate a virtual key to a character using the foreground window's
@@ -470,7 +453,7 @@ fn map_vk_to_char(vk_code: u32, scan_code: u32, shift_pressed: bool) -> Option<c
 fn map_vk_to_char_layout_aware(vk_code: u32, scan_code: u32, shift_pressed: bool) -> Option<char> {
     let mut keyboard_state = [0u8; 256];
     if shift_pressed {
-        keyboard_state[VK_SHIFT_CODE as usize] = 0x80;
+        keyboard_state[VK_SHIFT.0 as usize] = 0x80;
     }
 
     let foreground = unsafe { GetForegroundWindow() };
@@ -514,17 +497,17 @@ pub(crate) fn is_same_foreground_window(expected_hwnd: isize) -> bool {
     current == expected_hwnd
 }
 
-fn is_key_pressed(vk_code: i32) -> bool {
-    unsafe { GetAsyncKeyState(vk_code) < 0 }
+fn is_key_pressed(vk: VIRTUAL_KEY) -> bool {
+    unsafe { GetAsyncKeyState(vk.0 as i32) < 0 }
 }
 
 fn is_shift_pressed() -> bool {
-    is_key_pressed(VK_SHIFT_CODE)
+    is_key_pressed(VK_SHIFT)
 }
 
 fn is_shortcut_modifier_pressed() -> bool {
-    is_key_pressed(VK_CONTROL_CODE)
-        || is_key_pressed(VK_MENU_CODE)
-        || is_key_pressed(VK_LWIN_CODE)
-        || is_key_pressed(VK_RWIN_CODE)
+    is_key_pressed(VK_CONTROL)
+        || is_key_pressed(VK_MENU)
+        || is_key_pressed(VK_LWIN)
+        || is_key_pressed(VK_RWIN)
 }

@@ -10,7 +10,6 @@
 //!
 //! The public entry point is [`execute_insert_sequence`].
 
-use super::focus_restore::build_focus_restore_plan;
 use super::insert_step::{plan_insert_sequence, InsertStep};
 use crate::insert_session::{
     begin_insert_session_atomic, derive_focus_target, end_main_window_input_flow,
@@ -25,17 +24,17 @@ use crate::shortcut::foreground::{
 };
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
-    format_insert_sequence_part_error, get_insert_flow_thresholds, ClipboardWriteMode,
-    FocusPreparationOptions, FocusRestorePlan, InsertFlowKind, InsertFlowThresholds, InsertPart,
-    INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
+    build_focus_restore_plan, format_insert_sequence_part_error, get_insert_flow_thresholds,
+    ClipboardWriteMode, FocusPreparationOptions, FocusRestorePlan, InsertFlowKind,
+    InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
 };
 use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
 
 /// Typed error from `execute_insert_sequence`.
 ///
-/// Replaces string matching via `is_paste_simulation_error`.
-/// ponytail: callers match on the variant instead of grepping error text.
+/// `pi_trigger` matches on the variant to decide whether content is in the
+/// clipboard (PasteSimulation → emit success) or not (ClipboardCopy → restore).
 #[derive(Debug)]
 pub enum InsertSequenceError {
     /// Paste simulation failed — content IS in clipboard, user can paste manually.
@@ -285,7 +284,7 @@ async fn restore_post_insert_window_if_needed(
             unsafe {
                 let _ = SetWindowPos(
                     HWND(hwnd.0 as *mut _),
-                    HWND_TOPMOST,
+                    Some(HWND_TOPMOST),
                     0,
                     0,
                     0,
@@ -335,35 +334,6 @@ fn resolve_insert_window_context(
         .ok_or("Main window not found")?;
 
     Ok((behavior_mode, window))
-}
-
-async fn wait_for_focus_stability(
-    state: &ShortcutGlobalState,
-    timeout_ms: u64,
-    poll_interval_ms: u64,
-) -> bool {
-    if timeout_ms == 0 {
-        return true;
-    }
-
-    let started_at = std::time::Instant::now();
-    let timeout = std::time::Duration::from_millis(timeout_ms);
-    let poll = std::time::Duration::from_millis(poll_interval_ms.max(10));
-    let mut consecutive_hits = 0usize;
-
-    while started_at.elapsed() < timeout {
-        if has_target_window_focus(state) {
-            consecutive_hits += 1;
-            if consecutive_hits >= 2 {
-                return true;
-            }
-        } else {
-            consecutive_hits = 0;
-        }
-        tokio::time::sleep(poll).await;
-    }
-
-    false
 }
 
 /// Log the elapsed time of an insert-flow stage to stderr.
@@ -551,12 +521,35 @@ async fn maybe_wait_for_focus_stability_for_part(
     }
 
     let started_at = std::time::Instant::now();
-    let stable = wait_for_focus_stability(
-        state,
-        thresholds.image_focus_stability_timeout_ms,
-        thresholds.focus_poll_interval_ms,
-    )
-    .await;
+    // ponytail: inlined wait_for_focus_stability
+    let stable = {
+        let timeout_ms = thresholds.image_focus_stability_timeout_ms;
+        let poll_interval_ms = thresholds.focus_poll_interval_ms;
+
+        if timeout_ms == 0 {
+            true
+        } else {
+            let started_at = std::time::Instant::now();
+            let timeout = std::time::Duration::from_millis(timeout_ms);
+            let poll = std::time::Duration::from_millis(poll_interval_ms.max(10));
+            let mut consecutive_hits = 0usize;
+
+            while started_at.elapsed() < timeout {
+                if has_target_window_focus(state) {
+                    consecutive_hits += 1;
+                    if consecutive_hits >= 2 {
+                        break;
+                    }
+                } else {
+                    consecutive_hits = 0;
+                }
+                tokio::time::sleep(poll).await;
+            }
+
+            consecutive_hits >= 2
+        }
+    };
+
     if !stable {
         tracing::warn!("{}", timeout_log);
     }

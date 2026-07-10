@@ -27,12 +27,15 @@ pub(crate) fn sanitize_for_xml_envelope(raw: &str, tag: &str) -> String {
     const MAX_ENVELOPE_CHARS: usize = 16_000;
 
     // First apply length cap (by char not byte, to avoid truncating multi-byte UTF-8).
-    let capped: std::borrow::Cow<'_, str> = if raw.chars().count() > MAX_ENVELOPE_CHARS {
-        let truncated: String = raw.chars().take(MAX_ENVELOPE_CHARS).collect();
-        std::borrow::Cow::Owned(format!("{truncated}…[truncated]"))
+    let truncated = if raw.chars().count() > MAX_ENVELOPE_CHARS {
+        Some(format!(
+            "{}…[truncated]",
+            raw.chars().take(MAX_ENVELOPE_CHARS).collect::<String>()
+        ))
     } else {
-        std::borrow::Cow::Borrowed(raw)
+        None
     };
+    let capped: &str = truncated.as_deref().unwrap_or(raw);
 
     // Neutralize open/close tag case + internal whitespace variants. Replace
     // entire sequence of `<` / `</` followed by (optional whitespace) tag
@@ -231,15 +234,10 @@ fn translate_system_prompt_base(target_language: &str) -> String {
 /// Loose matching is harmless: mis-hits only cause the model to use EN-specific
 /// prompt, which wouldn't be selected for pure Chinese/Japanese targets anyway.
 fn is_english_target(target_language: &str) -> bool {
-    let trimmed = target_language.trim();
-    if trimmed.is_empty() {
-        return false;
-    }
-    let lower = trimmed.to_ascii_lowercase();
-    if lower.contains("english") {
-        return true;
-    }
-    trimmed.contains("英文") || trimmed.contains("英語") || trimmed.contains("英语")
+    target_language.to_ascii_lowercase().contains("english")
+        || target_language.contains("英文")
+        || target_language.contains("英語")
+        || target_language.contains("英语")
 }
 
 /// Chinese-to-English dedicated system prompt (used when target_language matches English,

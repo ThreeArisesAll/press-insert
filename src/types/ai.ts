@@ -170,7 +170,7 @@ export interface AiStartTaskResult {
 
 export interface AiValidateProviderResult {
   ok: boolean;
-  latency_ms: number | null;
+  latency_ms: number;
   error: string | null;
 }
 

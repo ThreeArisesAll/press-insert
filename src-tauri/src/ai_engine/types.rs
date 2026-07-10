@@ -17,6 +17,13 @@
 
 use serde::{Deserialize, Serialize};
 
+pub(crate) const DEFAULT_WRITING_TONE: &str = "friendly";
+pub(crate) const DEFAULT_PROMPT_OUTPUT_FORMAT: &str = "structured";
+pub(crate) const DEFAULT_TIKTOK_SCRIPT_DURATION: &str = "30s";
+pub(crate) const DEFAULT_TIKTOK_SCRIPT_TONE: &str = "engaging";
+pub(crate) const DEFAULT_X_POST_TONE: &str = "engaging";
+pub(crate) const DEFAULT_X_POST_MAX_LENGTH: &str = "280";
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AiTaskProviderConfig {
     pub provider_type: String,
@@ -35,15 +42,19 @@ pub struct AiCustomPromptInput {
     pub user_prompt: String,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct TranslationParams {
-    #[serde(default)]
+    #[serde(default = "default_target_languages")]
     pub target_languages_priority: Vec<String>,
     #[serde(default)]
     pub system_prompt_override: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+fn default_target_languages() -> Vec<String> {
+    vec!["en".to_string(), "zh-CN".to_string(), "ja".to_string()]
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct WritingImproveParams {
     #[serde(default = "default_writing_tone")]
     pub tone: String,
@@ -51,7 +62,7 @@ pub struct WritingImproveParams {
     pub system_prompt_override: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct PromptOptimizeParams {
     #[serde(default = "default_prompt_output_format")]
     pub output_format: String,
@@ -59,7 +70,7 @@ pub struct PromptOptimizeParams {
     pub system_prompt_override: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct TikTokScriptParams {
     #[serde(default = "default_tiktok_script_duration")]
     pub duration: String,
@@ -69,7 +80,7 @@ pub struct TikTokScriptParams {
     pub system_prompt_override: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct XPostParams {
     #[serde(default = "default_x_post_tone")]
     pub tone: String,
@@ -80,27 +91,27 @@ pub struct XPostParams {
 }
 
 fn default_writing_tone() -> String {
-    "friendly".to_string()
+    DEFAULT_WRITING_TONE.to_string()
 }
 
 fn default_prompt_output_format() -> String {
-    "structured".to_string()
+    DEFAULT_PROMPT_OUTPUT_FORMAT.to_string()
 }
 
 fn default_tiktok_script_duration() -> String {
-    "30s".to_string()
+    DEFAULT_TIKTOK_SCRIPT_DURATION.to_string()
 }
 
 fn default_tiktok_script_tone() -> String {
-    "engaging".to_string()
+    DEFAULT_TIKTOK_SCRIPT_TONE.to_string()
 }
 
 fn default_x_post_tone() -> String {
-    "engaging".to_string()
+    DEFAULT_X_POST_TONE.to_string()
 }
 
 fn default_x_post_max_length() -> String {
-    "280".to_string()
+    DEFAULT_X_POST_MAX_LENGTH.to_string()
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
@@ -115,57 +126,6 @@ pub struct FunctionParams {
     pub tiktok_script: TikTokScriptParams,
     #[serde(default)]
     pub x_post: XPostParams,
-}
-
-impl Default for TranslationParams {
-    fn default() -> Self {
-        Self {
-            target_languages_priority: vec![
-                "en".to_string(),
-                "zh-CN".to_string(),
-                "ja".to_string(),
-            ],
-            system_prompt_override: None,
-        }
-    }
-}
-
-impl Default for WritingImproveParams {
-    fn default() -> Self {
-        Self {
-            tone: default_writing_tone(),
-            system_prompt_override: None,
-        }
-    }
-}
-
-impl Default for PromptOptimizeParams {
-    fn default() -> Self {
-        Self {
-            output_format: default_prompt_output_format(),
-            system_prompt_override: None,
-        }
-    }
-}
-
-impl Default for TikTokScriptParams {
-    fn default() -> Self {
-        Self {
-            duration: default_tiktok_script_duration(),
-            tone: default_tiktok_script_tone(),
-            system_prompt_override: None,
-        }
-    }
-}
-
-impl Default for XPostParams {
-    fn default() -> Self {
-        Self {
-            tone: default_x_post_tone(),
-            max_length: default_x_post_max_length(),
-            system_prompt_override: None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -187,7 +147,7 @@ pub struct AiStartTaskResult {
 #[derive(Debug, Clone, Serialize)]
 pub struct AiValidateProviderResult {
     pub ok: bool,
-    pub latency_ms: Option<i64>,
+    pub latency_ms: i64,
     pub error: Option<String>,
 }
 

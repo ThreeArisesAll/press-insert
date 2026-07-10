@@ -8,6 +8,7 @@
 //! * Timeout / interval constants
 //! * Pure helper functions that only operate on their arguments (no I/O).
 
+use crate::window::WindowBehaviorMode;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -80,14 +81,6 @@ impl PasteHotkeyMode {
         }
     }
 
-    #[cfg(windows)]
-    pub(crate) fn effective_paste_label(self) -> &'static str {
-        match self {
-            Self::Standard => "Ctrl+V",
-            Self::CtrlShiftV => "Ctrl+Shift+V",
-        }
-    }
-
     #[cfg(target_os = "macos")]
     pub(crate) fn effective_paste_label(self) -> &'static str {
         match self {
@@ -96,10 +89,12 @@ impl PasteHotkeyMode {
         }
     }
 
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(target_os = "macos"))]
     pub(crate) fn effective_paste_label(self) -> &'static str {
-        let _ = self;
-        "paste shortcut"
+        match self {
+            Self::Standard => "Ctrl+V",
+            Self::CtrlShiftV => "Ctrl+Shift+V",
+        }
     }
 }
 
@@ -128,8 +123,6 @@ pub struct InsertFlowThresholds {
     pub image_focus_stability_timeout_ms: u64,
     pub post_paste_restore_delay_ms: u64,
 }
-
-// InsertFlowKind is re-exported from crate::insert_types at the top of this file.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct FocusRestorePlan {
@@ -175,10 +168,48 @@ pub fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThreshold
     }
 }
 
+/// Determine the focus-restore plan based on insert flow kind, window behavior
+/// mode, and whether the payload includes a file.
+///
+/// - **Single insert**: no transition wait, no focus restore after transition,
+///   but optionally restores focus for file payloads.
+/// - **Combo + AlwaysOnTop**: waits after hiding, restores focus, waits for
+///   stabilization, then optionally restores focus for file payloads.
+/// - **Combo + other modes**: waits after transition without immediate focus
+///   restore, optionally restores focus for file payloads.
+pub(crate) fn build_focus_restore_plan(
+    flow_kind: InsertFlowKind,
+    behavior_mode: &WindowBehaviorMode,
+    has_file_payload: bool,
+) -> FocusRestorePlan {
+    match flow_kind {
+        InsertFlowKind::Single => FocusRestorePlan {
+            transition_wait_ms: 0,
+            restore_focus_after_transition: false,
+            post_restore_wait_ms: 0,
+            restore_focus_for_file_payload: has_file_payload,
+        },
+        InsertFlowKind::Combo if matches!(behavior_mode, WindowBehaviorMode::AlwaysOnTop) => {
+            FocusRestorePlan {
+                transition_wait_ms: COMBO_AOT_HIDE_WAIT_MS,
+                restore_focus_after_transition: true,
+                post_restore_wait_ms: COMBO_FOCUS_STABILIZE_WAIT_MS,
+                restore_focus_for_file_payload: has_file_payload,
+            }
+        }
+        InsertFlowKind::Combo => FocusRestorePlan {
+            transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
+            restore_focus_after_transition: false,
+            post_restore_wait_ms: 0,
+            restore_focus_for_file_payload: has_file_payload,
+        },
+    }
+}
+
 pub(crate) fn is_file_path_unavailable_error(error: &str) -> bool {
     error.contains("path is empty")
         || error.contains("no file path")
-        || error.contains("file not found")
+        || error.contains("not found")
         || error.contains("Failed to resolve file path")
 }
 
@@ -214,8 +245,6 @@ pub(crate) fn render_template_text(
 mod tests {
     use super::*;
     use std::collections::HashMap;
-
-    // --- PasteHotkeyMode ---
 
     // --- InsertPart ---
 
@@ -304,6 +333,81 @@ mod tests {
         assert!(image.focus_confirm_timeout_ms > text.focus_confirm_timeout_ms);
         assert!(image.focus_unconfirmable_wait_ms > text.focus_unconfirmable_wait_ms);
         assert!(image.post_paste_restore_delay_ms > text.post_paste_restore_delay_ms);
+    }
+
+    // --- build_focus_restore_plan ---
+
+    #[test]
+    fn single_text_has_no_extra_waits() {
+        assert_eq!(
+            build_focus_restore_plan(InsertFlowKind::Single, &WindowBehaviorMode::Normal, false),
+            FocusRestorePlan {
+                transition_wait_ms: 0,
+                restore_focus_after_transition: false,
+                post_restore_wait_ms: 0,
+                restore_focus_for_file_payload: false,
+            }
+        );
+    }
+
+    #[test]
+    fn single_file_requests_file_focus_nudge() {
+        assert_eq!(
+            build_focus_restore_plan(
+                InsertFlowKind::Single,
+                &WindowBehaviorMode::AlwaysOnTop,
+                true,
+            ),
+            FocusRestorePlan {
+                transition_wait_ms: 0,
+                restore_focus_after_transition: false,
+                post_restore_wait_ms: 0,
+                restore_focus_for_file_payload: true,
+            }
+        );
+    }
+
+    #[test]
+    fn combo_always_on_top_waits_and_restores_once() {
+        assert_eq!(
+            build_focus_restore_plan(
+                InsertFlowKind::Combo,
+                &WindowBehaviorMode::AlwaysOnTop,
+                false,
+            ),
+            FocusRestorePlan {
+                transition_wait_ms: COMBO_AOT_HIDE_WAIT_MS,
+                restore_focus_after_transition: true,
+                post_restore_wait_ms: COMBO_FOCUS_STABILIZE_WAIT_MS,
+                restore_focus_for_file_payload: false,
+            }
+        );
+    }
+
+    #[test]
+    fn combo_non_aot_waits_without_immediate_restore() {
+        assert_eq!(
+            build_focus_restore_plan(InsertFlowKind::Combo, &WindowBehaviorMode::Minimize, false),
+            FocusRestorePlan {
+                transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
+                restore_focus_after_transition: false,
+                post_restore_wait_ms: 0,
+                restore_focus_for_file_payload: false,
+            }
+        );
+    }
+
+    #[test]
+    fn combo_file_keeps_file_focus_nudge() {
+        assert_eq!(
+            build_focus_restore_plan(InsertFlowKind::Combo, &WindowBehaviorMode::Normal, true),
+            FocusRestorePlan {
+                transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
+                restore_focus_after_transition: false,
+                post_restore_wait_ms: 0,
+                restore_focus_for_file_payload: true,
+            }
+        );
     }
 
     // --- FocusAnchorRect ---

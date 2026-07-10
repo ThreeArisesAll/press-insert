@@ -1,4 +1,4 @@
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
 use std::time::Duration;
@@ -9,6 +9,7 @@ use crate::types::{HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
 
 use super::HotkeyEvent;
 
+#[derive(Default)]
 pub(super) struct Shared {
     pub(super) binding: RwLock<HotkeyBinding>,
     pub(super) trigger_held: AtomicBool,
@@ -52,12 +53,7 @@ where
 {
     let shared = Arc::new(Shared {
         binding: RwLock::new(binding),
-        trigger_held: AtomicBool::new(false),
-        qa_trigger: RwLock::new(None),
-        qa_trigger_held: AtomicBool::new(false),
-        translation_trigger: RwLock::new(None),
-        translation_trigger_held: AtomicBool::new(false),
-        translation_modifier_held: AtomicBool::new(false),
+        ..Shared::default()
     });
 
     let thread_shared = Arc::clone(&shared);
@@ -82,9 +78,7 @@ pub(super) fn update_shared_binding(shared: &Shared, binding: HotkeyBinding) {
         }
         *current = binding;
     }
-    shared
-        .trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+    shared.trigger_held.store(false, Ordering::SeqCst);
 }
 
 pub(super) fn update_shared_modifier_shortcuts(
@@ -94,43 +88,34 @@ pub(super) fn update_shared_modifier_shortcuts(
 ) {
     *shared.qa_trigger.write() = qa_trigger;
     *shared.translation_trigger.write() = translation_trigger;
-    shared
-        .qa_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+    shared.qa_trigger_held.store(false, Ordering::SeqCst);
     shared
         .translation_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+        .store(false, Ordering::SeqCst);
 }
 
 pub(super) fn reset_shared_held_state(shared: &Shared) {
-    shared
-        .trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-    shared
-        .qa_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+    shared.trigger_held.store(false, Ordering::SeqCst);
+    shared.qa_trigger_held.store(false, Ordering::SeqCst);
     shared
         .translation_trigger_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+        .store(false, Ordering::SeqCst);
     shared
         .translation_modifier_held
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+        .store(false, Ordering::SeqCst);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::Ordering;
 
     fn shared_with_held_latches() -> Shared {
         Shared {
-            binding: RwLock::new(HotkeyBinding::default()),
             trigger_held: AtomicBool::new(true),
-            qa_trigger: RwLock::new(None),
             qa_trigger_held: AtomicBool::new(true),
-            translation_trigger: RwLock::new(None),
             translation_trigger_held: AtomicBool::new(true),
             translation_modifier_held: AtomicBool::new(true),
+            ..Shared::default()
         }
     }
 

@@ -4,10 +4,11 @@
 //! character buffer, and detects PI trigger patterns (`*-` / `--`). When a
 //! trigger is found, it spawns a [`TriggerJob`] for execution.
 //!
-//! The listener supports two modes:
-//! * **Grab** — actively intercepts keys (prevents them from reaching the
-//!   foreground app) while a trigger is being typed.
-//! * **Listen** (passive fallback) — only monitors keys without interception.
+//! The listener uses **grab** mode — actively intercepts keys (prevents them
+//! from reaching the foreground app) while a trigger is being typed. If grab
+//! fails (e.g. missing accessibility permissions), Direct Insert is disabled
+//! entirely; a passive listen-only mode cannot swallow the Return key and would
+//! leave trigger prefixes in the user's input field.
 
 use super::insert::{execute_trigger_job, DirectInsertError};
 use super::parsing::{
@@ -15,11 +16,10 @@ use super::parsing::{
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
     touch_last_input as shared_touch_last_input,
 };
-use crate::insert_types::RapidToken;
 use super::types::DirectInsertListenerStatus;
-use rdev::{grab, listen, simulate, Event, EventType, Key};
+use crate::insert_types::RapidToken;
+use rdev::{grab, simulate, Event, EventType, Key};
 use std::panic::{self, AssertUnwindSafe};
-use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
@@ -66,22 +66,10 @@ struct PiTriggerRuntime {
 }
 
 /// Bundled state for the macOS PI trigger listener.
-///
-/// Contains the PiTriggerRuntime (channel, buffer, flags), the listener status
-/// (ready state, mode description), and the join handle for the listener thread.
-///
-/// **Why OnceLock**: Cannot be eliminated because the rdev grab/listen callbacks
-/// run on a CoreGraphics CFRunLoop thread and require static-lifetime access to
-/// the runtime state.
-///
-/// **Initialization**: Called once during app startup via
-/// `pi_trigger::init_pi_trigger_listener(app_handle)` in `main.rs` setup.
-/// **Shutdown**: `shutdown()` is called during exit via
-/// `pi_trigger::shutdown_pi_trigger_listener()`.
+/// OnceLock needed: rdev callbacks run on CoreGraphics CFRunLoop (static lifetime required)
 struct MacosPiTriggerState {
     runtime: PiTriggerRuntime,
     listener_status: Mutex<DirectInsertListenerStatus>,
-    listener_join_handle: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
 static PI_TRIGGER_STATE: OnceLock<MacosPiTriggerState> = OnceLock::new();
@@ -100,18 +88,20 @@ fn update_listener_status(ready: bool, mode: &str, detail: Option<String>) {
         }
     }
 }
+// ponytail: Simple mutex lock-and-set pattern; retained for clarity
 
 pub(super) fn listener_status() -> DirectInsertListenerStatus {
     PI_TRIGGER_STATE
         .get()
         .and_then(|state| state.listener_status.lock().ok())
         .map(|status| status.clone())
-        .unwrap_or(DirectInsertListenerStatus {
+        .unwrap_or_else(|| DirectInsertListenerStatus {
             ready: false,
-            mode: "unknown".to_string(),
-            detail: Some("Direct Insert listener status is temporarily unavailable.".to_string()),
+            mode: "unknown".into(),
+            detail: Some("Direct Insert listener status is temporarily unavailable.".into()),
         })
 }
+// ponytail: Chain is clear and efficient; using unwrap_or_else for lazy fallback
 
 pub(super) fn init(app_handle: &AppHandle) {
     if PI_TRIGGER_STATE.get().is_some() {
@@ -137,7 +127,6 @@ pub(super) fn init(app_handle: &AppHandle) {
                 mode: "starting".to_string(),
                 detail: Some("Direct Insert listener is still starting.".to_string()),
             }),
-            listener_join_handle: Mutex::new(None),
         })
         .is_err()
     {
@@ -148,12 +137,7 @@ pub(super) fn init(app_handle: &AppHandle) {
     thread::spawn(move || {
         super::run_trigger_worker_loop(worker_app, receiver, process_trigger_job);
     });
-    let listener_handle = thread::spawn(listener_loop);
-    if let Some(state) = PI_TRIGGER_STATE.get() {
-        if let Ok(mut guard) = state.listener_join_handle.lock() {
-            *guard = Some(listener_handle);
-        }
-    }
+    thread::spawn(listener_loop);
 
     tracing::info!("Global trigger listener initialized (macOS)");
 }
@@ -170,7 +154,7 @@ fn listener_loop() {
         // to unwind through C frames, which is undefined behavior and causes SIGABRT.
         // catch_unwind prevents that — on panic we simply pass the event through.
         let panic_fallback = event.clone();
-        let swallow = match panic::catch_unwind(AssertUnwindSafe(|| handle_event(event, true))) {
+        let swallow = match panic::catch_unwind(AssertUnwindSafe(|| handle_event(event))) {
             Ok(should_swallow) => should_swallow,
             Err(panic_payload) => {
                 tracing::error!(panic = ?panic_payload, "PANIC in grab callback (suppressed to avoid SIGABRT)");
@@ -191,36 +175,11 @@ fn listener_loop() {
             "grab-failed",
             Some(format!("Global keyboard grab failed: {:?}", error)),
         );
-        tracing::warn!(error = ?error, "Global keyboard grab unavailable, falling back to passive listener");
-        update_listener_status(
-            false,
-            "listen",
-            Some(
-                "Passive listener mode: trigger processing is disabled because \
-                 key interception (grab) is unavailable. The Return key cannot \
-                 be swallowed, so triggers would leave residual text in the \
-                 input field."
-                    .to_string(),
-            ),
-        );
-        if let Err(listen_error) = listen(|event| {
-            // Same panic guard for listen callback
-            let _ = panic::catch_unwind(AssertUnwindSafe(|| handle_event(event, false)));
-        }) {
-            update_listener_status(
-                false,
-                "unavailable",
-                Some(format!(
-                    "Direct Insert listener failed in both grab and passive modes: {:?}",
-                    listen_error
-                )),
-            );
-            tracing::error!(error = ?listen_error, "Failed to start passive keyboard listener");
-        }
+        tracing::error!(error = ?error, "Global keyboard grab unavailable; Direct Insert is disabled");
     }
 }
 
-fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
+fn handle_event(event: Event) -> bool {
     let state = match PI_TRIGGER_STATE.get() {
         Some(state) => state,
         None => return false,
@@ -231,12 +190,7 @@ fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
     }
 
     match event.event_type {
-        EventType::KeyPress(key) => handle_key_press(
-            &state.runtime,
-            key,
-            event.name.as_deref(),
-            can_swallow_enter,
-        ),
+        EventType::KeyPress(key) => handle_key_press(&state.runtime, key, event.name.as_deref()),
         EventType::KeyRelease(key) => {
             if state.runtime.capture_suspend_count.load(Ordering::Acquire) > 0 {
                 return false;
@@ -248,12 +202,7 @@ fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
     }
 }
 
-fn handle_key_press(
-    runtime: &PiTriggerRuntime,
-    key: Key,
-    key_name: Option<&str>,
-    can_swallow_enter: bool,
-) -> bool {
+fn handle_key_press(runtime: &PiTriggerRuntime, key: Key, key_name: Option<&str>) -> bool {
     if runtime.capture_suspend_count.load(Ordering::Acquire) > 0 {
         return false;
     }
@@ -282,52 +231,37 @@ fn handle_key_press(
 
     if is_current_process_foreground_macos() {
         clear_runtime_input_buffer(&runtime.input_buffer);
-        touch_last_input(runtime);
+        shared_touch_last_input(&runtime.last_input_at);
         return false;
     }
 
-    reset_buffer_if_idle(runtime);
+    shared_reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
 
     if matches!(key, Key::Return | Key::KpReturn) {
         let mut swallow_enter = false;
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             if let Some((tokens, token_length)) = extract_trigger_from_buffer(&buffer) {
-                if can_swallow_enter {
-                    // Grab mode: swallow the Return key and process the trigger.
-                    // The token_length backspaces will clean up the trigger prefix
-                    // (e.g. `*-123`) from the input field.
-                    //
-                    // Capture focus snapshot IMMEDIATELY in the keyboard hook
-                    // callback, while the target application still has focus.
-                    // This prevents the race condition where focus changes
-                    // between trigger detection and process_trigger_job execution
-                    // on the worker thread.
-                    let focus_snapshot = capture_focus_snapshot();
-                    let job = TriggerJob {
-                        tokens,
-                        token_length,
-                        focus_snapshot,
-                    };
-                    swallow_enter = runtime.sender.send(job).is_ok();
-                } else {
-                    // Listen (passive fallback) mode: cannot swallow the Return
-                    // key. If we processed the trigger, the unswallowed Return
-                    // would reach the target application's input field, causing
-                    // `*-123\n` to appear and potentially triggering premature
-                    // form submission or message sending before the backspace
-                    // cleanup could run. Skip trigger processing entirely —
-                    // the user's input passes through unchanged.
-                    tracing::warn!(
-                        "Trigger pattern detected but ignored: listen mode \
-                         cannot swallow the Return key. Trigger processing \
-                         requires grab mode."
-                    );
-                }
+                // Grab mode: swallow the Return key and process the trigger.
+                // The token_length backspaces will clean up the trigger prefix
+                // (e.g. `*-123`) from the input field.
+                //
+                // Capture focus snapshot IMMEDIATELY in the keyboard hook
+                // callback, while the target application still has focus.
+                // This prevents the race condition where focus changes
+                // between trigger detection and process_trigger_job execution
+                // on the worker thread.
+                let focus_snapshot = capture_focus_snapshot();
+                let job = TriggerJob {
+                    tokens,
+                    token_length,
+                    focus_snapshot,
+                };
+                swallow_enter = runtime.sender.send(job).is_ok();
             }
             buffer.clear();
         }
 
-        touch_last_input(runtime);
+        shared_touch_last_input(&runtime.last_input_at);
         return swallow_enter;
     }
 
@@ -335,12 +269,12 @@ fn handle_key_press(
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             buffer.pop();
         }
-        touch_last_input(runtime);
+        shared_touch_last_input(&runtime.last_input_at);
         return false;
     }
 
     if has_blocking_modifier(runtime) {
-        touch_last_input(runtime);
+        shared_touch_last_input(&runtime.last_input_at);
         return false;
     }
 
@@ -348,7 +282,7 @@ fn handle_key_press(
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             append_buffer_char_with_limit(&mut buffer, ch);
         }
-        touch_last_input(runtime);
+        shared_touch_last_input(&runtime.last_input_at);
     }
 
     false
@@ -419,10 +353,12 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
         let target_window = crate::insert_session::ForegroundWindowInfo {
             window_title: resolved_window_title,
-            process_name: focus_snapshot
-                .bundle_identifier
-                .clone()
-                .or_else(|| Some(format!("PID: {}", focus_snapshot.process_id))),
+            process_name: Some(
+                focus_snapshot
+                    .bundle_identifier
+                    .clone()
+                    .unwrap_or_else(|| format!("PID: {}", focus_snapshot.process_id)),
+            ),
             window_handle: window_handle.clone(),
             focus_handle: focus_handle.clone(),
             window_id: focus_snapshot.window_id,
@@ -458,25 +394,10 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 /// caller (`restore_focus_and_backspace`) mitigates this by ensuring focus
 /// is on the target before calling `simulate_backspace`.
 const SIMULATE_RETRY_MAX: usize = 3;
-
-/// Delay between retry attempts for a single `rdev::simulate` call.
 const SIMULATE_RETRY_DELAY: Duration = Duration::from_millis(5);
-
-/// Delay between each backspace key press / release pair.
-///
-/// Some target applications (notably Electron-based editors) need time to
-/// process each key event. The previous 2 ms delay was too fast and could
-/// cause events to be coalesced or dropped.
 const BACKSPACE_INTER_KEY_DELAY: Duration = Duration::from_millis(5);
-
-/// Post-sequence settling delay.
-///
-/// After all backspace keys are sent, wait for the target application to
-/// process them before returning. Without this delay, the caller may proceed
-/// to the next step (e.g. clipboard paste) before the target app has finished
-/// deleting characters, causing the pasted content to be inserted at the wrong
-/// cursor position or interleaved with residual token characters.
 const BACKSPACE_SETTLING_DELAY: Duration = Duration::from_millis(10);
+// ponytail: Delay constants maintained for reliability; could use config if tuning needed
 
 fn simulate_backspace(count: usize) -> Result<(), String> {
     if count == 0 {
@@ -484,59 +405,13 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
     }
 
     tracing::debug!(count = count, "Sending backspace to clear trigger prefix");
-
-    let primary_result = simulate_backspace_with_rdev(count);
-    if primary_result.is_ok() {
-        // rdev::simulate on macOS posts events via CGEvent::post(HID), which
-        // returns Ok even when the event is silently dropped (e.g. missing
-        // accessibility permissions). We cannot verify deletion without
-        // reading the target app's text field (impractical without full
-        // accessibility APIs). The settling delay in simulate_backspace_with_rdev
-        // gives the target app time to process events, and the caller
-        // (restore_focus_and_backspace) ensures focus is on the target before
-        // calling us. If the token still remains, the user will see it in
-        // their input field and can manually delete it.
-        tracing::debug!(
-            count = count,
-            "Backspace sent via rdev; deletion effectiveness could not be verified"
-        );
-        return Ok(());
-    }
-
-    let primary_error = primary_result
-        .err()
-        .unwrap_or_else(|| "backspace simulation failed".to_string());
-
-    tracing::warn!(
-        count = count,
-        error = %primary_error,
-        "rdev backspace failed, falling back to osascript"
-    );
-
-    simulate_backspace_with_osascript(count).map_err(|fallback_error| {
-        format!(
-            "Failed to clear trigger prefix ({} characters). \
-             rdev: {}; osascript fallback: {}. \
-             The trigger prefix may remain in the input field.",
-            count, primary_error, fallback_error,
-        )
-    })
+    simulate_backspace_with_rdev(count)
 }
 
 fn simulate_backspace_with_rdev(count: usize) -> Result<(), String> {
-    for i in 0..count {
-        simulate_with_retry(
-            &EventType::KeyPress(Key::Backspace),
-            "Backspace press",
-            i + 1,
-            count,
-        )?;
-        simulate_with_retry(
-            &EventType::KeyRelease(Key::Backspace),
-            "Backspace release",
-            i + 1,
-            count,
-        )?;
+    for _ in 0..count {
+        simulate_with_retry(&EventType::KeyPress(Key::Backspace), "Backspace press")?;
+        simulate_with_retry(&EventType::KeyRelease(Key::Backspace), "Backspace release")?;
         thread::sleep(BACKSPACE_INTER_KEY_DELAY);
     }
 
@@ -553,12 +428,7 @@ fn simulate_backspace_with_rdev(count: usize) -> Result<(), String> {
 /// be created (e.g. `CGEventSource` allocation failure). `CGEvent::post` itself
 /// does not report errors — it silently drops events when accessibility
 /// permissions are missing, which we cannot detect at this layer.
-fn simulate_with_retry(
-    event_type: &EventType,
-    stage: &'static str,
-    key_index: usize,
-    total_keys: usize,
-) -> Result<(), String> {
+fn simulate_with_retry(event_type: &EventType, stage: &'static str) -> Result<(), String> {
     for attempt in 0..SIMULATE_RETRY_MAX {
         match simulate(event_type) {
             Ok(()) => return Ok(()),
@@ -568,8 +438,6 @@ fn simulate_with_retry(
                         attempt = attempt + 1,
                         max_attempts = SIMULATE_RETRY_MAX,
                         stage = stage,
-                        key_index = key_index,
-                        total_keys = total_keys,
                         "rdev::simulate failed, retrying"
                     );
                     thread::sleep(SIMULATE_RETRY_DELAY);
@@ -579,41 +447,10 @@ fn simulate_with_retry(
             }
         }
     }
-    // Unreachable: the loop returns Ok on success or Err on the final attempt
-    // (attempt+1 == SIMULATE_RETRY_MAX). Kept as a type-satisfying tail.
-    unreachable!("simulate_with_retry loop must return within SIMULATE_RETRY_MAX iterations")
+    Err(format!("Failed to simulate {}", stage))
 }
 
-fn simulate_backspace_with_osascript(count: usize) -> Result<(), String> {
-    let script = format!(
-        "tell application \"System Events\"\nrepeat {} times\nkey code 51\nend repeat\nend tell",
-        count
-    );
-    let output = Command::new("osascript")
-        .arg("-e")
-        .arg(script)
-        .output()
-        .map_err(|error| format!("Failed to execute osascript for Backspace: {}", error))?;
-
-    if output.status.success() {
-        Ok(())
-    } else {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        Err(format!(
-            "osascript Backspace simulation failed: {}",
-            stderr.trim()
-        ))
-    }
-}
-
-fn touch_last_input(runtime: &PiTriggerRuntime) {
-    shared_touch_last_input(&runtime.last_input_at);
-}
-
-fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
-    shared_reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
-}
-
+// ponytail: Simple accessors inlined where called; keeping modifier functions for clarity
 fn has_blocking_modifier(runtime: &PiTriggerRuntime) -> bool {
     runtime.modifiers.load(Ordering::Relaxed) & (MOD_CTRL | MOD_ALT | MOD_META) != 0
 }
@@ -762,7 +599,7 @@ mod tests {
     #[test]
     fn printable_key_names_and_trigger_fallbacks_still_map_to_chars() {
         assert_eq!(map_keypress_to_char(Some("é"), Key::KeyE, false), Some('é'));
-        assert_eq!(map_keypress_to_char(None, Key::Num8, true), Some('*'));
+        assert_eq!(map_keypress_to_char(None, Key::Num8, true), Some('*')); // US layout fallback
         assert_eq!(map_keypress_to_char(None, Key::Minus, false), Some('-'));
     }
 
@@ -970,13 +807,5 @@ pub(super) fn shutdown() {
     let _ = simulate(&EventType::KeyPress(Key::CapsLock));
     let _ = simulate(&EventType::KeyRelease(Key::CapsLock));
 
-    // Detach the listener thread -- OS reclaims resources on process exit
-    if let Some(state) = PI_TRIGGER_STATE.get() {
-        if let Ok(mut guard) = state.listener_join_handle.lock() {
-            if let Some(handle) = guard.take() {
-                std::mem::drop(handle);
-            }
-        }
-    }
     tracing::info!("macOS listener shutdown complete");
 }

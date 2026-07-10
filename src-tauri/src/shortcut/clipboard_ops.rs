@@ -21,7 +21,7 @@ pub(crate) fn copy_media_file_to_clipboard_internal(
 
     let path = std::path::Path::new(file_path);
     if !path.exists() {
-        return Err(format!("File file not found: {}", file_path));
+        return Err(format!("File not found: {}", file_path));
     }
 
     #[cfg(windows)]
@@ -51,7 +51,8 @@ pub(crate) fn copy_insert_part_to_clipboard_with_mode(
 
 #[cfg(not(windows))]
 fn copy_file_path_to_file_list_clipboard_cross_platform(file_path: &str) -> Result<(), String> {
-    let canonical_path = canonicalize_clipboard_file_path(file_path)?;
+    // ponytail: empty/exists already validated by copy_media_file_to_clipboard_internal
+    let canonical_path = std::fs::canonicalize(file_path).context("Failed to resolve file path")?;
 
     #[cfg(target_os = "macos")]
     {
@@ -64,20 +65,6 @@ fn copy_file_path_to_file_list_clipboard_cross_platform(file_path: &str) -> Resu
     }
 
     copy_file_path_to_file_list_clipboard_arboard(&canonical_path)
-}
-
-#[cfg(not(windows))]
-fn canonicalize_clipboard_file_path(file_path: &str) -> Result<std::path::PathBuf, String> {
-    if file_path.trim().is_empty() {
-        return Err("File path is empty".to_string());
-    }
-
-    let source_path = std::path::Path::new(file_path);
-    if !source_path.exists() {
-        return Err(format!("File not found: {}", file_path));
-    }
-
-    std::fs::canonicalize(source_path).context("Failed to resolve file path")
 }
 
 #[cfg(not(windows))]
@@ -133,19 +120,8 @@ fn copy_file_path_to_file_list_clipboard_macos_native(
 
 #[cfg(windows)]
 pub(crate) fn copy_file_path_to_file_list_clipboard_windows(file_path: &str) -> Result<(), String> {
-    use std::path::Path;
-
-    if file_path.trim().is_empty() {
-        return Err("File path is empty".to_string());
-    }
-
-    let source_path = Path::new(file_path);
-    if !source_path.exists() {
-        return Err(format!("File not found: {}", file_path));
-    }
-
-    let canonical_path =
-        std::fs::canonicalize(source_path).context("Failed to resolve file path")?;
+    // ponytail: empty/exists already validated by copy_media_file_to_clipboard_internal
+    let canonical_path = std::fs::canonicalize(file_path).context("Failed to resolve file path")?;
     let canonical = canonical_path.to_string_lossy().to_string();
     let file_list = [canonical.as_str()];
 
@@ -184,10 +160,8 @@ pub(crate) fn is_file_list_clipboard_ready() -> bool {
 }
 
 #[cfg(target_os = "macos")]
-#[allow(unused_imports)]
 pub(crate) fn is_file_list_clipboard_ready() -> bool {
     use cocoa::base::{id, nil, BOOL, YES};
-    use cocoa::foundation::NSArray;
     use objc::{class, msg_send, sel, sel_impl};
 
     unsafe {
@@ -408,7 +382,7 @@ mod tests {
         let part = InsertPart::FilePath("/nonexistent/file.mp4".to_string());
         let error =
             copy_insert_part_to_clipboard_with_mode(&part).expect_err("missing file should fail");
-        assert!(error.contains("file not found"));
+        assert!(error.contains("not found"));
     }
 
     // -------------------------------------------------------------------
@@ -419,46 +393,5 @@ mod tests {
     fn is_text_clipboard_ready_returns_false_for_empty_text() {
         // Empty expected text should always return false
         assert!(!is_text_clipboard_ready(""));
-    }
-
-    // -------------------------------------------------------------------
-    // canonicalize_clipboard_file_path (non-Windows)
-    // -------------------------------------------------------------------
-
-    #[cfg(not(windows))]
-    #[test]
-    fn canonicalize_rejects_empty_path() {
-        let error = canonicalize_clipboard_file_path("").expect_err("empty path should fail");
-        assert!(error.contains("File path is empty"));
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn canonicalize_rejects_blank_path() {
-        let error = canonicalize_clipboard_file_path("   ").expect_err("blank path should fail");
-        assert!(error.contains("File path is empty"));
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn canonicalize_rejects_nonexistent_path() {
-        let error = canonicalize_clipboard_file_path("/nonexistent/file.txt")
-            .expect_err("missing file should fail");
-        assert!(error.contains("File not found"));
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn canonicalize_resolves_existing_file() {
-        use std::fs;
-        use tempfile::NamedTempFile;
-
-        let temp = NamedTempFile::new().expect("temp file creation");
-        let _ = fs::write(temp.path(), b"test content");
-        let path = temp.path().to_string_lossy().to_string();
-
-        let result =
-            canonicalize_clipboard_file_path(&path).expect("existing file should canonicalize");
-        assert!(result.exists(), "canonicalized path should exist");
     }
 }

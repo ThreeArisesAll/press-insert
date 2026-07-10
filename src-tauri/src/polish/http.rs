@@ -10,14 +10,7 @@ use std::time::Duration;
 use crate::polish::types::LLMError;
 
 pub(crate) fn safe_str_slice(s: &str, end: usize) -> &str {
-    if end >= s.len() {
-        return s;
-    }
-    let mut cut = end;
-    while cut > 0 && !s.is_char_boundary(cut) {
-        cut -= 1;
-    }
-    &s[..cut]
+    &s[..s.floor_char_boundary(end)]
 }
 pub(crate) fn chat_completions_url(base_url: &str) -> String {
     let trimmed = base_url.trim();
@@ -51,24 +44,17 @@ pub(crate) async fn send_with_transient_retry(
                 e
             );
             tokio::time::sleep(Duration::from_millis(RETRY_DELAY_MS)).await;
-            match request.send().await {
-                Ok(r) => Ok(r),
-                Err(e2) => {
-                    if e2.is_timeout() {
-                        Err(LLMError::Timeout)
-                    } else {
-                        Err(LLMError::Network(e2.to_string()))
-                    }
-                }
-            }
+            request.send().await.map_err(map_send_error)
         }
-        Err(e) => {
-            if e.is_timeout() {
-                Err(LLMError::Timeout)
-            } else {
-                Err(LLMError::Network(e.to_string()))
-            }
-        }
+        Err(e) => Err(map_send_error(e)),
+    }
+}
+
+fn map_send_error(e: reqwest::Error) -> LLMError {
+    if e.is_timeout() {
+        LLMError::Timeout
+    } else {
+        LLMError::Network(e.to_string())
     }
 }
 pub(crate) fn should_bypass_proxy_for_base_url(base_url: &str) -> bool {

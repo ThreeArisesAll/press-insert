@@ -43,8 +43,8 @@ pub(crate) fn context_premise(
     // Simple-Traditional co-selection: if working_languages contains both
     // "简体中文" and "繁体中文", skip ALL Chinese variant clauses to avoid
     // injecting contradictory script instructions.
-    let both_chinese = langs.iter().any(|&l| l == "简体中文")
-        && langs.iter().any(|&l| l == "繁体中文");
+    let both_chinese =
+        langs.iter().any(|&l| l == "简体中文") && langs.iter().any(|&l| l == "繁体中文");
 
     // Collect variant guidance sub-clauses for matched working languages.
     let variant_lines: Vec<String> = langs
@@ -93,11 +93,7 @@ pub(crate) fn compose_polish_prompts(
     has_prior_turns: bool,
 ) -> (String, String) {
     let mut system_prompt = compose_system_prompt(style_system_prompt, hotwords);
-    if let Some(premise) = context_premise(
-        working_languages,
-        language_variants,
-        front_app,
-    ) {
+    if let Some(premise) = context_premise(working_languages, language_variants, front_app) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
     }
     // issue #609 F-02: append adversarial defense wording to system prompt end,
@@ -139,13 +135,10 @@ pub(crate) fn assemble_polish_system_prompt(
         front_app,
         has_prior_turns,
     );
-    let context_premise = context_premise(
-        working_languages,
-        language_variants,
-        front_app,
-    )
-    .unwrap_or_default();
-    let hotword_block = compose_hotword_block_preview(hotwords);
+    let context_premise =
+        context_premise(working_languages, language_variants, front_app).unwrap_or_default();
+    // ponytail: preview reuses build_hotword_block verbatim — what settings shows is what the LLM gets.
+    let hotword_block = build_hotword_block(hotwords);
     let history_instruction = if has_prior_turns {
         prompts::polish_context_instruction().to_string()
     } else {
@@ -172,11 +165,7 @@ pub(crate) fn compose_translate_prompts(
     let mut system_prompt = prompts::translate_system_prompt(target_language);
     // Translation mode: pass empty HashMap to exempt variant injection.
     let empty_variants: HashMap<String, String> = HashMap::new();
-    if let Some(premise) = context_premise(
-        working_languages,
-        &empty_variants,
-        front_app,
-    ) {
+    if let Some(premise) = context_premise(working_languages, &empty_variants, front_app) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
     }
     let user_prompt = prompts::user_prompt(raw_text);
@@ -188,11 +177,7 @@ pub(crate) fn compose_qa_system_prompt(
     front_app: Option<&str>,
 ) -> String {
     let mut system_prompt = prompts::qa_system_prompt();
-    if let Some(premise) = context_premise(
-        working_languages,
-        language_variants,
-        front_app,
-    ) {
+    if let Some(premise) = context_premise(working_languages, language_variants, front_app) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
     }
     system_prompt
@@ -246,11 +231,4 @@ pub(crate) fn compose_system_prompt(style_system_prompt: &str, hotwords: &[Strin
         return base.to_string();
     }
     format!("{}\n\n{}", base, build_hotword_block(hotwords))
-}
-
-pub(crate) fn compose_hotword_block_preview(hotwords: &[String]) -> String {
-    // Style Pack settings page preview 100% uses same text as system prompt, avoiding
-    // "what you see in settings is one thing, what actually goes to LLM is another"
-    // inconsistency. Empty hotwords returns pure typo correction guide.
-    build_hotword_block(hotwords)
 }

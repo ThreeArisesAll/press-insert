@@ -6,6 +6,7 @@ use crate::insert_types::{InsertPart, RapidToken};
 use crate::shortcut::types::prepare_insert_parts_from_contents;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use uuid::Uuid;
 
 fn make_content(
     rapid_id: i64,
@@ -32,10 +33,40 @@ fn make_content(
     }
 }
 
+// ── request_id allocation tests ──
+
+#[test]
+fn request_id_has_correct_prefix() {
+    let id = format!("direct-insert-template-{}", Uuid::new_v4());
+    assert!(
+        id.starts_with("direct-insert-template-"),
+        "request_id should start with 'direct-insert-template-', got: {id}"
+    );
+}
+
+#[test]
+fn request_id_contains_valid_uuid_v4() {
+    let id = format!("direct-insert-template-{}", Uuid::new_v4());
+    let uuid_part = id
+        .strip_prefix("direct-insert-template-")
+        .expect("prefix should be present");
+    let parsed: Uuid = uuid_part
+        .parse()
+        .expect("UUID part should parse as a valid UUID");
+    assert_eq!(
+        parsed.get_version(),
+        Some(uuid::Version::Random),
+        "UUID should be version 4 (random)"
+    );
+}
+
 #[test]
 fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
     // Lookup NotFound errors are suppressed (silent-clear via backspace).
-    assert!(DirectInsertError::NotFound { token: RapidToken::Id(888) }.should_suppress_notification());
+    assert!(DirectInsertError::NotFound {
+        token: RapidToken::Id(888)
+    }
+    .should_suppress_notification());
     // Non-NotFound lookup errors (e.g. database failures) are NOT suppressed —
     // the user needs to know. These are now reported as Other.
     assert!(!DirectInsertError::Other(
@@ -80,7 +111,10 @@ fn direct_insert_error_display_preserves_messages() {
     // Display impl must produce readable strings for logging and event
     // emission.
     assert_eq!(
-        DirectInsertError::NotFound { token: RapidToken::Id(42) }.to_string(),
+        DirectInsertError::NotFound {
+            token: RapidToken::Id(42)
+        }
+        .to_string(),
         "Content for token '42' was not found."
     );
     assert_eq!(
@@ -120,9 +154,20 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
     ];
 
     let template_values = HashMap::new();
-    let parts =
-        prepare_insert_parts_from_contents(&[RapidToken::Id(1), RapidToken::Id(2), RapidToken::Id(3), RapidToken::Id(4), RapidToken::Id(5), RapidToken::Id(6)], &contents, &template_values, false)
-            .expect("mixed sequence should assemble");
+    let parts = prepare_insert_parts_from_contents(
+        &[
+            RapidToken::Id(1),
+            RapidToken::Id(2),
+            RapidToken::Id(3),
+            RapidToken::Id(4),
+            RapidToken::Id(5),
+            RapidToken::Id(6),
+        ],
+        &contents,
+        &template_values,
+        false,
+    )
+    .expect("mixed sequence should assemble");
 
     // prepare_insert_parts_from_contents emits one part per content;
     // consecutive text merging is plan_insert_sequence's job.
@@ -154,9 +199,18 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
     ];
 
     let template_values = HashMap::new();
-    let parts =
-        prepare_insert_parts_from_contents(&[RapidToken::Id(20), RapidToken::Id(84), RapidToken::Id(60), RapidToken::Id(80)], &contents, &template_values, false)
-            .expect("missing media payloads should be skipped");
+    let parts = prepare_insert_parts_from_contents(
+        &[
+            RapidToken::Id(20),
+            RapidToken::Id(84),
+            RapidToken::Id(60),
+            RapidToken::Id(80),
+        ],
+        &contents,
+        &template_values,
+        false,
+    )
+    .expect("missing media payloads should be skipped");
 
     assert_eq!(
         parts,
@@ -175,8 +229,13 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
     ];
 
     let template_values = HashMap::new();
-    let error = prepare_insert_parts_from_contents(&[RapidToken::Id(84), RapidToken::Id(80)], &contents, &template_values, false)
-        .expect_err("all unavailable media payloads should produce an empty-content error");
+    let error = prepare_insert_parts_from_contents(
+        &[RapidToken::Id(84), RapidToken::Id(80)],
+        &contents,
+        &template_values,
+        false,
+    )
+    .expect_err("all unavailable media payloads should produce an empty-content error");
 
     assert!(
         error.contains("empty"),
@@ -192,8 +251,13 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
     ];
 
     let template_values = HashMap::new();
-    let error = prepare_insert_parts_from_contents(&[RapidToken::Id(1), RapidToken::Id(2)], &contents, &template_values, false)
-        .expect_err("all empty/None text values should produce an empty-content error");
+    let error = prepare_insert_parts_from_contents(
+        &[RapidToken::Id(1), RapidToken::Id(2)],
+        &contents,
+        &template_values,
+        false,
+    )
+    .expect_err("all empty/None text values should produce an empty-content error");
 
     assert!(
         error.contains("empty"),
@@ -222,8 +286,13 @@ fn build_direct_insert_parts_renders_template_variables() {
         ("team".to_string(), "Support".to_string()),
     ]);
 
-    let parts = prepare_insert_parts_from_contents(&[RapidToken::Id(11), RapidToken::Id(12)], &contents, &template_values, false)
-        .expect("template text should render");
+    let parts = prepare_insert_parts_from_contents(
+        &[RapidToken::Id(11), RapidToken::Id(12)],
+        &contents,
+        &template_values,
+        false,
+    )
+    .expect("template text should render");
 
     // Per-content rendering; the two rendered parts are merged later by
     // plan_insert_sequence. Both orders produce the same final text since
@@ -303,13 +372,21 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
     )];
     let template_values = HashMap::from([("val".to_string(), "a\rb\r".to_string())]);
 
-    let terminal_parts =
-        prepare_insert_parts_from_contents(&[RapidToken::Id(11)], &contents, &template_values, true)
-            .expect("terminal mode should render");
+    let terminal_parts = prepare_insert_parts_from_contents(
+        &[RapidToken::Id(11)],
+        &contents,
+        &template_values,
+        true,
+    )
+    .expect("terminal mode should render");
 
-    let non_terminal_parts =
-        prepare_insert_parts_from_contents(&[RapidToken::Id(11)], &contents, &template_values, false)
-            .expect("non-terminal mode should render");
+    let non_terminal_parts = prepare_insert_parts_from_contents(
+        &[RapidToken::Id(11)],
+        &contents,
+        &template_values,
+        false,
+    )
+    .expect("non-terminal mode should render");
 
     assert_eq!(terminal_parts, vec![InsertPart::Text("ab".to_string())]);
     assert_eq!(non_terminal_parts, vec![InsertPart::Text("ab".to_string())]);
@@ -332,7 +409,10 @@ fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
         ),
     ];
 
-    let variables = collect_direct_insert_template_variables(&[RapidToken::Id(12), RapidToken::Id(11)], &contents);
+    let variables = collect_direct_insert_template_variables(
+        &[RapidToken::Id(12), RapidToken::Id(11)],
+        &contents,
+    );
 
     assert_eq!(variables, vec!["team", "ticket", "name"]);
 }

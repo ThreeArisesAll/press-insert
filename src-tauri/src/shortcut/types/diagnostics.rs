@@ -2,22 +2,15 @@
 //!
 //! This module is only compiled during testing.
 
-use serde::{Deserialize, Serialize};
-
 use super::core::PasteHotkeyMode;
 use crate::insert_types::DirectInsertListenerStatus;
 
 #[cfg(test)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug)]
 pub struct InsertCapabilityDiagnostics {
-    pub platform: String,
-    pub runtime_context: String,
     pub confirmation_scope: String,
     pub window_confirmation_available: bool,
     pub direct_insert_listener_ready: bool,
-    pub direct_insert_listener_mode: String,
-    pub paste_hotkey_mode: String,
-    pub paste_hotkey_label: String,
     pub summary: String,
     pub details: Vec<String>,
 }
@@ -29,7 +22,6 @@ pub struct InsertCapabilityDiagnostics {
 #[cfg(test)]
 pub(crate) fn build_insert_capability_diagnostics(
     platform: &str,
-    runtime_context: &str,
     confirmation_scope: &str,
     window_confirmation_available: bool,
     direct_insert_listener: DirectInsertListenerStatus,
@@ -101,18 +93,9 @@ pub(crate) fn build_insert_capability_diagnostics(
     }
 
     InsertCapabilityDiagnostics {
-        platform: platform.to_string(),
-        runtime_context: runtime_context.to_string(),
         confirmation_scope: confirmation_scope.to_string(),
         window_confirmation_available,
         direct_insert_listener_ready: direct_insert_listener.ready,
-        direct_insert_listener_mode: direct_insert_listener.mode,
-        paste_hotkey_mode: match paste_hotkey_mode {
-            PasteHotkeyMode::Standard => "ctrl-v",
-            PasteHotkeyMode::CtrlShiftV => "ctrl-shift-v",
-        }
-        .to_string(),
-        paste_hotkey_label: paste_hotkey_mode.effective_paste_label().to_string(),
         summary,
         details,
     }

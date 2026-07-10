@@ -152,6 +152,55 @@ pub(crate) fn bottom_visual_position(
     (x, y)
 }
 
+/// Physical monitor rect + DPI scale for the foreground window's monitor.
+///
+/// Used by `capsule_layout_snapshot` on Windows to position the capsule on the
+/// same monitor as the app being typed in, rather than the app's own monitor.
+#[cfg(target_os = "windows")]
+pub(crate) struct ForegroundMonitorInfo {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+    pub scale: f64,
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn foreground_window_monitor() -> Option<ForegroundMonitorInfo> {
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    use windows::Win32::UI::HiDpi::GetDpiForWindow;
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if monitor.is_invalid() {
+            return None;
+        }
+        let mut mi = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !GetMonitorInfoW(monitor, &mut mi as *mut MONITORINFO).as_bool() {
+            return None;
+        }
+        let dpi = GetDpiForWindow(hwnd);
+        let scale = (dpi as f64 / 96.0).max(0.1);
+        Some(ForegroundMonitorInfo {
+            left: mi.rcMonitor.left,
+            top: mi.rcMonitor.top,
+            right: mi.rcMonitor.right,
+            bottom: mi.rcMonitor.bottom,
+            scale,
+        })
+    }
+}
+
 fn capsule_visual_height() -> f64 {
     #[cfg(target_os = "windows")]
     {

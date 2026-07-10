@@ -15,25 +15,28 @@ use crate::insert_session::{
     ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::foreground::{
-    get_foreground_window_info_internal, target_window_snapshot, update_target_window_from_observed,
+    get_foreground_window_info_internal, update_target_window_from_observed,
 };
 use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
     prepare_main_window_insert,
 };
 use crate::shortcut::types::{
-    build_insert_success_result, build_manual_paste_result,
-    get_insert_flow_thresholds, prepare_combo_insert_parts, CopyPasteResult, FocusAnchorContext,
-    FocusPreparationOptions, InsertFlowKind, InsertPartInput, PasteHotkeyMode,
+    build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
+    prepare_combo_insert_parts, CopyPasteResult, FocusAnchorContext, FocusPreparationOptions,
+    InsertFlowKind, InsertPartInput, PasteHotkeyMode,
 };
 use crate::ErrorContext;
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{
+    GlobalShortcutExt, Modifiers, Shortcut, ShortcutEvent, ShortcutState,
+};
 
-/// Propagate `Result::Err` with a warning log before returning.
+/// Log + early-return on `Err`. Context is hardcoded to the only caller
+/// (`combo_perform_insert`); ponytail: parameterize if a second caller appears.
 macro_rules! track_err {
-    ($state:expr, $expr:expr) => {
+    ($expr:expr) => {
         match $expr {
             Ok(val) => val,
             Err(e) => {
@@ -44,13 +47,12 @@ macro_rules! track_err {
     };
 }
 
-/// Ctrl+Option+I (⌃⌥I) / Cmd+Option+I (⌘⌥I) on macOS, Ctrl+Alt+I on other platforms.
-/// Provides an alternative trigger for devices without an Insert key (e.g. MacBook keyboards).
+/// Ctrl+Alt+I (⌃⌥I) — alternative trigger for keyboards without an Insert key.
 ///
-/// On macOS this function is only used on non-macOS platforms (see
-/// [`register_insert_shortcut`]). The actual macOS shortcut handling is done
-/// via `rdev::grab` in `pi_trigger/macos_impl.rs` because Carbon's
-/// `RegisterEventHotKey` does not deliver events on macOS 26+ in a Tauri context.
+/// Only registered on non-macOS platforms (see [`register_insert_shortcut`]).
+/// On macOS the equivalent (⌘⌥I) is handled by `rdev::grab` in
+/// `pi_trigger/macos_impl.rs`, because Carbon's `RegisterEventHotKey` does not
+/// deliver events on macOS 26+ in a Tauri context.
 fn ctrl_alt_i_shortcut() -> Shortcut {
     Shortcut::new(
         Some(Modifiers::CONTROL | Modifiers::ALT),
@@ -61,6 +63,15 @@ fn ctrl_alt_i_shortcut() -> Shortcut {
 /// Insert key shortcut — the classic single-key trigger for full-size keyboards.
 fn insert_key_shortcut() -> Shortcut {
     Shortcut::new(None, tauri_plugin_global_shortcut::Code::Insert)
+}
+
+/// Shared `on_shortcut` handler: emit `INSERT_KEY_PRESSED` on key press.
+fn emit_insert_pressed(app: &AppHandle, _shortcut: &Shortcut, event: ShortcutEvent) {
+    if event.state == ShortcutState::Pressed {
+        if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
+            tracing::error!(error = %e, "Failed to emit insert_key_pressed event");
+        }
+    }
 }
 
 /// Register the Insert key and Ctrl+Alt+I global shortcuts.
@@ -74,13 +85,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
         tracing::warn!("Insert key shortcut already registered, skipping");
     } else {
         shortcut_manager
-            .on_shortcut(insert_shortcut, move |app, _shortcut, event| {
-                if event.state == ShortcutState::Pressed {
-                    if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
-                        tracing::error!(error = %e, "Failed to emit insert_key_pressed event");
-                    }
-                }
-            })
+            .on_shortcut(insert_shortcut, emit_insert_pressed)
             .context("Failed to register Insert shortcut")?;
         tracing::info!("Insert key shortcut registered successfully");
     }
@@ -95,13 +100,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
             tracing::warn!("Ctrl+Alt+I shortcut already registered, skipping");
         } else {
             shortcut_manager
-                .on_shortcut(ctrl_alt_i, move |app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
-                            tracing::error!(error = %e, "Failed to emit insert_key_pressed event");
-                        }
-                    }
-                })
+                .on_shortcut(ctrl_alt_i, emit_insert_pressed)
                 .context("Failed to register Ctrl+Alt+I shortcut")?;
             tracing::info!("Ctrl+Alt+I shortcut registered successfully");
         }
@@ -245,7 +244,7 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
 pub async fn get_insert_target_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorContext>, String> {
-    let target_window = target_window_snapshot(&state)?;
+    let target_window = state.target_window_snapshot();
 
     #[cfg(any(windows, target_os = "macos"))]
     {
@@ -330,17 +329,20 @@ pub async fn combo_perform_insert(
         "Insert phase"
     );
 
-    track_err!(
-        state,
-        ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)
-    );
+    track_err!(ensure_insert_session_available(
+        &state,
+        InsertSessionOwner::MainWindow
+    ));
     let template_values = template_values.unwrap_or_default();
-    tracing::debug!(context = std::env::consts::OS, "combo_perform_insert runtime context");
+    tracing::debug!(
+        context = std::env::consts::OS,
+        "combo_perform_insert runtime context"
+    );
 
     // Obtain the target window snapshot early so we can determine whether
     // the paste target is a terminal. This is needed to sanitize template
     // variable values before rendering (prevent \n injection in terminals).
-    let target_window_snapshot = track_err!(state, target_window_snapshot(&state));
+    let target_window_snapshot = state.target_window_snapshot();
     let target_is_terminal = target_window_snapshot
         .as_ref()
         .and_then(|w| w.window_handle.as_deref())
@@ -350,7 +352,7 @@ pub async fn combo_perform_insert(
         crate::template::sanitize_template_values(&template_values, target_is_terminal);
 
     let op_started_at = std::time::Instant::now();
-    let sequence_parts = track_err!(state, prepare_combo_insert_parts(parts, &sanitized_values));
+    let sequence_parts = track_err!(prepare_combo_insert_parts(parts, &sanitized_values));
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
@@ -360,17 +362,17 @@ pub async fn combo_perform_insert(
         op_started_at,
     );
 
-    let _session_guard = track_err!(
-        state,
-        begin_main_window_insert_guard(&state, &target_window_snapshot)
-    );
+    let _session_guard = track_err!(begin_main_window_insert_guard(
+        &state,
+        &target_window_snapshot
+    ));
 
     tracing::debug!(
         context = "[combo_perform_insert]",
         stage = "focus_prepare",
         "Insert phase"
     );
-    let prepared_insert = track_err!(state, prepare_main_window_insert(
+    let prepared_insert = track_err!(prepare_main_window_insert(
         &app_handle,
         &state,
         InsertFlowKind::Combo,

@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use base64::Engine as _;
 use serde_json::{json, Value};
 
 use crate::polish::http::safe_str_slice;
@@ -178,33 +179,14 @@ pub(crate) fn decode_jwt_payload(token: &str) -> Result<Value, LLMError> {
         .split('.')
         .nth(1)
         .ok_or_else(|| LLMError::CodexAuth("Codex access token is not in JWT format".into()))?;
-    let bytes = decode_base64_url(payload)
-        .map_err(|e| LLMError::CodexAuth(format!("Codex access token payload decode failed: {e}")))?;
-    serde_json::from_slice(&bytes)
-        .map_err(|e| LLMError::CodexAuth(format!("Codex access token payload is not valid JSON: {e}")))
-}
-pub(crate) fn decode_base64_url(input: &str) -> Result<Vec<u8>, String> {
-    let mut buffer = 0u32;
-    let mut bits = 0u8;
-    let mut out = Vec::with_capacity(input.len() * 3 / 4);
-    for byte in input.bytes() {
-        let value = match byte {
-            b'A'..=b'Z' => byte - b'A',
-            b'a'..=b'z' => byte - b'a' + 26,
-            b'0'..=b'9' => byte - b'0' + 52,
-            b'-' => 62,
-            b'_' => 63,
-            b'=' => continue,
-            _ => return Err(format!("invalid base64url byte 0x{byte:02x}")),
-        };
-        buffer = (buffer << 6) | u32::from(value);
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push(((buffer >> bits) & 0xff) as u8);
-        }
-    }
-    Ok(out)
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(payload)
+        .map_err(|e| {
+            LLMError::CodexAuth(format!("Codex access token payload decode failed: {e}"))
+        })?;
+    serde_json::from_slice(&bytes).map_err(|e| {
+        LLMError::CodexAuth(format!("Codex access token payload is not valid JSON: {e}"))
+    })
 }
 pub(crate) fn unix_now_secs() -> u64 {
     SystemTime::now()
@@ -223,21 +205,5 @@ mod tests {
         assert_eq!(normalize_codex_model("openai/gpt-5.5"), "gpt-5.5");
         assert_eq!(normalize_codex_model("  "), CODEX_DEFAULT_MODEL);
         assert_eq!(normalize_codex_model(""), CODEX_DEFAULT_MODEL);
-    }
-
-    #[test]
-    fn decode_base64_url_round_trips_with_standard_and_url_alphabet() {
-        assert_eq!(decode_base64_url("SGVsbG8").unwrap(), b"Hello");
-        assert_eq!(decode_base64_url("SGVsbG8=").unwrap(), b"Hello");
-        assert_eq!(
-            decode_base64_url("SGVsbG8gV29ybGQ").unwrap(),
-            b"Hello World"
-        );
-        assert_eq!(decode_base64_url("____").unwrap(), vec![0xff, 0xff, 0xff]);
-    }
-
-    #[test]
-    fn decode_base64_url_rejects_invalid_bytes() {
-        assert!(decode_base64_url("SGVsbG8!").is_err());
     }
 }

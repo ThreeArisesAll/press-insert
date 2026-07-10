@@ -89,15 +89,14 @@ pub(crate) fn prepare_insert_parts_from_contents(
             continue;
         }
 
-        if content.content_type == ContentType::File {
-            if let Some(path) = content
-                .file_path
-                .as_deref()
-                .map(str::trim)
-                .filter(|p| !p.is_empty())
-            {
-                sequence_parts.push(InsertPart::FilePath(path.to_string()));
-            }
+        // renderable_text_for_content returned None → only File reaches here
+        if let Some(path) = content
+            .file_path
+            .as_deref()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+        {
+            sequence_parts.push(InsertPart::FilePath(path.to_string()));
         }
     }
 
@@ -109,7 +108,7 @@ pub(crate) fn prepare_insert_parts_from_contents(
 }
 
 /// Parse a file part from a combo input, filtering blank paths.
-pub(crate) fn parse_combo_file_part(
+fn parse_combo_file_part(
     path: Option<String>,
     missing_message: &str,
 ) -> Result<Option<InsertPart>, String> {
@@ -202,14 +201,14 @@ pub(crate) fn detect_skippable_file_payload_error(part: &InsertPart) -> Option<S
 }
 
 /// Check a file path for availability.
-pub(crate) fn detect_skippable_file_path_error(path: &str) -> Option<String> {
+fn detect_skippable_file_path_error(path: &str) -> Option<String> {
     if path.trim().is_empty() {
         return Some("File path is empty".to_string());
     }
 
     let path_ref = std::path::Path::new(path);
     if !path_ref.exists() {
-        return Some(format!("File file not found: {}", path));
+        return Some(format!("File not found: {}", path));
     }
 
     None
@@ -323,7 +322,7 @@ mod tests {
     fn detect_skippable_file_path_error_nonexistent_file() {
         let result = detect_skippable_file_path_error("/nonexistent/file.mp3");
         assert!(result.is_some());
-        assert!(result.unwrap().contains("File file not found"));
+        assert!(result.unwrap().contains("File not found"));
     }
 
     #[test]
@@ -347,21 +346,9 @@ mod tests {
     #[test]
     fn prepare_url_insert_part_from_content() {
         let content = Content {
-            file_path: None,
-            id: 1,
-            rapid_id: 1,
-            library_id: 1,
             content_type: ContentType::Url,
-            text_value: None,
-            note_text: None,
-            tags: vec![],
-            is_starred: false,
-            position: 0,
-            created_at: 0,
-            updated_at: 0,
             url_value: Some("https://example.com".to_string()),
-            thumbnail_path: None,
-            rapid_alias: None,
+            ..make_minimal_content()
         };
         let template_values = HashMap::new();
         let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -375,21 +362,9 @@ mod tests {
     #[test]
     fn prepare_url_insert_part_renders_template() {
         let content = Content {
-            file_path: None,
-            id: 1,
-            rapid_id: 1,
-            library_id: 1,
             content_type: ContentType::Url,
-            text_value: None,
-            note_text: None,
-            tags: vec![],
-            is_starred: false,
-            position: 0,
-            created_at: 0,
-            updated_at: 0,
             url_value: Some("https://example.com/{{page}}".to_string()),
-            thumbnail_path: None,
-            rapid_alias: None,
+            ..make_minimal_content()
         };
         let mut template_values = HashMap::new();
         template_values.insert("page".to_string(), "docs".to_string());
@@ -404,21 +379,8 @@ mod tests {
     #[test]
     fn reject_url_insert_part_without_url_value() {
         let content = Content {
-            file_path: None,
-            id: 1,
-            rapid_id: 1,
-            library_id: 1,
             content_type: ContentType::Url,
-            text_value: None,
-            note_text: None,
-            tags: vec![],
-            is_starred: false,
-            position: 0,
-            created_at: 0,
-            updated_at: 0,
-            url_value: None,
-            thumbnail_path: None,
-            rapid_alias: None,
+            ..make_minimal_content()
         };
         let template_values = HashMap::new();
         let error = prepare_insert_part_from_content(&content, &template_values)

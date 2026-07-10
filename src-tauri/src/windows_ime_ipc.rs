@@ -179,7 +179,7 @@ async fn submit_text_to_platform(
 mod windows_pipe {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
-    use std::time::Instant;
+    use std::time::{Duration, Instant};
 
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
     use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};

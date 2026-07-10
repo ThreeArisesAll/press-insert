@@ -32,27 +32,18 @@ pub(crate) struct InstanceLimiter {
 }
 
 impl InstanceLimiter {
-    pub fn new(max_concurrent: usize) -> Self {
+    pub fn new() -> Self {
         Self {
-            semaphore: Arc::new(Semaphore::new(max_concurrent.max(1))),
+            semaphore: Arc::new(Semaphore::new(1)),
             next_allowed_at: Mutex::new(None),
         }
     }
 
     pub async fn wait_for_window(&self) {
         loop {
-            let guard = self.next_allowed_at.lock().await;
-            let wait_duration = guard.and_then(|deadline| {
-                let now = Instant::now();
-                if deadline > now {
-                    Some(deadline.saturating_duration_since(now))
-                } else {
-                    None
-                }
-            });
-            drop(guard);
-
-            match wait_duration {
+            // ponytail: Instant is Copy — snapshot under lock, release immediately
+            let deadline = *self.next_allowed_at.lock().await;
+            match deadline.and_then(|d| d.checked_duration_since(Instant::now())) {
                 Some(duration) => tokio::time::sleep(duration).await,
                 None => return,
             }
@@ -61,13 +52,9 @@ impl InstanceLimiter {
 
     pub async fn set_retry_after(&self, retry_after_secs: u64) {
         let mut guard = self.next_allowed_at.lock().await;
-        let min_wait = Duration::from_secs(retry_after_secs.max(1));
-        let deadline = Instant::now() + min_wait;
-
-        *guard = match *guard {
-            Some(existing) if existing > deadline => Some(existing),
-            _ => Some(deadline),
-        };
+        let deadline = Instant::now() + Duration::from_secs(retry_after_secs.max(1));
+        // Option::max keeps the later deadline — same as manual "keep existing if greater"
+        *guard = (*guard).max(Some(deadline));
     }
 }
 
@@ -115,7 +102,7 @@ impl AiEngineState {
             return existing.clone();
         }
 
-        let created = Arc::new(InstanceLimiter::new(1));
+        let created = Arc::new(InstanceLimiter::new());
         guard.insert(instance_key.to_string(), created.clone());
         created
     }

@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use futures_util::{SinkExt, StreamExt};
-use parking_lot::Mutex as ParkingMutex;
+use parking_lot::Mutex;
 use serde_json::{json, Value};
 use tokio::net::TcpStream;
 use tokio::runtime::Handle;
@@ -33,9 +33,13 @@ pub const TARGET_AUDIO_CHUNK_BYTES: usize = 3_200;
 const BYTES_PER_MS: u64 = 32;
 const FINAL_RESULT_TIMEOUT: Duration = Duration::from_secs(12);
 
-type WsStream = WebSocketStream<MaybeTlsStream<TcpStream>>;
-type WsSink = futures_util::stream::SplitSink<WsStream, Message>;
-type SharedWriter = Arc<AsyncMutex<Option<WsSink>>>;
+type SharedWriter = Arc<
+    AsyncMutex<
+        Option<
+            futures_util::stream::SplitSink<WebSocketStream<MaybeTlsStream<TcpStream>>, Message>,
+        >,
+    >,
+>;
 
 #[derive(Clone, Debug)]
 pub struct BailianCredentials {
@@ -47,10 +51,12 @@ pub struct BailianCredentials {
 
 impl BailianCredentials {
     pub fn normalized_endpoint(&self) -> String {
-        if self.endpoint.trim().is_empty() {
-            return DEFAULT_ENDPOINT.to_string();
+        let endpoint = self.endpoint.trim();
+        if endpoint.is_empty() {
+            DEFAULT_ENDPOINT.to_string()
+        } else {
+            endpoint.to_string()
         }
-        self.endpoint.trim().to_string()
     }
 
     pub fn normalized_model(&self) -> String {
@@ -108,9 +114,9 @@ struct SyncState {
 
 pub struct BailianRealtimeASR {
     credentials: BailianCredentials,
-    state: ParkingMutex<SyncState>,
+    state: Mutex<SyncState>,
     writer: SharedWriter,
-    final_rx: ParkingMutex<Option<oneshot::Receiver<Result<RawTranscript, BailianASRError>>>>,
+    final_rx: Mutex<Option<oneshot::Receiver<Result<RawTranscript, BailianASRError>>>>,
     task_started: Arc<Notify>,
 }
 
@@ -118,9 +124,9 @@ impl BailianRealtimeASR {
     pub fn new(credentials: BailianCredentials) -> Self {
         Self {
             credentials,
-            state: ParkingMutex::new(SyncState::default()),
+            state: Mutex::new(SyncState::default()),
             writer: Arc::new(AsyncMutex::new(None)),
-            final_rx: ParkingMutex::new(None),
+            final_rx: Mutex::new(None),
             task_started: Arc::new(Notify::new()),
         }
     }
@@ -135,9 +141,10 @@ impl BailianRealtimeASR {
         let mut request = endpoint
             .into_client_request()
             .map_err(|e| BailianASRError::ConnectionFailed(e.to_string()))?;
+        let auth = format!("bearer {}", self.credentials.api_key.trim());
         request.headers_mut().insert(
             "Authorization",
-            HeaderValue::from_str(&format!("bearer {}", self.credentials.api_key.trim()))
+            HeaderValue::from_str(&auth)
                 .map_err(|e| BailianASRError::ConnectionFailed(e.to_string()))?,
         );
 
@@ -559,8 +566,8 @@ fn run_task_message(task_id: &str, model: &str, vocabulary_id: Option<&str>) -> 
         "sample_rate": 16000,
         "format": "pcm"
     });
-    if let Some(vocabulary_id) = vocabulary_id.map(str::trim).filter(|id| !id.is_empty()) {
-        parameters["vocabulary_id"] = Value::String(vocabulary_id.to_string());
+    if let Some(vocab) = vocabulary_id.filter(|id| !id.trim().is_empty()) {
+        parameters["vocabulary_id"] = json!(vocab.trim());
     }
 
     json!({

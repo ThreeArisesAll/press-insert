@@ -21,12 +21,13 @@ use crate::insert_session::{
 
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
-use super::template::{allocate_request_id, emit_template_values_request, PendingTemplateJobStore};
+use super::template::{emit_template_values_request, PendingTemplateJobStore};
 use super::types::{
     parse_bool_setting, AUTO_APPEND_COMBO_SPACE_DEFAULT, AUTO_APPEND_COMBO_SPACE_SETTING_KEY,
 };
 use crate::insert_types::{content_matches_token, InsertPart, RapidToken};
 use crate::shortcut::types::{prepare_insert_parts_from_contents, renderable_text_for_content};
+use uuid::Uuid;
 
 #[derive(Debug)]
 pub struct DirectInsertLookupContext {
@@ -51,7 +52,7 @@ pub struct PendingTemplateJob {
     pub target_window: Option<ForegroundWindowInfo>,
     /// Lookup results from Phase 1 (contents + auto_append_space setting).
     pub lookup_context: DirectInsertLookupContext,
-    /// The template request ID allocated by `allocate_request_id`.
+    /// The template request ID (UUID v4, prefixed with `direct-insert-template-`).
     pub request_id: String,
     /// The template variable names that the frontend must fill in.
     ///
@@ -140,7 +141,10 @@ fn lookup_direct_insert_context<R: Runtime>(
         .map_err(DirectInsertError::Other)?;
 
     for token in tokens {
-        if !contents.iter().any(|content| content_matches_token(content, token)) {
+        if !contents
+            .iter()
+            .any(|content| content_matches_token(content, token))
+        {
             return Err(DirectInsertError::NotFound {
                 token: token.clone(),
             });
@@ -307,7 +311,7 @@ where
 
     // Insert into the pending store BEFORE emitting the event.
     // If the emit fails after a successful insert, we roll back the store.
-    let request_id = allocate_request_id();
+    let request_id = format!("direct-insert-template-{}", Uuid::new_v4());
 
     let pending_job = PendingTemplateJob {
         tokens: tokens.to_vec(),

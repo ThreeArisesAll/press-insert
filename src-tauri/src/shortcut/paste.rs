@@ -12,6 +12,12 @@
 use crate::shortcut::foreground::is_foreground_terminal_app;
 use crate::shortcut::types::PasteHotkeyMode;
 
+#[cfg(windows)]
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
+    VIRTUAL_KEY,
+};
+
 pub fn simulate_paste_for_app() -> Result<(), String> {
     let mode = if is_foreground_terminal_app() {
         PasteHotkeyMode::CtrlShiftV
@@ -23,101 +29,28 @@ pub fn simulate_paste_for_app() -> Result<(), String> {
 
 #[cfg(windows)]
 pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {
-    use windows::Win32::UI::Input::KeyboardAndMouse::{
-        SendInput, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
-    };
-
-    const VK_CONTROL_VAL: u16 = 0x11;
-    const VK_SHIFT_VAL: u16 = 0x10;
+    const VK_CONTROL: VIRTUAL_KEY = VIRTUAL_KEY(0x11);
+    const VK_SHIFT: VIRTUAL_KEY = VIRTUAL_KEY(0x10);
     const VK_V: VIRTUAL_KEY = VIRTUAL_KEY(0x56);
 
-    unsafe {
-        let mut inputs: Vec<INPUT> = Vec::with_capacity(if mode == PasteHotkeyMode::CtrlShiftV {
-            6
-        } else {
-            4
-        });
+    let shift = mode == PasteHotkeyMode::CtrlShiftV;
+    let mut inputs: Vec<INPUT> = Vec::with_capacity(if shift { 6 } else { 4 });
+    inputs.push(kb(VK_CONTROL, false));
+    if shift {
+        inputs.push(kb(VK_SHIFT, false));
+    }
+    inputs.push(kb(VK_V, false));
+    inputs.push(kb(VK_V, true));
+    if shift {
+        inputs.push(kb(VK_SHIFT, true));
+    }
+    inputs.push(kb(VK_CONTROL, true));
 
-        let kb_input = KEYBDINPUT {
-            wVk: VIRTUAL_KEY(VK_CONTROL_VAL),
-            ..Default::default()
-        };
-        let mut input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        input.Anonymous.ki = kb_input;
-        inputs.push(input);
-
-        if mode == PasteHotkeyMode::CtrlShiftV {
-            let kb_input = KEYBDINPUT {
-                wVk: VIRTUAL_KEY(VK_SHIFT_VAL),
-                ..Default::default()
-            };
-            let mut input = INPUT {
-                r#type: INPUT_KEYBOARD,
-                ..Default::default()
-            };
-            input.Anonymous.ki = kb_input;
-            inputs.push(input);
-        }
-
-        let kb_input = KEYBDINPUT {
-            wVk: VK_V,
-            ..Default::default()
-        };
-        let mut input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        input.Anonymous.ki = kb_input;
-        inputs.push(input);
-
-        let kb_input = KEYBDINPUT {
-            wVk: VK_V,
-            dwFlags: KEYEVENTF_KEYUP,
-            ..Default::default()
-        };
-        let mut input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        input.Anonymous.ki = kb_input;
-        inputs.push(input);
-
-        if mode == PasteHotkeyMode::CtrlShiftV {
-            let kb_input = KEYBDINPUT {
-                wVk: VIRTUAL_KEY(VK_SHIFT_VAL),
-                dwFlags: KEYEVENTF_KEYUP,
-                ..Default::default()
-            };
-            let mut input = INPUT {
-                r#type: INPUT_KEYBOARD,
-                ..Default::default()
-            };
-            input.Anonymous.ki = kb_input;
-            inputs.push(input);
-        }
-
-        let kb_input = KEYBDINPUT {
-            wVk: VIRTUAL_KEY(VK_CONTROL_VAL),
-            dwFlags: KEYEVENTF_KEYUP,
-            ..Default::default()
-        };
-        let mut input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        input.Anonymous.ki = kb_input;
-        inputs.push(input);
-
-        let result = SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
-
-        if result as usize == inputs.len() {
-            Ok(())
-        } else {
-            Err("Failed to send all input events".to_string())
-        }
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize == inputs.len() {
+        Ok(())
+    } else {
+        Err("Failed to send all input events".to_string())
     }
 }
 
@@ -146,70 +79,44 @@ pub fn simulate_paste_internal(_mode: PasteHotkeyMode) -> Result<(), String> {
     Err("This platform is unsupported by PressInsert.".to_string())
 }
 
+/// Build a single keyboard INPUT event (mirrors `selection.rs::keyboard_event`).
+#[cfg(windows)]
+fn kb(vk: VIRTUAL_KEY, key_up: bool) -> INPUT {
+    let mut flags = KEYBD_EVENT_FLAGS(0);
+    if key_up {
+        flags |= KEYEVENTF_KEYUP;
+    }
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                wScan: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    }
+}
+
 #[cfg(windows)]
 pub(crate) fn simulate_alt_tab_internal() -> Result<(), String> {
-    use windows::Win32::UI::Input::KeyboardAndMouse::{
-        SendInput, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
-    };
-
-    const VK_ALT: u16 = 0x12;
+    const VK_ALT: VIRTUAL_KEY = VIRTUAL_KEY(0x12);
     const VK_TAB: VIRTUAL_KEY = VIRTUAL_KEY(0x09);
 
-    unsafe {
-        let mut inputs: Vec<INPUT> = Vec::with_capacity(4);
+    let inputs = [
+        kb(VK_ALT, false),
+        kb(VK_TAB, false),
+        kb(VK_TAB, true),
+        kb(VK_ALT, true),
+    ];
 
-        let alt_down = KEYBDINPUT {
-            wVk: VIRTUAL_KEY(VK_ALT),
-            ..Default::default()
-        };
-        let mut alt_down_input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        alt_down_input.Anonymous.ki = alt_down;
-        inputs.push(alt_down_input);
-
-        let tab_down = KEYBDINPUT {
-            wVk: VK_TAB,
-            ..Default::default()
-        };
-        let mut tab_down_input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        tab_down_input.Anonymous.ki = tab_down;
-        inputs.push(tab_down_input);
-
-        let tab_up = KEYBDINPUT {
-            wVk: VK_TAB,
-            dwFlags: KEYEVENTF_KEYUP,
-            ..Default::default()
-        };
-        let mut tab_up_input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        tab_up_input.Anonymous.ki = tab_up;
-        inputs.push(tab_up_input);
-
-        let alt_up = KEYBDINPUT {
-            wVk: VIRTUAL_KEY(VK_ALT),
-            dwFlags: KEYEVENTF_KEYUP,
-            ..Default::default()
-        };
-        let mut alt_up_input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            ..Default::default()
-        };
-        alt_up_input.Anonymous.ki = alt_up;
-        inputs.push(alt_up_input);
-
-        let sent = SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
-        if sent as usize == inputs.len() {
-            Ok(())
-        } else {
-            Err("Failed to send Alt+Tab input events".to_string())
-        }
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize == inputs.len() {
+        Ok(())
+    } else {
+        Err("Failed to send Alt+Tab input events".to_string())
     }
 }
 

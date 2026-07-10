@@ -25,7 +25,7 @@ use crate::shortcut::types::{
 /// a single space is inserted between two parts only if neither already has
 /// adjacent whitespace. Pure-whitespace parts are skipped entirely to avoid
 /// trailing/double spaces.
-pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
+fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
     let mut combined = String::new();
 
     for part in parts {
@@ -98,22 +98,22 @@ pub(crate) fn plan_insert_sequence(
     let mut pending_text_parts: Vec<String> = Vec::new();
     let mut pending_text_start_index: Option<usize> = None;
 
-    let flush_pending_text = |steps: &mut Vec<InsertStep>,
-                              pending_text_parts: &mut Vec<String>,
-                              pending_text_start_index: &mut Option<usize>,
-                              auto_append_space: bool| {
-        if pending_text_parts.is_empty() {
-            return;
-        }
-        let flush_index = pending_text_start_index.unwrap_or(0);
-        let merged = join_combo_text_parts(pending_text_parts, auto_append_space);
-        steps.push(InsertStep::Paste {
-            part: InsertPart::Text(merged),
-            part_index: flush_index,
-        });
-        pending_text_parts.clear();
-        *pending_text_start_index = None;
-    };
+    let flush_pending_text =
+        |steps: &mut Vec<InsertStep>,
+         pending_text_parts: &mut Vec<String>,
+         pending_text_start_index: &mut Option<usize>| {
+            if pending_text_parts.is_empty() {
+                return;
+            }
+            let flush_index = pending_text_start_index.unwrap_or(0);
+            let merged = join_combo_text_parts(pending_text_parts, auto_append_space);
+            steps.push(InsertStep::Paste {
+                part: InsertPart::Text(merged),
+                part_index: flush_index,
+            });
+            pending_text_parts.clear();
+            *pending_text_start_index = None;
+        };
 
     for (index, part) in sequence_parts.iter().enumerate() {
         let part_index = index + 1;
@@ -132,7 +132,6 @@ pub(crate) fn plan_insert_sequence(
                     &mut steps,
                     &mut pending_text_parts,
                     &mut pending_text_start_index,
-                    auto_append_space,
                 );
                 steps.push(InsertStep::Skip { part_index });
                 continue;
@@ -143,7 +142,6 @@ pub(crate) fn plan_insert_sequence(
             &mut steps,
             &mut pending_text_parts,
             &mut pending_text_start_index,
-            auto_append_space,
         );
         steps.push(InsertStep::Paste {
             part: part.clone(),
@@ -155,7 +153,6 @@ pub(crate) fn plan_insert_sequence(
         &mut steps,
         &mut pending_text_parts,
         &mut pending_text_start_index,
-        auto_append_space,
     );
 
     steps

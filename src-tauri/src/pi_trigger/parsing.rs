@@ -147,7 +147,10 @@ mod tests {
     fn extract_trigger_parses_combo_ids() {
         assert_eq!(
             extract_trigger_from_buffer("hello *-3+12+99"),
-            Some((vec![RapidToken::Id(3), RapidToken::Id(12), RapidToken::Id(99)], 9))
+            Some((
+                vec![RapidToken::Id(3), RapidToken::Id(12), RapidToken::Id(99)],
+                9
+            ))
         );
     }
 
@@ -184,7 +187,10 @@ mod tests {
         );
         assert_eq!(
             extract_trigger_from_buffer("--56,20,99"),
-            Some((vec![RapidToken::Id(56), RapidToken::Id(20), RapidToken::Id(99)], 10))
+            Some((
+                vec![RapidToken::Id(56), RapidToken::Id(20), RapidToken::Id(99)],
+                10
+            ))
         );
     }
 

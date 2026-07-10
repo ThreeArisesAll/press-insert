@@ -8,9 +8,6 @@ use parking_lot::Mutex;
 use crate::asr::wav::encode_wav_16k_mono;
 use crate::asr::RawTranscript;
 
-const PCM_SAMPLE_RATE_HZ: u64 = 16_000;
-const PCM_BYTES_PER_SAMPLE: usize = 2;
-
 /// Conservative upper bound (in characters) for Whisper's `prompt` parameter.
 ///
 /// OpenAI / Groq's Audio Transcriptions API accepts `prompt` up to 244 tokens.
@@ -114,8 +111,9 @@ impl WhisperBatchASR {
             anyhow::bail!("Whisper API key missing");
         }
 
-        let duration_ms = pcm_duration_ms(pcm);
-        let chunks = split_pcm_by_duration(pcm, self.max_chunk_duration_ms);
+        let duration_ms = super::pcm::pcm_duration_ms(pcm);
+        let chunks =
+            super::pcm::split_pcm_by_duration(pcm, self.max_chunk_duration_ms.unwrap_or(0));
         let mut texts = Vec::with_capacity(chunks.len());
 
         for chunk in chunks {
@@ -289,31 +287,9 @@ fn extract_confident_text(json: &serde_json::Value) -> String {
     kept
 }
 
-fn pcm_duration_ms(pcm: &[u8]) -> u64 {
-    super::pcm::pcm_duration_ms(pcm)
-}
-
-fn split_pcm_by_duration(pcm: &[u8], max_chunk_duration_ms: Option<u64>) -> Vec<&[u8]> {
-    let Some(max_chunk_duration_ms) = max_chunk_duration_ms else {
-        return vec![pcm];
-    };
-    if max_chunk_duration_ms == 0 {
-        return vec![pcm];
-    }
-
-    let samples_per_chunk = PCM_SAMPLE_RATE_HZ * max_chunk_duration_ms / 1000;
-    let bytes_per_chunk = samples_per_chunk as usize * PCM_BYTES_PER_SAMPLE;
-    if bytes_per_chunk == 0 || pcm.len() <= bytes_per_chunk {
-        return vec![pcm];
-    }
-
-    pcm.chunks(bytes_per_chunk).collect()
-}
-
 fn transcription_url(base_url: &str) -> Result<String> {
-    let parsed = reqwest::Url::parse(base_url.trim()).context("parse Whisper base URL")?;
-    let mut url = parsed.clone();
-    let path = parsed.path().trim_end_matches('/');
+    let mut url = reqwest::Url::parse(base_url.trim()).context("parse Whisper base URL")?;
+    let path = url.path().trim_end_matches('/');
     let next_path = if path.ends_with("/audio/transcriptions") {
         path.to_string()
     } else if path.ends_with("/audio") {
@@ -327,7 +303,7 @@ fn transcription_url(base_url: &str) -> Result<String> {
     Ok(url.to_string())
 }
 
-fn join_transcript_chunks(chunks: &[String]) -> String {
+pub(crate) fn join_transcript_chunks(chunks: &[String]) -> String {
     let mut joined = String::new();
     for chunk in chunks.iter().map(|chunk| chunk.trim()) {
         if chunk.is_empty() {
@@ -592,29 +568,6 @@ mod tests {
         assert!(prompt.contains("entry001"));
         // 100 entries × 8+ chars each certainly exceeds budget -> tail entries not included
         assert!(!prompt.contains("entry099"));
-    }
-
-    #[test]
-    fn split_pcm_by_duration_keeps_default_as_single_chunk() {
-        let pcm = vec![0u8; 96_000];
-        assert_eq!(split_pcm_by_duration(&pcm, None), vec![pcm.as_slice()]);
-    }
-
-    #[test]
-    fn split_pcm_by_duration_uses_sample_boundaries() {
-        let pcm = vec![0u8; 32_000 * 65];
-        let chunks = split_pcm_by_duration(&pcm, Some(30_000));
-
-        assert_eq!(chunks.len(), 3);
-        assert_eq!(chunks[0].len(), 32_000 * 30);
-        assert_eq!(chunks[1].len(), 32_000 * 30);
-        assert_eq!(chunks[2].len(), 32_000 * 5);
-    }
-
-    #[test]
-    fn split_pcm_by_duration_zero_limit_falls_back_to_single_chunk() {
-        let pcm = vec![0u8; 96_000];
-        assert_eq!(split_pcm_by_duration(&pcm, Some(0)), vec![pcm.as_slice()]);
     }
 
     #[test]

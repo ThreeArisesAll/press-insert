@@ -31,10 +31,6 @@ pub(super) fn take_snapshot(
         }
         let wkwebview: id = inner.cast();
 
-        // Create WKSnapshotConfiguration.
-        let snapshot_config: id = msg_send![class!(WKSnapshotConfiguration), alloc];
-        let snapshot_config: id = msg_send![snapshot_config, init];
-
         // Build the completion handler block: void (^)(NSImage *, NSError *)
         let block = block::ConcreteBlock::new(move |image: id, _error: id| {
             let tx = tx.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -99,7 +95,7 @@ pub(super) fn take_snapshot(
 
         let _: () = msg_send![
             wkwebview,
-            takeSnapshotWithConfiguration: snapshot_config
+            takeSnapshotWithConfiguration: nil // ponytail: nil = capture entire webview (Apple docs), no props to set
             completionHandler: block
         ];
     }

@@ -82,9 +82,6 @@ struct CallbackContext {
     handles: Arc<MacShutdownHandles>,
 }
 
-unsafe impl Send for CallbackContext {}
-unsafe impl Sync for CallbackContext {}
-
 fn run_listen_loop(
     shared: Arc<Shared>,
     tx: Sender<HotkeyEvent>,
@@ -278,22 +275,15 @@ fn trigger_to_flag_mask(trigger: HotkeyTrigger) -> CGEventFlags {
 mod tests {
     use super::*;
     use parking_lot::RwLock;
-    use std::sync::atomic::AtomicBool;
     use std::sync::mpsc;
 
     fn shared(trigger: HotkeyTrigger) -> Arc<Shared> {
         Arc::new(Shared {
             binding: RwLock::new(HotkeyBinding {
                 trigger,
-                mode: crate::types::HotkeyMode::Toggle,
-                keys: None,
+                ..HotkeyBinding::default()
             }),
-            trigger_held: AtomicBool::new(false),
-            qa_trigger: RwLock::new(None),
-            qa_trigger_held: AtomicBool::new(false),
-            translation_trigger: RwLock::new(None),
-            translation_trigger_held: AtomicBool::new(false),
-            translation_modifier_held: AtomicBool::new(false),
+            ..Shared::default()
         })
     }
 

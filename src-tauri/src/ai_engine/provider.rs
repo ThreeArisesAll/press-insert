@@ -30,14 +30,6 @@ pub fn create_http_client(timeout_ms: i64) -> Client {
         .unwrap_or_else(|_| Client::new())
 }
 
-fn normalize_endpoint(base: &str, path: &str) -> String {
-    let trimmed_base = base.trim().trim_end_matches('/');
-    if trimmed_base.ends_with(path) {
-        return trimmed_base.to_string();
-    }
-    format!("{trimmed_base}/{path}")
-}
-
 fn normalize_openai_compatible_endpoint(base: &str) -> String {
     let trimmed_base = base.trim().trim_end_matches('/');
     if trimmed_base.ends_with("chat/completions") {
@@ -59,6 +51,7 @@ fn clamp_temperature(value: f64) -> f64 {
     value.clamp(0.0, 2.0)
 }
 
+// ponytail: only handles integer-seconds form, not HTTP-date — all major providers send integers
 pub fn parse_retry_after(header_value: Option<&reqwest::header::HeaderValue>) -> Option<u64> {
     let raw = header_value?.to_str().ok()?.trim();
     raw.parse::<u64>().ok()
@@ -66,7 +59,11 @@ pub fn parse_retry_after(header_value: Option<&reqwest::header::HeaderValue>) ->
 
 fn build_provider_chat_url(provider: &AiTaskProviderConfig) -> String {
     if provider.provider_type == "anthropic" {
-        normalize_endpoint(&provider.api_base_url, "v1/messages")
+        let base = provider.api_base_url.trim().trim_end_matches('/');
+        if base.ends_with("v1/messages") {
+            return base.to_string();
+        }
+        format!("{base}/v1/messages")
     } else {
         normalize_openai_compatible_endpoint(&provider.api_base_url)
     }
@@ -191,14 +188,6 @@ pub fn classify_reqwest_error(error: reqwest::Error) -> AiTaskError {
 }
 
 pub fn classify_http_error(status: StatusCode, body: String) -> AiTaskError {
-    let body_trimmed = body.trim();
-    let message = if body_trimmed.is_empty() {
-        format!("Provider returned HTTP {}", status.as_u16())
-    } else {
-        let short = body_trimmed.chars().take(240).collect::<String>();
-        format!("Provider returned HTTP {}: {}", status.as_u16(), short)
-    };
-
     match status {
         StatusCode::TOO_MANY_REQUESTS => AiTaskError::new(
             "rate_limit",
@@ -215,6 +204,15 @@ pub fn classify_http_error(status: StatusCode, body: String) -> AiTaskError {
             "Provider timed out. Try again or adjust timeout settings.",
             true,
         ),
-        _ => AiTaskError::new("provider_error", message, status.is_server_error()),
+        _ => {
+            let body_trimmed = body.trim();
+            let message = if body_trimmed.is_empty() {
+                format!("Provider returned HTTP {}", status.as_u16())
+            } else {
+                let short = body_trimmed.chars().take(240).collect::<String>();
+                format!("Provider returned HTTP {}: {}", status.as_u16(), short)
+            };
+            AiTaskError::new("provider_error", message, status.is_server_error())
+        }
     }
 }

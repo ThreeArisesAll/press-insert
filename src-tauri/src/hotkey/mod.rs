@@ -2,9 +2,7 @@ mod shared;
 
 use std::sync::mpsc::Sender;
 
-use crate::types::{
-    HotkeyAdapterKind, HotkeyBinding, HotkeyCapability, HotkeyInstallError, HotkeyTrigger,
-};
+use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HotkeyEvent {
@@ -60,10 +58,6 @@ impl HotkeyMonitor {
 
     pub fn reset_held_state(&self) {
         self.adapter.reset_held_state();
-    }
-
-    pub fn capability() -> HotkeyCapability {
-        HotkeyCapability::current()
     }
 }
 

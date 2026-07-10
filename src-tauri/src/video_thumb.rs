@@ -121,7 +121,7 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
     // Convert HBITMAP → BGRA pixels via GetDIBits on a compatible DC.
     let png_bytes = hbitmap_to_png(&hbmp)?;
     unsafe {
-        let _ = DeleteObject(hbmp);
+        let _ = DeleteObject(hbmp.into());
     }
 
     finalize_thumb(out_dir, png_bytes)
@@ -140,7 +140,7 @@ fn hbitmap_to_png(hbmp: &windows::Win32::Graphics::Gdi::HBITMAP) -> Option<Vec<u
     let mut bmp = BITMAP::default();
     let bytes_copied = unsafe {
         GetObjectW(
-            *hbmp,
+            (*hbmp).into(),
             std::mem::size_of::<BITMAP>() as i32,
             Some(&mut bmp as *mut _ as _),
         )
@@ -159,7 +159,7 @@ fn hbitmap_to_png(hbmp: &windows::Win32::Graphics::Gdi::HBITMAP) -> Option<Vec<u
             biHeight: -(height as i32), // top-down
             biPlanes: 1,
             biBitCount: 32,
-            biCompression: BI_RGB,
+            biCompression: BI_RGB.0,
             biSizeImage: width * height * 4,
             biXPelsPerMeter: 0,
             biYPelsPerMeter: 0,
@@ -169,8 +169,11 @@ fn hbitmap_to_png(hbmp: &windows::Win32::Graphics::Gdi::HBITMAP) -> Option<Vec<u
         bmiColors: [Default::default()],
     };
 
-    let dc = unsafe { CreateCompatibleDC(None) }.ok()?;
-    let old_sel = unsafe { SelectObject(dc, *hbmp) };
+    let dc = unsafe { CreateCompatibleDC(None) };
+    if dc.is_invalid() {
+        return None;
+    }
+    let old_sel = unsafe { SelectObject(dc, (*hbmp).into()) };
 
     let mut pixels = vec![0u8; (width * height * 4) as usize];
     let scanlines = unsafe {
@@ -202,7 +205,7 @@ fn hbitmap_to_png(hbmp: &windows::Win32::Graphics::Gdi::HBITMAP) -> Option<Vec<u
 
     let img = image::RgbaImage::from_raw(width, height, pixels)?;
     let mut out = std::io::Cursor::new(Vec::with_capacity((width * height * 4) as usize / 2));
-    image::DynamicImage::ImageRgba(img)
+    image::DynamicImage::ImageRgba8(img)
         .write_to(&mut out, image::ImageFormat::Png)
         .ok()?;
     Some(out.into_inner())
