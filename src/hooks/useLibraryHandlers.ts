@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { ContentId, Library } from "../types";
+import type { Library } from "../types";
 import { asLibraryId, type LibraryId } from "../types";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
@@ -11,7 +11,6 @@ import {
   deleteLibrary as deleteLibraryApi,
   reorderLibraries as reorderLibrariesApi,
 } from "../api";
-import { clearContentSelection } from "../store/stateActions";
 import { playSound } from "../utils/sound";
 import { moveContentsBetweenLibraries } from "../store/useContentDataStore";
 
@@ -80,17 +79,6 @@ export function useLibraryHandlers({
     const remainingContents = contentState.contents.filter((content) => content.library_id !== selectedLibraryId);
     contentState.setContents(remainingContents);
   }, [selectedLibraryId]);
-
-  const handleMoveContents = useCallback(async (contentIds: ContentId[], toLibraryId: LibraryId) => {
-    useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
-    const result = await moveContentsBetweenLibraries(contentIds, toLibraryId);
-    if (result.ok) {
-      useContentUiStore.getState().clearMoveState();
-    } else {
-      useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage: result.message });
-    }
-    clearContentSelection();
-  }, []);
 
   const handleMoveToLibrary = useCallback((libraryId: string) => {
     const { sharedSwapContentIds } = useContentUiStore.getState();
@@ -166,7 +154,6 @@ export function useLibraryHandlers({
     handleRenameLibrary,
     handleDeleteLibrary,
     handleClearLibrarySuccess,
-    handleMoveContents,
     handleMoveToLibrary,
     handleMoveLibraryLeft,
     handleMoveLibraryRight,

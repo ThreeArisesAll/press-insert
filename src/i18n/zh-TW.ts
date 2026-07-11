@@ -805,7 +805,6 @@ export const zhTW: typeof zhCN = {
   contentItem: {
     edit: "編輯",
     delete: "刪除",
-    moveToLibrary: "移動到其它庫",
     duplicate: "複製",
     duplicateFailed: "複製內容失敗：{{message}}",
     insert: "插入",
@@ -895,17 +894,6 @@ export const zhTW: typeof zhCN = {
     warnPermanentPlural: "提醒：這些內容將永久丟失，請謹慎操作！",
     cancel: "取消",
     confirm: "確認",
-  },
-
-  moveContent: {
-    titleSingular: "移動內容",
-    titlePlural: "移動內容",
-    targetLibrary: "目標庫",
-    rapidId: "Rapid ID",
-    count: "{{count}} 個內容",
-    noLibrary: "沒有可用的庫。",
-    cancel: "取消",
-    move: "移動",
   },
 
   createLibrary: {

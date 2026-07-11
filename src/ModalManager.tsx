@@ -28,7 +28,6 @@ import type { RenameLibraryModalProps } from "./components/modals/RenameLibraryM
 import type { DeleteLibraryModalProps } from "./components/modals/DeleteLibraryModal";
 import type { ClearLibraryModalProps } from "./components/modals/ClearLibraryModal";
 import type { LibraryImportExportWizardModalProps } from "./components/modals/LibraryImportExportWizardModal";
-import type { MoveContentModalProps } from "./components/modals/MoveContentModal";
 import type { UserGuideModalProps } from "./components/modals/UserGuideModal";
 import type { LicenseManagerProps } from "./components/LicenseManager";
 
@@ -41,7 +40,6 @@ type ModalPropsMap = {
   deleteLibrary: DeleteLibraryModalProps;
   clearLibrary: ClearLibraryModalProps;
   importExportWizard: LibraryImportExportWizardModalProps;
-  moveContent: MoveContentModalProps;
   createContent: Record<string, never>;
   editContent: Record<string, never>;
   deleteContent: Record<string, never>;
@@ -54,7 +52,6 @@ export interface ModalManagerProps {
   handleRenameLibrary: (libraryId: number, name: string) => Promise<void>;
   handleDeleteLibrary: (libraryId: number) => Promise<void>;
   handleClearLibrarySuccess: () => void;
-  handleMoveContents: (contentIds: number[], toLibraryId: number) => Promise<void>;
   handleUserGuideModalClose: (hideOnStartup: boolean) => void;
   hideUserGuideOnStartup: boolean;
   isUserGuideModalOpen: boolean;
@@ -66,7 +63,6 @@ export function ModalManager({
   handleRenameLibrary,
   handleDeleteLibrary,
   handleClearLibrarySuccess,
-  handleMoveContents,
   handleUserGuideModalClose,
   hideUserGuideOnStartup,
   isUserGuideModalOpen,
@@ -161,9 +157,6 @@ export function ModalManager({
           onImportFinished: reloadAllDataAfterImport,
           isProUser: isPro,
         };
-
-      case "moveContent":
-        return { onMoveContent: handleMoveContents };
 
       // Modals that read all their state from stores — no external props needed
       case "createContent":

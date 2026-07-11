@@ -830,7 +830,6 @@ export const ja: typeof zhCN = {
   contentItem: {
     edit: "編集",
     delete: "削除",
-    moveToLibrary: "別のライブラリに移動",
     duplicate: "複製",
     duplicateFailed: "内容の複製に失敗：{{message}}",
     insert: "挿入",
@@ -922,17 +921,6 @@ export const ja: typeof zhCN = {
     warnPermanentPlural: "注意：これらの内容は削除すると永久に失われます。",
     cancel: "キャンセル",
     confirm: "確認",
-  },
-
-  moveContent: {
-    titleSingular: "内容を移動",
-    titlePlural: "内容を移動",
-    targetLibrary: "移動先ライブラリ",
-    rapidId: "Rapid ID",
-    count: "{{count}} 件",
-    noLibrary: "利用可能なライブラリがありません。",
-    cancel: "キャンセル",
-    move: "移動",
   },
 
   createLibrary: {

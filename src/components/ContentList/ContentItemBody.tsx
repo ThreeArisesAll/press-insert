@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { useNotificationStore } from "../../store";
-import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin, CopyIcon } from "../Icon";
+import { Star, StarFilled, Edit, Trash, MapPin, CopyIcon } from "../Icon";
 import AiActions, { type AiActionsHandle } from "../AiActions";
 import { playSound } from "../../utils/sound";
 import { Tooltip } from "../Tooltip";
@@ -35,7 +35,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     isSwapSourceStarred,
   }) => {
     const { t } = useI18n();
-    const { onToggleStar, onEdit, onInsert, onMove, onDelete, onDuplicate } = actions;
+    const { onToggleStar, onEdit, onInsert, onDelete, onDuplicate } = actions;
     const isSwapPending = swapSourceContentIds.length > 0;
     const isSwapSource = swapSourceContentIds.includes(content.id);
     const swapDisabled = isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred;
@@ -142,20 +142,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 aria-label={t("contentItem.duplicate")}
               >
                 <CopyIcon className="w-4 h-4" />
-              </button>
-            </Tooltip>
-
-            <Tooltip content={t("contentItem.moveToLibrary")}>
-              <button
-                type="button"
-                className={getButtonClassName(isSelected)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onMove(content.id);
-                }}
-                aria-label={t("contentItem.moveToLibrary")}
-              >
-                <MoveIcon className="w-4 h-4" />
               </button>
             </Tooltip>
 

@@ -828,7 +828,6 @@ export const ko: typeof zhCN = {
   contentItem: {
     edit: "편집",
     delete: "삭제",
-    moveToLibrary: "다른 라이브러리로 이동",
     duplicate: "복제",
     duplicateFailed: "콘텐츠 복제 실패: {{message}}",
     insert: "삽입",
@@ -918,17 +917,6 @@ export const ko: typeof zhCN = {
     warnPermanentPlural: "주의: 이 콘텐츠들은 영구적으로 손실됩니다!",
     cancel: "취소",
     confirm: "확인",
-  },
-
-  moveContent: {
-    titleSingular: "콘텐츠 이동",
-    titlePlural: "콘텐츠 이동",
-    targetLibrary: "대상 라이브러리",
-    rapidId: "Rapid ID",
-    count: "{{count}}개 콘텐츠",
-    noLibrary: "사용 가능한 라이브러리가 없습니다.",
-    cancel: "취소",
-    move: "이동",
   },
 
   createLibrary: {

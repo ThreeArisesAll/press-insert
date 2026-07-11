@@ -21,7 +21,6 @@ const mockCreateLibraryApi = vi.fn();
 const mockUpdateLibraryApi = vi.fn();
 const mockDeleteLibraryApi = vi.fn();
 const mockReorderLibrariesApi = vi.fn();
-const mockClearContentSelection = vi.fn();
 const mockPlaySound = vi.fn();
 const mockMoveContentsBetweenLibraries = vi.fn();
 
@@ -32,10 +31,6 @@ vi.mock("../api", () => ({
   deleteLibrary: (...args: unknown[]) => mockDeleteLibraryApi(...args),
   reorderLibraries: (...args: unknown[]) => mockReorderLibrariesApi(...args),
 }));
-vi.mock("../store/stateActions", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("../store/stateActions")>();
-  return { ...mod, clearContentSelection: (...args: unknown[]) => mockClearContentSelection(...args) };
-});
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 vi.mock("../store/useContentStore", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../store/useContentStore")>();
@@ -212,18 +207,6 @@ describe("useLibraryHandlers", () => {
         result.current.handleClearLibrarySuccess();
       });
       expect(useContentDataStore.getState().contents).toHaveLength(2);
-    });
-  });
-
-  describe("handleMoveContents", () => {
-    it("moves content between libraries and clears selection", async () => {
-      const { result } = await renderHandlers();
-      await act(async () => {
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        await result.current.handleMoveContents([1, 2], 5);
-      });
-      expect(mockMoveContentsBetweenLibraries).toHaveBeenCalledWith([1, 2], 5);
-      expect(mockClearContentSelection).toHaveBeenCalledTimes(1);
     });
   });
 

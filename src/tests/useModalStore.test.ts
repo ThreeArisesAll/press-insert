@@ -3,10 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useModalStore } from "../store/useModalStore";
 
 function resetModalStore() {
-  useModalStore.setState({
-    openModals: new Map(),
-    externalDialogOpenCount: 0,
-  });
+  useModalStore.setState({ openModals: new Map(), externalDialogOpenCount: 0 });
 }
 
 describe("useModalStore", () => {
@@ -22,33 +19,27 @@ describe("useModalStore", () => {
       store.openModal("createContent");
       store.openModal("editContent", { contentId: 42 });
       store.openModal("deleteContent", { contentId: 43, contentIds: [43, 44] });
-      store.openModal("moveContent", { contentId: 44, contentIds: [44, 45] });
     });
 
     let state = useModalStore.getState();
     expect(state.isModalOpen("createContent")).toBe(true);
     expect(state.isModalOpen("editContent")).toBe(true);
     expect(state.isModalOpen("deleteContent")).toBe(true);
-    expect(state.isModalOpen("moveContent")).toBe(true);
     expect(state.getModalParams("editContent")?.contentId).toBe(42);
     expect(state.getModalParams("deleteContent")?.contentId).toBe(43);
     expect(state.getModalParams("deleteContent")?.contentIds).toEqual([43, 44]);
-    expect(state.getModalParams("moveContent")?.contentId).toBe(44);
-    expect(state.getModalParams("moveContent")?.contentIds).toEqual([44, 45]);
 
     act(() => {
       const store = useModalStore.getState();
       store.closeModal("createContent");
       store.closeModal("editContent");
       store.closeModal("deleteContent");
-      store.closeModal("moveContent");
     });
 
     state = useModalStore.getState();
     expect(state.isModalOpen("createContent")).toBe(false);
     expect(state.isModalOpen("editContent")).toBe(false);
     expect(state.isModalOpen("deleteContent")).toBe(false);
-    expect(state.isModalOpen("moveContent")).toBe(false);
     expect(state.getModalParams("editContent")).toBeUndefined();
   });
 
@@ -144,7 +135,6 @@ describe("useModalStore", () => {
       store.openModal("createContent");
       store.openModal("editContent", { contentId: 42 });
       store.openModal("deleteContent", { contentId: 43, contentIds: [43, 44] });
-      store.openModal("moveContent", { contentId: 44, contentIds: [44, 45] });
       store.openModal("createLibrary");
       store.openModal("renameLibrary", { libraryId: 100 });
       store.openModal("deleteLibrary", { libraryId: 101 });
@@ -160,7 +150,6 @@ describe("useModalStore", () => {
     expect(state.isModalOpen("createContent")).toBe(false);
     expect(state.isModalOpen("editContent")).toBe(false);
     expect(state.isModalOpen("deleteContent")).toBe(false);
-    expect(state.isModalOpen("moveContent")).toBe(false);
     expect(state.isModalOpen("createLibrary")).toBe(false);
     expect(state.isModalOpen("renameLibrary")).toBe(false);
     expect(state.isModalOpen("deleteLibrary")).toBe(false);

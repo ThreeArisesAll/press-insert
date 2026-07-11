@@ -848,7 +848,6 @@ export const en: typeof zhCN = {
   contentItem: {
     edit: "Edit",
     delete: "Delete",
-    moveToLibrary: "Move to Another Library",
     duplicate: "Duplicate",
     duplicateFailed: "Failed to duplicate content: {{message}}",
     insert: "Insert",
@@ -940,17 +939,6 @@ export const en: typeof zhCN = {
     warnPermanentPlural: "Warning: These items will be permanently lost once deleted.",
     cancel: "Cancel",
     confirm: "Confirm",
-  },
-
-  moveContent: {
-    titleSingular: "Move Content",
-    titlePlural: "Move Content",
-    targetLibrary: "Target Library",
-    rapidId: "Rapid ID",
-    count: "{{count}} items",
-    noLibrary: "No libraries available.",
-    cancel: "Cancel",
-    move: "Move",
   },
 
   createLibrary: {

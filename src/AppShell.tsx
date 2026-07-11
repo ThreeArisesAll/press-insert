@@ -53,7 +53,6 @@ export function AppShell() {
     handleRenameLibrary,
     handleDeleteLibrary,
     handleClearLibrarySuccess,
-    handleMoveContents,
     handleMoveToLibrary,
     handleMoveLibraryLeft,
     handleMoveLibraryRight,
@@ -197,7 +196,6 @@ export function AppShell() {
               handleRenameLibrary={handleRenameLibrary}
               handleDeleteLibrary={handleDeleteLibrary}
               handleClearLibrarySuccess={handleClearLibrarySuccess}
-              handleMoveContents={handleMoveContents}
               handleUserGuideModalClose={data.handleUserGuideModalClose}
               hideUserGuideOnStartup={data.hideUserGuideOnStartup}
               isUserGuideModalOpen={data.isUserGuideModalOpen}

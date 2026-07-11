@@ -35,7 +35,6 @@ export interface ContentItemActions {
   onToggleStar: (contentId: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => void;
   onEdit: (contentId: ContentId) => void;
   onInsert: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
-  onMove: (contentId: ContentId, contentIds?: ContentId[]) => void;
   onDelete: (contentId: ContentId, contentIds?: ContentId[]) => void;
   onDuplicate: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
   onApplyAiResult: (contentId: ContentId, nextValue: string) => Promise<void>;
@@ -101,7 +100,6 @@ export interface VirtualizedRowProps {
   onToggleStar: (contentId: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => void;
   onEdit: (contentId: ContentId) => void;
   onInsert: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
-  onMove: (contentId: ContentId, contentIds?: ContentId[]) => void;
   onDelete: (contentId: ContentId, contentIds?: ContentId[]) => void;
   onDuplicate: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
   onApplyAiResult: (contentId: ContentId, nextValue: string) => Promise<void>;

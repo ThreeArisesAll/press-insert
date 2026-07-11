@@ -69,10 +69,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     (contentId: ContentId) => openModal("editContent", { contentId }),
     [openModal],
   );
-  const openMoveContentModal = useCallback(
-    (contentId: ContentId, contentIds?: ContentId[]) => openModal("moveContent", { contentId, contentIds }),
-    [openModal],
-  );
   const openDeleteContentModal = useCallback(
     (contentId: ContentId, contentIds?: ContentId[]) => openModal("deleteContent", { contentId, contentIds }),
     [openModal],
@@ -287,16 +283,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     [openDeleteContentModal, orderedSelectedContentIdsRef],
   );
 
-  const handleMove = useCallback(
-    (contentId: ContentId, contentIds?: ContentId[]) => {
-      openMoveContentModal(
-        contentId,
-        contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current),
-      );
-    },
-    [openMoveContentModal, orderedSelectedContentIdsRef],
-  );
-
   const handleDuplicate = useCallback(
     async (contentId: ContentId, contentIds?: ContentId[]) => {
       const targetContentIds =
@@ -403,7 +389,6 @@ export const ContentList: React.FC<ContentListProps> = ({
       onToggleStar: handleToggleStar,
       onEdit: handleEdit,
       onInsert: handleInsert,
-      onMove: handleMove,
       onDelete: handleDelete,
       onDuplicate: handleDuplicate,
       onApplyAiResult: handleApplyAiResult,
@@ -431,7 +416,6 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleToggleStar,
       handleEdit,
       handleInsert,
-      handleMove,
       handleDelete,
       handleDuplicate,
       handleApplyAiResult,

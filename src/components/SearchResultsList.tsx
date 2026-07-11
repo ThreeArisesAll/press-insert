@@ -61,10 +61,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     (contentId: ContentId) => openModal("editContent", { contentId }),
     [openModal],
   );
-  const openMoveContentModal = React.useCallback(
-    (contentId: ContentId, contentIds?: ContentId[]) => openModal("moveContent", { contentId, contentIds }),
-    [openModal],
-  );
   const openDeleteContentModal = React.useCallback(
     (contentId: ContentId, contentIds?: ContentId[]) => openModal("deleteContent", { contentId, contentIds }),
     [openModal],
@@ -188,9 +184,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           console.error("[SearchResultsList] Context menu insert failed:", error);
         }
       },
-      onMove: (contentId: ContentId, contentIds?: ContentId[]) => {
-        openMoveContentModal(contentId, resolveTargetIds(contentId, contentIds));
-      },
       onDelete: (contentId: ContentId, contentIds?: ContentId[]) => {
         openDeleteContentModal(contentId, resolveTargetIds(contentId, contentIds));
       },
@@ -243,7 +236,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       contentById,
       openDeleteContentModal,
       openEditContentModal,
-      openMoveContentModal,
       updateContent,
       t,
     ],

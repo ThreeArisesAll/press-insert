@@ -7,7 +7,6 @@ export type ModalId =
   | "createContent"
   | "editContent"
   | "deleteContent"
-  | "moveContent"
   | "createLibrary"
   | "renameLibrary"
   | "deleteLibrary"
@@ -59,10 +58,6 @@ export const modalRegistry: ModalDefinition[] = [
   {
     id: "deleteContent",
     component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.DeleteContentModal }))),
-  },
-  {
-    id: "moveContent",
-    component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.MoveContentModal }))),
   },
   {
     id: "templateVariables",

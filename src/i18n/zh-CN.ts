@@ -798,7 +798,6 @@ export const zhCN = {
   contentItem: {
     edit: "编辑",
     delete: "删除",
-    moveToLibrary: "移动到其它库",
     duplicate: "复制",
     duplicateFailed: "复制内容失败：{{message}}",
     insert: "插入",
@@ -888,17 +887,6 @@ export const zhCN = {
     warnPermanentPlural: "提醒：这些内容将永久丢失，请谨慎操作！",
     cancel: "取消",
     confirm: "确认",
-  },
-
-  moveContent: {
-    titleSingular: "移动内容",
-    titlePlural: "移动内容",
-    targetLibrary: "目标库",
-    rapidId: "Rapid ID",
-    count: "{{count}} 个内容",
-    noLibrary: "没有可用的库。",
-    cancel: "取消",
-    move: "移动",
   },
 
   createLibrary: {
