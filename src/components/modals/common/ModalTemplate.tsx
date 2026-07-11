@@ -29,17 +29,14 @@ export interface ModalTemplateProps {
   isOpen: boolean;
   onClose: () => void;
   title: ReactNode;
-  description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
   bodyClassName?: string;
   showCloseButton?: boolean;
-  maxWidth?: "sm" | "md" | "lg" | "xl" | "full";
+  maxWidth?: "md" | "lg" | "full";
   closeAriaLabel?: string;
-  onOpenChange?: (open: boolean) => void;
   titleAlign?: "left" | "center";
-  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   onConfirmShortcut?: () => void;
   isConfirmShortcutDisabled?: boolean;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
@@ -60,9 +57,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   showCloseButton = true,
   maxWidth = "lg",
   closeAriaLabel: closeAriaLabelProp,
-  onOpenChange,
   titleAlign = "left",
-  onKeyDown,
   onConfirmShortcut,
   isConfirmShortcutDisabled = false,
   onEscapeKeyDown,
@@ -80,13 +75,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const successRef = externalSuccessRef ?? internalSuccessRef;
   const closeSoundRef = useRef(closeSound);
   closeSoundRef.current = closeSound;
-  const maxWidthClass = {
-    sm: "max-w-sm mx-auto",
-    md: "max-w-md mx-auto",
-    lg: "max-w-lg mx-auto",
-    xl: "max-w-xl mx-auto",
-    full: "max-w-[90vw] mx-auto",
-  }[maxWidth];
+  const maxWidthClass = { md: "max-w-md mx-auto", lg: "max-w-lg mx-auto", full: "max-w-[90vw] mx-auto" }[maxWidth];
 
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
@@ -118,17 +107,14 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
       cancelJustPlayedRef.current = true;
       onClose();
     }
-    onOpenChange?.(open);
   };
 
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (event) => {
-    onKeyDown?.(event);
     if (event.defaultPrevented) {
       return;
     }
 
-    const isComposing = "isComposing" in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
-    if (isComposing) {
+    if (event.nativeEvent.isComposing) {
       return;
     }
 
@@ -155,9 +141,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     contentElement.focus();
   }, []);
-
-  const fallbackDescription =
-    typeof title === "string" ? t("modalTemplate.dialogFor", { title }) : t("modalTemplate.dialogContent");
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
@@ -233,7 +216,7 @@ export const ModalSection: React.FC<ModalSectionProps> = ({ children, className 
 
 export interface ModalActionsProps {
   children: ReactNode;
-  align?: "left" | "center" | "right";
+  align?: "center" | "right";
   className?: string;
 }
 
@@ -245,7 +228,7 @@ export const ModalActions: React.FC<ModalActionsProps> = ({ children, align = "r
     React.isValidElement(child),
   );
   const hasPairedActions = actionChildren.length === 2 && elementChildren.length === 2;
-  const alignClass = { left: "justify-start", center: "justify-center", right: "justify-end" }[align];
+  const alignClass = { center: "justify-center", right: "justify-end" }[align];
   const gapClass = hasPairedActions ? "gap-0" : "gap-2";
   const renderedChildren =
     hasPairedActions ?

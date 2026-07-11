@@ -11,7 +11,7 @@ export const MODAL_CONTENT_BASE_CLASS = `
   perfect-flat
 `;
 
-export const MODAL_CLOSE_BUTTON_BASE_CLASS = `
+const MODAL_CLOSE_BUTTON_BASE_CLASS = `
   p-2 rounded-full bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat
 `;
 

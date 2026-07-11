@@ -214,7 +214,6 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
       onConfirmShortcut={!isPro && !isMac ? handleActivate : undefined}
       isConfirmShortcutDisabled={!isPro && !isMac && (isActivating || !licenseKey.trim())}
       title={t("license.title")}
-      description={t("license.description")}
       maxWidth="md"
       showCloseButton={Boolean(onClose)}
     >

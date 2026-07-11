@@ -239,7 +239,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       onCloseButtonClick={handleSaveAndClose}
       fullscreen
       title={t("settings.title")}
-      description={t("settings.title")}
       onEscapeKeyDown={(e) => {
         if (isAnyShortcutRecording()) e.preventDefault();
       }}
