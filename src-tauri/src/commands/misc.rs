@@ -64,16 +64,17 @@ pub async fn start_microphone_level_monitor(
             existing.stop();
         }
 
-        let selected = device_name.trim().to_string();
-        let microphone_device_name = if selected.is_empty() {
-            None
-        } else {
-            Some(selected)
+        let microphone_device_name = match device_name.trim() {
+            "" => None,
+            s => Some(s.to_string()),
         };
         let consumer: Arc<dyn AudioConsumer> = Arc::new(LevelProbeConsumer);
         let level_app = app.clone();
         let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
-            let _ = level_app.emit(crate::events::MICROPHONE_LEVEL, serde_json::json!({ "level": level }));
+            let _ = level_app.emit(
+                crate::events::MICROPHONE_LEVEL,
+                serde_json::json!({ "level": level }),
+            );
         });
         let (recorder, _runtime_errors, _archive_active) =
             Recorder::start(microphone_device_name, consumer, level_handler, None)
@@ -106,12 +107,14 @@ pub fn export_error_log(target_path: String) -> Result<(), String> {
     let safe_path = crate::file_utils::validate_user_path(&target_path, false)?;
     crate::file_utils::require_extension(&safe_path, &["log", "txt"])?;
     let src = crate::log_dir_path().join("press_insert.log");
-    if !src.exists() {
-        return Err(format!("Log file does not exist: {}", src.display()));
-    }
-    std::fs::copy(&src, &safe_path)
-        .map(|_| ())
-        .map_err(|e| format!("Failed to copy log: {}", e))
+    // ponytail: EAFP — no exists() pre-check, eliminates TOCTOU race.
+    std::fs::copy(&src, &safe_path).map(|_| ()).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            format!("Log file does not exist: {}", src.display())
+        } else {
+            format!("Failed to copy log: {}", e)
+        }
+    })
 }
 
 /// Single source of truth for video extension sets — frontend fetches this
@@ -130,8 +133,3 @@ pub fn get_video_extension_config() -> VideoExtensionConfig {
         playable: crate::file_utils::platform_supported_video_extensions().to_vec(),
     }
 }
-
-// ─────────────────────────── unused but exported (silences dead_code) ───────────────────────────
-
-#[allow(dead_code)]
-fn _ensure_snapshot_used(_: CredentialsSnapshot) {}

@@ -33,8 +33,6 @@ use crate::polish::{
 };
 use crate::recorder::{Recorder, RecorderError};
 use crate::selection::capture_selection;
-#[cfg(target_os = "windows")]
-use crate::types::PasteShortcut;
 use crate::types::{
     CapsulePayload, CapsuleState, DictationSession, HotkeyCapability, HotkeyInstallError,
     HotkeyStatus, HotkeyStatusState, InsertStatus, PolishMode,

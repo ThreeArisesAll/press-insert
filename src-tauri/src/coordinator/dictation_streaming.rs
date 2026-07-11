@@ -53,21 +53,27 @@ pub(crate) async fn run_streaming_polish(
         raw.text.chars().count()
     );
 
+    macro_rules! one_shot {
+        () => {
+            polish_or_passthrough(
+                raw,
+                mode,
+                hotwords,
+                style_system_prompt,
+                working_languages,
+                language_variants,
+                llm_thinking_enabled,
+                front_app,
+                prior_turns,
+            )
+            .await
+        };
+    }
+
     let app = inner.app.lock().clone();
     let Some(app) = app else {
         log::warn!("[coord] streaming_insert: no AppHandle in Inner; fall back to one-shot");
-        let (p, e) = polish_or_passthrough(
-            raw,
-            mode,
-            hotwords,
-            style_system_prompt,
-            working_languages,
-            language_variants,
-            llm_thinking_enabled,
-            front_app,
-            prior_turns,
-        )
-        .await;
+        let (p, e) = one_shot!();
         return (p, e, false);
     };
 
@@ -86,18 +92,7 @@ pub(crate) async fn run_streaming_polish(
             log::warn!(
                 "[coord] streaming_insert: switch_to_ascii failed: {e}; fall back to one-shot"
             );
-            let (p, err) = polish_or_passthrough(
-                raw,
-                mode,
-                hotwords,
-                style_system_prompt,
-                working_languages,
-                language_variants,
-                llm_thinking_enabled,
-                front_app,
-                prior_turns,
-            )
-            .await;
+            let (p, err) = one_shot!();
             return (p, err, false);
         }
     };
@@ -114,7 +109,7 @@ pub(crate) async fn run_streaming_polish(
     // 3. Call streaming polish, on_delta pushes to mpsc; should_cancel checks dictation cancel flag.
     let inner_for_cancel = Arc::clone(inner);
     let should_cancel = move || inner_for_cancel.state.lock().cancelled;
-    let outcome = super::polish_or_passthrough_streaming(
+    let outcome = polish_or_passthrough_streaming(
         raw,
         mode,
         hotwords,
@@ -151,7 +146,7 @@ pub(crate) async fn run_streaming_polish(
 
     // 6. Translate outcome to (polished, polish_error, already_streamed).
     match outcome {
-        super::StreamingPolishOutcome::Streamed(text) => {
+        StreamingPolishOutcome::Streamed(text) => {
             log::info!(
                 "[coord] streaming_insert SUCCESS: polished_chars={} typed_chars={} typer_err={:?}",
                 text.chars().count(),
@@ -184,18 +179,13 @@ pub(crate) async fn run_streaming_polish(
             };
             // Write final_text back to clipboard (enabled by default, works on macOS/Windows).
             if inner.prefs.get().streaming_insert_save_clipboard {
-                match arboard::Clipboard::new() {
-                    Ok(mut cb) => match cb.set_text(final_text.clone()) {
-                        Ok(()) => log::info!(
-                            "[coord] streaming_insert: final text written to clipboard ({} chars)",
-                            final_text.chars().count()
-                        ),
-                        Err(e) => {
-                            log::warn!("[coord] streaming_insert: clipboard set_text failed: {e}")
-                        }
-                    },
+                match arboard::Clipboard::new().and_then(|mut cb| cb.set_text(final_text.clone())) {
+                    Ok(()) => log::info!(
+                        "[coord] streaming_insert: final text written to clipboard ({} chars)",
+                        final_text.chars().count()
+                    ),
                     Err(e) => {
-                        log::warn!("[coord] streaming_insert: clipboard handle init failed: {e}")
+                        log::warn!("[coord] streaming_insert: clipboard write failed: {e}")
                     }
                 }
             } else {
@@ -203,25 +193,14 @@ pub(crate) async fn run_streaming_polish(
             }
             (final_text, polish_err, true)
         }
-        super::StreamingPolishOutcome::UnsupportedFallback => {
+        StreamingPolishOutcome::UnsupportedFallback => {
             log::info!(
                 "[coord] streaming_insert: dispatch reported unsupported, fall back to one-shot"
             );
-            let (p, e) = polish_or_passthrough(
-                raw,
-                mode,
-                hotwords,
-                style_system_prompt,
-                working_languages,
-                language_variants,
-                llm_thinking_enabled,
-                front_app,
-                prior_turns,
-            )
-            .await;
+            let (p, e) = one_shot!();
             (p, e, false)
         }
-        super::StreamingPolishOutcome::Failed(reason) => {
+        StreamingPolishOutcome::Failed(reason) => {
             log::warn!(
                 "[coord] streaming_insert FAILED: {reason}; typed {typed_chars} chars before failure"
             );
@@ -347,7 +326,6 @@ where
 pub(crate) fn finalize_polished_text(
     polished: String,
     translation_active: bool,
-    _raw_uses_llm: bool,
     mode: PolishMode,
     polish_error: &Option<String>,
     variant_key: Option<&str>,
@@ -418,4 +396,166 @@ pub(crate) fn append_typed_prefix(target: &mut String, delta: &str, typed_chars:
     }
     target.push_str(&delta[..end]);
     appended
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        append_typed_prefix, default_done_message, drain_streaming_insert_deltas_with,
+        finalize_polished_text, flush_streaming_insert_buffer_with, streaming_insert_eligible,
+    };
+    use crate::types::{CorrectionRule, InsertStatus, PolishMode};
+
+    fn correction_rule(pattern: &str, replacement: &str) -> CorrectionRule {
+        CorrectionRule {
+            id: "test".into(),
+            pattern: pattern.into(),
+            replacement: replacement.into(),
+            enabled: true,
+            created_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn streamed_output_skips_postprocessing_mutations() {
+        let rules = vec![correction_rule("Open AI", "OpenAI")];
+
+        let result = finalize_polished_text(
+            "Open AI".into(),
+            false,
+            PolishMode::Raw,
+            &None,
+            None,
+            &rules,
+            true,
+        );
+
+        assert_eq!(result, "Open AI");
+    }
+
+    #[test]
+    fn raw_llm_output_still_applies_script_preference() {
+        let result = finalize_polished_text(
+            "繁體".into(),
+            false,
+            PolishMode::Raw,
+            &None,
+            Some("zh-Hans-CN"),
+            &[],
+            false,
+        );
+
+        assert_eq!(result, "繁体");
+    }
+
+    #[test]
+    fn non_streamed_output_still_applies_correction_rules() {
+        let rules = vec![correction_rule("Open AI", "OpenAI")];
+
+        let result = finalize_polished_text(
+            "Open AI".into(),
+            false,
+            PolishMode::Raw,
+            &None,
+            None,
+            &rules,
+            false,
+        );
+
+        assert_eq!(result, "OpenAI");
+    }
+
+    #[test]
+    fn append_typed_prefix_keeps_unicode_char_boundaries() {
+        let mut typed = String::from("前");
+
+        let appended = append_typed_prefix(&mut typed, "a你🙂b", 3);
+
+        assert_eq!(appended, 3);
+        assert_eq!(typed, "前a你🙂");
+    }
+
+    #[test]
+    fn append_typed_prefix_caps_at_delta_length() {
+        let mut typed = String::new();
+
+        let appended = append_typed_prefix(&mut typed, "好", 10);
+
+        assert_eq!(appended, 1);
+        assert_eq!(typed, "好");
+    }
+
+    #[test]
+    fn streaming_insert_eligible_when_gates_allow() {
+        assert!(streaming_insert_eligible(
+            true,
+            false,
+            PolishMode::Light,
+            false,
+        ));
+    }
+
+    #[test]
+    fn default_done_message_works_correctly() {
+        assert_eq!(
+            default_done_message(InsertStatus::PasteSent, false),
+            Some("Paste attempted".to_string())
+        );
+        assert_eq!(
+            default_done_message(InsertStatus::Inserted, true),
+            Some("Polishing failed, raw text inserted".to_string())
+        );
+    }
+
+    #[test]
+    fn streaming_insert_batches_queued_deltas_before_flush() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send("你".to_string()).unwrap();
+        tx.send("好".to_string()).unwrap();
+        tx.send("🙂".to_string()).unwrap();
+        drop(tx);
+
+        let mut flushed = Vec::new();
+        let (typed, failure) = drain_streaming_insert_deltas_with(
+            rx,
+            std::time::Duration::from_millis(50),
+            |pending, typed_text| {
+                flushed.push(pending.clone());
+                typed_text.push_str(pending);
+                pending.clear();
+                None
+            },
+        );
+
+        assert_eq!(flushed, vec!["你好🙂".to_string()]);
+        assert_eq!(typed, "你好🙂");
+        assert_eq!(failure, None);
+    }
+
+    #[test]
+    fn flush_streaming_insert_buffer_keeps_partial_unicode_prefix() {
+        let mut pending = "a你🙂b".to_string();
+        let mut typed = String::new();
+
+        let failure = flush_streaming_insert_buffer_with(&mut pending, &mut typed, |_| {
+            Err(crate::unicode_keystroke::TypeError::Partial {
+                typed_chars: 3,
+                source: Box::new(platform_type_error()),
+            })
+        });
+
+        assert_eq!(typed, "a你🙂");
+        assert!(pending.is_empty());
+        assert!(failure.is_some());
+    }
+
+    #[cfg(target_os = "macos")]
+    fn platform_type_error() -> crate::unicode_keystroke::TypeError {
+        crate::unicode_keystroke::TypeError::EventAllocFailed
+    }
+
+    #[cfg(target_os = "windows")]
+    fn platform_type_error() -> crate::unicode_keystroke::TypeError {
+        crate::unicode_keystroke::TypeError::SendInputFailed("fail".into())
+    }
 }

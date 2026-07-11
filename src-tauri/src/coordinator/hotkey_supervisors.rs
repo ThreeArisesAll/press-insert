@@ -60,11 +60,9 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
         match HotkeyMonitor::start(binding, tx) {
             Ok(monitor) => {
                 let adapter = monitor.kind();
+                let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
+                monitor.update_modifier_shortcuts(qa_trigger, translation_trigger);
                 *inner.hotkey.lock() = Some(monitor);
-                if let Some(monitor) = inner.hotkey.lock().as_ref() {
-                    let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
-                    monitor.update_modifier_shortcuts(qa_trigger, translation_trigger);
-                }
                 *inner.hotkey_status.lock() = HotkeyStatus {
                     adapter,
                     state: HotkeyStatusState::Installed,
@@ -103,6 +101,45 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
     }
 }
 
+// ──────────────────────── combo monitor start helper ────────────────────────
+
+/// Outcome of [`try_start_combo_on_main_thread`].
+enum ComboStartOutcome {
+    Installed {
+        monitor: ComboHotkeyMonitor,
+        rx: mpsc::Receiver<ComboHotkeyEvent>,
+    },
+    NoApp,
+    Timeout,
+    Error(ComboHotkeyError),
+}
+
+/// Creates channels, marshals `ComboHotkeyMonitor::start` to the main thread via
+/// `run_on_main_thread`, and waits (5s timeout) for the result.
+///
+/// global-hotkey uses Carbon `RegisterEventHotKey` on macOS, which requires the manager to be
+/// constructed on the main thread (issue #118). Shared by all three combo hotkey supervisor loops.
+fn try_start_combo_on_main_thread(
+    inner: &Arc<Inner>,
+    binding: &crate::types::ShortcutBinding,
+) -> ComboStartOutcome {
+    let app = match inner.app.lock().clone() {
+        Some(a) => a,
+        None => return ComboStartOutcome::NoApp,
+    };
+    let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
+    let (init_tx, init_rx) = mpsc::sync_channel::<Result<ComboHotkeyMonitor, ComboHotkeyError>>(1);
+    let binding_for_main = binding.clone();
+    let _ = app.run_on_main_thread(move || {
+        let _ = init_tx.send(ComboHotkeyMonitor::start(binding_for_main, tx));
+    });
+    match init_rx.recv_timeout(std::time::Duration::from_secs(5)) {
+        Ok(Ok(monitor)) => ComboStartOutcome::Installed { monitor, rx },
+        Ok(Err(e)) => ComboStartOutcome::Error(e),
+        Err(_) => ComboStartOutcome::Timeout,
+    }
+}
+
 // ─────────────────────────── QA hotkey supervisor ───────────────────────────
 
 pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
@@ -129,36 +166,12 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
             continue;
         }
 
-        // global-hotkey crate uses Carbon RegisterEventHotKey on macOS, which requires
-        // the manager to be constructed on the main thread. Otherwise register() appears to succeed
-        // but events are never dispatched — this was issue #118. PR #119's first version missed
-        // this critical step, causing hotkey presses to produce no response. Here we use
-        // run_on_main_thread to jump ComboHotkeyMonitor::start to the main thread, then return
-        // the result via a channel.
-        let app = inner.app.lock().clone();
-        let app = match app {
-            Some(a) => a,
-            None => {
-                // AppHandle not yet bound during startup — wait.
+        match try_start_combo_on_main_thread(&inner, &binding) {
+            ComboStartOutcome::NoApp => {
                 std::thread::sleep(std::time::Duration::from_secs(1));
                 continue;
             }
-        };
-
-        let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
-        let (init_tx, init_rx) =
-            mpsc::sync_channel::<Result<ComboHotkeyMonitor, ComboHotkeyError>>(1);
-        let binding_for_main = binding.clone();
-        let _ = app.run_on_main_thread(move || {
-            let result = ComboHotkeyMonitor::start(binding_for_main, tx);
-            let _ = init_tx.send(result);
-        });
-
-        // run_on_main_thread is fire-and-forget; wait for main thread to finish and return.
-        // Give 5s upper bound to avoid supervisor permanently blocking when main thread is busy.
-        let init_result = match init_rx.recv_timeout(std::time::Duration::from_secs(5)) {
-            Ok(r) => r,
-            Err(_) => {
+            ComboStartOutcome::Timeout => {
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
                     log::warn!(
@@ -168,10 +181,15 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
                 std::thread::sleep(std::time::Duration::from_secs(3));
                 continue;
             }
-        };
-
-        match init_result {
-            Ok(monitor) => {
+            ComboStartOutcome::Error(e) => {
+                attempts += 1;
+                if attempts <= 3 || attempts % 10 == 0 {
+                    log::warn!("[coord] QA hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
+                }
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                continue;
+            }
+            ComboStartOutcome::Installed { monitor, rx } => {
                 *inner.qa_hotkey.lock() = Some(monitor);
                 log::info!(
                     "[coord] QA hotkey listener installed on main thread (after {} attempt(s))",
@@ -183,13 +201,6 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
                     .spawn(move || qa_hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 attempts = 0;
-            }
-            Err(e) => {
-                attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
-                    log::warn!("[coord] QA hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
-                }
-                std::thread::sleep(std::time::Duration::from_secs(3));
             }
         }
     }
@@ -238,27 +249,12 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
             continue;
         }
 
-        let app = inner.app.lock().clone();
-        let app = match app {
-            Some(a) => a,
-            None => {
+        match try_start_combo_on_main_thread(&inner, &binding) {
+            ComboStartOutcome::NoApp => {
                 std::thread::sleep(std::time::Duration::from_secs(1));
                 continue;
             }
-        };
-
-        let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
-        let (init_tx, init_rx) =
-            mpsc::sync_channel::<Result<ComboHotkeyMonitor, ComboHotkeyError>>(1);
-        let binding_for_main = binding.clone();
-        let _ = app.run_on_main_thread(move || {
-            let result = ComboHotkeyMonitor::start(binding_for_main, tx);
-            let _ = init_tx.send(result);
-        });
-
-        let init_result = match init_rx.recv_timeout(std::time::Duration::from_secs(5)) {
-            Ok(r) => r,
-            Err(_) => {
+            ComboStartOutcome::Timeout => {
                 attempts += 1;
                 if attempts <= 3 || attempts % 10 == 0 {
                     log::warn!(
@@ -268,10 +264,15 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
                 std::thread::sleep(std::time::Duration::from_secs(3));
                 continue;
             }
-        };
-
-        match init_result {
-            Ok(monitor) => {
+            ComboStartOutcome::Error(e) => {
+                attempts += 1;
+                if attempts <= 3 || attempts % 10 == 0 {
+                    log::warn!("[coord] combo hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
+                }
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                continue;
+            }
+            ComboStartOutcome::Installed { monitor, rx } => {
                 *inner.combo_hotkey.lock() = Some(monitor);
                 log::info!(
                     "[coord] combo hotkey listener installed on main thread (after {} attempt(s))",
@@ -283,13 +284,6 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
                     .spawn(move || combo_hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 attempts = 0;
-            }
-            Err(e) => {
-                attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
-                    log::warn!("[coord] combo hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
-                }
-                std::thread::sleep(std::time::Duration::from_secs(3));
             }
         }
     }
@@ -342,34 +336,27 @@ pub(crate) fn translation_hotkey_supervisor_loop(inner: Arc<Inner>) {
             continue;
         }
 
-        let app = match inner.app.lock().clone() {
-            Some(a) => a,
-            None => {
+        match try_start_combo_on_main_thread(&inner, &binding) {
+            ComboStartOutcome::NoApp => {
                 std::thread::sleep(std::time::Duration::from_secs(1));
                 continue;
             }
-        };
-
-        let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
-        let (init_tx, init_rx) =
-            mpsc::sync_channel::<Result<ComboHotkeyMonitor, ComboHotkeyError>>(1);
-        let binding_for_main = binding.clone();
-        let _ = app.run_on_main_thread(move || {
-            let result = ComboHotkeyMonitor::start(binding_for_main, tx);
-            let _ = init_tx.send(result);
-        });
-
-        let init_result = match init_rx.recv_timeout(std::time::Duration::from_secs(5)) {
-            Ok(r) => r,
-            Err(_) => {
+            ComboStartOutcome::Timeout => {
                 attempts += 1;
                 std::thread::sleep(std::time::Duration::from_secs(3));
                 continue;
             }
-        };
-
-        match init_result {
-            Ok(monitor) => {
+            ComboStartOutcome::Error(e) => {
+                attempts += 1;
+                if attempts <= 3 || attempts % 10 == 0 {
+                    log::warn!(
+                        "[coord] translation hotkey registration attempt #{attempts} failed: {e}; retrying in 3s"
+                    );
+                }
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                continue;
+            }
+            ComboStartOutcome::Installed { monitor, rx } => {
                 *inner.translation_hotkey.lock() = Some(monitor);
                 let inner_clone = Arc::clone(&inner);
                 std::thread::Builder::new()
@@ -377,15 +364,6 @@ pub(crate) fn translation_hotkey_supervisor_loop(inner: Arc<Inner>) {
                     .spawn(move || translation_hotkey_bridge_loop(inner_clone, rx))
                     .ok();
                 attempts = 0;
-            }
-            Err(e) => {
-                attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
-                    log::warn!(
-                        "[coord] QA hotkey registration attempt #{attempts} failed: {e}; retrying in 3s"
-                    );
-                }
-                std::thread::sleep(std::time::Duration::from_secs(3));
             }
         }
     }
@@ -630,7 +608,7 @@ pub(crate) async fn handle_window_hotkey_event(
     }
 }
 
-#[allow(dead_code)]
+#[cfg(any(target_os = "windows", test))]
 pub(crate) fn window_hotkey_fallback_enabled() -> bool {
     crate::types::HotkeyCapability::current().explicit_fallback_available
 }

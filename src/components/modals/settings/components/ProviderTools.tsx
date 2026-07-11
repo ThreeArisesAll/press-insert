@@ -54,11 +54,8 @@ export function ProviderTools({
     setSelectedModel("");
     setResult("loading", t("settings.providers.validating"));
     try {
-      const result = await validateProviderCredentials(kind);
-      setResult(
-        result.ok ? "success" : "error",
-        t(result.ok ? "settings.providers.validateSuccess" : "settings.providers.validateFailed"),
-      );
+      await validateProviderCredentials(kind);
+      setResult("success", t("settings.providers.validateSuccess"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if ((kind === "llm" && message === "llmModelMissing") || (kind === "asr" && message === "asrModelMissing")) {
@@ -76,13 +73,13 @@ export function ProviderTools({
   const loadModels = async () => {
     setResult("loading", t("settings.providers.loadingModels"));
     try {
-      const result = await listProviderModels(kind);
-      setModels(result.models);
-      if (result.models.length === 0) {
+      const models = await listProviderModels(kind);
+      setModels(models);
+      if (models.length === 0) {
         setResult("empty", t("settings.providers.modelsEmpty"));
       } else {
         setSelectedModel("");
-        setResult("success", t("settings.providers.modelsLoaded", { count: result.models.length }));
+        setResult("success", t("settings.providers.modelsLoaded", { count: models.length }));
       }
     } catch (error) {
       setModels([]);

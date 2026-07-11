@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use parking_lot::Mutex;
-use tauri::{Manager, State};
+use tauri::State;
 
 pub(crate) use serde::Serialize;
 pub(crate) use serde_json::Value;
-pub(crate) use tauri::{AppHandle, Emitter, Window};
+pub(crate) use tauri::{AppHandle, Emitter, Manager, Window};
 
 pub(crate) use crate::coordinator::Coordinator;
 pub(crate) use crate::net;
@@ -15,17 +15,16 @@ pub(crate) use crate::persistence::{
     PreferencesStore,
 };
 pub(crate) use crate::polish::{
-    http_client_builder, CodexOAuthConfig, CodexOAuthCredentials, CodexOAuthLLMProvider, LLMError,
-    OpenAICompatibleConfig, OpenAICompatibleLLMProvider, CODEX_DEFAULT_MODEL,
-    CODEX_OAUTH_PROVIDER_ID,
+    http_client_builder, ActiveLLMProvider, CodexOAuthConfig, CodexOAuthCredentials,
+    CodexOAuthLLMProvider, LLMError, OpenAICompatibleConfig, OpenAICompatibleLLMProvider,
+    CODEX_DEFAULT_MODEL, CODEX_OAUTH_PROVIDER_ID,
 };
 pub(crate) use crate::recorder::{AudioConsumer, Recorder};
 pub(crate) use crate::types::{
-    builtin_style_pack_id, default_active_style_pack_id, ComboBinding,
-    CorrectionRule, CredentialsStatus, DictationSession, DictionaryEntry, HotkeyCapability,
-    HotkeyStatus, PolishMode, ShortcutBinding, StylePack, StylePackKind,
-    StylePackRuntimeDiagnostics, StyleSystemPrompts, SupportedVariants, UserPreferences,
-    VocabPresetStore, WindowsImeStatus,
+    builtin_style_pack_id, default_active_style_pack_id, ComboBinding, CorrectionRule,
+    CredentialsStatus, DictationSession, DictionaryEntry, HotkeyCapability, HotkeyStatus,
+    PolishMode, ShortcutBinding, StylePack, StylePackKind, StylePackRuntimeDiagnostics,
+    StyleSystemPrompts, SupportedVariants, UserPreferences, VocabPresetStore, WindowsImeStatus,
 };
 
 mod credentials;
@@ -75,21 +74,9 @@ impl AudioConsumer for LevelProbeConsumer {
 }
 
 pub(crate) fn is_valid_session_id(s: &str) -> bool {
-    if s.len() != 36 {
-        return false;
-    }
-    let bytes = s.as_bytes();
-    for (i, b) in bytes.iter().enumerate() {
-        let is_dash_position = matches!(i, 8 | 13 | 18 | 23);
-        if is_dash_position {
-            if *b != b'-' {
-                return false;
-            }
-        } else if !b.is_ascii_hexdigit() {
-            return false;
-        }
-    }
-    true
+    // ponytail: uuid crate already validates hex+dash format; len==36 rejects
+    // simple/braced/URN forms that parse_str would also accept.
+    s.len() == 36 && uuid::Uuid::parse_str(s).is_ok()
 }
 
 /// Returns the full set of supported language variants for the frontend to render
@@ -121,9 +108,7 @@ mod tests {
     struct FakeSettingsWriter {
         saved: Mutex<Option<UserPreferences>>,
         active_asr_provider_syncs: Mutex<Vec<String>>,
-        write_settings_error: Mutex<Option<String>>,
         write_settings_errors: Mutex<Vec<Option<String>>>,
-        active_asr_provider_sync_error: Mutex<Option<String>>,
         active_asr_provider_sync_errors: Mutex<Vec<Option<String>>>,
         dictation_refreshes: Mutex<u32>,
         qa_refreshes: Mutex<u32>,
@@ -238,9 +223,6 @@ mod tests {
             } {
                 return Err(error);
             }
-            if let Some(error) = self.write_settings_error.lock().unwrap().clone() {
-                return Err(error);
-            }
             *self.saved.lock().unwrap() = Some(prefs);
             Ok(())
         }
@@ -258,9 +240,6 @@ mod tests {
                     errors.remove(0)
                 }
             } {
-                return Err(error);
-            }
-            if let Some(error) = self.active_asr_provider_sync_error.lock().unwrap().clone() {
                 return Err(error);
             }
             Ok(())
@@ -470,7 +449,8 @@ mod tests {
         let writer = FakeSettingsWriter::default();
         let previous = UserPreferences::default();
         *writer.saved.lock().unwrap() = Some(previous.clone());
-        *writer.active_asr_provider_sync_error.lock().unwrap() = Some("sync failed".to_string());
+        *writer.active_asr_provider_sync_errors.lock().unwrap() =
+            vec![Some("sync failed".to_string())];
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
             microphone_device_name: "External Mic".to_string(),
@@ -510,7 +490,7 @@ mod tests {
         let writer = FakeSettingsWriter::default();
         let previous = UserPreferences::default();
         *writer.saved.lock().unwrap() = Some(previous.clone());
-        *writer.write_settings_error.lock().unwrap() = Some("save failed".to_string());
+        *writer.write_settings_errors.lock().unwrap() = vec![Some("save failed".to_string())];
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
             microphone_device_name: "External Mic".to_string(),
@@ -871,9 +851,17 @@ mod tests {
         assert!(names.contains(&"繁体中文"));
 
         for lang in &variants.languages {
-            assert!(!lang.variants.is_empty(), "{:?} should have variants", lang.name);
+            assert!(
+                !lang.variants.is_empty(),
+                "{:?} should have variants",
+                lang.name
+            );
             let defaults = lang.variants.iter().filter(|v| v.is_default).count();
-            assert_eq!(defaults, 1, "{:?} should have exactly one default", lang.name);
+            assert_eq!(
+                defaults, 1,
+                "{:?} should have exactly one default",
+                lang.name
+            );
             for variant in &lang.variants {
                 assert!(!variant.key.is_empty());
                 assert!(!variant.display_name.is_empty());

@@ -13,10 +13,9 @@ pub fn set_dictation_hotkey(
     crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())?;
     reject_bare_shift_dictation_shortcut(&binding)?;
     let mut prefs = coord.prefs().get();
-    reject_dictation_qa_hotkey_overlap(&binding, &prefs.qa_hotkey)?;
-    reject_dictation_translation_hotkey_overlap(&binding, &prefs.translation_hotkey)?;
     prefs.dictation_hotkey = binding;
     sync_dictation_hotkey_legacy_fields(&mut prefs);
+    reject_hotkey_collisions(&prefs)?;
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
     coord.update_hotkey_binding();
     coord.update_combo_hotkey_binding();
@@ -30,10 +29,9 @@ pub fn set_translation_hotkey(
 ) -> Result<(), String> {
     crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())?;
     let previous = coord.prefs().get();
-    reject_dictation_translation_hotkey_overlap(&previous.dictation_hotkey, &binding)?;
-    reject_qa_translation_hotkey_overlap(&previous.qa_hotkey, &binding)?;
     let mut prefs = previous.clone();
     prefs.translation_hotkey = binding;
+    reject_hotkey_collisions(&prefs)?;
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
     if let Err(e) = coord.try_update_translation_hotkey_binding() {
         if let Err(rollback_err) = coord.prefs().set(previous) {
@@ -45,31 +43,22 @@ pub fn set_translation_hotkey(
     Ok(())
 }
 
+// ponytail: ComboBinding is a type alias for ShortcutBinding, no conversion needed
 #[tauri::command]
 pub fn validate_combo_hotkey(binding: ComboBinding) -> Result<(), String> {
-    let shortcut = ShortcutBinding {
-        primary: binding.primary,
-        modifiers: binding.modifiers,
-    };
-    reject_bare_shift_dictation_shortcut(&shortcut)?;
-    crate::combo_hotkey::validate_binding(&shortcut).map_err(|e| e.to_string())
+    reject_bare_shift_dictation_shortcut(&binding)?;
+    crate::combo_hotkey::validate_binding(&binding).map_err(|e| e.to_string())
 }
 
 /// Set custom dictation combo hotkey and hot-reload the monitor.
 #[tauri::command]
 pub fn set_combo_hotkey(coord: CoordinatorState<'_>, binding: ComboBinding) -> Result<(), String> {
     let mut prefs = coord.prefs().get();
-    let shortcut = ShortcutBinding {
-        primary: binding.primary.clone(),
-        modifiers: binding.modifiers.clone(),
-    };
-    reject_bare_shift_dictation_shortcut(&shortcut)?;
-    crate::combo_hotkey::validate_binding(&shortcut).map_err(|e| e.to_string())?;
-    reject_dictation_qa_hotkey_overlap(&shortcut, &prefs.qa_hotkey)?;
-    reject_dictation_translation_hotkey_overlap(&shortcut, &prefs.translation_hotkey)?;
-    prefs.custom_combo_hotkey = Some(binding);
-    prefs.dictation_hotkey = shortcut;
+    reject_bare_shift_dictation_shortcut(&binding)?;
+    crate::combo_hotkey::validate_binding(&binding).map_err(|e| e.to_string())?;
+    prefs.dictation_hotkey = binding;
     sync_dictation_hotkey_legacy_fields(&mut prefs);
+    reject_hotkey_collisions(&prefs)?;
     coord.prefs().set(prefs).map_err(|e| e.to_string())?;
     coord.update_hotkey_binding();
     coord.update_combo_hotkey_binding();
@@ -109,10 +98,11 @@ pub(crate) fn reject_dictation_qa_hotkey_overlap(
     dictation: &ShortcutBinding,
     qa: &ShortcutBinding,
 ) -> Result<(), String> {
-    if shortcut_bindings_overlap(dictation, qa) {
-        return Err("QA hotkey cannot be the same as the dictation hotkey".into());
-    }
-    Ok(())
+    reject_hotkey_overlap(
+        dictation,
+        qa,
+        "QA hotkey cannot be the same as the dictation hotkey",
+    )
 }
 
 fn reject_hotkey_overlap(

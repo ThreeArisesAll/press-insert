@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
+use crate::asr::RawTranscript;
 use crate::coordinator_state::{SessionId, SessionPhase};
 use crate::recorder::Recorder;
 use crate::types::CapsuleState;
 use tauri::Manager;
 
-use super::{emit_capsule, ActiveAsr, Inner};
+use super::{emit_capsule, ActiveAsr, Inner, COORDINATOR_GLOBAL_TIMEOUT_SECS};
 
 pub(super) struct SessionResource<T> {
     pub(super) session_id: SessionId,
@@ -43,11 +44,7 @@ pub(super) fn take_session_resource<T>(
     slot: &mut Option<SessionResource<T>>,
     session_id: SessionId,
 ) -> Option<T> {
-    if slot
-        .as_ref()
-        .map(|resource| resource.session_id == session_id)
-        .unwrap_or(false)
-    {
+    if slot.as_ref().is_some_and(|r| r.session_id == session_id) {
         slot.take().map(SessionResource::into_inner)
     } else {
         None
@@ -69,6 +66,73 @@ pub(super) fn cancel_active_asr(asr: ActiveAsr) {
         ActiveAsr::Whisper(w) => w.cancel(),
         ActiveAsr::Mimo(m) => m.cancel(),
         ActiveAsr::Bailian(b) => b.cancel(),
+    }
+}
+
+pub(super) enum AsrFinalizeError {
+    Failed(String),
+    Timeout(&'static str),
+}
+
+/// Map a `timeout(future)` result to `Result<RawTranscript, AsrFinalizeError>`,
+/// logging + calling `on_timeout` (e.g. `asr.cancel()`) on elapsed.
+fn map_finalize_result<T, E: std::fmt::Display>(
+    result: Result<Result<T, E>, tokio::time::error::Elapsed>,
+    label: &str,
+    on_timeout: impl FnOnce(),
+) -> Result<T, AsrFinalizeError> {
+    match result {
+        Ok(Ok(r)) => Ok(r),
+        Ok(Err(e)) => {
+            log::error!("[coord] {label} failed: {e}");
+            Err(AsrFinalizeError::Failed(e.to_string()))
+        }
+        Err(_) => {
+            log::error!(
+                "[coord] {label} global timeout {}s",
+                COORDINATOR_GLOBAL_TIMEOUT_SECS
+            );
+            on_timeout();
+            Err(AsrFinalizeError::Timeout("global timeout"))
+        }
+    }
+}
+
+/// Send last frame (streaming providers), then await final result / transcribe with global timeout.
+/// Cancels the ASR on timeout for streaming providers (Volcengine, Bailian).
+pub(super) async fn finalize_asr(asr: ActiveAsr) -> Result<RawTranscript, AsrFinalizeError> {
+    let timeout = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
+    match asr {
+        ActiveAsr::Volcengine(asr) => {
+            if let Err(e) = asr.send_last_frame().await {
+                log::error!("[coord] volcengine send last frame failed: {e}");
+            }
+            map_finalize_result(
+                tokio::time::timeout(timeout, asr.await_final_result()).await,
+                "volcengine await final",
+                || asr.cancel(),
+            )
+        }
+        ActiveAsr::Bailian(asr) => {
+            if let Err(e) = asr.send_last_frame().await {
+                log::error!("[coord] bailian send last frame failed: {e}");
+            }
+            map_finalize_result(
+                tokio::time::timeout(timeout, asr.await_final_result()).await,
+                "bailian await final",
+                || asr.cancel(),
+            )
+        }
+        ActiveAsr::Whisper(w) => map_finalize_result(
+            tokio::time::timeout(timeout, w.transcribe()).await,
+            "whisper transcribe",
+            || {},
+        ),
+        ActiveAsr::Mimo(m) => map_finalize_result(
+            tokio::time::timeout(timeout, m.transcribe()).await,
+            "mimo asr transcribe",
+            || {},
+        ),
     }
 }
 

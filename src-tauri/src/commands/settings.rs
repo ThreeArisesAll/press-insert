@@ -63,9 +63,8 @@ pub(crate) fn persist_settings<T: SettingsWriter>(
     let qa_changed = previous.qa_hotkey != prefs.qa_hotkey;
     let translation_changed = previous.translation_hotkey != prefs.translation_hotkey;
     let active_asr_provider_changed = previous.active_asr_provider != prefs.active_asr_provider;
-    let active_asr_provider = prefs.active_asr_provider.clone();
     if active_asr_provider_changed {
-        coord.sync_active_asr_provider(&active_asr_provider)?;
+        coord.sync_active_asr_provider(&prefs.active_asr_provider)?;
     }
     if let Err(error) = coord.write_settings(prefs.clone()) {
         if active_asr_provider_changed {
@@ -103,7 +102,6 @@ pub(crate) fn persist_settings<T: SettingsWriter>(
 pub fn set_settings(
     coord: CoordinatorState<'_>,
     app: AppHandle,
-    tray_microphones: State<'_, TrayMicrophoneMenuState>,
     mut prefs: UserPreferences,
 ) -> Result<(), String> {
     let packs = coord.style_packs().list().map_err(|e| e.to_string())?;
@@ -130,9 +128,6 @@ pub fn set_settings(
             );
         }
     });
-    // Suppress unused warning: tray_microphones is now retrieved via app.state in the closure,
-    // but the function signature retains the State parameter so Tauri can inject it before calling.
-    let _ = tray_microphones;
     let _ = app.emit(crate::events::PREFS_CHANGED, &prefs);
     Ok(())
 }

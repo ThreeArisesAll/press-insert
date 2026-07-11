@@ -5,16 +5,11 @@ pub fn get_credentials() -> CredentialsStatus {
     let snap = CredentialsVault::snapshot();
     let active_asr_provider = CredentialsVault::get_active_asr();
     let active_llm_provider = CredentialsVault::get_active_llm();
-    let volcengine_configured = volcengine_configured(&snap);
-    let asr_configured = asr_configured_for_provider(&active_asr_provider, &snap);
-    let llm_configured = llm_configured_for_provider(&active_llm_provider, &snap);
     CredentialsStatus {
+        asr_configured: asr_configured_for_provider(&active_asr_provider, &snap),
+        llm_configured: llm_configured_for_provider(&active_llm_provider, &snap),
         active_asr_provider,
         active_llm_provider,
-        asr_configured,
-        llm_configured,
-        volcengine_configured,
-        ark_configured: llm_configured,
     }
 }
 
@@ -25,18 +20,16 @@ fn volcengine_configured(snap: &CredentialsSnapshot) -> bool {
 }
 
 pub(crate) fn asr_configured_for_provider(provider: &str, snap: &CredentialsSnapshot) -> bool {
-    if provider == "volcengine" {
-        return volcengine_configured(snap);
+    match provider {
+        "volcengine" => volcengine_configured(snap),
+        crate::asr::bailian::PROVIDER_ID => configured(&snap.asr_api_key),
+        crate::asr::mimo::PROVIDER_ID => {
+            configured(&snap.asr_api_key)
+                && configured(&snap.asr_endpoint)
+                && configured(&snap.asr_model)
+        }
+        _ => configured(&snap.asr_endpoint) && configured(&snap.asr_model),
     }
-    if provider == crate::asr::bailian::PROVIDER_ID {
-        return configured(&snap.asr_api_key);
-    }
-    if provider == crate::asr::mimo::PROVIDER_ID {
-        return configured(&snap.asr_api_key)
-            && configured(&snap.asr_endpoint)
-            && configured(&snap.asr_model);
-    }
-    configured(&snap.asr_endpoint) && configured(&snap.asr_model)
 }
 
 pub(crate) fn llm_configured_for_provider(provider: &str, snap: &CredentialsSnapshot) -> bool {
@@ -47,8 +40,7 @@ pub(crate) fn llm_configured_for_provider(provider: &str, snap: &CredentialsSnap
     let endpoint_and_model = configured(&snap.ark_endpoint) && configured(&snap.ark_model_id);
     if endpoint_and_model
         && llm_provider_default_endpoint(provider)
-            .map(|default| same_llm_endpoint(endpoint, default))
-            .unwrap_or(false)
+            .is_some_and(|default| same_llm_endpoint(endpoint, default))
     {
         return configured(&snap.ark_api_key);
     }
@@ -83,10 +75,7 @@ fn same_llm_endpoint(a: &str, b: &str) -> bool {
 }
 
 fn configured(field: &Option<String>) -> bool {
-    field
-        .as_ref()
-        .map(|s| !s.trim().is_empty())
-        .unwrap_or(false)
+    field.as_ref().is_some_and(|s| !s.trim().is_empty())
 }
 
 #[tauri::command]
@@ -128,17 +117,10 @@ fn ensure_main_window(window: &Window) -> Result<(), String> {
 }
 
 fn parse_account(s: &str) -> Result<CredentialAccount, String> {
-    match s {
-        "volcengine.app_key" => Ok(CredentialAccount::VolcengineAppKey),
-        "volcengine.access_key" => Ok(CredentialAccount::VolcengineAccessKey),
-        "volcengine.resource_id" => Ok(CredentialAccount::VolcengineResourceId),
-        "ark.api_key" => Ok(CredentialAccount::ArkApiKey),
-        "ark.model_id" => Ok(CredentialAccount::ArkModelId),
-        "ark.endpoint" => Ok(CredentialAccount::ArkEndpoint),
-        "asr.api_key" => Ok(CredentialAccount::AsrApiKey),
-        "asr.endpoint" => Ok(CredentialAccount::AsrEndpoint),
-        "asr.model" => Ok(CredentialAccount::AsrModel),
-        "asr.vocabulary_id" => Ok(CredentialAccount::AsrVocabularyId),
-        _ => Err(format!("unknown account: {s}")),
-    }
+    // ponytail: reverse lookup of keyring_account() — auto-adapts when variants are added
+    CredentialAccount::all()
+        .iter()
+        .find(|a| a.keyring_account() == s)
+        .copied()
+        .ok_or_else(|| format!("unknown account: {s}"))
 }

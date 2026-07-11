@@ -9,11 +9,6 @@ fn refresh_tray_menu_async(app: &AppHandle) {
     });
 }
 
-fn emit_prefs_changed(app: &AppHandle, prefs: &UserPreferences) {
-    let _ = app.emit(crate::events::PREFS_CHANGED, prefs);
-    let _ = app.emit_to("main", crate::events::PREFS_CHANGED, prefs);
-}
-
 pub(crate) fn sync_style_pack_prefs_and_persist(
     coord: &Coordinator,
     app: &AppHandle,
@@ -25,7 +20,7 @@ pub(crate) fn sync_style_pack_prefs_and_persist(
         .prefs()
         .set(prefs.clone())
         .map_err(|e| e.to_string())?;
-    emit_prefs_changed(app, &prefs);
+    let _ = app.emit(crate::events::PREFS_CHANGED, &prefs);
     refresh_tray_menu_async(app);
     Ok(prefs)
 }
@@ -35,8 +30,7 @@ pub(crate) fn activate_style_pack_by_id(
     app: &AppHandle,
     id: &str,
 ) -> Result<StylePack, String> {
-    let mut prefs = coord.prefs().get();
-    let pack = coord.style_packs().get(id).map_err(|e| e.to_string())?;
+    let mut pack = coord.style_packs().get(id).map_err(|e| e.to_string())?;
     log::info!(
         "[style-pack] activate helper requested id={} kind={:?} base_mode={:?} enabled={}",
         pack.id,
@@ -49,18 +43,13 @@ pub(crate) fn activate_style_pack_by_id(
             .style_packs()
             .set_enabled(id, true)
             .map_err(|e| e.to_string())?;
+        pack.enabled = true;
     }
+    let mut prefs = coord.prefs().get();
     prefs.active_style_pack_id = id.to_string();
     sync_style_pack_prefs_and_persist(coord, app, prefs)?;
-    log::info!("[style-pack] activate helper applied id={id}");
-    coord
-        .style_packs()
-        .get(id)
-        .map(|mut pack| {
-            pack.active = true;
-            pack
-        })
-        .map_err(|e| e.to_string())
+    pack.active = true;
+    Ok(pack)
 }
 
 pub(crate) fn activate_builtin_style_mode(
@@ -68,13 +57,7 @@ pub(crate) fn activate_builtin_style_mode(
     app: &AppHandle,
     mode: PolishMode,
 ) -> Result<(), String> {
-    let pack_id = builtin_style_pack_id(mode).to_string();
-    log::info!(
-        "[style-pack] activate builtin mode helper mode={:?} pack_id={}",
-        mode,
-        pack_id
-    );
-    let _ = activate_style_pack_by_id(coord, app, &pack_id)?;
+    let _ = activate_style_pack_by_id(coord, app, builtin_style_pack_id(mode))?;
     Ok(())
 }
 
@@ -271,21 +254,6 @@ pub fn set_style_enabled(
     mode: PolishMode,
     enabled: bool,
 ) -> Result<(), String> {
-    let pack_id = builtin_style_pack_id(mode).to_string();
-    log::info!(
-        "[style-pack] compat set_style_enabled mode={:?} pack_id={} enabled={}",
-        mode,
-        pack_id,
-        enabled
-    );
-    coord
-        .style_packs()
-        .set_enabled(&pack_id, enabled)
-        .map_err(|e| e.to_string())?;
-    let mut prefs = coord.prefs().get();
-    if !enabled && prefs.active_style_pack_id == pack_id {
-        prefs.active_style_pack_id = default_active_style_pack_id();
-    }
-    let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
+    let _ = set_style_pack_enabled(coord, app, builtin_style_pack_id(mode).to_string(), enabled)?;
     Ok(())
 }

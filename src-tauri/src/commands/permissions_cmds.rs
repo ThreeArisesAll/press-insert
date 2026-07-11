@@ -34,11 +34,11 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
             }
             _ => "x-apple.systempreferences:com.apple.preference.security?Privacy",
         };
-        std::process::Command::new("open")
+        return std::process::Command::new("open")
             .arg(url)
             .spawn()
             .map(|_| ())
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string());
     }
     #[cfg(target_os = "windows")]
     {
@@ -52,7 +52,6 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
 
         let uri = match pane.as_str() {
             "microphone" => "ms-settings:privacy-microphone",
-            "sound" => "ms-settings:sound",
             "accessibility" => "ms-settings:easeofaccess",
             _ => "ms-settings:",
         };
@@ -70,31 +69,15 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
             )
         };
 
-        if result.0 as isize <= 32 {
+        return if result.0 as isize <= 32 {
             Err(format!("ShellExecuteW failed: {}", result.0 as isize))
         } else {
             Ok(())
-        }
+        };
     }
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     {
         let _ = pane;
-        Err("open_system_settings is only supported on macOS and Windows".to_string())
-    }
-}
-
-/// Triggers macOS system dialog "Should PressInsert be allowed to access the microphone?".
-/// Same semantics as Swift `MicrophonePermission.request()`: only trusts system permission callbacks,
-/// does not fake authorization status based on cpal stream success/failure.
-#[tauri::command]
-pub fn trigger_microphone_prompt(app: AppHandle) -> Result<(), String> {
-    let status = crate::request_microphone_from_foreground(&app);
-    if matches!(
-        status,
-        PermissionStatus::Granted | PermissionStatus::NotApplicable
-    ) {
-        Ok(())
-    } else {
-        Err(format!("microphone permission is {status:?}"))
+        return Err("open_system_settings is only supported on macOS and Windows".to_string());
     }
 }

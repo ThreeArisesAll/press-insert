@@ -275,15 +275,8 @@ pub(crate) async fn polish_text(
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
 ) -> anyhow::Result<String> {
-    // Google Gemini branch: all LLM providers share ark.* credential slots, only Gemini uses native
-    // generateContent / its own thinkingConfig control; other providers use OpenAI
-    // compatible protocol and dispatch corresponding thinking switches along provider/channel in that path.
-    let active_llm = CredentialsVault::get_active_llm();
-    if active_llm == "gemini" {
-        let (api_key, model, base_url) = read_gemini_credentials()?;
-        let provider = GeminiProvider::new(
-            GeminiConfig::new(api_key, model, base_url).with_thinking_enabled(llm_thinking_enabled),
-        );
+    if CredentialsVault::get_active_llm() == "gemini" {
+        let provider = build_gemini_provider(llm_thinking_enabled)?;
         return Ok(provider
             .polish(
                 raw,
@@ -323,31 +316,16 @@ pub(crate) async fn translate_text(
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
 ) -> anyhow::Result<String> {
-    // See polish_text top comment — same Gemini / OpenAI-compatible routing logic.
-    let active_llm = CredentialsVault::get_active_llm();
-    if active_llm == "gemini" {
-        let (api_key, model, base_url) = read_gemini_credentials()?;
-        let provider = GeminiProvider::new(
-            GeminiConfig::new(api_key, model, base_url).with_thinking_enabled(llm_thinking_enabled),
-        );
+    if CredentialsVault::get_active_llm() == "gemini" {
+        let provider = build_gemini_provider(llm_thinking_enabled)?;
         return Ok(provider
-            .translate_to(
-                raw,
-                target_language,
-                working_languages,
-                front_app,
-            )
+            .translate_to(raw, target_language, working_languages, front_app)
             .await?);
     }
 
     let provider = build_active_llm_provider(llm_thinking_enabled)?;
     Ok(provider
-        .translate_to(
-            raw,
-            target_language,
-            working_languages,
-            front_app,
-        )
+        .translate_to(raw, target_language, working_languages, front_app)
         .await?)
 }
 
@@ -472,6 +450,11 @@ pub(crate) async fn polish_and_translate_or_passthrough(
     }
 }
 
+/// Infallible credential read — swallows keyring errors, returns `None` for missing.
+pub(crate) fn vault_get(account: CredentialAccount) -> Option<String> {
+    CredentialsVault::get(account).ok().flatten()
+}
+
 /// issue #609 F-01 twin gap: ASR custom endpoints also carry API Key in requests; runtime dictation path
 /// (not "Test Connection" button) previously bypassed SSRF validation entirely. Performs literal host/IP
 /// validation on http/https Whisper-compatible / Mimo endpoints consistent with LLM path; when hitting
@@ -499,41 +482,26 @@ pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> 
 }
 
 pub(crate) fn read_whisper_credentials() -> (String, String, String) {
-    let api_key = CredentialsVault::get(CredentialAccount::AsrApiKey)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    let base_url = CredentialsVault::get(CredentialAccount::AsrEndpoint)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    // Whisper has no official default endpoint: when rejected, fallback to empty string so
-    // transcription_url parsing fails and request is not sent.
-    let base_url = guard_asr_http_endpoint(base_url, "");
-    let model = CredentialsVault::get(CredentialAccount::AsrModel)
-        .ok()
-        .flatten()
-        .filter(|s| !s.is_empty())
+    let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
+    let base_url = guard_asr_http_endpoint(
+        vault_get(CredentialAccount::AsrEndpoint).unwrap_or_default(),
+        "",
+    );
+    let model = vault_get(CredentialAccount::AsrModel)
+        .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| "whisper-1".to_string());
     (api_key, base_url, model)
 }
 
 pub(crate) fn read_mimo_credentials() -> (String, String, String) {
-    let api_key = CredentialsVault::get(CredentialAccount::AsrApiKey)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    let base_url = CredentialsVault::get(CredentialAccount::AsrEndpoint)
-        .ok()
-        .flatten()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| crate::asr::mimo::DEFAULT_ENDPOINT.to_string());
-    // When rejected, fall back to Mimo official DEFAULT_ENDPOINT (legal https), don't point
-    // Key-carrying requests to internal network.
-    let base_url = guard_asr_http_endpoint(base_url, crate::asr::mimo::DEFAULT_ENDPOINT);
-    let model = CredentialsVault::get(CredentialAccount::AsrModel)
-        .ok()
-        .flatten()
+    let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
+    let base_url = guard_asr_http_endpoint(
+        vault_get(CredentialAccount::AsrEndpoint)
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| crate::asr::mimo::DEFAULT_ENDPOINT.to_string()),
+        crate::asr::mimo::DEFAULT_ENDPOINT,
+    );
+    let model = vault_get(CredentialAccount::AsrModel)
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| crate::asr::mimo::DEFAULT_MODEL.to_string());
     (api_key, base_url, model)
@@ -543,24 +511,15 @@ pub(crate) fn read_mimo_credentials() -> (String, String, String) {
 /// with `validate_llm_endpoint` (http/https only), cannot directly reuse. Requires separate ws/wss-aware
 /// SSRF validator, beyond this closure scope, left for follow-up.
 pub(crate) fn read_bailian_credentials() -> BailianCredentials {
-    let api_key = CredentialsVault::get(CredentialAccount::AsrApiKey)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    let endpoint = CredentialsVault::get(CredentialAccount::AsrEndpoint)
-        .ok()
-        .flatten()
+    let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
+    let endpoint = vault_get(CredentialAccount::AsrEndpoint)
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| crate::asr::bailian::DEFAULT_ENDPOINT.to_string());
-    let model = CredentialsVault::get(CredentialAccount::AsrModel)
-        .ok()
-        .flatten()
+    let model = vault_get(CredentialAccount::AsrModel)
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| crate::asr::bailian::DEFAULT_MODEL.to_string());
-    let vocabulary_id = CredentialsVault::get(CredentialAccount::AsrVocabularyId)
-        .ok()
-        .flatten()
-        .filter(|s| !s.trim().is_empty());
+    let vocabulary_id =
+        vault_get(CredentialAccount::AsrVocabularyId).filter(|s| !s.trim().is_empty());
     BailianCredentials {
         api_key,
         endpoint,
@@ -570,18 +529,10 @@ pub(crate) fn read_bailian_credentials() -> BailianCredentials {
 }
 
 pub(crate) fn read_volc_credentials() -> VolcengineCredentials {
-    let app_id = CredentialsVault::get(CredentialAccount::VolcengineAppKey)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    let access_token = CredentialsVault::get(CredentialAccount::VolcengineAccessKey)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    let resource_id = CredentialsVault::get(CredentialAccount::VolcengineResourceId)
-        .ok()
-        .flatten()
-        .filter(|s| !s.is_empty())
+    let app_id = vault_get(CredentialAccount::VolcengineAppKey).unwrap_or_default();
+    let access_token = vault_get(CredentialAccount::VolcengineAccessKey).unwrap_or_default();
+    let resource_id = vault_get(CredentialAccount::VolcengineResourceId)
+        .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| VolcengineCredentials::default_resource_id().to_string());
     VolcengineCredentials {
         app_id,
@@ -616,14 +567,8 @@ where
     F: Fn(&str) + Send + Sync,
     C: Fn() -> bool + Send + Sync,
 {
-    // See polish_text top comment -- same Gemini / OpenAI-compatible routing logic,
-    // QA streaming answers use Gemini native :streamGenerateContent?alt=sse.
-    let active_llm = CredentialsVault::get_active_llm();
-    if active_llm == "gemini" {
-        let (api_key, model, base_url) = read_gemini_credentials()?;
-        let provider = GeminiProvider::new(
-            GeminiConfig::new(api_key, model, base_url).with_thinking_enabled(llm_thinking_enabled),
-        );
+    if CredentialsVault::get_active_llm() == "gemini" {
+        let provider = build_gemini_provider(llm_thinking_enabled)?;
         return Ok(provider
             .answer_chat_streaming(
                 messages,
@@ -649,9 +594,7 @@ where
         .await?)
 }
 
-/// Gemini native streaming polish -- constructs `GeminiProvider` from credentials then calls `polish_streaming`.
-/// Not merged with `build_active_llm_provider()`: Gemini does not enter `ActiveLLMProvider` enum,
-/// and uses `x-goog-api-key` for auth instead of Bearer.
+/// Gemini native streaming polish with START/OK logging.
 async fn build_gemini_streaming_polish<F, C>(
     raw_text: &str,
     mode: PolishMode,
@@ -669,10 +612,7 @@ where
     F: Fn(&str) + Send + Sync,
     C: Fn() -> bool + Send + Sync,
 {
-    let (api_key, model, base_url) = read_gemini_credentials()?;
-    let provider = GeminiProvider::new(
-        GeminiConfig::new(api_key, model, base_url).with_thinking_enabled(llm_thinking_enabled),
-    );
+    let provider = build_gemini_provider(llm_thinking_enabled)?;
     log::info!(
         "[coord] streaming polish START: provider=gemini model={} mode={:?} raw_chars={} prior_turns={}",
         provider.config().model,
@@ -693,8 +633,7 @@ where
             on_delta,
             should_cancel,
         )
-        .await
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+        .await?;
     log::info!(
         "[coord] streaming polish OK: provider=gemini final_chars={}",
         text.chars().count()
@@ -741,6 +680,15 @@ pub(crate) fn resolve_gemini_base_url(endpoint: Option<String>) -> anyhow::Resul
     Ok(base_url)
 }
 
+/// Construct `GeminiProvider` from credentials. Gemini bypasses `ActiveLLMProvider` enum —
+/// uses native `generateContent` + `x-goog-api-key` auth instead of OpenAI-compatible Bearer.
+fn build_gemini_provider(llm_thinking_enabled: bool) -> anyhow::Result<GeminiProvider> {
+    let (api_key, model, base_url) = read_gemini_credentials()?;
+    Ok(GeminiProvider::new(
+        GeminiConfig::new(api_key, model, base_url).with_thinking_enabled(llm_thinking_enabled),
+    ))
+}
+
 pub(crate) fn build_active_llm_provider(
     llm_thinking_enabled: bool,
 ) -> anyhow::Result<ActiveLLMProvider> {
@@ -769,7 +717,8 @@ pub(crate) fn build_active_llm_provider(
 }
 
 pub(crate) fn resolve_ark_endpoint(api_key: &str) -> anyhow::Result<String> {
-    let endpoint = CredentialsVault::get(CredentialAccount::ArkEndpoint)?.filter(|s| !s.is_empty());
+    let endpoint =
+        CredentialsVault::get(CredentialAccount::ArkEndpoint)?.filter(|s| !s.trim().is_empty());
     resolve_ark_endpoint_with_policy(api_key, endpoint)
 }
 

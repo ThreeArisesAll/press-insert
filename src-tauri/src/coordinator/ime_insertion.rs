@@ -33,29 +33,18 @@ pub(crate) fn take_matching_prepared_windows_ime_session(
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn take_current_prepared_windows_ime_session_for_restore(
-    slots: &mut Vec<PreparedWindowsImeSessionSlot>,
-    session_id: SessionId,
-    current_session_id: SessionId,
-) -> Option<PreparedWindowsImeSession> {
-    let prepared = take_matching_prepared_windows_ime_session(slots, session_id)?;
-    if current_session_id == session_id {
-        Some(prepared)
-    } else {
-        None
-    }
-}
-
-#[cfg(target_os = "windows")]
 pub(crate) fn restore_prepared_windows_ime_session(inner: &Arc<Inner>, session_id: SessionId) {
     let state = inner.state.lock();
     let prepared = {
         let mut slot = inner.prepared_windows_ime_session.lock();
-        take_current_prepared_windows_ime_session_for_restore(
-            &mut slot,
-            session_id,
-            state.session_id,
-        )
+        // ponytail: slot is always consumed (take_matching removes it), but only restore
+        // if this is still the current session — stale snapshots must not be restored.
+        let prepared = take_matching_prepared_windows_ime_session(&mut slot, session_id);
+        if state.session_id == session_id {
+            prepared
+        } else {
+            None
+        }
     };
     if let Some(prepared) = prepared {
         inner.windows_ime.restore_session(prepared);
@@ -71,7 +60,6 @@ pub(crate) async fn insert_with_windows_ime_first(
     session_id: SessionId,
     polished: &str,
     allow_non_tsf_insertion_fallback: bool,
-    paste_shortcut: PasteShortcut,
     ime_target: Option<ImeSubmitTarget>,
 ) -> InsertStatus {
     let prepared = {
@@ -80,11 +68,8 @@ pub(crate) async fn insert_with_windows_ime_first(
     };
     let Some(prepared) = prepared else {
         log::warn!("[windows-ime] no prepared TSF session for this dictation");
-        if should_try_non_tsf_insertion_fallback(
-            allow_non_tsf_insertion_fallback,
-            InsertStatus::Failed,
-        ) {
-            return insert_via_non_tsf_fallback(inner, polished, paste_shortcut);
+        if allow_non_tsf_insertion_fallback {
+            return insert_via_non_tsf_fallback(polished);
         }
         log::warn!("[windows-ime] non-TSF insertion fallback is disabled; failing insert");
         return InsertStatus::Failed;
@@ -108,8 +93,8 @@ pub(crate) async fn insert_with_windows_ime_first(
 
     if ime_status == InsertStatus::Inserted {
         ime_status
-    } else if should_try_non_tsf_insertion_fallback(allow_non_tsf_insertion_fallback, ime_status) {
-        insert_via_non_tsf_fallback(inner, polished, paste_shortcut)
+    } else if allow_non_tsf_insertion_fallback {
+        insert_via_non_tsf_fallback(polished)
     } else {
         log::warn!("[windows-ime] TSF did not insert; non-TSF insertion fallback is disabled");
         InsertStatus::Failed
@@ -117,19 +102,7 @@ pub(crate) async fn insert_with_windows_ime_first(
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn should_try_non_tsf_insertion_fallback(
-    allow_non_tsf_insertion_fallback: bool,
-    ime_status: InsertStatus,
-) -> bool {
-    allow_non_tsf_insertion_fallback && ime_status != InsertStatus::Inserted
-}
-
-#[cfg(target_os = "windows")]
-pub(crate) fn insert_via_non_tsf_fallback(
-    inner: &Arc<Inner>,
-    polished: &str,
-    _paste_shortcut: PasteShortcut,
-) -> InsertStatus {
+pub(crate) fn insert_via_non_tsf_fallback(polished: &str) -> InsertStatus {
     let status = finish_non_tsf_insertion_fallback(
         || crate::insertion::insert_via_unicode_keystrokes(polished),
         || crate::insertion::copy_fallback(polished),
@@ -172,9 +145,7 @@ where
                 InsertStatus::CopiedFallback => InsertStatus::CopiedFallback,
                 // TextInserter::copy_fallback is copy-only: success is CopiedFallback.
                 // Treat any other status as failure so this helper never invents an insert.
-                InsertStatus::Inserted | InsertStatus::PasteSent | InsertStatus::Failed => {
-                    InsertStatus::Failed
-                }
+                _ => InsertStatus::Failed,
             }
         }
     }
@@ -252,12 +223,6 @@ pub(crate) fn capture_external_focus_target() -> Option<usize> {
         }
         Some(hwnd.0 as usize)
     }
-}
-
-#[cfg(not(target_os = "windows"))]
-#[allow(dead_code)]
-pub(crate) fn capture_external_focus_target() -> Option<usize> {
-    None
 }
 
 #[cfg(target_os = "windows")]
@@ -360,11 +325,6 @@ pub(crate) fn capture_frontmost_app() -> Option<String> {
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub(crate) fn capture_frontmost_app() -> Option<String> {
-    None
-}
-
 #[cfg(target_os = "windows")]
 pub(crate) fn restore_focus_target_if_possible(target: Option<usize>) -> bool {
     use std::ffi::c_void;
@@ -411,18 +371,13 @@ pub(crate) fn restore_focus_target_if_possible(_target: Option<usize>) -> bool {
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn windows_hwnd_is_present(hwnd: windows::Win32::Foundation::HWND) -> bool {
-    hwnd != windows::Win32::Foundation::HWND::default()
-}
-
-#[cfg(target_os = "windows")]
 pub(crate) fn capture_ime_submit_target() -> Option<ImeSubmitTarget> {
     use windows::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, GUITHREADINFO,
     };
 
     let foreground = unsafe { GetForegroundWindow() };
-    if !windows_hwnd_is_present(foreground) {
+    if foreground.0.is_null() {
         return None;
     }
 
@@ -438,7 +393,7 @@ pub(crate) fn capture_ime_submit_target() -> Option<ImeSubmitTarget> {
         ..Default::default()
     };
     let target_window = if unsafe { GetGUIThreadInfo(foreground_thread_id, &mut gui_info).is_ok() }
-        && windows_hwnd_is_present(gui_info.hwndFocus)
+        && !gui_info.hwndFocus.0.is_null()
     {
         gui_info.hwndFocus
     } else {
@@ -583,7 +538,6 @@ pub(crate) fn show_capsule_window_no_activate<R: tauri::Runtime>(
 pub(crate) fn hide_capsule_window_if_present() {
     use std::iter::once;
     use windows::core::PCWSTR;
-    use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
         FindWindowW, SetWindowPos, ShowWindow, HWND_NOTOPMOST, SWP_HIDEWINDOW, SWP_NOACTIVATE,
         SWP_NOMOVE, SWP_NOSIZE, SW_HIDE,
@@ -597,7 +551,7 @@ pub(crate) fn hide_capsule_window_if_present() {
         Ok(hwnd) => hwnd,
         Err(_) => return,
     };
-    if hwnd == HWND::default() || hwnd.0.is_null() {
+    if hwnd.0.is_null() {
         return;
     }
 

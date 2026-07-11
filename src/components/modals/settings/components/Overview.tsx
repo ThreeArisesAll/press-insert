@@ -58,8 +58,6 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     activeLlmProvider: "ark",
     asrConfigured: false,
     llmConfigured: false,
-    volcengineConfigured: false,
-    arkConfigured: false,
   });
   const { prefs } = useHotkeySettings();
   const credentialsRequestSeq = useRef(0);

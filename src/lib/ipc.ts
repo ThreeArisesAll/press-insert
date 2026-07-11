@@ -351,17 +351,7 @@ const mockCredentialsStatus: CredentialsStatus = {
   activeLlmProvider: "ark",
   asrConfigured: true,
   llmConfigured: true,
-  volcengineConfigured: true,
-  arkConfigured: true,
 };
-
-export interface ProviderCheckResult {
-  ok: boolean;
-}
-
-export interface ProviderModelsResult {
-  models: string[];
-}
 
 const mockHotkeyStatus: HotkeyStatus = {
   adapter: "windowsLowLevel",
@@ -498,14 +488,14 @@ export function readCredential(account: string): Promise<string | null> {
   return invokeOrMock<string | null>("read_credential", { account }, () => null);
 }
 
-export function validateProviderCredentials(kind: "llm" | "asr"): Promise<ProviderCheckResult> {
-  return invokeOrMock("validate_provider_credentials", { kind }, () => ({ ok: true }));
+export function validateProviderCredentials(kind: "llm" | "asr"): Promise<void> {
+  return invokeOrMock("validate_provider_credentials", { kind }, () => {});
 }
 
-export function listProviderModels(kind: "llm" | "asr"): Promise<ProviderModelsResult> {
-  return invokeOrMock("list_provider_models", { kind }, () => ({
-    models: kind === "llm" ? ["gpt-4o", "deepseek-v4-flash", "deepseek-v4-pro"] : ["whisper-1"],
-  }));
+export function listProviderModels(kind: "llm" | "asr"): Promise<string[]> {
+  return invokeOrMock("list_provider_models", { kind }, () =>
+    kind === "llm" ? ["gpt-4o", "deepseek-v4-flash", "deepseek-v4-pro"] : ["whisper-1"],
+  );
 }
 
 export function listHistory(): Promise<DictationSession[]> {
@@ -755,10 +745,6 @@ export function requestMicrophonePermission(): Promise<PermissionStatus> {
 
 export function openSystemSettings(pane: "accessibility" | "microphone"): Promise<void> {
   return invokeOrMock("open_system_settings", { pane }, () => undefined);
-}
-
-export function triggerMicrophonePrompt(): Promise<void> {
-  return invokeOrMock("trigger_microphone_prompt", undefined, () => undefined);
 }
 
 export function getQaHotkeyLabel(): Promise<string> {

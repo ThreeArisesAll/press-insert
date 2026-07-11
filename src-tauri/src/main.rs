@@ -431,7 +431,6 @@ fn main() {
             pressinsert_commands::check_microphone_permission,
             pressinsert_commands::request_microphone_permission,
             pressinsert_commands::open_system_settings,
-            pressinsert_commands::trigger_microphone_prompt,
             pressinsert_commands::read_credential,
             pressinsert_commands::set_active_asr_provider,
             pressinsert_commands::set_active_llm_provider,

@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), String> {
+pub(crate) fn ensure_microphone_permission() -> Result<(), String> {
     use crate::permissions::{self, PermissionStatus};
 
     #[cfg(target_os = "windows")]
@@ -12,46 +12,41 @@ pub(crate) fn ensure_microphone_permission(_inner: &Arc<Inner>) -> Result<(), St
     }
 
     let status = permissions::check_microphone();
-    if matches!(
+    if !matches!(
         status,
         PermissionStatus::Granted | PermissionStatus::NotApplicable
     ) {
-        return Ok(());
+        let requested = permissions::request_microphone();
+        if !matches!(
+            requested,
+            PermissionStatus::Granted | PermissionStatus::NotApplicable
+        ) {
+            return Err(format!(
+                "Microphone permission required, current status: {requested:?}"
+            ));
+        }
     }
-
-    let requested = permissions::request_microphone();
-    if matches!(
-        requested,
-        PermissionStatus::Granted | PermissionStatus::NotApplicable
-    ) {
-        Ok(())
-    } else {
-        Err(format!(
-            "Microphone permission required, current status: {requested:?}"
-        ))
-    }
+    Ok(())
 }
 
 pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
     let active_asr = CredentialsVault::get_active_asr();
 
-    if is_whisper_compatible_provider(&active_asr) || is_bailian_provider(&active_asr) {
-        let api_key = CredentialsVault::get(CredentialAccount::AsrApiKey)
-            .ok()
-            .flatten()
-            .unwrap_or_default();
-        if api_key.trim().is_empty() {
-            return Err("Please fill in the ASR provider API Key in settings first".to_string());
+    if active_asr_provider_kind(&active_asr) == ActiveAsrProviderKind::Volcengine {
+        let creds = read_volc_credentials();
+        if creds.app_id.trim().is_empty() || creds.access_token.trim().is_empty() {
+            return Err(
+                "Please fill in the Volcengine ASR App Key and Access Key in settings first"
+                    .to_string(),
+            );
         }
         return Ok(());
     }
 
-    let creds = read_volc_credentials();
-    if creds.app_id.trim().is_empty() || creds.access_token.trim().is_empty() {
-        Err(
-            "Please fill in the Volcengine ASR App Key and Access Key in settings first"
-                .to_string(),
-        )
+    // Whisper-compatible, Bailian, Mimo — all use AsrApiKey.
+    let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
+    if api_key.trim().is_empty() {
+        Err("Please fill in the ASR provider API Key in settings first".to_string())
     } else {
         Ok(())
     }

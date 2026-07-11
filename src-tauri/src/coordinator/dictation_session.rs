@@ -17,6 +17,78 @@ pub(crate) fn request_stop_during_starting(inner: &Arc<Inner>, reason: &str) {
     stop_recorder_if_pending_start_stop(inner);
 }
 
+/// Handle `open_session()` result for streaming ASR providers (Bailian, Volcengine).
+///
+/// Returns `Ok(true)` if the session should proceed, `Ok(false)` if it was silently
+/// aborted (stale/cancel-raced — cleanup done). Returns `Err` if open_session failed
+/// and the error should propagate.
+///
+/// `cancel` cancels the ASR directly — needed for stale/cancel-raced paths where
+/// `discard_startup_resources_for_session` can't reach the ASR (session_id guard mismatch).
+fn handle_streaming_open_session<E: std::fmt::Display>(
+    inner: &Arc<Inner>,
+    session_id: SessionId,
+    open_result: Result<(), E>,
+    cancel: impl Fn(),
+    label: &str,
+) -> Result<bool, String> {
+    if let Err(e) = open_result {
+        log::error!("[coord] open {label} ASR session failed: {e}");
+        match startup_race_status_for_starting(inner, session_id) {
+            StartupRaceStatus::StaleContinuation => {
+                log::info!(
+                    "[coord] stale {label} ASR open_session error from session {session_id} — ignoring"
+                );
+                cancel();
+                discard_startup_resources_for_session(inner, session_id);
+                restore_prepared_windows_ime_session(inner, session_id);
+                return Ok(false);
+            }
+            StartupRaceStatus::CancelRaced => {
+                cancel();
+                discard_startup_resources_for_session(inner, session_id);
+                restore_prepared_windows_ime_session(inner, session_id);
+                set_phase_idle_if_session_matches(inner, session_id);
+                return Ok(false);
+            }
+            StartupRaceStatus::ActiveStarting => {}
+        }
+        discard_startup_resources_for_session(inner, session_id);
+        emit_capsule(
+            inner,
+            CapsuleState::Error,
+            0.0,
+            0,
+            Some(format!("ASR connection failed: {e}")),
+            None,
+        );
+        restore_prepared_windows_ime_session(inner, session_id);
+        set_phase_idle_if_session_matches(inner, session_id);
+        schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
+        return Err(e.to_string());
+    }
+    match startup_race_status_for_starting(inner, session_id) {
+        StartupRaceStatus::ActiveStarting => Ok(true),
+        StartupRaceStatus::CancelRaced => {
+            log::info!("[coord] cancel raced during {label} ASR open_session — aborting begin");
+            cancel();
+            discard_startup_resources_for_session(inner, session_id);
+            restore_prepared_windows_ime_session(inner, session_id);
+            set_phase_idle_if_session_matches(inner, session_id);
+            Ok(false)
+        }
+        StartupRaceStatus::StaleContinuation => {
+            log::info!(
+                "[coord] stale {label} ASR open_session continuation from session {session_id} — ignoring"
+            );
+            cancel();
+            discard_startup_resources_for_session(inner, session_id);
+            restore_prepared_windows_ime_session(inner, session_id);
+            Ok(false)
+        }
+    }
+}
+
 pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
     let current_session_id = {
         let mut state = inner.state.lock();
@@ -50,34 +122,15 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     if let Err(message) = ensure_asr_credentials() {
         log::warn!("[coord] ASR credential gate failed: {message}");
-        emit_capsule(
-            inner,
-            CapsuleState::Error,
-            0.0,
-            0,
-            Some(message.clone()),
-            None,
-        );
-        restore_prepared_windows_ime_session(inner, current_session_id);
-        inner.state.lock().phase = SessionPhase::Idle;
+        abort_dictation_with_error(inner, current_session_id, 0, message.clone());
         return Err(message);
     }
 
     let active_asr = CredentialsVault::get_active_asr();
 
-    if let Err(message) = ensure_microphone_permission(inner) {
+    if let Err(message) = ensure_microphone_permission() {
         log::warn!("[coord] microphone permission gate failed: {message}");
-        emit_capsule(
-            inner,
-            CapsuleState::Error,
-            0.0,
-            0,
-            Some(message.clone()),
-            None,
-        );
-        restore_prepared_windows_ime_session(inner, current_session_id);
-        inner.state.lock().phase = SessionPhase::Idle;
-        schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
+        abort_dictation_with_error(inner, current_session_id, 0, message.clone());
         return Err(message);
     }
 
@@ -92,62 +145,14 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         );
         start_recorder_for_starting(inner, current_session_id, &active_asr, consumer).await?;
 
-        if let Err(e) = asr.open_session().await {
-            log::error!("[coord] open Bailian ASR session failed: {e}");
-            match startup_race_status_for_starting(inner, current_session_id) {
-                StartupRaceStatus::StaleContinuation => {
-                    log::info!(
-                        "[coord] stale Bailian ASR open_session error from session {current_session_id} — ignoring"
-                    );
-                    asr.cancel();
-                    discard_startup_resources_for_session(inner, current_session_id);
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    return Ok(());
-                }
-                StartupRaceStatus::CancelRaced => {
-                    asr.cancel();
-                    discard_startup_resources_for_session(inner, current_session_id);
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    set_phase_idle_if_session_matches(inner, current_session_id);
-                    return Ok(());
-                }
-                StartupRaceStatus::ActiveStarting => {
-                    asr.cancel();
-                }
-            }
-            discard_startup_resources_for_session(inner, current_session_id);
-            emit_capsule(
-                inner,
-                CapsuleState::Error,
-                0.0,
-                0,
-                Some(format!("ASR connection failed: {e}")),
-                None,
-            );
-            restore_prepared_windows_ime_session(inner, current_session_id);
-            set_phase_idle_if_session_matches(inner, current_session_id);
-            schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-            return Err(e.to_string());
-        }
-        match startup_race_status_for_starting(inner, current_session_id) {
-            StartupRaceStatus::ActiveStarting => {}
-            StartupRaceStatus::CancelRaced => {
-                log::info!("[coord] cancel raced during Bailian ASR open_session — aborting begin");
-                asr.cancel();
-                discard_startup_resources_for_session(inner, current_session_id);
-                restore_prepared_windows_ime_session(inner, current_session_id);
-                set_phase_idle_if_session_matches(inner, current_session_id);
-                return Ok(());
-            }
-            StartupRaceStatus::StaleContinuation => {
-                log::info!(
-                    "[coord] stale Bailian ASR open_session continuation from session {current_session_id} — ignoring"
-                );
-                asr.cancel();
-                discard_startup_resources_for_session(inner, current_session_id);
-                restore_prepared_windows_ime_session(inner, current_session_id);
-                return Ok(());
-            }
+        if !handle_streaming_open_session(
+            inner,
+            current_session_id,
+            asr.open_session().await,
+            || asr.cancel(),
+            "Bailian",
+        )? {
+            return Ok(());
         }
         let target: Arc<dyn crate::recorder::AudioConsumer> = asr;
         let flushed_bytes = bridge.attach(target);
@@ -200,60 +205,14 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         );
         start_recorder_for_starting(inner, current_session_id, &active_asr, consumer).await?;
 
-        if let Err(e) = asr.open_session().await {
-            log::error!("[coord] open ASR session failed: {e}");
-            match startup_race_status_for_starting(inner, current_session_id) {
-                StartupRaceStatus::StaleContinuation => {
-                    log::info!(
-                        "[coord] stale ASR open_session error from session {current_session_id} — ignoring"
-                    );
-                    asr.cancel();
-                    discard_startup_resources_for_session(inner, current_session_id);
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    return Ok(());
-                }
-                StartupRaceStatus::CancelRaced => {
-                    asr.cancel();
-                    discard_startup_resources_for_session(inner, current_session_id);
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    set_phase_idle_if_session_matches(inner, current_session_id);
-                    return Ok(());
-                }
-                StartupRaceStatus::ActiveStarting => {}
-            }
-            discard_startup_resources_for_session(inner, current_session_id);
-            emit_capsule(
-                inner,
-                CapsuleState::Error,
-                0.0,
-                0,
-                Some(format!("ASR connection failed: {e}")),
-                None,
-            );
-            restore_prepared_windows_ime_session(inner, current_session_id);
-            set_phase_idle_if_session_matches(inner, current_session_id);
-            schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-            return Err(e.to_string());
-        }
-        match startup_race_status_for_starting(inner, current_session_id) {
-            StartupRaceStatus::ActiveStarting => {}
-            StartupRaceStatus::CancelRaced => {
-                log::info!("[coord] cancel raced during ASR open_session — aborting begin");
-                asr.cancel();
-                discard_startup_resources_for_session(inner, current_session_id);
-                restore_prepared_windows_ime_session(inner, current_session_id);
-                set_phase_idle_if_session_matches(inner, current_session_id);
-                return Ok(());
-            }
-            StartupRaceStatus::StaleContinuation => {
-                log::info!(
-                    "[coord] stale ASR open_session continuation from session {current_session_id} — ignoring"
-                );
-                asr.cancel();
-                discard_startup_resources_for_session(inner, current_session_id);
-                restore_prepared_windows_ime_session(inner, current_session_id);
-                return Ok(());
-            }
+        if !handle_streaming_open_session(
+            inner,
+            current_session_id,
+            asr.open_session().await,
+            || asr.cancel(),
+            "ASR",
+        )? {
+            return Ok(());
         }
         let target: Arc<dyn crate::recorder::AudioConsumer> = asr;
         let flushed_bytes = bridge.attach(target);
@@ -512,4 +471,127 @@ pub(crate) fn eligible_polish_context_turns(
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::eligible_polish_context_turns;
+    use crate::types::{DictationSession, InsertStatus, PolishMode};
+
+    #[allow(clippy::too_many_arguments)]
+    fn history_session(
+        id: &str,
+        raw: &str,
+        final_text: &str,
+        style_pack_id: Option<&str>,
+        translation_active: bool,
+        polish_source: Option<&str>,
+    ) -> DictationSession {
+        DictationSession {
+            id: id.into(),
+            created_at: "2026-06-03T00:00:00Z".into(),
+            raw_transcript: raw.into(),
+            final_text: final_text.into(),
+            mode: PolishMode::Structured,
+            app_bundle_id: None,
+            app_name: None,
+            insert_status: InsertStatus::Inserted,
+            error_code: None,
+            duration_ms: Some(1000),
+            dictionary_entry_count: None,
+            has_audio_recording: None,
+            style_pack_id: style_pack_id.map(str::to_string),
+            translation_active,
+            polish_source: polish_source.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn polish_context_resets_when_active_style_pack_changes() {
+        let sessions = vec![
+            history_session("new", "raw new", "final new", Some("pack.new"), false, None),
+            history_session("old", "raw old", "final old", Some("pack.old"), false, None),
+        ];
+
+        let turns = eligible_polish_context_turns(sessions, "pack.new", false);
+
+        assert_eq!(
+            turns,
+            vec![("raw new".to_string(), "final new".to_string())]
+        );
+    }
+
+    #[test]
+    fn normal_turn_uses_polished_source_of_translation_history_not_the_translation() {
+        // Current is normal polish round: translation history feeds "polished source text", excluding
+        // translations to avoid foreign language pollution.
+        let sessions = vec![
+            history_session(
+                "translation",
+                "你好",
+                "Hello",
+                Some("pack.new"),
+                true,
+                Some("你好。"),
+            ),
+            history_session("dictation", "继续", "继续。", Some("pack.new"), false, None),
+        ];
+
+        let turns = eligible_polish_context_turns(sessions, "pack.new", false);
+
+        assert_eq!(
+            turns,
+            vec![
+                ("你好".to_string(), "你好。".to_string()),
+                ("继续".to_string(), "继续。".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn normal_turn_skips_translation_history_without_polished_source() {
+        // Translation history without polish_source (parse failed / old history) → skip entire entry for normal round, prefer quality over quantity.
+        let sessions = vec![
+            history_session("translation", "你好", "Hello", Some("pack.new"), true, None),
+            history_session("dictation", "继续", "继续。", Some("pack.new"), false, None),
+        ];
+
+        let turns = eligible_polish_context_turns(sessions, "pack.new", false);
+
+        assert_eq!(turns, vec![("继续".to_string(), "继续。".to_string())]);
+    }
+
+    #[test]
+    fn translation_turn_keeps_translation_text_of_translation_history() {
+        // Still in translation round: translation history feeds translation (final_text), to maintain target language consistency.
+        let sessions = vec![history_session(
+            "translation",
+            "你好",
+            "Hello",
+            Some("pack.new"),
+            true,
+            Some("你好。"),
+        )];
+
+        let turns = eligible_polish_context_turns(sessions, "pack.new", true);
+
+        assert_eq!(turns, vec![("你好".to_string(), "Hello".to_string())]);
+    }
+
+    #[test]
+    fn translation_turn_uses_normal_history_final_text() {
+        // In translation round, normal history feeds final_text as-is (it's already the polished source result, no need to exclude).
+        let sessions = vec![history_session(
+            "dictation",
+            "继续",
+            "继续。",
+            Some("pack.new"),
+            false,
+            None,
+        )];
+
+        let turns = eligible_polish_context_turns(sessions, "pack.new", true);
+
+        assert_eq!(turns, vec![("继续".to_string(), "继续。".to_string())]);
+    }
 }

@@ -1,4 +1,17 @@
+use super::resources::{finalize_asr, AsrFinalizeError};
 use super::*;
+
+fn emit_qa_state(inner: &Arc<Inner>, payload: serde_json::Value) {
+    if let Some(app) = inner.app.lock().clone() {
+        let _ = app.emit_to("qa", "qa:state", payload);
+    }
+}
+
+fn cancel_qa_asr(inner: &Arc<Inner>) {
+    if let Some(asr) = inner.qa_asr.lock().take() {
+        cancel_active_asr(asr);
+    }
+}
 
 pub(crate) fn compose_qa_user_content(
     is_first_turn: bool,
@@ -49,10 +62,7 @@ pub(crate) fn spawn_qa_recorder_error_monitor(
 pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     {
         let mut state = inner.qa_state.lock();
-        if !state.panel_visible {
-            return Ok(());
-        }
-        if state.phase != QaPhase::Idle {
+        if !state.panel_visible || state.phase != QaPhase::Idle {
             return Ok(());
         }
         state.phase = QaPhase::Recording;
@@ -80,29 +90,27 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         crate::refocus_qa_window(&app);
     }
     let selection_preview_text = selection.as_ref().map(|s| s.text.clone());
-    inner.qa_state.lock().selection = selection.clone();
+    inner.qa_state.lock().selection = selection;
 
-    if let Some(app) = inner.app.lock().clone() {
-        let messages = inner.qa_state.lock().messages.clone();
-        let _ = app.emit_to(
-            "qa",
-            "qa:state",
-            serde_json::json!({
-                "kind": "recording",
-                "selection_preview": selection_preview_text,
-                "messages": messages,
-            }),
-        );
-    }
+    let messages = inner.qa_state.lock().messages.clone();
+    emit_qa_state(
+        inner,
+        serde_json::json!({
+            "kind": "recording",
+            "selection_preview": selection_preview_text,
+            "messages": messages,
+        }),
+    );
 
-    let active_asr = CredentialsVault::get_active_asr();
     if let Err(message) = ensure_asr_credentials() {
         log::warn!("[coord] QA: active ASR credentials missing: {message}");
         finish_qa_with_error(inner, format!("Missing ASR credentials: {message}"));
         return Err(message);
     }
 
-    if let Err(message) = ensure_microphone_permission(inner) {
+    let active_asr = CredentialsVault::get_active_asr();
+
+    if let Err(message) = ensure_microphone_permission() {
         log::warn!("[coord] QA: microphone permission gate failed: {message}");
         finish_qa_with_error(inner, message.clone());
         return Err(message);
@@ -163,9 +171,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
         Err(e) => {
             log::error!("[coord] QA recorder start failed: {e}");
-            if let Some(asr) = inner.qa_asr.lock().take() {
-                cancel_active_asr(asr);
-            }
+            cancel_qa_asr(inner);
             release_recording_mute(inner, "qa");
             finish_qa_with_error(inner, format!("Failed to start recording: {e}"));
             return Err(e.to_string());
@@ -175,18 +181,14 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     if let Err(e) = qa_asr.open_streaming_session().await {
         log::error!("[coord] QA: open ASR session failed: {e}");
         stop_qa_recorder(inner);
-        if let Some(asr) = inner.qa_asr.lock().take() {
-            cancel_active_asr(asr);
-        }
+        cancel_qa_asr(inner);
         finish_qa_with_error(inner, format!("ASR connection failed: {e}"));
         return Err(e);
     }
 
     if inner.qa_state.lock().cancelled {
         log::info!("[coord] QA cancel raced during open_session — aborting begin");
-        if let Some(asr) = inner.qa_asr.lock().take() {
-            cancel_active_asr(asr);
-        }
+        cancel_qa_asr(inner);
         stop_qa_recorder(inner);
         inner.qa_state.lock().phase = QaPhase::Idle;
         return Ok(());
@@ -208,9 +210,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     emit_capsule(inner, CapsuleState::Transcribing, 0.0, 0, None, None);
 
-    if let Some(app) = inner.app.lock().clone() {
-        let _ = app.emit_to("qa", "qa:state", serde_json::json!({ "kind": "loading" }));
-    }
+    emit_qa_state(inner, serde_json::json!({ "kind": "loading" }));
 
     stop_qa_recorder(inner);
 
@@ -222,90 +222,15 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    let raw = match asr {
-        ActiveAsr::Volcengine(asr) => {
-            if let Err(e) = asr.send_last_frame().await {
-                log::error!("[coord] QA: send last frame failed: {e}");
-            }
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, asr.await_final_result()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] QA: await final failed: {e}");
-                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] QA: global timeout {}s - force recovery",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    asr.cancel();
-                    finish_qa_with_error(inner, "Recognition timeout".to_string());
-                    return Err("global timeout".to_string());
-                }
-            }
+    let raw = match finalize_asr(asr).await {
+        Ok(r) => r,
+        Err(AsrFinalizeError::Failed(e)) => {
+            finish_qa_with_error(inner, format!("Recognition failed: {e}"));
+            return Err(e);
         }
-        ActiveAsr::Bailian(asr) => {
-            if let Err(e) = asr.send_last_frame().await {
-                log::error!("[coord] QA: Bailian send last frame failed: {e}");
-            }
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, asr.await_final_result()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] QA: Bailian await final failed: {e}");
-                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] QA: Bailian global timeout {}s",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    asr.cancel();
-                    finish_qa_with_error(inner, "Recognition timeout".to_string());
-                    return Err("bailian global timeout".to_string());
-                }
-            }
-        }
-        ActiveAsr::Whisper(w) => {
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, w.transcribe()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] QA: whisper transcribe failed: {e}");
-                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] QA: whisper global timeout {}s",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    finish_qa_with_error(inner, "Recognition timeout".to_string());
-                    return Err("whisper global timeout".to_string());
-                }
-            }
-        }
-        ActiveAsr::Mimo(m) => {
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, m.transcribe()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] QA: MiMo ASR transcribe failed: {e}");
-                    finish_qa_with_error(inner, format!("Recognition failed: {e}"));
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] QA: MiMo ASR global timeout {}s",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    finish_qa_with_error(inner, "Recognition timeout".to_string());
-                    return Err("mimo global timeout".to_string());
-                }
-            }
+        Err(AsrFinalizeError::Timeout(msg)) => {
+            finish_qa_with_error(inner, "Recognition timeout".to_string());
+            return Err(msg.to_string());
         }
     };
 
@@ -342,17 +267,14 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             content: user_content,
         });
 
-    if let Some(app) = inner.app.lock().clone() {
-        let messages = inner.qa_state.lock().messages.clone();
-        let _ = app.emit_to(
-            "qa",
-            "qa:state",
-            serde_json::json!({
-                "kind": "thinking",
-                "messages": messages,
-            }),
-        );
-    }
+    let messages = inner.qa_state.lock().messages.clone();
+    emit_qa_state(
+        inner,
+        serde_json::json!({
+            "kind": "thinking",
+            "messages": messages,
+        }),
+    );
 
     emit_capsule(inner, CapsuleState::Polishing, 0.0, 0, None, None);
 
@@ -372,16 +294,13 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         if cur_id != captured_session_id {
             return;
         }
-        if let Some(app) = inner_for_delta.app.lock().clone() {
-            let _ = app.emit_to(
-                "qa",
-                "qa:state",
-                serde_json::json!({
-                    "kind": "answer_delta",
-                    "chunk": chunk,
-                }),
-            );
-        }
+        emit_qa_state(
+            &inner_for_delta,
+            serde_json::json!({
+                "kind": "answer_delta",
+                "chunk": chunk,
+            }),
+        );
     };
 
     let cancel_flag = Arc::clone(&inner.qa_stream_cancelled);
@@ -423,17 +342,14 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             content: answer.clone(),
         });
 
-    if let Some(app) = inner.app.lock().clone() {
-        let messages = inner.qa_state.lock().messages.clone();
-        let _ = app.emit_to(
-            "qa",
-            "qa:state",
-            serde_json::json!({
-                "kind": "answer",
-                "messages": messages,
-            }),
-        );
-    }
+    let messages = inner.qa_state.lock().messages.clone();
+    emit_qa_state(
+        inner,
+        serde_json::json!({
+            "kind": "answer",
+            "messages": messages,
+        }),
+    );
 
     if prefs.qa_save_history {
         let session = DictationSession {
@@ -453,11 +369,10 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             dictionary_entry_count: None,
             has_audio_recording: None,
         };
-        let prefs_snapshot = inner.prefs.get();
         if let Err(e) = inner.history.append_with_retention(
             session,
-            prefs_snapshot.history_retention_days,
-            prefs_snapshot.history_max_entries,
+            prefs.history_retention_days,
+            prefs.history_max_entries,
         ) {
             log::error!("[coord] QA history append failed: {e}");
         }
@@ -469,18 +384,15 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
 pub(crate) fn finish_qa_with_error(inner: &Arc<Inner>, message: String) {
     stop_qa_recorder(inner);
-    if let Some(app) = inner.app.lock().clone() {
-        let messages = inner.qa_state.lock().messages.clone();
-        let _ = app.emit_to(
-            "qa",
-            "qa:state",
-            serde_json::json!({
-                "kind": "error",
-                "error": message,
-                "messages": messages,
-            }),
-        );
-    }
+    let messages = inner.qa_state.lock().messages.clone();
+    emit_qa_state(
+        inner,
+        serde_json::json!({
+            "kind": "error",
+            "error": message,
+            "messages": messages,
+        }),
+    );
     emit_capsule(inner, CapsuleState::Error, 0.0, 0, Some(message), None);
     schedule_capsule_idle(inner, 1500);
     let mut state = inner.qa_state.lock();
@@ -489,17 +401,14 @@ pub(crate) fn finish_qa_with_error(inner: &Arc<Inner>, message: String) {
 }
 
 pub(crate) fn finish_qa_idle_silently(inner: &Arc<Inner>) {
-    if let Some(app) = inner.app.lock().clone() {
-        let messages = inner.qa_state.lock().messages.clone();
-        let _ = app.emit_to(
-            "qa",
-            "qa:state",
-            serde_json::json!({
-                "kind": "idle",
-                "messages": messages,
-            }),
-        );
-    }
+    let messages = inner.qa_state.lock().messages.clone();
+    emit_qa_state(
+        inner,
+        serde_json::json!({
+            "kind": "idle",
+            "messages": messages,
+        }),
+    );
     emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
     let mut state = inner.qa_state.lock();
     state.phase = QaPhase::Idle;
@@ -508,16 +417,17 @@ pub(crate) fn finish_qa_idle_silently(inner: &Arc<Inner>) {
 }
 
 pub(crate) fn cancel_qa_session(inner: &Arc<Inner>) {
-    let phase = inner.qa_state.lock().phase;
-    if phase == QaPhase::Idle {
-        return;
-    }
-    inner.qa_state.lock().cancelled = true;
+    let phase = {
+        let mut st = inner.qa_state.lock();
+        if st.phase == QaPhase::Idle {
+            return;
+        }
+        st.cancelled = true;
+        st.phase
+    };
     inner.qa_stream_cancelled.store(true, Ordering::SeqCst);
     stop_qa_recorder(inner);
-    if let Some(asr) = inner.qa_asr.lock().take() {
-        cancel_active_asr(asr);
-    }
+    cancel_qa_asr(inner);
     if phase != QaPhase::Processing {
         inner.qa_state.lock().phase = QaPhase::Idle;
     }

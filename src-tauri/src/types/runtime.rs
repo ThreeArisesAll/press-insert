@@ -34,9 +34,6 @@ pub struct CredentialsStatus {
     pub active_llm_provider: String,
     pub asr_configured: bool,
     pub llm_configured: bool,
-
-    pub volcengine_configured: bool,
-    pub ark_configured: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

@@ -300,8 +300,6 @@ export interface CredentialsStatus {
   activeLlmProvider: string;
   asrConfigured: boolean;
   llmConfigured: boolean;
-  volcengineConfigured: boolean;
-  arkConfigured: boolean;
 }
 
 export interface TodayMetrics {

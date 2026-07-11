@@ -4,6 +4,26 @@ use crate::correction::apply_correction_rules;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+/// Emit error capsule, restore IME session, set phase to Idle, schedule capsule hide.
+pub(crate) fn abort_dictation_with_error(
+    inner: &Arc<Inner>,
+    session_id: SessionId,
+    elapsed: u64,
+    message: String,
+) {
+    emit_capsule(
+        inner,
+        CapsuleState::Error,
+        0.0,
+        elapsed,
+        Some(message),
+        None,
+    );
+    restore_prepared_windows_ime_session(inner, session_id);
+    inner.state.lock().phase = SessionPhase::Idle;
+    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
+}
+
 pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let current_session_id = {
         let mut state = inner.state.lock();
@@ -21,8 +41,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         release_recording_mute(inner, "dictation");
     }
 
-    let asr_opt = take_asr_for_session(inner, current_session_id);
-    let asr = match asr_opt {
+    let asr = match take_asr_for_session(inner, current_session_id) {
         Some(a) => a,
         None => {
             restore_prepared_windows_ime_session(inner, current_session_id);
@@ -31,170 +50,25 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    let raw = match asr {
-        ActiveAsr::Volcengine(asr) => {
-            if let Err(e) = asr.send_last_frame().await {
-                log::error!("[coord] send last frame failed: {e}");
-            }
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, asr.await_final_result()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] await final failed: {e}");
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some(format!("Recognition failed: {e}")),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] global timeout {} seconds - forcing recovery",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    asr.cancel();
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some("Recognition timeout".to_string()),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err("global timeout".to_string());
-                }
-            }
+    let mut raw = match finalize_asr(asr).await {
+        Ok(r) => r,
+        Err(AsrFinalizeError::Failed(e)) => {
+            abort_dictation_with_error(
+                inner,
+                current_session_id,
+                elapsed,
+                format!("Recognition failed: {e}"),
+            );
+            return Err(e);
         }
-        ActiveAsr::Whisper(w) => {
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, w.transcribe()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] whisper transcribe failed: {e}");
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some(format!("Recognition failed: {e}")),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] whisper global timeout {}s",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some("Recognition timeout".to_string()),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err("whisper global timeout".to_string());
-                }
-            }
-        }
-        ActiveAsr::Mimo(m) => {
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, m.transcribe()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] MiMo ASR transcribe failed: {e}");
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some(format!("Recognition failed: {e}")),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] MiMo ASR global timeout {}s",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some("Recognition timeout".to_string()),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err("mimo global timeout".to_string());
-                }
-            }
-        }
-        ActiveAsr::Bailian(asr) => {
-            if let Err(e) = asr.send_last_frame().await {
-                log::error!("[coord] Bailian send last frame failed: {e}");
-            }
-            let timeout_duration = std::time::Duration::from_secs(COORDINATOR_GLOBAL_TIMEOUT_SECS);
-            match tokio::time::timeout(timeout_duration, asr.await_final_result()).await {
-                Ok(Ok(r)) => r,
-                Ok(Err(e)) => {
-                    log::error!("[coord] Bailian await final failed: {e}");
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some(format!("Recognition failed: {e}")),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err(e.to_string());
-                }
-                Err(_) => {
-                    log::error!(
-                        "[coord] Bailian global timeout {}s",
-                        COORDINATOR_GLOBAL_TIMEOUT_SECS
-                    );
-                    asr.cancel();
-                    emit_capsule(
-                        inner,
-                        CapsuleState::Error,
-                        0.0,
-                        elapsed,
-                        Some("Recognition timeout".to_string()),
-                        None,
-                    );
-                    restore_prepared_windows_ime_session(inner, current_session_id);
-                    inner.state.lock().phase = SessionPhase::Idle;
-                    schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-                    return Err("bailian global timeout".to_string());
-                }
-            }
+        Err(AsrFinalizeError::Timeout(msg)) => {
+            abort_dictation_with_error(
+                inner,
+                current_session_id,
+                elapsed,
+                "Recognition timeout".to_string(),
+            );
+            return Err(msg.to_string());
         }
     };
 
@@ -208,8 +82,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
         return Ok(());
     }
-
-    let mut raw = raw;
 
     #[cfg(any(debug_assertions, test))]
     if raw.text.trim().is_empty() {
@@ -248,17 +120,12 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         ) {
             log::error!("[coord] history append failed: {e}");
         }
-        emit_capsule(
+        abort_dictation_with_error(
             inner,
-            CapsuleState::Error,
-            0.0,
+            current_session_id,
             elapsed,
-            Some("No speech detected".to_string()),
-            None,
+            "No speech detected".to_string(),
         );
-        restore_prepared_windows_ime_session(inner, current_session_id);
-        inner.state.lock().phase = SessionPhase::Idle;
-        schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
         return Err("ASR returned empty transcript".to_string());
     }
 
@@ -404,7 +271,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let polished = finalize_polished_text(
         polished,
         translation_active,
-        raw_uses_llm,
         mode,
         &polish_error,
         super::chinese_variant_key_for_opencc(&working_languages, &language_variants).as_deref(),
@@ -434,7 +300,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let focus_ready_for_paste = restore_focus_target_if_possible(focus_target);
     let prefs = inner.prefs.get();
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
-    let paste_shortcut = prefs.paste_shortcut;
     let status = if already_streamed {
         log::info!(
             "[coord] insertion skipped: {} chars already streamed via unicode_keystroke (polish_error={:?})",
@@ -451,25 +316,22 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 current_session_id,
                 &polished,
                 allow_non_tsf_insertion_fallback,
-                paste_shortcut,
                 ime_target,
             )
             .await
         }
         #[cfg(not(target_os = "windows"))]
         {
-            crate::insertion::insert(&polished, paste_shortcut)
+            crate::insertion::insert(&polished, prefs.paste_shortcut)
         }
     } else {
-        {
-            log::warn!(
-                "[coord] original insertion target is not foreground; copied output without paste"
-            );
-            if allow_non_tsf_insertion_fallback {
-                crate::insertion::copy_fallback(&polished)
-            } else {
-                InsertStatus::Failed
-            }
+        log::warn!(
+            "[coord] original insertion target is not foreground; copied output without paste"
+        );
+        if allow_non_tsf_insertion_fallback {
+            crate::insertion::copy_fallback(&polished)
+        } else {
+            InsertStatus::Failed
         }
     };
     restore_prepared_windows_ime_session(inner, current_session_id);
@@ -544,11 +406,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         state.phase = SessionPhase::Idle;
         state.focus_target = None;
     }
-    {
-        let now = std::time::Instant::now();
-        *inner.session_cooldown_until.lock() =
-            Some(now + std::time::Duration::from_millis(POST_SESSION_COOLDOWN_MS));
-    }
+    let now = std::time::Instant::now();
+    *inner.session_cooldown_until.lock() =
+        Some(now + std::time::Duration::from_millis(POST_SESSION_COOLDOWN_MS));
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
 
     Ok(())

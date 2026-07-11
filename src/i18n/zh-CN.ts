@@ -115,8 +115,8 @@ export const zhCN = {
     },
   },
   onboarding: {
-    welcome: "欢迎使用 PressInsert",
-    intro: "本地说出，本地落字。开始前需要两个系统权限。",
+    welcome: "感谢您使用 PressInsert！",
+    intro: "开始前，需要两个系统权限。",
     accessibilityTitle: "辅助功能",
     hotkeyTitle: "全局快捷键",
     accessibilityDesc: "用于监听全局快捷键（默认 {{trigger}}）并把识别结果写入光标位置。",

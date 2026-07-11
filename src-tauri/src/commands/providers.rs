@@ -1,60 +1,43 @@
 use super::*;
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ProviderCheckResult {
-    ok: bool,
-}
-
-#[derive(Serialize)]
-pub struct ProviderModelsResult {
-    models: Vec<String>,
-}
-
 #[tauri::command]
-pub async fn validate_provider_credentials(kind: String) -> Result<ProviderCheckResult, String> {
+pub async fn validate_provider_credentials(kind: String) -> Result<(), String> {
     match kind.as_str() {
-        "llm" => validate_llm_provider()
-            .await
-            .map(|()| ProviderCheckResult { ok: true }),
-        "asr" => validate_asr_provider()
-            .await
-            .map(|()| ProviderCheckResult { ok: true }),
+        "llm" => validate_llm_provider().await,
+        "asr" => validate_asr_provider().await,
         _ => Err(format!("unknown provider kind: {kind}")),
     }
 }
 
 #[tauri::command]
-pub async fn list_provider_models(kind: String) -> Result<ProviderModelsResult, String> {
-    if kind == "asr" && CredentialsVault::get_active_asr() == crate::asr::bailian::PROVIDER_ID {
-        return Ok(ProviderModelsResult {
-            models: vec![crate::asr::bailian::DEFAULT_MODEL.to_string()],
-        });
-    }
-    if kind == "asr" && CredentialsVault::get_active_asr() == crate::asr::mimo::PROVIDER_ID {
-        return Ok(ProviderModelsResult {
-            models: vec![crate::asr::mimo::DEFAULT_MODEL.to_string()],
-        });
+pub async fn list_provider_models(kind: String) -> Result<Vec<String>, String> {
+    if kind == "asr" {
+        let active_asr = CredentialsVault::get_active_asr();
+        if active_asr == crate::asr::bailian::PROVIDER_ID {
+            return Ok(vec![crate::asr::bailian::DEFAULT_MODEL.to_string()]);
+        }
+        if active_asr == crate::asr::mimo::PROVIDER_ID {
+            return Ok(vec![crate::asr::mimo::DEFAULT_MODEL.to_string()]);
+        }
     }
     if kind == "llm" && CredentialsVault::get_active_llm() == CODEX_OAUTH_PROVIDER_ID {
-        return Ok(ProviderModelsResult {
-            models: vec![
-                CODEX_DEFAULT_MODEL.to_string(),
-                "gpt-5.3-codex".to_string(),
-                "gpt-5.5".to_string(),
-                "gpt-5.5".to_string(),
-            ],
-        });
+        return Ok(vec![
+            CODEX_DEFAULT_MODEL.to_string(),
+            "gpt-5.3-codex".to_string(),
+            "gpt-5.5".to_string(),
+        ]);
     }
     let config = read_openai_provider_config(&kind)?;
-    fetch_provider_models(&config)
-        .await
-        .map(|models| ProviderModelsResult { models })
+    fetch_provider_models(&config).await
 }
 
 pub(crate) struct ProviderConfig {
     pub(crate) base_url: String,
     pub(crate) api_key: String,
+}
+
+fn vault_get(account: CredentialAccount) -> Result<Option<String>, String> {
+    CredentialsVault::get(account).map_err(|e| e.to_string())
 }
 
 fn read_openai_provider_config(kind: &str) -> Result<ProviderConfig, String> {
@@ -71,12 +54,8 @@ fn read_openai_provider_config(kind: &str) -> Result<ProviderConfig, String> {
         ),
         _ => return Err(format!("unknown provider kind: {kind}")),
     };
-    let api_key = CredentialsVault::get(api_key_account)
-        .map_err(|e| e.to_string())?
-        .unwrap_or_default();
-    let base_url = CredentialsVault::get(endpoint_account)
-        .map_err(|e| e.to_string())?
-        .unwrap_or_default();
+    let api_key = vault_get(api_key_account)?.unwrap_or_default();
+    let base_url = vault_get(endpoint_account)?.unwrap_or_default();
     if api_key_required && api_key.trim().is_empty() {
         return Err("API Key is empty".to_string());
     }
@@ -94,41 +73,21 @@ async fn validate_llm_provider() -> Result<(), String> {
         .get()
         .llm_thinking_enabled;
     if CredentialsVault::get_active_llm() == CODEX_OAUTH_PROVIDER_ID {
-        let model = CredentialsVault::get(CredentialAccount::ArkModelId)
-            .map_err(|e| e.to_string())?
+        let model = vault_get(CredentialAccount::ArkModelId)?
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| CODEX_DEFAULT_MODEL.to_string());
-        let provider = CodexOAuthLLMProvider::new(
+        let provider = ActiveLLMProvider::Codex(CodexOAuthLLMProvider::new(
             CodexOAuthConfig::new(model).with_thinking_enabled(llm_thinking_enabled),
-        );
-        return provider
-            .polish(
-                "验证连接",
-                PolishMode::Raw,
-                &[],
-                "",
-                &[],
-                &std::collections::HashMap::new(),
-                None,
-                &[],
-            )
-            .await
-            .map(|_| ())
-            .map_err(|e| match e {
-                LLMError::InvalidResponse { status, .. } => {
-                    format!("providerHttpStatus:{status}")
-                }
-                other => other.to_string(),
-            });
+        ));
+        return run_validation_polish(&provider).await;
     }
 
     let config = read_openai_provider_config("llm")?;
     let active_llm = CredentialsVault::get_active_llm();
-    let model = CredentialsVault::get(CredentialAccount::ArkModelId)
-        .map_err(|e| e.to_string())?
-        .filter(|s| !s.is_empty())
+    let model = vault_get(CredentialAccount::ArkModelId)?
+        .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| "llmModelMissing".to_string())?;
-    let provider = OpenAICompatibleLLMProvider::new(
+    let provider = ActiveLLMProvider::OpenAI(OpenAICompatibleLLMProvider::new(
         OpenAICompatibleConfig::new(
             active_llm.clone(),
             active_llm,
@@ -137,7 +96,11 @@ async fn validate_llm_provider() -> Result<(), String> {
             model,
         )
         .with_thinking_enabled(llm_thinking_enabled),
-    );
+    ));
+    run_validation_polish(&provider).await
+}
+
+async fn run_validation_polish(provider: &ActiveLLMProvider) -> Result<(), String> {
     provider
         .polish(
             "验证连接",
@@ -161,10 +124,6 @@ async fn validate_llm_provider() -> Result<(), String> {
 
 async fn validate_asr_provider() -> Result<(), String> {
     let active_asr = CredentialsVault::get_active_asr();
-    if active_asr_is_keyless_for_validation(&active_asr) {
-        return Ok(());
-    }
-
     if active_asr == crate::asr::bailian::PROVIDER_ID {
         return validate_bailian_asr_provider().await;
     }
@@ -173,8 +132,7 @@ async fn validate_asr_provider() -> Result<(), String> {
     }
 
     let config = read_openai_provider_config("asr")?;
-    let model = CredentialsVault::get(CredentialAccount::AsrModel)
-        .map_err(|e| e.to_string())?
+    let model = vault_get(CredentialAccount::AsrModel)?
         .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| "asrModelMissing".to_string())?;
     validate_asr_transcription(&config, model.trim()).await
@@ -182,8 +140,7 @@ async fn validate_asr_provider() -> Result<(), String> {
 
 async fn validate_mimo_asr_provider() -> Result<(), String> {
     let config = read_openai_provider_config("asr")?;
-    let model = CredentialsVault::get(CredentialAccount::AsrModel)
-        .map_err(|e| e.to_string())?
+    let model = vault_get(CredentialAccount::AsrModel)?
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| crate::asr::mimo::DEFAULT_MODEL.to_string());
     let asr = crate::asr::MimoBatchASR::new(config.api_key, config.base_url, model);
@@ -198,23 +155,18 @@ async fn validate_mimo_asr_provider() -> Result<(), String> {
 }
 
 async fn validate_bailian_asr_provider() -> Result<(), String> {
-    let api_key = CredentialsVault::get(CredentialAccount::AsrApiKey)
-        .map_err(|e| e.to_string())?
-        .unwrap_or_default();
+    let api_key = vault_get(CredentialAccount::AsrApiKey)?.unwrap_or_default();
     if api_key.trim().is_empty() {
         return Err("API Key is empty".to_string());
     }
-    let endpoint = CredentialsVault::get(CredentialAccount::AsrEndpoint)
-        .map_err(|e| e.to_string())?
+    let endpoint = vault_get(CredentialAccount::AsrEndpoint)?
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| crate::asr::bailian::DEFAULT_ENDPOINT.to_string());
-    let model = CredentialsVault::get(CredentialAccount::AsrModel)
-        .map_err(|e| e.to_string())?
+    let model = vault_get(CredentialAccount::AsrModel)?
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| crate::asr::bailian::DEFAULT_MODEL.to_string());
-    let vocabulary_id = CredentialsVault::get(CredentialAccount::AsrVocabularyId)
-        .map_err(|e| e.to_string())?
-        .filter(|s| !s.trim().is_empty());
+    let vocabulary_id =
+        vault_get(CredentialAccount::AsrVocabularyId)?.filter(|s| !s.trim().is_empty());
     let asr = std::sync::Arc::new(crate::asr::BailianRealtimeASR::new(
         crate::asr::BailianCredentials {
             api_key,
@@ -233,10 +185,6 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
         .await
         .map(|_| ())
         .map_err(|e| e.to_string())
-}
-
-pub(crate) fn active_asr_is_keyless_for_validation(_provider: &str) -> bool {
-    false
 }
 
 async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Result<(), String> {
@@ -301,10 +249,9 @@ async fn validate_asr_transcription(config: &ProviderConfig, model: &str) -> Res
 }
 
 pub(crate) fn asr_transcriptions_url(base_url: &str) -> Result<String, String> {
-    let parsed = reqwest::Url::parse(base_url.trim()).map_err(|_| "endpointInvalid".to_string())?;
-
-    let mut url = parsed.clone();
-    let path = parsed.path().trim_end_matches('/');
+    let mut url =
+        reqwest::Url::parse(base_url.trim()).map_err(|_| "endpointInvalid".to_string())?;
+    let path = url.path().trim_end_matches('/').to_string();
     let next_path = if path.ends_with("/audio/transcriptions") {
         path.to_string()
     } else if path.ends_with("/audio") {

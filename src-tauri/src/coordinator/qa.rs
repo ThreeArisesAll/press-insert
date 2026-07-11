@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use tauri::Emitter;
 
-use crate::coordinator_state::{initial_session_id, SessionId, SessionPhase};
+use crate::coordinator_state::{SessionId, SessionPhase};
 use crate::selection::SelectionContext;
 use crate::types::CapsuleState;
 
@@ -11,13 +11,15 @@ use super::{
     end_qa_session, Inner,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) enum QaPhase {
+    #[default]
     Idle,
     Recording,
     Processing,
 }
 
+#[derive(Default)]
 pub(super) struct QaSessionState {
     pub(super) phase: QaPhase,
     pub(super) cancelled: bool,
@@ -38,22 +40,6 @@ pub(super) struct QaSessionState {
     pub(super) panel_visible: bool,
     /// Multi-turn conversation history. Each turn user→assistant adds two messages; cleared when panel closes.
     pub(super) messages: Vec<crate::types::QaChatMessage>,
-}
-
-impl Default for QaSessionState {
-    fn default() -> Self {
-        Self {
-            phase: QaPhase::Idle,
-            cancelled: false,
-            selection: None,
-            front_app: None,
-            qa_focus_target: None,
-            session_id: initial_session_id(),
-            pinned: false,
-            panel_visible: false,
-            messages: Vec::new(),
-        }
-    }
 }
 
 pub(super) async fn handle_qa_hotkey_pressed(inner: &Arc<Inner>) {
@@ -103,8 +89,7 @@ pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
     // But if dictation is currently in Recording / Polishing / Inserting / Done toast,
     // forcing emit Idle would wipe user's in-progress feedback or freeze Polishing progress bar.
     // Audit 3.3.4.
-    let dictation_idle = matches!(inner.state.lock().phase, SessionPhase::Idle);
-    if dictation_idle {
+    if matches!(inner.state.lock().phase, SessionPhase::Idle) {
         emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
     }
     if let Some(app) = inner.app.lock().clone() {
@@ -114,7 +99,7 @@ pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
             "qa:state",
             serde_json::json!({
                 "kind": "idle",
-                "messages": Vec::<crate::types::QaChatMessage>::new(),
+                "messages": [],
             }),
         );
     }
@@ -123,17 +108,7 @@ pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
 
 pub(super) fn close_qa_panel(inner: &Arc<Inner>) {
     cancel_qa_session(inner);
-    {
-        let mut state = inner.qa_state.lock();
-        state.panel_visible = false;
-        state.pinned = false;
-        state.messages.clear();
-        state.selection = None;
-        state.front_app = None;
-        state.qa_focus_target = None;
-        state.phase = QaPhase::Idle;
-        state.cancelled = false;
-    }
+    *inner.qa_state.lock() = QaSessionState::default();
     if let Some(app) = inner.app.lock().clone() {
         crate::hide_qa_window(&app);
     }

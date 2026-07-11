@@ -6,26 +6,6 @@
 
 use super::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)]
-pub(crate) enum CapsuleShowStrategy {
-    NoActivate,
-    FallbackShow,
-}
-
-pub(crate) fn capsule_show_strategy_for_platform() -> CapsuleShowStrategy {
-    // ⚠️ If the cfg list below is changed, unit tests MUST be updated synchronously
-    // for both cfg groups in `capsule_show_strategy_matches_platform_activation_contract`.
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
-    {
-        CapsuleShowStrategy::NoActivate
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        CapsuleShowStrategy::FallbackShow
-    }
-}
-
 static CAPSULE_NO_ACTIVATE_FALLBACK_WARNED: AtomicBool = AtomicBool::new(false);
 static CAPSULE_SUPPRESSED_BY_TOGGLE_LOGGED: AtomicBool = AtomicBool::new(false);
 static CAPSULE_FIRST_SHOW_LOGGED: AtomicBool = AtomicBool::new(false);
@@ -51,19 +31,10 @@ pub(crate) fn show_capsule_window_for_recording<R: tauri::Runtime>(
     app: &AppHandle<R>,
     window: &tauri::WebviewWindow<R>,
 ) {
-    let mut needs_fallback = true;
-    if capsule_show_strategy_for_platform() == CapsuleShowStrategy::NoActivate {
-        needs_fallback = !show_capsule_window_no_activate(app, window);
-        if needs_fallback && !CAPSULE_NO_ACTIVATE_FALLBACK_WARNED.swap(true, Ordering::SeqCst) {
-            // Product trade-off: no-activate is the main path for macOS/AeroSpace; but if ns_window
-            // is temporarily unavailable, still prioritize preserving recording feedback so user doesn't
-            // think dictation didn't start. fallback may re-trigger workspace switch, only used as
-            // degradation path when no-activate fails.
+    if !show_capsule_window_no_activate(app, window) {
+        if !CAPSULE_NO_ACTIVATE_FALLBACK_WARNED.swap(true, Ordering::SeqCst) {
             log::warn!("[capsule] no-activate show failed; falling back to window.show()");
         }
-    }
-
-    if needs_fallback {
         if let Err(e) = window.show() {
             log::warn!("[capsule] show fallback failed: {e}");
         }

@@ -40,10 +40,5 @@ pub async fn repolish(
     raw_text: String,
     mode: PolishMode,
 ) -> Result<String, String> {
-    log::info!(
-        "[style-pack] command repolish requested legacy_mode={:?} raw_chars={}",
-        mode,
-        raw_text.chars().count()
-    );
     coord.repolish(raw_text, mode).await
 }

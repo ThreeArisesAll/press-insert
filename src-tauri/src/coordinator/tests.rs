@@ -9,6 +9,27 @@ fn session_id(n: u128) -> SessionId {
     Uuid::from_u128(n)
 }
 
+/// Acquires `ENV_LOCK`, sets `PRESSINSERT_HOTKEY_INJECTION_DRY_RUN=1`, and returns
+/// a guard that removes the env var on drop — even on panic.
+struct DryRunGuard {
+    _lock: tokio::sync::MutexGuard<'static, ()>,
+}
+
+impl Drop for DryRunGuard {
+    fn drop(&mut self) {
+        std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
+    }
+}
+
+async fn dry_run_guard() -> DryRunGuard {
+    let lock = ENV_LOCK
+        .get_or_init(|| tokio::sync::Mutex::new(()))
+        .lock()
+        .await;
+    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
+    DryRunGuard { _lock: lock }
+}
+
 #[test]
 fn split_polish_translate_parses_both_sections() {
     let out = format!(
@@ -69,26 +90,17 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
         .filter_level(log::LevelFilter::Info)
         .is_test(false)
         .try_init();
-    let _guard = ENV_LOCK
-        .get_or_init(|| tokio::sync::Mutex::new(()))
-        .lock()
-        .await;
-    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
+    let _guard = dry_run_guard().await;
 
     let coordinator = Coordinator::new();
     coordinator.inject_hotkey_click_for_dev().await.unwrap();
 
     assert_eq!(coordinator.inner.state.lock().phase, SessionPhase::Idle);
-    std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
 #[tokio::test]
 async fn begin_session_dry_run_enters_listening_and_clears_stale_edges() {
-    let _guard = ENV_LOCK
-        .get_or_init(|| tokio::sync::Mutex::new(()))
-        .lock()
-        .await;
-    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
+    let _guard = dry_run_guard().await;
 
     let coordinator = Coordinator::new();
     let old_session_id = coordinator.inner.state.lock().session_id;
@@ -105,17 +117,11 @@ async fn begin_session_dry_run_enters_listening_and_clears_stale_edges() {
     assert!(!state.pending_stop);
     assert!(!state.cancelled);
     assert_ne!(state.session_id, old_session_id);
-
-    std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
 #[tokio::test]
 async fn begin_session_ignores_non_idle_phase() {
-    let _guard = ENV_LOCK
-        .get_or_init(|| tokio::sync::Mutex::new(()))
-        .lock()
-        .await;
-    std::env::set_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN", "1");
+    let _guard = dry_run_guard().await;
 
     let coordinator = Coordinator::new();
     let old_session_id = {
@@ -130,8 +136,6 @@ async fn begin_session_ignores_non_idle_phase() {
     let state = coordinator.inner.state.lock();
     assert_eq!(state.phase, SessionPhase::Processing);
     assert_eq!(state.session_id, old_session_id);
-
-    std::env::remove_var("PRESSINSERT_HOTKEY_INJECTION_DRY_RUN");
 }
 
 #[test]
@@ -643,23 +647,6 @@ fn window_hotkey_fallback_is_disabled_when_no_explicit_fallback_is_advertised() 
 }
 
 #[test]
-fn capsule_show_strategy_matches_platform_activation_contract() {
-    // Platform list must exactly match capsule_show_strategy_for_platform's cfg:
-    // when changing #[cfg] in the implementation, must also change these two #[cfg]s.
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
-    assert_eq!(
-        capsule_show_strategy_for_platform(),
-        CapsuleShowStrategy::NoActivate
-    );
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    assert_eq!(
-        capsule_show_strategy_for_platform(),
-        CapsuleShowStrategy::FallbackShow
-    );
-}
-
-#[test]
 #[cfg(target_os = "windows")]
 fn prepared_windows_ime_slot_is_taken_only_for_matching_session() {
     let mut slots = vec![PreparedWindowsImeSessionSlot {
@@ -705,71 +692,11 @@ fn prepared_windows_ime_sessions_keep_overlapping_snapshots() {
 }
 
 #[test]
-#[cfg(target_os = "windows")]
-fn stale_prepared_windows_ime_restore_discards_old_snapshot_without_restoring() {
-    let mut slots = Vec::new();
-    store_prepared_windows_ime_session(
-        &mut slots,
-        session_id(1),
-        PreparedWindowsImeSession::unavailable(),
-    );
-    store_prepared_windows_ime_session(
-        &mut slots,
-        session_id(2),
-        PreparedWindowsImeSession::unavailable(),
-    );
-
-    assert!(take_current_prepared_windows_ime_session_for_restore(
-        &mut slots,
-        session_id(1),
-        session_id(2)
-    )
-    .is_none());
-    assert_eq!(
-        slots.iter().map(|slot| slot.session_id).collect::<Vec<_>>(),
-        vec![session_id(2)]
-    );
-}
-
-#[test]
-#[cfg(target_os = "windows")]
-fn non_tsf_insertion_fallback_gate_blocks_only_when_disabled() {
-    assert!(should_try_non_tsf_insertion_fallback(
-        true,
-        InsertStatus::CopiedFallback
-    ));
-    assert!(should_try_non_tsf_insertion_fallback(
-        true,
-        InsertStatus::Failed
-    ));
-    assert!(!should_try_non_tsf_insertion_fallback(
-        true,
-        InsertStatus::Inserted
-    ));
-    assert!(!should_try_non_tsf_insertion_fallback(
-        false,
-        InsertStatus::CopiedFallback
-    ));
-    assert!(!should_try_non_tsf_insertion_fallback(
-        false,
-        InsertStatus::Failed
-    ));
-}
-
-#[test]
 fn focus_restore_failure_uses_specific_error_code_when_insert_fails() {
     assert_eq!(
         dictation_error_code(InsertStatus::Failed, false, false, false),
         Some("focusRestoreFailed")
     );
-}
-
-#[test]
-#[cfg(target_os = "windows")]
-fn missing_windows_hwnd_is_not_present() {
-    use windows::Win32::Foundation::HWND;
-
-    assert!(!windows_hwnd_is_present(HWND::default()));
 }
 
 #[test]
@@ -875,19 +802,14 @@ fn stale_startup_cleanup_keeps_newer_asr_resource() {
     ));
     *coordinator.inner.asr.lock() = Some(SessionResource::new(
         session_id(2),
-        ActiveAsr::Whisper(Arc::clone(&newer_asr)),
+        ActiveAsr::Whisper(newer_asr),
     ));
 
     discard_startup_resources_for_session(&coordinator.inner, session_id(1));
 
     assert_eq!(
-        coordinator
-            .inner
-            .asr
-            .lock()
-            .as_ref()
-            .map(|resource| resource.session_id),
-        Some(session_id(2))
+        coordinator.inner.asr.lock().as_ref().unwrap().session_id,
+        session_id(2)
     );
 
     discard_startup_resources_for_session(&coordinator.inner, session_id(2));
@@ -961,4 +883,14 @@ fn chinese_variant_key_for_opencc_returns_none_when_no_chinese() {
     let variants = std::collections::HashMap::new();
     let working = vec!["English".to_string()];
     assert_eq!(chinese_variant_key_for_opencc(&working, &variants), None);
+}
+
+#[test]
+fn batch_asr_chunk_limit_applies_to_zhipu_and_openrouter() {
+    assert_eq!(batch_asr_chunk_limit_ms("zhipu"), Some(30_000));
+    assert_eq!(batch_asr_chunk_limit_ms("openrouter"), Some(30_000));
+    assert_eq!(batch_asr_chunk_limit_ms("whisper"), None);
+    assert_eq!(batch_asr_chunk_limit_ms("siliconflow"), None);
+    assert_eq!(batch_asr_chunk_limit_ms("groq"), None);
+    assert_eq!(batch_asr_chunk_limit_ms("volcengine"), None);
 }
