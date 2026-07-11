@@ -13,33 +13,23 @@ import { useI18n } from "../../i18n";
 import { stopGlobalKeydownDispatch } from "../../hooks/useGlobalKeydown";
 import { ChevronDown, Icon } from "../Icon";
 
-type SelectValue = string | number;
-
 interface SelectOption {
-  value: SelectValue;
+  value: string;
   label: string;
-  disabled?: boolean;
 }
 
 interface SelectProps {
-  id?: string;
-  value: SelectValue | null;
+  value: string | null;
   options: SelectOption[];
-  onChange: (value: SelectValue) => void;
+  onChange: (value: string) => void;
   placeholder?: string;
-  emptyLabel?: string;
-  noResultsLabel?: string;
-  searchable?: boolean;
-  searchPlaceholder?: string;
   disabled?: boolean;
   className?: string;
-  menuClassName?: string;
 }
 
 export interface SelectLiteOption {
   value: string;
   label: string;
-  disabled?: boolean;
   trailing?: ReactNode;
 }
 
@@ -48,83 +38,37 @@ interface SelectLiteProps {
   onChange: (value: string) => void;
   options: SelectLiteOption[];
   placeholder?: string;
-  disabled?: boolean;
   triggerClassName?: string;
   ariaLabel?: string;
   onOpenChange?: (open: boolean) => void;
 }
 
-const findFirstEnabledIndex = (options: SelectOption[] | SelectLiteOption[]): number =>
-  options.findIndex((option) => !option.disabled);
-
-const findNextEnabledIndex = (
-  options: SelectOption[] | SelectLiteOption[],
-  startIndex: number,
-  step: 1 | -1,
-): number => {
-  if (options.length === 0) {
-    return -1;
-  }
-
-  let currentIndex = startIndex;
-  for (let checkedCount = 0; checkedCount < options.length; checkedCount += 1) {
-    currentIndex = (currentIndex + step + options.length) % options.length;
-    if (!options[currentIndex]?.disabled) {
-      return currentIndex;
-    }
-  }
-
-  return -1;
+const findNextIndex = (length: number, currentIndex: number, step: 1 | -1): number => {
+  if (length === 0) return -1;
+  return (currentIndex + step + length) % length;
 };
 
 export const Select: React.FC<SelectProps> = ({
-  id,
   value,
   options,
   onChange,
   placeholder: placeholderProp,
-  emptyLabel: emptyLabelProp,
-  noResultsLabel: noResultsLabelProp,
-  searchable = false,
-  searchPlaceholder: searchPlaceholderProp,
   disabled = false,
   className = "",
-  menuClassName = "",
 }) => {
   const { t } = useI18n();
   const placeholder = placeholderProp ?? t("select.placeholder");
-  const emptyLabel = emptyLabelProp ?? t("select.noOptions");
-  const noResultsLabel = noResultsLabelProp ?? t("select.noResults");
-  const searchPlaceholder = searchPlaceholderProp ?? t("select.searchPlaceholder");
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
-  const visibleOptions = useMemo(() => {
-    if (!searchable || !normalizedSearchQuery) {
-      return options;
-    }
-    return options.filter((option) => option.label.toLowerCase().includes(normalizedSearchQuery));
-  }, [normalizedSearchQuery, options, searchable]);
 
   const selectedOption = useMemo(() => options.find((option) => option.value === value) ?? null, [options, value]);
-  const selectedEnabledIndex = useMemo(
-    () => visibleOptions.findIndex((option) => option.value === value && !option.disabled),
-    [value, visibleOptions],
-  );
-  const hasEnabledOption = useMemo(() => options.some((option) => !option.disabled), [options]);
-  const isTriggerDisabled = disabled || !hasEnabledOption;
-  const canInteract = !isTriggerDisabled;
-  const listboxId = id ? `${id}-listbox` : undefined;
+  const selectedIndex = useMemo(() => options.findIndex((option) => option.value === value), [options, value]);
+  const canInteract = !disabled;
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    if (!isOpen) return;
 
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
@@ -142,27 +86,13 @@ export const Select: React.FC<SelectProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) {
-      setSearchQuery("");
-      return;
-    }
-
-    setActiveIndex(selectedEnabledIndex >= 0 ? selectedEnabledIndex : findFirstEnabledIndex(visibleOptions));
-  }, [isOpen, selectedEnabledIndex]);
-
-  useEffect(() => {
-    if (!isOpen || !searchable) {
-      return;
-    }
-
-    setActiveIndex(findFirstEnabledIndex(visibleOptions));
-  }, [searchQuery, searchable]);
-
-  useEffect(() => {
-    if (isOpen && searchable) {
-      searchInputRef.current?.focus();
-    }
-  }, [isOpen, searchable]);
+    if (!isOpen) return;
+    setActiveIndex(
+      selectedIndex >= 0 ? selectedIndex
+      : options.length > 0 ? 0
+      : -1,
+    );
+  }, [isOpen, selectedIndex]);
 
   useEffect(() => {
     if (!canInteract) {
@@ -172,10 +102,6 @@ export const Select: React.FC<SelectProps> = ({
 
   const selectOption = useCallback(
     (option: SelectOption) => {
-      if (option.disabled) {
-        return;
-      }
-
       onChange(option.value);
       setIsOpen(false);
       triggerRef.current?.focus();
@@ -184,10 +110,7 @@ export const Select: React.FC<SelectProps> = ({
   );
 
   const handleTriggerClick = useCallback(() => {
-    if (!canInteract) {
-      return;
-    }
-
+    if (!canInteract) return;
     setIsOpen((current) => !current);
   }, [canInteract]);
 
@@ -206,9 +129,7 @@ export const Select: React.FC<SelectProps> = ({
         return;
       }
 
-      if (!canInteract) {
-        return;
-      }
+      if (!canInteract) return;
 
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -222,19 +143,22 @@ export const Select: React.FC<SelectProps> = ({
 
         const step: 1 | -1 = event.key === "ArrowDown" ? 1 : -1;
         setActiveIndex((currentIndex) => {
-          const startIndex = currentIndex >= 0 ? currentIndex : selectedEnabledIndex;
-          return findNextEnabledIndex(visibleOptions, startIndex, step);
+          const startIndex = currentIndex >= 0 ? currentIndex : selectedIndex;
+          return findNextIndex(options.length, startIndex, step);
         });
         return;
       }
 
       if ((event.key === "Enter" || event.key === " ") && isOpen) {
-        const nextIndex = activeIndex >= 0 ? activeIndex : findFirstEnabledIndex(visibleOptions);
+        const nextIndex =
+          activeIndex >= 0 ? activeIndex
+          : options.length > 0 ? 0
+          : -1;
         if (nextIndex >= 0) {
           event.preventDefault();
           event.stopPropagation();
           stopGlobalKeydownDispatch(event.nativeEvent);
-          selectOption(visibleOptions[nextIndex]);
+          selectOption(options[nextIndex]);
         }
         return;
       }
@@ -246,73 +170,33 @@ export const Select: React.FC<SelectProps> = ({
         setIsOpen(true);
       }
     },
-    [activeIndex, canInteract, isOpen, selectOption, selectedEnabledIndex, visibleOptions],
+    [activeIndex, canInteract, isOpen, selectOption, selectedIndex, options],
   );
 
-  const handleSearchInputKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        stopGlobalKeydownDispatch(event.nativeEvent);
-        setIsOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
-
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        event.stopPropagation();
-        stopGlobalKeydownDispatch(event.nativeEvent);
-
-        const step: 1 | -1 = event.key === "ArrowDown" ? 1 : -1;
-        setActiveIndex((currentIndex) => {
-          const startIndex = currentIndex >= 0 ? currentIndex : selectedEnabledIndex;
-          return findNextEnabledIndex(visibleOptions, startIndex, step);
-        });
-        return;
-      }
-
-      if (event.key === "Enter") {
-        const nextIndex = activeIndex >= 0 ? activeIndex : findFirstEnabledIndex(visibleOptions);
-        if (nextIndex < 0) {
-          return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        stopGlobalKeydownDispatch(event.nativeEvent);
-        selectOption(visibleOptions[nextIndex]);
-      }
-    },
-    [activeIndex, selectOption, selectedEnabledIndex, visibleOptions],
-  );
-
-  const displayLabel = selectedOption?.label ?? (options.length === 0 ? emptyLabel : placeholder);
+  const displayLabel = selectedOption?.label ?? (options.length === 0 ? t("select.noOptions") : placeholder);
 
   return (
     <div ref={containerRef} className="relative">
       <button
-        id={id}
         ref={triggerRef}
         type="button"
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-controls={listboxId}
-        aria-disabled={isTriggerDisabled}
-        disabled={isTriggerDisabled}
+        aria-disabled={disabled}
+        disabled={disabled}
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
         className={`
           w-full p-4 bg-surface rounded-xl transition-all duration-200 perfect-flat
           text-left flex items-center justify-between text-xs gap-2
-          ${isTriggerDisabled ? "opacity-40 cursor-not-allowed" : "opacity-100"}
+          ${disabled ? "opacity-40 cursor-not-allowed" : "opacity-100"}
           ${className}
         `}
       >
         <span
           className={
-            isTriggerDisabled ? "text-foreground"
+            disabled ? "text-foreground"
             : selectedOption ?
               "text-foreground"
             : "text-foreground-variant"
@@ -326,74 +210,40 @@ export const Select: React.FC<SelectProps> = ({
       </button>
 
       {isOpen && canInteract && (
-        <div
-          className={`
-            absolute left-0 right-0 mt-2 z-20 rounded-sm bg-surface overflow-hidden perfect-flat
-            ${menuClassName}
-          `}
-        >
-          {searchable && (
-            <div className="p-2 border-b border-border/20">
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                onKeyDown={handleSearchInputKeyDown}
-                placeholder={searchPlaceholder}
-                className="w-full px-3 py-2 !rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
-                aria-label={searchPlaceholder}
-              />
-            </div>
-          )}
+        <div className="absolute left-0 right-0 mt-2 z-20 rounded-sm bg-surface overflow-hidden perfect-flat">
+          <ul role="listbox" className="max-h-40 overflow-y-auto scrollbar-hide">
+            {options.map((option, index) => {
+              const isSelected = option.value === value;
+              const isActive = index === activeIndex;
 
-          {visibleOptions.length === 0 ?
-            <p className="px-3 py-2 text-xs text-foreground-variant">{noResultsLabel}</p>
-          : <ul id={listboxId} role="listbox" aria-labelledby={id} className="max-h-40 overflow-y-auto scrollbar-hide">
-              {visibleOptions.map((option, index) => {
-                const isSelected = option.value === value;
-                const isActive = index === activeIndex;
-
-                return (
-                  <li key={`${String(option.value)}-${option.label}`}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      disabled={option.disabled}
-                      onMouseEnter={() => {
-                        if (!option.disabled) {
-                          setActiveIndex(index);
-                        }
-                      }}
-                      onMouseDown={(event) => {
-                        if (option.disabled) {
-                          return;
-                        }
-                        event.preventDefault();
-                        event.stopPropagation();
-                        selectOption(option);
-                      }}
-                      onClick={(event) => {
-                        event.preventDefault();
-                      }}
-                      className={`
-                        w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2
-                        ${option.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
-                        ${
-                          isSelected ? "text-foreground font-semibold bg-secondary"
-                          : isActive ? "bg-primary"
-                          : "hover:bg-primary"
-                        }
-                      `}
-                    >
-                      {option.label}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          }
+              return (
+                <li key={`${option.value}-${option.label}`}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      selectOption(option);
+                    }}
+                    onClick={(event) => event.preventDefault()}
+                    className={`
+                      w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2 cursor-pointer
+                      ${
+                        isSelected ? "text-foreground font-semibold bg-secondary"
+                        : isActive ? "bg-primary"
+                        : "hover:bg-primary"
+                      }
+                    `}
+                  >
+                    {option.label}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
     </div>
@@ -403,20 +253,16 @@ export const Select: React.FC<SelectProps> = ({
 const DEFAULT_TRIGGER_CLASSES =
   "inline-flex items-center justify-between gap-2 px-3 py-2 text-xs rounded-lg bg-surface-variant text-foreground text-left min-w-[280px]";
 
-const EXIT_ANIM_MS = 200;
-
 export function SelectLite({
   value,
   onChange,
   options,
   placeholder,
-  disabled = false,
   triggerClassName,
   ariaLabel,
   onOpenChange,
 }: SelectLiteProps) {
   const [open, setOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const [highlight, setHighlight] = useState<number>(-1);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -485,10 +331,12 @@ export function SelectLite({
   }, [open]);
 
   const openMenu = () => {
-    if (disabled) return;
-    const initial = options.findIndex((opt) => opt.value === value && !opt.disabled);
-    setHighlight(initial >= 0 ? initial : findFirstEnabledIndex(options));
-    setLeaving(false);
+    const initial = options.findIndex((opt) => opt.value === value);
+    setHighlight(
+      initial >= 0 ? initial
+      : options.length > 0 ? 0
+      : -1,
+    );
     portalContainerRef.current = triggerRef.current?.parentElement ?? document.body;
     setOpen(true);
     onOpenChange?.(true);
@@ -497,29 +345,24 @@ export function SelectLite({
   const closeMenu = () => {
     if (!open) return;
     onOpenChange?.(false);
-    setLeaving(true);
-    window.setTimeout(() => {
-      setOpen(false);
-      setLeaving(false);
-      setHighlight(-1);
-      setAnchor(null);
-    }, EXIT_ANIM_MS);
+    setOpen(false);
+    setHighlight(-1);
+    setAnchor(null);
   };
 
   const selectIndex = (index: number) => {
     const option = options[index];
-    if (!option || option.disabled) return;
+    if (!option) return;
     onChange(option.value);
     closeMenu();
     triggerRef.current?.focus();
   };
   const moveHighlight = (direction: 1 | -1) => {
-    const next = findNextEnabledIndex(options, highlight, direction);
+    const next = findNextIndex(options.length, highlight, direction);
     if (next >= 0) setHighlight(next);
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (disabled) return;
     if (!open) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -544,7 +387,7 @@ export function SelectLite({
     }
   };
 
-  const triggerClasses = `${DEFAULT_TRIGGER_CLASSES} ${triggerClassName ?? ""} ${disabled ? "opacity-40 cursor-not-allowed" : ""}`;
+  const triggerClasses = `${DEFAULT_TRIGGER_CLASSES} ${triggerClassName ?? ""}`;
 
   return (
     <>
@@ -555,9 +398,7 @@ export function SelectLite({
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-disabled={disabled}
         aria-label={ariaLabel}
-        disabled={disabled}
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={handleKeyDown}
       >
@@ -593,13 +434,12 @@ export function SelectLite({
                   data-option-index={index}
                   role="option"
                   aria-selected={isSelected}
-                  aria-disabled={option.disabled}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors duration-200 perfect-flat ${option.disabled ? "opacity-40 cursor-not-allowed" : ""} ${
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors duration-200 perfect-flat ${
                     isSelected ? "bg-secondary text-foreground font-semibold"
                     : isHighlighted ? "bg-primary text-foreground"
                     : "bg-transparent text-foreground hover:bg-primary"
                   }`}
-                  onMouseEnter={() => !option.disabled && setHighlight(index)}
+                  onMouseEnter={() => setHighlight(index)}
                   onMouseDown={(event) => {
                     event.preventDefault();
                     event.stopPropagation();

@@ -11,12 +11,6 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-function getSegmentButtonClass(isActive: boolean): string {
-  return isActive ?
-      `${SEGMENT_BUTTON_CLASS} bg-secondary text-foreground`
-    : `${SEGMENT_BUTTON_CLASS} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
-}
-
 export const SegmentedControl = <T extends string>({
   className,
   label,
@@ -40,7 +34,11 @@ export const SegmentedControl = <T extends string>({
             type="button"
             role="radio"
             aria-checked={value === option.value}
-            className={getSegmentButtonClass(value === option.value)}
+            className={
+              value === option.value ?
+                `${SEGMENT_BUTTON_CLASS} bg-secondary text-foreground`
+              : `${SEGMENT_BUTTON_CLASS} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`
+            }
             onClick={() => onChange(option.value)}
           >
             {option.label}
