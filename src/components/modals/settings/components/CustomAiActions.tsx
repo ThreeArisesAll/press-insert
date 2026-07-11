@@ -18,7 +18,7 @@ import {
 } from "../utils";
 import { STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
-import Select from "../../../ui/Select";
+import { Select } from "../../../ui/Select";
 
 export interface CustomAiActionsProps {
   config: AiEngineConfig;
@@ -242,7 +242,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                       isConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                     }
                     disabled={!isConfigReady}
-                    className={STYLES.aiSelect}
+                    triggerClassName={STYLES.aiSelect}
                   />
                 </div>
                 <div className="space-y-2">

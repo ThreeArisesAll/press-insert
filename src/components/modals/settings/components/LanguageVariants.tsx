@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { SelectLite, type SelectLiteOption } from "../../../ui/Select";
+import { Select, type SelectOption } from "../../../ui/Select";
 import { deriveDefaultLanguageVariants } from "../../../../lib/types";
 import type { SupportedVariants } from "../../../../lib/types";
 
@@ -75,9 +75,9 @@ export function LanguageVariants() {
           return (
             <div key={lang.name} className="flex items-center justify-between gap-2">
               <span className="text-sm text-foreground-variant">{lang.name}</span>
-              <SelectLite
+              <Select
                 value={currentKey}
-                options={lang.variants.map((v): SelectLiteOption => ({ value: v.key, label: v.displayName }))}
+                options={lang.variants.map((v): SelectOption => ({ value: v.key, label: v.displayName }))}
                 onChange={(value) => handleChange(lang.name, value)}
                 ariaLabel={lang.name}
                 triggerClassName="rounded-sm"

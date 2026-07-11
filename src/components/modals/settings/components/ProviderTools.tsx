@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listProviderModels, setCredential, validateProviderCredentials } from "../../../../lib/ipc";
-import Select from "../../../ui/Select";
+import { Select } from "../../../ui/Select";
 import { STYLES } from "../constants";
 import { SettingRow } from "./shared";
 
@@ -116,7 +116,7 @@ export function ProviderTools({
               disabled={status === "loading"}
               options={models.map((model) => ({ value: model, label: model }))}
               placeholder={t("settings.providers.selectModel")}
-              className={`${STYLES.aiSelect} max-w-[224px]`}
+              triggerClassName={`${STYLES.aiSelect} max-w-[224px]`}
             />
           )}
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import Select from "../../../ui/Select";
+import { Select } from "../../../ui/Select";
 import { STYLES, type AsrPresetId } from "../constants";
 import { SettingRow, SectionTitle } from "./shared";
 import { CredentialField } from "./CredentialField";
@@ -198,7 +198,7 @@ export function Providers() {
               value={asrProvider}
               onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
               options={ASR_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-              className={`${STYLES.aiSelect}`}
+              triggerClassName={STYLES.aiSelect}
             />
           </SettingRow>
           {committedAsrProvider === "volcengine" ?
@@ -290,7 +290,7 @@ export function Providers() {
               value={llmProvider}
               onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
               options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-              className={`${STYLES.aiSelect}`}
+              triggerClassName={STYLES.aiSelect}
             />
           </SettingRow>
           {codexOAuthSelected ?

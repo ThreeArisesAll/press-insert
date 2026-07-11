@@ -14,7 +14,7 @@ import {
 } from "../utils";
 import { PROVIDER_TYPE_OPTIONS, STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
-import Select from "../../../ui/Select";
+import { Select } from "../../../ui/Select";
 
 export interface AiActionProvidersProps {
   config: AiEngineConfig;
@@ -231,7 +231,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   value={provider.provider_type}
                   onChange={(value) => handleProviderFieldChange(provider.id, "provider_type", value as AiProviderType)}
                   options={PROVIDER_TYPE_OPTIONS}
-                  className={STYLES.aiSelect}
+                  triggerClassName={STYLES.aiSelect}
                 />
               </div>
               <div className="space-y-2">
@@ -338,7 +338,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                 isConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
               }
               disabled={!isConfigReady}
-              className={STYLES.aiSelect}
+              triggerClassName={STYLES.aiSelect}
             />
           </div>
         ))}

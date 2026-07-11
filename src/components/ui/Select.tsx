@@ -1,4 +1,4 @@
-import React, {
+import {
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -9,35 +9,21 @@ import React, {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { useI18n } from "../../i18n";
 import { stopGlobalKeydownDispatch } from "../../hooks/useGlobalKeydown";
 import { ChevronDown, Icon } from "../Icon";
 
-interface SelectOption {
-  value: string;
-  label: string;
-}
-
-interface SelectProps {
-  value: string | null;
-  options: SelectOption[];
-  onChange: (value: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  className?: string;
-}
-
-export interface SelectLiteOption {
+export interface SelectOption {
   value: string;
   label: string;
   trailing?: ReactNode;
 }
 
-interface SelectLiteProps {
-  value: string;
+interface SelectProps {
+  value: string | null;
   onChange: (value: string) => void;
-  options: SelectLiteOption[];
+  options: SelectOption[];
   placeholder?: string;
+  disabled?: boolean;
   triggerClassName?: string;
   ariaLabel?: string;
   onOpenChange?: (open: boolean) => void;
@@ -48,229 +34,25 @@ const findNextIndex = (length: number, currentIndex: number, step: 1 | -1): numb
   return (currentIndex + step + length) % length;
 };
 
-export const Select: React.FC<SelectProps> = ({
-  value,
-  options,
-  onChange,
-  placeholder: placeholderProp,
-  disabled = false,
-  className = "",
-}) => {
-  const { t } = useI18n();
-  const placeholder = placeholderProp ?? t("select.placeholder");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-
-  const selectedOption = useMemo(() => options.find((option) => option.value === value) ?? null, [options, value]);
-  const selectedIndex = useMemo(() => options.findIndex((option) => option.value === value), [options, value]);
-  const canInteract = !disabled;
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("touchstart", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("touchstart", handlePointerDown);
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setActiveIndex(
-      selectedIndex >= 0 ? selectedIndex
-      : options.length > 0 ? 0
-      : -1,
-    );
-  }, [isOpen, selectedIndex]);
-
-  useEffect(() => {
-    if (!canInteract) {
-      setIsOpen(false);
-    }
-  }, [canInteract]);
-
-  const selectOption = useCallback(
-    (option: SelectOption) => {
-      onChange(option.value);
-      setIsOpen(false);
-      triggerRef.current?.focus();
-    },
-    [onChange],
-  );
-
-  const handleTriggerClick = useCallback(() => {
-    if (!canInteract) return;
-    setIsOpen((current) => !current);
-  }, [canInteract]);
-
-  const handleTriggerKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === "Tab") {
-        setIsOpen(false);
-        return;
-      }
-
-      if (event.key === "Escape" && isOpen) {
-        event.preventDefault();
-        event.stopPropagation();
-        stopGlobalKeydownDispatch(event.nativeEvent);
-        setIsOpen(false);
-        return;
-      }
-
-      if (!canInteract) return;
-
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        event.stopPropagation();
-        stopGlobalKeydownDispatch(event.nativeEvent);
-
-        if (!isOpen) {
-          setIsOpen(true);
-          return;
-        }
-
-        const step: 1 | -1 = event.key === "ArrowDown" ? 1 : -1;
-        setActiveIndex((currentIndex) => {
-          const startIndex = currentIndex >= 0 ? currentIndex : selectedIndex;
-          return findNextIndex(options.length, startIndex, step);
-        });
-        return;
-      }
-
-      if ((event.key === "Enter" || event.key === " ") && isOpen) {
-        const nextIndex =
-          activeIndex >= 0 ? activeIndex
-          : options.length > 0 ? 0
-          : -1;
-        if (nextIndex >= 0) {
-          event.preventDefault();
-          event.stopPropagation();
-          stopGlobalKeydownDispatch(event.nativeEvent);
-          selectOption(options[nextIndex]);
-        }
-        return;
-      }
-
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        event.stopPropagation();
-        stopGlobalKeydownDispatch(event.nativeEvent);
-        setIsOpen(true);
-      }
-    },
-    [activeIndex, canInteract, isOpen, selectOption, selectedIndex, options],
-  );
-
-  const displayLabel = selectedOption?.label ?? (options.length === 0 ? t("select.noOptions") : placeholder);
-
-  return (
-    <div ref={containerRef} className="relative">
-      <button
-        ref={triggerRef}
-        type="button"
-        role="combobox"
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        aria-disabled={disabled}
-        disabled={disabled}
-        onClick={handleTriggerClick}
-        onKeyDown={handleTriggerKeyDown}
-        className={`
-          w-full p-4 bg-surface rounded-xl transition-all duration-200 perfect-flat
-          text-left flex items-center justify-between text-xs gap-2
-          ${disabled ? "opacity-40 cursor-not-allowed" : "opacity-100"}
-          ${className}
-        `}
-      >
-        <span
-          className={
-            disabled ? "text-foreground"
-            : selectedOption ?
-              "text-foreground"
-            : "text-foreground-variant"
-          }
-        >
-          {displayLabel}
-        </span>
-        <ChevronDown
-          className={`w-4 h-4 text-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {isOpen && canInteract && (
-        <div className="absolute left-0 right-0 mt-2 z-20 rounded-sm bg-surface overflow-hidden perfect-flat">
-          <ul role="listbox" className="max-h-40 overflow-y-auto scrollbar-hide">
-            {options.map((option, index) => {
-              const isSelected = option.value === value;
-              const isActive = index === activeIndex;
-
-              return (
-                <li key={`${option.value}-${option.label}`}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      selectOption(option);
-                    }}
-                    onClick={(event) => event.preventDefault()}
-                    className={`
-                      w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2 cursor-pointer
-                      ${
-                        isSelected ? "text-foreground font-semibold bg-secondary"
-                        : isActive ? "bg-primary"
-                        : "hover:bg-primary"
-                      }
-                    `}
-                  >
-                    {option.label}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const DEFAULT_TRIGGER_CLASSES =
-  "inline-flex items-center justify-between gap-2 px-3 py-2 text-xs rounded-lg bg-surface-variant text-foreground text-left min-w-[280px]";
-
-export function SelectLite({
+export function Select({
   value,
   onChange,
   options,
   placeholder,
+  disabled = false,
   triggerClassName,
   ariaLabel,
   onOpenChange,
-}: SelectLiteProps) {
+}: SelectProps) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState<number>(-1);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
-  const portalContainerRef = useRef<HTMLElement>(document.body);
   const [anchor, setAnchor] = useState<{ left: number; top: number; width: number } | null>(null);
   const [popoverMounted, setPopoverMounted] = useState(false);
   const selected = useMemo(() => options.find((opt) => opt.value === value), [options, value]);
   const displayLabel = selected?.label ?? placeholder ?? "";
+
   const positionPopover = useCallback(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
@@ -286,6 +68,7 @@ export function SelectLite({
     const zoom = zoomStr ? parseFloat(zoomStr) || 1 : 1;
     setAnchor({ left: visualLeft / zoom, top: visualTop / zoom, width: rect.width / zoom });
   }, []);
+
   const setPopoverRef = useCallback((node: HTMLDivElement | null) => {
     popoverRef.current = node;
     setPopoverMounted(!!node);
@@ -301,6 +84,13 @@ export function SelectLite({
     const target = popoverRef.current?.querySelector(`[data-option-index="${highlight}"]`) as HTMLElement | null;
     target?.scrollIntoView({ block: "nearest" });
   }, [highlight, open]);
+
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    setHighlight(-1);
+    setAnchor(null);
+    onOpenChange?.(false);
+  }, [onOpenChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -328,7 +118,13 @@ export function SelectLite({
       window.removeEventListener("wheel", handleScrollOutside, true);
       window.removeEventListener("resize", handleResize);
     };
-  }, [open]);
+  }, [open, closeMenu]);
+
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+    }
+  }, [disabled]);
 
   const openMenu = () => {
     const initial = options.findIndex((opt) => opt.value === value);
@@ -337,17 +133,8 @@ export function SelectLite({
       : options.length > 0 ? 0
       : -1,
     );
-    portalContainerRef.current = triggerRef.current?.parentElement ?? document.body;
     setOpen(true);
     onOpenChange?.(true);
-  };
-
-  const closeMenu = () => {
-    if (!open) return;
-    onOpenChange?.(false);
-    setOpen(false);
-    setHighlight(-1);
-    setAnchor(null);
   };
 
   const selectIndex = (index: number) => {
@@ -362,32 +149,44 @@ export function SelectLite({
     if (next >= 0) setHighlight(next);
   };
 
+  const consumeKey = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    stopGlobalKeydownDispatch(event.nativeEvent);
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+
+    if (event.key === "Tab") {
+      if (open) closeMenu();
+      return;
+    }
+
     if (!open) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
+        consumeKey(event);
         openMenu();
       }
       return;
     }
+
     if (event.key === "Escape") {
-      event.preventDefault();
+      consumeKey(event);
       closeMenu();
     } else if (event.key === "ArrowDown") {
-      event.preventDefault();
+      consumeKey(event);
       moveHighlight(1);
     } else if (event.key === "ArrowUp") {
-      event.preventDefault();
+      consumeKey(event);
       moveHighlight(-1);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
+    } else if (event.key === "Enter" || event.key === " ") {
+      consumeKey(event);
       if (highlight >= 0) selectIndex(highlight);
-    } else if (event.key === "Tab") {
-      closeMenu();
     }
   };
 
-  const triggerClasses = `${DEFAULT_TRIGGER_CLASSES} ${triggerClassName ?? ""}`;
+  const triggerClasses = `inline-flex items-center justify-between gap-2 px-3 py-2 text-xs rounded-lg bg-surface-variant text-foreground text-left min-w-[280px] ${triggerClassName ?? ""} ${disabled ? "opacity-40 cursor-not-allowed" : ""}`;
 
   return (
     <>
@@ -399,7 +198,13 @@ export function SelectLite({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
-        onClick={() => (open ? closeMenu() : openMenu())}
+        aria-disabled={disabled}
+        disabled={disabled}
+        onClick={() => {
+          if (disabled) return;
+          if (open) closeMenu();
+          else openMenu();
+        }}
         onKeyDown={handleKeyDown}
       >
         <span className="flex-1 min-w-0 overflow-hidden text-xs whitespace-nowrap text-foreground">{displayLabel}</span>
@@ -454,7 +259,7 @@ export function SelectLite({
               );
             })}
           </div>,
-          portalContainerRef.current,
+          document.body,
         )}
     </>
   );

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../../../lib/ipc";
 import type { MicrophoneDevice } from "../../../../lib/types";
-import { SelectLite, type SelectLiteOption } from "../../../ui/Select";
+import { Select, type SelectOption } from "../../../ui/Select";
 import { EVENT_MICROPHONE_LEVEL } from "../../../../constants/tauriEvents";
 
 interface MicrophoneProps {
@@ -87,8 +87,8 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
     };
   }, [enqueueMonitorTask, open, selectedName]);
 
-  // Selected item (default mic or specific device) has volume bar on right; SelectLite appends checkmark after it.
-  const options = useMemo<SelectLiteOption[]>(() => {
+  // Selected item (default mic or specific device) has volume bar on right; Select appends checkmark after it.
+  const options = useMemo<SelectOption[]>(() => {
     const meter = <LevelMeter level={level} />;
     return [
       {
@@ -105,7 +105,7 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
   }, [devices, level, selectedName, t]);
 
   return (
-    <SelectLite
+    <Select
       value={selectedName}
       onChange={onSelect}
       options={options}

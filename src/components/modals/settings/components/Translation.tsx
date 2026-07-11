@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "./shared";
-import { SelectLite } from "../../../../components/ui/Select";
+import { Select } from "../../../../components/ui/Select";
 import { SUPPORTED_LANGUAGES } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";
@@ -88,7 +88,7 @@ export function Translation() {
               </p>
             </div>
             <div className="flex justify-end">
-              <SelectLite
+              <Select
                 value={prefs.translationTargetLanguage}
                 onChange={onTargetChange}
                 options={targetOptions}
