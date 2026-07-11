@@ -5,18 +5,10 @@ import { useAiMenuState } from "./useAiMenuState";
 import { useAiOverlayLayout } from "./useAiOverlayLayout";
 import { useAiTaskRunner } from "./useAiTaskRunner";
 import { useAiResultActions } from "./useAiResultActions";
-import type {
-  AiActionsProps,
-  OverlayDirection,
-  PendingResultAction,
-  MenuLayout,
-  PanelLayout,
-  AiMenuOption,
-} from "./types";
+import type { AiActionsProps, PendingResultAction, OverlayLayout, AiMenuOption } from "./types";
 
 export interface UseAiActionsReturn {
   rootRef: React.RefObject<HTMLDivElement | null>;
-  menuRef: React.RefObject<HTMLDivElement | null>;
   panelRef: React.RefObject<HTMLDivElement | null>;
   activeMenuScrollContainer: HTMLDivElement | null;
   activeTaskId: string | null;
@@ -32,14 +24,10 @@ export interface UseAiActionsReturn {
   isStreaming: boolean;
   pendingResultAction: PendingResultAction;
   showLibrarySelector: boolean;
-  menuLayout: MenuLayout;
-  panelLayout: PanelLayout;
-  menuDirection: OverlayDirection;
-  panelDirection: OverlayDirection;
+  menuLayout: OverlayLayout;
   sourceText: string;
   libraries: Array<{ id: number; name: string; library_type?: string }>;
   menuOptions: AiMenuOption[];
-  activeMenuOption: AiMenuOption | null;
   isOverlayOpen: boolean;
   activeFunctionLabel: string;
   rootButtonClassName: string;
@@ -48,7 +36,6 @@ export interface UseAiActionsReturn {
   panelContainerClassName: string;
   menuContainerStyle: React.CSSProperties;
   panelContainerStyle: React.CSSProperties;
-  menuButtonClasses: { active: string; inactive: string };
   handleMenuRef: (node: HTMLDivElement | null) => void;
   handleMenuScrollContainerRef: (node: HTMLDivElement | null) => void;
   runAiTask: (option: AiMenuOption, options?: { bypassTriggerInterval?: boolean }) => Promise<void>;
@@ -125,11 +112,7 @@ export function useAiActions({
     menuRef,
     panelRef,
     activeMenuScrollContainer,
-    menuDirection,
-    panelDirection,
     menuLayout,
-    panelLayout,
-    menuButtonClasses,
     rootButtonClassName,
     rootContainerClassName,
     menuContainerClassName,
@@ -199,7 +182,6 @@ export function useAiActions({
 
   return {
     rootRef,
-    menuRef,
     panelRef,
     activeMenuScrollContainer,
     activeTaskId,
@@ -216,13 +198,9 @@ export function useAiActions({
     pendingResultAction,
     showLibrarySelector,
     menuLayout,
-    panelLayout,
-    menuDirection,
-    panelDirection,
     sourceText,
     libraries,
     menuOptions,
-    activeMenuOption,
     isOverlayOpen,
     activeFunctionLabel,
     rootButtonClassName,
@@ -231,7 +209,6 @@ export function useAiActions({
     panelContainerClassName,
     menuContainerStyle,
     panelContainerStyle,
-    menuButtonClasses,
     handleMenuRef,
     handleMenuScrollContainerRef,
     runAiTask,

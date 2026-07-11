@@ -1,7 +1,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
-import type { AiMenuOption, MenuLayout } from "./types";
+import type { AiMenuOption, OverlayLayout } from "./types";
 
 export interface AiActionMenuProps {
   menuRef: (node: HTMLDivElement | null) => void;
@@ -9,7 +9,7 @@ export interface AiActionMenuProps {
   menuContainerStyle: React.CSSProperties;
   scrollContainerRef: (node: HTMLDivElement | null) => void;
   activeMenuScrollContainer: HTMLDivElement | null;
-  menuLayout: MenuLayout;
+  menuLayout: OverlayLayout;
   menuOptions: AiMenuOption[];
   activeMenuOptionId: string | null;
   onSelectOption: (option: AiMenuOption) => void;

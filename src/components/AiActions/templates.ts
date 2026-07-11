@@ -7,29 +7,13 @@ import type { CustomAiFunctionConfig } from "../../types";
 import { TEMPLATE_VARIABLE_PATTERN } from "./constants";
 
 function extractTemplateVariablesFallback(template: string): string[] {
-  const variables: string[] = [];
-  const seen = new Set<string>();
-
-  let match = TEMPLATE_VARIABLE_PATTERN.exec(template);
-  while (match) {
-    const variable = match[1];
-    if (!seen.has(variable)) {
-      seen.add(variable);
-      variables.push(variable);
-    }
-    match = TEMPLATE_VARIABLE_PATTERN.exec(template);
-  }
-
-  return variables;
+  return [...new Set([...template.matchAll(TEMPLATE_VARIABLE_PATTERN)].map((m) => m[1]))];
 }
 
 export async function extractTemplateVariablesSafe(template: string): Promise<string[]> {
   try {
-    if (typeof extractTemplateVariablesApi === "function") {
-      return await extractTemplateVariablesApi(template);
-    }
+    return await extractTemplateVariablesApi(template);
   } catch {}
-
   return extractTemplateVariablesFallback(template);
 }
 
@@ -52,11 +36,8 @@ function renderTemplateTextFallback(template: string, values: Record<string, str
 
 export async function renderTemplateTextSafe(template: string, values: Record<string, string>): Promise<string> {
   try {
-    if (typeof renderTemplateTextApi === "function") {
-      return await renderTemplateTextApi(template, values);
-    }
+    return await renderTemplateTextApi(template, values);
   } catch {}
-
   return renderTemplateTextFallback(template, values);
 }
 

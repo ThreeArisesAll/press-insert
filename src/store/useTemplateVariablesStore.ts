@@ -104,13 +104,7 @@ const openInlineDialog = (
   set: (partial: Partial<TemplateVariablesStore>) => void,
 ): Promise<TemplateValues | null> => {
   return new Promise<TemplateValues | null>((resolve) => {
-    set({
-      isOpen: true,
-      variables,
-      values: createDialogValues(variables, initialValues),
-      error: null,
-      resolver: resolve,
-    });
+    set({ isOpen: true, variables, values: createDialogValues(variables, initialValues), resolver: resolve });
   });
 };
 

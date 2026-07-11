@@ -10,21 +10,12 @@ function resolveProviderById(config: AiEngineConfig, providerId: string | null |
   return config.providers.find((provider) => provider.id === providerId) || null;
 }
 
-function resolveBoundProvider(config: AiEngineConfig, functionType: string): AiProviderConfig | null {
-  return resolveProviderById(config, config.bindings[functionType as keyof typeof config.bindings]?.instance_id);
-}
-
-function resolveCustomBoundProvider(
-  config: AiEngineConfig,
-  customAction: { provider_instance_id?: string | null },
-): AiProviderConfig | null {
-  return resolveProviderById(config, customAction.provider_instance_id);
-}
-
 export function resolveOptionProvider(config: AiEngineConfig, option: AiMenuOption): AiProviderConfig | null {
-  return option.kind === "builtin" ?
-      resolveBoundProvider(config, option.functionType)
-    : resolveCustomBoundProvider(config, option.config);
+  const providerId =
+    option.kind === "builtin" ?
+      config.bindings[option.functionType as keyof typeof config.bindings]?.instance_id
+    : option.config.provider_instance_id;
+  return resolveProviderById(config, providerId);
 }
 
 export function getUnboundProviderMessage(option: AiMenuOption): string {

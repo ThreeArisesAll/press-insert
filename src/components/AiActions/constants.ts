@@ -1,16 +1,8 @@
-import {
-  PromptOptimizeIcon,
-  SocialPostIcon,
-  Sparkles,
-  TikTokScriptIcon,
-  TranslationIcon,
-  WritingImproveIcon,
-} from "../Icon";
+import { PromptOptimizeIcon, SocialPostIcon, TikTokScriptIcon, TranslationIcon, WritingImproveIcon } from "../Icon";
 import type { BuiltinAiMenuOption } from "./types";
 
 export const MIN_TRIGGER_INTERVAL_MS = 400;
 export const PANEL_WIDTH_CLASS = "w-[28rem] max-w-[min(28rem,calc(100vw-2rem))]";
-export const OVERLAY_GAP_PX = 0;
 export const PANEL_VIEWPORT_MARGIN_PX = 16;
 export const MENU_MIN_VISIBLE_HEIGHT_PX = 96;
 export const PANEL_MIN_VISIBLE_HEIGHT_PX = 180;

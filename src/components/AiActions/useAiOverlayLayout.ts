@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { calculateMenuLayout, calculatePanelLayout, resolveClampedOverlayPosition } from "./layout";
 import { PANEL_WIDTH_CLASS } from "./constants";
-import type { OverlayDirection, MenuLayout, PanelLayout } from "./types";
+import type { OverlayDirection, OverlayLayout } from "./types";
 
 interface UseAiOverlayLayoutParams {
   isMenuOpen: boolean;
@@ -16,11 +16,7 @@ export interface UseAiOverlayLayoutReturn {
   menuRef: React.RefObject<HTMLDivElement | null>;
   panelRef: React.RefObject<HTMLDivElement | null>;
   activeMenuScrollContainer: HTMLDivElement | null;
-  menuDirection: OverlayDirection;
-  panelDirection: OverlayDirection;
-  menuLayout: MenuLayout;
-  panelLayout: PanelLayout;
-  menuButtonClasses: { active: string; inactive: string };
+  menuLayout: OverlayLayout;
   rootButtonClassName: string;
   rootContainerClassName: string;
   menuContainerClassName: string;
@@ -40,8 +36,8 @@ export function useAiOverlayLayout({
 }: UseAiOverlayLayoutParams): UseAiOverlayLayoutReturn {
   const [menuDirection, setMenuDirection] = useState<OverlayDirection>("down");
   const [panelDirection, setPanelDirection] = useState<OverlayDirection>("down");
-  const [menuLayout, setMenuLayout] = useState<MenuLayout>({ top: 16, left: 16, maxHeight: 136 });
-  const [panelLayout, setPanelLayout] = useState<PanelLayout>({ top: 16, left: 16, maxHeight: 420 });
+  const [menuLayout, setMenuLayout] = useState<OverlayLayout>({ top: 16, left: 16, maxHeight: 136 });
+  const [panelLayout, setPanelLayout] = useState<OverlayLayout>({ top: 16, left: 16, maxHeight: 420 });
   const [activeMenuScrollContainer, setActiveMenuScrollContainer] = useState<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -55,16 +51,6 @@ export function useAiOverlayLayout({
   const handleMenuScrollContainerRef = useCallback((node: HTMLDivElement | null) => {
     setActiveMenuScrollContainer((previous) => (previous === node ? previous : node));
   }, []);
-
-  const menuButtonClasses = useMemo(
-    () => ({
-      active:
-        "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center gap-2 bg-secondary font-bold text-foreground",
-      inactive:
-        "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center gap-2 text-foreground/70 hover:bg-primary",
-    }),
-    [],
-  );
 
   const rootButtonClassName = useMemo(
     () => `${buttonClassName} ${isOverlayOpen ? "bg-surface-variant text-foreground" : ""}`.trim(),
@@ -243,11 +229,7 @@ export function useAiOverlayLayout({
     menuRef,
     panelRef,
     activeMenuScrollContainer,
-    menuDirection,
-    panelDirection,
     menuLayout,
-    panelLayout,
-    menuButtonClasses,
     rootButtonClassName,
     rootContainerClassName,
     menuContainerClassName,

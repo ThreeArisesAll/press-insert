@@ -4,13 +4,7 @@ import type { AiEngineConfig, AiFunctionType, CustomAiFunctionConfig, Content } 
 export type OverlayDirection = "down" | "up";
 export type PendingResultAction = "apply" | "save" | null;
 
-export interface PanelLayout {
-  top: number;
-  left: number;
-  maxHeight: number;
-}
-
-export interface MenuLayout {
+export interface OverlayLayout {
   top: number;
   left: number;
   maxHeight: number;

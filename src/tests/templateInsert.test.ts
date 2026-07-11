@@ -13,7 +13,6 @@ function mockStore(requestVariables: (variables: string[]) => Promise<TemplateVa
     variables: [],
     values: {},
     recentValues: {},
-    error: null,
     resolver: null,
     inflightDetached: false,
     requestVariables,

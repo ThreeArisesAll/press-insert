@@ -1,6 +1,5 @@
-import type { OverlayDirection, MenuLayout, PanelLayout } from "./types";
+import type { OverlayDirection, OverlayLayout } from "./types";
 import {
-  OVERLAY_GAP_PX,
   PANEL_VIEWPORT_MARGIN_PX,
   MENU_MIN_VISIBLE_HEIGHT_PX,
   PANEL_MIN_VISIBLE_HEIGHT_PX,
@@ -18,19 +17,18 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-export function resolveOverlayDirection(
+function resolveOverlayDirection(
   triggerRect: Pick<DOMRect, "top" | "bottom">,
   overlayHeight: number,
   viewportHeight: number,
 ): OverlayDirection {
-  const requiredSpace = overlayHeight + OVERLAY_GAP_PX;
   const spaceBelow = viewportHeight - triggerRect.bottom;
   const spaceAbove = triggerRect.top;
 
-  if (spaceBelow >= requiredSpace) {
+  if (spaceBelow >= overlayHeight) {
     return "down";
   }
-  if (spaceAbove >= requiredSpace) {
+  if (spaceAbove >= overlayHeight) {
     return "up";
   }
   return spaceBelow >= spaceAbove ? "down" : "up";
@@ -67,18 +65,17 @@ export function calculateMenuLayout(
   menuElement: HTMLDivElement | null,
   viewportHeight: number,
   viewportWidth: number,
-): { direction: OverlayDirection; layout: MenuLayout } {
+): { direction: OverlayDirection; layout: OverlayLayout } {
   const menuHeight = menuElement?.getBoundingClientRect().height || MENU_FALLBACK_HEIGHT_PX;
   const menuWidth = menuElement?.getBoundingClientRect().width || MENU_FALLBACK_WIDTH_PX;
   const direction = resolveOverlayDirection(triggerRect, menuHeight, viewportHeight);
 
-  const availableBelow = Math.max(0, viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX);
-  const availableAbove = Math.max(0, triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX);
+  const availableBelow = Math.max(0, viewportHeight - triggerRect.bottom - PANEL_VIEWPORT_MARGIN_PX);
+  const availableAbove = Math.max(0, triggerRect.top - PANEL_VIEWPORT_MARGIN_PX);
   const availableHeight = direction === "down" ? availableBelow : availableAbove;
   const maxHeight = resolveBoundedOverlayMaxHeight(availableHeight, viewportHeight, MENU_MIN_VISIBLE_HEIGHT_PX);
   const renderedMenuHeight = Math.min(menuHeight, maxHeight);
-  const desiredTop =
-    direction === "down" ? triggerRect.bottom + OVERLAY_GAP_PX : triggerRect.top - OVERLAY_GAP_PX - renderedMenuHeight;
+  const desiredTop = direction === "down" ? triggerRect.bottom : triggerRect.top - renderedMenuHeight;
   const minTop = PANEL_VIEWPORT_MARGIN_PX;
   const maxTop = Math.max(PANEL_VIEWPORT_MARGIN_PX, viewportHeight - renderedMenuHeight - PANEL_VIEWPORT_MARGIN_PX);
   const top = clamp(desiredTop, minTop, maxTop);
@@ -98,11 +95,11 @@ export function calculatePanelLayout(
   viewportWidth: number,
   lockedDirection: OverlayDirection | null,
   allowFlip: boolean,
-): { direction: OverlayDirection; layout: PanelLayout; shouldLockDirection: boolean } {
+): { direction: OverlayDirection; layout: OverlayLayout; shouldLockDirection: boolean } {
   const panelHeight = panelElement?.getBoundingClientRect().height || PANEL_FALLBACK_HEIGHT_PX;
   const panelWidth = panelElement?.getBoundingClientRect().width || PANEL_FALLBACK_WIDTH_PX;
-  const availableBelow = Math.max(0, viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX);
-  const availableAbove = Math.max(0, triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX);
+  const availableBelow = Math.max(0, viewportHeight - triggerRect.bottom - PANEL_VIEWPORT_MARGIN_PX);
+  const availableAbove = Math.max(0, triggerRect.top - PANEL_VIEWPORT_MARGIN_PX);
 
   let direction = lockedDirection || resolveOverlayDirection(triggerRect, panelHeight, viewportHeight);
 
@@ -122,8 +119,7 @@ export function calculatePanelLayout(
   const availableHeight = direction === "down" ? availableBelow : availableAbove;
   const maxHeight = resolveBoundedOverlayMaxHeight(availableHeight, viewportHeight, PANEL_MIN_VISIBLE_HEIGHT_PX);
   const renderedPanelHeight = Math.min(panelHeight, maxHeight);
-  const desiredTop =
-    direction === "down" ? triggerRect.bottom + OVERLAY_GAP_PX : triggerRect.top - OVERLAY_GAP_PX - renderedPanelHeight;
+  const desiredTop = direction === "down" ? triggerRect.bottom : triggerRect.top - renderedPanelHeight;
   const minTop = PANEL_VIEWPORT_MARGIN_PX;
   const maxTop = Math.max(PANEL_VIEWPORT_MARGIN_PX, viewportHeight - renderedPanelHeight - PANEL_VIEWPORT_MARGIN_PX);
   const top = clamp(desiredTop, minTop, maxTop);
