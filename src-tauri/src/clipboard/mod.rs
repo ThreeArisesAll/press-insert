@@ -51,8 +51,6 @@ pub async fn get_clipboard_text() -> Result<String, String> {
 
     #[cfg(target_os = "macos")]
     {
-        #[allow(unused_imports)]
-        use cocoa::appkit::NSPasteboard;
         use cocoa::base::{id, nil};
         use cocoa::foundation::NSString;
         use objc::{class, msg_send, sel, sel_impl};
@@ -86,8 +84,6 @@ pub async fn set_clipboard_text(text: String) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
-        #[allow(unused_imports)]
-        use cocoa::appkit::NSPasteboard;
         use cocoa::base::{id, nil};
         use cocoa::foundation::NSString;
         use objc::{class, msg_send, sel, sel_impl};
@@ -240,10 +236,7 @@ mod tests {
         let _ = cadence.sleep_after_idle();
         let _ = cadence.sleep_after_idle();
 
-        assert_eq!(
-            cadence.sleep_after_retryable_error(),
-            Duration::from_millis(250)
-        );
+        assert_eq!(cadence.sleep_after_activity(), Duration::from_millis(250));
         assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(500));
     }
 

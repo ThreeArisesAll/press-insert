@@ -14,7 +14,7 @@ use super::shared::{
     install_error, reset_shared_held_state, send_or_log, start_listener_thread,
     update_shared_binding, update_shared_modifier_shortcuts, Shared, StartupTx,
 };
-use super::{HotkeyAdapter, HotkeyEvent};
+use super::HotkeyEvent;
 use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
 
 const WM_KEYDOWN: usize = 0x0100;
@@ -38,10 +38,12 @@ const ACCEPT_INJECTED_ENV: &str = "PRESSINSERT_ACCEPT_SYNTHETIC_HOTKEY_EVENTS";
 
 static HOOK_CONTEXT: AtomicPtr<CallbackContext> = AtomicPtr::new(std::ptr::null_mut());
 
+pub(super) type HotkeyAdapter = WindowsHotkeyAdapter;
+
 pub(super) fn start_adapter(
     binding: HotkeyBinding,
     tx: Sender<HotkeyEvent>,
-) -> Result<Box<dyn HotkeyAdapter>, HotkeyInstallError> {
+) -> Result<WindowsHotkeyAdapter, HotkeyInstallError> {
     let listener = start_listener_thread(
         binding,
         tx,
@@ -49,27 +51,27 @@ pub(super) fn start_adapter(
         "Windows hotkey hook startup timeout",
         run_listen_loop,
     )?;
-    Ok(Box::new(WindowsHotkeyAdapter {
+    Ok(WindowsHotkeyAdapter {
         shared: listener.shared,
         thread_id: listener.startup,
-    }))
+    })
 }
 
-struct WindowsHotkeyAdapter {
+pub(super) struct WindowsHotkeyAdapter {
     shared: Arc<Shared>,
     thread_id: u32,
 }
 
-impl HotkeyAdapter for WindowsHotkeyAdapter {
-    fn kind(&self) -> HotkeyAdapterKind {
+impl WindowsHotkeyAdapter {
+    pub(super) fn kind(&self) -> HotkeyAdapterKind {
         HotkeyAdapterKind::WindowsLowLevel
     }
 
-    fn update_binding(&self, binding: HotkeyBinding) {
+    pub(super) fn update_binding(&self, binding: HotkeyBinding) {
         update_shared_binding(&self.shared, binding);
     }
 
-    fn update_modifier_shortcuts(
+    pub(super) fn update_modifier_shortcuts(
         &self,
         qa_trigger: Option<HotkeyTrigger>,
         translation_trigger: Option<HotkeyTrigger>,
@@ -77,11 +79,11 @@ impl HotkeyAdapter for WindowsHotkeyAdapter {
         update_shared_modifier_shortcuts(&self.shared, qa_trigger, translation_trigger);
     }
 
-    fn reset_held_state(&self) {
+    pub(super) fn reset_held_state(&self) {
         reset_shared_held_state(&self.shared);
     }
 
-    fn shutdown(&self) {
+    pub(super) fn shutdown(&self) {
         unsafe {
             if let Err(err) = PostThreadMessageW(self.thread_id, WM_QUIT, WPARAM(0), LPARAM(0)) {
                 log::warn!("[hotkey] Windows hook exit message send failed: {err}");

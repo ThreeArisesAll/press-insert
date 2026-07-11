@@ -211,11 +211,6 @@ impl Coordinator {
         *self.inner.app.lock() = Some(handle);
     }
 
-    #[allow(dead_code)]
-    pub fn request_shutdown(&self) {
-        self.inner.shutdown.store(true, Ordering::SeqCst);
-    }
-
     pub fn start_hotkey_listener(&self) {
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()

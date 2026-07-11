@@ -33,12 +33,6 @@ impl MonitorCadence {
         Duration::from_millis(POLL_ACTIVE_MS)
     }
 
-    /// Return the fast interval (250 ms) after any clipboard change or error.
-    /// ponytail: same as sleep_after_activity, kept for API symmetry
-    pub fn sleep_after_retryable_error(&mut self) -> Duration {
-        self.sleep_after_activity()
-    }
-
     /// Return an increasingly longer interval during consecutive idle polls.
     ///
     /// - First 4 cycles: 500 ms

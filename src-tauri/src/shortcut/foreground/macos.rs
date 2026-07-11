@@ -409,39 +409,6 @@ pub(crate) fn get_monitor_work_area_from_handle(window_handle: &str) -> Option<F
     get_macos_monitor_work_area_containing_point(anchor.x, anchor.y)
 }
 
-#[allow(dead_code)]
-fn macos_accessibility_window_query_available() -> bool {
-    use std::process::Command;
-
-    let script = format!(
-        r#"tell application "System Events"
-	try
-	set targetProcess to first application process whose unix id is {}
-	return name of front window of targetProcess
-	on error
-	return ""
-	end try
-	end tell"#,
-        std::process::id()
-    );
-
-    let output = match Command::new("osascript").arg("-e").arg(script).output() {
-        Ok(output) => output,
-        Err(_) => return false,
-    };
-
-    if !output.status.success() {
-        return false;
-    }
-
-    String::from_utf8(output.stdout)
-        .ok()
-        .and_then(|raw_title| {
-            crate::insert_session::normalize_window_title(Some(raw_title.as_str()))
-        })
-        .is_some()
-}
-
 fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
     unsafe {
         let pool = NSAutoreleasePool::new(nil);

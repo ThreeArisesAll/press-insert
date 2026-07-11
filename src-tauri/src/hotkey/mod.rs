@@ -13,20 +13,8 @@ pub enum HotkeyEvent {
     QaShortcutPressed,
 }
 
-pub trait HotkeyAdapter: Send + Sync {
-    fn kind(&self) -> HotkeyAdapterKind;
-    fn update_binding(&self, binding: HotkeyBinding);
-    fn update_modifier_shortcuts(
-        &self,
-        qa_trigger: Option<HotkeyTrigger>,
-        translation_trigger: Option<HotkeyTrigger>,
-    );
-    fn reset_held_state(&self);
-    fn shutdown(&self) {}
-}
-
 pub struct HotkeyMonitor {
-    adapter: Box<dyn HotkeyAdapter>,
+    adapter: platform::HotkeyAdapter,
 }
 
 impl HotkeyMonitor {

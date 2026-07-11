@@ -7,14 +7,16 @@ use super::shared::{
     install_error, reset_shared_held_state, send_or_log, start_listener_thread,
     update_shared_binding, update_shared_modifier_shortcuts, Shared, StartupTx,
 };
-use super::{HotkeyAdapter, HotkeyEvent};
+use super::HotkeyEvent;
 use crate::macos_cg::*;
 use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
+
+pub(super) type HotkeyAdapter = MacHotkeyAdapter;
 
 pub(super) fn start_adapter(
     binding: HotkeyBinding,
     tx: Sender<HotkeyEvent>,
-) -> Result<Box<dyn HotkeyAdapter>, HotkeyInstallError> {
+) -> Result<MacHotkeyAdapter, HotkeyInstallError> {
     let listener = start_listener_thread(
         binding,
         tx,
@@ -22,10 +24,10 @@ pub(super) fn start_adapter(
         "hotkey hook start timeout",
         run_listen_loop,
     )?;
-    Ok(Box::new(MacHotkeyAdapter {
+    Ok(MacHotkeyAdapter {
         shared: listener.shared,
         handles: listener.startup,
-    }))
+    })
 }
 
 struct MacShutdownHandles {
@@ -36,21 +38,21 @@ struct MacShutdownHandles {
 unsafe impl Send for MacShutdownHandles {}
 unsafe impl Sync for MacShutdownHandles {}
 
-struct MacHotkeyAdapter {
+pub(super) struct MacHotkeyAdapter {
     shared: Arc<Shared>,
     handles: Arc<MacShutdownHandles>,
 }
 
-impl HotkeyAdapter for MacHotkeyAdapter {
-    fn kind(&self) -> HotkeyAdapterKind {
+impl MacHotkeyAdapter {
+    pub(super) fn kind(&self) -> HotkeyAdapterKind {
         HotkeyAdapterKind::MacEventTap
     }
 
-    fn update_binding(&self, binding: HotkeyBinding) {
+    pub(super) fn update_binding(&self, binding: HotkeyBinding) {
         update_shared_binding(&self.shared, binding);
     }
 
-    fn update_modifier_shortcuts(
+    pub(super) fn update_modifier_shortcuts(
         &self,
         qa_trigger: Option<HotkeyTrigger>,
         translation_trigger: Option<HotkeyTrigger>,
@@ -58,11 +60,11 @@ impl HotkeyAdapter for MacHotkeyAdapter {
         update_shared_modifier_shortcuts(&self.shared, qa_trigger, translation_trigger);
     }
 
-    fn reset_held_state(&self) {
+    pub(super) fn reset_held_state(&self) {
         reset_shared_held_state(&self.shared);
     }
 
-    fn shutdown(&self) {
+    pub(super) fn shutdown(&self) {
         let tap = self.handles.tap.lock().ok().and_then(|mut g| g.take());
         if let Some(tap) = tap {
             unsafe { CGEventTapEnable(tap, false) };

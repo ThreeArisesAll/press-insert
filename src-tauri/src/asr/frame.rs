@@ -31,7 +31,7 @@ impl MessageType {
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)]
+#[allow(dead_code)] // Flags::None is used in comparisons but never constructed
 pub enum Flags {
     None = 0b0000,
     PositiveSequence = 0b0001,

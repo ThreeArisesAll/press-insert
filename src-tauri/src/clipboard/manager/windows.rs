@@ -70,7 +70,7 @@ pub(crate) fn start_platform_monitoring(
                 let mut ctx = match arboard::Clipboard::new() {
                     Ok(ctx) => ctx,
                     Err(_) => {
-                        std::thread::sleep(cadence.sleep_after_retryable_error());
+                        std::thread::sleep(cadence.sleep_after_activity());
                         continue;
                     }
                 };
