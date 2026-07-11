@@ -218,13 +218,13 @@ export function Select({
           <div
             ref={setPopoverRef}
             role="listbox"
-            className="fixed overflow-hidden rounded-sm bg-surface z-[9999] text-xs perfect-flat pointer-events-auto"
+            className="fixed rounded-sm bg-surface z-[9999] text-xs perfect-flat pointer-events-auto scrollbar-hide"
             onClick={(event) => event.preventDefault()}
             style={{
               left: anchor.left,
               top: anchor.top,
               width: anchor.width,
-              maxHeight: 280,
+              maxHeight: 400,
               overflowY: "auto",
               transformOrigin: "top center",
               transform: "translateZ(0)",
