@@ -68,32 +68,6 @@ describe("useContentFormMediaState", () => {
     expect(result.current.selectedFile).toBeNull();
   });
 
-  it("setSelectedFile updates selectedFile", () => {
-    const { result } = renderHook(() => useContentFormMediaState());
-    const file = makeFile("test.pdf");
-
-    act(() => {
-      result.current.setSelectedFile(file);
-    });
-
-    expect(result.current.selectedFile).toBe(file);
-  });
-
-  it("setSelectedFile(null) clears selectedFile", () => {
-    const { result } = renderHook(() => useContentFormMediaState());
-    const file = makeFile("test.pdf");
-
-    act(() => {
-      result.current.selectFile(file);
-    });
-
-    act(() => {
-      result.current.setSelectedFile(null);
-    });
-
-    expect(result.current.selectedFile).toBeNull();
-  });
-
   it("clearSelectedFile clears selectedFile", () => {
     const { result } = renderHook(() => useContentFormMediaState());
     const file = makeFile("test.pdf");
@@ -159,20 +133,6 @@ describe("useContentFormMediaState", () => {
     expect(result.current.isPreviewOpen).toBe(false);
   });
 
-  it("closeAllPreviewDialogs closes preview", () => {
-    const { result } = renderHook(() => useContentFormMediaState());
-
-    act(() => {
-      result.current.openPreview("https://example.com/image.png");
-    });
-
-    act(() => {
-      result.current.closeAllPreviewDialogs();
-    });
-
-    expect(result.current.isPreviewOpen).toBe(false);
-  });
-
   it("setFileTypeError updates fileTypeError", () => {
     const { result } = renderHook(() => useContentFormMediaState());
 
@@ -202,19 +162,6 @@ describe("useContentFormMediaState", () => {
     expect(result.current.fileTypeError).toBe("");
     expect(result.current.isPreviewOpen).toBe(false);
     expect(result.current.previewSrc).toBe("");
-  });
-
-  it("clearFileInput clears the input value", () => {
-    const { result } = renderHook(() => useContentFormMediaState());
-    const input = document.createElement("input");
-    input.value = "test.pdf";
-    const ref = { current: input };
-
-    act(() => {
-      result.current.clearFileInput(ref);
-    });
-
-    expect(input.value).toBe("");
   });
 
   it("clearAllFileInputs clears all input values", () => {

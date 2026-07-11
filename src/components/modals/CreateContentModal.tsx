@@ -275,7 +275,6 @@ export function CreateContentModal(): React.JSX.Element {
         hasPreview={Boolean(filePreviewUrl)}
         renderPreviewTrigger={() => (
           <MediaPreviewTrigger
-            contentType={CONTENT_TYPE.FILE}
             filePath={filePath}
             src={filePreviewUrl}
             onOpenPreview={() => openPreview(filePreviewUrl, filePath)}
@@ -289,7 +288,6 @@ export function CreateContentModal(): React.JSX.Element {
         uploadLabel={t("createContent.uploadFile")}
         noteValue={noteText}
         onNoteChange={setNoteText}
-        notePlaceholder={t("contentMedia.textNotePlaceholder")}
         autoFocusNoteInput
         error={fileTypeError}
       />

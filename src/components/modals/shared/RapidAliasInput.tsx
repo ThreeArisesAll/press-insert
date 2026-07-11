@@ -5,21 +5,9 @@ import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
 import { TagsInput } from "./TagsInput";
 import { blurOnEnterKeydown } from "./blurOnEnter";
 
-type RapidAliasInputProps = {
-  value: string;
-  onChange: (value: string) => void;
-  label: string;
-  placeholder: string;
-  removeLabel?: string;
-};
+type RapidAliasInputProps = { value: string; onChange: (value: string) => void; label: string; placeholder: string };
 
-export function RapidAliasInput({
-  value,
-  onChange,
-  label,
-  placeholder,
-  removeLabel,
-}: RapidAliasInputProps): React.JSX.Element {
+export function RapidAliasInput({ value, onChange, label, placeholder }: RapidAliasInputProps): React.JSX.Element {
   const { t } = useI18n();
 
   const { error } = useMemo(() => validateRapidAlias(value), [value]);
@@ -38,7 +26,6 @@ export function RapidAliasInput({
       label={label}
       placeholder={placeholder}
       warning={warning}
-      removeLabel={removeLabel}
       maxLength={MAX_RAPID_ALIAS_LENGTH}
       onKeyDown={blurOnEnterKeydown}
     />

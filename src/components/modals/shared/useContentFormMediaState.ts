@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { revokeBlobUrl } from "../../../utils/contentFile";
 
-type UseContentFormMediaStateOptions = { revokeOnReplace?: boolean };
-
 export type ContentFormMediaState = {
   filePath: string;
   filePreviewUrl: string;
@@ -18,17 +16,14 @@ export type ContentFormMediaState = {
 export type ContentFormMediaActions = {
   selectFile: (file: File) => string | null;
   selectFileFromPath: (filePath: string, fileName: string) => void;
-  clearFileInput: (ref: React.RefObject<HTMLInputElement | null>) => void;
   clearSelectedFile: () => void;
   clearAllFileInputs: (...refs: React.RefObject<HTMLInputElement | null>[]) => void;
-  closeAllPreviewDialogs: () => void;
   setFileTypeError: (message: string) => void;
   openPreview: (src: string, systemFilePath?: string) => void;
   closePreview: () => void;
   setPreviewOpen: (open: boolean) => void;
   setFilePreviewUrl: (url: string) => void;
   setFilePath: (path: string) => void;
-  setSelectedFile: (file: File | null) => void;
   resetMedia: () => void;
 };
 export type ContentFormMediaApi = ContentFormMediaState & ContentFormMediaActions;
@@ -50,8 +45,7 @@ function clearFileInputValue(ref: React.RefObject<HTMLInputElement | null>): voi
   }
 }
 
-export function useContentFormMediaState(options: UseContentFormMediaStateOptions = {}): ContentFormMediaApi {
-  const { revokeOnReplace = true } = options;
+export function useContentFormMediaState(): ContentFormMediaApi {
   const [state, setState] = useState<ContentFormMediaState>(EMPTY_MEDIA_STATE);
   const latestFilePreviewUrlRef = useRef<string>("");
 
@@ -61,7 +55,6 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
 
   useEffect(() => {
     return () => {
-      if (!revokeOnReplace) return;
       revokeBlobUrl(latestFilePreviewUrlRef.current);
     };
   }, []);
@@ -70,53 +63,39 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
     setState((s) => ({ ...s, fileTypeError: message }));
   }, []);
 
-  const selectFile = useCallback(
-    (file: File) => {
-      const previewUrl = URL.createObjectURL(file);
-      setState((s) => {
-        if (revokeOnReplace) {
-          revokeBlobUrl(s.filePreviewUrl);
-        }
-        return {
-          ...s,
-          filePath: file.name || "file",
-          filePreviewUrl: previewUrl,
-          selectedFile: file,
-          tauriFilePath: "",
-          fileTypeError: "",
-          isPreviewOpen: false,
-          previewSrc: "",
-        };
-      });
-      return null;
-    },
-    [revokeOnReplace],
-  );
+  const selectFile = useCallback((file: File) => {
+    const previewUrl = URL.createObjectURL(file);
+    setState((s) => {
+      revokeBlobUrl(s.filePreviewUrl);
+      return {
+        ...s,
+        filePath: file.name || "file",
+        filePreviewUrl: previewUrl,
+        selectedFile: file,
+        tauriFilePath: "",
+        fileTypeError: "",
+        isPreviewOpen: false,
+        previewSrc: "",
+      };
+    });
+    return null;
+  }, []);
 
-  const selectFileFromPath = useCallback(
-    (filePath: string, fileName: string) => {
-      const previewUrl = convertFileSrc(filePath, "pi-media");
-      setState((s) => {
-        if (revokeOnReplace) {
-          revokeBlobUrl(s.filePreviewUrl);
-        }
-        return {
-          ...s,
-          filePath,
-          filePreviewUrl: previewUrl,
-          selectedFile: null,
-          tauriFilePath: filePath,
-          fileTypeError: "",
-          isPreviewOpen: false,
-          previewSrc: "",
-        };
-      });
-    },
-    [revokeOnReplace],
-  );
-
-  const clearFileInput = useCallback((ref: React.RefObject<HTMLInputElement>) => {
-    clearFileInputValue(ref);
+  const selectFileFromPath = useCallback((filePath: string, fileName: string) => {
+    const previewUrl = convertFileSrc(filePath, "pi-media");
+    setState((s) => {
+      revokeBlobUrl(s.filePreviewUrl);
+      return {
+        ...s,
+        filePath,
+        filePreviewUrl: previewUrl,
+        selectedFile: null,
+        tauriFilePath: filePath,
+        fileTypeError: "",
+        isPreviewOpen: false,
+        previewSrc: "",
+      };
+    });
   }, []);
 
   const clearAllFileInputs = useCallback((...refs: React.RefObject<HTMLInputElement | null>[]) => {
@@ -151,36 +130,23 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
     setState((s) => ({ ...s, filePath: path, filePreviewUrl: path, selectedFile: null }));
   }, []);
 
-  const setSelectedFile = useCallback((file: File | null) => {
-    setState((s) => ({ ...s, selectedFile: file }));
-  }, []);
-
   const resetMedia = useCallback(() => {
-    if (revokeOnReplace) {
-      revokeBlobUrl(state.filePreviewUrl);
-    }
+    revokeBlobUrl(state.filePreviewUrl);
     setState(EMPTY_MEDIA_STATE);
-  }, [revokeOnReplace, state.filePreviewUrl]);
-
-  const closeAllPreviewDialogs = useCallback(() => {
-    closePreview();
-  }, [closePreview]);
+  }, [state.filePreviewUrl]);
 
   return {
     ...state,
     selectFile,
     selectFileFromPath,
-    clearFileInput,
     clearAllFileInputs,
     clearSelectedFile,
-    closeAllPreviewDialogs,
     setFileTypeError,
     openPreview,
     closePreview,
     setPreviewOpen,
     setFilePreviewUrl,
     setFilePath,
-    setSelectedFile,
     resetMedia,
   };
 }

@@ -1,12 +1,8 @@
 import React, { useCallback, useRef } from "react";
-import { CONTENT_TYPE } from "../../../constants/contentType";
 import { getPreviewCategory, getFileExtension } from "../../../utils/filePreview";
 import { File as FileIcon } from "../../Icon";
 
-type ContentFileType = typeof CONTENT_TYPE.FILE;
-
 type MediaPreviewTriggerProps = {
-  contentType: ContentFileType;
   filePath: string;
   src: string;
   onOpenPreview: () => void;
@@ -33,7 +29,7 @@ function PlayIconOverlay({ testId }: { testId?: string }) {
   );
 }
 
-function AudioVinylDisc() {
+export function AudioVinylDisc() {
   return (
     <>
       <span
@@ -52,7 +48,6 @@ function AudioVinylDisc() {
 }
 
 export function MediaPreviewTrigger({
-  contentType,
   filePath,
   src,
   onOpenPreview,
@@ -61,8 +56,6 @@ export function MediaPreviewTrigger({
   onMediaError,
   testId,
 }: MediaPreviewTriggerProps): React.JSX.Element {
-  void contentType;
-
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
 
   const handleVideoLoadedMetadata = useCallback((videoSrc: string) => {

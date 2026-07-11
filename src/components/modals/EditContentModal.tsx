@@ -159,7 +159,6 @@ export function EditContentModal(): React.JSX.Element | null {
             hasPreview={Boolean(filePreviewUrl)}
             renderPreviewTrigger={() => (
               <MediaPreviewTrigger
-                contentType={CONTENT_TYPE.FILE}
                 filePath={filePath}
                 src={resolveMediaSrc(filePreviewUrl)}
                 onOpenPreview={() => openPreview(resolveMediaSrc(filePreviewUrl), filePath)}
@@ -173,7 +172,6 @@ export function EditContentModal(): React.JSX.Element | null {
             changeButtonAriaLabel={t("editContent.changeFile")}
             noteValue={noteText}
             onNoteChange={setNoteText}
-            notePlaceholder={t("contentMedia.textNotePlaceholder")}
             autoFocusNoteInput
             error={fileTypeError}
           />
@@ -193,7 +191,6 @@ export function EditContentModal(): React.JSX.Element | null {
             onNoteTextChange={setNoteText}
             showNoteTruncationWarning={showNoteTruncationWarning}
             noteTruncationWarning={t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
-            urlLabel={t("editContent.urlLabel")}
             urlPlaceholder={t("editContent.urlPlaceholder")}
             fetchThumbnailLabel={t("editContent.fetchThumbnail")}
             thumbnailPreviewLabel={t("editContent.thumbnailPreview")}

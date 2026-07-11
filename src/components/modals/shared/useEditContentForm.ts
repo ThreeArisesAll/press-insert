@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
-import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
 import {
   setContentTags,
   savePageThumbnailFromPath,
@@ -143,7 +142,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     selectedFile,
     tauriFilePath,
     clearSelectedFile,
-    closeAllPreviewDialogs,
+    closePreview,
     setFileTypeError,
     setFilePath: setFilePathFromHook,
   } = media;
@@ -201,8 +200,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
     applyFormState(buildFormState(editingContent));
     clearSelectedFile();
-    closeAllPreviewDialogs();
-  }, [editingContent, applyFormState, clearSelectedFile, closeAllPreviewDialogs]);
+    closePreview();
+  }, [editingContent, applyFormState, clearSelectedFile, closePreview]);
 
   const resetForm = useCallback(() => {
     resetFormBase();
@@ -369,7 +368,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     setThumbnailError("");
 
     try {
-      const savedPath = await captureAndSavePageThumbnail(urlValue);
+      const savedPath = await invoke<string>("capture_and_save_url_thumbnail", { input: { url: urlValue } });
       if (token !== thumbnailOpTokenRef.current) return;
       await updateContentThumbnail(editingContentId, savedPath);
       if (token !== thumbnailOpTokenRef.current) return;

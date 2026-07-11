@@ -6,17 +6,17 @@ import { blurOnEnterKeydown } from "./blurOnEnter";
 type NoteInputProps = {
   value: string;
   onChange: (value: string) => void;
-  placeholder?: string;
   warning?: string | null;
   blurOnEnter?: boolean;
+  autoFocus?: boolean;
 };
 
 export function NoteInput({
   value,
   onChange,
-  placeholder,
   warning,
   blurOnEnter = true,
+  autoFocus = false,
 }: NoteInputProps): React.JSX.Element {
   const { t } = useI18n();
   return (
@@ -38,7 +38,8 @@ export function NoteInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={blurOnEnter ? blurOnEnterKeydown : undefined}
-        placeholder={placeholder ?? t("contentMedia.textNotePlaceholder")}
+        placeholder={t("contentMedia.textNotePlaceholder")}
+        autoFocus={autoFocus}
         maxLength={MAX_TEXT_LENGTH}
         className="w-full p-4 mt-2 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
       />

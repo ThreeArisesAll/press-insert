@@ -9,6 +9,7 @@ import { useI18n } from "../../../i18n";
 import FilePreviewDialog from "../FilePreviewDialog";
 import { getPreviewCategory } from "../../../utils/filePreview";
 import { openExternal } from "../../../lib/ipc";
+import { AudioVinylDisc } from "./MediaPreviewTrigger";
 
 export interface ContentPreviewCardProps {
   content: Content;
@@ -156,17 +157,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
               className="group relative h-12 w-12 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black perfect-flat"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.15)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.75)75%,_rgba(0,0,0,0.95)_100%)]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-600/50 to-zinc-700/10"
-              />
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-                <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900" />
-              </span>
+              <AudioVinylDisc />
               <span
                 data-testid="audio-thumbnail-play-icon"
                 aria-hidden="true"

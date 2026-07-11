@@ -1,7 +1,7 @@
 import React from "react";
 import { Upload } from "../../Icon";
 import { useI18n } from "../../../i18n";
-import { MAX_TEXT_LENGTH } from "../../../constants/limits";
+import { NoteInput } from "./NoteInput";
 
 type MediaContentFieldProps = {
   inputId: string;
@@ -17,7 +17,6 @@ type MediaContentFieldProps = {
   changeButtonAriaLabel?: string;
   noteValue: string;
   onNoteChange: (value: string) => void;
-  notePlaceholder: string;
   autoFocusNoteInput?: boolean;
   error?: string;
 };
@@ -36,7 +35,6 @@ export function MediaContentField({
   changeButtonAriaLabel,
   noteValue,
   onNoteChange,
-  notePlaceholder,
   autoFocusNoteInput = false,
   error,
 }: MediaContentFieldProps): React.JSX.Element {
@@ -68,29 +66,7 @@ export function MediaContentField({
         </label>
       }
       {error && <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4">{error}</p>}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
-          {noteValue.trim() ?
-            <button
-              type="button"
-              onClick={() => onNoteChange("")}
-              className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary cursor-pointer"
-            >
-              {t("contentMedia.remove")}
-            </button>
-          : null}
-        </div>
-        <input
-          type="text"
-          value={noteValue}
-          onChange={(e) => onNoteChange(e.target.value)}
-          placeholder={notePlaceholder}
-          autoFocus={autoFocusNoteInput}
-          maxLength={MAX_TEXT_LENGTH}
-          className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
-        />
-      </div>
+      <NoteInput value={noteValue} onChange={onNoteChange} autoFocus={autoFocusNoteInput} blurOnEnter={false} />
     </div>
   );
 }

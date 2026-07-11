@@ -18,7 +18,6 @@ type EditUrlContentFormProps = {
   onNoteTextChange: React.Dispatch<React.SetStateAction<string>>;
   showNoteTruncationWarning: boolean;
   noteTruncationWarning: string | null;
-  urlLabel: string;
   urlPlaceholder: string;
   fetchThumbnailLabel: string;
   thumbnailPreviewLabel: string;
