@@ -64,7 +64,6 @@ export const ContentList: React.FC<ContentListProps> = ({
   const clearLastAddedContentId = useContentUiStore((state) => state.clearLastAddedContentId);
   const setLastAddedContentId = useContentUiStore((state) => state.setLastAddedContentId);
   const inputMode = useInputModeStore((state) => state.inputMode);
-  const updateAppContent = useContentDataStore((state) => state.updateContent);
   const openModal = useModalStore((state) => state.openModal);
   const openEditContentModal = useCallback(
     (contentId: ContentId) => openModal("editContent", { contentId }),
@@ -130,11 +129,10 @@ export const ContentList: React.FC<ContentListProps> = ({
     return map;
   }, [contents]);
 
-  const { inputModeRef, contentByIdRef, orderedSelectedContentIdsRef, sortedContentIdsRef } = useContentListRefs({
+  const { contentByIdRef, orderedSelectedContentIdsRef, sortedContentIdsRef } = useContentListRefs({
     contentById,
     orderedSelectedContentIds,
     sortedContentIds,
-    inputMode,
   });
 
   const moveSelection = useCallback(
@@ -356,9 +354,8 @@ export const ContentList: React.FC<ContentListProps> = ({
       const updates = { text_value: updated.text_value, note_text: updated.note_text, updated_at: updated.updated_at };
 
       updateContent(contentId, updates);
-      updateAppContent(contentId, updates);
     },
-    [contentById, updateContent, updateAppContent],
+    [contentById, updateContent],
   );
 
   const handleSaveAsNewContent = useCallback(
@@ -450,39 +447,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     ],
   );
 
-  const renderContentList = () => {
-    if (!hasItems) {
-      return (
-        <div
-          className="relative w-full h-full"
-          style={{ height: height }}
-          onMouseDownCapture={handleListBackgroundMouseDown}
-          data-testid="content-list-container"
-        >
-          <div
-            data-content-scroll
-            className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4"
-            style={{ height: height }}
-          >
-            {isLoading && (
-              <div className="flex flex-col items-center justify-center">
-                <div
-                  className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
-                  style={{ animation: "spin 1s linear infinite" }}
-                />
-                <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
-              </div>
-            )}
-            {errorMessage && (
-              <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
-                {t("contentList.failedToMove", { message: errorMessage })}
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    }
-
+  if (!hasItems) {
     return (
       <div
         className="relative w-full h-full"
@@ -490,44 +455,70 @@ export const ContentList: React.FC<ContentListProps> = ({
         onMouseDownCapture={handleListBackgroundMouseDown}
         data-testid="content-list-container"
       >
-        <List
-          key={`library-list-${libraryId}`}
-          listRef={listRef}
-          defaultHeight={height}
-          rowCount={sortedContents.length}
-          rowHeight={getRowHeight}
-          rowComponent={VirtualizedContentRow}
-          rowProps={rowProps}
-          overscanCount={2}
-          onRowsRendered={handleRowsRendered}
-          className="scrollbar-hide"
-        />
-
-        <ScrollEdgeIndicators scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
-
-        {(isLoading || errorMessage) && (
-          <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">
-            {isLoading && (
-              <div className="flex flex-col items-center justify-center">
-                <div
-                  className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
-                  style={{ animation: "spin 1s linear infinite" }}
-                />
-                <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
-              </div>
-            )}
-            {errorMessage && (
-              <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
-                {t("contentList.failedToMove", { message: errorMessage })}
-              </div>
-            )}
-          </div>
-        )}
+        <div
+          data-content-scroll
+          className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4"
+          style={{ height: height }}
+        >
+          {isLoading && (
+            <div className="flex flex-col items-center justify-center">
+              <div
+                className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
+                style={{ animation: "spin 1s linear infinite" }}
+              />
+              <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
+            </div>
+          )}
+          {errorMessage && (
+            <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
+              {t("contentList.failedToMove", { message: errorMessage })}
+            </div>
+          )}
+        </div>
       </div>
     );
-  };
+  }
 
-  return <>{renderContentList()}</>;
+  return (
+    <div
+      className="relative w-full h-full"
+      style={{ height: height }}
+      onMouseDownCapture={handleListBackgroundMouseDown}
+      data-testid="content-list-container"
+    >
+      <List
+        key={`library-list-${libraryId}`}
+        listRef={listRef}
+        defaultHeight={height}
+        rowCount={sortedContents.length}
+        rowHeight={getRowHeight}
+        rowComponent={VirtualizedContentRow}
+        rowProps={rowProps}
+        overscanCount={2}
+        onRowsRendered={handleRowsRendered}
+        className="scrollbar-hide"
+      />
+
+      <ScrollEdgeIndicators scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
+
+      {(isLoading || errorMessage) && (
+        <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">
+          {isLoading && (
+            <div className="flex flex-col items-center justify-center">
+              <div
+                className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
+                style={{ animation: "spin 1s linear infinite" }}
+              />
+              <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
+            </div>
+          )}
+          {errorMessage && (
+            <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
+              {t("contentList.failedToMove", { message: errorMessage })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 };
-
-export { BaseContentItem } from "./BaseContentItem";

@@ -4,7 +4,7 @@
 
 export { LibraryList } from "./LibraryList";
 export { LibraryItem } from "./LibraryItem";
-export { ContentList } from "./ContentList";
+export { ContentList } from "./ContentList/ContentList";
 
 // ============================================================================
 // Quick Insert Components

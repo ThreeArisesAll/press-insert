@@ -1,15 +1,13 @@
 import { useEffect, useRef } from "react";
-import type { Content, ContentId, InputMode } from "../../types";
+import type { Content, ContentId } from "../../types";
 
 interface UseContentListRefsParams {
   contentById: Map<ContentId, Content>;
   orderedSelectedContentIds: ContentId[];
   sortedContentIds: ContentId[];
-  inputMode: InputMode;
 }
 
 interface UseContentListRefsReturn {
-  inputModeRef: React.MutableRefObject<InputMode>;
   contentByIdRef: React.MutableRefObject<Map<ContentId, Content>>;
   orderedSelectedContentIdsRef: React.MutableRefObject<ContentId[]>;
   sortedContentIdsRef: React.MutableRefObject<ContentId[]>;
@@ -25,16 +23,10 @@ export function useContentListRefs({
   contentById,
   orderedSelectedContentIds,
   sortedContentIds,
-  inputMode,
 }: UseContentListRefsParams): UseContentListRefsReturn {
-  const inputModeRef = useRef(inputMode);
   const contentByIdRef = useRef(contentById);
   const orderedSelectedContentIdsRef = useRef(orderedSelectedContentIds);
   const sortedContentIdsRef = useRef(sortedContentIds);
-
-  useEffect(() => {
-    inputModeRef.current = inputMode;
-  }, [inputMode]);
 
   useEffect(() => {
     contentByIdRef.current = contentById;
@@ -42,5 +34,5 @@ export function useContentListRefs({
     sortedContentIdsRef.current = sortedContentIds;
   }, [contentById, orderedSelectedContentIds, sortedContentIds]);
 
-  return { inputModeRef, contentByIdRef, orderedSelectedContentIdsRef, sortedContentIdsRef };
+  return { contentByIdRef, orderedSelectedContentIdsRef, sortedContentIdsRef };
 }

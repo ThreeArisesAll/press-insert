@@ -5,7 +5,7 @@ import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content, ContentId, LibraryId } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
-import { BaseContentItem } from "./ContentList";
+import { BaseContentItem } from "./ContentList/BaseContentItem";
 import { resolveSwapSourceStarred } from "../utils/contentReorder";
 import { duplicateContents } from "../utils/duplicateContents";
 import { getContentRowHeight } from "./ContentList/constants";

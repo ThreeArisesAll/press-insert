@@ -23,10 +23,8 @@ const getDefaultContainerClassName = (isSelected: boolean, contentType: Content[
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };
 
-const getDefaultIdLabelClassName = (): string => {
-  const base = "flex-shrink-0 flex items-center justify-center rounded-sm text-sm font-semibold px-2 py-1 perfect-flat";
-  return `${base} bg-background`;
-};
+const DEFAULT_ID_LABEL_CLASSNAME =
+  "flex-shrink-0 flex items-center justify-center rounded-sm text-sm font-semibold px-2 py-1 perfect-flat bg-background";
 
 /**
  * BaseContentItem component
@@ -60,7 +58,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
     .filter(Boolean)
     .join(" ");
 
-  const finalIdLabelClassName = [getDefaultIdLabelClassName(), idLabelClassName].filter(Boolean).join(" ");
+  const finalIdLabelClassName = [DEFAULT_ID_LABEL_CLASSNAME, idLabelClassName].filter(Boolean).join(" ");
 
   // Separate ref and other props
   const { ref, ...restContainerProps } = (containerProps || {}) as ContainerProps & { ref?: React.Ref<HTMLDivElement> };

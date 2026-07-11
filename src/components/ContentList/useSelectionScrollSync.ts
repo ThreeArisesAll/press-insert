@@ -309,7 +309,6 @@ export function useSelectionScrollSync({
     requestSelectionRowRender,
     reconcileRenderedSelectionVisibility,
     resolveActiveScrollContainer,
-    scheduleSelectionVisibilityCorrection,
     selectedContentId,
   ]);
 

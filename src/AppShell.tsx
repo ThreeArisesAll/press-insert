@@ -18,7 +18,7 @@ import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
 import { QuickSettingsBar } from "./components/QuickSettingsBar";
 import { useQuickSettingsBarVisible } from "./store";
 import { LibraryList } from "./components/LibraryList";
-import { ContentList } from "./components/ContentList";
+import { ContentList } from "./components/ContentList/ContentList";
 import { NotificationCenter } from "./components";
 import { SearchPanel } from "./components/SearchPanel";
 import { SortModeSelector } from "./components/ContentList/SortModeSelector";

@@ -15,7 +15,7 @@ import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, render } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ContentList } from "../components/ContentList";
+import { ContentList } from "../components/ContentList/ContentList";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
