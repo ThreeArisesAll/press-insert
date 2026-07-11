@@ -1,7 +1,3 @@
-// ============================================================
-// Component Props Types
-// ============================================================
-
 export interface Library {
   id: string;
   name: string;
@@ -23,10 +19,6 @@ export interface LibraryListProps {
   onMoveToLibrary?: (libraryId: string) => void;
   onOpenSettings?: () => void;
 }
-
-// ============================================================
-// AllLibrariesDropdown Types
-// ============================================================
 
 export interface AllLibrariesDropdownProps {
   isOpen: boolean;

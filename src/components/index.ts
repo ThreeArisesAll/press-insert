@@ -50,7 +50,6 @@ export * from "./modals";
 // Type Exports
 // ============================================================================
 
-export type { LibraryListProps } from "./LibraryList";
 export type { LibraryItemProps } from "./LibraryItem";
 export type { EmptyStateProps, EmptyStateType } from "./EmptyState";
 export type { LoadingStateProps } from "./LoadingState";

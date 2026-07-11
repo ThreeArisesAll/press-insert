@@ -16,9 +16,7 @@ import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Settings, Trash } from "./Ic
 import { useNotificationStore } from "../store";
 import { useContentUiStore } from "../store/useContentStore";
 import { playSound } from "../utils/sound";
-import type { Library, LibraryListProps } from "./LibraryList/types";
-
-export type { Library, LibraryListProps };
+import type { LibraryListProps } from "./LibraryList/types";
 
 export function computeEdgeFadeVisibility({
   scrollLeft,

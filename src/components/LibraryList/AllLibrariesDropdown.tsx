@@ -7,14 +7,6 @@ import { blurAllFocusableElements } from "../../utils/domFocus";
 import { List } from "../Icon";
 import { smartTruncate } from "../../utils/textTruncation";
 
-const filterVisibleLibraries = (libraries: AllLibrariesDropdownProps["libraries"], query: string) => {
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) {
-    return libraries;
-  }
-  return libraries.filter((library) => library.name.toLowerCase().includes(normalizedQuery));
-};
-
 export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   isOpen,
   libraries,
@@ -28,9 +20,11 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   const [scrollContainer, setScrollContainer] = useState<HTMLUListElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
 
-  const visibleLibraries = useMemo(() => filterVisibleLibraries(libraries, query), [libraries, query]);
+  const visibleLibraries = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? libraries.filter((l) => l.name.toLowerCase().includes(q)) : libraries;
+  }, [libraries, query]);
 
   const handleSelectFromMenu = useCallback(
     (libraryId: string) => {
@@ -61,7 +55,6 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   useEffect(() => {
     if (!isOpen) {
       setQuery("");
-      setScrollContainer(null);
       return;
     }
 
@@ -82,35 +75,11 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   }, [isOpen, onToggle]);
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    const syncScrollContainer = () => {
-      const nextNode = listRef.current;
-      setScrollContainer((previous) => (previous === nextNode ? previous : nextNode));
-    };
-
-    syncScrollContainer();
-    const rafId = window.requestAnimationFrame(syncScrollContainer);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-    };
-  }, [isOpen, visibleLibraries.length]);
-
-  useEffect(() => {
     if (isOpen || !menuRef.current) {
       return;
     }
     blurAllFocusableElements(menuRef.current);
   }, [isOpen]);
-
-  const resolveActiveScrollContainer = useCallback(() => {
-    if (scrollContainer?.isConnected) {
-      return scrollContainer;
-    }
-    return listRef.current;
-  }, [scrollContainer]);
 
   return (
     <div className="relative" onPointerDown={(event) => event.stopPropagation()}>
@@ -166,11 +135,11 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
             <p className="px-3 py-2 text-xs text-foreground">{t("libraryList.noResults")}</p>
           : <div className="relative">
               <ScrollEdgeIndicators
-                scrollContainer={resolveActiveScrollContainer()}
+                scrollContainer={scrollContainer}
                 isEmpty={false}
                 backgroundColor="hsl(var(--surface-variant))"
               />
-              <ul ref={listRef} className="max-h-64 overflow-y-auto scrollbar-hide">
+              <ul ref={setScrollContainer} className="max-h-64 overflow-y-auto scrollbar-hide">
                 {visibleLibraries.map((library) => {
                   const isSelected = selectedLibraryId === library.id;
                   return (
