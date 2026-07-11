@@ -1,5 +1,11 @@
 import React, { useMemo } from "react";
-import type { AiEngineConfig, AiProviderConfig, AiProviderType, AiValidateProviderResult } from "../../../../types";
+import type {
+  AiEngineConfig,
+  AiFunctionType,
+  AiProviderConfig,
+  AiProviderType,
+  AiValidateProviderResult,
+} from "../../../../types";
 import { useI18n } from "../../../../i18n";
 import {
   createProviderDraft,
@@ -11,6 +17,8 @@ import {
   buildProviderOptions,
   isAiConfigReady,
   sanitizeNumberInput,
+  findDuplicateNameErrors,
+  BUILTIN_AI_FUNCTION_TYPES,
 } from "../utils";
 import { PROVIDER_TYPE_OPTIONS, STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
@@ -38,14 +46,10 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
   const [validationLoadingId, setValidationLoadingId] = React.useState<string | null>(null);
   const [validationMessages, setValidationMessages] = React.useState<Record<string, string>>({});
   const [nameErrors, setNameErrors] = React.useState<Record<string, string>>({});
-  const addingRef = React.useRef(false);
 
   const handleAddProvider = () => {
-    if (addingRef.current) return;
-    addingRef.current = true;
     const provider = createProviderDraft();
     updateConfig((prev) => ({ ...prev, providers: [...prev.providers, provider] }));
-    addingRef.current = false;
   };
 
   const handleDeleteProvider = (providerId: string) => {
@@ -61,31 +65,6 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
     });
   };
 
-  const computeNameErrors = (providers: AiProviderConfig[]): Record<string, string> => {
-    const errors: Record<string, string> = {};
-    const nameCounts = new Map<string, string[]>();
-
-    for (const p of providers) {
-      const trimmed = p.name.trim();
-      if (!trimmed) continue;
-      const key = trimmed.toLowerCase();
-      const ids = nameCounts.get(key) ?? [];
-      ids.push(p.id);
-      nameCounts.set(key, ids);
-    }
-
-    const duplicateMessage = t("settings.providerNameDuplicate");
-    for (const ids of nameCounts.values()) {
-      if (ids.length > 1) {
-        for (const id of ids) {
-          errors[id] = duplicateMessage;
-        }
-      }
-    }
-
-    return errors;
-  };
-
   const handleProviderFieldChange = <K extends keyof AiProviderConfig>(
     providerId: string,
     key: K,
@@ -98,7 +77,14 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       }));
 
       if (key === "name") {
-        setNameErrors(computeNameErrors(nextProviders));
+        setNameErrors(
+          findDuplicateNameErrors(
+            nextProviders,
+            (p) => p.name,
+            (p) => p.id,
+            t("settings.providerNameDuplicate"),
+          ),
+        );
       }
 
       return { ...prev, providers: nextProviders };
@@ -134,13 +120,15 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
     updateConfig((prev) => ({ ...prev, bindings: { ...prev.bindings, [functionType]: { instance_id: instanceId } } }));
   };
 
-  const bindingConfigs = [
-    { key: "translation" as const, label: t("aiBuiltinFunc.translate") },
-    { key: "writing_improve" as const, label: t("aiBuiltinFunc.improveWriting") },
-    { key: "prompt_optimize" as const, label: t("aiBuiltinFunc.optimizePrompt") },
-    { key: "tiktok_script" as const, label: t("aiBuiltinFunc.tikTokScript") },
-    { key: "x_post" as const, label: t("aiBuiltinFunc.xPost") },
-  ];
+  const BINDING_LABEL_KEYS: Record<AiFunctionType, string> = {
+    translation: "aiBuiltinFunc.translate",
+    writing_improve: "aiBuiltinFunc.improveWriting",
+    prompt_optimize: "aiBuiltinFunc.optimizePrompt",
+    tiktok_script: "aiBuiltinFunc.tikTokScript",
+    x_post: "aiBuiltinFunc.xPost",
+  };
+
+  const bindingConfigs = BUILTIN_AI_FUNCTION_TYPES.map((key) => ({ key, label: t(BINDING_LABEL_KEYS[key]) }));
 
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>

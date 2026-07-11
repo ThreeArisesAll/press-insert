@@ -42,7 +42,7 @@ export function isAiConfigReady(config: AiEngineConfig): boolean {
 /**
  * Built-in AI function type list
  */
-const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
+export const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "translation",
   "writing_improve",
   "prompt_optimize",
@@ -292,4 +292,37 @@ export function updateCustomActionById(
   return (customAiActions ?? []).map((customAction) =>
     customAction.id === functionId ? updater(customAction) : customAction,
   );
+}
+
+/**
+ * Finds duplicate names in a list of items and returns a map of item IDs to error messages.
+ * Names are compared case-insensitively after trimming whitespace.
+ */
+export function findDuplicateNameErrors<T>(
+  items: T[],
+  getName: (item: T) => string,
+  getId: (item: T) => string,
+  duplicateMessage: string,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const nameCounts = new Map<string, string[]>();
+
+  for (const item of items) {
+    const trimmed = getName(item).trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    const ids = nameCounts.get(key) ?? [];
+    ids.push(getId(item));
+    nameCounts.set(key, ids);
+  }
+
+  for (const ids of nameCounts.values()) {
+    if (ids.length > 1) {
+      for (const id of ids) {
+        errors[id] = duplicateMessage;
+      }
+    }
+  }
+
+  return errors;
 }

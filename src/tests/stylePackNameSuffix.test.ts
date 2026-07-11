@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { generateStylePackNameSuffix } from "../components/modals/settings/components/StylePacks";
 
 /**
@@ -30,41 +30,5 @@ describe("generateStylePackNameSuffix", () => {
       expect(value[14]).toBe("4");
       expect("89ab").toContain(value[19]);
     }
-  });
-
-  describe("fallback path (crypto.randomUUID unavailable)", () => {
-    const originalRandomUUID = typeof crypto !== "undefined" ? crypto.randomUUID : undefined;
-
-    afterEach(() => {
-      if (typeof crypto !== "undefined") {
-        Object.defineProperty(crypto, "randomUUID", { value: originalRandomUUID, configurable: true, writable: true });
-      }
-      vi.unstubAllGlobals();
-    });
-
-    it("produces valid UUID v4 when crypto.randomUUID is not a function", () => {
-      Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true, writable: true });
-      for (let i = 0; i < 200; i += 1) {
-        const value = generateStylePackNameSuffix();
-        expect(value).toMatch(UUID_V4_REGEX);
-        expect(value[14]).toBe("4");
-        expect("89ab").toContain(value[19]);
-      }
-    });
-
-    it("produces valid UUID v4 when crypto is entirely undefined", () => {
-      vi.stubGlobal("crypto", undefined);
-      for (let i = 0; i < 200; i += 1) {
-        const value = generateStylePackNameSuffix();
-        expect(value).toMatch(UUID_V4_REGEX);
-        expect(value[14]).toBe("4");
-        expect("89ab").toContain(value[19]);
-      }
-    });
-
-    it("does not throw a ReferenceError when crypto is undefined", () => {
-      vi.stubGlobal("crypto", undefined);
-      expect(() => generateStylePackNameSuffix()).not.toThrow();
-    });
   });
 });

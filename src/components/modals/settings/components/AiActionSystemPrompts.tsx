@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import type { AiEngineConfig, AiFunctionType } from "../../../../types";
 import { getDefaultAiSystemPrompt } from "../../../../types";
 import { useI18n } from "../../../../i18n";
-import { hasCustomSystemPrompt } from "../utils";
+import { hasCustomSystemPrompt, BUILTIN_AI_FUNCTION_TYPES } from "../utils";
 import { STYLES } from "../constants";
 
 /**
@@ -20,38 +20,13 @@ export interface AiActionSystemPromptsProps {
   onConfigChange: (config: AiEngineConfig) => void;
 }
 
-/**
- * Get system prompt configuration section list
- * @param t Internationalization translation function
- * @returns System prompt configuration section list
- */
-function getAiSystemPromptSection(
-  t: (key: string, params?: Record<string, string | number>) => string,
-): Array<{ functionType: AiFunctionType; title: string; description: string }> {
-  return [
-    {
-      functionType: "translation",
-      title: t("settingsPrompts.translation"),
-      description: t("settingsPrompts.translationDesc"),
-    },
-    {
-      functionType: "writing_improve",
-      title: t("settingsPrompts.improveWriting"),
-      description: t("settingsPrompts.improveWritingDesc"),
-    },
-    {
-      functionType: "prompt_optimize",
-      title: t("settingsPrompts.optimizePrompt"),
-      description: t("settingsPrompts.optimizePromptDesc"),
-    },
-    {
-      functionType: "tiktok_script",
-      title: t("settingsPrompts.tikTokScript"),
-      description: t("settingsPrompts.tikTokScriptDesc"),
-    },
-    { functionType: "x_post", title: t("settingsPrompts.xPost"), description: t("settingsPrompts.xPostDesc") },
-  ];
-}
+const PROMPT_SECTION_LABEL_KEYS: Record<AiFunctionType, { titleKey: string; descKey: string }> = {
+  translation: { titleKey: "settingsPrompts.translation", descKey: "settingsPrompts.translationDesc" },
+  writing_improve: { titleKey: "settingsPrompts.improveWriting", descKey: "settingsPrompts.improveWritingDesc" },
+  prompt_optimize: { titleKey: "settingsPrompts.optimizePrompt", descKey: "settingsPrompts.optimizePromptDesc" },
+  tiktok_script: { titleKey: "settingsPrompts.tikTokScript", descKey: "settingsPrompts.tikTokScriptDesc" },
+  x_post: { titleKey: "settingsPrompts.xPost", descKey: "settingsPrompts.xPostDesc" },
+};
 
 /**
  * Find the nearest scrollable ancestor of an element.
@@ -139,7 +114,10 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
   return (
     <div ref={containerRef} className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <p className="text-sm font-semibold text-foreground">{t("settings.systemPrompts")}</p>
-      {getAiSystemPromptSection(t).map(({ functionType, title, description }) => {
+      {BUILTIN_AI_FUNCTION_TYPES.map((functionType) => {
+        const { titleKey, descKey } = PROMPT_SECTION_LABEL_KEYS[functionType];
+        const title = t(titleKey);
+        const description = t(descKey);
         const functionParams = config.function_params[functionType];
         const overrideValue = functionParams.system_prompt_override;
         const isCustom = hasCustomSystemPrompt(overrideValue);

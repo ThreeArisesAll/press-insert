@@ -47,7 +47,7 @@ export function Card({ children, style, padding, className }: CardProps) {
   );
 }
 
-export type PillTone = "default" | "main" | "ok" | "outline" | "dark";
+export type PillTone = "default" | "main" | "ok" | "outline";
 export type PillSize = "sm" | "md";
 
 interface PillProps {
@@ -62,7 +62,6 @@ const PILL_TONE_CLASSES: Record<PillTone, string> = {
   main: "bg-secondary text-foreground border-0",
   ok: "bg-green-600/10 text-green-600 border-0",
   outline: "bg-transparent text-foreground border border-border/20",
-  dark: "bg-foreground text-background border-0",
 };
 
 const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-sm" };
@@ -103,7 +102,7 @@ const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2 py-1 text-xs", md:
 export function Btn({ children, variant = "ghost", size = "md", icon, style, onClick, disabled = false }: BtnProps) {
   return (
     <button
-      onClick={disabled ? undefined : onClick}
+      onClick={onClick}
       disabled={disabled}
       className={`inline-flex shrink-0 grow-0 items-center gap-1 rounded-sm uppercase transition-colors duration-200 ${
         disabled ? "cursor-not-allowed opacity-40" : ""
@@ -113,5 +112,36 @@ export function Btn({ children, variant = "ghost", size = "md", icon, style, onC
       {icon && <Icon name={icon} size={12} />}
       {children}
     </button>
+  );
+}
+
+interface PrefsLoadingCardProps {
+  error: string | null;
+  loading: boolean;
+  onRetry: () => void;
+  t: (key: string) => string;
+}
+
+export function PrefsLoadingCard({ error, loading, onRetry, t }: PrefsLoadingCardProps) {
+  const loadingClasses = "cursor-not-allowed opacity-40";
+  const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
+  return (
+    <Card>
+      {error ?
+        <div role="alert" className="flex flex-col gap-2">
+          <div className="text-sm text-destructive">
+            {t("common.settingsLoadFailed")}：{error}
+          </div>
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={loading}
+            className={`self-start ${secondaryButtonBase} text-sm ${loading ? loadingClasses : ""}`}
+          >
+            {loading ? t("common.loading") : t("common.retry")}
+          </button>
+        </div>
+      : <div className="text-sm text-foreground">{t("common.loading")}</div>}
+    </Card>
   );
 }

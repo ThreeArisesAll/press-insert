@@ -80,7 +80,6 @@ export function Overview({ onOpenHistory }: OverviewProps) {
       .then((status) => {
         if (requestSeq !== credentialsRequestSeq.current) return;
         setCreds(status);
-        setCredsError(false);
       })
       .catch((error) => {
         if (requestSeq !== credentialsRequestSeq.current) return;

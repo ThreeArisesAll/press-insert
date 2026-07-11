@@ -13,7 +13,7 @@ import {
   setActiveStylePack,
 } from "../../../../lib/ipc";
 import { STYLES } from "../../settings";
-import type { PolishMode, StylePack, StyleSystemPrompts } from "../../../../lib/types";
+import type { StylePack, StyleSystemPrompts } from "../../../../lib/types";
 import { Btn, Pill } from "./shared";
 import { EVENT_PREFS_CHANGED } from "../../../../constants/tauriEvents";
 import { X, Icon } from "../../../Icon";
@@ -84,13 +84,6 @@ function editableFingerprint(pack: StylePack | null): string {
   });
 }
 
-function modeTone(mode: PolishMode): "default" | "main" | "ok" | "outline" | "dark" {
-  if (mode === "raw") return "outline";
-  if (mode === "light") return "main";
-  if (mode === "structured") return "ok";
-  return "dark";
-}
-
 function sanitizeZipFileName(name: string) {
   const trimmed = name.trim() || "style-pack";
   return trimmed
@@ -100,14 +93,7 @@ function sanitizeZipFileName(name: string) {
 }
 
 export function generateStylePackNameSuffix(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
-    const random = (Math.random() * 16) | 0;
-    const value = ch === "x" ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
-  });
+  return crypto.randomUUID();
 }
 
 export function StylePacks() {
@@ -176,10 +162,6 @@ export function StylePacks() {
     .sort((a, b) => BUILTIN_BODY_ORDER.indexOf(a.id) - BUILTIN_BODY_ORDER.indexOf(b.id));
   const customPacks = packs.filter((pack) => pack.kind === "custom");
   const bodyPacks = [...(rawPack ? [rawPack] : []), ...otherBuiltinPacks, ...customPacks];
-  const builtinCount = packs.filter((pack) => pack.kind === "builtin").length;
-  const customCount = packs.filter((pack) => pack.kind === "custom").length;
-  const enabledCount = packs.filter((pack) => pack.enabled).length;
-
   useEffect(() => {
     if (!selectedPack) {
       setDraft(null);
@@ -199,9 +181,6 @@ export function StylePacks() {
   const dirty = editableFingerprint(selectedPack) !== editableFingerprint(draft);
   const defaultPrompt = selectedPack && defaultPrompts ? defaultPrompts[selectedPack.baseMode] : null;
   const promptDirty = draft != null && defaultPrompt != null && draft.prompt !== defaultPrompt;
-  const focusPack = (packId: string) => {
-    setSelectedId(packId);
-  };
   const discardDraftChanges = () => {
     if (selectedPack) {
       setDraft(clonePack(selectedPack));
@@ -238,7 +217,7 @@ export function StylePacks() {
       editorCloseTimer.current = null;
     }
     setEditorClosing(false);
-    focusPack(pack.id);
+    setSelectedId(pack.id);
     setEditorOpen(true);
   };
 
@@ -315,11 +294,6 @@ export function StylePacks() {
     } finally {
       setBusy(null);
     }
-  };
-
-  const handleDeleteCustom = async () => {
-    if (!selectedPack || selectedPack.kind !== "custom") return;
-    await handleDeleteCustomPack(selectedPack);
   };
 
   const handleCreateFromTemplate = async () => {

@@ -15,6 +15,7 @@ import {
   DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE,
   buildProviderOptions,
   isAiConfigReady,
+  findDuplicateNameErrors,
 } from "../utils";
 import { STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
@@ -52,41 +53,12 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
   const customAiActions = config.custom_functions ?? [];
 
   const [nameErrors, setNameErrors] = React.useState<Record<string, string>>({});
-  const addingRef = React.useRef(false);
-
-  const computeNameErrors = (functions: CustomAiFunctionConfig[]): Record<string, string> => {
-    const errors: Record<string, string> = {};
-    const nameCounts = new Map<string, string[]>();
-
-    for (const fn of functions) {
-      const trimmed = fn.name.trim();
-      if (!trimmed) continue;
-      const key = trimmed.toLowerCase();
-      const ids = nameCounts.get(key) ?? [];
-      ids.push(fn.id);
-      nameCounts.set(key, ids);
-    }
-
-    const duplicateMessage = t("customAction.duplicateName");
-    for (const ids of nameCounts.values()) {
-      if (ids.length > 1) {
-        for (const id of ids) {
-          errors[id] = duplicateMessage;
-        }
-      }
-    }
-
-    return errors;
-  };
 
   const handleAddCustomAction = () => {
-    if (addingRef.current) return;
-    addingRef.current = true;
     updateConfig((prev) => ({
       ...prev,
       custom_functions: [...(prev.custom_functions ?? []), createCustomActionDraft(null)],
     }));
-    addingRef.current = false;
   };
 
   const handleDeleteCustomAction = (functionId: string) => {
@@ -117,7 +89,14 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
       });
 
       if (key === "name") {
-        setNameErrors(computeNameErrors(nextFunctions ?? []));
+        setNameErrors(
+          findDuplicateNameErrors(
+            nextFunctions ?? [],
+            (fn) => fn.name,
+            (fn) => fn.id,
+            t("customAction.duplicateName"),
+          ),
+        );
       }
 
       return { ...prev, custom_functions: nextFunctions };

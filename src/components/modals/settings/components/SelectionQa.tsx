@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "./shared";
+import { Card, PrefsLoadingCard } from "./shared";
 import { SettingsSwitch } from "../../../../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";
@@ -7,61 +7,34 @@ export function SelectionQa() {
   const { t } = useTranslation();
   const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
 
-  const loadingClasses = "cursor-not-allowed opacity-40";
-  const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
-
   if (!prefs) {
-    return (
-      <>
-        <Card>
-          {error ?
-            <div role="alert" className="flex flex-col gap-2">
-              <div className="text-sm text-destructive">
-                {t("common.settingsLoadFailed")}：{error}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  void refresh();
-                }}
-                disabled={loading}
-                className={`self-start ${secondaryButtonBase} text-sm ${loading ? loadingClasses : ""}`}
-              >
-                {loading ? t("common.loading") : t("common.retry")}
-              </button>
-            </div>
-          : <div className="text-sm text-foreground">{t("common.loading")}</div>}
-        </Card>
-      </>
-    );
+    return <PrefsLoadingCard error={error} loading={loading} onRetry={() => void refresh()} t={t} />;
   }
 
   const hotkeyLabel = formatComboLabel(prefs.qaHotkey);
   const recordHotkeyLabel = formatComboLabel(prefs.dictationHotkey);
 
   return (
-    <>
-      <div className="flex flex-col gap-4">
-        <SettingsSwitch
-          className="!bg-background !border-0"
-          title={t("SelectionQa.history.title")}
-          description={t("SelectionQa.history.desc")}
-          checked={prefs.qaSaveHistory}
-          onToggle={() => {
-            void savePrefs((current) => ({ ...current, qaSaveHistory: !prefs.qaSaveHistory }));
-          }}
-        />
+    <div className="flex flex-col gap-4">
+      <SettingsSwitch
+        className="!bg-background !border-0"
+        title={t("SelectionQa.history.title")}
+        description={t("SelectionQa.history.desc")}
+        checked={prefs.qaSaveHistory}
+        onToggle={() => {
+          void savePrefs((current) => ({ ...current, qaSaveHistory: !prefs.qaSaveHistory }));
+        }}
+      />
 
-        <Card className="!bg-surface-variant !border-0">
-          <ol className="text-xs space-y-2 text-foreground">
-            <li>- {t("SelectionQa.howto.step1", { hotkey: hotkeyLabel })}</li>
-            <li>- {t("SelectionQa.howto.step2")}</li>
-            <li>- {t("SelectionQa.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>- {t("SelectionQa.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
-            <li>- {t("SelectionQa.howto.step5", { escape: "Esc" })}</li>
-          </ol>
-        </Card>
-      </div>
-    </>
+      <Card className="!bg-surface-variant !border-0">
+        <ol className="text-xs space-y-2 text-foreground">
+          <li>- {t("SelectionQa.howto.step1", { hotkey: hotkeyLabel })}</li>
+          <li>- {t("SelectionQa.howto.step2")}</li>
+          <li>- {t("SelectionQa.howto.step3", { recordHotkey: recordHotkeyLabel })}</li>
+          <li>- {t("SelectionQa.howto.step4", { recordHotkey: recordHotkeyLabel })}</li>
+          <li>- {t("SelectionQa.howto.step5", { escape: "Esc" })}</li>
+        </ol>
+      </Card>
+    </div>
   );
 }
