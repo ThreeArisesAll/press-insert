@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select } from "../../../ui/Select";
-import { STYLES, type AsrPresetId } from "../constants";
+import { STYLES } from "../constants";
 import { SettingRow, SectionTitle } from "./shared";
 import { CredentialField } from "./CredentialField";
 import { ProviderTools } from "./ProviderTools";
@@ -60,7 +60,7 @@ type LlmPresetId = (typeof LLM_PRESETS)[number]["id"];
 
 const ASR_DEFAULT_RESOURCE_ID = "volc.seedasr.sauc.duration";
 
-export const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: string; model: string }> = [
+export const ASR_PRESETS = [
   { id: "volcengine", nameKey: "asrVolcengine", baseUrl: "", model: "" },
   {
     id: "bailian",
@@ -84,7 +84,9 @@ export const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; base
     model: "openai/whisper-large-v3-turbo",
   },
   { id: "xiaomi-mimo-asr", nameKey: "asrXiaomiMimo", baseUrl: "https://api.xiaomimimo.com/v1", model: "mimo-v2.5-asr" },
-];
+] as const;
+
+type AsrPresetId = (typeof ASR_PRESETS)[number]["id"];
 
 export function Providers() {
   const { t } = useTranslation();

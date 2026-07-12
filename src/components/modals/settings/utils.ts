@@ -1,19 +1,8 @@
 import type { AiEngineConfig, AiFunctionType, AiProviderConfig, CustomAiFunctionConfig } from "../../../types";
 
-/**
- * Clamp a number between min and max
- */
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
-/**
- * Sanitize a numeric input string into a valid clamped number.
- * Empty or invalid input falls back to 0 then clamped to [min, max];
- * valid input is clamped to [min, max]. Integers are enforced when isInteger is true.
- */
-/**
- * Parse a nullable integer input for onChange handlers.
- * Empty → null, NaN → ignore (no callback), valid → clamp(min, max).
- */
+/** Empty → null, NaN → ignore (no callback), valid → clamp(min, max). */
 export function onNullableIntChange(
   raw: string,
   min: number,
@@ -37,11 +26,6 @@ export const sanitizeNumberInput = (raw: string, min: number, max: number, isInt
   return clamp(parsed, min, max);
 };
 
-/**
- * Build provider options list for Select dropdowns
- * @param providers Provider list from config
- * @param notConfiguredLabel Label for the "not configured" option
- */
 export function buildProviderOptions(
   providers: AiProviderConfig[],
   notConfiguredLabel: string,
@@ -52,16 +36,10 @@ export function buildProviderOptions(
   ];
 }
 
-/**
- * Check if AI config is ready (has at least one provider)
- */
 export function isAiConfigReady(config: AiEngineConfig): boolean {
   return config.providers.length > 0;
 }
 
-/**
- * Built-in AI function type list
- */
 export const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "translation",
   "writing_improve",
@@ -70,14 +48,9 @@ export const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "x_post",
 ];
 
-const DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX = "Custom Action";
+export const generateCustomActionDefaultName = (): string => `Custom Action - ${crypto.randomUUID()}`;
 
-export const generateCustomActionDefaultName = (): string =>
-  `${DEFAULT_CUSTOM_FUNCTION_NAME_PREFIX} - ${crypto.randomUUID()}`;
-
-const DEFAULT_PROVIDER_NAME_PREFIX = "Provider";
-
-export const generateProviderDefaultName = (): string => `${DEFAULT_PROVIDER_NAME_PREFIX} - ${crypto.randomUUID()}`;
+export const generateProviderDefaultName = (): string => `Provider - ${crypto.randomUUID()}`;
 
 export const DEFAULT_CUSTOM_FUNCTION_DESCRIPTION =
   "Rewrite the current content with clearer wording while preserving meaning.";
@@ -90,10 +63,6 @@ export const DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE =
 
 const CUSTOM_TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
 
-/**
- * Creates a new Provider configuration draft
- * @returns Newly created Provider configuration
- */
 export function createProviderDraft(): AiProviderConfig {
   const now = Date.now();
   return {
@@ -109,11 +78,6 @@ export function createProviderDraft(): AiProviderConfig {
   };
 }
 
-/**
- * Creates a new custom function configuration draft
- * @param providerInstanceId Associated Provider instance ID
- * @returns Newly created custom function configuration
- */
 export function createCustomActionDraft(providerInstanceId: string | null): CustomAiFunctionConfig {
   const now = Date.now();
   return {
@@ -133,24 +97,6 @@ export function parseLanguageList(raw: string): string[] {
     .split(",")
     .map((item) => item.trim())
     .filter((item) => item.length > 0);
-}
-
-/**
- * Binds unbound built-in functions to specified Provider
- * @param bindings Current binding configuration
- * @param providerId Provider ID
- * @returns Updated binding configuration
- */
-export function bindUnboundBuiltinsToProvider(
-  bindings: AiEngineConfig["bindings"],
-  providerId: string,
-): AiEngineConfig["bindings"] {
-  return BUILTIN_AI_FUNCTION_TYPES.reduce<AiEngineConfig["bindings"]>((nextBindings, functionType) => {
-    if (nextBindings[functionType].instance_id) {
-      return nextBindings;
-    }
-    return { ...nextBindings, [functionType]: { instance_id: providerId } };
-  }, bindings);
 }
 
 export function unbindProviderFromBuiltins(
@@ -176,38 +122,14 @@ export function getValidationMessageClass(message: string): string {
   return "text-destructive";
 }
 
-/**
- * Checks if has custom system prompt
- * @param value Prompt value
- * @returns Whether has custom prompt
- */
 export function hasCustomSystemPrompt(value: string | null): boolean {
   return Boolean(value?.trim());
 }
 
 export function extractTemplateVariables(template: string): string[] {
-  const seen = new Set<string>();
-  const variables: string[] = [];
-  const pattern = new RegExp(CUSTOM_TEMPLATE_VARIABLE_PATTERN.source, "g");
-  let match = pattern.exec(template);
-
-  while (match) {
-    const variable = match[1];
-    if (!seen.has(variable)) {
-      seen.add(variable);
-      variables.push(variable);
-    }
-    match = pattern.exec(template);
-  }
-
-  return variables;
+  return [...new Set([...template.matchAll(CUSTOM_TEMPLATE_VARIABLE_PATTERN)].map((m) => m[1]))];
 }
 
-/**
- * Normalizes variable default values
- * @param defaults Raw default values object
- * @returns Normalized default values object
- */
 export function normalizeVariableDefaults(
   defaults: CustomAiFunctionConfig["variable_defaults"],
 ): Record<string, string> {
@@ -224,11 +146,7 @@ export function normalizeVariableDefaults(
   }, {});
 }
 
-/**
- * Gets runtime variables for custom function (excluding input)
- * @param customAction Custom function configuration
- * @returns Array of runtime variable names
- */
+/** Gets runtime variables for custom function (excluding input). */
 export function getCustomActionRuntimeVariables(
   customAction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">,
 ): string[] {
@@ -240,18 +158,9 @@ export function getCustomActionRuntimeVariables(
   );
 }
 
-function customActionHasInputPlaceholder(customAction: Pick<CustomAiFunctionConfig, "user_prompt_template">): boolean {
-  return extractTemplateVariables(customAction.user_prompt_template).includes("input");
-}
-
-/**
- * Normalizes custom function authoring state
- * If input placeholder is not included, disables the function
- * @param customAction Custom function configuration
- * @returns Normalized configuration
- */
+/** If input placeholder is not included, disables the function. */
 export function normalizeCustomActionAuthoringState(customAction: CustomAiFunctionConfig): CustomAiFunctionConfig {
-  if (customActionHasInputPlaceholder(customAction)) {
+  if (extractTemplateVariables(customAction.user_prompt_template).includes("input")) {
     return customAction;
   }
   return { ...customAction, enabled: false };
@@ -273,13 +182,6 @@ export function pruneVariableDefaultsToTemplate(
   return Object.fromEntries(Object.entries(normalizedDefaults).filter(([key]) => allowed.has(key)));
 }
 
-/**
- * Updates Provider configuration by ID
- * @param providers Provider list
- * @param providerId Provider ID to update
- * @param updater Update function
- * @returns Updated provider list
- */
 export function updateProviderById(
   providers: AiProviderConfig[],
   providerId: string,
@@ -297,13 +199,6 @@ export function clearCustomActionProviderReferences(
   );
 }
 
-/**
- * Updates custom function configuration by ID
- * @param customAiActions Custom function list
- * @param functionId Function ID to update
- * @param updater Update function
- * @returns Updated custom function list
- */
 export function updateCustomActionById(
   customAiActions: CustomAiFunctionConfig[] | undefined,
   functionId: string,
@@ -314,10 +209,7 @@ export function updateCustomActionById(
   );
 }
 
-/**
- * Finds duplicate names in a list of items and returns a map of item IDs to error messages.
- * Names are compared case-insensitively after trimming whitespace.
- */
+/** Names are compared case-insensitively after trimming whitespace. */
 export function findDuplicateNameErrors<T>(
   items: T[],
   getName: (item: T) => string,
