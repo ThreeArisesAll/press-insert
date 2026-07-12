@@ -99,9 +99,9 @@ export function Vocab() {
     const phrase = inputRef.current?.value.trim();
     if (!phrase) return;
     try {
-      await addVocab(phrase);
+      const entry = await addVocab(phrase);
       if (inputRef.current) inputRef.current.value = "";
-      refresh();
+      setEntries((prev) => [entry, ...prev]);
     } catch (err) {
       setError(errMessage(err));
     }
@@ -192,14 +192,14 @@ export function Vocab() {
     if (!editingPresetId) return;
     const name = presetNameDraft.trim();
     if (!name) return;
-    const phrases = Array.from(
-      new Set(
+    const phrases = [
+      ...new Set(
         presetPhrasesDraft
           .split(/[,\n]/)
           .map((s) => s.trim())
           .filter(Boolean),
       ),
-    );
+    ];
     const next =
       editingPresetId === NEW_PRESET_DRAFT_ID ?
         [...presets, { id: `user-${Date.now()}`, name, phrases }]
@@ -428,7 +428,7 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
   const enabled = entry.enabled;
   return (
     <span
-      className={`self-start inline-flex items-center gap-1 py-1 px-2 rounded-full border border-border/20 text-xs text-foreground transition-colors duration-200 ${enabled ? (entry.hits > 0 ? "bg-secondary/40" : "bg-surface") + " opacity-100" : "bg-surface-variant opacity-40"}`}
+      className={`self-start inline-flex items-center gap-1 py-1 px-2 rounded-full border border-border/20 text-xs text-foreground transition-colors duration-200 ${enabled ? `opacity-100 ${entry.hits > 0 ? "bg-secondary/40" : "bg-surface"}` : "bg-surface-variant opacity-40"}`}
     >
       <button
         onClick={onToggle}
