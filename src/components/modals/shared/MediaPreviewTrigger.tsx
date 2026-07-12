@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from "react";
+import React from "react";
 import { getPreviewCategory, getFileExtension } from "../../../utils/filePreview";
 import { File as FileIcon } from "../../Icon";
 
@@ -9,12 +9,11 @@ type MediaPreviewTriggerProps = {
   ariaLabel: string;
   imgAlt?: string;
   onMediaError?: () => void;
-  testId?: string;
 };
 
-function PlayIconOverlay({ testId }: { testId?: string }) {
+function PlayIconOverlay() {
   return (
-    <span data-testid={testId} aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+    <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -54,20 +53,7 @@ export function MediaPreviewTrigger({
   ariaLabel,
   imgAlt,
   onMediaError,
-  testId,
 }: MediaPreviewTriggerProps): React.JSX.Element {
-  const videoRefs = useRef(new Map<string, HTMLVideoElement>());
-
-  const handleVideoLoadedMetadata = useCallback((videoSrc: string) => {
-    const videoEl = videoRefs.current.get(videoSrc);
-    if (!videoEl || videoEl.currentTime > 0) {
-      return;
-    }
-    try {
-      videoEl.currentTime = 0.05;
-    } catch {}
-  }, []);
-
   const category = getPreviewCategory(filePath);
 
   if (category === "image") {
@@ -87,25 +73,22 @@ export function MediaPreviewTrigger({
     return (
       <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="relative rounded-sm perfect-flat">
         <video
-          ref={(element) => {
-            if (!src) {
-              return;
-            }
-            if (element) {
-              videoRefs.current.set(src, element);
-              return;
-            }
-            videoRefs.current.delete(src);
-          }}
           src={src}
           muted
           playsInline
           preload="metadata"
           className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-background"
-          onLoadedMetadata={() => handleVideoLoadedMetadata(src)}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget;
+            if (v.currentTime === 0) {
+              try {
+                v.currentTime = 0.05;
+              } catch {}
+            }
+          }}
           onError={onMediaError}
         />
-        <PlayIconOverlay testId={testId} />
+        <PlayIconOverlay />
       </button>
     );
   }
@@ -119,7 +102,7 @@ export function MediaPreviewTrigger({
         className="group relative h-28 w-28 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black perfect-flat"
       >
         <AudioVinylDisc />
-        <PlayIconOverlay testId={testId} />
+        <PlayIconOverlay />
       </button>
     );
   }

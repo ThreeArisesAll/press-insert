@@ -30,7 +30,6 @@ describe("buildFormState", () => {
     });
     const state = buildFormState(content);
     expect(state.filePath).toBe("/img/photo.png");
-    expect(state.filePreviewUrl).toBe("/img/photo.png");
     expect(state.noteText).toBe("photo note");
     expect(state.textContent).toBe("");
   });

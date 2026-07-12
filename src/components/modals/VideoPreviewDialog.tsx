@@ -1,21 +1,19 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { openInSystem } from "../../lib/ipc";
 import { PreviewDialogShell } from "./common/PreviewDialogShell";
 
-interface VideoPreviewDialogProps {
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-  videoSrc: string;
-  systemFilePath?: string;
-}
-
-export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
+export default function VideoPreviewDialog({
   isOpen,
   onOpenChange,
   videoSrc,
   systemFilePath,
-}) => {
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  videoSrc: string;
+  systemFilePath?: string;
+}) {
   const { t } = useI18n();
   const [showCoverPlayIcon, setShowCoverPlayIcon] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -37,9 +35,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
     }
   };
 
-  if (!videoSrc) {
-    return null;
-  }
+  if (!videoSrc) return null;
 
   return (
     <PreviewDialogShell isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -64,7 +60,6 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
             playsInline
             aria-label={t("previewDialog.videoPlayer")}
             className="max-h-[90vh] max-w-[90vw] rounded-2xl overflow-hidden perfect-flat"
-            onPlay={() => setShowCoverPlayIcon(false)}
             onPlaying={() => setShowCoverPlayIcon(false)}
             onPause={() => setShowCoverPlayIcon(true)}
             onEnded={() => setShowCoverPlayIcon(true)}
@@ -88,6 +83,4 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
       }
     </PreviewDialogShell>
   );
-};
-
-export default VideoPreviewDialog;
+}

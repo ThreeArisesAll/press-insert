@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useI18n } from "../../i18n";
@@ -21,16 +21,13 @@ import {
   EVENT_DATA_TRANSFER_PROGRESS,
 } from "../../constants/tauriEvents";
 import { playSound } from "../../utils/sound";
-import { Folder, Upload } from "../Icon";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 
 type WizardStep = "select" | "import-file" | "import-mode" | "running" | "result";
-type WizardOperation = "export" | "import";
 
 interface WizardResult {
-  operation: WizardOperation;
   summary: string;
   details: string[];
 }
@@ -77,7 +74,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   const { t } = useI18n();
   const { markSuccess, successRef } = useModalSuccess();
   const [step, setStep] = useState<WizardStep>("select");
-  const [operation, setOperation] = useState<WizardOperation>("export");
+  const [operation, setOperation] = useState<"export" | "import">("export");
   const [importMode, setImportMode] = useState<ImportMode>("incremental");
   const [importFileName, setImportFileName] = useState("");
   const [importPayload, setImportPayload] = useState<ImportFilePayload | null>(null);
@@ -171,10 +168,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     };
   }, [isOpen]);
 
-  const progressPercent = useMemo(() => {
-    if (!progress) return 0;
-    return Math.max(0, Math.min(100, progress.percent));
-  }, [progress]);
+  const progressPercent = progress ? Math.max(0, Math.min(100, progress.percent)) : 0;
 
   useEffect(() => {
     if (step !== "running") {
@@ -206,7 +200,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         filters: [{ name: "ZIP", extensions: ["zip"] }],
       });
       if (typeof selectedPath !== "string" || !selectedPath.trim()) {
-        setResult({ operation: "export", summary: t("libraryImportExport.exportCanceled"), details: [] });
+        setResult({ summary: t("libraryImportExport.exportCanceled"), details: [] });
         setStep("result");
         return;
       }
@@ -233,7 +227,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       }
 
       setResult({
-        operation: "export",
         summary:
           exportResult.used_fallback ?
             t("libraryImportExport.exportFallbackSuccess")
@@ -311,7 +304,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       playSound("/sounds/success-3.mp3");
       markSuccess();
       setResult({
-        operation: "import",
         summary: t("libraryImportExport.importSuccess"),
         details: [
           t("libraryImportExport.importLibrariesProcessed", { count: importResult.libraries_processed }),

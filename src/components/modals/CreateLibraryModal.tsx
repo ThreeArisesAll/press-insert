@@ -25,32 +25,21 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
 }) => {
   const { t } = useI18n();
   const [libraryName, setLibraryName] = useState("");
-  const [showLimitAlert, setShowLimitAlert] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { markSuccess, successRef } = useModalSuccess();
+  const showLimitAlert = !isProUser && customLibraryCount >= maxFreeLibraries;
 
   useEffect(() => {
     if (!isOpen) {
       setLibraryName("");
-      setShowLimitAlert(false);
       setError(null);
-    } else {
-      if (!isProUser && customLibraryCount >= maxFreeLibraries) {
-        setShowLimitAlert(true);
-      } else {
-        setShowLimitAlert(false);
-      }
+      setIsCreating(false);
     }
-  }, [isOpen, isProUser, customLibraryCount, maxFreeLibraries]);
+  }, [isOpen]);
 
   const handleCreate = async () => {
     if (!libraryName.trim() || isCreating) {
-      return;
-    }
-
-    if (!isProUser && customLibraryCount >= maxFreeLibraries) {
-      setShowLimitAlert(true);
       return;
     }
 
@@ -70,22 +59,12 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
     }
   };
 
-  const handleUpgradeClick = () => {
-    onClose();
-  };
-
   return (
     <ModalTemplate
       isOpen={isOpen}
       onClose={onClose}
       successRef={successRef}
-      onConfirmShortcut={
-        showLimitAlert ? handleUpgradeClick : (
-          () => {
-            void handleCreate();
-          }
-        )
-      }
+      onConfirmShortcut={showLimitAlert ? onClose : () => void handleCreate()}
       isConfirmShortcutDisabled={!showLimitAlert && (!libraryName.trim() || isCreating)}
       title={t("createLibrary.title")}
       maxWidth="lg"
@@ -93,39 +72,33 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       {!showLimitAlert ?
         <>
           <ModalSection>
-            <ModalSection>
-              <input
-                id="library-name"
-                type="text"
-                value={libraryName}
-                onChange={(e) => {
-                  setLibraryName(e.target.value);
-                  setError(null);
-                }}
-                placeholder={t("createLibrary.placeholder")}
-                className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat disabled:opacity-40"
-                maxLength={MAX_LIBRARY_NAME}
-                autoFocus
-                disabled={isCreating}
-              />
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-foreground-variant">
-                  {!isProUser && (
-                    <>
-                      {t("createLibrary.limitMessage", {
-                        n: maxFreeLibraries,
-                        current: customLibraryCount,
-                        limit: maxFreeLibraries,
-                      })}
-                    </>
-                  )}
-                </p>
-                <p className="text-xs text-foreground-variant ml-auto">
-                  {t("createLibrary.charCount", { length: libraryName.length, max: MAX_LIBRARY_NAME })}
-                </p>
-              </div>
-            </ModalSection>
-
+            <input
+              id="library-name"
+              type="text"
+              value={libraryName}
+              onChange={(e) => {
+                setLibraryName(e.target.value);
+                setError(null);
+              }}
+              placeholder={t("createLibrary.placeholder")}
+              className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat disabled:opacity-40"
+              maxLength={MAX_LIBRARY_NAME}
+              autoFocus
+              disabled={isCreating}
+            />
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-foreground-variant">
+                {!isProUser &&
+                  t("createLibrary.limitMessage", {
+                    n: maxFreeLibraries,
+                    current: customLibraryCount,
+                    limit: maxFreeLibraries,
+                  })}
+              </p>
+              <p className="text-xs text-foreground-variant ml-auto">
+                {t("createLibrary.charCount", { length: libraryName.length, max: MAX_LIBRARY_NAME })}
+              </p>
+            </div>
             {error && <ModalAlert>{error}</ModalAlert>}
           </ModalSection>
 
@@ -143,9 +116,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
               variant="secondary"
               className={MODAL_FOOTER_BUTTON_CLASS}
               type="button"
-              onClick={() => {
-                void handleCreate();
-              }}
+              onClick={() => void handleCreate()}
               disabled={!libraryName.trim() || isCreating}
             >
               {isCreating ?

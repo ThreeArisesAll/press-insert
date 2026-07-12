@@ -75,12 +75,6 @@ export interface SettingsCenterModalProps {
   onOpenLicenseManager: () => void;
 }
 
-function getSegmentButtonClass(isActive: boolean): string {
-  return isActive ?
-      `${STYLES.segmentButton} bg-secondary text-foreground`
-    : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
-}
-
 export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   isOpen,
   onClose,
@@ -193,24 +187,17 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     onClose();
   }, [handleAiEngineConfigChange, draftConfig, onClose, markSuccess]);
 
-  const handleOpenJsonWizard = () => {
-    onOpenImportExportWizard();
-  };
-
-  const handleOpenUserGuideFromSettings = () => {
-    onOpenUserGuide();
-  };
-
-  const handleOpenLicenseManagerFromSettings = () => {
-    onOpenLicenseManager();
-  };
-
   useEffect(
     () => () => {
       if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
     },
     [],
   );
+
+  const scheduleLogExportReset = () => {
+    if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
+    logExportTimerRef.current = window.setTimeout(() => setLogExportStatus("idle"), 4000);
+  };
 
   const handleExportErrorLog = async () => {
     setLogExportStatus("busy");
@@ -222,12 +209,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         return;
       }
       setLogExportStatus("ok");
-      if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
-      logExportTimerRef.current = window.setTimeout(() => setLogExportStatus("idle"), 4000);
+      scheduleLogExportReset();
     } catch {
       setLogExportStatus("err");
-      if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
-      logExportTimerRef.current = window.setTimeout(() => setLogExportStatus("idle"), 4000);
+      scheduleLogExportReset();
     }
   };
 
@@ -251,7 +236,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 variant="secondary"
                 fullWidth={false}
                 className="text-xs"
-                onClick={handleOpenUserGuideFromSettings}
+                onClick={onOpenUserGuide}
               >
                 <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
               </ModalButton>
@@ -260,7 +245,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 variant="secondary"
                 fullWidth={false}
                 className="text-xs"
-                onClick={handleOpenLicenseManagerFromSettings}
+                onClick={onOpenLicenseManager}
               >
                 {isPro ?
                   <CrownIcon className="h-4 w-4" />
@@ -365,7 +350,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     <button
                       key={loc}
                       type="button"
-                      className={getSegmentButtonClass(locale === loc)}
+                      className={
+                        locale === loc ?
+                          `${STYLES.segmentButton} bg-secondary text-foreground`
+                        : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`
+                      }
                       onClick={() => setLocale(loc)}
                     >
                       {t(labelKey)}
@@ -444,7 +433,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "data" && (
           <ModalSection className={STYLES.section}>
-            <LibraryContentOverview onOpenImportExportWizard={handleOpenJsonWizard} />
+            <LibraryContentOverview onOpenImportExportWizard={onOpenImportExportWizard} />
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-sm font-semibold text-foreground mb-4">{t("nav.overview")}</p>

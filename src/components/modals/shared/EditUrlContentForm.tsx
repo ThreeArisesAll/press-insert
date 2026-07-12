@@ -16,7 +16,6 @@ type EditUrlContentFormProps = {
   onOpenImagePreview: (src: string) => void;
   noteText: string;
   onNoteTextChange: React.Dispatch<React.SetStateAction<string>>;
-  showNoteTruncationWarning: boolean;
   noteTruncationWarning: string | null;
   urlPlaceholder: string;
   fetchThumbnailLabel: string;
@@ -36,7 +35,6 @@ export function EditUrlContentForm({
   onOpenImagePreview,
   noteText,
   onNoteTextChange,
-  showNoteTruncationWarning,
   noteTruncationWarning,
   urlPlaceholder,
   fetchThumbnailLabel,
@@ -45,6 +43,7 @@ export function EditUrlContentForm({
   thumbnailError,
 }: EditUrlContentFormProps): React.JSX.Element {
   const isUrlValid = isValidPublicHttpUrl(urlValue);
+  const thumbnailSrc = resolveMediaSrc(thumbnailPath);
 
   return (
     <div className="space-y-4">
@@ -61,11 +60,7 @@ export function EditUrlContentForm({
             type="button"
             onClick={onFetchThumbnail}
             disabled={!isUrlValid || isFetchingThumbnail}
-            className={
-              isFetchingThumbnail ?
-                "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground/40 p-1.5 text-background opacity-40 cursor-not-allowed perfect-flat"
-              : "absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
-            }
+            className="absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
             aria-label={fetchThumbnailLabel}
           >
             <span
@@ -86,12 +81,12 @@ export function EditUrlContentForm({
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() => onOpenImagePreview(resolveMediaSrc(thumbnailPath))}
+              onClick={() => onOpenImagePreview(thumbnailSrc)}
               aria-label={thumbnailPreviewLabel}
               className="rounded-sm perfect-flat"
             >
               <img
-                src={resolveMediaSrc(thumbnailPath)}
+                src={thumbnailSrc}
                 alt={thumbnailPreviewLabel}
                 className="max-h-28 max-w-96 object-contain rounded-sm"
                 onError={() => onThumbnailPathChange("")}
@@ -107,11 +102,7 @@ export function EditUrlContentForm({
           </button>
         </div>
       )}
-      <NoteInput
-        value={noteText}
-        onChange={onNoteTextChange}
-        warning={showNoteTruncationWarning ? noteTruncationWarning : null}
-      />
+      <NoteInput value={noteText} onChange={onNoteTextChange} warning={noteTruncationWarning} />
     </div>
   );
 }

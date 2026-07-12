@@ -20,17 +20,15 @@ describe("useContentFormMediaState", () => {
     expect(result.current.previewSrc).toBe("");
   });
 
-  it("selectFile stores file and creates blob URL, returning null on success", () => {
+  it("selectFile stores file and creates blob URL", () => {
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file-1");
     const { result } = renderHook(() => useContentFormMediaState());
 
     const file = makeFile("document.pdf");
-    let error: string | null = "unset";
     act(() => {
-      error = result.current.selectFile(file);
+      result.current.selectFile(file);
     });
 
-    expect(error).toBeNull();
     expect(result.current.filePath).toBe("document.pdf");
     expect(result.current.filePreviewUrl).toBe("blob:file-1");
     expect(result.current.selectedFile).toBe(file);
@@ -117,20 +115,6 @@ describe("useContentFormMediaState", () => {
 
     expect(result.current.isPreviewOpen).toBe(false);
     expect(result.current.previewSrc).toBe("");
-  });
-
-  it("setPreviewOpen controls preview dialog", () => {
-    const { result } = renderHook(() => useContentFormMediaState());
-
-    act(() => {
-      result.current.openPreview("https://example.com/image.png");
-    });
-
-    act(() => {
-      result.current.setPreviewOpen(false);
-    });
-
-    expect(result.current.isPreviewOpen).toBe(false);
   });
 
   it("setFileTypeError updates fileTypeError", () => {

@@ -851,7 +851,6 @@ export const zhTW: typeof zhCN = {
     title: "編輯內容",
     rapidId: "Rapid ID",
     textPlaceholder: "輸入文字內容...",
-    remove: "移除",
     uploadFile: "點擊開啟新檔案",
     changeFile: "點擊開啟新檔案",
     tags: "標籤（可選）",

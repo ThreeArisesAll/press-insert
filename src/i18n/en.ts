@@ -895,7 +895,6 @@ export const en: typeof zhCN = {
     title: "Edit Content",
     rapidId: "Rapid ID",
     textPlaceholder: "Enter text content...",
-    remove: "Remove",
     uploadFile: "CLICK TO ADD A FILE",
     changeFile: "CLICK TO REPLACE",
     tags: "Tags (Optional)",

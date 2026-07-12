@@ -8,27 +8,16 @@ import { detectOS } from "../../lib/detectOS";
 export interface UserGuideModalProps {
   isOpen: boolean;
   onClose: (hideOnStartup: boolean) => void;
-  onCreateLibrary?: () => void;
   defaultHideOnStartup?: boolean;
 }
 
-export const UserGuideModal: React.FC<UserGuideModalProps> = ({
-  isOpen,
-  onClose,
-  onCreateLibrary,
-  defaultHideOnStartup = false,
-}) => {
+export const UserGuideModal: React.FC<UserGuideModalProps> = ({ isOpen, onClose, defaultHideOnStartup = false }) => {
   const { t, messages } = useI18n();
   const isMac = detectOS() === "mac";
   const modKey = isMac ? "Cmd" : "Ctrl";
   const [currentStep, setCurrentStep] = useState(0);
   const [hideOnStartup, setHideOnStartup] = useState(defaultHideOnStartup);
   const { markSuccess, successRef } = useModalSuccess();
-
-  const shortcutItems = messages.userGuide.step5Items.map((item) => ({
-    keys: item.keys.replace(/\{mod\}/g, modKey),
-    desc: item.desc,
-  }));
 
   const steps = [
     { title: t("userGuide.step1Title"), description: <p>{t("userGuide.step1Desc")}</p> },
@@ -39,10 +28,10 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       title: t("userGuide.step5Title"),
       description: (
         <ul className="flex flex-col gap-2 text-sm">
-          {shortcutItems.map((item, index) => (
+          {messages.userGuide.step5Items.map((item, index) => (
             <li key={index} className="grid grid-cols-[auto_1fr] items-baseline gap-x-1">
               <kbd className="px-1.5 py-0.5 bg-foreground/80 rounded-full text-xs text-background font-semibold whitespace-nowrap">
-                {item.keys}
+                {item.keys.replace(/\{mod\}/g, modKey)}
               </kbd>
               <span className="text-foreground">{item.desc}</span>
             </li>
@@ -59,12 +48,6 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       playSound("/sounds/success-3.mp3");
       markSuccess();
       handleClose();
-    }
-  };
-
-  const handlePrevious = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
     }
   };
 
@@ -96,7 +79,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         <>
           <ModalActions align="center">
             {currentStep > 0 && (
-              <ModalButton onClick={handlePrevious} variant="surface" className={MODAL_FOOTER_BUTTON_CLASS}>
+              <ModalButton
+                onClick={() => setCurrentStep((s) => s - 1)}
+                variant="surface"
+                className={MODAL_FOOTER_BUTTON_CLASS}
+              >
                 {t("userGuide.previous")}
               </ModalButton>
             )}

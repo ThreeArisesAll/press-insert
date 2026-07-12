@@ -9,10 +9,3 @@ export { LibraryImportExportWizardModal } from "./LibraryImportExportWizardModal
 export { SettingsCenterModal } from "./SettingsCenterModal";
 export { TemplateVariablesModal } from "./TemplateVariablesModal";
 export { FullTextEditorModal } from "./FullTextEditorModal";
-
-export type { CreateLibraryModalProps } from "./CreateLibraryModal";
-export type { RenameLibraryModalProps } from "./RenameLibraryModal";
-export type { DeleteLibraryModalProps } from "./DeleteLibraryModal";
-export type { ClearLibraryModalProps } from "./ClearLibraryModal";
-export type { LibraryImportExportWizardModalProps } from "./LibraryImportExportWizardModal";
-export type { SettingsCenterModalProps } from "./SettingsCenterModal";

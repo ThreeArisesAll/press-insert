@@ -1,28 +1,9 @@
-import React, { useCallback, useEffect, memo } from "react";
+import React, { useCallback, useEffect, memo, useRef } from "react";
 import { useModalStore } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
 import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 import { Tooltip } from "../../Tooltip";
-
-const ExpandIcon = memo(() => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="h-4 w-4"
-  >
-    <polyline points="15 3 21 3 21 9" />
-    <polyline points="9 21 3 21 3 15" />
-    <line x1="21" y1="3" x2="14" y2="10" />
-    <line x1="3" y1="21" x2="10" y2="14" />
-  </svg>
-));
-ExpandIcon.displayName = "ExpandIcon";
 
 interface TextareaWithExpandButtonProps {
   value: string;
@@ -41,61 +22,48 @@ export const TextareaWithExpandButton = memo(
       useModalStore((s) => s.getModalParams("fullTextEditor")?.value as string | undefined) ?? "";
     const isFullTextEditorModalOpen = useModalStore((s) => s.isModalOpen("fullTextEditor"));
 
-    const didOpenModalRef = React.useRef(false);
-    const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
-    const shouldPlaceCursorAtEndRef = React.useRef(autoFocus);
-    const longTextEditValueRef = React.useRef(longTextEditValue);
+    const didOpenModalRef = useRef(false);
+    const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    const shouldPlaceCursorAtEndRef = useRef(autoFocus);
+    const longTextEditValueRef = useRef(longTextEditValue);
 
     useEffect(() => {
       if (isFullTextEditorModalOpen) {
         longTextEditValueRef.current = longTextEditValue;
-      }
-    }, [isFullTextEditorModalOpen, longTextEditValue]);
-
-    useEffect(() => {
-      if (!isFullTextEditorModalOpen && didOpenModalRef.current) {
+      } else if (didOpenModalRef.current) {
         if (longTextEditValueRef.current !== value) {
           onChange(longTextEditValueRef.current);
         }
         didOpenModalRef.current = false;
       }
-    }, [isFullTextEditorModalOpen, value, onChange]);
+    }, [isFullTextEditorModalOpen, longTextEditValue, value, onChange]);
 
     const handleExpand = useCallback(() => {
       didOpenModalRef.current = true;
       openModal("fullTextEditor", { value, source, placeholder: placeholder ?? "Enter text content..." });
     }, [value, source, placeholder, openModal]);
 
-    useEffect(() => {
-      if (autoFocus) {
-        shouldPlaceCursorAtEndRef.current = true;
-      }
-    }, [autoFocus]);
-
-    useEffect(() => {
-      const element = textareaRef.current;
-      if (!autoFocus || !element || !shouldPlaceCursorAtEndRef.current || document.activeElement !== element) {
-        return;
-      }
-
+    const tryPlaceCursorAtEnd = useCallback((element: HTMLTextAreaElement) => {
+      if (!shouldPlaceCursorAtEndRef.current) return;
       placeTextCursorAtEnd(element);
       if (element.value.length > 0) {
         shouldPlaceCursorAtEndRef.current = false;
       }
-    }, [autoFocus, value]);
+    }, []);
+
+    useEffect(() => {
+      const element = textareaRef.current;
+      if (!element || !shouldPlaceCursorAtEndRef.current || document.activeElement !== element) {
+        return;
+      }
+      tryPlaceCursorAtEnd(element);
+    }, [value, tryPlaceCursorAtEnd]);
 
     const handleFocus = useCallback(
       (event: React.FocusEvent<HTMLTextAreaElement>) => {
-        if (!autoFocus || !shouldPlaceCursorAtEndRef.current) {
-          return;
-        }
-
-        placeTextCursorAtEnd(event.currentTarget);
-        if (event.currentTarget.value.length > 0) {
-          shouldPlaceCursorAtEndRef.current = false;
-        }
+        tryPlaceCursorAtEnd(event.currentTarget);
       },
-      [autoFocus],
+      [tryPlaceCursorAtEnd],
     );
 
     const defaultClassName =
@@ -121,7 +89,21 @@ export const TextareaWithExpandButton = memo(
             className="absolute top-4 right-4 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary perfect-flat"
             aria-label={t("textarea.expandEditor")}
           >
-            <ExpandIcon />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+            >
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
           </button>
         </Tooltip>
       </div>

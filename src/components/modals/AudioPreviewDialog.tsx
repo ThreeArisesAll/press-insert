@@ -1,19 +1,18 @@
-import React from "react";
 import { useI18n } from "../../i18n";
 import { PreviewDialogShell } from "./common/PreviewDialogShell";
 
-interface AudioPreviewDialogProps {
+export default function AudioPreviewDialog({
+  isOpen,
+  onOpenChange,
+  audioSrc,
+}: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   audioSrc: string;
-}
-
-export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({ isOpen, onOpenChange, audioSrc }) => {
+}) {
   const { t } = useI18n();
 
-  if (!audioSrc) {
-    return null;
-  }
+  if (!audioSrc) return null;
 
   return (
     <PreviewDialogShell isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -29,6 +28,4 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({ isOpen, 
       </div>
     </PreviewDialogShell>
   );
-};
-
-export default AudioPreviewDialog;
+}

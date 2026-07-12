@@ -27,12 +27,6 @@ export function EditContentModal(): React.JSX.Element | null {
   const contents = useContentDataStore((s) => s.contents);
   const updateContent = useContentDataStore((s) => s.updateContent);
 
-  const editContentTypeLabels: Record<string, string> = {
-    [CONTENT_TYPE.TEXT]: t("createContent.tabText"),
-    [CONTENT_TYPE.FILE]: t("createContent.tabFile"),
-    [CONTENT_TYPE.URL]: t("createContent.tabUrl"),
-  };
-
   const editingContent = contents.find((c) => c.id === editingContentId);
   const contentType = editingContent?.content_type ?? CONTENT_TYPE.TEXT;
 
@@ -67,7 +61,6 @@ export function EditContentModal(): React.JSX.Element | null {
     previewSrc,
     previewFilePath,
     setFilePreviewUrl,
-    setPreviewOpen: setFilePreviewOpen,
     openPreview,
     closePreview,
   } = media;
@@ -141,18 +134,19 @@ export function EditContentModal(): React.JSX.Element | null {
             onTextContentChange={setTextContent}
             noteText={noteText}
             onNoteTextChange={setNoteText}
-            showTextTruncationWarning={showTextTruncationWarning}
-            showNoteTruncationWarning={showNoteTruncationWarning}
             textPlaceholder={t("editContent.textPlaceholder")}
-            textTruncationWarning={t("editContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
-            noteTruncationWarning={t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+            textTruncationWarning={
+              showTextTruncationWarning ? t("editContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+            }
+            noteTruncationWarning={
+              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+            }
           />
         )}
 
         {contentType === CONTENT_TYPE.FILE && (
           <MediaContentField
             key={`file-${editingContent.id}`}
-            inputId="file-upload-edit"
             inputRef={fileInputRef}
             accept="*"
             onFileChange={handleFileSelect}
@@ -160,19 +154,16 @@ export function EditContentModal(): React.JSX.Element | null {
             renderPreviewTrigger={() => (
               <MediaPreviewTrigger
                 filePath={filePath}
-                src={resolveMediaSrc(filePreviewUrl)}
-                onOpenPreview={() => openPreview(resolveMediaSrc(filePreviewUrl), filePath)}
+                src={displayFilePreviewSrc}
+                onOpenPreview={() => openPreview(displayFilePreviewSrc, filePath)}
                 ariaLabel={t("editContent.filePreview")}
                 onMediaError={() => setFilePreviewUrl("")}
               />
             )}
             onOpenFilePicker={handleDesktopFilePicker}
-            onUploadClick={handleDesktopFilePicker}
             uploadLabel={t("editContent.uploadFile")}
-            changeButtonAriaLabel={t("editContent.changeFile")}
             noteValue={noteText}
             onNoteChange={setNoteText}
-            autoFocusNoteInput
             error={fileTypeError}
           />
         )}
@@ -189,8 +180,9 @@ export function EditContentModal(): React.JSX.Element | null {
             onOpenImagePreview={openPreview}
             noteText={noteText}
             onNoteTextChange={setNoteText}
-            showNoteTruncationWarning={showNoteTruncationWarning}
-            noteTruncationWarning={t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+            noteTruncationWarning={
+              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+            }
             urlPlaceholder={t("editContent.urlPlaceholder")}
             fetchThumbnailLabel={t("editContent.fetchThumbnail")}
             thumbnailPreviewLabel={t("editContent.thumbnailPreview")}
@@ -211,7 +203,6 @@ export function EditContentModal(): React.JSX.Element | null {
           onChange={setTagsInput}
           label={t("editContent.tags")}
           placeholder={t("editContent.tagsPlaceholder")}
-          removeLabel={t("editContent.remove")}
           warning={
             showTagTruncationWarning ?
               t("editContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })
@@ -221,7 +212,7 @@ export function EditContentModal(): React.JSX.Element | null {
       </ModalTemplate>
       <FilePreviewDialog
         isOpen={isFilePreviewDialogOpen}
-        onOpenChange={setFilePreviewOpen}
+        onOpenChange={closePreview}
         filePath={previewSrc}
         systemFilePath={previewFilePath}
       />

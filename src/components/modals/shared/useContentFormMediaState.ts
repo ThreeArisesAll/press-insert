@@ -14,14 +14,13 @@ export type ContentFormMediaState = {
 };
 
 export type ContentFormMediaActions = {
-  selectFile: (file: File) => string | null;
-  selectFileFromPath: (filePath: string, fileName: string) => void;
+  selectFile: (file: File) => void;
+  selectFileFromPath: (filePath: string) => void;
   clearSelectedFile: () => void;
   clearAllFileInputs: (...refs: React.RefObject<HTMLInputElement | null>[]) => void;
   setFileTypeError: (message: string) => void;
   openPreview: (src: string, systemFilePath?: string) => void;
   closePreview: () => void;
-  setPreviewOpen: (open: boolean) => void;
   setFilePreviewUrl: (url: string) => void;
   setFilePath: (path: string) => void;
   resetMedia: () => void;
@@ -38,12 +37,6 @@ const EMPTY_MEDIA_STATE: ContentFormMediaState = {
   previewSrc: "",
   previewFilePath: "",
 };
-
-function clearFileInputValue(ref: React.RefObject<HTMLInputElement | null>): void {
-  if (ref.current) {
-    ref.current.value = "";
-  }
-}
 
 export function useContentFormMediaState(): ContentFormMediaApi {
   const [state, setState] = useState<ContentFormMediaState>(EMPTY_MEDIA_STATE);
@@ -78,10 +71,9 @@ export function useContentFormMediaState(): ContentFormMediaApi {
         previewSrc: "",
       };
     });
-    return null;
   }, []);
 
-  const selectFileFromPath = useCallback((filePath: string, fileName: string) => {
+  const selectFileFromPath = useCallback((filePath: string) => {
     const previewUrl = convertFileSrc(filePath, "pi-media");
     setState((s) => {
       revokeBlobUrl(s.filePreviewUrl);
@@ -99,7 +91,7 @@ export function useContentFormMediaState(): ContentFormMediaApi {
   }, []);
 
   const clearAllFileInputs = useCallback((...refs: React.RefObject<HTMLInputElement | null>[]) => {
-    for (const ref of refs) clearFileInputValue(ref);
+    for (const ref of refs) if (ref.current) ref.current.value = "";
   }, []);
 
   const clearSelectedFile = useCallback(() => {
@@ -113,15 +105,6 @@ export function useContentFormMediaState(): ContentFormMediaApi {
   const closePreview = useCallback(() => {
     setState((s) => ({ ...s, isPreviewOpen: false, previewSrc: "", previewFilePath: "" }));
   }, []);
-  const setPreviewOpen = useCallback((open: boolean) => {
-    setState((s) => ({
-      ...s,
-      isPreviewOpen: open,
-      previewSrc: open ? s.previewSrc : "",
-      previewFilePath: open ? s.previewFilePath : "",
-    }));
-  }, []);
-
   const setFilePreviewUrl = useCallback((url: string) => {
     setState((s) => ({ ...s, filePreviewUrl: url }));
   }, []);
@@ -131,9 +114,9 @@ export function useContentFormMediaState(): ContentFormMediaApi {
   }, []);
 
   const resetMedia = useCallback(() => {
-    revokeBlobUrl(state.filePreviewUrl);
+    revokeBlobUrl(latestFilePreviewUrlRef.current);
     setState(EMPTY_MEDIA_STATE);
-  }, [state.filePreviewUrl]);
+  }, []);
 
   return {
     ...state,
@@ -144,7 +127,6 @@ export function useContentFormMediaState(): ContentFormMediaApi {
     setFileTypeError,
     openPreview,
     closePreview,
-    setPreviewOpen,
     setFilePreviewUrl,
     setFilePath,
     resetMedia,

@@ -3,7 +3,6 @@ import { probeVideoCodec } from "../../../lib/ipc";
 import { useNotificationStore } from "../../../store";
 import type { Content } from "../../../types";
 import { saveContentFile, saveContentFilePath } from "../../../utils/contentFile";
-import { contentTypeRegistry } from "../../../utils/contentTypeRegistry";
 import { VIDEO_EXTENSIONS } from "../../../utils/videoCompatibility";
 
 type ContentType = Content["content_type"];
@@ -25,26 +24,25 @@ export function buildContentInputBase(
   persistedPaths: PersistedMediaPaths,
   urlFields?: { urlValue: string | null; thumbnailPath: string | null },
 ): ContentInputBase {
-  const trimmedNoteText = noteText.trim() || null;
-  const def = contentTypeRegistry.get(contentType);
-
   const base: ContentInputBase = {
     text_value: null,
     file_path: null,
-    note_text: trimmedNoteText,
+    note_text: noteText.trim() || null,
     url_value: null,
     thumbnail_path: null,
   };
 
-  if (def?.displayValueField === "text_value") {
-    base.text_value = textContent;
-  } else if (def?.displayValueField === "url_value") {
-    base.url_value = urlFields?.urlValue ?? null;
-    base.thumbnail_path = urlFields?.thumbnailPath ?? null;
-  }
-
-  if (def?.filePathField === "file_path") {
-    base.file_path = persistedPaths.filePath;
+  switch (contentType) {
+    case CONTENT_TYPE.TEXT:
+      base.text_value = textContent;
+      break;
+    case CONTENT_TYPE.URL:
+      base.url_value = urlFields?.urlValue ?? null;
+      base.thumbnail_path = urlFields?.thumbnailPath ?? null;
+      break;
+    case CONTENT_TYPE.FILE:
+      base.file_path = persistedPaths.filePath;
+      break;
   }
 
   return base;
@@ -53,18 +51,15 @@ export function buildContentInputBase(
 type PersistMediaFilesParams = {
   contentType: ContentType;
   mode: "create" | "edit";
-  contentId?: number;
   existingPaths?: PersistedMediaPaths;
   selectedFile: File | null;
-  filePath: string;
   tauriFilePath?: string;
 };
 
 export async function persistMediaFiles(params: PersistMediaFilesParams): Promise<PersistedMediaPaths | null> {
-  const { contentType, mode, selectedFile, filePath, tauriFilePath } = params;
+  const { contentType, mode, selectedFile, tauriFilePath, existingPaths } = params;
 
-  const result: PersistedMediaPaths =
-    mode === "edit" && params.existingPaths ? { ...params.existingPaths } : { filePath: null };
+  const result: PersistedMediaPaths = mode === "edit" && existingPaths ? { ...existingPaths } : { filePath: null };
 
   if (contentType !== CONTENT_TYPE.FILE) return result;
   if (!selectedFile && !tauriFilePath) return mode === "create" ? null : result;
@@ -93,5 +88,5 @@ async function probeAndNotifyVideoWarnings(filePath: string): Promise<void> {
         .getState()
         .enqueue({ message: probe.warnings.map((w) => w.message).join("\n"), type: "info" });
     }
-  } catch {}
+  } catch {} // ponytail: probe failure shouldn't block save
 }

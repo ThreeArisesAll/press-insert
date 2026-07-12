@@ -12,10 +12,9 @@ import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { RapidAliasInput } from "./shared/RapidAliasInput";
 import { CONTENT_TYPE } from "../../constants/contentType";
-import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
-import type { Content, LibraryId } from "../../types";
+import type { Content } from "../../types";
 import { getContents, setContentTags } from "../../api";
 import { playSound } from "../../utils/sound";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
@@ -26,38 +25,7 @@ import { useNotificationStore } from "../../store";
 
 type ContentType = Content["content_type"];
 
-type CreateContentInput = {
-  library_id: LibraryId;
-  content_type: ContentType;
-  text_value: string | null;
-  file_path: string | null;
-  note_text: string | null;
-  url_value: string | null;
-  thumbnail_path: string | null;
-  rapid_alias: string | null;
-};
-
-function buildCreateInput(
-  libraryId: LibraryId,
-  contentType: ContentType,
-  textContent: string,
-  noteText: string,
-  persistedPaths: { filePath: string | null },
-  urlValue: string | null = null,
-  rapidAlias: string | null = null,
-): CreateContentInput {
-  const base = buildContentInputBase(contentType, textContent, noteText, persistedPaths, {
-    urlValue,
-    thumbnailPath: null,
-  });
-  return { library_id: libraryId, content_type: contentType, ...base, rapid_alias: rapidAlias };
-}
-
-type TabConfig = { type: ContentType };
-
 const TAB_ORDER: ContentType[] = [CONTENT_TYPE.TEXT, CONTENT_TYPE.URL, CONTENT_TYPE.FILE];
-
-const CONTENT_TYPE_TABS: TabConfig[] = TAB_ORDER.map((type) => ({ type }));
 
 export function CreateContentModal(): React.JSX.Element {
   const { t } = useI18n();
@@ -67,12 +35,11 @@ export function CreateContentModal(): React.JSX.Element {
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
   const setLastAddedContentId = useContentUiStore((s) => s.setLastAddedContentId);
 
-  const contentTypeLabels: Record<string, string> = Object.fromEntries(
-    CONTENT_TYPE_TABS.map(({ type }) => {
-      const def = contentTypeRegistry.get(type);
-      return [type, def ? t(def.labelKey) : type];
-    }),
-  );
+  const contentTypeLabels: Record<string, string> = {
+    [CONTENT_TYPE.TEXT]: t("createContent.tabText"),
+    [CONTENT_TYPE.URL]: t("createContent.tabUrl"),
+    [CONTENT_TYPE.FILE]: t("createContent.tabFile"),
+  };
   const { markSuccess, successRef } = useModalSuccess();
 
   const [contentType, setContentType] = useState<ContentType>(CONTENT_TYPE.TEXT);
@@ -111,7 +78,6 @@ export function CreateContentModal(): React.JSX.Element {
     previewFilePath,
     closePreview,
     openPreview,
-    setPreviewOpen: setFilePreviewOpen,
     setFilePreviewUrl,
   } = media;
 
@@ -141,26 +107,20 @@ export function CreateContentModal(): React.JSX.Element {
       return;
     }
 
-    const persistedPaths = await persistMediaFiles({
-      contentType,
-      mode: "create",
-      selectedFile,
-      filePath,
-      tauriFilePath,
-    });
+    const persistedPaths = await persistMediaFiles({ contentType, mode: "create", selectedFile, tauriFilePath });
     if (!persistedPaths) {
       return;
     }
 
-    const createInput = buildCreateInput(
-      selectedLibraryId,
-      contentType,
-      textContent,
-      noteText,
-      persistedPaths,
-      contentType === CONTENT_TYPE.URL ? urlValue.trim() : null,
-      rapidAlias.trim() || null,
-    );
+    const createInput = {
+      library_id: selectedLibraryId,
+      content_type: contentType,
+      ...buildContentInputBase(contentType, textContent, noteText, persistedPaths, {
+        urlValue: contentType === CONTENT_TYPE.URL ? urlValue.trim() : null,
+        thumbnailPath: null,
+      }),
+      rapid_alias: rapidAlias.trim() || null,
+    };
 
     let newContent: Content;
     try {
@@ -268,7 +228,6 @@ export function CreateContentModal(): React.JSX.Element {
     contentFields = (
       <MediaContentField
         key="file"
-        inputId="file-upload"
         inputRef={fileInputRef}
         accept="*"
         onFileChange={handleFileSelect}
@@ -284,11 +243,9 @@ export function CreateContentModal(): React.JSX.Element {
           />
         )}
         onOpenFilePicker={handleDesktopFilePicker}
-        onUploadClick={handleDesktopFilePicker}
         uploadLabel={t("createContent.uploadFile")}
         noteValue={noteText}
         onNoteChange={setNoteText}
-        autoFocusNoteInput
         error={fileTypeError}
       />
     );
@@ -321,17 +278,12 @@ export function CreateContentModal(): React.JSX.Element {
         }
       >
         <div className="grid grid-cols-3 overflow-hidden rounded-xl">
-          {CONTENT_TYPE_TABS.map(({ type }) => (
+          {TAB_ORDER.map((type) => (
             <button
               key={type}
               type="button"
               onClick={() => setContentType(type)}
-              className={[
-                "flex items-center justify-center p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm font-semibold",
-                contentType === type ? "bg-secondary" : "bg-surface hover:bg-primary",
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              className={`flex items-center justify-center p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm font-semibold ${contentType === type ? "bg-secondary" : "bg-surface hover:bg-primary"}`}
             >
               <span>{contentTypeLabels[type]}</span>
             </button>
@@ -352,7 +304,6 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={setTagsInput}
           label={t("createContent.tags")}
           placeholder={t("createContent.tagsPlaceholder")}
-          removeLabel={t("common.remove")}
           warning={
             showTagTruncationWarning ?
               t("createContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })
@@ -362,7 +313,7 @@ export function CreateContentModal(): React.JSX.Element {
       </ModalTemplate>
       <FilePreviewDialog
         isOpen={isFilePreviewDialogOpen}
-        onOpenChange={setFilePreviewOpen}
+        onOpenChange={closePreview}
         filePath={previewSrc}
         systemFilePath={previewFilePath}
       />

@@ -32,22 +32,6 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
     setConfirmName("");
   }, [isOpen]);
 
-  const handleDelete = () => {
-    if (isClipboardHistory) {
-      onClose();
-      return;
-    }
-
-    if (confirmName === libraryName) {
-      onDeleteLibrary(libraryId);
-      playSound("/sounds/success-3.mp3");
-      markSuccess();
-      onClose();
-    }
-  };
-
-  const canDelete = confirmName === libraryName && !isClipboardHistory;
-
   if (isClipboardHistory) {
     return (
       <ModalTemplate
@@ -68,6 +52,19 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
       </ModalTemplate>
     );
   }
+
+  // ponytail: handleDelete/canDelete placed after clipboard-history early return —
+  // unreachable in that path, no need to compute them there.
+  const handleDelete = () => {
+    if (confirmName === libraryName) {
+      onDeleteLibrary(libraryId);
+      playSound("/sounds/success-3.mp3");
+      markSuccess();
+      onClose();
+    }
+  };
+
+  const canDelete = confirmName === libraryName;
 
   return (
     <ModalTemplate
@@ -98,17 +95,15 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
       </p>
 
       <ModalSection>
-        <ModalSection>
-          <input
-            id="confirm-name"
-            type="text"
-            value={confirmName}
-            onChange={(e) => setConfirmName(e.target.value)}
-            placeholder={`${libraryName}`}
-            className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
-            autoFocus
-          />
-        </ModalSection>
+        <input
+          id="confirm-name"
+          type="text"
+          value={confirmName}
+          onChange={(e) => setConfirmName(e.target.value)}
+          placeholder={`${libraryName}`}
+          className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
+          autoFocus
+        />
 
         <ModalAlert>{t("deleteLibrary.warnPermanent")}</ModalAlert>
       </ModalSection>

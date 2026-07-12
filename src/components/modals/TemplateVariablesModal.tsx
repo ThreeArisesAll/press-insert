@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
@@ -13,29 +13,15 @@ export const TemplateVariablesModal: React.FC = () => {
   const setVariableValue = useTemplateVariablesStore((state) => state.setVariableValue);
   const confirm = useTemplateVariablesStore((state) => state.confirm);
   const cancel = useTemplateVariablesStore((state) => state.cancel);
-  const firstInputRef = useRef<HTMLInputElement | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useExternalDialogRegistration(isOpen);
 
+  // ponytail: no canSubmit guard — createDialogValues pre-populates every variable
+  // at open and setVariableValue never removes keys, so values are always complete.
   useEffect(() => {
-    if (!isOpen || !firstInputRef.current) {
-      return;
-    }
-    firstInputRef.current.focus();
-    firstInputRef.current.select();
+    if (isOpen) inputRefs.current[0]?.select();
   }, [isOpen]);
-
-  useEffect(() => {
-    inputRefs.current = inputRefs.current.slice(0, variables.length);
-  }, [variables.length]);
-
-  const canSubmit = useMemo(() => {
-    if (!isOpen || variables.length === 0) {
-      return false;
-    }
-    return variables.every((variable) => variable in values);
-  }, [isOpen, values, variables]);
 
   const handleInputKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
@@ -58,7 +44,6 @@ export const TemplateVariablesModal: React.FC = () => {
       isOpen={isOpen}
       onClose={cancel}
       onConfirmShortcut={confirm}
-      isConfirmShortcutDisabled={!canSubmit}
       title={t("templateVariables.title")}
       maxWidth="lg"
       footer={
@@ -66,12 +51,7 @@ export const TemplateVariablesModal: React.FC = () => {
           <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={cancel}>
             {t("templateVariables.cancel")}
           </ModalButton>
-          <ModalButton
-            variant="secondary"
-            className={MODAL_FOOTER_BUTTON_CLASS}
-            onClick={confirm}
-            disabled={!canSubmit}
-          >
+          <ModalButton variant="secondary" className={MODAL_FOOTER_BUTTON_CLASS} onClick={confirm}>
             {t("templateVariables.insert")}
           </ModalButton>
         </ModalActions>
@@ -89,10 +69,10 @@ export const TemplateVariablesModal: React.FC = () => {
               <input
                 ref={(el) => {
                   inputRefs.current[index] = el;
-                  if (index === 0) firstInputRef.current = el;
                 }}
                 id={`template-var-${variable}`}
                 type="text"
+                data-modal-autofocus={index === 0 || undefined}
                 value={values[variable] ?? ""}
                 onChange={(event) => setVariableValue(variable, event.target.value)}
                 onKeyDown={(e) => handleInputKeyDown(index, e)}

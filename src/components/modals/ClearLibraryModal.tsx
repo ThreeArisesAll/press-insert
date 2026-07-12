@@ -73,5 +73,3 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
     </ModalTemplate>
   );
 };
-
-export default ClearLibraryModal;

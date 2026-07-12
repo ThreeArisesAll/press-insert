@@ -104,12 +104,7 @@ export function ModalManager({
         return { onClose: () => closeModal("licenseManager") };
 
       case "userGuide":
-        return {
-          isOpen: true,
-          onClose: handleUserGuideModalClose,
-          onCreateLibrary: () => openModal("settingsCenter"),
-          defaultHideOnStartup: hideUserGuideOnStartup,
-        };
+        return { isOpen: true, onClose: handleUserGuideModalClose, defaultHideOnStartup: hideUserGuideOnStartup };
 
       case "createLibrary":
         return {

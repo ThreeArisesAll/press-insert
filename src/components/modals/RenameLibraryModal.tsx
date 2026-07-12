@@ -30,11 +30,8 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
 
   const isSaveDisabled = !newName.trim() || newName === libraryName;
 
+  // ponytail: no isSaveDisabled guard — both callers (button disabled, shortcut disabled) already gate on it.
   const handleConfirm = () => {
-    if (isSaveDisabled) {
-      return;
-    }
-
     onRenameLibrary(libraryId, newName.trim());
     playSound("/sounds/success-3.mp3");
     markSuccess();
@@ -52,21 +49,19 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
       maxWidth="lg"
     >
       <ModalSection>
-        <ModalSection>
-          <input
-            id="library-name"
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder={t("renameLibrary.placeholder")}
-            className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
-            maxLength={MAX_LIBRARY_NAME}
-            autoFocus
-          />
-          <p className="text-xs text-foreground-variant text-right">
-            {t("renameLibrary.charCount", { length: newName.length, max: MAX_LIBRARY_NAME })}
-          </p>
-        </ModalSection>
+        <input
+          id="library-name"
+          type="text"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder={t("renameLibrary.placeholder")}
+          className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
+          maxLength={MAX_LIBRARY_NAME}
+          autoFocus
+        />
+        <p className="text-xs text-foreground-variant text-right">
+          {t("renameLibrary.charCount", { length: newName.length, max: MAX_LIBRARY_NAME })}
+        </p>
       </ModalSection>
 
       <ModalActions>

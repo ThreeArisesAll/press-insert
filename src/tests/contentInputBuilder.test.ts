@@ -1,4 +1,3 @@
-import { asContentId } from "../types";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { buildContentInputBase, persistMediaFiles } from "../components/modals/shared/contentInputBuilder";
 import { initVideoExtensions } from "../utils/videoCompatibility";
@@ -106,7 +105,6 @@ describe("persistMediaFiles", () => {
 
         mode: "create",
         selectedFile: null,
-        filePath: "",
       });
 
       expect(result).toEqual({ filePath: null });
@@ -118,7 +116,6 @@ describe("persistMediaFiles", () => {
 
         mode: "create",
         selectedFile: null,
-        filePath: "",
       });
 
       expect(result).toEqual({ filePath: null });
@@ -130,7 +127,6 @@ describe("persistMediaFiles", () => {
 
         mode: "create",
         selectedFile: null,
-        filePath: "",
       });
 
       expect(result).toBeNull();
@@ -145,7 +141,6 @@ describe("persistMediaFiles", () => {
 
         mode: "create",
         selectedFile: file,
-        filePath: "",
       });
 
       expect(result).toEqual({ filePath: "/saved/doc.pdf" });
@@ -160,7 +155,6 @@ describe("persistMediaFiles", () => {
 
         mode: "create",
         selectedFile: null,
-        filePath: "",
         tauriFilePath: "/Users/test/photo.jpg",
       });
 
@@ -178,7 +172,6 @@ describe("persistMediaFiles", () => {
 
         mode: "create",
         selectedFile: file,
-        filePath: "",
       });
 
       expect(result).toBeNull();
@@ -193,10 +186,8 @@ describe("persistMediaFiles", () => {
         contentType: "text",
 
         mode: "edit",
-        contentId: asContentId(1),
         existingPaths: { filePath: "/old/file.pdf" },
         selectedFile: null,
-        filePath: "/old/file.pdf",
       });
 
       expect(result).toEqual({ filePath: "/old/file.pdf" });
@@ -207,10 +198,8 @@ describe("persistMediaFiles", () => {
         contentType: "file",
 
         mode: "edit",
-        contentId: asContentId(1),
         existingPaths: { filePath: "/old/file.pdf" },
         selectedFile: null,
-        filePath: "/old/file.pdf",
       });
 
       expect(result).toEqual({ filePath: "/old/file.pdf" });
@@ -224,10 +213,8 @@ describe("persistMediaFiles", () => {
         contentType: "file",
 
         mode: "edit",
-        contentId: asContentId(42),
         existingPaths: { filePath: "/old/file.pdf" },
         selectedFile: file,
-        filePath: "/old/file.pdf",
       });
 
       expect(result).toEqual({ filePath: "/new.pdf" });
@@ -241,10 +228,8 @@ describe("persistMediaFiles", () => {
         contentType: "file",
 
         mode: "edit",
-        contentId: asContentId(42),
         existingPaths: { filePath: "/old/file.pdf" },
         selectedFile: null,
-        filePath: "/old/file.pdf",
         tauriFilePath: "/Users/docs/new.pdf",
       });
 
@@ -268,7 +253,6 @@ describe("persistMediaFiles", () => {
         contentType: "file",
         mode: "create",
         selectedFile: null,
-        filePath: "",
         tauriFilePath: "/Users/docs/report.pdf",
       });
 
@@ -289,7 +273,6 @@ describe("persistMediaFiles", () => {
         contentType: "file",
         mode: "create",
         selectedFile: null,
-        filePath: "",
         tauriFilePath: "/Users/me/clip.mp4",
       });
 
@@ -307,7 +290,6 @@ describe("persistMediaFiles", () => {
         contentType: "file",
         mode: "create",
         selectedFile: null,
-        filePath: "",
         tauriFilePath: "/Users/me/clip.mp4",
       });
 
@@ -323,7 +305,6 @@ describe("persistMediaFiles", () => {
         contentType: "file",
         mode: "create",
         selectedFile: null,
-        filePath: "",
         tauriFilePath: "/Users/me/clip.mp4",
       });
 

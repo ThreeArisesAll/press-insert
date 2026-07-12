@@ -844,7 +844,6 @@ export const zhCN = {
     title: "编辑内容",
     rapidId: "Rapid ID",
     textPlaceholder: "输入文本内容...",
-    remove: "移除",
     uploadFile: "添加文件",
     changeFile: "替换文件",
     tags: "标签（可选）",

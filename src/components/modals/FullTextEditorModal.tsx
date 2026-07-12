@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useModalStore } from "../../store";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
@@ -17,15 +17,11 @@ export const FullTextEditorModal: React.FC = () => {
   const longTextEditSource = (params?.source as "create" | "edit" | null | undefined) ?? null;
   const longTextEditPlaceholder = (params?.placeholder as string | undefined) ?? "Enter text content...";
   const closeFullTextEditorModal = useCallback(() => closeModal("fullTextEditor"), [closeModal]);
-  const updateLongTextEditValue = useCallback(
-    (value: string) => updateModalParams("fullTextEditor", { value }),
-    [updateModalParams],
-  );
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const shouldPlaceCursorAtEndRef = useRef(false);
 
-  const [localValue, setLocalValue] = React.useState(longTextEditValue);
-  const [showTextTruncationWarning, setShowTextTruncationWarning] = React.useState(false);
+  const [localValue, setLocalValue] = useState(longTextEditValue);
+  const [showTextTruncationWarning, setShowTextTruncationWarning] = useState(false);
   const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
@@ -75,14 +71,12 @@ export const FullTextEditorModal: React.FC = () => {
       setShowTextTruncationWarning(true);
       return;
     }
-    updateLongTextEditValue(localValue);
+    updateModalParams("fullTextEditor", { value: localValue });
     playSound("/sounds/success-3.mp3");
     markSuccess();
-    setTimeout(() => {
-      setLocalValue("");
-      closeFullTextEditorModal();
-    }, 0);
-  }, [localValue, updateLongTextEditValue, closeFullTextEditorModal, markSuccess]);
+    setLocalValue("");
+    closeFullTextEditorModal();
+  }, [localValue, updateModalParams, closeFullTextEditorModal, markSuccess]);
 
   if (!longTextEditSource) {
     return null;

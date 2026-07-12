@@ -874,7 +874,6 @@ export const ko: typeof zhCN = {
     title: "콘텐츠 편집",
     rapidId: "Rapid ID",
     textPlaceholder: "텍스트 내용 입력...",
-    remove: "제거",
     uploadFile: "클릭하여 새 파일 열기",
     changeFile: "클릭하여 새 파일 열기",
     tags: "태그(선택)",

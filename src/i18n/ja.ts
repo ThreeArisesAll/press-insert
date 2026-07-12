@@ -877,7 +877,6 @@ export const ja: typeof zhCN = {
     title: "内容を編集",
     rapidId: "Rapid ID",
     textPlaceholder: "テキストを入力...",
-    remove: "移除",
     uploadFile: "クリックして新しいファイルを開く",
     changeFile: "クリックして新しいファイルを開く",
     tags: "タグ（任意）",

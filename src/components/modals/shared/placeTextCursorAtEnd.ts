@@ -1,6 +1,3 @@
-export type TextCursorTarget = HTMLInputElement | HTMLTextAreaElement;
-
-export function placeTextCursorAtEnd(element: TextCursorTarget): void {
-  const end = element.value.length;
-  element.setSelectionRange(end, end);
+export function placeTextCursorAtEnd(element: HTMLInputElement | HTMLTextAreaElement): void {
+  element.setSelectionRange(element.value.length, element.value.length);
 }

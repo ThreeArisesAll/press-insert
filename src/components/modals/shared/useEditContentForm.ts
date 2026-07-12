@@ -15,14 +15,13 @@ import { MAX_TAG_LENGTH } from "../../../constants/limits";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import { playSound } from "../../../utils/sound";
 import type { Content, ContentId } from "../../../types";
-import type { UseContentFormReturn } from "./useContentForm";
+import type { useContentForm } from "./useContentForm";
 
 type EditFormState = {
   textContent: string;
   noteText: string;
   tagsInput: string;
   filePath: string;
-  filePreviewUrl: string;
   urlValue: string;
   thumbnailPath: string;
   rapidAlias: string;
@@ -42,7 +41,6 @@ const EMPTY_FORM_STATE: EditFormState = {
   noteText: "",
   tagsInput: "",
   filePath: "",
-  filePreviewUrl: "",
   urlValue: "",
   thumbnailPath: "",
   rapidAlias: "",
@@ -51,26 +49,18 @@ const EMPTY_FORM_STATE: EditFormState = {
 export function buildFormState(content: Content): EditFormState {
   const baseState: EditFormState = {
     ...EMPTY_FORM_STATE,
+    noteText: content.note_text || "",
     tagsInput: formatTagsInput(content.tags),
     rapidAlias: content.rapid_alias || "",
   };
 
   switch (content.content_type) {
-    case CONTENT_TYPE.TEXT: {
-      return { ...baseState, textContent: content.text_value || "", noteText: content.note_text || "" };
-    }
-    case CONTENT_TYPE.FILE: {
-      const filePath = content.file_path || "";
-      return { ...baseState, noteText: content.note_text || "", filePath, filePreviewUrl: filePath };
-    }
-    case CONTENT_TYPE.URL: {
-      return {
-        ...baseState,
-        noteText: content.note_text || "",
-        urlValue: content.url_value || "",
-        thumbnailPath: content.thumbnail_path || "",
-      };
-    }
+    case CONTENT_TYPE.TEXT:
+      return { ...baseState, textContent: content.text_value || "" };
+    case CONTENT_TYPE.FILE:
+      return { ...baseState, filePath: content.file_path || "" };
+    case CONTENT_TYPE.URL:
+      return { ...baseState, urlValue: content.url_value || "", thumbnailPath: content.thumbnail_path || "" };
     default:
       return baseState;
   }
@@ -95,7 +85,7 @@ export function buildUpdateInput(
 }
 
 export type UseEditContentFormConfig = {
-  contentForm: UseContentFormReturn;
+  contentForm: ReturnType<typeof useContentForm>;
   editingContent: Content | undefined;
   editingContentId: ContentId | null;
   closeEditContentModal: () => void;
@@ -108,7 +98,6 @@ export type UseEditContentFormReturn = {
   setThumbnailPath: React.Dispatch<React.SetStateAction<string>>;
   isFetchingThumbnail: boolean;
   thumbnailError: string;
-  thumbnailInputRef: React.RefObject<HTMLInputElement | null>;
   hasChanges: boolean;
   handleThumbnailSelect: () => Promise<void>;
   handleFetchThumbnail: () => Promise<void>;
@@ -123,7 +112,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   const [thumbnailPath, setThumbnailPath] = useState<string>("");
   const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
   const [thumbnailError, setThumbnailError] = useState<string>("");
-  const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const thumbnailOpTokenRef = useRef(0);
 
   const {
@@ -235,7 +223,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         await updateContentThumbnail(editingContentId, savedPath);
       }
       setThumbnailPath(savedPath);
-      setFileTypeError("");
       useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -258,10 +245,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       const persistedPaths = await persistMediaFiles({
         contentType: editingContent.content_type,
         mode: "edit",
-        contentId: editingContentId,
         existingPaths: { filePath },
         selectedFile,
-        filePath,
         tauriFilePath,
       });
 
@@ -341,8 +326,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     textContent,
     filePath,
     selectedFile,
+    tauriFilePath,
     noteText,
-    tagsInput,
     urlValue,
     rapidAlias,
     thumbnailPath,
@@ -360,10 +345,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       return;
     }
 
-    setIsFetchingThumbnail((prev) => {
-      if (prev) return prev;
-      return true;
-    });
+    setIsFetchingThumbnail(true);
     const token = ++thumbnailOpTokenRef.current;
     setThumbnailError("");
 
@@ -391,7 +373,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     setThumbnailPath,
     isFetchingThumbnail,
     thumbnailError,
-    thumbnailInputRef,
     hasChanges,
     handleThumbnailSelect,
     handleFetchThumbnail,

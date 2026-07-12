@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React from "react";
 import { useModalStore, useContentDataStore } from "../../store";
 import { deleteContent } from "../../api";
 import { CONTENT_TYPE } from "../../constants/contentType";
@@ -9,14 +9,13 @@ import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
-import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import { clearContentSelection } from "../../store/stateActions";
 import type { ContentId } from "../../types";
 
 export const DeleteContentModal: React.FC = () => {
   const isDeleteContentModalOpen = useModalStore((s) => s.isModalOpen("deleteContent"));
   const closeModal = useModalStore((s) => s.closeModal);
-  const closeDeleteContentModal = useCallback(() => closeModal("deleteContent"), [closeModal]);
+  const closeDeleteContentModal = () => closeModal("deleteContent");
   const params = useModalStore((s) => s.getModalParams("deleteContent"));
   const deletingContentId = (params?.contentId as ContentId | undefined) ?? null;
   const deletingContentIds = (params?.contentIds as ContentId[] | undefined) ?? [];
@@ -35,7 +34,7 @@ export const DeleteContentModal: React.FC = () => {
   const primaryDeletingContent = deletingContents[0] ?? null;
   const isBulkDelete = deletingContents.length > 1;
 
-  const handleConfirm = useCallback(async () => {
+  const handleConfirm = async () => {
     if (resolvedDeletingContentIds.length === 0) {
       return;
     }
@@ -54,28 +53,7 @@ export const DeleteContentModal: React.FC = () => {
     } catch (error) {
       console.error("Failed to delete content:", error);
     }
-  }, [resolvedDeletingContentIds, setContents, contents, closeDeleteContentModal, markSuccess]);
-
-  const handleClose = useCallback(() => {
-    closeDeleteContentModal();
-  }, [closeDeleteContentModal]);
-
-  const handleGlobalKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (!isDeleteContentModalOpen) {
-        return;
-      }
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        stopGlobalKeydownDispatch(event);
-        handleClose();
-      }
-    },
-    [isDeleteContentModalOpen, handleClose],
-  );
-
-  useGlobalKeydown(handleGlobalKeyDown, { enabled: isDeleteContentModalOpen, priority: 110 });
+  };
 
   if (!primaryDeletingContent) {
     return null;
@@ -89,7 +67,7 @@ export const DeleteContentModal: React.FC = () => {
   return (
     <ModalTemplate
       isOpen={isDeleteContentModalOpen}
-      onClose={handleClose}
+      onClose={closeDeleteContentModal}
       successRef={successRef}
       onConfirmShortcut={handleConfirm}
       title={
@@ -99,7 +77,7 @@ export const DeleteContentModal: React.FC = () => {
       }
       footer={
         <ModalActions>
-          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>
+          <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={closeDeleteContentModal}>
             {t("deleteContent.cancel")}
           </ModalButton>
           <ModalButton variant="destructive" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleConfirm}>

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { useI18n } from "../../../i18n";
 import { MAX_RAPID_ALIAS_LENGTH } from "../../../constants/limits";
 import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
@@ -10,7 +10,7 @@ type RapidAliasInputProps = { value: string; onChange: (value: string) => void; 
 export function RapidAliasInput({ value, onChange, label, placeholder }: RapidAliasInputProps): React.JSX.Element {
   const { t } = useI18n();
 
-  const { error } = useMemo(() => validateRapidAlias(value), [value]);
+  const { error } = validateRapidAlias(value);
 
   const warning =
     error ?
