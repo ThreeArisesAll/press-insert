@@ -13,80 +13,50 @@ import {
 } from "../constants";
 import SegmentedControl from "../../../ui/SegmentedControl";
 
-/**
- * Props interface for the AI parameters configuration section component.
- */
 export interface AiActionParamsProps {
-  /**
-   * Current AI engine configuration
-   */
   config: AiEngineConfig;
-
-  /**
-   * Configuration update callback
-   */
   onConfigChange: (config: AiEngineConfig) => void;
 }
 
-/**
- * AI parameters configuration section component
- * Responsible for managing various parameter configurations for AI functions
- */
 export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
   const tl = <T extends string>(options: Array<{ value: T; label: string }>) =>
     options.map((o) => ({ ...o, label: t(o.label) }));
 
-  /**
-   * Helper function to update configuration
-   */
-  const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
-    onConfigChange(updater(config));
-  };
+  const updateFunctionParam = <K extends keyof AiEngineConfig["function_params"]>(
+    key: K,
+    patch: Partial<AiEngineConfig["function_params"][K]>,
+  ) =>
+    onConfigChange({
+      ...config,
+      function_params: { ...config.function_params, [key]: { ...config.function_params[key], ...patch } },
+    });
 
-  /**
-   * Translation priority input (local state, allows free input)
-   */
   const [translationPriorityInput, setTranslationPriorityInput] = useState(
     config.function_params.translation.target_languages_priority.join(", "),
   );
 
-  /**
-   * Sync input state when configuration changes
-   */
   useEffect(() => {
     setTranslationPriorityInput(config.function_params.translation.target_languages_priority.join(", "));
   }, [config.function_params.translation.target_languages_priority]);
-
-  /**
-   * Update translation language priority
-   */
-  const handleTranslationPriorityChange = () => {
-    updateConfig((prev) => ({
-      ...prev,
-      function_params: {
-        ...prev.function_params,
-        translation: {
-          ...prev.function_params.translation,
-          target_languages_priority: parseLanguageList(translationPriorityInput),
-        },
-      },
-    }));
-  };
 
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
       {/* Translation language priority */}
-      <div className={`${STYLES.aiCardInner}`}>
+      <div className={STYLES.aiCardInner}>
         <p className="text-sm text-foreground mb-1">{t("settings.translationLanguages")}</p>
         <p className="text-xs text-foreground-variant mb-2">{t("settings.translationLanguagesDesc")}</p>
         <input
-          className={`${STYLES.aiInput}`}
+          className={STYLES.aiInput}
           value={translationPriorityInput}
           onChange={(event) => setTranslationPriorityInput(event.target.value)}
-          onBlur={handleTranslationPriorityChange}
+          onBlur={() =>
+            updateFunctionParam("translation", {
+              target_languages_priority: parseLanguageList(translationPriorityInput),
+            })
+          }
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.currentTarget.blur();
@@ -102,15 +72,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           label={t("settings.toneOutput")}
           options={tl(WRITING_TONE_OPTIONS)}
           value={config.function_params.writing_improve.tone}
-          onChange={(value) => {
-            updateConfig((prev) => ({
-              ...prev,
-              function_params: {
-                ...prev.function_params,
-                writing_improve: { ...prev.function_params.writing_improve, tone: value },
-              },
-            }));
-          }}
+          onChange={(value) => updateFunctionParam("writing_improve", { tone: value })}
         />
       </div>
       {/* Prompt optimize output format */}
@@ -120,15 +82,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           label={t("settings.optimizePromptOutputFormat")}
           options={tl(PROMPT_OUTPUT_OPTIONS)}
           value={config.function_params.prompt_optimize.output_format}
-          onChange={(value) => {
-            updateConfig((prev) => ({
-              ...prev,
-              function_params: {
-                ...prev.function_params,
-                prompt_optimize: { ...prev.function_params.prompt_optimize, output_format: value },
-              },
-            }));
-          }}
+          onChange={(value) => updateFunctionParam("prompt_optimize", { output_format: value })}
         />
       </div>
       {/* TikTok script duration */}
@@ -138,15 +92,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           label={t("settings.duration")}
           options={TIKTOK_SCRIPT_DURATION_OPTIONS}
           value={config.function_params.tiktok_script.duration}
-          onChange={(value) => {
-            updateConfig((prev) => ({
-              ...prev,
-              function_params: {
-                ...prev.function_params,
-                tiktok_script: { ...prev.function_params.tiktok_script, duration: value },
-              },
-            }));
-          }}
+          onChange={(value) => updateFunctionParam("tiktok_script", { duration: value })}
         />
       </div>
       {/* TikTok script tone */}
@@ -156,15 +102,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           label={t("settings.tikTokScriptTone")}
           options={tl(TIKTOK_SCRIPT_TONE_OPTIONS)}
           value={config.function_params.tiktok_script.tone}
-          onChange={(value) => {
-            updateConfig((prev) => ({
-              ...prev,
-              function_params: {
-                ...prev.function_params,
-                tiktok_script: { ...prev.function_params.tiktok_script, tone: value },
-              },
-            }));
-          }}
+          onChange={(value) => updateFunctionParam("tiktok_script", { tone: value })}
         />
       </div>
       {/* X post tone */}
@@ -174,12 +112,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           label={t("settings.xPostTone")}
           options={tl(X_POST_TONE_OPTIONS)}
           value={config.function_params.x_post.tone}
-          onChange={(value) => {
-            updateConfig((prev) => ({
-              ...prev,
-              function_params: { ...prev.function_params, x_post: { ...prev.function_params.x_post, tone: value } },
-            }));
-          }}
+          onChange={(value) => updateFunctionParam("x_post", { tone: value })}
         />
       </div>
       {/* X post max length */}
@@ -189,15 +122,7 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
           label={t("settings.xPostMaxLength")}
           options={X_POST_MAX_LENGTH_OPTIONS}
           value={config.function_params.x_post.max_length}
-          onChange={(value) => {
-            updateConfig((prev) => ({
-              ...prev,
-              function_params: {
-                ...prev.function_params,
-                x_post: { ...prev.function_params.x_post, max_length: value },
-              },
-            }));
-          }}
+          onChange={(value) => updateFunctionParam("x_post", { max_length: value })}
         />
       </div>
     </div>

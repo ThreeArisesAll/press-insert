@@ -10,6 +10,26 @@ export const clamp = (n: number, min: number, max: number) => Math.max(min, Math
  * Empty or invalid input falls back to 0 then clamped to [min, max];
  * valid input is clamped to [min, max]. Integers are enforced when isInteger is true.
  */
+/**
+ * Parse a nullable integer input for onChange handlers.
+ * Empty → null, NaN → ignore (no callback), valid → clamp(min, max).
+ */
+export function onNullableIntChange(
+  raw: string,
+  min: number,
+  max: number,
+  onSave: (value: number | null) => void,
+): void {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    onSave(null);
+    return;
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (Number.isNaN(parsed)) return;
+  onSave(clamp(parsed, min, max));
+}
+
 export const sanitizeNumberInput = (raw: string, min: number, max: number, isInteger = true): number => {
   if (raw.trim() === "") return clamp(0, min, max);
   const parsed = isInteger ? Number.parseInt(raw, 10) : Number.parseFloat(raw);

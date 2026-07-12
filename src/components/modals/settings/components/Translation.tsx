@@ -31,27 +31,6 @@ export function Translation() {
 
   return (
     <div className="flex flex-col gap-4">
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-2 rounded-sm bg-destructive/20 border border-destructive/40 p-3 text-sm text-destructive"
-        >
-          <span>
-            {t("common.settingsLoadFailed")}:{error}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              void refresh();
-            }}
-            disabled={loading}
-            className={`shrink-0 uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground text-sm ${loading ? "cursor-not-allowed opacity-40" : ""}`}
-          >
-            {loading ? t("common.loading") : t("common.retry")}
-          </button>
-        </div>
-      )}
-
       <Card className="!bg-background !border-0">
         <div className="grid grid-cols-2 gap-2 items-center">
           <div>
@@ -65,7 +44,6 @@ export function Translation() {
               value={prefs.translationTargetLanguage}
               onChange={onTargetChange}
               options={targetOptions}
-              placeholder={t("translation.target.disabled", { shortcut: translationHotkeyLabel })}
               ariaLabel={t("translation.target.title")}
               triggerClassName="rounded-sm"
             />

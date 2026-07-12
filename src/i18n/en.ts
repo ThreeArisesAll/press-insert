@@ -228,11 +228,11 @@ export const en: typeof zhCN = {
     },
     presets: {
       title: "Scenario presets",
-      tip: "Multi-select to apply in batch. Supports edit and create.",
+      tip: "Click to apply. Supports edit and create.",
       create: "New preset",
-      apply: "Apply selected",
       save: "Save preset",
       newPreset: "New preset",
+      edit: "Edit preset",
       namePlaceholder: "Preset name",
       wordsPlaceholder: "Terms (comma or newline separated)",
     },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
@@ -7,10 +7,10 @@ import { STYLES, type AsrPresetId } from "../constants";
 import { SettingRow, SectionTitle } from "./shared";
 import { CredentialField } from "./CredentialField";
 import { ProviderTools } from "./ProviderTools";
-import { LlmThinking } from "./LlmThinking";
+import { Toggle } from "../../../ui/Toggle";
 import { StylePacks } from "./StylePacks";
 
-const LLM_PRESETS = [
+export const LLM_PRESETS = [
   { id: "ark", nameKey: "ark", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", modelPlaceholder: "deepseek-v3-2" },
   {
     id: "deepseek",
@@ -60,7 +60,7 @@ type LlmPresetId = (typeof LLM_PRESETS)[number]["id"];
 
 const ASR_DEFAULT_RESOURCE_ID = "volc.seedasr.sauc.duration";
 
-const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: string; model: string }> = [
+export const ASR_PRESETS: ReadonlyArray<{ id: AsrPresetId; nameKey: string; baseUrl: string; model: string }> = [
   { id: "volcengine", nameKey: "asrVolcengine", baseUrl: "", model: "" },
   {
     id: "bailian",
@@ -110,39 +110,56 @@ export function Providers() {
     setCommittedAsrProvider(asrId);
   }, [prefs]);
 
-  const onLlmProviderChange = async (id: LlmPresetId) => {
-    setLlmProvider(id);
-    const seq = ++llmSwitchSeqRef.current;
+  // ponytail: shared race-safe provider switch — LLM and ASR handlers are structurally identical.
+  // updatePrefs already no-ops when prefs are null (HotkeySettingsContext line 112), so the
+  // original `if (prefs)` guard was redundant — using the updater form also avoids stale closure.
+  const switchTo = async <T extends string>(
+    id: T,
+    seqRef: { current: number },
+    setLocal: Dispatch<SetStateAction<T>>,
+    setCommitted: Dispatch<SetStateAction<T>>,
+    committed: T,
+    backendSet: (id: string) => Promise<void>,
+    prefsKey: "activeLlmProvider" | "activeAsrProvider",
+    credentials: Array<[string, string]>,
+  ) => {
+    setLocal(id);
+    const seq = ++seqRef.current;
     let backendSwitched = false;
     try {
-      await setActiveLlmProvider(id);
+      await backendSet(id);
       backendSwitched = true;
-      if (seq !== llmSwitchSeqRef.current) return;
-      if (prefs) {
-        const next = { ...prefs, activeLlmProvider: id };
-        await updatePrefs(next);
-        if (seq !== llmSwitchSeqRef.current) return;
+      if (seq !== seqRef.current) return;
+      await updatePrefs((current) => ({ ...current, [prefsKey]: id }));
+      if (seq !== seqRef.current) return;
+      for (const [account, value] of credentials) {
+        await setCredential(account, value);
+        if (seq !== seqRef.current) return;
       }
-      const preset = LLM_PRESETS.find((p) => p.id === id);
-      if (preset && preset.id !== "custom") {
-        if (preset.baseUrl) {
-          await setCredential("ark.endpoint", preset.baseUrl);
-          if (seq !== llmSwitchSeqRef.current) return;
-        }
-        if (preset.modelPlaceholder) {
-          await setCredential("ark.model_id", preset.modelPlaceholder);
-          if (seq !== llmSwitchSeqRef.current) return;
-        }
-      }
-      setCommittedLlmProvider(id);
+      setCommitted(id);
     } catch (err) {
-      if (seq === llmSwitchSeqRef.current) {
-        if (!backendSwitched) {
-          setLlmProvider(committedLlmProvider);
-        }
-      }
-      console.error("[settings] switch LLM provider failed", err);
+      if (seq === seqRef.current && !backendSwitched) setLocal(committed);
+      console.error("[settings] switch provider failed", err);
     }
+  };
+
+  const onLlmProviderChange = (id: LlmPresetId) => {
+    const preset = LLM_PRESETS.find((p) => p.id === id);
+    const creds: Array<[string, string]> = [];
+    if (preset && preset.id !== "custom") {
+      if (preset.baseUrl) creds.push(["ark.endpoint", preset.baseUrl]);
+      if (preset.modelPlaceholder) creds.push(["ark.model_id", preset.modelPlaceholder]);
+    }
+    void switchTo(
+      id,
+      llmSwitchSeqRef,
+      setLlmProvider,
+      setCommittedLlmProvider,
+      committedLlmProvider,
+      setActiveLlmProvider,
+      "activeLlmProvider",
+      creds,
+    );
   };
 
   const onLlmThinking = (enabled: boolean) => {
@@ -150,37 +167,23 @@ export function Providers() {
     void updatePrefs((current) => ({ ...current, llmThinkingEnabled: enabled }));
   };
 
-  const onAsrProviderChange = async (id: AsrPresetId) => {
-    setAsrProvider(id);
-    const seq = ++asrSwitchSeqRef.current;
-    let backendSwitched = false;
-    try {
-      await setActiveAsrProvider(id);
-      backendSwitched = true;
-      if (seq !== asrSwitchSeqRef.current) return;
-      if (prefs) {
-        const next = { ...prefs, activeAsrProvider: id };
-        await updatePrefs(next);
-        if (seq !== asrSwitchSeqRef.current) return;
-      }
-      const preset = ASR_PRESETS.find((p) => p.id === id);
-      if (preset && preset.baseUrl) {
-        await setCredential("asr.endpoint", preset.baseUrl);
-        if (seq !== asrSwitchSeqRef.current) return;
-      }
-      if (preset && preset.model) {
-        await setCredential("asr.model", preset.model);
-        if (seq !== asrSwitchSeqRef.current) return;
-      }
-      setCommittedAsrProvider(id);
-    } catch (err) {
-      if (seq === asrSwitchSeqRef.current) {
-        if (!backendSwitched) {
-          setAsrProvider(committedAsrProvider);
-        }
-      }
-      console.error("[settings] switch ASR provider failed", err);
+  const onAsrProviderChange = (id: AsrPresetId) => {
+    const preset = ASR_PRESETS.find((p) => p.id === id);
+    const creds: Array<[string, string]> = [];
+    if (preset) {
+      if (preset.baseUrl) creds.push(["asr.endpoint", preset.baseUrl]);
+      if (preset.model) creds.push(["asr.model", preset.model]);
     }
+    void switchTo(
+      id,
+      asrSwitchSeqRef,
+      setAsrProvider,
+      setCommittedAsrProvider,
+      committedAsrProvider,
+      setActiveAsrProvider,
+      "activeAsrProvider",
+      creds,
+    );
   };
 
   const preset = LLM_PRESETS.find((p) => p.id === committedLlmProvider) ?? LLM_PRESETS[LLM_PRESETS.length - 1];
@@ -204,7 +207,6 @@ export function Providers() {
           {committedAsrProvider === "volcengine" ?
             <>
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedAsrProvider}:app_key`}
                 label={t("settings.providers.volcengineAppKeyLabel")}
                 account="volcengine.app_key"
@@ -212,7 +214,6 @@ export function Providers() {
                 mask
               />
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedAsrProvider}:access_key`}
                 label={t("settings.providers.volcengineAccessKeyLabel")}
                 account="volcengine.access_key"
@@ -220,7 +221,6 @@ export function Providers() {
                 mask
               />
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedAsrProvider}:resource_id`}
                 label={t("settings.providers.volcengineResourceIdLabel")}
                 account="volcengine.resource_id"
@@ -232,7 +232,6 @@ export function Providers() {
             </>
           : <>
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedAsrProvider}:api_key`}
                 label={t("settings.providers.apiKeyLabel")}
                 account="asr.api_key"
@@ -240,7 +239,6 @@ export function Providers() {
                 mask
               />
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedAsrProvider}:endpoint`}
                 label={t("settings.providers.baseUrlLabel")}
                 account="asr.endpoint"
@@ -248,7 +246,6 @@ export function Providers() {
                 defaultValue={asrPreset?.baseUrl || undefined}
               />
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedAsrProvider}:model:${asrModelRevision}`}
                 label={t("settings.providers.modelLabel")}
                 account="asr.model"
@@ -257,7 +254,6 @@ export function Providers() {
               {committedAsrProvider === "bailian" && (
                 <>
                   <CredentialField
-                    contentClassName="justify-end"
                     key={`${committedAsrProvider}:vocabulary_id`}
                     label={t("settings.providers.bailianVocabularyIdLabel")}
                     account="asr.vocabulary_id"
@@ -270,7 +266,6 @@ export function Providers() {
                 </>
               )}
               <ProviderTools
-                contentClassName="justify-end"
                 kind="asr"
                 modelAccount="asr.model"
                 onModelSelected={() => setAsrModelRevision((v) => v + 1)}
@@ -297,7 +292,6 @@ export function Providers() {
             <div className="text-xs text-foreground-variant">{t("settings.providers.codexOAuthNotice")}</div>
           : <>
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedLlmProvider}:api_key`}
                 label={t("settings.providers.apiKeyLabel")}
                 account="ark.api_key"
@@ -305,7 +299,6 @@ export function Providers() {
                 mask
               />
               <CredentialField
-                contentClassName="justify-end"
                 key={`${committedLlmProvider}:endpoint`}
                 label={t("settings.providers.baseUrlLabel")}
                 account="ark.endpoint"
@@ -314,16 +307,22 @@ export function Providers() {
             </>
           }
           <CredentialField
-            contentClassName="justify-end"
             key={`${committedLlmProvider}:model:${llmModelRevision}`}
             label={t("settings.providers.modelLabel")}
             account="ark.model_id"
             placeholder={preset.modelPlaceholder || "model-name"}
             mono
-            trailing={<LlmThinking enabled={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinking} />}
+            trailing={
+              <div
+                title={t("settings.providers.thinkingModeHint")}
+                className="flex items-center gap-1 whitespace-nowrap"
+              >
+                <span className="text-xs text-foreground">{t("settings.providers.thinkingModeLabel")}</span>
+                <Toggle on={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinking} />
+              </div>
+            }
           />
           <ProviderTools
-            contentClassName="justify-end"
             key={committedLlmProvider}
             kind="llm"
             modelAccount="ark.model_id"

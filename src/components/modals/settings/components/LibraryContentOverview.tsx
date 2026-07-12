@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, Folder } from "../../../../components/Icon";
 import { useLibraries } from "../../../../store/useLibraryStore";
@@ -13,29 +13,15 @@ export interface LibraryContentOverviewProps {
 
 export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryContentOverviewProps) {
   const { t } = useTranslation();
-  // Read from the app-wide stores so the overview stays in sync with
-  // reloadAllDataAfterImport (and any other store mutation) automatically.
+  // App-wide stores keep the overview in sync with imports and mutations.
   const libraries = useLibraries();
   const contents = useContents();
 
-  const stats = useMemo(() => {
-    const totalLibraries = libraries.length;
-    const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard").length;
-    const customLibraries = libraries.filter((library) => library.library_type === "custom").length;
-    const totalContents = contents.length;
-    const textContents = contents.filter((content) => content.content_type === CONTENT_TYPE.TEXT).length;
-    const urlContents = contents.filter((content) => content.content_type === CONTENT_TYPE.URL).length;
-    const fileContents = contents.filter((content) => content.content_type === CONTENT_TYPE.FILE).length;
-    return {
-      totalLibraries,
-      clipboardLibraries,
-      customLibraries,
-      totalContents,
-      textContents,
-      urlContents,
-      fileContents,
-    };
-  }, [libraries, contents]);
+  const clipboardLibraries = libraries.filter((l) => l.library_type === "clipboard").length;
+  const customLibraries = libraries.filter((l) => l.library_type === "custom").length;
+  const textContents = contents.filter((c) => c.content_type === CONTENT_TYPE.TEXT).length;
+  const urlContents = contents.filter((c) => c.content_type === CONTENT_TYPE.URL).length;
+  const fileContents = contents.filter((c) => c.content_type === CONTENT_TYPE.FILE).length;
 
   return (
     <div className={STYLES.aiCard}>
@@ -47,29 +33,25 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
         <SummaryCard
           icon="archive"
           label={t("settings.libraryOverview.libraries")}
-          value={stats.totalLibraries.toLocaleString()}
+          value={libraries.length.toLocaleString()}
         >
           <Pill size="sm" tone="default">
-            {t("settings.libraryOverview.clipboardLibraries", { count: stats.clipboardLibraries })}
+            {t("settings.libraryOverview.clipboardLibraries", { count: clipboardLibraries })}
           </Pill>
           <Pill size="sm" tone="outline">
-            {t("settings.libraryOverview.customLibraries", { count: stats.customLibraries })}
+            {t("settings.libraryOverview.customLibraries", { count: customLibraries })}
           </Pill>
         </SummaryCard>
 
-        <SummaryCard
-          icon="doc"
-          label={t("settings.libraryOverview.contents")}
-          value={stats.totalContents.toLocaleString()}
-        >
+        <SummaryCard icon="doc" label={t("settings.libraryOverview.contents")} value={contents.length.toLocaleString()}>
           <Pill size="sm" tone="default">
-            {t("settings.libraryOverview.textContents", { count: stats.textContents })}
+            {t("settings.libraryOverview.textContents", { count: textContents })}
           </Pill>
           <Pill size="sm" tone="outline">
-            {t("settings.libraryOverview.urlContents", { count: stats.urlContents })}
+            {t("settings.libraryOverview.urlContents", { count: urlContents })}
           </Pill>
           <Pill size="sm" tone="outline">
-            {t("settings.libraryOverview.fileContents", { count: stats.fileContents })}
+            {t("settings.libraryOverview.fileContents", { count: fileContents })}
           </Pill>
         </SummaryCard>
       </div>
@@ -90,7 +72,7 @@ interface SummaryCardProps {
   icon: string;
   label: string;
   value: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 function SummaryCard({ icon, label, value, children }: SummaryCardProps) {

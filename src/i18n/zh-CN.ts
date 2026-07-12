@@ -211,11 +211,11 @@ export const zhCN = {
     },
     presets: {
       title: "场景预设",
-      tip: "可多选批量启用，支持编辑和新建。",
+      tip: "点击直接应用，支持编辑和新建。",
       create: "新建预设",
-      apply: "启用所选",
       save: "保存预设",
       newPreset: "新预设",
+      edit: "编辑预设",
       namePlaceholder: "预设名称",
       wordsPlaceholder: "词条（用逗号或换行分隔）",
     },

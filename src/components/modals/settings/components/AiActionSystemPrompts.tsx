@@ -5,18 +5,8 @@ import { useI18n } from "../../../../i18n";
 import { hasCustomSystemPrompt, BUILTIN_AI_FUNCTION_TYPES } from "../utils";
 import { STYLES } from "../constants";
 
-/**
- * System prompts configuration section component props interface
- */
 export interface AiActionSystemPromptsProps {
-  /**
-   * Current AI engine configuration
-   */
   config: AiEngineConfig;
-
-  /**
-   * Configuration update callback
-   */
   onConfigChange: (config: AiEngineConfig) => void;
 }
 
@@ -28,9 +18,6 @@ const PROMPT_SECTION_LABEL_KEYS: Record<AiFunctionType, { titleKey: string; desc
   x_post: { titleKey: "settingsPrompts.xPost", descKey: "settingsPrompts.xPostDesc" },
 };
 
-/**
- * Find the nearest scrollable ancestor of an element.
- */
 function findScrollableParent(element: HTMLElement): HTMLElement | null {
   let parent = element.parentElement;
   while (parent && parent !== document.body) {
@@ -43,19 +30,11 @@ function findScrollableParent(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/**
- * System prompts configuration section component
- * Responsible for managing system prompt configuration for built-in AI functions
- */
 export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  /**
-   * When wheeling over an unfocused textarea, scroll the page instead of the
-   * textarea content. When the textarea is focused, default behavior is
-   * preserved so the user can scroll the textarea content.
-   */
+  // When wheeling over an unfocused textarea, scroll the page instead of the textarea content.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -77,38 +56,15 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
     return () => container.removeEventListener("wheel", handleWheel);
   }, []);
 
-  /**
-   * Helper function to update configuration
-   */
-  const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
-    onConfigChange(updater(config));
-  };
-
-  /**
-   * Reset system prompt to default value
-   */
-  const handleRestoreDefault = (functionType: AiFunctionType) => {
-    updateConfig((prev) => ({
-      ...prev,
-      function_params: {
-        ...prev.function_params,
-        [functionType]: { ...prev.function_params[functionType], system_prompt_override: null },
-      },
-    }));
-  };
-
-  /**
-   * Update system prompt
-   */
   const handleSystemPromptChange = (functionType: AiFunctionType, value: string) => {
-    const normalizedOverride = value.trim().length === 0 ? null : value;
-    updateConfig((prev) => ({
-      ...prev,
+    const system_prompt_override = value.trim() ? value : null;
+    onConfigChange({
+      ...config,
       function_params: {
-        ...prev.function_params,
-        [functionType]: { ...prev.function_params[functionType], system_prompt_override: normalizedOverride },
+        ...config.function_params,
+        [functionType]: { ...config.function_params[functionType], system_prompt_override },
       },
-    }));
+    });
   };
 
   return (
@@ -133,7 +89,7 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
               <button
                 type="button"
                 className={STYLES.aiInlineButton}
-                onClick={() => handleRestoreDefault(functionType)}
+                onClick={() => handleSystemPromptChange(functionType, "")}
                 disabled={!isCustom}
               >
                 {t("settings.restoreDefault")}

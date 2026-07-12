@@ -17,6 +17,23 @@ import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { SettingRow, SectionTitle } from "./shared";
 import { STYLES } from "../constants";
 
+type Tone = "success" | "neutral" | "destructive";
+
+const TONE_CLASS: Record<Tone, string> = {
+  success: "bg-green-600/10 text-green-600",
+  neutral: "bg-surface-variant text-foreground-variant",
+  destructive: "bg-destructive/10 text-destructive",
+};
+
+function StatusPill({ tone, label }: { tone: Tone; label: string }) {
+  return (
+    <span className={`${STYLES.pillBase} ${TONE_CLASS[tone]}`}>
+      {tone === "success" && <Icon name="check" size={12} />}
+      {label}
+    </span>
+  );
+}
+
 export function MacosPermissions() {
   const { t } = useTranslation();
   const [accessibility, setAccessibility] = useState<PermissionStatus | "loading">("loading");
@@ -48,26 +65,24 @@ export function MacosPermissions() {
     }
   };
 
-  useEffect(() => {
+  const refreshAll = () => {
     refreshPermissions();
     refreshHotkey();
     refreshWindowsIme();
     refreshNetwork();
+  };
+
+  useEffect(() => {
+    refreshAll();
     const hotkeyId = window.setInterval(refreshHotkey, 1000);
     const permissionId = window.setInterval(refreshPermissions, 10000);
     const networkId = window.setInterval(refreshNetwork, 30000);
-    const onFocus = () => {
-      refreshPermissions();
-      refreshHotkey();
-      refreshWindowsIme();
-      refreshNetwork();
-    };
-    window.addEventListener("focus", onFocus);
+    window.addEventListener("focus", refreshAll);
     return () => {
       window.clearInterval(hotkeyId);
       window.clearInterval(permissionId);
       window.clearInterval(networkId);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", refreshAll);
     };
   }, []);
 
@@ -79,13 +94,12 @@ export function MacosPermissions() {
   const reRequestMicrophone = async () => {
     if (microphone === "denied" || microphone === "restricted") {
       await openSystemSettings("microphone");
-      refreshPermissions();
-      return;
-    }
-    const status = await requestMicrophonePermission();
-    setMicrophone(status);
-    if (status === "denied" || status === "restricted") {
-      await openSystemSettings("microphone");
+    } else {
+      const status = await requestMicrophonePermission();
+      setMicrophone(status);
+      if (status === "denied" || status === "restricted") {
+        await openSystemSettings("microphone");
+      }
     }
     refreshPermissions();
   };
@@ -110,7 +124,7 @@ export function MacosPermissions() {
         {capability?.requiresAccessibilityPermission && (
           <SettingRow label={t("settings.permissions.accLabel")}>
             <div className="flex gap-2 items-center justify-end w-full">
-              {accessibility !== "granted" && accessibility !== "notApplicable" && (
+              {accessibility !== "granted" && accessibility !== "notApplicable" && accessibility !== "loading" && (
                 <button className={STYLES.smallActionButton} onClick={reRequestAccessibility}>
                   {t("settings.permissions.grant")}
                 </button>
@@ -154,117 +168,42 @@ export function MacosPermissions() {
 
 function PermissionPill({ status }: { status: PermissionStatus | "loading" }) {
   const { t } = useTranslation();
-  if (status === "loading") {
-    return (
-      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
-        {t("settings.permissions.checking")}
-      </span>
-    );
+  switch (status) {
+    case "granted":
+      return <StatusPill tone="success" label={t("settings.permissions.granted")} />;
+    case "denied":
+    case "restricted":
+      return <StatusPill tone="destructive" label={t("settings.permissions.denied")} />;
+    case "notApplicable":
+      return <StatusPill tone="neutral" label={t("settings.permissions.notApplicable")} />;
+    case "loading":
+      return <StatusPill tone="neutral" label={t("settings.permissions.checking")} />;
+    default:
+      return <StatusPill tone="neutral" label={t("settings.permissions.indeterminate")} />;
   }
-  if (status === "granted") {
-    return (
-      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={12} />
-        {t("settings.permissions.granted")}
-      </span>
-    );
-  }
-  if (status === "notApplicable") {
-    return (
-      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
-        {t("settings.permissions.notApplicable")}
-      </span>
-    );
-  }
-  if (status === "denied" || status === "restricted") {
-    return (
-      <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
-        {t("settings.permissions.denied")}
-      </span>
-    );
-  }
-  return (
-    <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
-      {t("settings.permissions.indeterminate")}
-    </span>
-  );
 }
 
 function HotkeyStatusPill({ status }: { status: HotkeyStatus | null }) {
   const { t } = useTranslation();
-  if (!status) {
-    return (
-      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
-        {t("settings.permissions.checking")}
-      </span>
-    );
-  }
-  if (status.state === "installed") {
-    return (
-      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={12} />
-        {t("settings.permissions.hotkeyInstalled")}
-      </span>
-    );
-  }
-  if (status.state === "starting") {
-    return (
-      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
-        {t("settings.permissions.hotkeyStarting")}
-      </span>
-    );
-  }
-  return (
-    <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
-      {t("settings.permissions.hotkeyFailed")}
-    </span>
-  );
+  if (!status) return <StatusPill tone="neutral" label={t("settings.permissions.checking")} />;
+  if (status.state === "installed")
+    return <StatusPill tone="success" label={t("settings.permissions.hotkeyInstalled")} />;
+  if (status.state === "starting")
+    return <StatusPill tone="neutral" label={t("settings.permissions.hotkeyStarting")} />;
+  return <StatusPill tone="destructive" label={t("settings.permissions.hotkeyFailed")} />;
 }
 
 function WindowsImeStatusPill({ status }: { status: WindowsImeStatus | null }) {
   const { t } = useTranslation();
-  if (!status) {
-    return (
-      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
-        {t("settings.permissions.checking")}
-      </span>
-    );
-  }
-  if (status.state === "installed") {
-    return (
-      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={12} />
-        {t("settings.permissions.windowsImeInstalled")}
-      </span>
-    );
-  }
-  return (
-    <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
-      {t("settings.permissions.windowsImeUnavailable")}
-    </span>
-  );
+  if (!status) return <StatusPill tone="neutral" label={t("settings.permissions.checking")} />;
+  if (status.state === "installed")
+    return <StatusPill tone="success" label={t("settings.permissions.windowsImeInstalled")} />;
+  return <StatusPill tone="destructive" label={t("settings.permissions.windowsImeUnavailable")} />;
 }
 
 function NetworkStatusPill({ status }: { status: NetworkCheckResult | null }) {
   const { t } = useTranslation();
-  if (!status) {
-    return (
-      <span className={`${STYLES.pillBase} bg-surface-variant text-foreground-variant`}>
-        {t("settings.permissions.checking")}
-      </span>
-    );
-  }
-  if (status.online) {
-    return (
-      <span className={`${STYLES.pillBase} bg-green-600/10 text-green-600`}>
-        <Icon name="check" size={12} />
-        {t("settings.permissions.networkOk")}
-      </span>
-    );
-  }
-  return (
-    <span className={`${STYLES.pillBase} bg-destructive/10 text-destructive`}>
-      {t("settings.permissions.networkOffline")}
-    </span>
-  );
+  if (!status) return <StatusPill tone="neutral" label={t("settings.permissions.checking")} />;
+  if (status.online) return <StatusPill tone="success" label={t("settings.permissions.networkOk")} />;
+  return <StatusPill tone="destructive" label={t("settings.permissions.networkOffline")} />;
 }

@@ -28,27 +28,24 @@ export function RecordingInputOutput() {
   const [microphoneDevicesLoaded, setMicrophoneDevicesLoaded] = useState(false);
   const [microphoneDevicesError, setMicrophoneDevicesError] = useState<string | null>(null);
 
-  const loadMicrophoneDevices = useCallback(
-    async (signal?: { cancelled: boolean }, options: { showLoading?: boolean } = {}) => {
-      if (options.showLoading ?? true) {
-        setMicrophoneDevicesLoaded(false);
-      }
-      setMicrophoneDevicesError(null);
-      try {
-        const devices = await listMicrophoneDevices();
-        if (signal?.cancelled) return;
-        setMicrophoneDevices(devices);
-        setMicrophoneDevicesLoaded(true);
-      } catch (err) {
-        console.error("[settings] list microphone devices failed", err);
-        if (signal?.cancelled) return;
-        setMicrophoneDevices([]);
-        setMicrophoneDevicesError(err instanceof Error ? err.message : String(err));
-        setMicrophoneDevicesLoaded(true);
-      }
-    },
-    [],
-  );
+  const loadMicrophoneDevices = useCallback(async (signal?: { cancelled: boolean }, showLoading = true) => {
+    if (showLoading) {
+      setMicrophoneDevicesLoaded(false);
+    }
+    setMicrophoneDevicesError(null);
+    try {
+      const devices = await listMicrophoneDevices();
+      if (signal?.cancelled) return;
+      setMicrophoneDevices(devices);
+      setMicrophoneDevicesLoaded(true);
+    } catch (err) {
+      console.error("[settings] list microphone devices failed", err);
+      if (signal?.cancelled) return;
+      setMicrophoneDevices([]);
+      setMicrophoneDevicesError(err instanceof Error ? err.message : String(err));
+      setMicrophoneDevicesLoaded(true);
+    }
+  }, []);
 
   useEffect(() => {
     const signal = { cancelled: false };
@@ -66,7 +63,7 @@ export function RecordingInputOutput() {
       const { listen } = await import("@tauri-apps/api/event");
       if (cancelled) return;
       const stopListening = await listen(EVENT_MICROPHONE_DEVICES_CHANGED, () => {
-        void loadMicrophoneDevices(undefined, { showLoading: false });
+        void loadMicrophoneDevices(undefined, false);
       });
       if (cancelled) {
         stopListening();
@@ -90,14 +87,6 @@ export function RecordingInputOutput() {
     );
   }
 
-  const onModeChange = (mode: HotkeyMode) => savePrefs({ ...prefs, hotkey: { ...prefs.hotkey, mode } });
-  const onShowCapsuleChange = (showCapsule: boolean) => savePrefs({ ...prefs, showCapsule });
-  const onMuteDuringRecordingChange = (muteDuringRecording: boolean) => savePrefs({ ...prefs, muteDuringRecording });
-  const onAudioCueChange = (audioCueOnRecord: boolean) => savePrefs({ ...prefs, audioCueOnRecord });
-  const onMicrophoneDeviceChange = (microphoneDeviceName: string) => savePrefs({ ...prefs, microphoneDeviceName });
-  const onPasteShortcutChange = (pasteShortcut: PasteShortcut) => savePrefs({ ...prefs, pasteShortcut });
-  const onAllowNonTsfFallbackChange = (allowNonTsfInsertionFallback: boolean) =>
-    savePrefs({ ...prefs, allowNonTsfInsertionFallback });
   const onPolishContextWindowChange = (raw: string) => {
     const parsed = raw === "" ? 0 : Number.parseInt(raw, 10);
     if (Number.isNaN(parsed)) return;
@@ -119,7 +108,7 @@ export function RecordingInputOutput() {
 
   useEffect(() => {
     if (microphoneDevicesLoaded && prefs.microphoneDeviceName && !preferredMicrophoneAvailable) {
-      savePrefs({ ...prefs, microphoneDeviceName: "" });
+      void savePrefs({ ...prefs, microphoneDeviceName: "" });
     }
   }, [microphoneDevicesLoaded, preferredMicrophoneAvailable, prefs, savePrefs]);
 
@@ -136,9 +125,9 @@ export function RecordingInputOutput() {
           <Microphone
             devices={microphoneDevices}
             selectedName={effectiveMicrophoneDeviceName}
-            onSelect={onMicrophoneDeviceChange}
+            onSelect={(name) => void savePrefs({ ...prefs, microphoneDeviceName: name })}
             onOpen={() => {
-              void loadMicrophoneDevices(undefined, { showLoading: false });
+              void loadMicrophoneDevices(undefined, false);
             }}
           />
           {microphoneDevicesError && (
@@ -156,7 +145,7 @@ export function RecordingInputOutput() {
         description={t("settings.recording.modeDesc")}
         options={modeOptions}
         value={prefs.hotkey.mode}
-        onChange={onModeChange}
+        onChange={(mode) => void savePrefs({ ...prefs, hotkey: { ...prefs.hotkey, mode } })}
       />
 
       {/* Shortcuts group */}
@@ -210,7 +199,7 @@ export function RecordingInputOutput() {
         title={t("settings.recording.capsuleLabel")}
         description={t("settings.recording.capsuleDesc")}
         checked={prefs.showCapsule}
-        onToggle={() => onShowCapsuleChange(!prefs.showCapsule)}
+        onToggle={() => void savePrefs({ ...prefs, showCapsule: !prefs.showCapsule })}
       />
 
       {/* Mute while recording */}
@@ -219,7 +208,7 @@ export function RecordingInputOutput() {
         title={t("settings.recording.muteDuringRecordingLabel")}
         description={t("settings.recording.muteDuringRecordingDesc")}
         checked={prefs.muteDuringRecording}
-        onToggle={() => onMuteDuringRecordingChange(!prefs.muteDuringRecording)}
+        onToggle={() => void savePrefs({ ...prefs, muteDuringRecording: !prefs.muteDuringRecording })}
       />
 
       {/* Audio cue */}
@@ -232,7 +221,10 @@ export function RecordingInputOutput() {
           <button type="button" onClick={() => playRecordStartCue()} className={STYLES.aiInlineButton}>
             {t("settings.recording.audioCuePreview")}
           </button>
-          <Toggle on={prefs.audioCueOnRecord} onToggle={() => onAudioCueChange(!prefs.audioCueOnRecord)} />
+          <Toggle
+            on={prefs.audioCueOnRecord}
+            onToggle={() => void savePrefs({ ...prefs, audioCueOnRecord: !prefs.audioCueOnRecord })}
+          />
         </div>
       </div>
 
@@ -249,7 +241,7 @@ export function RecordingInputOutput() {
                 onClick={() => {
                   const next =
                     checked ? prefs.workingLanguages.filter((l) => l !== lang) : [...prefs.workingLanguages, lang];
-                  void savePrefs((current) => ({ ...current, workingLanguages: next }));
+                  void savePrefs({ ...prefs, workingLanguages: next });
                 }}
                 className={`rounded-sm px-3 py-2 text-xs transition-colors duration-200 ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary text-foreground-variant hover:text-foreground"}`}
               >
@@ -298,7 +290,7 @@ export function RecordingInputOutput() {
                     `${STYLES.segmentButton} bg-secondary text-foreground`
                   : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`
                 }`}
-                onClick={() => onPasteShortcutChange(opt.value)}
+                onClick={() => void savePrefs({ ...prefs, pasteShortcut: opt.value })}
               >
                 {opt.label}
               </button>
@@ -312,7 +304,9 @@ export function RecordingInputOutput() {
           title={t("settings.recording.allowNonTsfFallbackLabel")}
           description={t("settings.recording.allowNonTsfFallbackDesc")}
           checked={prefs.allowNonTsfInsertionFallback}
-          onToggle={() => onAllowNonTsfFallbackChange(!prefs.allowNonTsfInsertionFallback)}
+          onToggle={() =>
+            void savePrefs({ ...prefs, allowNonTsfInsertionFallback: !prefs.allowNonTsfInsertionFallback })
+          }
         />
       )}
 

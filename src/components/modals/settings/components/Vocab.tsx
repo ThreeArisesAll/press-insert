@@ -18,10 +18,11 @@ import { EVENT_VOCAB_UPDATED } from "../../../../constants/tauriEvents";
 
 const NEW_PRESET_DRAFT_ID = "__new__";
 const NUM_TOKEN = "{num}";
+const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function isSupportedCorrectionRule(pattern: string, replacement: string) {
-  const tokenCount = pattern.split(NUM_TOKEN).length - 1;
   if (!pattern) return false;
+  const tokenCount = pattern.split(NUM_TOKEN).length - 1;
   if (tokenCount > 1) return false;
   if (replacement.includes(NUM_TOKEN) && tokenCount === 0) return false;
   if (tokenCount === 1) {
@@ -39,7 +40,6 @@ export function Vocab() {
 
   const [error, setError] = useState<string | null>(null);
   const [presets, setPresets] = useState<VocabPreset[]>(DEFAULT_VOCAB_PRESETS);
-  const [selectedPresetIds, setSelectedPresetIds] = useState<string[]>([]);
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   const [presetNameDraft, setPresetNameDraft] = useState("");
   const [presetPhrasesDraft, setPresetPhrasesDraft] = useState("");
@@ -53,7 +53,7 @@ export function Vocab() {
       const data = await listVocab();
       setEntries(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errMessage(e));
     } finally {
       setLoading(false);
     }
@@ -64,7 +64,7 @@ export function Vocab() {
       const data = await listCorrectionRules();
       setCorrectionRules(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errMessage(e));
     }
   };
 
@@ -77,7 +77,7 @@ export function Vocab() {
     refreshAll();
     void loadVocabPresets()
       .then(setPresets)
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+      .catch((err) => setError(errMessage(err)));
     if (!isTauri) return;
     let unlisten: (() => void) | undefined;
     let cancelled = false;
@@ -98,9 +98,13 @@ export function Vocab() {
   const onAdd = async () => {
     const phrase = inputRef.current?.value.trim();
     if (!phrase) return;
-    await addVocab(phrase);
-    if (inputRef.current) inputRef.current.value = "";
-    refresh();
+    try {
+      await addVocab(phrase);
+      if (inputRef.current) inputRef.current.value = "";
+      refresh();
+    } catch (err) {
+      setError(errMessage(err));
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -124,7 +128,7 @@ export function Vocab() {
       setRulePatternDraft("");
       setRuleReplacementDraft("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errMessage(err));
     }
   };
 
@@ -133,7 +137,7 @@ export function Vocab() {
       await removeCorrectionRule(id);
       setCorrectionRules((prev) => prev.filter((r) => r.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errMessage(err));
     }
   };
 
@@ -144,13 +148,27 @@ export function Vocab() {
       await setCorrectionRuleEnabled(rule.id, next);
     } catch (err) {
       setCorrectionRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, enabled: rule.enabled } : r)));
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errMessage(err));
     }
   };
 
   const onRemove = async (id: string) => {
-    await removeVocab(id);
-    setEntries((prev) => prev.filter((e) => e.id !== id));
+    try {
+      await removeVocab(id);
+      setEntries((prev) => prev.filter((e) => e.id !== id));
+    } catch (err) {
+      setError(errMessage(err));
+    }
+  };
+
+  const onClearAll = async () => {
+    try {
+      await Promise.all(entries.map((e) => removeVocab(e.id)));
+      setEntries([]);
+    } catch (err) {
+      setError(errMessage(err));
+      refresh();
+    }
   };
 
   const onToggle = async (entry: DictionaryEntry) => {
@@ -160,7 +178,7 @@ export function Vocab() {
       await setVocabEnabled(entry.id, next);
     } catch (err) {
       setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, enabled: entry.enabled } : e)));
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errMessage(err));
     }
   };
 
@@ -191,7 +209,7 @@ export function Vocab() {
       setPresets(next);
       setEditingPresetId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errMessage(err));
     }
   };
 
@@ -201,38 +219,34 @@ export function Vocab() {
     setPresetPhrasesDraft("");
   };
 
-  const applySelectedPresets = async () => {
-    const selected = presets.filter((p) => selectedPresetIds.includes(p.id));
-    if (selected.length === 0) return;
+  const applyPreset = async (preset: VocabPreset) => {
     const byPhrase = new Map<string, DictionaryEntry[]>();
-    const addedPhrases = new Set<string>();
     for (const entry of entries) {
       const key = entry.phrase.trim().toLowerCase();
       if (!byPhrase.has(key)) byPhrase.set(key, []);
       byPhrase.get(key)?.push(entry);
     }
     let failures = 0;
-    for (const p of selected) {
-      for (const phrase of p.phrases) {
-        const key = phrase.trim().toLowerCase();
-        if (addedPhrases.has(key)) continue;
-        const existing = byPhrase.get(key) || [];
-        if (existing.length === 0) {
+    const seen = new Set<string>();
+    for (const phrase of preset.phrases) {
+      const key = phrase.trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const existing = byPhrase.get(key) || [];
+      if (existing.length === 0) {
+        try {
+          await addVocab(phrase);
+        } catch {
+          failures += 1;
+        }
+        continue;
+      }
+      for (const item of existing) {
+        if (!item.enabled) {
           try {
-            await addVocab(phrase);
-            addedPhrases.add(key);
+            await setVocabEnabled(item.id, true);
           } catch {
             failures += 1;
-          }
-          continue;
-        }
-        for (const item of existing) {
-          if (!item.enabled) {
-            try {
-              await setVocabEnabled(item.id, true);
-            } catch {
-              failures += 1;
-            }
           }
         }
       }
@@ -244,124 +258,131 @@ export function Vocab() {
   };
 
   return (
-    <>
-      <Card padding={0} className="!bg-background">
-        <section className="border-b border-border/20 p-4">
-          <div className="grid grid-cols-[1fr_auto] gap-2">
-            <div>
-              <div className="text-sm text-foreground">{t("vocab.presets.title")}</div>
-              <div className="flex gap-2 items-center flex-wrap mt-2">
-                {presets.map((p) => (
+    <Card padding={0} className="!bg-background">
+      <section className="border-b border-border/20 p-4">
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          <div>
+            <div className="text-sm text-foreground">{t("vocab.presets.title")}</div>
+            <div className="flex gap-2 items-center flex-wrap mt-2">
+              {presets.map((p) => (
+                <span
+                  key={p.id}
+                  className="inline-flex items-center gap-1 border border-border/20 rounded-full px-2 py-1 text-xs text-foreground bg-transparent transition-colors duration-200 hover:bg-primary"
+                >
                   <button
-                    key={p.id}
-                    onClick={() => startEditPreset(p)}
-                    className={`border border-border/20 rounded-full px-2 py-1 text-xs text-foreground hover:bg-primary transition-colors duration-200 ${selectedPresetIds.includes(p.id) ? "bg-secondary" : "bg-transparent"}`}
+                    onClick={() => void applyPreset(p)}
+                    className="bg-transparent border-0 p-0 text-xs text-foreground"
                   >
                     {p.name}
                   </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex gap-2 items-start">
-              <Btn size="sm" variant="ghost" onClick={createPreset}>
-                {t("vocab.presets.create")}
-              </Btn>
-              <Btn size="sm" variant="primary" onClick={applySelectedPresets}>
-                {t("vocab.presets.apply")}
-              </Btn>
-            </div>
-          </div>
-          {editingPresetId && (
-            <div className="mt-2 grid gap-2">
-              <input
-                value={presetNameDraft}
-                onChange={(e) => setPresetNameDraft(e.target.value)}
-                placeholder={t("vocab.presets.namePlaceholder")}
-                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
-              />
-              <textarea
-                value={presetPhrasesDraft}
-                onChange={(e) => setPresetPhrasesDraft(e.target.value)}
-                placeholder={t("vocab.presets.wordsPlaceholder")}
-                rows={6}
-                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
-              />
-              <div className="flex gap-2">
-                <Btn size="sm" variant="primary" onClick={() => void savePreset()}>
-                  {t("vocab.presets.save")}
-                </Btn>
-                <Btn size="sm" variant="ghost" onClick={() => setEditingPresetId(null)}>
-                  {t("common.cancel")}
-                </Btn>
-              </div>
-            </div>
-          )}
-        </section>
-        <section className="border-b border-border/20 p-4">
-          <div className="mb-2 text-sm text-foreground">{t("vocab.corrections.title")}</div>
-          <div className="grid gap-2">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
-              <input
-                value={rulePatternDraft}
-                onChange={(e) => setRulePatternDraft(e.target.value)}
-                placeholder={t("vocab.corrections.patternPlaceholder")}
-                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
-              />
-              <span className="text-foreground text-sm">→</span>
-              <input
-                value={ruleReplacementDraft}
-                onChange={(e) => setRuleReplacementDraft(e.target.value)}
-                placeholder={t("vocab.corrections.replacementPlaceholder")}
-                className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
-              />
-              <Btn size="md" variant="primary" onClick={() => void onAddCorrectionRule()}>
-                {t("common.add")}
-              </Btn>
-            </div>
-            <div className={`flex flex-wrap gap-2 ${correctionRules.length ? "" : ""}`}>
-              {correctionRules.length === 0 && (
-                <span className="text-xs text-foreground-variant">{t("vocab.corrections.empty")}</span>
-              )}
-              {correctionRules.map((rule) => (
-                <CorrectionRuleChip
-                  key={rule.id}
-                  rule={rule}
-                  onToggle={() => void onToggleCorrectionRule(rule)}
-                  onRemove={() => void onRemoveCorrectionRule(rule.id)}
-                />
+                  <button
+                    onClick={() => startEditPreset(p)}
+                    title={t("vocab.presets.edit")}
+                    className="p-0 border-0 bg-transparent text-[10px] text-foreground hover:text-primary transition-colors duration-200"
+                  >
+                    ✎
+                  </button>
+                </span>
               ))}
             </div>
           </div>
-        </section>
-        <section className="p-4">
-          <div className="mb-2 text-sm text-foreground">{t("vocab.sectionTitle")}</div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-start">
+            <Btn size="sm" variant="ghost" onClick={createPreset}>
+              {t("vocab.presets.create")}
+            </Btn>
+          </div>
+        </div>
+        {editingPresetId && (
+          <div className="mt-2 grid gap-2">
             <input
-              ref={inputRef}
-              placeholder={t("vocab.placeholder")}
-              onKeyDown={onKeyDown}
-              className="px-3 py-2 w-full rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+              value={presetNameDraft}
+              onChange={(e) => setPresetNameDraft(e.target.value)}
+              placeholder={t("vocab.presets.namePlaceholder")}
+              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
             />
-            <Btn variant="primary" icon="plus" onClick={onAdd}>
+            <textarea
+              value={presetPhrasesDraft}
+              onChange={(e) => setPresetPhrasesDraft(e.target.value)}
+              placeholder={t("vocab.presets.wordsPlaceholder")}
+              rows={6}
+              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+            />
+            <div className="flex gap-2">
+              <Btn size="sm" variant="primary" onClick={() => void savePreset()}>
+                {t("vocab.presets.save")}
+              </Btn>
+              <Btn size="sm" variant="ghost" onClick={() => setEditingPresetId(null)}>
+                {t("common.cancel")}
+              </Btn>
+            </div>
+          </div>
+        )}
+      </section>
+      <section className="border-b border-border/20 p-4">
+        <div className="mb-2 text-sm text-foreground">{t("vocab.corrections.title")}</div>
+        <div className="grid gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
+            <input
+              value={rulePatternDraft}
+              onChange={(e) => setRulePatternDraft(e.target.value)}
+              placeholder={t("vocab.corrections.patternPlaceholder")}
+              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+            />
+            <span className="text-foreground text-sm">→</span>
+            <input
+              value={ruleReplacementDraft}
+              onChange={(e) => setRuleReplacementDraft(e.target.value)}
+              placeholder={t("vocab.corrections.replacementPlaceholder")}
+              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+            />
+            <Btn size="md" variant="primary" onClick={() => void onAddCorrectionRule()}>
               {t("common.add")}
             </Btn>
           </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {loading && <div className="text-xs text-foreground-variant">{t("common.loading")}</div>}
-            {!loading && error && (
-              <div className="text-xs text-destructive">{t("vocab.loadFailed", { err: error })}</div>
+          <div className="flex flex-wrap gap-2">
+            {correctionRules.length === 0 && (
+              <span className="text-xs text-foreground-variant">{t("vocab.corrections.empty")}</span>
             )}
-            {!loading && !error && entries.length === 0 && (
-              <div className="text-xs text-foreground-variant">{t("vocab.empty")}</div>
-            )}
-            {!error &&
-              entries.map((e) => (
-                <VocabChip key={e.id} entry={e} onRemove={() => onRemove(e.id)} onToggle={() => onToggle(e)} />
-              ))}
+            {correctionRules.map((rule) => (
+              <CorrectionRuleChip
+                key={rule.id}
+                rule={rule}
+                onToggle={() => void onToggleCorrectionRule(rule)}
+                onRemove={() => void onRemoveCorrectionRule(rule.id)}
+              />
+            ))}
           </div>
-        </section>
-      </Card>
-    </>
+        </div>
+      </section>
+      <section className="p-4">
+        <div className="mb-2 text-sm text-foreground">{t("vocab.sectionTitle")}</div>
+        <div className="flex gap-2">
+          <input
+            ref={inputRef}
+            placeholder={t("vocab.placeholder")}
+            onKeyDown={onKeyDown}
+            className="px-3 py-2 w-full rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+          />
+          <Btn variant="primary" onClick={onAdd}>
+            {t("common.add")}
+          </Btn>
+          <Btn variant="ghost" onClick={() => void onClearAll()} disabled={entries.length === 0}>
+            {t("common.clear")}
+          </Btn>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {loading && <div className="text-xs text-foreground-variant">{t("common.loading")}</div>}
+          {!loading && error && <div className="text-xs text-destructive">{t("vocab.loadFailed", { err: error })}</div>}
+          {!loading && !error && entries.length === 0 && (
+            <div className="text-xs text-foreground-variant">{t("vocab.empty")}</div>
+          )}
+          {!error &&
+            entries.map((e) => (
+              <VocabChip key={e.id} entry={e} onRemove={() => onRemove(e.id)} onToggle={() => onToggle(e)} />
+            ))}
+        </div>
+      </section>
+    </Card>
   );
 }
 

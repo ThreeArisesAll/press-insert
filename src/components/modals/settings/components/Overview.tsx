@@ -3,53 +3,19 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
 import { formatComboLabel } from "../../../../lib/hotkey";
 import { getCredentials, listHistory } from "../../../../lib/ipc";
-import type { CredentialsStatus, DictationSession, PolishMode } from "../../../../lib/types";
+import type { CredentialsStatus, DictationSession } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
+import { useTauriEventListener } from "../../../../hooks/useTauriEventListener";
 import { Btn, Card, Pill } from "./shared";
 import { EVENT_CREDENTIALS_CHANGED } from "../../../../constants/tauriEvents";
-
-function useModeLabels(): Record<PolishMode, string> {
-  const { t } = useTranslation();
-  return {
-    raw: t("style.modes.raw.name"),
-    light: t("style.modes.light.name"),
-    structured: t("style.modes.structured.name"),
-    formal: t("style.modes.formal.name"),
-  };
-}
+import { ASR_PRESETS, LLM_PRESETS } from "./Providers";
 
 interface OverviewProps {
   onOpenHistory?: () => void;
 }
 
-const ASR_NAME_KEY_BY_ID: Record<string, string> = {
-  volcengine: "asrVolcengine",
-  bailian: "asrBailian",
-  siliconflow: "asrSiliconflow",
-  zhipu: "asrZhipu",
-  groq: "asrGroq",
-  whisper: "asrWhisper",
-  openrouter: "asrOpenrouter",
-  "xiaomi-mimo-asr": "asrXiaomiMimo",
-};
-
-const LLM_NAME_KEY_BY_ID: Record<string, string> = {
-  ark: "ark",
-  deepseek: "deepseek",
-  siliconflow: "siliconflow",
-  openai: "openai",
-  codex_oauth: "codexOAuth",
-  mimo: "mimo",
-  cometapi: "cometapi",
-  openrouterFree: "openrouterFree",
-  alibabaCoding: "alibabaCoding",
-  codingPlanX: "codingPlanX",
-  custom: "custom",
-};
-
 export function Overview({ onOpenHistory }: OverviewProps) {
   const { t } = useTranslation();
-  const modeLabel = useModeLabels();
   const [history, setHistory] = useState<DictationSession[]>([]);
   const [historyError, setHistoryError] = useState(false);
   const [credsError, setCredsError] = useState(false);
@@ -96,28 +62,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
     refreshCredentials();
   }, [refreshCredentials, prefs?.activeAsrProvider, prefs?.activeLlmProvider]);
 
-  useEffect(() => {
-    let cancelled = false;
-    let unlisten: (() => void) | undefined;
-    (async () => {
-      try {
-        const { listen } = await import("@tauri-apps/api/event");
-        const handle = await listen(EVENT_CREDENTIALS_CHANGED, () => {
-          if (cancelled) return;
-          refreshCredentials();
-        });
-        if (cancelled) {
-          handle();
-        } else {
-          unlisten = handle;
-        }
-      } catch {}
-    })();
-    return () => {
-      cancelled = true;
-      unlisten?.();
-    };
-  }, [refreshCredentials]);
+  useTauriEventListener(EVENT_CREDENTIALS_CHANGED, () => refreshCredentials());
 
   const metrics = useMemo(() => {
     const today = new Date();
@@ -146,15 +91,16 @@ export function Overview({ onOpenHistory }: OverviewProps) {
 
   const asrProviderId = creds.activeAsrProvider || "volcengine";
   const llmProviderId = creds.activeLlmProvider || "ark";
-  const asrNameKey = ASR_NAME_KEY_BY_ID[asrProviderId];
-  const llmNameKey = LLM_NAME_KEY_BY_ID[llmProviderId];
-  const asrProviderName = asrNameKey ? t(`settings.providers.presets.${asrNameKey}`) : asrProviderId;
-  const llmProviderName = llmNameKey ? t(`settings.providers.presets.${llmNameKey}`) : llmProviderId;
+  const asrPreset = ASR_PRESETS.find((p) => p.id === asrProviderId);
+  const llmPreset = LLM_PRESETS.find((p) => p.id === llmProviderId);
+  const asrProviderName = asrPreset ? t(`settings.providers.presets.${asrPreset.nameKey}`) : asrProviderId;
+  const llmProviderName = llmPreset ? t(`settings.providers.presets.${llmPreset.nameKey}`) : llmProviderId;
 
   return (
     <>
       <div className="grid grid-cols-2 gap-2 mb-2">
         <ProviderCard
+          icon="mic"
           kind={t("overview.asrKind")}
           name={asrProviderName}
           subname={asrProviderId}
@@ -166,6 +112,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
           }
         />
         <ProviderCard
+          icon="sparkle"
           kind={t("overview.llmKind")}
           name={llmProviderName}
           subname={llmProviderId}
@@ -256,7 +203,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
                   </div>
                 )}
                 {history.slice(0, 5).map((s) => (
-                  <RecentRow key={s.id} session={s} modeLabel={modeLabel} />
+                  <RecentRow key={s.id} session={s} />
                 ))}
               </>
             }
@@ -268,19 +215,19 @@ export function Overview({ onOpenHistory }: OverviewProps) {
 }
 
 interface ProviderCardProps {
+  icon: string;
   kind: string;
   name: string;
   subname: string;
   status: "configured" | "notConfigured" | "error";
 }
 
-function ProviderCard({ kind, name, subname, status }: ProviderCardProps) {
+function ProviderCard({ icon, kind, name, subname, status }: ProviderCardProps) {
   const { t } = useTranslation();
-  const isAsr = kind === t("overview.asrKind");
   return (
     <Card padding={16} className="flex items-center gap-4 !bg-background">
       <div className="w-10 h-10 rounded-full bg-secondary text-background flex items-center justify-center">
-        <Icon name={isAsr ? "mic" : "sparkle"} size={16} />
+        <Icon name={icon} size={16} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
@@ -356,14 +303,14 @@ function WeekChart({ data }: { data: number[] }) {
   );
 }
 
-function RecentRow({ session, modeLabel }: { session: DictationSession; modeLabel: Record<PolishMode, string> }) {
+function RecentRow({ session }: { session: DictationSession }) {
   const { t } = useTranslation();
   return (
     <div className="p-4 flex gap-2 items-start">
       <div className="flex flex-col items-start gap-2 min-w-[64px]">
         <span className="text-xs text-foreground-variant">{formatTime(session.createdAt)}</span>
         <Pill size="sm" tone="default">
-          {modeLabel[session.mode]}
+          {t(`style.modes.${session.mode}.name`)}
         </Pill>
       </div>
       <div className="flex-1 text-xs text-foreground whitespace-pre-line overflow-hidden">

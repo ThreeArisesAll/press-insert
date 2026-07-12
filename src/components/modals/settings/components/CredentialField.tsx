@@ -27,7 +27,7 @@ export function CredentialField({
   mask,
   defaultValue,
   trailing,
-  contentClassName,
+  contentClassName = "justify-end",
 }: CredentialFieldProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState("");
@@ -43,10 +43,6 @@ export function CredentialField({
     setDirty(false);
     setReadError(false);
     setValue("");
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
     readCredential(account)
       .then((v) => {
         if (cancelled) return;
@@ -61,17 +57,15 @@ export function CredentialField({
       });
     return () => {
       cancelled = true;
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
     };
   }, [account]);
 
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, []);
-
-  const save = async (v: string, force = false) => {
-    if (!loaded || (!dirty && !force)) return;
+  // ponytail: callers pre-check loaded/dirty, so save has no guard
+  const save = async (v: string) => {
     try {
       await setCredential(account, v);
       setDirty(false);
@@ -86,7 +80,7 @@ export function CredentialField({
     if (!loaded) return;
     setDirty(true);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = window.setTimeout(() => save(v, true), 300);
+    debounceRef.current = window.setTimeout(() => save(v), 300);
   };
 
   const onBlur = () => {
@@ -95,14 +89,14 @@ export function CredentialField({
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
     }
-    save(value, true);
+    save(value);
   };
 
   const fillDefault = async () => {
     if (!loaded || !defaultValue) return;
     setValue(defaultValue);
     setDirty(true);
-    await save(defaultValue, true);
+    await save(defaultValue);
   };
 
   const onCopy = async () => {
@@ -136,12 +130,7 @@ export function CredentialField({
             className={`${STYLES.aiInput} ${mono ? "font-mono" : ""}`}
           />
           {defaultValue && !value && loaded && (
-            <button
-              onClick={fillDefault}
-              title={t("settings.providers.fillDefault")}
-              className={ICON_BTN_CLASS}
-              disabled={!loaded}
-            >
+            <button onClick={fillDefault} title={t("settings.providers.fillDefault")} className={ICON_BTN_CLASS}>
               <Icon name="check" size={12} />
             </button>
           )}

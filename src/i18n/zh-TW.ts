@@ -216,11 +216,11 @@ export const zhTW: typeof zhCN = {
     },
     presets: {
       title: "場景預設",
-      tip: "可多選批量啟用，支援編輯和新建。",
+      tip: "點擊直接套用，支援編輯和新建。",
       create: "新建預設",
-      apply: "啓用所選",
       save: "保存預設",
       newPreset: "新預設",
+      edit: "編輯預設",
       namePlaceholder: "預設名稱",
       wordsPlaceholder: "詞條（用逗號或換行分隔）",
     },

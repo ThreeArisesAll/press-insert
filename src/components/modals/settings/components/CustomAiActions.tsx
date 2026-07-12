@@ -27,16 +27,6 @@ export interface CustomAiActionsProps {
   onConfigChange: (config: AiEngineConfig) => void;
 }
 
-function normalizeUpdatedCustomAction(customAction: CustomAiFunctionConfig): CustomAiFunctionConfig {
-  return normalizeCustomActionAuthoringState({
-    ...customAction,
-    variable_defaults: pruneVariableDefaultsToTemplate(
-      customAction.variable_defaults,
-      getCustomActionRuntimeVariables(customAction),
-    ),
-  });
-}
-
 export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
@@ -82,7 +72,13 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
         const nextCustomAction = { ...customAction, [key]: value };
 
         if (key === "system_prompt_template" || key === "user_prompt_template") {
-          return normalizeUpdatedCustomAction(nextCustomAction);
+          return normalizeCustomActionAuthoringState({
+            ...nextCustomAction,
+            variable_defaults: pruneVariableDefaultsToTemplate(
+              nextCustomAction.variable_defaults,
+              getCustomActionRuntimeVariables(nextCustomAction),
+            ),
+          });
         }
 
         return normalizeCustomActionAuthoringState(nextCustomAction);
@@ -91,7 +87,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
       if (key === "name") {
         setNameErrors(
           findDuplicateNameErrors(
-            nextFunctions ?? [],
+            nextFunctions,
             (fn) => fn.name,
             (fn) => fn.id,
             t("customAction.duplicateName"),
@@ -137,15 +133,12 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
       {customAiActions.length === 0 ?
         <div className={`${STYLES.aiCardInner} text-xs text-foreground-variant`}>{t("settings.noCustomAiActions")}</div>
       : customAiActions.map((customAction) => {
-          // Extract template variables
-          const systemTemplateVariables = extractTemplateVariables(customAction.system_prompt_template);
-          const userTemplateVariables = extractTemplateVariables(customAction.user_prompt_template);
-          const allTemplateVariables = Array.from(new Set([...systemTemplateVariables, ...userTemplateVariables]));
+          const runtimeVariableNames = getCustomActionRuntimeVariables(customAction);
+          const hasInputPlaceholder = extractTemplateVariables(customAction.user_prompt_template).includes("input");
+          const allTemplateVariables = hasInputPlaceholder ? [...runtimeVariableNames, "input"] : runtimeVariableNames;
           const defaults = normalizeVariableDefaults(customAction.variable_defaults);
-          const runtimeVariableNames = allTemplateVariables.filter((variable) => variable !== "input");
           const resolvedVariableNames = runtimeVariableNames.filter((variable) => defaults[variable]?.trim());
           const unresolvedVariableNames = runtimeVariableNames.filter((variable) => !defaults[variable]?.trim());
-          const hasInputPlaceholder = userTemplateVariables.includes("input");
 
           return (
             <div key={customAction.id} className={`${STYLES.aiCardInner} space-y-2`}>

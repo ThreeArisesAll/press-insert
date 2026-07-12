@@ -222,11 +222,11 @@ export const ja: typeof zhCN = {
     },
     presets: {
       title: "シーンプリセット",
-      tip: "複数選択で一括適用。編集・新規作成対応。",
+      tip: "クリックで適用。編集・新規作成対応。",
       create: "プリセット新規作成",
-      apply: "選択中を有効化",
       save: "プリセットを保存",
       newPreset: "新しいプリセット",
+      edit: "プリセットを編集",
       namePlaceholder: "プリセット名",
       wordsPlaceholder: "語彙（カンマまたは改行区切り）",
     },

@@ -8,32 +8,22 @@ import type { DictationSession, PolishMode } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Btn, Card, Pill } from "./shared";
 
-function useFilters(): Array<{ id: "all" | PolishMode; label: string }> {
+export function History() {
   const { t } = useTranslation();
-  return [
+  const os = detectOS();
+  const FILTERS: Array<{ id: "all" | PolishMode; label: string }> = [
     { id: "all", label: t("history.filterAll") },
     { id: "raw", label: t("style.modes.raw.name") },
     { id: "light", label: t("style.modes.light.name") },
     { id: "structured", label: t("style.modes.structured.name") },
     { id: "formal", label: t("style.modes.formal.name") },
   ];
-}
-
-function useModeLabel(): Record<PolishMode, string> {
-  const { t } = useTranslation();
-  return {
+  const MODE_LABEL: Record<PolishMode, string> = {
     raw: t("style.modes.raw.name"),
     light: t("style.modes.light.name"),
     structured: t("style.modes.structured.name"),
     formal: t("style.modes.formal.name"),
   };
-}
-
-export function History() {
-  const { t } = useTranslation();
-  const os = detectOS();
-  const FILTERS = useFilters();
-  const MODE_LABEL = useModeLabel();
   const [filter, setFilter] = useState<"all" | PolishMode>("all");
   const [items, setItems] = useState<DictationSession[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -42,14 +32,7 @@ export function History() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [justCopied, setJustCopied] = useState(false);
   const [audioMissingIds, setAudioMissingIds] = useState<Set<string>>(() => new Set());
-  const markAudioMissing = useCallback((id: string) => {
-    setAudioMissingIds((prev) => {
-      if (prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
-  }, []);
+  const markAudioMissing = (id: string) => setAudioMissingIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const { prefs } = useHotkeySettings();
 
   const refresh = useCallback(async () => {
@@ -108,11 +91,7 @@ export function History() {
   const onExportAudio = async () => {
     if (!item || !item.hasAudioRecording) return;
     try {
-      const bytes = await readAudioRecording(item.id);
-      if (bytes.byteLength === 0) throw new Error("empty recording");
-      const buffer = new ArrayBuffer(bytes.byteLength);
-      new Uint8Array(buffer).set(bytes);
-      const blob = new Blob([buffer], { type: "audio/wav" });
+      const blob = await loadAudioBlob(item.id);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -125,7 +104,7 @@ export function History() {
     } catch (error) {
       console.error("[history] failed to export recording", error);
       const msg = errorMessage(error);
-      if (msg.includes("recording not found") || msg.includes("not found")) {
+      if (msg.includes("not found")) {
         markAudioMissing(item.id);
         return;
       }
@@ -289,6 +268,15 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
+async function loadAudioBlob(sessionId: string): Promise<Blob> {
+  const bytes = await readAudioRecording(sessionId);
+  if (bytes.byteLength === 0) throw new Error("empty recording");
+  // ponytail: ArrayBuffer copy needed for TS BlobPart compatibility (Uint8Array<ArrayBufferLike> ≠ BlobPart)
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
 function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onMissing?: () => void }) {
   const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
@@ -305,18 +293,13 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
     setStatus("loading");
     setErrorText(null);
     try {
-      const bytes = await readAudioRecording(sessionId);
-      if (bytes.byteLength === 0) throw new Error("empty recording");
-      const buffer = new ArrayBuffer(bytes.byteLength);
-      new Uint8Array(buffer).set(bytes);
-      const blob = new Blob([buffer], { type: "audio/wav" });
-      const objectUrl = URL.createObjectURL(blob);
-      setUrl(objectUrl);
+      const blob = await loadAudioBlob(sessionId);
+      setUrl(URL.createObjectURL(blob));
       setStatus("ready");
     } catch (error) {
       console.error("[history] load recording failed", error);
       const msg = errorMessage(error);
-      if (msg.includes("recording not found") || msg.includes("not found")) {
+      if (msg.includes("not found")) {
         onMissing?.();
         return;
       }

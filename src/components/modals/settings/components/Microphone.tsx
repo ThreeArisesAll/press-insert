@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../../../lib/ipc";
 import type { MicrophoneDevice } from "../../../../lib/types";
@@ -18,14 +18,6 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState(0);
-  // Serialize start/stop — avoid listener state misalignment with Rust side on rapid open/close.
-  const monitorQueueRef = useRef<Promise<void>>(Promise.resolve());
-
-  const enqueueMonitorTask = useCallback((task: () => Promise<void>) => {
-    const next = monitorQueueRef.current.catch(() => undefined).then(task);
-    monitorQueueRef.current = next.catch(() => undefined);
-    return next;
-  }, []);
 
   // Monitor selected device level when dropdown is open; stop and reset on close.
   useEffect(() => {
@@ -33,44 +25,37 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
       setLevel(0);
       return;
     }
-    let unlisten: (() => void) | undefined;
+
+    if (!isTauri) {
+      // ponytail: mock level for dev mode outside Tauri
+      const tick = window.setInterval(() => {
+        setLevel(0.25 + Math.random() * 0.55);
+      }, 120);
+      return () => window.clearInterval(tick);
+    }
+
     let cancelled = false;
+    let unlisten: (() => void) | undefined;
     let timer: number | undefined;
 
     async function start() {
-      await enqueueMonitorTask(async () => {
-        try {
-          if (isTauri) {
-            const { listen } = await import("@tauri-apps/api/event");
-            if (cancelled) return;
-            const stopListening = await listen<{ level: number }>(EVENT_MICROPHONE_LEVEL, (event) => {
-              setLevel(Math.max(0, Math.min(1, event.payload.level ?? 0)));
-            });
-            if (cancelled) {
-              stopListening();
-              return;
-            }
-            unlisten = stopListening;
-            await startMicrophoneLevelMonitor(selectedName);
-            if (cancelled) {
-              unlisten?.();
-              unlisten = undefined;
-              await stopMicrophoneLevelMonitor();
-            }
-          } else {
-            const tick = window.setInterval(() => {
-              setLevel(0.25 + Math.random() * 0.55);
-            }, 120);
-            if (cancelled) {
-              window.clearInterval(tick);
-              return;
-            }
-            unlisten = () => window.clearInterval(tick);
-          }
-        } catch (err) {
-          console.warn("[settings] microphone level monitor failed", err);
+      try {
+        const { listen } = await import("@tauri-apps/api/event");
+        if (cancelled) return;
+        const stopListening = await listen<{ level: number }>(EVENT_MICROPHONE_LEVEL, (event) => {
+          setLevel(Math.max(0, Math.min(1, event.payload.level ?? 0)));
+        });
+        if (cancelled) {
+          stopListening();
+          return;
         }
-      });
+        unlisten = stopListening;
+        await startMicrophoneLevelMonitor(selectedName);
+        // Cleanup may have run during await — stop the monitor we just started.
+        if (cancelled) await stopMicrophoneLevelMonitor();
+      } catch (err) {
+        console.warn("[settings] microphone level monitor failed", err);
+      }
     }
 
     timer = window.setTimeout(() => {
@@ -79,13 +64,11 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
     return () => {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
-      void enqueueMonitorTask(async () => {
-        unlisten?.();
-        unlisten = undefined;
-        await stopMicrophoneLevelMonitor();
-      });
+      unlisten?.();
+      unlisten = undefined;
+      void stopMicrophoneLevelMonitor();
     };
-  }, [enqueueMonitorTask, open, selectedName]);
+  }, [open, selectedName]);
 
   // Selected item (default mic or specific device) has volume bar on right; Select appends checkmark after it.
   const options = useMemo<SelectOption[]>(() => {
@@ -119,17 +102,18 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
   );
 }
 
+const LEVEL_BAR_WEIGHTS = [0.4, 0.7, 1, 0.7, 0.4] as const;
+
 function LevelMeter({ level }: { level: number }) {
-  const amplified = Math.min(1, Math.max(0, level * 4.5));
-  const bars = [0.4, 0.7, 1, 0.7, 0.4];
+  const amplified = Math.min(1, level * 4.5);
   return (
     <span className="inline-flex items-center gap-2 shrink-0">
-      {bars.map((weight, index) => {
+      {LEVEL_BAR_WEIGHTS.map((weight, index) => {
         const intensity = Math.min(1, amplified * (0.85 + weight * 0.35));
         const height = 4 + intensity * (10 * weight);
         return (
           <span
-            key={`${weight}-${index}`}
+            key={index}
             className={`w-1 rounded-full ${intensity > 0.08 ? "bg-foreground" : "bg-foreground/20"}`}
             style={{
               height,

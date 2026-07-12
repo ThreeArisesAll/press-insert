@@ -3,6 +3,7 @@ import { Card, PrefsLoadingCard } from "./shared";
 import { SettingsSwitch } from "../../../../components/ui/SettingsSwitch";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";
+
 export function SelectionQa() {
   const { t } = useTranslation();
   const { prefs, loading, error, refresh, updatePrefs: savePrefs } = useHotkeySettings();
@@ -21,9 +22,7 @@ export function SelectionQa() {
         title={t("SelectionQa.history.title")}
         description={t("SelectionQa.history.desc")}
         checked={prefs.qaSaveHistory}
-        onToggle={() => {
-          void savePrefs((current) => ({ ...current, qaSaveHistory: !prefs.qaSaveHistory }));
-        }}
+        onToggle={() => void savePrefs((current) => ({ ...current, qaSaveHistory: !current.qaSaveHistory }))}
       />
 
       <Card className="!bg-surface-variant !border-0">

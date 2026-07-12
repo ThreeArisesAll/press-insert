@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   createStylePackFromTemplate,
@@ -8,7 +8,6 @@ import {
   importStylePackFromZip,
   isTauri,
   listStylePacks,
-  resetBuiltinStylePack,
   saveStylePack,
   setActiveStylePack,
 } from "../../../../lib/ipc";
@@ -18,16 +17,7 @@ import { Btn, Pill } from "./shared";
 import { EVENT_PREFS_CHANGED } from "../../../../constants/tauriEvents";
 import { X, Icon } from "../../../Icon";
 
-type BusyAction =
-  | "loading"
-  | "saving"
-  | "importing"
-  | "exporting"
-  | "activating"
-  | "resetting"
-  | "deleting"
-  | "creating"
-  | null;
+type BusyAction = "loading" | "saving" | "importing" | "exporting" | "activating" | "deleting" | "creating" | null;
 
 const BUILTIN_RAW_ID = "builtin.raw";
 const BUILTIN_BODY_ORDER = ["builtin.light", "builtin.structured", "builtin.formal"];
@@ -92,10 +82,6 @@ function sanitizeZipFileName(name: string) {
     .toLowerCase();
 }
 
-export function generateStylePackNameSuffix(): string {
-  return crypto.randomUUID();
-}
-
 export function StylePacks() {
   const { t } = useTranslation();
   const [packs, setPacks] = useState<StylePack[]>([]);
@@ -103,16 +89,7 @@ export function StylePacks() {
   const [draft, setDraft] = useState<StylePack | null>(null);
   const [busy, setBusy] = useState<BusyAction>("loading");
   const [editorOpen, setEditorOpen] = useState(false);
-  const [editorClosing, setEditorClosing] = useState(false);
   const [defaultPrompts, setDefaultPrompts] = useState<StyleSystemPrompts | null>(null);
-  const editorCloseTimer = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (editorCloseTimer.current !== null) window.clearTimeout(editorCloseTimer.current);
-    },
-    [],
-  );
 
   const loadPacks = async (preferredId?: string | null) => {
     setBusy("loading");
@@ -155,7 +132,6 @@ export function StylePacks() {
   }, [selectedId]);
 
   const selectedPack = packs.find((pack) => pack.id === selectedId) ?? null;
-  const activePack = packs.find((pack) => pack.active) ?? null;
   const rawPack = packs.find((pack) => pack.id === BUILTIN_RAW_ID) ?? null;
   const otherBuiltinPacks = packs
     .filter((pack) => pack.kind === "builtin" && pack.id !== BUILTIN_RAW_ID)
@@ -186,25 +162,14 @@ export function StylePacks() {
       setDraft(clonePack(selectedPack));
     }
   };
-  const startEditorClose = () => {
-    if (editorClosing) return;
-    setEditorClosing(true);
-    if (editorCloseTimer.current !== null) window.clearTimeout(editorCloseTimer.current);
-    editorCloseTimer.current = window.setTimeout(() => {
-      setEditorOpen(false);
-      setEditorClosing(false);
-      editorCloseTimer.current = null;
-    }, 200);
-  };
   const closeEditor = () => {
-    if (editorClosing) return;
     if (dirty) {
       if (!window.confirm(t("style.pack.discardCloseConfirm"))) {
         return;
       }
       discardDraftChanges();
     }
-    startEditorClose();
+    setEditorOpen(false);
   };
   const openEditorForPack = (pack: StylePack) => {
     if (editorOpen && dirty && selectedPack && selectedPack.id !== pack.id) {
@@ -212,11 +177,6 @@ export function StylePacks() {
         return;
       }
     }
-    if (editorCloseTimer.current !== null) {
-      window.clearTimeout(editorCloseTimer.current);
-      editorCloseTimer.current = null;
-    }
-    setEditorClosing(false);
     setSelectedId(pack.id);
     setEditorOpen(true);
   };
@@ -264,19 +224,6 @@ export function StylePacks() {
     }
   };
 
-  const handleResetBuiltin = async () => {
-    if (!selectedPack || selectedPack.kind !== "builtin") return;
-    setBusy("resetting");
-    try {
-      await resetBuiltinStylePack(selectedPack.id);
-      await loadPacks(selectedPack.id);
-    } catch (resetError) {
-      console.error("[style] failed to reset built-in style pack", resetError);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const handleDeleteCustomPack = async (pack: StylePack) => {
     if (pack.kind !== "custom") return;
     if (!window.confirm(t("style.pack.deleteConfirm", { name: pack.name }))) {
@@ -286,7 +233,7 @@ export function StylePacks() {
     try {
       await deleteStylePack(pack.id);
       if (editorOpen && selectedId === pack.id) {
-        startEditorClose();
+        setEditorOpen(false);
       }
       await loadPacks();
     } catch (deleteError) {
@@ -299,18 +246,9 @@ export function StylePacks() {
   const handleCreateFromTemplate = async () => {
     setBusy("creating");
     try {
-      const template: StylePack = {
-        ...NEW_PACK_TEMPLATE_BASE,
-        id: "",
-        name: `Style - ${generateStylePackNameSuffix()}`,
-      };
+      const template: StylePack = { ...NEW_PACK_TEMPLATE_BASE, id: "", name: `Style - ${crypto.randomUUID()}` };
       const created = await createStylePackFromTemplate(template);
       await loadPacks(created.id);
-      if (editorCloseTimer.current !== null) {
-        window.clearTimeout(editorCloseTimer.current);
-        editorCloseTimer.current = null;
-      }
-      setEditorClosing(false);
       setSelectedId(created.id);
       setEditorOpen(true);
     } catch (createError) {

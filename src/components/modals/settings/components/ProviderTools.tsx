@@ -7,20 +7,23 @@ import { SettingRow } from "./shared";
 
 type ProviderToolStatus = "idle" | "loading" | "success" | "empty" | "error";
 
+const EXACT_ERROR_KEYS: Record<string, string> = {
+  endpointMustUseHttps: "settings.providers.endpointMustUseHttps",
+  endpointInvalid: "settings.providers.endpointInvalid",
+  providerResponseTooLarge: "settings.providers.responseTooLarge",
+  asrInvalidJson: "settings.providers.asrInvalidJson",
+  asrMissingTextField: "settings.providers.asrMissingTextField",
+  providerNetworkError: "common.networkError",
+  providerRequestTimeout: "settings.providers.requestTimeout",
+};
+
 function providerErrorMessage(error: unknown, t: ReturnType<typeof useTranslation>["t"]): string {
   const message = error instanceof Error ? error.message : String(error);
+  const exact = EXACT_ERROR_KEYS[message];
+  if (exact) return t(exact);
   if (message.startsWith("providerHttpStatus:")) {
     return t("settings.providers.providerHttpStatus", { status: message.split(":")[1] || "?" });
   }
-  if (message === "endpointMustUseHttps") return t("settings.providers.endpointMustUseHttps");
-  if (message === "endpointInvalid") return t("settings.providers.endpointInvalid");
-  if (message === "providerResponseTooLarge") return t("settings.providers.responseTooLarge");
-  if (message === "asrInvalidJson") return t("settings.providers.asrInvalidJson");
-  if (message === "asrMissingTextField") return t("settings.providers.asrMissingTextField");
-  if (message === "providerNetworkError") return t("common.networkError");
-  if (message === "providerReadResponseFailed" || message === "providerClientInitFailed")
-    return t("common.operationFailed");
-  if (message === "providerRequestTimeout") return t("settings.providers.requestTimeout");
   if (message.includes("API Key")) return t("settings.providers.apiKeyMissing");
   if (message.includes("Endpoint")) return t("settings.providers.endpointMissing");
   if (message.toLowerCase().includes("timeout")) return t("settings.providers.requestTimeout");
@@ -31,7 +34,7 @@ export function ProviderTools({
   kind,
   modelAccount,
   onModelSelected,
-  contentClassName,
+  contentClassName = "justify-end",
 }: {
   kind: "llm" | "asr";
   modelAccount: string;
@@ -43,6 +46,7 @@ export function ProviderTools({
   const [selectedModel, setSelectedModel] = useState("");
   const [status, setStatus] = useState<ProviderToolStatus>("idle");
   const [message, setMessage] = useState("");
+  const isLoading = status === "loading";
 
   const setResult = (next: ProviderToolStatus, nextMessage: string) => {
     setStatus(next);
@@ -58,7 +62,7 @@ export function ProviderTools({
       setResult("success", t("settings.providers.validateSuccess"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if ((kind === "llm" && message === "llmModelMissing") || (kind === "asr" && message === "asrModelMissing")) {
+      if (message === (kind === "llm" ? "llmModelMissing" : "asrModelMissing")) {
         setResult("empty", t("settings.providers.modelMissing"));
         return;
       }
@@ -103,17 +107,17 @@ export function ProviderTools({
     <SettingRow label={t("settings.providers.toolsLabel")} contentClassName={contentClassName}>
       <div className="flex flex-col gap-2 w-full">
         <div className="flex gap-2 items-center justify-end flex-wrap">
-          <button onClick={validate} className={STYLES.aiInlineButton} disabled={status === "loading"}>
+          <button onClick={validate} className={STYLES.aiInlineButton} disabled={isLoading}>
             {t("settings.providers.validate")}
           </button>
-          <button onClick={loadModels} className={STYLES.aiInlineButton} disabled={status === "loading"}>
+          <button onClick={loadModels} className={STYLES.aiInlineButton} disabled={isLoading}>
             {t("settings.providers.fetchModels")}
           </button>
           {models.length > 0 && (
             <Select
               value={selectedModel}
               onChange={applyModel}
-              disabled={status === "loading"}
+              disabled={isLoading}
               options={models.map((model) => ({ value: model, label: model }))}
               placeholder={t("settings.providers.selectModel")}
               triggerClassName={`${STYLES.aiSelect} max-w-[224px]`}

@@ -31,17 +31,16 @@ export function SettingRow({ label, children, className = "", contentClassName =
 
 interface CardProps {
   children: ReactNode;
-  style?: CSSProperties;
   padding?: number;
   className?: string;
 }
 
-export function Card({ children, style, padding, className }: CardProps) {
-  const baseClasses = "rounded-xl border border-border/20 bg-surface p-4";
-  const combinedClasses = `${baseClasses}${className ? ` ${className}` : ""}`.trim();
-
+export function Card({ children, padding, className = "" }: CardProps) {
   return (
-    <div className={combinedClasses} style={{ ...(padding !== undefined ? { padding } : {}), ...style }}>
+    <div
+      className={`rounded-xl border border-border/20 bg-surface p-4${className ? ` ${className}` : ""}`}
+      style={{ padding }}
+    >
       {children}
     </div>
   );
@@ -85,7 +84,6 @@ interface BtnProps {
   variant?: BtnVariant;
   size?: BtnSize;
   icon?: string;
-  style?: CSSProperties;
   onClick?: () => void;
   disabled?: boolean;
 }
@@ -99,7 +97,7 @@ const BTN_VARIANT_CLASSES: Record<BtnVariant, string> = {
 
 const BTN_SIZE_CLASSES: Record<BtnSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-xs" };
 
-export function Btn({ children, variant = "ghost", size = "md", icon, style, onClick, disabled = false }: BtnProps) {
+export function Btn({ children, variant = "ghost", size = "md", icon, onClick, disabled = false }: BtnProps) {
   return (
     <button
       onClick={onClick}
@@ -107,7 +105,6 @@ export function Btn({ children, variant = "ghost", size = "md", icon, style, onC
       className={`inline-flex shrink-0 grow-0 items-center gap-1 rounded-sm uppercase transition-colors duration-200 ${
         disabled ? "cursor-not-allowed opacity-40" : ""
       } ${BTN_VARIANT_CLASSES[variant]} ${BTN_SIZE_CLASSES[size]}`}
-      style={style}
     >
       {icon && <Icon name={icon} size={12} />}
       {children}
@@ -123,8 +120,6 @@ interface PrefsLoadingCardProps {
 }
 
 export function PrefsLoadingCard({ error, loading, onRetry, t }: PrefsLoadingCardProps) {
-  const loadingClasses = "cursor-not-allowed opacity-40";
-  const secondaryButtonBase = "uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-foreground";
   return (
     <Card>
       {error ?
@@ -136,7 +131,7 @@ export function PrefsLoadingCard({ error, loading, onRetry, t }: PrefsLoadingCar
             type="button"
             onClick={onRetry}
             disabled={loading}
-            className={`self-start ${secondaryButtonBase} text-sm ${loading ? loadingClasses : ""}`}
+            className={`self-start uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-sm text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
           >
             {loading ? t("common.loading") : t("common.retry")}
           </button>

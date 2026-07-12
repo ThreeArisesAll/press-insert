@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import type {
   AiEngineConfig,
   AiFunctionType,
@@ -18,7 +18,6 @@ import {
   isAiConfigReady,
   sanitizeNumberInput,
   findDuplicateNameErrors,
-  BUILTIN_AI_FUNCTION_TYPES,
 } from "../utils";
 import { PROVIDER_TYPE_OPTIONS, STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
@@ -29,6 +28,47 @@ export interface AiActionProvidersProps {
   onConfigChange: (config: AiEngineConfig) => void;
   onValidateProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
 }
+
+const TEXT_FIELDS: Array<{
+  key: "api_base_url" | "api_key" | "model";
+  labelKey: string;
+  placeholder: string;
+  type?: string;
+}> = [
+  { key: "api_base_url", labelKey: "settings.endpoint", placeholder: "https://api.openai.com/v1" },
+  { key: "api_key", labelKey: "settings.apiKey", placeholder: "sk-...", type: "password" },
+  { key: "model", labelKey: "settings.model", placeholder: "gpt-5.5" },
+];
+
+const NUMBER_FIELDS: Array<{
+  key: "max_tokens" | "temperature" | "timeout_ms";
+  labelKey: string;
+  min: number;
+  max: number;
+  isInteger: boolean;
+  step?: string;
+  placeholder: string;
+}> = [
+  { key: "max_tokens", labelKey: "settings.maxTokens", min: 1, max: 200000, isInteger: true, placeholder: "12800" },
+  {
+    key: "temperature",
+    labelKey: "settings.temperature",
+    min: 0,
+    max: 2,
+    isInteger: false,
+    step: "0.1",
+    placeholder: "0.3",
+  },
+  { key: "timeout_ms", labelKey: "settings.timeout", min: 0, max: 600000, isInteger: true, placeholder: "30000" },
+];
+
+const BINDING_FIELDS: Array<{ key: AiFunctionType; labelKey: string }> = [
+  { key: "translation", labelKey: "aiBuiltinFunc.translate" },
+  { key: "writing_improve", labelKey: "aiBuiltinFunc.improveWriting" },
+  { key: "prompt_optimize", labelKey: "aiBuiltinFunc.optimizePrompt" },
+  { key: "tiktok_script", labelKey: "aiBuiltinFunc.tikTokScript" },
+  { key: "x_post", labelKey: "aiBuiltinFunc.xPost" },
+];
 
 export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, onConfigChange, onValidateProvider }) => {
   const { t } = useI18n();
@@ -43,9 +83,9 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
 
   const isConfigReady = isAiConfigReady(config);
 
-  const [validationLoadingId, setValidationLoadingId] = React.useState<string | null>(null);
-  const [validationMessages, setValidationMessages] = React.useState<Record<string, string>>({});
-  const [nameErrors, setNameErrors] = React.useState<Record<string, string>>({});
+  const [validationLoadingId, setValidationLoadingId] = useState<string | null>(null);
+  const [validationMessages, setValidationMessages] = useState<Record<string, string>>({});
+  const [nameErrors, setNameErrors] = useState<Record<string, string>>({});
 
   const handleAddProvider = () => {
     const provider = createProviderDraft();
@@ -119,16 +159,6 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
   const handleBindingChange = (functionType: keyof AiEngineConfig["bindings"], instanceId: string | null) => {
     updateConfig((prev) => ({ ...prev, bindings: { ...prev.bindings, [functionType]: { instance_id: instanceId } } }));
   };
-
-  const BINDING_LABEL_KEYS: Record<AiFunctionType, string> = {
-    translation: "aiBuiltinFunc.translate",
-    writing_improve: "aiBuiltinFunc.improveWriting",
-    prompt_optimize: "aiBuiltinFunc.optimizePrompt",
-    tiktok_script: "aiBuiltinFunc.tikTokScript",
-    x_post: "aiBuiltinFunc.xPost",
-  };
-
-  const bindingConfigs = BUILTIN_AI_FUNCTION_TYPES.map((key) => ({ key, label: t(BINDING_LABEL_KEYS[key]) }));
 
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
@@ -222,89 +252,39 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                   triggerClassName={STYLES.aiSelect}
                 />
               </div>
-              <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.endpoint")}</p>
-                <input
-                  className={STYLES.aiInput}
-                  value={provider.api_base_url}
-                  onChange={(event) => handleProviderFieldChange(provider.id, "api_base_url", event.target.value)}
-                  placeholder="https://api.openai.com/v1"
-                />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.apiKey")}</p>
-                <input
-                  className={STYLES.aiInput}
-                  type="password"
-                  value={provider.api_key}
-                  onChange={(event) => handleProviderFieldChange(provider.id, "api_key", event.target.value)}
-                  placeholder="sk-..."
-                />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.model")}</p>
-                <input
-                  className={STYLES.aiInput}
-                  value={provider.model}
-                  onChange={(event) => handleProviderFieldChange(provider.id, "model", event.target.value)}
-                  placeholder="gpt-5.5"
-                />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.maxTokens")}</p>
-                <input
-                  className={STYLES.aiInput}
-                  type="number"
-                  min="1"
-                  max="200000"
-                  value={provider.max_tokens}
-                  onChange={(event) =>
-                    handleProviderFieldChange(
-                      provider.id,
-                      "max_tokens",
-                      sanitizeNumberInput(event.target.value, 1, 200000),
-                    )
-                  }
-                  placeholder="12800"
-                />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.temperature")}</p>
-                <input
-                  className={STYLES.aiInput}
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="2"
-                  value={provider.temperature}
-                  onChange={(event) =>
-                    handleProviderFieldChange(
-                      provider.id,
-                      "temperature",
-                      sanitizeNumberInput(event.target.value, 0, 2, false),
-                    )
-                  }
-                  placeholder="0.3"
-                />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.timeout")}</p>
-                <input
-                  className={STYLES.aiInput}
-                  type="number"
-                  min="0"
-                  max="600000"
-                  value={provider.timeout_ms}
-                  onChange={(event) =>
-                    handleProviderFieldChange(
-                      provider.id,
-                      "timeout_ms",
-                      sanitizeNumberInput(event.target.value, 0, 600000),
-                    )
-                  }
-                  placeholder="30000"
-                />
-              </div>
+              {TEXT_FIELDS.map((f) => (
+                <div key={f.key} className="space-y-2">
+                  <p className="text-sm text-foreground">{t(f.labelKey)}</p>
+                  <input
+                    className={STYLES.aiInput}
+                    type={f.type}
+                    value={provider[f.key]}
+                    onChange={(e) => handleProviderFieldChange(provider.id, f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                  />
+                </div>
+              ))}
+              {NUMBER_FIELDS.map((f) => (
+                <div key={f.key} className="space-y-2">
+                  <p className="text-sm text-foreground">{t(f.labelKey)}</p>
+                  <input
+                    className={STYLES.aiInput}
+                    type="number"
+                    min={f.min}
+                    max={f.max}
+                    step={f.step}
+                    value={provider[f.key]}
+                    onChange={(e) =>
+                      handleProviderFieldChange(
+                        provider.id,
+                        f.key,
+                        sanitizeNumberInput(e.target.value, f.min, f.max, f.isInteger),
+                      )
+                    }
+                    placeholder={f.placeholder}
+                  />
+                </div>
+              ))}
             </div>
           </div>
         ))
@@ -312,9 +292,9 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
 
       <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
       <div className="grid grid-cols-1 gap-4">
-        {bindingConfigs.map(({ key, label }) => (
+        {BINDING_FIELDS.map(({ key, labelKey }) => (
           <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
-            <p className="text-sm text-foreground">{label}</p>
+            <p className="text-sm text-foreground">{t(labelKey)}</p>
             <Select
               value={config.bindings[key].instance_id}
               onChange={(value) => {
