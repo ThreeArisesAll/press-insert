@@ -5,26 +5,21 @@ import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content, ContentId, LibraryId } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
-import { BaseContentItem } from "./ContentList/BaseContentItem";
+import { List, type ListImperativeAPI } from "react-window";
+import { VirtualizedContentRow } from "./ContentList/VirtualizedContentRow";
+import type { VirtualizedRowProps } from "./ContentList/types";
 import { resolveSwapSourceStarred } from "../utils/contentReorder";
 import { duplicateContents } from "../utils/duplicateContents";
-import { getContentRowHeight } from "./ContentList/constants";
+import { TEXT_ROW_HEIGHT, getContentRowHeight } from "./ContentList/constants";
 import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
 import { resolveOrderedSelectionActionContentIds } from "../utils/actionTargets";
 import { updateContentsPositions } from "../api";
-import {
-  useContentSortMode,
-  useContentDataStore,
-  useModalStore,
-  useNotificationStore,
-  useInputModeStore,
-} from "../store";
+import { useContentSortMode, useContentDataStore, useModalStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { selectMultipleContents } from "../store/stateActions";
 import { useResolvedElement } from "../hooks/useResolvedElement";
-import { resolveStarToggleTargetContentIds } from "../utils/starToggle";
 import { useContentListActions } from "../hooks/useContentListActions";
 import { orderSearchResultStarToggleUpdates } from "../utils/starToggle";
 
@@ -76,11 +71,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     });
   }, []);
 
-  const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
-  const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const listRef = React.useRef<ListImperativeAPI | null>(null);
   const activeScrollContainer = useResolvedElement(
     React.useCallback(() => {
-      const element = scrollContainerRef.current;
+      const element = listRef.current?.element ?? null;
       return element?.isConnected ? element : null;
     }, []),
     [results.length],
@@ -259,16 +253,94 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     [contentById, onSelectResult],
   );
 
+  // ponytail: adapter — VirtualizedContentRow calls onSelect(contentId, event),
+  // SearchResultsList needs onSelectResult(content, { ctrlKey, shiftKey }).
+  // Also handles data-suppress-next-row-click (same as ContentList's handleSelect).
+  const handleRowSelect = React.useCallback(
+    (contentId: ContentId, event: React.MouseEvent<HTMLDivElement>) => {
+      const rowElement = event.currentTarget;
+      if (rowElement.getAttribute("data-suppress-next-row-click") === "true") {
+        rowElement.removeAttribute("data-suppress-next-row-click");
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      const content = contentById.get(contentId);
+      if (content) {
+        onSelectResult(content, { ctrlKey: event.ctrlKey || event.metaKey, shiftKey: event.shiftKey });
+      }
+    },
+    [contentById, onSelectResult],
+  );
+
+  const isSwapSourceStarred = React.useMemo(
+    () => resolveSwapSourceStarred(swapSourceContentIds, contentById),
+    [swapSourceContentIds, contentById],
+  );
+
+  const rowHeights = React.useMemo(() => results.map(getContentRowHeight), [results]);
+  const getRowHeight = React.useCallback((index: number) => rowHeights[index] ?? TEXT_ROW_HEIGHT, [rowHeights]);
+
+  const rowProps = React.useMemo<VirtualizedRowProps>(
+    () => ({
+      sortedContents: results,
+      // ponytail: unused by VirtualizedContentRow, search is cross-library
+      libraryId: 0 as LibraryId,
+      aiOverlayOpenContentId,
+      selectedContentId,
+      selectedContentIds: orderedSelectedContentIds,
+      showContentItemTooltip,
+      aiEngineConfig,
+      resolveStarActionLabel,
+      onSelect: handleRowSelect,
+      onMiddleClickInsert: handleMiddleClickInsert,
+      onToggleStar: actions.onToggleStar,
+      onEdit: actions.onEdit,
+      onInsert: actions.onInsert,
+      onDelete: actions.onDelete,
+      onDuplicate: actions.onDuplicate,
+      onApplyAiResult: actions.onApplyAiResult,
+      onAiOverlayVisibilityChange: handleAiOverlayVisibilityChange,
+      onContextMenuOpen: handleContextMenuOpen,
+      updatingStarIds,
+      contentSortMode,
+      swapSourceContentIds,
+      isSwapSourceStarred,
+      onSwapActivate: actions.onSwapActivate,
+      onSwapExecute: actions.onSwapExecute,
+    }),
+    [
+      results,
+      aiOverlayOpenContentId,
+      selectedContentId,
+      orderedSelectedContentIds,
+      showContentItemTooltip,
+      aiEngineConfig,
+      resolveStarActionLabel,
+      handleRowSelect,
+      handleMiddleClickInsert,
+      actions,
+      handleAiOverlayVisibilityChange,
+      handleContextMenuOpen,
+      updatingStarIds,
+      contentSortMode,
+      swapSourceContentIds,
+      isSwapSourceStarred,
+    ],
+  );
+
   React.useEffect(() => {
     if (selectedContentId === null) {
       return;
     }
 
-    const selectedRow = resultsContainerRef.current?.querySelector<HTMLElement>(
-      `[data-content-id="${selectedContentId}"]`,
-    );
-    selectedRow?.scrollIntoView({ block: "nearest" });
-  }, [results, selectedContentId]);
+    const index = contentIdToIndex.get(selectedContentId);
+    if (index === undefined) {
+      return;
+    }
+
+    listRef.current?.scrollToRow({ index, align: "auto" });
+  }, [results, selectedContentId, contentIdToIndex]);
 
   if (results.length === 0) {
     return (
@@ -279,79 +351,17 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   }
 
   return (
-    <div className="relative w-full" style={{ height }}>
-      <div
-        ref={scrollContainerRef}
-        className="w-full overflow-y-auto scrollbar-hide"
-        style={{ height }}
-        onMouseDownCapture={handleListBackgroundMouseDown}
-      >
-        <div className="w-full" ref={resultsContainerRef}>
-          {results.map((content) => {
-            const isSelected = orderedSelectedContentIds.includes(content.id) || selectedContentId === content.id;
-            const rowHeight = getContentRowHeight(content);
-            const starActionTargetContentIds = resolveStarToggleTargetContentIds(content.id, orderedSelectedContentIds);
-            const isSwapSourceStarred = resolveSwapSourceStarred(swapSourceContentIds, contentById);
-            const isAiOverlayOpenOnRow = aiOverlayOpenContentId === content.id;
-
-            return (
-              <div
-                key={`search-result-${content.id}`}
-                className="w-full pb-[1px] relative"
-                style={{ height: rowHeight, zIndex: isAiOverlayOpenOnRow ? 80 : undefined }}
-              >
-                <BaseContentItem
-                  content={content}
-                  config={{
-                    isSelected,
-                    containerClassName: "cursor-pointer touch-none select-none gap-3 p-3 h-full",
-                    containerProps: {
-                      onClick: (event: React.MouseEvent<HTMLDivElement>) => {
-                        if (swapSourceContentIds.length > 0 && !swapSourceContentIds.includes(content.id)) {
-                          if (isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred) {
-                            playSound("/sounds/cancel-1.mp3");
-                            useNotificationStore
-                              .getState()
-                              .enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
-                            return;
-                          }
-                          event.preventDefault();
-                          event.stopPropagation();
-                          void actions.onSwapExecute(content.id);
-                          return;
-                        }
-
-                        if (event.currentTarget.getAttribute("data-suppress-next-row-click") === "true") {
-                          event.currentTarget.removeAttribute("data-suppress-next-row-click");
-                          event.preventDefault();
-                          event.stopPropagation();
-                          return;
-                        }
-
-                        onSelectResult(content, { ctrlKey: event.ctrlKey || event.metaKey, shiftKey: event.shiftKey });
-                      },
-                      onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
-                        void handleMiddleClickInsert(content.id, event);
-                      },
-                    },
-                  }}
-                  actions={actions}
-                  isStarUpdating={updatingStarIds.has(content.id)}
-                  showContentItemTooltip={showContentItemTooltip}
-                  aiEngineConfig={aiEngineConfig}
-                  starActionTargetContentIds={starActionTargetContentIds}
-                  resolveStarActionLabel={resolveStarActionLabel}
-                  onAiOverlayVisibilityChange={(open) => handleAiOverlayVisibilityChange(content.id, open)}
-                  onContextMenuOpen={handleContextMenuOpen}
-                  contentSortMode={contentSortMode}
-                  swapSourceContentIds={swapSourceContentIds}
-                  isSwapSourceStarred={isSwapSourceStarred}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
+    <div className="relative w-full" style={{ height }} onMouseDownCapture={handleListBackgroundMouseDown}>
+      <List
+        listRef={listRef}
+        defaultHeight={height}
+        rowCount={results.length}
+        rowHeight={getRowHeight}
+        rowComponent={VirtualizedContentRow}
+        rowProps={rowProps}
+        overscanCount={2}
+        className="scrollbar-hide"
+      />
 
       <ScrollEdgeIndicators scrollContainer={activeScrollContainer} isEmpty={false} />
     </div>
