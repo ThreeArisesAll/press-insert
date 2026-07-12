@@ -402,7 +402,7 @@ export const ja: typeof zhCN = {
     title: "設定",
     desc: "録音、プロバイダー、ショートカット、権限の設定。",
     behavior: "一般設定",
-    quickInsert: "クイック挿入",
+    quickInsert: "Rapid Insert",
     windowMode: "ウィンドウモード",
     windowModeDesc: "メインウィンドウの動作を制御——通常ウィンドウ、トレイに最小化、または常に最前面。",
     autoSpace: "Rapid ID 式の自動スペース",
@@ -1107,7 +1107,7 @@ export const ja: typeof zhCN = {
       "任意の入力欄（target_window）でトリガートークン（*-、-- または =-）を入力し、続けて Rapid ID 式を入力して Enter キーを押すと、該当する内容が直接挿入されます。Rapid ID 式は単一 ID でも、+ または , で複数 ID を連結することもできます。",
     step4Title: "Rapid ID 式",
     step4Desc:
-      "Rapid ID 式は内容挿入機能のコア構文です。単一の Rapid ID で内容を特定でき、複数の Rapid ID を +（または ,）で連結して Rapid ID 式を構成できます。クイック挿入パネルで ID を入力中に +（または ,）キーを押すと、現在の ID を確定して次の ID を入力できます。例えば 1 + 2 + 3 と入力すると、3 つの内容が順番に挿入されます。Backspace キーで最後に確定した ID を削除できます。自動スペース機能を有効にすると、テキスト項目間に自動的にスペースが挿入されます。",
+      "Rapid ID 式は Rapid Insert 機能のコア構文です。単一の Rapid ID で内容を特定でき、複数の Rapid ID を +（または ,）で連結して Rapid ID 式を構成できます。クイック挿入パネルで ID を入力中に +（または ,）キーを押すと、現在の ID を確定して次の ID を入力できます。例えば 1 + 2 + 3 と入力すると、3 つの内容が順番に挿入されます。Backspace キーで最後に確定した ID を削除できます。自動スペース機能を有効にすると、テキスト項目間に自動的にスペースが挿入されます。",
     step5Title: "よく使うショートカット",
     step5Items: [
       { keys: "Insert", desc: "どこからでもクイック挿入ウィンドウを開く" },

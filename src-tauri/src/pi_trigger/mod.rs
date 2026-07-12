@@ -1,5 +1,5 @@
 //! PI (PressInsert) trigger system: captures global keyboard input, detects
-//! trigger patterns (`*-123` or `--456`), and dispatches content-insert jobs
+//! trigger patterns (`*-123` or `--456`), and dispatches Rapid Insert jobs
 //! without the quick-insert popup window.
 //!
 //! # Architecture

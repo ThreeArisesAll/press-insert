@@ -386,7 +386,7 @@ export const zhCN = {
     title: "设置中心",
     desc: "录音、提供商、快捷键与权限配置。",
     behavior: "通用设置",
-    quickInsert: "快速插入",
+    quickInsert: "迅捷插入",
     windowMode: "窗口模式",
     windowModeDesc: "控制主窗口的行为——常规窗口、最小化到托盘或始终置顶。",
     autoSpace: "Rapid ID 表达式自动添加空格",
@@ -1071,7 +1071,7 @@ export const zhCN = {
       "在任意输入框（target_window）内输入触发前缀（*-、-- 或 =-）后接 Rapid ID 表达式，然后按 Enter 键即可直接插入对应的内容；Rapid ID 表达式支持单个 ID，也支持用 + 或 , 连接多个 ID。",
     step4Title: "Rapid ID 表达式",
     step4Desc:
-      "Rapid ID 表达式是内容插入功能的核心语法：单个 Rapid ID 即可定位内容，多个 Rapid ID 可用 +（或 ,）连接构成 Rapid ID 表达式。在快速插入面板中输入表达式时，按 +（或 ,）键确认当前 ID 并输入下一个。例如输入 1 + 2 + 3 即可依次插入三项内容。按 Backspace 键可移除最后一个已确认的 ID。启用自动空格功能可在文本项之间自动添加空格作为间隔。",
+      "Rapid ID 表达式是迅捷插入功能的核心语法：单个 Rapid ID 即可定位内容，多个 Rapid ID 可用 +（或 ,）连接构成 Rapid ID 表达式。在快速插入面板中输入表达式时，按 +（或 ,）键确认当前 ID 并输入下一个。例如输入 1 + 2 + 3 即可依次插入三项内容。按 Backspace 键可移除最后一个已确认的 ID。启用自动空格功能可在文本项之间自动添加空格作为间隔。",
     step5Title: "常用的快捷键",
     step5Items: [
       { keys: "Insert", desc: "随时唤起快速插入弹窗" },

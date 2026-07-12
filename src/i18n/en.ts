@@ -416,7 +416,7 @@ export const en: typeof zhCN = {
     title: "Settings",
     desc: "Recording, providers, shortcuts, and permissions.",
     behavior: "General",
-    quickInsert: "Quick Insert",
+    quickInsert: "Rapid Insert",
     windowMode: "Window Mode",
     windowModeDesc: "Control how the main window behaves — normal window, minimize to tray, or always on top.",
     autoSpace: "Auto-Space",
@@ -1128,7 +1128,7 @@ export const en: typeof zhCN = {
       "Type a trigger prefix (*-, -- or =-) in any input field (target_window), followed by a Rapid ID expression, then press Enter to directly insert the corresponding content. A Rapid ID expression can be a single ID or multiple IDs chained with + or ,.",
     step4Title: "Rapid ID Expression",
     step4Desc:
-      "The Rapid ID expression is the core syntax of the Content Insert feature: a single Rapid ID locates content, while multiple Rapid IDs joined by + (or ,) form a Rapid ID expression. In the Quick Insert panel, press + (or ,) to confirm the current ID and enter the next one. For example, type 1 + 2 + 3 to insert three contents in sequence. Press Backspace to remove the last confirmed ID. Enable Auto-Space to automatically insert spaces between text items.",
+      "The Rapid ID expression is the core syntax of the Rapid Insert feature: a single Rapid ID locates content, while multiple Rapid IDs joined by + (or ,) form a Rapid ID expression. In the Quick Insert panel, press + (or ,) to confirm the current ID and enter the next one. For example, type 1 + 2 + 3 to insert three contents in sequence. Press Backspace to remove the last confirmed ID. Enable Auto-Space to automatically insert spaces between text items.",
     step5Title: "Common Shortcuts",
     step5Items: [
       { keys: "Insert", desc: "Open the PressInsert window from anywhere" },
