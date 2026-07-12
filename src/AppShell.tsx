@@ -21,8 +21,6 @@ import { LibraryList } from "./components/LibraryList";
 import { ContentList } from "./components/ContentList/ContentList";
 import { NotificationCenter } from "./components";
 import { SearchPanel } from "./components/SearchPanel";
-import { SortModeSelector } from "./components/ContentList/SortModeSelector";
-import { SortDirectionToggle } from "./components/ContentList/SortDirectionToggle";
 import { EmptyState } from "./components/EmptyState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { CreateContentButton } from "./components/CreateContentButton";
@@ -128,20 +126,11 @@ export function AppShell() {
                     query={data.searchQuery}
                     scope={data.searchScope}
                     selectedTags={data.selectedSearchTags}
-                    rightSlot={
-                      <div className="flex items-center">
-                        <SortModeSelector
-                          sortMode={data.contentSortMode}
-                          onChange={data.setContentSortMode}
-                          disabled={isListEmpty}
-                        />
-                        <SortDirectionToggle
-                          direction={data.contentSortDirection}
-                          onChange={data.setContentSortDirection}
-                          disabled={isListEmpty || data.contentSortMode === "manual"}
-                        />
-                      </div>
-                    }
+                    sortMode={data.contentSortMode}
+                    sortDirection={data.contentSortDirection}
+                    onSortModeChange={data.setContentSortMode}
+                    onSortDirectionChange={data.setContentSortDirection}
+                    sortDisabled={isListEmpty}
                   />
 
                   {/* Content list area */}

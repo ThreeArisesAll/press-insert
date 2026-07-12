@@ -8,7 +8,6 @@ export const CONTENT_PREVIEW_MAX_LENGTH = 320;
 export const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 320;
 export const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;
 export const PAGE_JUMP_SIZE = 10;
-export const SORT_MODE_SELECTOR_HEIGHT = 40;
 
 export const getContentRowHeight = (content: Content): number => {
   if (contentTypeRegistry.hasFullHeightPreview(content)) {
