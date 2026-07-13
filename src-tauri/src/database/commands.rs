@@ -78,11 +78,6 @@ db_command!(
 // ── Media store commands ──────────────────────────────────────────────────
 
 db_command!(
-    /// Save a file to the media store and return its path.
-    save_content_file(SaveContentFileInput) -> String => super::media_store::save_content_file
-);
-
-db_command!(
     /// Check whether a file exists at the given path.
     check_file_exists(SaveContentFilePathInput) -> bool => super::media_store::check_file_exists
 );
@@ -188,11 +183,6 @@ db_command!(
 db_command!(
     /// Move a content item to a different library.
     move_content_to_library(MoveContentInput) -> Content => super::content_repository::move_content_to_library
-);
-
-db_command!(
-    /// Replace the media file of a content item and return the new file path.
-    replace_content_media(ReplaceContentMediaInput) -> String => super::content_repository::replace_content_media
 );
 
 db_command!(

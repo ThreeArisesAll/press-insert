@@ -73,7 +73,8 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
       case CONTENT_TYPE.TEXT:
         return !textContent.trim();
       case CONTENT_TYPE.FILE:
-        return mode === "create" ? !media.selectedFile && !media.filePath : !media.filePath;
+        // ponytail: file content requires a real filesystem path (Tauri dialog only)
+        return mode === "create" ? !media.tauriFilePath : !media.filePath;
       case CONTENT_TYPE.URL:
         return !isValidPublicHttpUrl(urlValue);
       default:

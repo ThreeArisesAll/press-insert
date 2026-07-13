@@ -223,35 +223,13 @@ pub(in crate::data_exchange) fn write_import_image(
         return Ok(cached.clone());
     }
 
-    // Try restore to original path; fall back to imported_media on any failure
-    let target_path = image
-        .restore_path
-        .as_deref()
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .and_then(|restore_path| {
-            let resolved = resolve_allowed_restore_path(restore_path)?;
-            if let Some(parent) = resolved.parent().filter(|p| !p.as_os_str().is_empty()) {
-                if let Err(e) = fs::create_dir_all(parent) {
-                    tracing::warn!(
-                        path = restore_path,
-                        error = %e,
-                        "Failed to create restore directory, falling back to imported_media"
-                    );
-                    return None;
-                }
-            }
-            Some(resolved)
-        })
-        .unwrap_or_else(|| {
-            let short_hash = &image.sha256[..16.min(image.sha256.len())];
-            image_dir.join(format!(
-                "imported_{}_{}.{}",
-                Utc::now().timestamp_millis(),
-                short_hash,
-                ext_from_mime(image.mime.as_deref())
-            ))
-        });
+    let short_hash = &image.sha256[..16.min(image.sha256.len())];
+    let target_path = image_dir.join(format!(
+        "imported_{}_{}.{}",
+        Utc::now().timestamp_millis(),
+        short_hash,
+        ext_from_mime(image.mime.as_deref())
+    ));
 
     fs::write(&target_path, &image.bytes).map_err(|e| {
         format!(

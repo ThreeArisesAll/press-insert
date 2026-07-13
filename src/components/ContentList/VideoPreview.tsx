@@ -7,6 +7,8 @@ import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { isPlatformPlayableVideo } from "../../utils/videoCompatibility";
 import { computeMetadataTimeoutMs } from "../../utils/videoTimeout";
 import { generateVideoThumbnail } from "../../lib/ipc";
+import { updateContentThumbnail } from "../../api/contents";
+import { useContentDataStore } from "../../store";
 import { FileInfoText } from "./FileInfoText";
 import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
@@ -69,15 +71,30 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
       setOfflineThumbSrc(null);
       return;
     }
+
+    // ponytail: reuse persisted thumbnail_path — avoids re-running qlmanage/IShellItemImageFactory on every mount
+    const existingThumb = content.thumbnail_path;
+    if (existingThumb) {
+      setOfflineThumbSrc(resolveMediaSrc(existingThumb));
+      return;
+    }
+
     let cancelled = false;
     generateVideoThumbnail(sourcePath)
-      .then((thumbPath) => {
+      .then(async (thumbPath) => {
         if (cancelled) return;
         if (!thumbPath) {
           setThumbFailed(true);
           return;
         }
-        setOfflineThumbSrc(resolveMediaSrc(thumbPath));
+        // Persist so subsequent mounts skip generation
+        try {
+          await updateContentThumbnail(content.id, thumbPath);
+          useContentDataStore.getState().updateContent(content.id, { thumbnail_path: thumbPath });
+        } catch {
+          // ponytail: persist failure shouldn't block display — file exists on disk for this session
+        }
+        if (!cancelled) setOfflineThumbSrc(resolveMediaSrc(thumbPath));
       })
       .catch(() => {
         if (!cancelled) setThumbFailed(true);
@@ -85,7 +102,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
     return () => {
       cancelled = true;
     };
-  }, [sourcePath, extension]);
+  }, [sourcePath, extension, content.thumbnail_path, content.id]);
 
   useEffect(() => {
     if (previewVideoSrc && previewVideoSrc !== (displayVideoSrc || "")) {

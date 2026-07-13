@@ -107,7 +107,7 @@ export function CreateContentModal(): React.JSX.Element {
       return;
     }
 
-    const persistedPaths = await persistMediaFiles({ contentType, mode: "create", selectedFile, tauriFilePath });
+    const persistedPaths = await persistMediaFiles({ contentType, mode: "create", tauriFilePath });
     if (!persistedPaths) {
       return;
     }

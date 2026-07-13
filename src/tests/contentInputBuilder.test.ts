@@ -9,17 +9,16 @@ beforeEach(() => {
   });
 });
 
-vi.mock("../utils/contentFile", () => ({ saveContentFile: vi.fn(), saveContentFilePath: vi.fn() }));
+vi.mock("../utils/contentFile", () => ({ saveContentFilePath: vi.fn() }));
 
 const mockEnqueue = vi.fn();
 vi.mock("../store", () => ({ useNotificationStore: { getState: () => ({ enqueue: mockEnqueue }) } }));
 
 vi.mock("../lib/ipc", () => ({ probeVideoCodec: vi.fn() }));
 
-import { saveContentFile, saveContentFilePath } from "../utils/contentFile";
+import { saveContentFilePath } from "../utils/contentFile";
 import { probeVideoCodec } from "../lib/ipc";
 
-const mockedSave = vi.mocked(saveContentFile);
 const mockedSavePath = vi.mocked(saveContentFilePath);
 const mockedProbe = vi.mocked(probeVideoCodec);
 
@@ -100,78 +99,43 @@ describe("persistMediaFiles", () => {
 
   describe("create mode", () => {
     it("returns null paths for text content type", async () => {
-      const result = await persistMediaFiles({
-        contentType: "text",
-
-        mode: "create",
-        selectedFile: null,
-      });
+      const result = await persistMediaFiles({ contentType: "text", mode: "create" });
 
       expect(result).toEqual({ filePath: null });
     });
 
     it("returns null paths for url content type", async () => {
-      const result = await persistMediaFiles({
-        contentType: "url",
-
-        mode: "create",
-        selectedFile: null,
-      });
+      const result = await persistMediaFiles({ contentType: "url", mode: "create" });
 
       expect(result).toEqual({ filePath: null });
     });
 
-    it("returns null when file is missing on desktop", async () => {
-      const result = await persistMediaFiles({
-        contentType: "file",
-
-        mode: "create",
-        selectedFile: null,
-      });
+    it("returns null when tauriFilePath is missing", async () => {
+      const result = await persistMediaFiles({ contentType: "file", mode: "create" });
 
       expect(result).toBeNull();
     });
 
-    it("saves file on desktop and returns path", async () => {
-      const file = new File(["data"], "doc.pdf", { type: "application/pdf" });
-      mockedSave.mockResolvedValue("/saved/doc.pdf");
-
-      const result = await persistMediaFiles({
-        contentType: "file",
-
-        mode: "create",
-        selectedFile: file,
-      });
-
-      expect(result).toEqual({ filePath: "/saved/doc.pdf" });
-      expect(mockedSave).toHaveBeenCalledWith(file);
-    });
-
-    it("uses reference strategy when tauriFilePath is set", async () => {
+    it("saves file path and returns it", async () => {
       mockedSavePath.mockResolvedValue("/Users/test/photo.jpg");
 
       const result = await persistMediaFiles({
         contentType: "file",
-
         mode: "create",
-        selectedFile: null,
         tauriFilePath: "/Users/test/photo.jpg",
       });
 
       expect(result).toEqual({ filePath: "/Users/test/photo.jpg" });
       expect(mockedSavePath).toHaveBeenCalledWith("/Users/test/photo.jpg");
-      expect(mockedSave).not.toHaveBeenCalled();
     });
 
-    it("returns null when save fails on desktop", async () => {
-      const file = new File(["data"], "doc.pdf", { type: "application/pdf" });
-      mockedSave.mockRejectedValue(new Error("disk full"));
+    it("returns null when save fails", async () => {
+      mockedSavePath.mockRejectedValue(new Error("disk full"));
 
       const result = await persistMediaFiles({
         contentType: "file",
-
         mode: "create",
-        selectedFile: file,
+        tauriFilePath: "/Users/test/photo.jpg",
       });
 
       expect(result).toBeNull();
@@ -184,10 +148,8 @@ describe("persistMediaFiles", () => {
     it("returns existing paths for text content type", async () => {
       const result = await persistMediaFiles({
         contentType: "text",
-
         mode: "edit",
         existingPaths: { filePath: "/old/file.pdf" },
-        selectedFile: null,
       });
 
       expect(result).toEqual({ filePath: "/old/file.pdf" });
@@ -196,29 +158,11 @@ describe("persistMediaFiles", () => {
     it("returns existing paths when no new file is selected", async () => {
       const result = await persistMediaFiles({
         contentType: "file",
-
         mode: "edit",
         existingPaths: { filePath: "/old/file.pdf" },
-        selectedFile: null,
       });
 
       expect(result).toEqual({ filePath: "/old/file.pdf" });
-    });
-
-    it("replaces file on desktop and returns updated path", async () => {
-      const file = new File(["data"], "new.pdf", { type: "application/pdf" });
-      mockedSave.mockResolvedValue("/new.pdf");
-
-      const result = await persistMediaFiles({
-        contentType: "file",
-
-        mode: "edit",
-        existingPaths: { filePath: "/old/file.pdf" },
-        selectedFile: file,
-      });
-
-      expect(result).toEqual({ filePath: "/new.pdf" });
-      expect(mockedSave).toHaveBeenCalledWith(file);
     });
 
     it("uses reference strategy in edit mode when tauriFilePath is set", async () => {
@@ -226,16 +170,13 @@ describe("persistMediaFiles", () => {
 
       const result = await persistMediaFiles({
         contentType: "file",
-
         mode: "edit",
         existingPaths: { filePath: "/old/file.pdf" },
-        selectedFile: null,
         tauriFilePath: "/Users/docs/new.pdf",
       });
 
       expect(result).toEqual({ filePath: "/Users/docs/new.pdf" });
       expect(mockedSavePath).toHaveBeenCalledWith("/Users/docs/new.pdf");
-      expect(mockedSave).not.toHaveBeenCalled();
     });
   });
 
@@ -249,12 +190,7 @@ describe("persistMediaFiles", () => {
     it("does not probe non-video files referenced via tauriFilePath", async () => {
       mockedSavePath.mockResolvedValue("/Users/docs/report.pdf");
 
-      await persistMediaFiles({
-        contentType: "file",
-        mode: "create",
-        selectedFile: null,
-        tauriFilePath: "/Users/docs/report.pdf",
-      });
+      await persistMediaFiles({ contentType: "file", mode: "create", tauriFilePath: "/Users/docs/report.pdf" });
 
       expect(mockedProbe).not.toHaveBeenCalled();
       expect(mockEnqueue).not.toHaveBeenCalled();
@@ -272,7 +208,6 @@ describe("persistMediaFiles", () => {
       const result = await persistMediaFiles({
         contentType: "file",
         mode: "create",
-        selectedFile: null,
         tauriFilePath: "/Users/me/clip.mp4",
       });
 
@@ -286,12 +221,7 @@ describe("persistMediaFiles", () => {
       mockedSavePath.mockResolvedValue("/Users/me/clip.mp4");
       mockedProbe.mockResolvedValue({ warnings: [] });
 
-      await persistMediaFiles({
-        contentType: "file",
-        mode: "create",
-        selectedFile: null,
-        tauriFilePath: "/Users/me/clip.mp4",
-      });
+      await persistMediaFiles({ contentType: "file", mode: "create", tauriFilePath: "/Users/me/clip.mp4" });
 
       expect(mockedProbe).toHaveBeenCalled();
       expect(mockEnqueue).not.toHaveBeenCalled();
@@ -304,7 +234,6 @@ describe("persistMediaFiles", () => {
       const result = await persistMediaFiles({
         contentType: "file",
         mode: "create",
-        selectedFile: null,
         tauriFilePath: "/Users/me/clip.mp4",
       });
 

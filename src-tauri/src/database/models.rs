@@ -110,12 +110,6 @@ pub struct SetContentTagsResult {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct SaveContentFileInput {
-    pub file_name: Option<String>,
-    pub bytes: Vec<u8>,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct ReadContentFileDataUrlInput {
     pub file_path: String,
 }
@@ -165,14 +159,6 @@ pub struct MoveContentInput {
 #[derive(Debug, Deserialize)]
 pub struct GetContentsBulkInput {
     pub library_ids: Vec<LibraryId>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ReplaceContentMediaInput {
-    pub content_id: ContentId,
-    pub file_data: Vec<u8>,
-    pub file_name: Option<String>,
-    pub media_type: String, // "image" | "video" | "audio" | "thumbnail"
 }
 
 #[derive(Debug, Deserialize)]

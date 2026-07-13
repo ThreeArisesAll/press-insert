@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { saveContentFile, saveContentFilePath, revokeBlobUrl } from "../utils/contentFile";
+import { saveContentFilePath, revokeBlobUrl } from "../utils/contentFile";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -8,28 +8,6 @@ import { invoke } from "@tauri-apps/api/core";
 describe("contentFile utils", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  describe("saveContentFile", () => {
-    it("calls invoke for valid file", async () => {
-      const file = new File(["test content"], "test.pdf", { type: "application/pdf" });
-
-      const expectedPath = "/path/to/test.pdf";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await saveContentFile(file);
-
-      expect(invoke).toHaveBeenCalledWith("save_content_file", expect.anything());
-      expect(result).toBe(expectedPath);
-    });
-
-    it("propagates errors from invoke", async () => {
-      const file = new File(["test content"], "test.pdf", { type: "application/pdf" });
-
-      vi.mocked(invoke).mockRejectedValue(new Error("disk full"));
-
-      await expect(saveContentFile(file)).rejects.toThrow("disk full");
-    });
   });
 
   describe("saveContentFilePath", () => {

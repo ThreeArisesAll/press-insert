@@ -156,56 +156,11 @@ pub(super) struct ExportContent {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct ExportImage {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub base64: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mime: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub original_path: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct LegacyPayload {
-    pub libraries: Vec<LegacyLibrary>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct LegacyLibrary {
-    pub name: String,
-    pub library_type: Option<LibraryType>,
-    pub position: Option<i64>,
-    pub created_at: Option<i64>,
-    pub updated_at: Option<i64>,
-    #[serde(default)]
-    pub contents: Vec<LegacyContent>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct LegacyContent {
-    pub content_type: String,
-    pub text_value: Option<String>,
-    pub note_text: Option<String>,
-    pub image: Option<ExportImage>,
-    pub video: Option<ExportImage>,
-    pub audio: Option<ExportImage>,
-    #[serde(default)]
-    pub tags: Vec<String>,
-    pub image_base64: Option<String>,
-    pub image_mime: Option<String>,
-    pub image_sha256: Option<String>,
-    pub video_base64: Option<String>,
-    pub video_mime: Option<String>,
-    pub video_sha256: Option<String>,
-    pub audio_base64: Option<String>,
-    pub audio_mime: Option<String>,
-    pub audio_sha256: Option<String>,
-    pub is_starred: Option<bool>,
-    pub position: Option<i64>,
-    pub created_at: Option<i64>,
-    pub updated_at: Option<i64>,
 }
 
 #[derive(Debug, Clone)]
@@ -246,7 +201,6 @@ pub(super) struct NormalizedImage {
     pub bytes: Vec<u8>,
     pub mime: Option<String>,
     pub sha256: String,
-    pub restore_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]

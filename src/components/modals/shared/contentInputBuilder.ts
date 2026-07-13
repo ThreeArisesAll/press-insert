@@ -2,7 +2,7 @@ import { CONTENT_TYPE } from "../../../constants/contentType";
 import { probeVideoCodec } from "../../../lib/ipc";
 import { useNotificationStore } from "../../../store";
 import type { Content } from "../../../types";
-import { saveContentFile, saveContentFilePath } from "../../../utils/contentFile";
+import { saveContentFilePath } from "../../../utils/contentFile";
 import { VIDEO_EXTENSIONS } from "../../../utils/videoCompatibility";
 
 type ContentType = Content["content_type"];
@@ -52,28 +52,25 @@ type PersistMediaFilesParams = {
   contentType: ContentType;
   mode: "create" | "edit";
   existingPaths?: PersistedMediaPaths;
-  selectedFile: File | null;
   tauriFilePath?: string;
 };
-
 export async function persistMediaFiles(params: PersistMediaFilesParams): Promise<PersistedMediaPaths | null> {
-  const { contentType, mode, selectedFile, tauriFilePath, existingPaths } = params;
+  const { contentType, mode, tauriFilePath, existingPaths } = params;
 
   const result: PersistedMediaPaths = mode === "edit" && existingPaths ? { ...existingPaths } : { filePath: null };
 
   if (contentType !== CONTENT_TYPE.FILE) return result;
-  if (!selectedFile && !tauriFilePath) return mode === "create" ? null : result;
+  // ponytail: file content only stores the original absolute path — no file copying
+  if (!tauriFilePath) return mode === "create" ? null : result;
 
   try {
-    result.filePath = tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
+    result.filePath = await saveContentFilePath(tauriFilePath);
   } catch (error) {
     console.error("Failed to persist file:", error);
     return mode === "create" ? null : result;
   }
 
-  if (result.filePath && tauriFilePath) {
-    await probeAndNotifyVideoWarnings(tauriFilePath);
-  }
+  await probeAndNotifyVideoWarnings(tauriFilePath);
 
   return result;
 }

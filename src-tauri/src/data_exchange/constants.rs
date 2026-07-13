@@ -1,6 +1,5 @@
 pub(super) const EXPORT_FORMAT: &str = "press-insert";
 pub(super) const EXPORT_VERSION: u32 = 2;
-pub(super) const MIN_SUPPORTED_EXPORT_VERSION: u32 = 1;
 
 pub(super) const MISSING_FILE_SENTINEL: &str = "missing-file";
 pub(super) const EXPORT_BUNDLE_MANIFEST_FILE: &str = "press-insert.json";

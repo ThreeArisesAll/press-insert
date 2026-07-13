@@ -79,11 +79,9 @@ fn resolve_media_for_collection(
             let entry_path = build_bundle_media_entry_path(&asset);
             media_map.entry(entry_path.clone()).or_insert(asset);
             Ok(Some(ExportImage {
-                base64: None,
                 file: Some(entry_path),
                 mime: None,
                 sha256: None,
-                original_path: None,
             }))
         }
         _ => Ok(None),
@@ -169,7 +167,9 @@ fn collect_export_items(
             let file =
                 resolve_media_for_collection(resolved_file, &mut file_count, &mut media_map)?;
 
-            let resolved_thumbnail = if content_type == "url" {
+            // ponytail: thumbnail_path now serves both URL (page screenshot) and
+            // file/video (first-frame JPEG) — resolve regardless of content_type
+            let resolved_thumbnail = if thumbnail_path.as_deref().is_some_and(|p| !p.trim().is_empty()) {
                 Some(resolve_export_media_asset(
                     library_name,
                     rapid_id,
@@ -439,7 +439,7 @@ mod tests {
             img.file.as_deref().unwrap().starts_with("media/"),
             "entry path should start with media/"
         );
-        // resolve_media_for_collection sets mime/sha256/original_path to None
+        // resolve_media_for_collection sets mime/sha256 to None
         assert_eq!(img.mime, None);
         assert_eq!(img.sha256, None);
         // media_map should contain exactly one entry

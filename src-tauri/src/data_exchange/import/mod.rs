@@ -51,7 +51,8 @@ fn resolve_content_media_paths(
         None
     };
 
-    let thumbnail_path = if content.content_type == ContentType::Url {
+    // ponytail: thumbnail_path serves both URL (page screenshot) and file/video (first-frame JPEG)
+    let thumbnail_path = if matches!(content.content_type, ContentType::Url | ContentType::File) {
         if let Some(thumb) = content.thumbnail.as_ref() {
             Some(write_import_image(
                 image_dir()?,

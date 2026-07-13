@@ -67,7 +67,7 @@ pub(in crate::data_exchange) fn insert_content_row(
             } else {
                 None
             },
-            if content.content_type == ContentType::Url {
+            if matches!(content.content_type, ContentType::Url | ContentType::File) {
                 paths.thumbnail_path
             } else {
                 None

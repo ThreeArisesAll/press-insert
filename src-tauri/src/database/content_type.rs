@@ -23,14 +23,11 @@ impl ContentType {
     }
 
     /// Parse from string, accepting case-insensitive input with whitespace trimming.
-    /// Also accepts legacy type names ("image", "video", "audio", "pdf") and maps
-    /// them to File for backward compatibility with older exports and databases.
     pub fn from_str(s: &str) -> Result<Self, String> {
         match s.trim().to_ascii_lowercase().as_str() {
             "text" => Ok(Self::Text),
             "url" => Ok(Self::Url),
-            // Legacy type names mapped to File for backward compatibility
-            "file" | "image" | "video" | "audio" | "pdf" => Ok(Self::File),
+            "file" => Ok(Self::File),
             other => Err(format!(
                 "Invalid content_type '{}'. Supported values: text, url, file",
                 other

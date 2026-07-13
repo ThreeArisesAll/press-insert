@@ -9,6 +9,9 @@ mod mutations;
 mod queries;
 
 pub use content_move::*;
-pub use media::*;
 pub use mutations::*;
 pub use queries::*;
+
+// ponytail: was `pub use media::*` — narrowed to the one fn accessed outside content_repository (tests)
+#[cfg(test)]
+pub(in crate::database) use media::remove_content_file_if_unreferenced;

@@ -8,9 +8,8 @@ use super::super::zip::{
     ensure_supported_import_file_extension, looks_like_zip_payload, parse_zip_bundle_payload,
 };
 use super::super::{
-    ExportImage, ExportPayload, LegacyPayload, NormalizedContent, NormalizedLibrary,
-    NormalizedPayload, EXPORT_FORMAT, EXPORT_VERSION, MAX_IMPORT_SIZE,
-    MIN_SUPPORTED_EXPORT_VERSION,
+    ExportPayload, NormalizedContent, NormalizedLibrary, NormalizedPayload, EXPORT_FORMAT,
+    EXPORT_VERSION, MAX_IMPORT_SIZE,
 };
 use super::decode::decode_image_payload;
 use crate::ErrorContext;
@@ -75,10 +74,10 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
     if format == EXPORT_FORMAT {
         let parsed: ExportPayload =
             serde_json::from_value(value).context(format!("Invalid {} payload", EXPORT_FORMAT))?;
-        if parsed.version < MIN_SUPPORTED_EXPORT_VERSION || parsed.version > EXPORT_VERSION {
+        if parsed.version != EXPORT_VERSION {
             return Err(format!(
-                "Unsupported JSON version: {}. Supported versions are {}-{}",
-                parsed.version, MIN_SUPPORTED_EXPORT_VERSION, EXPORT_VERSION
+                "Unsupported export version: {}. Expected version {}",
+                parsed.version, EXPORT_VERSION
             ));
         }
 
@@ -115,7 +114,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         text_value: content.text_value,
                         ..base
                     }),
-                    "image" | "video" | "audio" | "file" => {
+                    "file" => {
                         let file = content.file.ok_or_else(|| {
                             format!(
                                 "Missing file payload at library {}, content {}",
@@ -123,9 +122,15 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             )
                         })?;
                         let decoded = decode_image_payload(file, bundle_assets)?;
+                        let decoded_thumbnail = content
+                            .thumbnail
+                            .map(|t| decode_image_payload(t, bundle_assets))
+                            .transpose()?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::File,
                             file: Some(decoded),
+                            thumbnail_path: content.thumbnail_path,
+                            thumbnail: decoded_thumbnail,
                             ..base
                         });
                     }
@@ -163,112 +168,6 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
         return Ok(NormalizedPayload {
             detected_format: EXPORT_FORMAT.to_string(),
             version: Some(parsed.version),
-            libraries,
-        });
-    }
-
-    if object.contains_key("libraries") {
-        let parsed: LegacyPayload =
-            serde_json::from_value(value).context("Unsupported legacy import structure")?;
-
-        let mut libraries = Vec::with_capacity(parsed.libraries.len());
-        for (lib_idx, library) in parsed.libraries.into_iter().enumerate() {
-            if let Some(kind) = library.library_type {
-                if !kind.is_custom() {
-                    return Err(format!(
-                        "Unsupported library type '{}' at index {}",
-                        kind, lib_idx
-                    ));
-                }
-            }
-
-            let mut contents = Vec::with_capacity(library.contents.len());
-            for (content_idx, content) in library.contents.into_iter().enumerate() {
-                let content_type = content.content_type;
-                let base = NormalizedContent {
-                    content_type: ContentType::Text,
-                    text_value: None,
-                    url_value: None,
-                    note_text: content.note_text,
-                    tags: crate::database::normalize_tags(&content.tags).tags,
-                    file: None,
-                    thumbnail_path: None,
-                    thumbnail: None,
-                    is_starred: content.is_starred.unwrap_or(false),
-                    position: content.position.unwrap_or(content_idx as i64),
-                    created_at: content.created_at,
-                    updated_at: content.updated_at,
-                    rapid_alias: None,
-                };
-                match content_type.as_str() {
-                    "text" => contents.push(NormalizedContent {
-                        content_type: ContentType::Text,
-                        text_value: content.text_value,
-                        ..base
-                    }),
-                    "image" | "video" | "audio" | "file" => {
-                        // Try legacy fields first (image/video/audio), then fallback to base64
-                        let legacy = content
-                            .image
-                            .as_ref()
-                            .or(content.video.as_ref())
-                            .or(content.audio.as_ref());
-                        let file = if let Some(legacy_file) = legacy {
-                            legacy_file.clone()
-                        } else {
-                            ExportImage {
-                                base64: Some(
-                                    content
-                                        .image_base64
-                                        .or(content.video_base64)
-                                        .or(content.audio_base64)
-                                        .ok_or_else(|| {
-                                            format!(
-                                                "Missing file payload at library {}, content {}",
-                                                lib_idx, content_idx
-                                            )
-                                        })?,
-                                ),
-                                file: None,
-                                mime: content
-                                    .image_mime
-                                    .or(content.video_mime)
-                                    .or(content.audio_mime),
-                                sha256: content
-                                    .image_sha256
-                                    .or(content.video_sha256)
-                                    .or(content.audio_sha256),
-                                original_path: None,
-                            }
-                        };
-                        let decoded = decode_image_payload(file, bundle_assets)?;
-                        contents.push(NormalizedContent {
-                            content_type: ContentType::File,
-                            file: Some(decoded),
-                            ..base
-                        });
-                    }
-                    other => {
-                        return Err(format!(
-                            "Unsupported content type '{}' at library {}, content {}",
-                            other, lib_idx, content_idx
-                        ));
-                    }
-                }
-            }
-
-            libraries.push(NormalizedLibrary {
-                name: library.name,
-                position: library.position.unwrap_or(lib_idx as i64),
-                created_at: library.created_at,
-                updated_at: library.updated_at,
-                contents,
-            });
-        }
-
-        return Ok(NormalizedPayload {
-            detected_format: "legacy".to_string(),
-            version: None,
             libraries,
         });
     }

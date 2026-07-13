@@ -2,6 +2,7 @@ pub(crate) const FREE_CUSTOM_LIBRARY_LIMIT: i64 = 1;
 pub(crate) const CONTENT_FILES_DIR_NAME: &str = "content_files";
 pub(crate) const CLIPBOARD_FILES_DIR_NAME: &str = "clipboard_files";
 pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
+pub(crate) const VIDEO_THUMBNAILS_DIR_NAME: &str = "video_thumbnails";
 pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 pub(crate) const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);

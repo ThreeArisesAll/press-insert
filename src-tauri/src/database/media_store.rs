@@ -54,40 +54,6 @@ fn canonicalize_and_validate_file(raw_path: &str) -> Result<PathBuf, PressInsert
     Ok(canonical_path)
 }
 
-pub async fn save_content_file(
-    app_handle: AppHandle,
-    input: SaveContentFileInput,
-) -> Result<String, PressInsertError> {
-    if input.bytes.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "File data is empty".to_string(),
-        });
-    }
-
-    if input.bytes.len() as u64 > MAX_FILE_DATA_BYTES {
-        return Err(PressInsertError::Validation {
-            message: format!(
-                "File data too large ({} bytes > {} bytes)",
-                input.bytes.len(),
-                MAX_FILE_DATA_BYTES
-            ),
-        });
-    }
-
-    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
-    let files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-
-    fs::create_dir_all(&files_dir)?;
-
-    let extension = file_utils::normalize_extension(input.file_name.as_deref());
-    let file_name = build_content_media_filename("content_file_", extension);
-    let file_path = files_dir.join(file_name);
-
-    fs::write(&file_path, &input.bytes)?;
-
-    Ok(file_path.to_string_lossy().to_string())
-}
-
 pub async fn read_content_file_data_url(
     _app_handle: AppHandle,
     input: ReadContentFileDataUrlInput,
@@ -316,7 +282,7 @@ pub async fn generate_video_thumbnail(
     }
 
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
-    let thumb_dir = app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME);
+    let thumb_dir = app_data_dir.join(VIDEO_THUMBNAILS_DIR_NAME);
 
     // qlmanage spawns a subprocess and polls (up to 30s); run off the async
     // executor so it cannot stall other commands.

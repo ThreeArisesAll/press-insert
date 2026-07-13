@@ -1,9 +1,7 @@
-use base64::{engine::general_purpose::STANDARD as BASE64_ENGINE, Engine as _};
 use std::collections::HashMap;
 
 use super::super::zip::normalize_bundle_entry_key;
 use super::super::{hash_hex, ExportImage, NormalizedImage, MAX_FILE_BYTES};
-use crate::ErrorContext;
 
 fn too_large_err(kind: &str, max_bytes: usize) -> String {
     format!(
@@ -18,7 +16,6 @@ pub(in crate::data_exchange) fn decode_binary_bytes(
     mime: Option<String>,
     max_bytes: usize,
     kind: &str,
-    restore_path: Option<String>,
 ) -> Result<NormalizedImage, String> {
     if bytes.is_empty() {
         return Err(format!("{} data cannot be empty", kind));
@@ -42,31 +39,7 @@ pub(in crate::data_exchange) fn decode_binary_bytes(
         bytes,
         mime,
         sha256: sha,
-        restore_path,
     })
-}
-
-pub(in crate::data_exchange) fn decode_binary_payload(
-    base64_data: &str,
-    expected_sha: Option<&str>,
-    mime: Option<String>,
-    max_bytes: usize,
-    kind: &str,
-    restore_path: Option<String>,
-) -> Result<NormalizedImage, String> {
-    if base64_data.trim().is_empty() {
-        return Err(format!("{} base64 data cannot be empty", kind));
-    }
-
-    if (base64_data.len() / 4) * 3 > max_bytes {
-        return Err(too_large_err(kind, max_bytes));
-    }
-
-    let bytes = BASE64_ENGINE
-        .decode(base64_data.as_bytes())
-        .context(format!("Invalid {} base64 content", kind))?;
-
-    decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind, restore_path)
 }
 
 pub(in crate::data_exchange) fn decode_binary_bundle_file(
@@ -75,7 +48,6 @@ pub(in crate::data_exchange) fn decode_binary_bundle_file(
     mime: Option<String>,
     max_bytes: usize,
     kind: &str,
-    restore_path: Option<String>,
     bundle_assets: Option<&HashMap<String, Vec<u8>>>,
 ) -> Result<NormalizedImage, String> {
     let assets = bundle_assets.ok_or_else(|| {
@@ -91,7 +63,7 @@ pub(in crate::data_exchange) fn decode_binary_bundle_file(
             kind, normalized_path
         )
     })?;
-    decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind, restore_path)
+    decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind)
 }
 
 pub(in crate::data_exchange) fn decode_media_payload(
@@ -100,24 +72,6 @@ pub(in crate::data_exchange) fn decode_media_payload(
     kind: &str,
     bundle_assets: Option<&HashMap<String, Vec<u8>>>,
 ) -> Result<NormalizedImage, String> {
-    let restore_path = media
-        .original_path
-        .as_deref()
-        .map(str::trim)
-        .filter(|path| !path.is_empty())
-        .map(|path| path.to_string());
-
-    if let Some(base64_data) = media.base64 {
-        return decode_binary_payload(
-            &base64_data,
-            media.sha256.as_deref(),
-            media.mime,
-            max_bytes,
-            kind,
-            restore_path,
-        );
-    }
-
     if let Some(file_path) = media.file {
         return decode_binary_bundle_file(
             &file_path,
@@ -125,13 +79,12 @@ pub(in crate::data_exchange) fn decode_media_payload(
             media.mime,
             max_bytes,
             kind,
-            restore_path,
             bundle_assets,
         );
     }
 
     Err(format!(
-        "{} payload is invalid: expected 'base64' or 'file'",
+        "{} payload is invalid: expected 'file' field referencing a ZIP entry",
         kind
     ))
 }

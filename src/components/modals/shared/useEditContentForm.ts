@@ -246,7 +246,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         contentType: editingContent.content_type,
         mode: "edit",
         existingPaths: { filePath },
-        selectedFile,
         tauriFilePath,
       });
 

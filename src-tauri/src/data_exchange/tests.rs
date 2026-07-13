@@ -33,36 +33,6 @@ fn make_text_content(text: &str) -> NormalizedContent {
     }
 }
 
-fn sample_v1_json() -> String {
-    serde_json::json!({
-        "format": "press-insert",
-        "version": 1,
-        "exported_at": 1700000000,
-        "app": { "name": "PressInsert", "version": "0.1.0" },
-        "libraries": [
-            {
-                "name": "Snippets",
-                "library_type": "custom",
-                "position": 0,
-                "created_at": 1700000000,
-                "updated_at": 1700000000,
-                "contents": [
-                    {
-                        "rapid_id": 1,
-                        "content_type": "text",
-                        "text_value": "hello",
-                        "is_starred": false,
-                        "position": 0,
-                        "created_at": 1700000000,
-                        "updated_at": 1700000000
-                    }
-                ]
-            }
-        ]
-    })
-    .to_string()
-}
-
 fn sample_v2_json() -> String {
     serde_json::json!({
         "format": "press-insert",
@@ -94,19 +64,6 @@ fn sample_v2_json() -> String {
 }
 
 #[test]
-fn detect_and_validate_v1_payload() {
-    let normalized =
-        detect_and_normalize_payload(&sample_v1_json()).expect("v1 payload should be detected");
-    let stats = validate_payload(&normalized).expect("payload should be valid");
-
-    assert_eq!(normalized.detected_format, "press-insert");
-    assert_eq!(normalized.version, Some(1));
-    assert_eq!(stats.library_count, 1);
-    assert_eq!(stats.content_count, 1);
-    assert_eq!(stats.file_count, 0);
-}
-
-#[test]
 fn detect_and_validate_v2_payload() {
     let normalized =
         detect_and_normalize_payload(&sample_v2_json()).expect("v2 payload should be detected");
@@ -130,17 +87,17 @@ fn reject_unsupported_press_insert_version() {
     .to_string();
 
     let error = detect_and_normalize_payload(&json).expect_err("unsupported version should fail");
-    assert!(error.contains("Unsupported JSON version"));
-    assert!(error.contains("1-2"));
+    assert!(error.contains("Unsupported export version"));
+    assert!(error.contains("Expected version 2"));
 }
 
 #[test]
-fn detect_and_normalize_v1_tags() {
+fn detect_and_normalize_v2_tags() {
     let json = serde_json::json!({
         "format": "press-insert",
-        "version": 1,
+        "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "PressInsert", "version": "0.1.0" },
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Snippets",
@@ -246,34 +203,6 @@ fn detect_and_normalize_v2_preserves_text_note_text() {
 }
 
 #[test]
-fn detect_and_normalize_legacy_preserves_text_note_text() {
-    let json = serde_json::json!({
-        "libraries": [
-            {
-                "name": "Snippets",
-                "contents": [
-                    {
-                        "content_type": "text",
-                        "text_value": "hello",
-                        "note_text": "legacy note",
-                        "tags": ["work"],
-                        "is_starred": false,
-                        "position": 0
-                    }
-                ]
-            }
-        ]
-    })
-    .to_string();
-
-    let normalized = detect_and_normalize_payload(&json).expect("payload should parse");
-    let content = &normalized.libraries[0].contents[0];
-    assert_eq!(content.text_value.as_deref(), Some("hello"));
-    assert_eq!(content.note_text.as_deref(), Some("legacy note"));
-    assert_eq!(content.tags, vec!["work".to_string()]);
-}
-
-#[test]
 fn validate_payload_rejects_text_note_text_exceeding_max_length() {
     let oversized_note: String = "a".repeat(MAX_TEXT_LENGTH + 1);
     let payload = NormalizedPayload {
@@ -298,14 +227,18 @@ fn validate_payload_rejects_text_note_text_exceeding_max_length() {
 #[test]
 fn reject_duplicate_library_names() {
     let json = serde_json::json!({
+        "format": "press-insert",
+        "version": 2,
+        "exported_at": 1700000000,
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
-            { "name": "Dup", "contents": [] },
-            { "name": "dup", "contents": [] }
+            { "name": "Dup", "library_type": "custom", "position": 0, "created_at": 1700000000, "updated_at": 1700000000, "contents": [] },
+            { "name": "dup", "library_type": "custom", "position": 1, "created_at": 1700000000, "updated_at": 1700000000, "contents": [] }
         ]
     })
     .to_string();
 
-    let normalized = detect_and_normalize_payload(&json).expect("legacy payload should parse");
+    let normalized = detect_and_normalize_payload(&json).expect("payload should parse");
     let error = validate_payload(&normalized).expect_err("duplicate names should fail");
     assert!(error.contains("Duplicate library name"));
 }
@@ -351,32 +284,10 @@ fn normalize_missing_image_policy_accepts_supported_values() {
 }
 
 #[test]
-fn reject_image_checksum_mismatch() {
-    let json = serde_json::json!({
-        "libraries": [
-            {
-                "name": "Images",
-                "contents": [
-                    {
-                        "content_type": "image",
-                        "image": {
-                            "base64": BASE64_ENGINE.encode(b"hello"),
-                            "sha256": "deadbeef"
-                        }
-                    }
-                ]
-            }
-        ]
-    })
-    .to_string();
-
-    let error =
-        detect_and_normalize_payload(&json).expect_err("checksum mismatch should be rejected");
-    assert!(error.contains("SHA256"));
-}
-
-#[test]
 fn reject_file_checksum_mismatch() {
+    let file_data = b"hello-video".to_vec();
+    let mut assets = HashMap::new();
+    assets.insert("media/test.bin".to_string(), file_data);
     let json = serde_json::json!({
         "format": "press-insert",
         "version": 2,
@@ -394,7 +305,7 @@ fn reject_file_checksum_mismatch() {
                         "rapid_id": 1,
                         "content_type": "file",
                         "file": {
-                            "base64": BASE64_ENGINE.encode(b"hello-video"),
+                            "file": "media/test.bin",
                             "sha256": "deadbeef"
                         },
                         "is_starred": false,
@@ -408,8 +319,8 @@ fn reject_file_checksum_mismatch() {
     })
     .to_string();
 
-    let error =
-        detect_and_normalize_payload(&json).expect_err("checksum mismatch should be rejected");
+    let error = import::detect_and_normalize_payload_with_assets(&json, Some(&assets))
+        .expect_err("checksum mismatch should be rejected");
     assert!(
         error.contains("SHA256") || error.contains("sha256") || error.contains("checksum"),
         "expected checksum error, got: {}",
@@ -420,12 +331,25 @@ fn reject_file_checksum_mismatch() {
 #[test]
 fn reject_text_content_without_text_value() {
     let json = serde_json::json!({
+        "format": "press-insert",
+        "version": 2,
+        "exported_at": 1700000000,
+        "app": { "name": "PressInsert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Text",
+                "library_type": "custom",
+                "position": 0,
+                "created_at": 1700000000,
+                "updated_at": 1700000000,
                 "contents": [
                     {
-                        "content_type": "text"
+                        "rapid_id": 1,
+                        "content_type": "text",
+                        "is_starred": false,
+                        "position": 0,
+                        "created_at": 1700000000,
+                        "updated_at": 1700000000
                     }
                 ]
             }
@@ -433,7 +357,7 @@ fn reject_text_content_without_text_value() {
     })
     .to_string();
 
-    let normalized = detect_and_normalize_payload(&json).expect("legacy payload should parse");
+    let normalized = detect_and_normalize_payload(&json).expect("payload should parse");
     let error = validate_payload(&normalized).expect_err("missing text should fail validation");
     assert!(error.contains("text_value"));
 }
@@ -491,8 +415,7 @@ fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
                         "file": {
                             "file": "media/custom/image-1.png",
                             "sha256": image_sha,
-                            "mime": "image/png",
-                            "original_path": "C:\\restore\\image-1.png"
+                            "mime": "image/png"
                         },
                         "is_starred": false,
                         "position": 0,
@@ -516,10 +439,6 @@ fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
         .as_ref()
         .expect("file payload should exist");
     assert_eq!(image.bytes, image_bytes);
-    assert_eq!(
-        image.restore_path.as_deref(),
-        Some("C:\\restore\\image-1.png")
-    );
 }
 
 #[test]
@@ -564,7 +483,7 @@ fn detect_and_normalize_import_input_rejects_zip_when_media_file_is_missing() {
 
 #[test]
 fn detect_and_normalize_import_input_rejects_zip_with_non_manifest_json_entry() {
-    let zip_bytes = build_test_zip_bundle(&sample_v1_json(), &[("other.json", b"{}")]);
+    let zip_bytes = build_test_zip_bundle(&sample_v2_json(), &[("other.json", b"{}")]);
     let encoded = BASE64_ENGINE.encode(zip_bytes);
 
     let error = detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
@@ -583,17 +502,17 @@ fn detect_and_normalize_import_input_rejects_zip_without_manifest_entry() {
 }
 
 #[test]
-fn detect_and_normalize_import_input_rejects_legacy_json_text_import() {
+fn detect_and_normalize_import_input_rejects_json_text_import() {
     let error =
-        detect_and_normalize_import_input(Some(&sample_v1_json()), Some("legacy.json"), None)
-            .expect_err("legacy JSON text import should fail");
+        detect_and_normalize_import_input(Some(&sample_v2_json()), Some("data.json"), None)
+            .expect_err("JSON text import should fail");
     assert!(error.contains("JSON import is no longer supported"));
 }
 
 #[test]
 fn detect_and_normalize_import_input_rejects_non_zip_extension() {
     let encoded = BASE64_ENGINE.encode(b"hello");
-    let error = detect_and_normalize_import_input(None, Some("legacy.json"), Some(&encoded))
+    let error = detect_and_normalize_import_input(None, Some("data.json"), Some(&encoded))
         .expect_err("non zip extension should fail");
     assert!(error.contains("Only .zip files are supported"));
 }
@@ -616,7 +535,7 @@ fn ensure_zip_output_path_adds_zip_extension() {
 
 #[test]
 fn parse_zip_bundle_payload_with_limit_rejects_when_uncompressed_bytes_exceed_limit() {
-    let zip_bytes = build_test_zip_bundle(&sample_v1_json(), &[("media/asset.bin", b"1234567890")]);
+    let zip_bytes = build_test_zip_bundle(&sample_v2_json(), &[("media/asset.bin", b"1234567890")]);
     let error = parse_zip_bundle_payload_with_limit(&zip_bytes, 8)
         .expect_err("ZIP over configured limit should fail");
     assert!(error.contains("exceeds the safe limit"));
@@ -636,35 +555,6 @@ fn resolve_allowed_restore_path_accepts_any_absolute_path() {
     let resolved = resolve_allowed_restore_path(&outside_path.to_string_lossy())
         .expect("outside path should also be accepted");
     assert_eq!(resolved, outside_path);
-}
-
-#[test]
-fn write_import_image_restores_to_original_path() {
-    let dir = tempfile::tempdir().expect("create temp dir");
-    let fallback_dir = dir.path().join("app-data").join(IMPORTED_MEDIA_DIR_NAME);
-    fs::create_dir_all(&fallback_dir).expect("create fallback dir");
-    let restore_dir = dir.path().join("outside");
-    fs::create_dir_all(&restore_dir).expect("create restore dir");
-    let restore_path = restore_dir.join("image.png");
-
-    let image = NormalizedImage {
-        bytes: b"abc".to_vec(),
-        mime: Some("image/png".to_string()),
-        sha256: hash_hex(b"abc"),
-        restore_path: Some(restore_path.to_string_lossy().to_string()),
-    };
-
-    let mut cache = HashMap::new();
-    let mut written_files = Vec::new();
-    let path = write_import_image(&fallback_dir, &image, &mut cache, &mut written_files)
-        .expect("write should succeed");
-
-    assert_eq!(
-        Path::new(&path),
-        restore_path.as_path(),
-        "should restore to original path"
-    );
-    assert!(restore_path.exists(), "restore target should be written");
 }
 
 #[test]
@@ -698,6 +588,11 @@ mod export_payload_serialization_tests {
 
     #[test]
     fn export_payload_serializes_valid_json_parseable_by_import() {
+        let image_data = b"image-data";
+        let image_sha = hash_hex(image_data);
+        let mut assets = HashMap::new();
+        assets.insert("media/test.jpg".to_string(), image_data.to_vec());
+
         let payload = ExportPayload {
             format: EXPORT_FORMAT.to_string(),
             version: EXPORT_VERSION,
@@ -735,11 +630,9 @@ mod export_payload_serialization_tests {
                         text_value: None,
                         note_text: None,
                         file: Some(ExportImage {
-                            base64: Some(BASE64_ENGINE.encode(b"image-data")),
-                            file: None,
+                            file: Some("media/test.jpg".to_string()),
                             mime: Some("image/jpeg".to_string()),
-                            sha256: Some(hash_hex(b"image-data")),
-                            original_path: Some("/path/to/image.jpg".to_string()),
+                            sha256: Some(image_sha),
                         }),
                         tags: vec![],
                         is_starred: true,
@@ -756,8 +649,8 @@ mod export_payload_serialization_tests {
         };
 
         let json = serde_json::to_string(&payload).expect("serialization should succeed");
-        let normalized =
-            detect_and_normalize_payload(&json).expect("serialized JSON should be importable");
+        let normalized = import::detect_and_normalize_payload_with_assets(&json, Some(&assets))
+            .expect("serialized JSON should be importable");
         assert_eq!(normalized.detected_format, EXPORT_FORMAT);
         assert_eq!(normalized.version, Some(EXPORT_VERSION));
         assert_eq!(normalized.libraries.len(), 1);
@@ -850,11 +743,9 @@ mod export_payload_serialization_tests {
                     text_value: None,
                     note_text: None,
                     file: Some(ExportImage {
-                        base64: None,
                         file: Some("media/test.jpg".to_string()),
                         mime: Some("image/jpeg".to_string()),
                         sha256: Some(image_sha.clone()),
-                        original_path: Some("/path/to/test.jpg".to_string()),
                     }),
                     tags: vec![],
                     is_starred: false,
@@ -1037,7 +928,6 @@ mod validate_payload_tests {
             bytes,
             mime: Some("application/octet-stream".to_string()),
             sha256,
-            restore_path: None,
         }
     }
 
@@ -1313,18 +1203,16 @@ mod decode_tests {
             Some("text/plain".to_string()),
             1024,
             "Image",
-            None,
         )
         .expect("valid data should succeed");
         assert_eq!(result.bytes, data);
         assert_eq!(result.mime.as_deref(), Some("text/plain"));
         assert_eq!(result.sha256, hash_hex(&data));
-        assert!(result.restore_path.is_none());
     }
 
     #[test]
     fn decode_binary_bytes_rejects_empty_bytes() {
-        let error = decode_binary_bytes(Vec::new(), None, None, 1024, "Image", None)
+        let error = decode_binary_bytes(Vec::new(), None, None, 1024, "Image")
             .expect_err("empty bytes should fail");
         assert!(error.contains("cannot be empty"), "got: {}", error);
     }
@@ -1332,7 +1220,7 @@ mod decode_tests {
     #[test]
     fn decode_binary_bytes_rejects_oversized_bytes() {
         let data = vec![0u8; 11];
-        let error = decode_binary_bytes(data, None, None, 10, "Image", None)
+        let error = decode_binary_bytes(data, None, None, 10, "Image")
             .expect_err("oversized bytes should fail");
         assert!(error.contains("too large"), "got: {}", error);
     }
@@ -1342,14 +1230,14 @@ mod decode_tests {
         let data = b"hello".to_vec();
         let expected_sha = hash_hex(&data);
         let result =
-            decode_binary_bytes(data.clone(), Some(&expected_sha), None, 1024, "Image", None);
+            decode_binary_bytes(data.clone(), Some(&expected_sha), None, 1024, "Image");
         assert!(result.is_ok(), "matching SHA256 should succeed");
     }
 
     #[test]
     fn decode_binary_bytes_rejects_mismatched_sha256() {
         let data = b"hello".to_vec();
-        let error = decode_binary_bytes(data, Some("deadbeef"), None, 1024, "Image", None)
+        let error = decode_binary_bytes(data, Some("deadbeef"), None, 1024, "Image")
             .expect_err("mismatched SHA256 should fail");
         assert!(error.contains("SHA256"), "got: {}", error);
     }
@@ -1357,19 +1245,19 @@ mod decode_tests {
     #[test]
     fn decode_binary_bytes_skips_sha_check_for_empty_expected_sha() {
         let data = b"hello".to_vec();
-        let result = decode_binary_bytes(data.clone(), Some(""), None, 1024, "Image", None);
+        let result = decode_binary_bytes(data.clone(), Some(""), None, 1024, "Image");
         assert!(result.is_ok(), "empty expected SHA should skip check");
     }
 
     #[test]
     fn decode_binary_bytes_skips_sha_check_for_none_expected_sha() {
         let data = b"hello".to_vec();
-        let result = decode_binary_bytes(data.clone(), None, None, 1024, "Image", None);
+        let result = decode_binary_bytes(data.clone(), None, None, 1024, "Image");
         assert!(result.is_ok(), "None expected SHA should skip check");
     }
 
     #[test]
-    fn decode_binary_bytes_preserves_mime_and_restore_path() {
+    fn decode_binary_bytes_preserves_mime() {
         let data = b"hello".to_vec();
         let result = decode_binary_bytes(
             data.clone(),
@@ -1377,63 +1265,9 @@ mod decode_tests {
             Some("image/png".to_string()),
             1024,
             "Image",
-            Some("/path/to/restore.png".to_string()),
         )
         .expect("should succeed");
         assert_eq!(result.mime.as_deref(), Some("image/png"));
-        assert_eq!(result.restore_path.as_deref(), Some("/path/to/restore.png"));
-    }
-
-    // --- decode_binary_payload ---
-
-    #[test]
-    fn decode_binary_payload_accepts_valid_base64() {
-        let data = b"hello";
-        let encoded = BASE64_ENGINE.encode(data);
-        let result = decode_binary_payload(
-            &encoded,
-            None,
-            Some("image/png".to_string()),
-            1024,
-            "Image",
-            None,
-        )
-        .expect("valid base64 should succeed");
-        assert_eq!(result.bytes, data.to_vec());
-    }
-
-    #[test]
-    fn decode_binary_payload_rejects_empty_base64() {
-        let error = decode_binary_payload("", None, None, 1024, "Image", None)
-            .expect_err("empty base64 should fail");
-        assert!(error.contains("cannot be empty"), "got: {}", error);
-    }
-
-    #[test]
-    fn decode_binary_payload_rejects_whitespace_only_base64() {
-        let error = decode_binary_payload("   ", None, None, 1024, "Image", None)
-            .expect_err("whitespace-only base64 should fail");
-        assert!(error.contains("cannot be empty"), "got: {}", error);
-    }
-
-    #[test]
-    fn decode_binary_payload_rejects_oversized_approx() {
-        // Create base64 that decodes to more than max_bytes.
-        // approx_size = (base64_len / 4) * 3, so we need base64_len such that
-        // (base64_len / 4) * 3 > max_bytes.
-        // With max_bytes = 10, we need base64_len >= 16 (approx_size = 12).
-        let data = vec![0u8; 12];
-        let encoded = BASE64_ENGINE.encode(&data);
-        let error = decode_binary_payload(&encoded, None, None, 10, "Image", None)
-            .expect_err("oversized approx should fail");
-        assert!(error.contains("too large"), "got: {}", error);
-    }
-
-    #[test]
-    fn decode_binary_payload_rejects_invalid_base64() {
-        let error = decode_binary_payload("!!!not-base64!!!", None, None, 1024, "Image", None)
-            .expect_err("invalid base64 should fail");
-        assert!(error.contains("base64"), "got: {}", error);
     }
 
     // --- decode_binary_bundle_file ---
@@ -1451,7 +1285,6 @@ mod decode_tests {
             Some("image/png".to_string()),
             1024,
             "Image",
-            None,
             Some(&assets),
         )
         .expect("file in bundle should succeed");
@@ -1461,7 +1294,7 @@ mod decode_tests {
     #[test]
     fn decode_binary_bundle_file_rejects_missing_bundle() {
         let error =
-            decode_binary_bundle_file("media/image.png", None, None, 1024, "Image", None, None)
+            decode_binary_bundle_file("media/image.png", None, None, 1024, "Image", None)
                 .expect_err("missing bundle should fail");
         assert!(error.contains("no ZIP bundle"), "got: {}", error);
     }
@@ -1475,7 +1308,6 @@ mod decode_tests {
             None,
             1024,
             "Image",
-            None,
             Some(&assets),
         )
         .expect_err("missing file in bundle should fail");
@@ -1485,32 +1317,14 @@ mod decode_tests {
     // --- decode_media_payload ---
 
     #[test]
-    fn decode_media_payload_dispatches_to_base64() {
-        let data = b"base64-media";
-        let encoded = BASE64_ENGINE.encode(data);
-        let media = ExportImage {
-            base64: Some(encoded),
-            file: None,
-            mime: Some("image/png".to_string()),
-            sha256: None,
-            original_path: None,
-        };
-        let result = decode_media_payload(media, 1024, "Image", None)
-            .expect("base64 dispatch should succeed");
-        assert_eq!(result.bytes, data.to_vec());
-    }
-
-    #[test]
     fn decode_media_payload_dispatches_to_file() {
         let data = b"file-media".to_vec();
         let mut assets = HashMap::new();
         assets.insert("media/video.mp4".to_string(), data.clone());
         let media = ExportImage {
-            base64: None,
             file: Some("media/video.mp4".to_string()),
             mime: Some("video/mp4".to_string()),
             sha256: None,
-            original_path: None,
         };
         let result = decode_media_payload(media, 1024, "Video", Some(&assets))
             .expect("file dispatch should succeed");
@@ -1518,38 +1332,18 @@ mod decode_tests {
     }
 
     #[test]
-    fn decode_media_payload_rejects_neither_base64_nor_file() {
+    fn decode_media_payload_rejects_missing_file() {
         let media = ExportImage {
-            base64: None,
             file: None,
             mime: None,
             sha256: None,
-            original_path: None,
         };
         let error = decode_media_payload(media, 1024, "Image", None)
-            .expect_err("neither base64 nor file should fail");
+            .expect_err("missing file should fail");
         assert!(
-            error.contains("expected 'base64' or 'file'"),
+            error.contains("expected 'file' field"),
             "got: {}",
             error
-        );
-    }
-
-    #[test]
-    fn decode_media_payload_passes_original_path_as_restore_path() {
-        let data = b"media-with-path";
-        let encoded = BASE64_ENGINE.encode(data);
-        let media = ExportImage {
-            base64: Some(encoded),
-            file: None,
-            mime: None,
-            sha256: None,
-            original_path: Some("/original/location.png".to_string()),
-        };
-        let result = decode_media_payload(media, 1024, "Image", None).expect("should succeed");
-        assert_eq!(
-            result.restore_path.as_deref(),
-            Some("/original/location.png")
         );
     }
 
@@ -1561,23 +1355,29 @@ mod decode_tests {
         // exceeding that limit, and that decode_image_payload delegates with
         // that same limit. We test with a small max_bytes directly to avoid
         // creating 64MB+ test data.
-        let data = vec![0u8; 12];
-        let encoded = BASE64_ENGINE.encode(&data);
-        let media = ExportImage {
-            base64: Some(encoded),
-            file: None,
+        let data = b"file-data".to_vec();
+        let mut assets = HashMap::new();
+        assets.insert("media/test.bin".to_string(), data.clone());
+
+        // decode_media_payload with a small limit should reject
+        let media_small = ExportImage {
+            file: Some("media/test.bin".to_string()),
             mime: None,
             sha256: None,
-            original_path: None,
         };
-        // decode_media_payload with a small limit should reject
-        let error = decode_media_payload(media.clone(), 10, "Image", None)
+        let error = decode_media_payload(media_small, 4, "Image", Some(&assets))
             .expect_err("should exceed small limit");
         assert!(error.contains("too large"), "got: {}", error);
 
         // decode_image_payload uses MAX_FILE_BYTES which is much larger
-        let result = decode_image_payload(media, None).expect("should fit in MAX_FILE_BYTES");
-        assert_eq!(result.bytes.len(), 12);
+        let media_full = ExportImage {
+            file: Some("media/test.bin".to_string()),
+            mime: None,
+            sha256: None,
+        };
+        let result = decode_image_payload(media_full, Some(&assets))
+            .expect("should fit in MAX_FILE_BYTES");
+        assert_eq!(result.bytes.len(), 9);
     }
 }
 
@@ -2022,8 +1822,8 @@ mod normalize_tests {
         .to_string();
         let error = import::detect_and_normalize_payload_with_assets(&json, None)
             .expect_err("version 0 should fail");
-        assert!(error.contains("Unsupported JSON version"), "got: {}", error);
-        assert!(error.contains("1-2"), "got: {}", error);
+        assert!(error.contains("Unsupported export version"), "got: {}", error);
+        assert!(error.contains("Expected version 2"), "got: {}", error);
     }
 
     #[test]
@@ -2077,7 +1877,7 @@ mod normalize_tests {
     fn normalize_rejects_unsupported_format() {
         let json = serde_json::json!({
             "format": "unknown",
-            "version": 1,
+            "version": 2,
             "data": []
         })
         .to_string();
@@ -2131,10 +1931,11 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_with_file_content_base64() {
+    fn normalize_press_insert_payload_with_file_content() {
         let file_data = b"test-image-bytes";
         let file_sha = hash_hex(file_data);
-        let encoded = BASE64_ENGINE.encode(file_data);
+        let mut assets = HashMap::new();
+        assets.insert("media/test.png".to_string(), file_data.to_vec());
         let json = serde_json::json!({
             "format": "press-insert",
             "version": 2,
@@ -2152,7 +1953,7 @@ mod normalize_tests {
                             "rapid_id": 1,
                             "content_type": "file",
                             "file": {
-                                "base64": encoded,
+                                "file": "media/test.png",
                                 "sha256": file_sha,
                                 "mime": "image/png"
                             },
@@ -2166,7 +1967,7 @@ mod normalize_tests {
             ]
         })
         .to_string();
-        let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
+        let normalized = import::detect_and_normalize_payload_with_assets(&json, Some(&assets))
             .expect("file content should parse");
         let content = &normalized.libraries[0].contents[0];
         assert_eq!(content.content_type, ContentType::File);
@@ -2177,10 +1978,11 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_with_audio_as_file_content_base64() {
+    fn normalize_press_insert_payload_with_audio_as_file_content() {
         let audio_data = b"test-audio-bytes";
         let audio_sha = hash_hex(audio_data);
-        let encoded = BASE64_ENGINE.encode(audio_data);
+        let mut assets = HashMap::new();
+        assets.insert("media/test.mp3".to_string(), audio_data.to_vec());
         let json = serde_json::json!({
             "format": "press-insert",
             "version": 2,
@@ -2198,7 +2000,7 @@ mod normalize_tests {
                             "rapid_id": 1,
                             "content_type": "file",
                             "file": {
-                                "base64": encoded,
+                                "file": "media/test.mp3",
                                 "sha256": audio_sha,
                                 "mime": "audio/mp3"
                             },
@@ -2212,7 +2014,7 @@ mod normalize_tests {
             ]
         })
         .to_string();
-        let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
+        let normalized = import::detect_and_normalize_payload_with_assets(&json, Some(&assets))
             .expect("audio content should parse");
         let content = &normalized.libraries[0].contents[0];
         assert_eq!(content.content_type, ContentType::File);
@@ -2220,137 +2022,6 @@ mod normalize_tests {
         assert_eq!(audio.bytes, audio_data.to_vec());
         assert_eq!(audio.sha256, hash_hex(audio_data));
         assert_eq!(audio.mime.as_deref(), Some("audio/mp3"));
-    }
-
-    #[test]
-    fn normalize_legacy_payload_with_text_content() {
-        let json = serde_json::json!({
-            "libraries": [
-                {
-                    "name": "Legacy",
-                    "contents": [
-                        {
-                            "content_type": "text",
-                            "text_value": "legacy text",
-                            "note_text": "legacy note",
-                            "tags": ["old"],
-                            "is_starred": true,
-                            "position": 5
-                        }
-                    ]
-                }
-            ]
-        })
-        .to_string();
-        let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
-            .expect("legacy text content should parse");
-        assert_eq!(normalized.detected_format, "legacy");
-        let content = &normalized.libraries[0].contents[0];
-        assert_eq!(content.content_type, ContentType::Text);
-        assert_eq!(content.text_value.as_deref(), Some("legacy text"));
-        assert_eq!(content.note_text.as_deref(), Some("legacy note"));
-        assert!(content.is_starred);
-        assert_eq!(content.position, 5);
-    }
-
-    #[test]
-    fn normalize_legacy_payload_with_image_base64_fallback() {
-        let image_data = b"legacy-image-bytes";
-        let image_sha = hash_hex(image_data);
-        let encoded = BASE64_ENGINE.encode(image_data);
-        let json = serde_json::json!({
-            "libraries": [
-                {
-                    "name": "LegacyImages",
-                    "contents": [
-                        {
-                            "content_type": "image",
-                            "image_base64": encoded,
-                            "image_mime": "image/jpeg",
-                            "image_sha256": image_sha
-                        }
-                    ]
-                }
-            ]
-        })
-        .to_string();
-        let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
-            .expect("legacy image_base64 should parse");
-        let content = &normalized.libraries[0].contents[0];
-        assert_eq!(content.content_type, ContentType::File);
-        let image = content.file.as_ref().expect("image payload should exist");
-        assert_eq!(image.bytes, image_data.to_vec());
-        assert_eq!(image.mime.as_deref(), Some("image/jpeg"));
-    }
-
-    #[test]
-    fn normalize_legacy_payload_rejects_non_custom_library_type() {
-        let json = serde_json::json!({
-            "libraries": [
-                {
-                    "name": "Built-in",
-                    "library_type": "builtin",
-                    "contents": []
-                }
-            ]
-        })
-        .to_string();
-        let error = import::detect_and_normalize_payload_with_assets(&json, None)
-            .expect_err("legacy builtin type should fail");
-        assert!(
-            error.contains("unknown variant") || error.contains("Unsupported library type"),
-            "got: {}",
-            error
-        );
-        assert!(error.contains("builtin"), "got: {}", error);
-    }
-
-    #[test]
-    fn normalize_legacy_payload_defaults_is_starred_to_false() {
-        let json = serde_json::json!({
-            "libraries": [
-                {
-                    "name": "NoStar",
-                    "contents": [
-                        {
-                            "content_type": "text",
-                            "text_value": "hello"
-                        }
-                    ]
-                }
-            ]
-        })
-        .to_string();
-        let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
-            .expect("legacy without is_starred should parse");
-        let content = &normalized.libraries[0].contents[0];
-        assert!(!content.is_starred, "is_starred should default to false");
-    }
-
-    #[test]
-    fn normalize_legacy_payload_defaults_position_to_index() {
-        let json = serde_json::json!({
-            "libraries": [
-                {
-                    "name": "NoPosition",
-                    "contents": [
-                        {
-                            "content_type": "text",
-                            "text_value": "first"
-                        },
-                        {
-                            "content_type": "text",
-                            "text_value": "second"
-                        }
-                    ]
-                }
-            ]
-        })
-        .to_string();
-        let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
-            .expect("legacy without position should parse");
-        assert_eq!(normalized.libraries[0].contents[0].position, 0);
-        assert_eq!(normalized.libraries[0].contents[1].position, 1);
     }
 
     #[test]
