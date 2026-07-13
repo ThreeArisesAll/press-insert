@@ -25,7 +25,7 @@ const SORT_OPTIONS: SortModeOption[] = [
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export interface SearchPanelProps {
+export interface SearchBarProps {
   availableTags: string[];
   contentTypes: SearchContentType[];
   matchRapidId: boolean;
@@ -46,7 +46,7 @@ export interface SearchPanelProps {
   sortDisabled: boolean;
 }
 
-export const SearchPanel: React.FC<SearchPanelProps> = ({
+export const SearchBar: React.FC<SearchBarProps> = ({
   availableTags,
   contentTypes,
   matchRapidId,

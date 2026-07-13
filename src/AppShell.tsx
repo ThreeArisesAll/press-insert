@@ -9,7 +9,7 @@ import { useQuickSettingsBarVisible } from "./store";
 import { LibraryManagementBar } from "./components/LibraryManagementBar";
 import { ContentList } from "./components/ContentList/ContentList";
 import { NotificationCenter } from "./components";
-import { SearchPanel } from "./components/SearchPanel";
+import { SearchBar } from "./components/SearchBar";
 import { EmptyState } from "./components/EmptyState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { CreateContentButton } from "./components/CreateContentButton";
@@ -92,7 +92,7 @@ export function AppShell() {
                     />
                   </div>
 
-                  <SearchPanel
+                  <SearchBar
                     availableTags={data.availableSearchTags}
                     contentTypes={data.searchContentTypes}
                     matchRapidId={data.searchMatchRapidId}
