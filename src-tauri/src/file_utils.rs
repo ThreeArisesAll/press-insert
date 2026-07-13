@@ -29,25 +29,24 @@ pub fn validate_user_path(raw: &str, must_exist: bool) -> Result<PathBuf, String
 
     // Reject paths containing `..` traversal segments.
     let path = Path::new(raw);
-    for component in path.components() {
-        if matches!(component, std::path::Component::ParentDir) {
-            return Err(format!("path traversal rejected: {raw}"));
-        }
+    if path
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(format!("path traversal rejected: {raw}"));
     }
 
     // Resolve the home directory for boundary checks.
     let home = std::env::var("HOME")
         .or_else(|_| std::env::var("USERPROFILE"))
         .map_err(|_| "cannot determine home directory for path validation".to_string())?;
-    let home = PathBuf::from(&home)
+    let home = Path::new(&home)
         .canonicalize()
-        .map_err(|e| format!("cannot resolve home directory: {e}"))?;
+        .context("cannot resolve home directory")?;
 
     if must_exist {
         // Import: the file must exist; canonicalize it fully.
-        let canonical = path
-            .canonicalize()
-            .map_err(|e| format!("cannot resolve path: {e}"))?;
+        let canonical = path.canonicalize().context("cannot resolve path")?;
         if !canonical.starts_with(&home) {
             return Err(format!("path is outside home directory: {raw}"));
         }
@@ -57,16 +56,15 @@ pub fn validate_user_path(raw: &str, must_exist: bool) -> Result<PathBuf, String
         let parent = path
             .parent()
             .ok_or_else(|| format!("path has no parent directory: {raw}"))?;
-        let canonical_parent = if parent.exists() {
-            parent
-                .canonicalize()
-                .map_err(|e| format!("cannot resolve parent directory: {e}"))?
-        } else {
+        if !parent.exists() {
             return Err(format!(
                 "parent directory does not exist: {}",
                 parent.display()
             ));
-        };
+        }
+        let canonical_parent = parent
+            .canonicalize()
+            .context("cannot resolve parent directory")?;
         if !canonical_parent.starts_with(&home) {
             return Err(format!("path is outside home directory: {raw}"));
         }
@@ -125,11 +123,6 @@ pub fn platform_supported_video_extensions() -> &'static [&'static str] {
 #[cfg(target_os = "windows")]
 pub fn platform_supported_video_extensions() -> &'static [&'static str] {
     &["mp4", "mov", "m4v", "webm", "mkv", "avi"]
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub fn platform_supported_video_extensions() -> &'static [&'static str] {
-    &["mp4", "webm"]
 }
 
 // ============================================================================
@@ -202,14 +195,14 @@ pub fn get_extension_lowercase(path: &Path) -> Option<String> {
 /// let key = normalize_path_key(Path::new("/some/path/file.png"));
 /// ```
 pub fn normalize_path_key(path: &Path) -> String {
-    let normalized_path = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let key = normalized_path.to_string_lossy().to_string();
-
+    let key = fs::canonicalize(path)
+        .unwrap_or_else(|_| path.to_path_buf())
+        .to_string_lossy()
+        .to_string();
     #[cfg(target_os = "windows")]
     {
         key.to_ascii_lowercase()
     }
-
     #[cfg(not(target_os = "windows"))]
     {
         key
@@ -227,7 +220,7 @@ pub fn infer_mime(path: &str) -> Option<String> {
     let extension = Path::new(path)
         .extension()
         .and_then(|value| value.to_str())
-        .map(|value| value.to_lowercase())?;
+        .map(|value| value.to_ascii_lowercase())?;
     Some(
         match extension.as_str() {
             "png" => "image/png",
@@ -625,17 +618,15 @@ fn decode_jpeg_fast(
 
     // Find the largest denominator whose decoded size still covers the target
     // on both axes — guarantees downstream-only downscaling.
-    let denom = [8u32, 4, 2, 1]
+    let Some(denom) = [8u32, 4, 2]
         .iter()
         .copied()
         .find(|&d| orig_w / d >= target_w && orig_h / d >= target_h)
-        .unwrap_or(1);
-
-    if denom == 1 {
+    else {
         // No decoder-level downscale available; let the caller use the
         // `image` crate for a uniform decode path.
         return Ok(None);
-    }
+    };
 
     // Request the size corresponding to denom; the decoder picks the matching
     // scale factor and returns the actual output dimensions.
@@ -689,7 +680,7 @@ fn resize_with_fast_image_resize(
     let mut resizer = fast_image_resize::Resizer::new();
     resizer
         .resize(&src, &mut dst, Some(&options))
-        .map_err(|e| format!("fast_image_resize failed: {}", e))?;
+        .context("fast_image_resize failed")?;
 
     Ok(dst)
 }
