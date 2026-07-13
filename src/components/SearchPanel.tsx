@@ -338,7 +338,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             aria-hidden={!isFilterOpen}
           >
             <p className="text-xs font-semibold text-foreground uppercase">{t("search.scope")}</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={() => onScopeChange("global")}
@@ -360,7 +360,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             </div>
 
             <p className="mt-4 text-xs font-semibold text-foreground uppercase">{t("search.contentType")}</p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
               <button
                 type="button"
                 onClick={() => onContentTypesChange([])}
@@ -418,8 +418,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             </div>
 
             {availableTags.length > 0 ?
-              <div className="mt-2 max-h-32 overflow-y-auto scrollbar-hide pr-1">
-                <div className="flex flex-wrap gap-2">
+              <div className="mt-2 max-h-32 overflow-y-auto scrollbar-hide">
+                <div className="flex flex-wrap gap-1.5">
                   {availableTags.map((tag) => {
                     const isSelected = selectedTagsSet.has(tag);
                     return (
@@ -455,10 +455,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               <button
                 type="button"
                 className={[
-                  "flex items-center gap-1.5 h-full px-3 text-sm font-semibold whitespace-nowrap perfect-flat",
-                  "border border-border/20 rounded-l-xl",
+                  "flex items-center gap-1.5 h-full px-3 text-sm font-semibold whitespace-nowrap border border-border/20 rounded-l-xl transition-colors duration-200",
                   isSortOpen ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-surface-variant",
-                  "transition-colors duration-200",
                   sortDisabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                 ].join(" ")}
                 onClick={handleSortToggle}
