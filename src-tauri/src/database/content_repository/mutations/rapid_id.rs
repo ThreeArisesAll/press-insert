@@ -42,84 +42,16 @@ impl Database {
             })
     }
 
-    /// Ensure every content record has a valid, unique rapid_id.
-    ///
-    /// Scans all records ordered by `created_at`. Records whose rapid_id is
-    /// NULL, non-positive, exceeds `MAX_RAPID_ID`, or is a duplicate of an
-    /// earlier record are reassigned to the next available value. Valid unique
-    /// rapid_ids are kept unchanged. Wraps around to scan from 1 when the next
-    /// value would exceed `MAX_RAPID_ID`.
-    ///
-    /// # Errors
-    ///
-    /// Returns `InvalidParameterName` if rapid_id space is exhausted.
-    pub(in crate::database) fn normalize_content_rapid_ids(&self) -> SqliteResult<()> {
-        let mut row_stmt = self.conn.prepare(
-            "SELECT id, rapid_id
-             FROM contents
-             ORDER BY created_at ASC, id ASC",
-        )?;
-        let rows: Vec<(i64, Option<i64>)> = row_stmt
-            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<SqliteResult<Vec<_>>>()?;
-
-        let mut seen: HashSet<i64> = HashSet::new();
-        let mut max_rapid_id = 0_i64;
-        let mut pending: Vec<i64> = Vec::new();
-
-        for (content_id, rapid_id) in &rows {
-            match rapid_id {
-                Some(v) if *v > 0 && *v <= MAX_RAPID_ID && seen.insert(*v) => {
-                    max_rapid_id = max_rapid_id.max(*v);
-                }
-                _ => pending.push(*content_id),
-            }
-        }
-
-        if pending.is_empty() {
-            return Ok(());
-        }
-
-        let mut next = if seen.is_empty() { 1 } else { max_rapid_id + 1 };
-
-        for content_id in pending {
-            while seen.contains(&next) {
-                next += 1;
-            }
-            if next > MAX_RAPID_ID {
-                next = 1;
-                while seen.contains(&next) {
-                    next += 1;
-                }
-                if next > MAX_RAPID_ID {
-                    return Err(rusqlite::Error::InvalidParameterName(
-                        "Rapid ID space exhausted".to_string(),
-                    ));
-                }
-            }
-            self.conn.execute(
-                "UPDATE contents SET rapid_id = ?1 WHERE id = ?2",
-                params![next, content_id],
-            )?;
-            seen.insert(next);
-            next += 1;
-        }
-
-        Ok(())
-    }
-
     /// Create database indexes for the contents table.
     ///
-    /// Drops the legacy `idx_contents_library_rapid_id` index if it exists,
-    /// then creates:
+    /// Creates:
     /// - `idx_contents_rapid_id` (unique) on `rapid_id`
     /// - `idx_contents_library_position` on `(library_id, position)`
     /// - `idx_contents_library_fingerprint` on `(library_id, content_fingerprint)`
     /// - `idx_contents_rapid_alias_lower` (unique) on `LOWER(rapid_alias)`
     pub(in crate::database) fn create_content_indexes(&self) -> SqliteResult<()> {
         self.conn.execute_batch(
-            "DROP INDEX IF EXISTS idx_contents_library_rapid_id;
-             CREATE UNIQUE INDEX IF NOT EXISTS idx_contents_rapid_id
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_contents_rapid_id
              ON contents(rapid_id);
              CREATE INDEX IF NOT EXISTS idx_contents_library_position
              ON contents(library_id, position);

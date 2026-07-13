@@ -19,7 +19,6 @@ impl DatabaseState {
     pub fn new<R: Runtime>(app_handle: &AppHandle<R>) -> Result<Self, PressInsertError> {
         let database = Database::init(app_handle)?;
         database.create_tables()?;
-        database.run_migrations()?;
 
         Ok(Self {
             database: Mutex::new(database),
@@ -39,7 +38,6 @@ impl DatabaseState {
         Database::configure_connection(&conn)?;
         let database = Database { conn };
         database.create_tables()?;
-        database.run_migrations()?;
         Ok(Self {
             database: Mutex::new(database),
         })
