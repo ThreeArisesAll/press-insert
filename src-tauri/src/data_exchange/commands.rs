@@ -5,7 +5,7 @@ use super::events::{emit_completed, emit_failed, emit_progress};
 use super::export::{
     ensure_zip_output_path, export_custom_libraries_to_file_internal, validate_export_path,
 };
-use super::helpers::{acquire_data_transfer_lock, normalize_missing_image_policy};
+use super::helpers::{acquire_data_transfer_lock, normalize_missing_media_policy};
 use super::import::{detect_and_normalize_import_input, run_import, validate_payload};
 use super::types::*;
 use crate::services::is_premium_entitled;
@@ -22,8 +22,8 @@ pub async fn export_custom_libraries_to_file(
         emit_failed(&app_handle, "export", code, &error);
         error
     };
-    let missing_image_policy =
-        match normalize_missing_image_policy(input.missing_image_policy.as_deref()) {
+    let missing_media_policy =
+        match normalize_missing_media_policy(input.missing_media_policy.as_deref()) {
             Ok(value) => value,
             Err(e) => return Err(fail("INVALID_POLICY", e)),
         };
@@ -49,7 +49,7 @@ pub async fn export_custom_libraries_to_file(
         1,
         "Preparing ZIP export",
     );
-    match export_custom_libraries_to_file_internal(&app_handle, &output_path, missing_image_policy)
+    match export_custom_libraries_to_file_internal(&app_handle, &output_path, missing_media_policy)
     {
         Ok(result) => {
             emit_progress(

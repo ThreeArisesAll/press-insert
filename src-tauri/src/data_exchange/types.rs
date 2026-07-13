@@ -50,7 +50,7 @@ pub(super) struct DataTransferFailedEvent {
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct ExportCustomLibrariesToFileInput {
     pub file_path: String,
-    pub missing_image_policy: Option<String>,
+    pub missing_media_policy: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -136,7 +136,7 @@ pub(super) struct ExportContent {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note_text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub file: Option<ExportImage>,
+    pub file: Option<ExportMedia>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
     pub is_starred: bool,
@@ -148,13 +148,13 @@ pub(super) struct ExportContent {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thumbnail_path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub thumbnail: Option<ExportImage>,
+    pub thumbnail: Option<ExportMedia>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rapid_alias: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub(super) struct ExportImage {
+pub(super) struct ExportMedia {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -186,9 +186,9 @@ pub(super) struct NormalizedContent {
     pub url_value: Option<String>,
     pub note_text: Option<String>,
     pub tags: Vec<String>,
-    pub file: Option<NormalizedImage>,
+    pub file: Option<NormalizedMedia>,
     pub thumbnail_path: Option<String>,
-    pub thumbnail: Option<NormalizedImage>,
+    pub thumbnail: Option<NormalizedMedia>,
     pub is_starred: bool,
     pub position: i64,
     pub created_at: Option<i64>,
@@ -197,7 +197,7 @@ pub(super) struct NormalizedContent {
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct NormalizedImage {
+pub(super) struct NormalizedMedia {
     pub bytes: Vec<u8>,
     pub mime: Option<String>,
     pub sha256: String,
@@ -219,7 +219,7 @@ pub(super) struct ImportCounters {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum MissingImagePolicy {
+pub(super) enum MissingMediaPolicy {
     Strict,
     BestEffort,
 }

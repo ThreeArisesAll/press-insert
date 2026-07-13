@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
-use super::types::MissingImagePolicy;
+use super::types::MissingMediaPolicy;
 
 /// Global mutex to serialize data transfer operations.
 static DATA_TRANSFER_LOCK: Mutex<()> = Mutex::new(());
@@ -45,18 +45,18 @@ pub(super) fn parse_db_tags(tags_json: Option<&str>) -> Vec<String> {
     crate::database::normalize_tags(&parsed).tags
 }
 
-pub(super) fn normalize_missing_image_policy(
+pub(super) fn normalize_missing_media_policy(
     value: Option<&str>,
-) -> Result<MissingImagePolicy, String> {
+) -> Result<MissingMediaPolicy, String> {
     let normalized = value.unwrap_or("strict").trim().to_ascii_lowercase();
     if normalized.is_empty() || normalized == "strict" {
-        return Ok(MissingImagePolicy::Strict);
+        return Ok(MissingMediaPolicy::Strict);
     }
     if normalized == "best-effort" || normalized == "best_effort" {
-        return Ok(MissingImagePolicy::BestEffort);
+        return Ok(MissingMediaPolicy::BestEffort);
     }
     Err(format!(
-        "Invalid missing_image_policy '{}'. Supported values: strict, best-effort",
+        "Invalid missing_media_policy '{}'. Supported values: strict, best-effort",
         normalized
     ))
 }

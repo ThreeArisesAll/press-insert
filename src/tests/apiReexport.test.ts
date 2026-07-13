@@ -18,7 +18,7 @@ import type {
   TemplateValues,
   DirectInsertTemplateValuesRequest,
   ImportMode,
-  ExportMissingImagePolicy,
+  ExportMissingMediaPolicy,
   ImportFilePayload,
   ExportCustomLibrariesToFileResult,
   DetectImportJsonFormatResult,

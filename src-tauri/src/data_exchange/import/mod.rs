@@ -9,7 +9,7 @@ use crate::database::ContentType;
 use super::{
     events::emit_progress, export::build_content_fingerprint, ContentMediaPaths, FileHashCache,
     ImportCounters, ImportMode, InsertContentRowMeta, NormalizedContent, NormalizedPayload,
-    PayloadStats, IMPORT_IMAGE_FULL_SWEEP_THRESHOLD,
+    PayloadStats, IMPORT_MEDIA_FULL_SWEEP_THRESHOLD,
 };
 
 mod db_ops;
@@ -29,22 +29,22 @@ pub(in crate::data_exchange) use validate::*;
 
 fn resolve_content_media_paths(
     content: &NormalizedContent,
-    import_image_dir: Option<&Path>,
-    image_path_cache: &mut HashMap<String, String>,
+    import_media_dir: Option<&Path>,
+    media_path_cache: &mut HashMap<String, String>,
     written_files: &mut Vec<PathBuf>,
 ) -> Result<ContentMediaPaths, String> {
-    let image_dir =
-        || import_image_dir.ok_or_else(|| "Import image directory is unavailable".to_string());
+    let media_dir =
+        || import_media_dir.ok_or_else(|| "Import media directory is unavailable".to_string());
 
     let file_path = if content.content_type == ContentType::File {
         let file = content
             .file
             .as_ref()
             .ok_or_else(|| "File payload missing for import content".to_string())?;
-        Some(write_import_image(
-            image_dir()?,
+        Some(write_import_media(
+            media_dir()?,
             file,
-            image_path_cache,
+            media_path_cache,
             written_files,
         )?)
     } else {
@@ -54,10 +54,10 @@ fn resolve_content_media_paths(
     // ponytail: thumbnail_path serves both URL (page screenshot) and file/video (first-frame JPEG)
     let thumbnail_path = if matches!(content.content_type, ContentType::Url | ContentType::File) {
         if let Some(thumb) = content.thumbnail.as_ref() {
-            Some(write_import_image(
-                image_dir()?,
+            Some(write_import_media(
+                media_dir()?,
                 thumb,
-                image_path_cache,
+                media_path_cache,
                 written_files,
             )?)
         } else {
@@ -91,11 +91,11 @@ pub(in crate::data_exchange) fn run_import(
     let mut counters = ImportCounters::default();
     let mut processed_contents = 0usize;
     let mut written_files: Vec<PathBuf> = Vec::new();
-    let mut image_path_cache: HashMap<String, String> = HashMap::new();
+    let mut media_path_cache: HashMap<String, String> = HashMap::new();
     let mut file_hash_cache = FileHashCache::default();
-    let mut stale_image_candidates: HashSet<String> = HashSet::new();
-    let import_image_dir = if stats.content_count > 0 {
-        Some(ensure_import_image_dir(app_handle)?)
+    let mut stale_media_candidates: HashSet<String> = HashSet::new();
+    let import_media_dir = if stats.content_count > 0 {
+        Some(ensure_import_media_dir(app_handle)?)
     } else {
         None
     };
@@ -105,7 +105,7 @@ pub(in crate::data_exchange) fn run_import(
 
     let import_result: Result<(), String> = (|| {
         if matches!(mode, ImportMode::Overwrite) {
-            stale_image_candidates.extend(collect_custom_library_file_paths(&tx)?);
+            stale_media_candidates.extend(collect_custom_library_file_paths(&tx)?);
             tx.execute(
                 "DELETE FROM contents WHERE library_id IN (
                     SELECT id FROM libraries WHERE library_type = 'custom'
@@ -259,8 +259,8 @@ pub(in crate::data_exchange) fn run_import(
 
                 let media_paths = resolve_content_media_paths(
                     content,
-                    import_image_dir.as_deref(),
-                    &mut image_path_cache,
+                    import_media_dir.as_deref(),
+                    &mut media_path_cache,
                     &mut written_files,
                 )?;
 
@@ -318,14 +318,14 @@ pub(in crate::data_exchange) fn run_import(
         .context("Failed to commit import transaction")?;
 
     let should_full_sweep = matches!(mode, ImportMode::Overwrite)
-        || stale_image_candidates.len() > IMPORT_IMAGE_FULL_SWEEP_THRESHOLD;
+        || stale_media_candidates.len() > IMPORT_MEDIA_FULL_SWEEP_THRESHOLD;
     let cleanup_result = if should_full_sweep {
-        cleanup_unreferenced_imported_images(app_handle, conn)
+        cleanup_unreferenced_imported_media(app_handle, conn)
     } else {
-        cleanup_candidate_imported_images(app_handle, conn, &stale_image_candidates)
+        cleanup_candidate_imported_media(app_handle, conn, &stale_media_candidates)
     };
     if let Err(error) = cleanup_result {
-        tracing::error!(error = %error, "Failed to clean up unreferenced imported images");
+        tracing::error!(error = %error, "Failed to clean up unreferenced imported media");
     }
 
     Ok(counters)

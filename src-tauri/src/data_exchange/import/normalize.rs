@@ -11,7 +11,7 @@ use super::super::{
     ExportPayload, NormalizedContent, NormalizedLibrary, NormalizedPayload, EXPORT_FORMAT,
     EXPORT_VERSION, MAX_IMPORT_SIZE,
 };
-use super::decode::decode_image_payload;
+use super::decode::decode_media_payload_simple;
 use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn detect_and_normalize_import_input(
@@ -121,10 +121,10 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                                 lib_idx, content_idx
                             )
                         })?;
-                        let decoded = decode_image_payload(file, bundle_assets)?;
+                        let decoded = decode_media_payload_simple(file, bundle_assets)?;
                         let decoded_thumbnail = content
                             .thumbnail
-                            .map(|t| decode_image_payload(t, bundle_assets))
+                            .map(|t| decode_media_payload_simple(t, bundle_assets))
                             .transpose()?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::File,
@@ -137,7 +137,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                     "url" => {
                         let decoded_thumbnail = content
                             .thumbnail
-                            .map(|t| decode_image_payload(t, bundle_assets))
+                            .map(|t| decode_media_payload_simple(t, bundle_assets))
                             .transpose()?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Url,

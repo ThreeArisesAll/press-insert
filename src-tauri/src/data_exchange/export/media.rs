@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use super::super::{
-    hash_hex, ExportMediaAsset, ExportMediaAssetResolution, MissingImagePolicy, MAX_EXPORT_WARNINGS,
+    hash_hex, ExportMediaAsset, ExportMediaAssetResolution, MissingMediaPolicy, MAX_EXPORT_WARNINGS,
 };
 use crate::file_utils::infer_mime;
 
@@ -40,12 +40,12 @@ pub(in crate::data_exchange) fn validate_export_media_path(path: &str) -> Result
 
 /// Maps a skip warning to the result based on the missing-image policy.
 fn policy_skip(
-    policy: MissingImagePolicy,
+    policy: MissingMediaPolicy,
     warning: String,
 ) -> Result<ExportMediaAssetResolution, String> {
     match policy {
-        MissingImagePolicy::Strict => Err(warning),
-        MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
+        MissingMediaPolicy::Strict => Err(warning),
+        MissingMediaPolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
     }
 }
 
@@ -55,7 +55,7 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
     media_kind: &str,
     media_path: Option<&str>,
     max_bytes: usize,
-    policy: MissingImagePolicy,
+    policy: MissingMediaPolicy,
 ) -> Result<ExportMediaAssetResolution, String> {
     let path = match media_path {
         Some(value) if !value.trim().is_empty() => value,

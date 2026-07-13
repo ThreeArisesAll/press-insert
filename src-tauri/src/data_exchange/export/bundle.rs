@@ -10,8 +10,8 @@ use crate::file_utils::ext_from_mime;
 
 use super::super::{
     events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
-    ExportCustomLibrariesToFileResult, ExportImage, ExportLibrary, ExportMediaAsset,
-    ExportMediaAssetResolution, ExportPayload, MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE,
+    ExportCustomLibrariesToFileResult, ExportLibrary, ExportMedia, ExportMediaAsset,
+    ExportMediaAssetResolution, ExportPayload, MissingMediaPolicy, EXPORT_BUNDLE_MANIFEST_FILE,
     EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_FILE_BYTES, MAX_THUMBNAIL_BYTES,
 };
 use super::io::{
@@ -65,20 +65,20 @@ struct ExportCollection {
     warnings: Vec<String>,
 }
 
-/// Resolves an optional media resolution into an `ExportImage` for the content
+/// Resolves an optional media resolution into an `ExportMedia` for the content
 /// payload, recording the media entry in the deduplicated map for later ZIP writing.
 /// Returns `Ok(None)` when the resolution is `None` or `Skip`.
 fn resolve_media_for_collection(
     resolution: Option<ExportMediaAssetResolution>,
     count: &mut usize,
     media_map: &mut HashMap<String, ExportMediaAsset>,
-) -> Result<Option<ExportImage>, String> {
+) -> Result<Option<ExportMedia>, String> {
     match resolution {
         Some(ExportMediaAssetResolution::Include(asset)) => {
             *count += 1;
             let entry_path = build_bundle_media_entry_path(&asset);
             media_map.entry(entry_path.clone()).or_insert(asset);
-            Ok(Some(ExportImage {
+            Ok(Some(ExportMedia {
                 file: Some(entry_path),
                 mime: None,
                 sha256: None,
@@ -89,14 +89,14 @@ fn resolve_media_for_collection(
 }
 
 /// Phase 1: Query the database, resolve all media assets, build the export
-/// payload (libraries + contents with ExportImage references), and collect
+/// payload (libraries + contents with ExportMedia references), and collect
 /// the deduplicated media byte entries for ZIP writing.
 ///
 /// This function performs all I/O-heavy work (DB queries, file reads for media)
 /// but does NOT write any ZIP data.
 fn collect_export_items(
     library_rows: &[(i64, String, i64, i64, i64)],
-    missing_image_policy: MissingImagePolicy,
+    missing_media_policy: MissingMediaPolicy,
     app_handle: &AppHandle,
     total_content_count: usize,
 ) -> Result<ExportCollection, String> {
@@ -137,7 +137,7 @@ fn collect_export_items(
                     "file",
                     file_path.as_deref(),
                     MAX_FILE_BYTES,
-                    missing_image_policy,
+                    missing_media_policy,
                 )?)
             } else {
                 None
@@ -169,14 +169,17 @@ fn collect_export_items(
 
             // ponytail: thumbnail_path now serves both URL (page screenshot) and
             // file/video (first-frame JPEG) — resolve regardless of content_type
-            let resolved_thumbnail = if thumbnail_path.as_deref().is_some_and(|p| !p.trim().is_empty()) {
+            let resolved_thumbnail = if thumbnail_path
+                .as_deref()
+                .is_some_and(|p| !p.trim().is_empty())
+            {
                 Some(resolve_export_media_asset(
                     library_name,
                     rapid_id,
                     "thumbnail",
                     thumbnail_path.as_deref(),
                     MAX_THUMBNAIL_BYTES,
-                    missing_image_policy,
+                    missing_media_policy,
                 )?)
             } else {
                 None
@@ -306,7 +309,7 @@ fn write_zip_archive(
 pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     app_handle: &AppHandle,
     output_path: &Path,
-    missing_image_policy: MissingImagePolicy,
+    missing_media_policy: MissingMediaPolicy,
 ) -> Result<ExportCustomLibrariesToFileResult, String> {
     ensure_export_parent_dir(output_path)?;
     let temp_path = build_temp_export_path(output_path);
@@ -319,7 +322,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
 
     let collection = collect_export_items(
         &library_rows,
-        missing_image_policy,
+        missing_media_policy,
         app_handle,
         total_content_count,
     )

@@ -266,21 +266,21 @@ fn import_mode_serialization_works() {
 }
 
 #[test]
-fn normalize_missing_image_policy_accepts_supported_values() {
+fn normalize_missing_media_policy_accepts_supported_values() {
     assert_eq!(
-        normalize_missing_image_policy(None).expect("default strict"),
-        MissingImagePolicy::Strict
+        normalize_missing_media_policy(None).expect("default strict"),
+        MissingMediaPolicy::Strict
     );
     assert_eq!(
-        normalize_missing_image_policy(Some("best-effort")).expect("best-effort"),
-        MissingImagePolicy::BestEffort
+        normalize_missing_media_policy(Some("best-effort")).expect("best-effort"),
+        MissingMediaPolicy::BestEffort
     );
     assert_eq!(
-        normalize_missing_image_policy(Some(" best_effort ")).expect("best_effort"),
-        MissingImagePolicy::BestEffort
+        normalize_missing_media_policy(Some(" best_effort ")).expect("best_effort"),
+        MissingMediaPolicy::BestEffort
     );
-    let error = normalize_missing_image_policy(Some("unknown")).expect_err("invalid policy");
-    assert!(error.contains("missing_image_policy"));
+    let error = normalize_missing_media_policy(Some("unknown")).expect_err("invalid policy");
+    assert!(error.contains("missing_media_policy"));
 }
 
 #[test]
@@ -503,9 +503,8 @@ fn detect_and_normalize_import_input_rejects_zip_without_manifest_entry() {
 
 #[test]
 fn detect_and_normalize_import_input_rejects_json_text_import() {
-    let error =
-        detect_and_normalize_import_input(Some(&sample_v2_json()), Some("data.json"), None)
-            .expect_err("JSON text import should fail");
+    let error = detect_and_normalize_import_input(Some(&sample_v2_json()), Some("data.json"), None)
+        .expect_err("JSON text import should fail");
     assert!(error.contains("JSON import is no longer supported"));
 }
 
@@ -629,7 +628,7 @@ mod export_payload_serialization_tests {
                         content_type: "file".to_string(),
                         text_value: None,
                         note_text: None,
-                        file: Some(ExportImage {
+                        file: Some(ExportMedia {
                             file: Some("media/test.jpg".to_string()),
                             mime: Some("image/jpeg".to_string()),
                             sha256: Some(image_sha),
@@ -742,7 +741,7 @@ mod export_payload_serialization_tests {
                     content_type: "file".to_string(),
                     text_value: None,
                     note_text: None,
-                    file: Some(ExportImage {
+                    file: Some(ExportMedia {
                         file: Some("media/test.jpg".to_string()),
                         mime: Some("image/jpeg".to_string()),
                         sha256: Some(image_sha.clone()),
@@ -921,10 +920,10 @@ mod validate_payload_tests {
     use super::*;
     use crate::database::ContentType;
 
-    fn make_normalized_image(bytes_len: usize) -> NormalizedImage {
+    fn make_normalized_media(bytes_len: usize) -> NormalizedMedia {
         let bytes = vec![0u8; bytes_len];
         let sha256 = hash_hex(&bytes);
-        NormalizedImage {
+        NormalizedMedia {
             bytes,
             mime: Some("application/octet-stream".to_string()),
             sha256,
@@ -949,7 +948,7 @@ mod validate_payload_tests {
         }
     }
 
-    fn make_file_content(file: NormalizedImage) -> NormalizedContent {
+    fn make_file_content(file: NormalizedMedia) -> NormalizedContent {
         NormalizedContent {
             content_type: ContentType::File,
             text_value: None,
@@ -1091,7 +1090,7 @@ mod validate_payload_tests {
 
     #[test]
     fn validate_payload_rejects_file_content_too_large() {
-        let image = make_normalized_image(MAX_FILE_BYTES + 1);
+        let image = make_normalized_media(MAX_FILE_BYTES + 1);
         let content = make_file_content(image);
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let error = validate_payload(&payload).expect_err("image too large should fail");
@@ -1104,7 +1103,7 @@ mod validate_payload_tests {
 
     #[test]
     fn validate_payload_rejects_file_note_text_too_long() {
-        let image = make_normalized_image(1);
+        let image = make_normalized_media(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
             note_text: Some(long_note),
@@ -1144,9 +1143,9 @@ mod validate_payload_tests {
 
     #[test]
     fn validate_payload_returns_correct_stats() {
-        let image = make_normalized_image(10);
-        let video = make_normalized_image(20);
-        let audio = make_normalized_image(30);
+        let image = make_normalized_media(10);
+        let video = make_normalized_media(20);
+        let audio = make_normalized_media(30);
         let payload = make_payload(vec![
             make_library(
                 "Lib1",
@@ -1169,7 +1168,7 @@ mod validate_payload_tests {
 
     #[test]
     fn validate_payload_accepts_valid_file_content() {
-        let file = make_normalized_image(100);
+        let file = make_normalized_media(100);
         let content = make_file_content(file);
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let stats = validate_payload(&payload).expect("valid file content should pass");
@@ -1229,8 +1228,7 @@ mod decode_tests {
     fn decode_binary_bytes_accepts_matching_sha256() {
         let data = b"hello".to_vec();
         let expected_sha = hash_hex(&data);
-        let result =
-            decode_binary_bytes(data.clone(), Some(&expected_sha), None, 1024, "Image");
+        let result = decode_binary_bytes(data.clone(), Some(&expected_sha), None, 1024, "Image");
         assert!(result.is_ok(), "matching SHA256 should succeed");
     }
 
@@ -1293,9 +1291,8 @@ mod decode_tests {
 
     #[test]
     fn decode_binary_bundle_file_rejects_missing_bundle() {
-        let error =
-            decode_binary_bundle_file("media/image.png", None, None, 1024, "Image", None)
-                .expect_err("missing bundle should fail");
+        let error = decode_binary_bundle_file("media/image.png", None, None, 1024, "Image", None)
+            .expect_err("missing bundle should fail");
         assert!(error.contains("no ZIP bundle"), "got: {}", error);
     }
 
@@ -1321,7 +1318,7 @@ mod decode_tests {
         let data = b"file-media".to_vec();
         let mut assets = HashMap::new();
         assets.insert("media/video.mp4".to_string(), data.clone());
-        let media = ExportImage {
+        let media = ExportMedia {
             file: Some("media/video.mp4".to_string()),
             mime: Some("video/mp4".to_string()),
             sha256: None,
@@ -1333,26 +1330,22 @@ mod decode_tests {
 
     #[test]
     fn decode_media_payload_rejects_missing_file() {
-        let media = ExportImage {
+        let media = ExportMedia {
             file: None,
             mime: None,
             sha256: None,
         };
-        let error = decode_media_payload(media, 1024, "Image", None)
-            .expect_err("missing file should fail");
-        assert!(
-            error.contains("expected 'file' field"),
-            "got: {}",
-            error
-        );
+        let error =
+            decode_media_payload(media, 1024, "Image", None).expect_err("missing file should fail");
+        assert!(error.contains("expected 'file' field"), "got: {}", error);
     }
 
     // --- type-specific wrappers use correct max_bytes ---
 
     #[test]
-    fn decode_image_payload_uses_max_image_bytes() {
+    fn decode_media_payload_simple_uses_max_media_bytes() {
         // Verify that decode_media_payload with MAX_FILE_BYTES rejects data
-        // exceeding that limit, and that decode_image_payload delegates with
+        // exceeding that limit, and that decode_media_payload_simple delegates with
         // that same limit. We test with a small max_bytes directly to avoid
         // creating 64MB+ test data.
         let data = b"file-data".to_vec();
@@ -1360,7 +1353,7 @@ mod decode_tests {
         assets.insert("media/test.bin".to_string(), data.clone());
 
         // decode_media_payload with a small limit should reject
-        let media_small = ExportImage {
+        let media_small = ExportMedia {
             file: Some("media/test.bin".to_string()),
             mime: None,
             sha256: None,
@@ -1369,13 +1362,13 @@ mod decode_tests {
             .expect_err("should exceed small limit");
         assert!(error.contains("too large"), "got: {}", error);
 
-        // decode_image_payload uses MAX_FILE_BYTES which is much larger
-        let media_full = ExportImage {
+        // decode_media_payload_simple uses MAX_FILE_BYTES which is much larger
+        let media_full = ExportMedia {
             file: Some("media/test.bin".to_string()),
             mime: None,
             sha256: None,
         };
-        let result = decode_image_payload(media_full, Some(&assets))
+        let result = decode_media_payload_simple(media_full, Some(&assets))
             .expect("should fit in MAX_FILE_BYTES");
         assert_eq!(result.bytes.len(), 9);
     }
@@ -1607,7 +1600,7 @@ mod export_media_tests {
             "video",
             Some(&file_path.to_string_lossy()),
             MAX_FILE_BYTES,
-            MissingImagePolicy::Strict,
+            MissingMediaPolicy::Strict,
         );
         assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
         match result.unwrap() {
@@ -1629,7 +1622,7 @@ mod export_media_tests {
             "video",
             None,
             MAX_FILE_BYTES,
-            MissingImagePolicy::BestEffort,
+            MissingMediaPolicy::BestEffort,
         );
         assert!(result.is_ok());
         match result.unwrap() {
@@ -1822,7 +1815,11 @@ mod normalize_tests {
         .to_string();
         let error = import::detect_and_normalize_payload_with_assets(&json, None)
             .expect_err("version 0 should fail");
-        assert!(error.contains("Unsupported export version"), "got: {}", error);
+        assert!(
+            error.contains("Unsupported export version"),
+            "got: {}",
+            error
+        );
         assert!(error.contains("Expected version 2"), "got: {}", error);
     }
 

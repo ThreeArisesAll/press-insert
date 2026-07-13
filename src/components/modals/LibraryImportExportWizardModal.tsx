@@ -209,12 +209,8 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         "best-effort",
       );
 
-      const fileCount =
-        (exportResult.image_count ?? 0) + (exportResult.video_count ?? 0) + (exportResult.audio_count ?? 0);
-      const skippedFileCount =
-        (exportResult.skipped_image_count ?? 0) +
-        (exportResult.skipped_video_count ?? 0) +
-        (exportResult.skipped_audio_count ?? 0);
+      const fileCount = exportResult.file_count ?? 0;
+      const skippedFileCount = exportResult.skipped_file_count ?? 0;
       const details = [
         t("libraryImportExport.resultLibraries", { count: exportResult.library_count }),
         t("libraryImportExport.resultContents", { count: exportResult.content_count }),

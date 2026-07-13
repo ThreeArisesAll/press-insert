@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type ImportMode = "incremental" | "overwrite";
-export type ExportMissingImagePolicy = "strict" | "best-effort";
+export type ExportMissingMediaPolicy = "strict" | "best-effort";
 
 export interface ImportFilePayload {
   fileName?: string;
@@ -14,12 +14,8 @@ export interface ExportCustomLibrariesToFileResult {
   used_fallback: boolean;
   library_count: number;
   content_count: number;
-  image_count: number;
-  video_count: number;
-  audio_count: number;
-  skipped_image_count: number;
-  skipped_video_count: number;
-  skipped_audio_count: number;
+  file_count: number;
+  skipped_file_count: number;
   warnings: string[];
 }
 
@@ -29,9 +25,7 @@ export interface DetectImportJsonFormatResult {
   version: number | null;
   library_count: number;
   content_count: number;
-  image_count: number;
-  video_count: number;
-  audio_count: number;
+  file_count: number;
   message: string;
 }
 
@@ -67,10 +61,10 @@ export interface DataTransferFailedEvent {
 
 export async function exportCustomLibrariesToFile(
   filePath: string,
-  missingImagePolicy: ExportMissingImagePolicy = "strict",
+  missingMediaPolicy: ExportMissingMediaPolicy = "strict",
 ): Promise<ExportCustomLibrariesToFileResult> {
   return invoke<ExportCustomLibrariesToFileResult>("export_custom_libraries_to_file", {
-    input: { file_path: filePath, missing_image_policy: missingImagePolicy },
+    input: { file_path: filePath, missing_media_policy: missingMediaPolicy },
   });
 }
 

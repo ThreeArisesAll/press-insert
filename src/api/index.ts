@@ -84,7 +84,7 @@ export { setWindowBehavior } from "./window";
 // Data Exchange
 export type {
   ImportMode,
-  ExportMissingImagePolicy,
+  ExportMissingMediaPolicy,
   ImportFilePayload,
   ExportCustomLibrariesToFileResult,
   DetectImportJsonFormatResult,

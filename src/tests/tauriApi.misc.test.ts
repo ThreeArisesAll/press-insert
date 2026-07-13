@@ -740,53 +740,45 @@ describe("tauri API data exchange operations", () => {
   });
 
   describe("exportCustomLibrariesToFile", () => {
-    it("exports with strict missing image policy", async () => {
+    it("exports with strict missing media policy", async () => {
       mockInvoke.mockResolvedValueOnce({
         file_path: "/tmp/export.zip",
         file_name: "export.zip",
         used_fallback: false,
         library_count: 2,
         content_count: 10,
-        image_count: 5,
-        video_count: 3,
-        audio_count: 2,
-        skipped_image_count: 0,
-        skipped_video_count: 0,
-        skipped_audio_count: 0,
+        file_count: 10,
+        skipped_file_count: 0,
         warnings: [],
       });
 
       const result = await exportCustomLibrariesToFile("/tmp/export.zip");
 
       expect(mockInvoke).toHaveBeenCalledWith("export_custom_libraries_to_file", {
-        input: { file_path: "/tmp/export.zip", missing_image_policy: "strict" },
+        input: { file_path: "/tmp/export.zip", missing_media_policy: "strict" },
       });
       expect(result.library_count).toBe(2);
       expect(result.warnings).toEqual([]);
     });
 
-    it("exports with best-effort missing image policy", async () => {
+    it("exports with best-effort missing media policy", async () => {
       mockInvoke.mockResolvedValueOnce({
         file_path: "/tmp/export.zip",
         file_name: "export.zip",
         used_fallback: false,
         library_count: 1,
         content_count: 5,
-        image_count: 3,
-        video_count: 0,
-        audio_count: 0,
-        skipped_image_count: 1,
-        skipped_video_count: 0,
-        skipped_audio_count: 0,
-        warnings: ["Missing image: foo.png"],
+        file_count: 3,
+        skipped_file_count: 1,
+        warnings: ["Missing media: foo.png"],
       });
 
       const result = await exportCustomLibrariesToFile("/tmp/export.zip", "best-effort");
 
       expect(mockInvoke).toHaveBeenCalledWith("export_custom_libraries_to_file", {
-        input: { file_path: "/tmp/export.zip", missing_image_policy: "best-effort" },
+        input: { file_path: "/tmp/export.zip", missing_media_policy: "best-effort" },
       });
-      expect(result.skipped_image_count).toBe(1);
+      expect(result.skipped_file_count).toBe(1);
     });
 
     it("throws on export failure", async () => {
@@ -804,9 +796,7 @@ describe("tauri API data exchange operations", () => {
         version: 1,
         library_count: 3,
         content_count: 15,
-        video_count: 0,
-        audio_count: 0,
-        image_count: 5,
+        file_count: 5,
         message: "Valid format",
       });
 
@@ -825,9 +815,7 @@ describe("tauri API data exchange operations", () => {
         version: 1,
         library_count: 1,
         content_count: 3,
-        video_count: 0,
-        audio_count: 0,
-        image_count: 1,
+        file_count: 1,
         message: "Valid",
       });
 
@@ -846,9 +834,7 @@ describe("tauri API data exchange operations", () => {
         version: null,
         library_count: 0,
         content_count: 0,
-        video_count: 0,
-        audio_count: 0,
-        image_count: 0,
+        file_count: 0,
         message: "Unrecognized format",
       });
 

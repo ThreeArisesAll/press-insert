@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::super::zip::normalize_bundle_entry_key;
-use super::super::{hash_hex, ExportImage, NormalizedImage, MAX_FILE_BYTES};
+use super::super::{hash_hex, ExportMedia, NormalizedMedia, MAX_FILE_BYTES};
 
 fn too_large_err(kind: &str, max_bytes: usize) -> String {
     format!(
@@ -16,7 +16,7 @@ pub(in crate::data_exchange) fn decode_binary_bytes(
     mime: Option<String>,
     max_bytes: usize,
     kind: &str,
-) -> Result<NormalizedImage, String> {
+) -> Result<NormalizedMedia, String> {
     if bytes.is_empty() {
         return Err(format!("{} data cannot be empty", kind));
     }
@@ -35,7 +35,7 @@ pub(in crate::data_exchange) fn decode_binary_bytes(
         }
     }
 
-    Ok(NormalizedImage {
+    Ok(NormalizedMedia {
         bytes,
         mime,
         sha256: sha,
@@ -49,7 +49,7 @@ pub(in crate::data_exchange) fn decode_binary_bundle_file(
     max_bytes: usize,
     kind: &str,
     bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-) -> Result<NormalizedImage, String> {
+) -> Result<NormalizedMedia, String> {
     let assets = bundle_assets.ok_or_else(|| {
         format!(
             "{} payload references external file '{}', but no ZIP bundle was provided",
@@ -67,11 +67,11 @@ pub(in crate::data_exchange) fn decode_binary_bundle_file(
 }
 
 pub(in crate::data_exchange) fn decode_media_payload(
-    media: ExportImage,
+    media: ExportMedia,
     max_bytes: usize,
     kind: &str,
     bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-) -> Result<NormalizedImage, String> {
+) -> Result<NormalizedMedia, String> {
     if let Some(file_path) = media.file {
         return decode_binary_bundle_file(
             &file_path,
@@ -89,9 +89,9 @@ pub(in crate::data_exchange) fn decode_media_payload(
     ))
 }
 
-pub(in crate::data_exchange) fn decode_image_payload(
-    media: ExportImage,
+pub(in crate::data_exchange) fn decode_media_payload_simple(
+    media: ExportMedia,
     bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-) -> Result<NormalizedImage, String> {
-    decode_media_payload(media, MAX_FILE_BYTES, "Image", bundle_assets)
+) -> Result<NormalizedMedia, String> {
+    decode_media_payload(media, MAX_FILE_BYTES, "Media", bundle_assets)
 }
