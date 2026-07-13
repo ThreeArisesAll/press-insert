@@ -1185,10 +1185,10 @@ fn remove_content_file_if_unreferenced_deletes_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
+    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    fs::create_dir_all(&media_dir).expect("media directory should be created");
 
-    let file_path = content_files_dir.join("cleanup-target.png");
+    let file_path = media_dir.join("cleanup-target.png");
     fs::write(&file_path, b"test-image").expect("test image file should be created");
 
     let library = db
@@ -1228,10 +1228,10 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
+    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    fs::create_dir_all(&media_dir).expect("media directory should be created");
 
-    let file_path = content_files_dir.join("shared.png");
+    let file_path = media_dir.join("shared.png");
     fs::write(&file_path, b"test-image").expect("test image file should be created");
     let file_path_string = file_path.to_string_lossy().to_string();
 
@@ -1290,11 +1290,11 @@ fn update_content_with_file_cleanup_deletes_old_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
+    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    fs::create_dir_all(&media_dir).expect("media directory should be created");
 
-    let old_file_path = content_files_dir.join("old-image.png");
-    let new_file_path = content_files_dir.join("new-image.png");
+    let old_file_path = media_dir.join("old-image.png");
+    let new_file_path = media_dir.join("new-image.png");
     fs::write(&old_file_path, b"old").expect("old image should be created");
     fs::write(&new_file_path, b"new").expect("new image should be created");
 
@@ -1346,7 +1346,7 @@ fn update_content_with_file_cleanup_deletes_old_file() {
 }
 
 #[test]
-fn move_content_to_custom_library_relocates_clipboard_media_files() {
+fn move_content_to_library_preserves_file_path() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
@@ -1370,163 +1370,59 @@ fn move_content_to_custom_library_relocates_clipboard_media_files() {
         )
         .expect("custom library should be created");
 
-    for (content_type, source_dir_name, target_dir_name, file_name) in [(
-        "file",
-        "clipboard_files",
-        CONTENT_FILES_DIR_NAME,
-        "source-image.png",
-    )] {
-        let source_dir = app_data_dir.join(source_dir_name);
-        fs::create_dir_all(&source_dir).expect("source media directory should be created");
-        let source_path = source_dir.join(file_name);
-        fs::write(&source_path, format!("{content_type}-payload").as_bytes())
-            .expect("source media file should be created");
+    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    fs::create_dir_all(&media_dir).expect("media directory should be created");
+    let source_path = media_dir.join("source-image.png");
+    fs::write(&source_path, b"file-payload").expect("source media file should be created");
 
-        let file_path = Some(source_path.to_string_lossy().to_string());
+    let file_path_str = source_path.to_string_lossy().to_string();
 
-        let content = db
-            .create_content(CreateContentInput {
-                file_path,
-                library_id: clipboard.id,
-                content_type: "file".to_string(),
-                text_value: None,
-                note_text: None,
-                url_value: None,
-                thumbnail_path: None,
-                rapid_alias: None,
-            })
-            .expect("media content should be created in clipboard library");
+    // Clipboard → Custom
+    let content = db
+        .create_content(CreateContentInput {
+            file_path: Some(file_path_str.clone()),
+            library_id: clipboard.id,
+            content_type: "file".to_string(),
+            text_value: None,
+            note_text: None,
+            url_value: None,
+            thumbnail_path: None,
+            rapid_alias: None,
+        })
+        .expect("content should be created");
 
-        let moved = db
-            .move_content_to_library(
-                MoveContentInput {
-                    content_id: content.id,
-                    new_library_id: custom.id,
-                },
-                app_data_dir,
-            )
-            .expect("move should succeed");
+    let moved = db
+        .move_content_to_library(MoveContentInput {
+            content_id: content.id,
+            new_library_id: custom.id,
+        })
+        .expect("move should succeed");
 
-        let moved_path = moved.file_path.expect("moved file path should exist");
+    // ponytail: file_path stays as-is, no physical relocation
+    assert_eq!(
+        moved.file_path.as_deref(),
+        Some(file_path_str.as_str()),
+        "file_path should be preserved across library move"
+    );
+    assert!(source_path.exists(), "file should not be moved or deleted");
 
-        let moved_path_buf = PathBuf::from(&moved_path);
-        let target_dir = app_data_dir.join(target_dir_name);
-        assert!(
-            moved_path_buf.starts_with(&target_dir),
-            "moved {} file should be relocated to '{}' (actual '{}')",
-            content_type,
-            target_dir.display(),
-            moved_path_buf.display()
-        );
-        assert!(
-            !source_path.exists(),
-            "source {} file should be moved out of clipboard directory",
-            content_type
-        );
-        assert!(
-            moved_path_buf.exists(),
-            "target {} file should exist after move",
-            content_type
-        );
-        assert_eq!(
-            fs::read(&moved_path_buf).expect("moved file should be readable"),
-            format!("{content_type}-payload").as_bytes(),
-            "moved {} file bytes should be preserved",
-            content_type
-        );
-    }
-}
+    // Custom → Clipboard (reverse direction)
+    let moved_back = db
+        .move_content_to_library(MoveContentInput {
+            content_id: moved.id,
+            new_library_id: clipboard.id,
+        })
+        .expect("move back should succeed");
 
-#[test]
-fn move_content_to_clipboard_library_relocates_custom_media_files() {
-    let db = setup_test_db();
-    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let app_data_dir = temp_dir.path();
-
-    let custom = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Custom".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("custom library should be created");
-    let clipboard = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("clipboard library should be created");
-
-    for (content_type, source_dir_name, target_dir_name, file_name) in [(
-        "file",
-        CONTENT_FILES_DIR_NAME,
-        "clipboard_files",
-        "source-image.png",
-    )] {
-        let source_dir = app_data_dir.join(source_dir_name);
-        fs::create_dir_all(&source_dir).expect("source media directory should be created");
-        let source_path = source_dir.join(file_name);
-        fs::write(&source_path, format!("{content_type}-payload").as_bytes())
-            .expect("source media file should be created");
-
-        let file_path = Some(source_path.to_string_lossy().to_string());
-
-        let content = db
-            .create_content(CreateContentInput {
-                file_path,
-                library_id: custom.id,
-                content_type: "file".to_string(),
-                text_value: None,
-                note_text: None,
-                url_value: None,
-                thumbnail_path: None,
-                rapid_alias: None,
-            })
-            .expect("media content should be created in custom library");
-
-        let moved = db
-            .move_content_to_library(
-                MoveContentInput {
-                    content_id: content.id,
-                    new_library_id: clipboard.id,
-                },
-                app_data_dir,
-            )
-            .expect("move should succeed");
-
-        let moved_path = moved.file_path.expect("moved file path should exist");
-
-        let moved_path_buf = PathBuf::from(&moved_path);
-        let target_dir = app_data_dir.join(target_dir_name);
-        assert!(
-            moved_path_buf.starts_with(&target_dir),
-            "moved {} file should be relocated to '{}' (actual '{}')",
-            content_type,
-            target_dir.display(),
-            moved_path_buf.display()
-        );
-        assert!(
-            !source_path.exists(),
-            "source {} file should be moved out of custom directory",
-            content_type
-        );
-        assert!(
-            moved_path_buf.exists(),
-            "target {} file should exist after move",
-            content_type
-        );
-        assert_eq!(
-            fs::read(&moved_path_buf).expect("moved file should be readable"),
-            format!("{content_type}-payload").as_bytes(),
-            "moved {} file bytes should be preserved",
-            content_type
-        );
-    }
+    assert_eq!(
+        moved_back.file_path.as_deref(),
+        Some(file_path_str.as_str()),
+        "file_path should be preserved across reverse library move"
+    );
+    assert!(
+        source_path.exists(),
+        "file should still not be moved or deleted"
+    );
 }
 
 #[test]
@@ -1534,11 +1430,11 @@ fn delete_library_with_file_cleanup_removes_unreferenced_files_only() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
+    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    fs::create_dir_all(&media_dir).expect("media directory should be created");
 
-    let image_only_path = content_files_dir.join("library-only.png");
-    let shared_path = content_files_dir.join("shared.png");
+    let image_only_path = media_dir.join("library-only.png");
+    let shared_path = media_dir.join("shared.png");
     fs::write(&image_only_path, b"image-only").expect("library-only image should be created");
     fs::write(&shared_path, b"shared").expect("shared image should be created");
 
@@ -2650,11 +2546,11 @@ fn remove_content_file_if_unreferenced_only_deletes_within_app_data() {
 fn remove_content_file_if_unreferenced_deletes_within_app_data() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
-    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_files_dir).expect("create content_files dir");
+    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    fs::create_dir_all(&media_dir).expect("create media dir");
 
     // Create a file inside app_data_dir
-    let inside_file = content_files_dir.join("image.png");
+    let inside_file = media_dir.join("image.png");
     fs::write(&inside_file, b"inside data").expect("write inside file");
 
     let db = setup_test_db();
@@ -2677,11 +2573,11 @@ fn remove_content_file_if_unreferenced_deletes_within_app_data() {
 fn remove_content_file_if_unreferenced_keeps_referenced_file() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
-    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_files_dir).expect("create content_files dir");
+    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    fs::create_dir_all(&media_dir).expect("create media dir");
 
     // Create a file inside app_data_dir
-    let inside_file = content_files_dir.join("image.png");
+    let inside_file = media_dir.join("image.png");
     fs::write(&inside_file, b"inside data").expect("write inside file");
 
     let db = setup_test_db();
@@ -2722,13 +2618,6 @@ fn remove_content_file_if_unreferenced_keeps_referenced_file() {
         "referenced file should NOT be deleted"
     );
 }
-
-// ── Tests for relocate_moved_content_media_path ────────────────────────────
-
-// Note: relocate_moved_content_media_path is a private function in content_repository::media
-// and uses private MediaKind enum, so we test it indirectly through move_content_to_library
-// or test the behavior at a higher level. These tests are placeholders for when the
-// function becomes public or for integration tests.
 
 #[test]
 fn validate_media_path_accepts_any_absolute_path() {

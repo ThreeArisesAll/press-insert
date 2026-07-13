@@ -1,20 +1,16 @@
 //! Cross-library content move and thumbnail update logic.
 //!
-//! This module handles moving content between libraries (with media file
-//! relocation) and updating content thumbnails.
+//! This module handles moving content between libraries and updating
+//! content thumbnails. File paths are preserved as-is during moves —
+//! media cleanup uses global reference counting, so physical relocation
+//! is unnecessary.
 
-use super::media::{
-    collect_content_file_paths, relocate_moved_content_media_path, rollback_media_relocation,
-};
+use super::media::collect_content_file_paths;
 use crate::database::*;
 use crate::error::PressInsertError;
 
 impl Database {
-    pub fn move_content_to_library(
-        &self,
-        input: MoveContentInput,
-        app_data_dir: &Path,
-    ) -> Result<Content, String> {
+    pub fn move_content_to_library(&self, input: MoveContentInput) -> Result<Content, String> {
         let now = chrono::Utc::now().timestamp();
         let original_content = self
             .get_content(input.content_id)
@@ -23,24 +19,10 @@ impl Database {
         if original_content.library_id == input.new_library_id {
             return Ok(original_content);
         }
-        let source_library = self
-            .get_library(original_content.library_id)
-            .map_err(|e| e.to_string())?;
-        let target_library = self
-            .get_library(input.new_library_id)
-            .map_err(|e| e.to_string())?;
 
-        let mut rollback_actions = Vec::new();
-        let file_path = relocate_moved_content_media_path(
-            self,
-            &original_content.file_path,
-            original_content.id,
-            source_library.library_type,
-            target_library.library_type,
-            app_data_dir,
-            &mut rollback_actions,
-        )?;
-        // thumbnail_path stays in page_thumbnails/ regardless of library type
+        // ponytail: file_path stays as-is — reference counting is global,
+        // so physical relocation between directories is unnecessary.
+        let file_path = original_content.file_path.clone();
         let thumbnail_path = original_content.thumbnail_path.clone();
 
         let original_position = original_content.position;
@@ -115,7 +97,6 @@ impl Database {
             }
             Err(err) => {
                 let _ = self.conn.execute_batch("ROLLBACK");
-                rollback_media_relocation(&rollback_actions);
                 Err(err.to_string())
             }
         }
@@ -129,7 +110,7 @@ pub async fn move_content_to_library(
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
         let moved_content = db
-            .move_content_to_library(input, &app_data_dir)
+            .move_content_to_library(input)
             .map_err(PressInsertError::Internal)?;
         crate::database::enforce_library_item_limit_with_cleanup(
             db,

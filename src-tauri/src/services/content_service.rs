@@ -97,11 +97,17 @@ pub fn create_clipboard_url_content<R: Runtime>(
     .map_err(|e| e.to_string())
 }
 
-/// Persist clipboard FILE content with deduplication by `file_path`.
+/// Persist clipboard file content with deduplication by `file_path`.
 ///
-/// If an existing record with the same `file_path` is found, it is moved to
-/// the top and the newly written file (at `written_file_path`) is cleaned up
-/// as an orphan. If no duplicate exists, a new record is created.
+/// `file_path` may be either a user's original file (from Finder/Explorer
+/// copy — `ClipboardContent::FilePath`) or an app-materialized file (from
+/// a screenshot — `ClipboardContent::BinaryFile`). The path is stored
+/// as-is; no file is copied.
+///
+/// If an existing record with the same `file_path` is found, it is moved
+/// to the top. If the input was an app-materialized file and a duplicate
+/// was found, the orphan is cleaned up (only deletes files within
+/// `app_data_dir`). If no duplicate exists, a new record is created.
 ///
 /// Returns `Some(library_id)` on success.
 pub fn create_clipboard_file_content<R: Runtime>(

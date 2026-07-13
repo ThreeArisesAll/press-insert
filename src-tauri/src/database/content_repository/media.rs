@@ -1,11 +1,10 @@
 //! Media file path management for content records.
 //!
-//! This module handles collecting, validating, relocating, and cleaning up
+//! This module handles collecting, validating, and cleaning up
 //! media file paths (file_path, thumbnails) associated with content.
 
 use crate::database::*;
 use crate::error::PressInsertError;
-use std::path::PathBuf;
 
 pub(super) fn insert_non_empty_path(set: &mut HashSet<String>, path: &Option<String>) {
     if let Some(p) = path {
@@ -70,221 +69,6 @@ pub(super) fn validate_content_media_paths(
     }
 }
 
-pub(super) fn media_dir_name_for_library_type(
-    library_type: crate::database::LibraryType,
-) -> Option<&'static str> {
-    match library_type {
-        crate::database::LibraryType::Clipboard => Some(CLIPBOARD_FILES_DIR_NAME),
-        crate::database::LibraryType::Custom => Some(CONTENT_FILES_DIR_NAME),
-    }
-}
-
-pub(super) enum MediaRelocationRollbackAction {
-    DeleteCopiedPath {
-        copied_path: PathBuf,
-    },
-    RestoreMovedPath {
-        original_path: PathBuf,
-        moved_path: PathBuf,
-    },
-}
-
-pub(super) fn relocate_moved_content_media_path(
-    db: &Database,
-    original_path: &Option<String>,
-    moving_content_id: i64,
-    source_library_type: crate::database::LibraryType,
-    target_library_type: crate::database::LibraryType,
-    app_data_dir: &Path,
-    rollback_actions: &mut Vec<MediaRelocationRollbackAction>,
-) -> Result<Option<String>, String> {
-    let Some(raw_path) = original_path.as_deref() else {
-        return Ok(None);
-    };
-    if raw_path.trim().is_empty() {
-        return Ok(original_path.clone());
-    }
-
-    let canonical_source_path = match fs::canonicalize(raw_path) {
-        Ok(path) => path,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(original_path.clone()),
-        Err(err) => {
-            return Err(format!(
-                "Failed to resolve media path '{}' before library move: {}",
-                raw_path, err
-            ));
-        }
-    };
-
-    // Check if the file is within the app data directory
-    let canonical_app_data_dir =
-        fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
-    let is_within_app_data = canonical_source_path.starts_with(&canonical_app_data_dir);
-
-    // If file is outside app data directory (user's original file), just keep the path
-    if !is_within_app_data {
-        return Ok(original_path.clone());
-    }
-
-    // File is within app data directory (e.g., clipboard-pasted media), relocate it
-    let Some(source_dir_name) = media_dir_name_for_library_type(source_library_type) else {
-        return Ok(original_path.clone());
-    };
-    let Some(target_dir_name) = media_dir_name_for_library_type(target_library_type) else {
-        return Ok(original_path.clone());
-    };
-    if source_dir_name == target_dir_name {
-        return Ok(original_path.clone());
-    }
-
-    let expected_source_dir = canonical_app_data_dir.join(source_dir_name);
-    if !canonical_source_path.starts_with(&expected_source_dir) {
-        return Ok(original_path.clone());
-    }
-
-    let target_dir = app_data_dir.join(target_dir_name);
-    fs::create_dir_all(&target_dir).map_err(|err| {
-        format!(
-            "Failed to create target media directory '{}' during library move: {}",
-            target_dir.display(),
-            err
-        )
-    })?;
-
-    let destination_path = build_unique_destination_path(&target_dir, &canonical_source_path);
-    let has_other_references = db
-        .has_references_to_file_path_except_content(&canonical_source_path, Some(moving_content_id))
-        .map_err(|e| e.to_string())?;
-
-    if has_other_references {
-        fs::copy(&canonical_source_path, &destination_path).map_err(|err| {
-            format!(
-                "Failed to copy shared media '{}' to '{}' during library move: {}",
-                canonical_source_path.display(),
-                destination_path.display(),
-                err
-            )
-        })?;
-        rollback_actions.push(MediaRelocationRollbackAction::DeleteCopiedPath {
-            copied_path: destination_path.clone(),
-        });
-    } else {
-        move_file_with_fallback(&canonical_source_path, &destination_path)?;
-        rollback_actions.push(MediaRelocationRollbackAction::RestoreMovedPath {
-            original_path: canonical_source_path,
-            moved_path: destination_path.clone(),
-        });
-    }
-
-    Ok(Some(destination_path.to_string_lossy().to_string()))
-}
-
-pub(super) fn build_unique_destination_path(target_dir: &Path, source_path: &Path) -> PathBuf {
-    let file_name = source_path
-        .file_name()
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_else(|| format!("moved_{}", chrono::Utc::now().timestamp_millis()));
-    let file_path = Path::new(&file_name);
-    let stem = file_path
-        .file_stem()
-        .map(|value| value.to_string_lossy().to_string())
-        .unwrap_or_else(|| "moved".to_string());
-    let extension = file_path
-        .extension()
-        .map(|value| value.to_string_lossy().to_string());
-
-    let mut counter: u64 = 0;
-    loop {
-        let candidate_name = if counter == 0 {
-            file_name.clone()
-        } else if let Some(ext) = extension.as_deref() {
-            format!("{}_{}.{}", stem, counter, ext)
-        } else {
-            format!("{}_{}", stem, counter)
-        };
-
-        let candidate_path = target_dir.join(candidate_name);
-        if !candidate_path.exists() {
-            return candidate_path;
-        }
-        counter += 1;
-    }
-}
-
-pub(super) fn move_file_with_fallback(
-    source_path: &Path,
-    destination_path: &Path,
-) -> Result<(), String> {
-    match fs::rename(source_path, destination_path) {
-        Ok(()) => Ok(()),
-        Err(rename_error) => {
-            fs::copy(source_path, destination_path).map_err(|copy_error| {
-                format!(
-                    "Failed to move media '{}' to '{}': rename error: {}, copy fallback error: {}",
-                    source_path.display(),
-                    destination_path.display(),
-                    rename_error,
-                    copy_error
-                )
-            })?;
-            fs::remove_file(source_path).map_err(|remove_error| {
-                let _ = fs::remove_file(destination_path);
-                format!(
-                    "Failed to remove source media '{}' after copy fallback while moving to '{}': {}",
-                    source_path.display(),
-                    destination_path.display(),
-                    remove_error
-                )
-            })?;
-            Ok(())
-        }
-    }
-}
-
-pub(super) fn rollback_media_relocation(actions: &[MediaRelocationRollbackAction]) {
-    for action in actions.iter().rev() {
-        match action {
-            MediaRelocationRollbackAction::DeleteCopiedPath { copied_path } => {
-                if let Err(err) = fs::remove_file(copied_path) {
-                    if err.kind() != std::io::ErrorKind::NotFound {
-                        tracing::error!(
-                            path = %copied_path.display(),
-                            error = %err,
-                            "Failed to rollback copied media"
-                        );
-                    }
-                }
-            }
-            MediaRelocationRollbackAction::RestoreMovedPath {
-                original_path,
-                moved_path,
-            } => {
-                if !moved_path.exists() {
-                    continue;
-                }
-                if let Some(parent_dir) = original_path.parent() {
-                    if let Err(err) = fs::create_dir_all(parent_dir) {
-                        tracing::error!(
-                            path = %parent_dir.display(),
-                            error = %err,
-                            "Failed to recreate rollback directory"
-                        );
-                        continue;
-                    }
-                }
-                if let Err(err) = move_file_with_fallback(moved_path, original_path) {
-                    tracing::error!(
-                        from = %moved_path.display(),
-                        to = %original_path.display(),
-                        error = %err,
-                        "Failed to rollback moved media"
-                    );
-                }
-            }
-        }
-    }
-}
-
 pub(in crate::database) fn remove_content_file_if_unreferenced(
     db: &Database,
     file_path: &str,
@@ -306,8 +90,9 @@ pub(in crate::database) fn remove_content_file_if_unreferenced(
         }
     };
 
-    // Only delete files that are within the app data directory
-    // (i.e., files that were copied by the app, not user's original files)
+    // Only delete files materialized by the app (e.g. clipboard-pasted
+    // screenshots in clipboard_files/). User's original files are outside
+    // app_data_dir and are never touched.
     let canonical_app_data_dir =
         fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
     if !canonical_file_path.starts_with(&canonical_app_data_dir) {
@@ -436,5 +221,4 @@ impl Database {
             );
         }
     }
-
 }

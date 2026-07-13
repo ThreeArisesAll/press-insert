@@ -82,19 +82,19 @@ When in doubt, defer to `Simplicity First` above. A plan that violates it is a p
 ## Document Management
 
 - When adding new features, removing existing features, or making major changes to features, the README.md file must be updated synchronously
-- AGENTS.md must be updated simultaneously when updating CLAUDE.md
+- CLAUDE.md must be updated simultaneously when updating AGENTS.md
 
 ---
 
 ## 项目结构
 
-| 目录         | 说明                                                                   |
-| ------------ | ---------------------------------------------------------------------- |
-| `src/`       | React + TypeScript 前端（components, hooks, store, api, utils, types） |
-| `src-tauri/` | Rust 后端（database, clipboard, shortcut, window 等模块）              |
-| `www/`       | 独立官网与支付站点                                                     |
-| `docs/`      | 产品文档（含 `researches/i18n-glossary.md` 术语对照表）                |
-| `dist/`      | 构建输出                                                               |
+| 目录         | 说明                    |
+| ------------ | ----------------------- |
+| `src/`       | React + TypeScript 前端 |
+| `src-tauri/` | Rust 后端               |
+| `www/`       | 官网                    |
+| `docs/`      | 产品文档                |
+| `dist/`      | 构建输出                |
 
 ---
 
@@ -114,7 +114,7 @@ npm run tauri:build  # 全量桌面应用打包（win/mac）
 # 测试
 npm run test         # Vitest 测试（前端）
 npm run i18n:check   # 验证 i18n 中英文件键结构一致
-npm run i18n:unused  # 检测源码中未引用的 i18n key
+worldnpm run i18n:unused  # 检测源码中未引用的 i18n key
 cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test   # Rust 测试（含 tauri-test 集成测试）
 ```
 
@@ -137,61 +137,6 @@ cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test   # Rust �
 | Tauri 命令 | snake_case           | `get_libraries`                                |
 | 前端事件   | `://` 分隔           | `clipboard://new`                              |
 | 前端 API   | CamelCase 包装       | `createLibrary()` → `invoke("create_library")` |
-
----
-
-## 关键规则
-
-### **内容语义模型**：三类顶层类型 + FILE 子分类
-
-- 三个顶层内容类型（`content_type` ∈ `"text" | "url" | "file"`）：
-  - `TEXT` — 文本内容
-  - `URL` — 链接内容（顶层类型，**不是** media）
-  - `FILE` — 文件内容（含图片/视频/音频/文档等）
-- `FILE` 的 media/non-media 子分类在**预览层**按扩展名判定，不在数据库或注册表中建模：
-  - 前端：`getPreviewCategory(filePath)` 返回 `"image" | "video" | "audio" | "generic"`（见 `src/utils/filePreview.ts`）
-  - 剪贴板监控器捕获所有文件引用（`FilePath`），不做 media 扩展名过滤
-- `contentTypeRegistry.isFile(type)` 仅对 `FILE` 返回 `true`；`isFileContent(content)` 是运行时判定函数（见 `src/utils/contentType.ts`）
-- "is media extension" 与 "is FILE" 是不同概念：前者按文件扩展名判定，后者按 `content_type` 判定
-
-### **Modal 快捷键管理**：全局快捷键在 modal/dialog 打开时必须禁用
-
-- `useModalStore` 管理的 modals：状态已由 `isAnyModalOpen()` 检查
-- 本地 state 管理的 dialogs：需调用 `registerExternalDialog()` / `unregisterExternalDialog()`
-
-### **useEffect 清理**
-
-```typescript
-// CORRECT — cleanup 在 if 块内返回
-useEffect(() => {
-  if (isOpen) {
-    register();
-    return () => unregister();
-  }
-}, [isOpen]);
-
-// WRONG — cleanup 中的条件判断会导致 stale closure
-```
-
-### 多个独立 dialog 使用独立的 useEffect
-
-### **zustand v5 API**：选择器 + 浅比较必须用 `useShallow`
-
-```typescript
-// CORRECT — zustand v5
-import { useShallow } from "zustand/react/shallow";
-useStore(useShallow((state) => ({ a: state.a, b: state.b })));
-
-// WRONG — zustand v4 旧 API，v5 中会导致无限渲染循环，页面白屏
-import { shallow } from "zustand/shallow";
-useStore(selector, shallow);
-```
-
-### **Tauri 命令错误**：`PressInsertError` 序列化为纯字符串
-
-- `PressInsertError`（`src-tauri/src/error.rs`）实现 `Serialize` 为 `serialize_str(&self.to_string())`，即 Tauri 命令失败时前端收到的是**字符串**（含 thiserror Display 前缀，如 `"Database error: ..."`），**不是** `{ kind, message }` 对象。
-- 前端 catch 必须用 `error instanceof Error ? error.message : String(error)` 模式读取 rejection——字符串 rejection 走 `String(error)` 分支得到消息文本；对象 rejection 会得 `[object Object]`。
-- 禁止给 `PressInsertError` 加回 `kind`/结构化字段：全前端无一处读 `error.kind`，是死字段。如需区分错误类型，改在 Rust 侧 match variant 做不同处理，而非把 variant 名透传到前端。
 
 ---
 
