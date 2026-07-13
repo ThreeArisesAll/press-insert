@@ -150,7 +150,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test   # Rust �
   - `FILE` — 文件内容（含图片/视频/音频/文档等）
 - `FILE` 的 media/non-media 子分类在**预览层**按扩展名判定，不在数据库或注册表中建模：
   - 前端：`getPreviewCategory(filePath)` 返回 `"image" | "video" | "audio" | "generic"`（见 `src/utils/filePreview.ts`）
-  - 后端：`is_known_media_extension(ext)`（见 `src-tauri/src/file_utils.rs`）
+  - 剪贴板监控器捕获所有文件引用（`FilePath`），不做 media 扩展名过滤
 - `contentTypeRegistry.isFile(type)` 仅对 `FILE` 返回 `true`；`isFileContent(content)` 是运行时判定函数（见 `src/utils/contentType.ts`）
 - "is media extension" 与 "is FILE" 是不同概念：前者按文件扩展名判定，后者按 `content_type` 判定
 

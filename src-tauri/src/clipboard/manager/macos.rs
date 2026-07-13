@@ -15,8 +15,6 @@ use crate::clipboard::content::{
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
 use crate::clipboard::persistence;
-use crate::file_utils;
-
 /// Start the macOS-specific clipboard monitoring loop.
 ///
 /// Uses `NSPasteboard.changeCount` to detect clipboard changes efficiently,
@@ -152,8 +150,8 @@ fn read_pasteboard_data_for_type(type_name: &str) -> Option<Vec<u8>> {
 /// Read file content from the macOS pasteboard.
 ///
 /// Checks for file URLs on the pasteboard. Returns a `FilePath` reference
-/// for known media files (image, video, audio) without copying the file,
-/// matching the UI `save_content_file_path` contract.
+/// for any file without copying it, matching the UI `save_content_file_path`
+/// contract. Media sub-classification is handled at the preview layer.
 pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
     use cocoa::base::{id, nil};
     use objc::{class, msg_send, sel, sel_impl};
@@ -193,11 +191,6 @@ pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
 
         let path = std::ffi::CStr::from_ptr(utf8).to_string_lossy().to_string();
         let file_path = Path::new(&path);
-
-        let ext = file_utils::get_extension_lowercase(file_path).unwrap_or_default();
-        if !file_utils::is_known_media_extension(Some(&ext)) {
-            return None;
-        }
 
         if !file_path.is_file() {
             return None;

@@ -113,8 +113,6 @@ mod tests {
     use crate::clipboard::manager::ClipboardManager;
     use crate::clipboard::monitor::MonitorCadence;
     use crate::clipboard::persistence;
-    #[cfg(target_os = "windows")]
-    use std::path::Path;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
@@ -238,52 +236,6 @@ mod tests {
 
         assert_eq!(cadence.sleep_after_activity(), Duration::from_millis(250));
         assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(500));
-    }
-
-    #[cfg(target_os = "windows")]
-    #[test]
-    fn supported_image_extensions() {
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.png")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.jpg")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.jpeg")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.gif")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.webp")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.WEBP")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.bmp")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.tif")));
-        assert!(windows::is_supported_image_file(Path::new("C:/tmp/a.tiff")));
-        assert!(!windows::is_supported_image_file(Path::new("C:/tmp/a.txt")));
-    }
-
-    #[cfg(target_os = "windows")]
-    #[test]
-    fn supported_video_extensions() {
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mp4")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mov")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mkv")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.avi")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.webm")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.m4v")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.wmv")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.flv")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mpeg")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.mpg")));
-        assert!(windows::is_supported_video_file(Path::new("C:/tmp/a.ts")));
-        assert!(!windows::is_supported_video_file(Path::new("C:/tmp/a.png")));
-    }
-
-    #[cfg(target_os = "windows")]
-    #[test]
-    fn supported_audio_extensions() {
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.mp3")));
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.wav")));
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.m4a")));
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.flac")));
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.ogg")));
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.aac")));
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.opus")));
-        assert!(windows::is_supported_audio_file(Path::new("C:/tmp/a.wma")));
-        assert!(!windows::is_supported_audio_file(Path::new("C:/tmp/a.png")));
     }
 
     #[test]

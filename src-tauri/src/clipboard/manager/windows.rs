@@ -15,8 +15,6 @@ use crate::clipboard::content::{
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
 use crate::clipboard::persistence;
-use crate::file_utils;
-
 /// Start the Windows-specific clipboard monitoring loop.
 ///
 /// Uses `GetClipboardSequenceNumber` to detect clipboard changes efficiently,
@@ -301,9 +299,9 @@ pub(crate) fn wrap_dib_with_bitmap_file_header(dib_bytes: &[u8]) -> Option<Vec<u
 
 /// Read file content from the Windows clipboard via HDROP format.
 ///
-/// Returns a `FilePath` reference for the first known media file (image,
-/// video, audio) without copying the file, matching the UI
-/// `save_content_file_path` contract.
+/// Returns a `FilePath` reference for the first file without copying it,
+/// matching the UI `save_content_file_path` contract. Media sub-classification
+/// is handled at the preview layer.
 pub(crate) fn read_windows_hdrop_file_content() -> Option<ClipboardContent> {
     use clipboard_win::{formats, raw, Clipboard};
     use std::path::Path;
@@ -323,12 +321,6 @@ pub(crate) fn read_windows_hdrop_file_content() -> Option<ClipboardContent> {
         }
 
         let path = Path::new(file);
-        let ext = file_utils::get_extension_lowercase(path).unwrap_or_default();
-
-        if !file_utils::is_known_media_extension(Some(&ext)) {
-            continue;
-        }
-
         if path.is_file() {
             return Some(ClipboardContent::FilePath(file.to_string()));
         }

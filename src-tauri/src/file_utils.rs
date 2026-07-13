@@ -129,44 +129,6 @@ pub fn platform_supported_video_extensions() -> &'static [&'static str] {
 // General Extension Helpers
 // ============================================================================
 
-/// Check if a file extension is a known media/image/video/audio extension.
-pub fn is_known_media_extension(extension: Option<&str>) -> bool {
-    matches!(
-        extension.map(|e| e.to_ascii_lowercase()).as_deref(),
-        Some(
-            "png"
-                | "jpg"
-                | "jpeg"
-                | "gif"
-                | "webp"
-                | "bmp"
-                | "tif"
-                | "tiff"
-                | "mp4"
-                | "mov"
-                | "mkv"
-                | "avi"
-                | "webm"
-                | "m4v"
-                | "wmv"
-                | "flv"
-                | "mpeg"
-                | "mpg"
-                | "ts"
-                | "3gp"
-                | "ogv"
-                | "mp3"
-                | "wav"
-                | "m4a"
-                | "flac"
-                | "ogg"
-                | "aac"
-                | "opus"
-                | "wma"
-        )
-    )
-}
-
 /// Get file extension as lowercase string from a Path.
 ///
 /// Returns `None` if the path has no extension or the extension is not valid UTF-8.
@@ -506,16 +468,6 @@ mod tests {
             assert!(
                 super::CANONICAL_VIDEO_EXTENSIONS.contains(ext),
                 "missing canonical video extension: {ext}"
-            );
-        }
-    }
-
-    #[test]
-    fn is_known_media_extension_covers_canonical_video_set() {
-        for ext in super::CANONICAL_VIDEO_EXTENSIONS {
-            assert!(
-                super::is_known_media_extension(Some(ext)),
-                "is_known_media_extension should accept canonical video ext: {ext}"
             );
         }
     }
