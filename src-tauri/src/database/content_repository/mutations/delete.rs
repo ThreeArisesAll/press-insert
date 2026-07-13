@@ -16,7 +16,11 @@ impl Database {
     /// unreferenced as a result.
     ///
     /// If the content does not exist, this is a no-op (no error).
-    pub fn delete_content_with_image_cleanup(
+    ///
+    /// Handles all content types — "file" refers to the top-level
+    /// `ContentType::File`, but media cleanup also covers `thumbnail_path`
+    /// for `ContentType::Url`.
+    pub fn delete_content_with_file_cleanup(
         &self,
         id: i64,
         app_data_dir: &Path,

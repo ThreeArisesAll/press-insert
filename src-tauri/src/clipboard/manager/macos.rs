@@ -10,8 +10,7 @@ use std::sync::{Arc, Mutex};
 use tauri::AppHandle;
 
 use crate::clipboard::content::{
-    has_gif_signature, is_valid_clipboard_size, ClipboardContent, MAX_CLIPBOARD_READ_SIZE,
-    PNG_MAGIC,
+    has_gif_signature, ClipboardContent, MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
@@ -152,8 +151,9 @@ fn read_pasteboard_data_for_type(type_name: &str) -> Option<Vec<u8>> {
 
 /// Read file content from the macOS pasteboard.
 ///
-/// Checks for file URLs on the pasteboard and reads the referenced file,
-/// handling images (with PNG conversion), videos, and audio files.
+/// Checks for file URLs on the pasteboard. Returns a `FilePath` reference
+/// for known media files (image, video, audio) without copying the file,
+/// matching the UI `save_content_file_path` contract.
 pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
     use cocoa::base::{id, nil};
     use objc::{class, msg_send, sel, sel_impl};
@@ -162,7 +162,6 @@ pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
     unsafe {
         let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
 
-        // Check for file URLs on the pasteboard
         let nsurl_class: id = msg_send![class!(NSURL), class];
         let classes: id = msg_send![class!(NSArray), arrayWithObject: nsurl_class];
         let options: id = msg_send![class!(NSDictionary), dictionary];
@@ -182,7 +181,6 @@ pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
             return None;
         }
 
-        // Get file path from NSURL
         let path_str: id = msg_send![first_url, path];
         if path_str == nil {
             return None;
@@ -196,46 +194,16 @@ pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
         let path = std::ffi::CStr::from_ptr(utf8).to_string_lossy().to_string();
         let file_path = Path::new(&path);
 
-        let bytes = std::fs::read(file_path).ok()?;
-        if !is_valid_clipboard_size(&bytes) {
+        let ext = file_utils::get_extension_lowercase(file_path).unwrap_or_default();
+        if !file_utils::is_known_media_extension(Some(&ext)) {
             return None;
         }
 
-        let ext = file_utils::get_extension_lowercase(file_path).unwrap_or_default();
-
-        // Preserve animated GIF
-        if ext == "gif" && has_gif_signature(&bytes) {
-            return Some(ClipboardContent::BinaryFile {
-                data: bytes,
-                extension: "gif".to_string(),
-            });
+        if !file_path.is_file() {
+            return None;
         }
 
-        // Known media files (image, video, audio)
-        if file_utils::is_known_media_extension(Some(&ext)) {
-            // Image files - try to convert to PNG
-            if matches!(
-                ext.as_str(),
-                "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff"
-            ) {
-                if bytes.starts_with(PNG_MAGIC) {
-                    return Some(ClipboardContent::BinaryFile {
-                        data: bytes,
-                        extension: ext,
-                    });
-                }
-                // Try to decode and convert to PNG
-                return image::decode_to_png_content(&bytes);
-            }
-
-            // Video and audio files
-            return Some(ClipboardContent::BinaryFile {
-                data: bytes,
-                extension: ext,
-            });
-        }
-
-        None
+        Some(ClipboardContent::FilePath(path))
     }
 }
 

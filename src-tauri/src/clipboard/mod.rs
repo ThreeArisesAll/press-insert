@@ -388,7 +388,7 @@ mod tests {
 
     #[test]
     fn clipboard_content_hash_same_for_identical_data() {
-        // ponytail: test GIF and URL hash consistency together
+        // ponytail: test GIF, URL, and FilePath hash consistency together
         let gif_data = b"GIF89a-test-data".to_vec();
         let gif_a = ClipboardContent::BinaryFile {
             data: gif_data.clone(),
@@ -403,6 +403,10 @@ mod tests {
         let url_a = ClipboardContent::Url("https://example.com".to_string());
         let url_b = ClipboardContent::Url("https://example.com".to_string());
         assert_eq!(url_a.hash_content(), url_b.hash_content());
+
+        let fp_a = ClipboardContent::FilePath("/tmp/image.png".to_string());
+        let fp_b = ClipboardContent::FilePath("/tmp/image.png".to_string());
+        assert_eq!(fp_a.hash_content(), fp_b.hash_content());
     }
 
     #[test]

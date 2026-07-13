@@ -523,7 +523,7 @@ async fn maybe_wait_for_focus_stability_for_part(
     let started_at = std::time::Instant::now();
     // ponytail: inlined wait_for_focus_stability
     let stable = {
-        let timeout_ms = thresholds.image_focus_stability_timeout_ms;
+        let timeout_ms = thresholds.file_focus_stability_timeout_ms;
         let poll_interval_ms = thresholds.focus_poll_interval_ms;
 
         if timeout_ms == 0 {

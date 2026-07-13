@@ -108,7 +108,7 @@ pub enum InsertOutcome {
 pub struct InsertTimingEvent {
     /// Which insert flow produced this event
     pub flow_kind: InsertFlowKind,
-    /// Whether the operation was text or image/file content
+    /// Whether the operation was text or file content
     pub is_file_content: bool,
     /// Final outcome of the operation
     pub outcome: InsertOutcome,

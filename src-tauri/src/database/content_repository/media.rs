@@ -43,7 +43,7 @@ fn validate_media_path(path: &str) -> Result<(), PressInsertError> {
 
 /// Validate media paths (file_path / thumbnail_path) for a content type.
 /// Shared by create (via `validate_content_media_paths`) and update (via
-/// `update_content_with_image_cleanup`).
+/// `update_content_with_file_cleanup`).
 pub(super) fn validate_media_paths_for_type(
     content_type: ContentType,
     file_path: &Option<String>,

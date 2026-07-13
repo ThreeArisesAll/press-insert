@@ -48,15 +48,10 @@ impl Database {
         } else {
             (None, None)
         };
-        let note_text = if normalized_content_type.is_file() || normalized_content_type.is_text() {
-            let text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
-            if let Some(ref note) = text {
-                validate_max_length("note_text", note)?;
-            }
-            text
-        } else {
-            None
-        };
+        let note_text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
+        if let Some(ref note) = note_text {
+            validate_max_length("note_text", note)?;
+        }
 
         let now = chrono::Utc::now().timestamp();
         self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")?;

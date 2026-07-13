@@ -114,8 +114,9 @@ pub fn create_clipboard_file_content<R: Runtime>(
         let content = db
             .create_file_content_replacing_duplicates(lib_id, file_path, app_data_dir)
             .map_err(PressInsertError::Internal)?;
-        // If the dedup moved an existing record to top (its file_path differs
-        // from what we just wrote), the written file is now orphaned.
+        // Dedup may have found an existing record with a different path.
+        // cleanup_unreferenced_file only deletes files within app_data_dir,
+        // so user's original files (FilePath) are safe.
         if content.file_path.as_deref() != Some(file_path) {
             db.cleanup_unreferenced_file(file_path, app_data_dir);
         }

@@ -121,7 +121,7 @@ pub(crate) fn enforce_library_item_limit_with_cleanup(
     let oldest_content_ids = db.get_oldest_content_ids(library_id, count_to_delete)?;
 
     for content_id in oldest_content_ids {
-        db.delete_content_with_image_cleanup(content_id, app_data_dir)?;
+        db.delete_content_with_file_cleanup(content_id, app_data_dir)?;
     }
 
     Ok(())

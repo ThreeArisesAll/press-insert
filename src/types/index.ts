@@ -47,7 +47,7 @@ export interface Content {
   rapid_alias?: string | null;
   /** File path (used when content_type is 'file') */
   file_path?: string | null;
-  /** Text note for image/video/audio/url content (optional) */
+  /** Text note for file/url content (optional) */
   note_text?: string | null;
   /** Content tags for search/filtering */
   tags?: string[];

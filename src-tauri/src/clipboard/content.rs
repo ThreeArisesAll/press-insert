@@ -33,6 +33,10 @@ pub enum ClipboardContent {
     },
     /// URL content.
     Url(String),
+    /// A reference to an existing file on disk (e.g. from Finder/Explorer
+    /// copy). Stores the absolute path without copying the file, matching
+    /// the UI `save_content_file_path` contract.
+    FilePath(String),
 }
 
 impl ClipboardContent {
@@ -49,6 +53,7 @@ impl ClipboardContent {
                 extension.hash(&mut hasher);
             }
             ClipboardContent::Url(u) => u.hash(&mut hasher),
+            ClipboardContent::FilePath(p) => p.hash(&mut hasher),
         }
         hasher.finish()
     }
@@ -73,15 +78,4 @@ pub fn is_webp_signature(bytes: &[u8]) -> bool {
 pub fn is_url_text(text: &str) -> bool {
     let trimmed = text.trim();
     trimmed.starts_with("http://") || trimmed.starts_with("https://")
-}
-
-/// Read a file if it exists and its size is within the allowed limit.
-/// Only available on Windows where HDROP file references may need resolution.
-#[cfg(target_os = "windows")]
-pub fn try_read_file(path: &std::path::Path) -> Option<Vec<u8>> {
-    let bytes = std::fs::read(path).ok()?;
-    if !is_valid_clipboard_size(&bytes) {
-        return None;
-    }
-    Some(bytes)
 }

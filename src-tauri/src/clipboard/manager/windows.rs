@@ -10,8 +10,7 @@ use std::sync::{Arc, Mutex};
 use tauri::AppHandle;
 
 use crate::clipboard::content::{
-    self, has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent,
-    PNG_MAGIC,
+    has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent, PNG_MAGIC,
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
@@ -302,8 +301,9 @@ pub(crate) fn wrap_dib_with_bitmap_file_header(dib_bytes: &[u8]) -> Option<Vec<u
 
 /// Read file content from the Windows clipboard via HDROP format.
 ///
-/// Iterates over file paths in the HDROP, reading supported image, video,
-/// and audio files.
+/// Returns a `FilePath` reference for the first known media file (image,
+/// video, audio) without copying the file, matching the UI
+/// `save_content_file_path` contract.
 pub(crate) fn read_windows_hdrop_file_content() -> Option<ClipboardContent> {
     use clipboard_win::{formats, raw, Clipboard};
     use std::path::Path;
@@ -329,37 +329,8 @@ pub(crate) fn read_windows_hdrop_file_content() -> Option<ClipboardContent> {
             continue;
         }
 
-        if let Some(bytes) = content::try_read_file(path) {
-            // Animated GIF: preserve raw bytes
-            if ext == "gif" && has_gif_signature(&bytes) {
-                return Some(ClipboardContent::BinaryFile {
-                    data: bytes,
-                    extension: "gif".to_string(),
-                });
-            }
-
-            // Image files: try to convert to PNG
-            if matches!(
-                ext.as_str(),
-                "png" | "jpg" | "jpeg" | "webp" | "bmp" | "tif" | "tiff"
-            ) {
-                if bytes.starts_with(PNG_MAGIC) {
-                    return Some(ClipboardContent::BinaryFile {
-                        data: bytes,
-                        extension: "png".to_string(),
-                    });
-                }
-                if let Some(content) = image::decode_to_png_content(&bytes) {
-                    return Some(content);
-                }
-                continue;
-            }
-
-            // Video and audio files: use original extension
-            return Some(ClipboardContent::BinaryFile {
-                data: bytes,
-                extension: ext,
-            });
+        if path.is_file() {
+            return Some(ClipboardContent::FilePath(file.to_string()));
         }
     }
 

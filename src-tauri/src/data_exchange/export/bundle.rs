@@ -168,7 +168,7 @@ fn collect_export_items(
                 resolve_media_for_collection(resolved_file, &mut file_count, &mut media_map)?;
 
             // ponytail: thumbnail_path now serves both URL (page screenshot) and
-            // file/video (first-frame JPEG) — resolve regardless of content_type
+            // file (first-frame JPEG for video files) — resolve regardless of content_type
             let resolved_thumbnail = if thumbnail_path
                 .as_deref()
                 .is_some_and(|p| !p.trim().is_empty())

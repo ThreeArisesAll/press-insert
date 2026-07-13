@@ -18,13 +18,13 @@ use std::collections::HashMap;
 
 pub(crate) const APP_WINDOW_TITLE_SUBSTR: &str = "pressinsert";
 
-pub const IMAGE_CLIPBOARD_READY_TIMEOUT_MS: u64 = 420;
-pub const IMAGE_CLIPBOARD_POLL_INTERVAL_MS: u64 = 40;
-pub const IMAGE_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 1250;
-pub const IMAGE_FOCUS_POLL_INTERVAL_MS: u64 = 60;
-pub const IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 320;
-pub const IMAGE_FOCUS_STABILITY_TIMEOUT_MS: u64 = 260;
-pub const IMAGE_POST_PASTE_RESTORE_DELAY_MS: u64 = 120;
+pub const FILE_CLIPBOARD_READY_TIMEOUT_MS: u64 = 420;
+pub const FILE_CLIPBOARD_POLL_INTERVAL_MS: u64 = 40;
+pub const FILE_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 1250;
+pub const FILE_FOCUS_POLL_INTERVAL_MS: u64 = 60;
+pub const FILE_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 320;
+pub const FILE_FOCUS_STABILITY_TIMEOUT_MS: u64 = 260;
+pub const FILE_POST_PASTE_RESTORE_DELAY_MS: u64 = 120;
 
 pub const TEXT_CLIPBOARD_READY_TIMEOUT_MS: u64 = 120;
 pub const TEXT_CLIPBOARD_POLL_INTERVAL_MS: u64 = 20;
@@ -120,7 +120,7 @@ pub struct InsertFlowThresholds {
     pub focus_confirm_timeout_ms: u64,
     pub focus_poll_interval_ms: u64,
     pub focus_unconfirmable_wait_ms: u64,
-    pub image_focus_stability_timeout_ms: u64,
+    pub file_focus_stability_timeout_ms: u64,
     pub post_paste_restore_delay_ms: u64,
 }
 
@@ -144,16 +144,16 @@ pub(crate) struct FocusPreparationOptions<'a> {
 // Pure helper functions
 // ---------------------------------------------------------------------------
 
-pub fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThresholds {
-    if is_image_content {
+pub fn get_insert_flow_thresholds(is_file_content: bool) -> InsertFlowThresholds {
+    if is_file_content {
         InsertFlowThresholds {
-            clipboard_ready_timeout_ms: IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
-            clipboard_poll_interval_ms: IMAGE_CLIPBOARD_POLL_INTERVAL_MS,
-            focus_confirm_timeout_ms: IMAGE_FOCUS_CONFIRM_TIMEOUT_MS,
-            focus_poll_interval_ms: IMAGE_FOCUS_POLL_INTERVAL_MS,
-            focus_unconfirmable_wait_ms: IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS,
-            image_focus_stability_timeout_ms: IMAGE_FOCUS_STABILITY_TIMEOUT_MS,
-            post_paste_restore_delay_ms: IMAGE_POST_PASTE_RESTORE_DELAY_MS,
+            clipboard_ready_timeout_ms: FILE_CLIPBOARD_READY_TIMEOUT_MS,
+            clipboard_poll_interval_ms: FILE_CLIPBOARD_POLL_INTERVAL_MS,
+            focus_confirm_timeout_ms: FILE_FOCUS_CONFIRM_TIMEOUT_MS,
+            focus_poll_interval_ms: FILE_FOCUS_POLL_INTERVAL_MS,
+            focus_unconfirmable_wait_ms: FILE_FOCUS_UNCONFIRMABLE_WAIT_MS,
+            file_focus_stability_timeout_ms: FILE_FOCUS_STABILITY_TIMEOUT_MS,
+            post_paste_restore_delay_ms: FILE_POST_PASTE_RESTORE_DELAY_MS,
         }
     } else {
         InsertFlowThresholds {
@@ -162,7 +162,7 @@ pub fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThreshold
             focus_confirm_timeout_ms: TEXT_FOCUS_CONFIRM_TIMEOUT_MS,
             focus_poll_interval_ms: TEXT_FOCUS_POLL_INTERVAL_MS,
             focus_unconfirmable_wait_ms: TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS,
-            image_focus_stability_timeout_ms: TEXT_FOCUS_STABILITY_TIMEOUT_MS,
+            file_focus_stability_timeout_ms: TEXT_FOCUS_STABILITY_TIMEOUT_MS,
             post_paste_restore_delay_ms: TEXT_POST_PASTE_RESTORE_DELAY_MS,
         }
     }
@@ -326,13 +326,13 @@ mod tests {
     }
 
     #[test]
-    fn image_thresholds_are_larger_than_text() {
+    fn file_thresholds_are_larger_than_text() {
         let text = get_insert_flow_thresholds(false);
-        let image = get_insert_flow_thresholds(true);
-        assert!(image.clipboard_ready_timeout_ms > text.clipboard_ready_timeout_ms);
-        assert!(image.focus_confirm_timeout_ms > text.focus_confirm_timeout_ms);
-        assert!(image.focus_unconfirmable_wait_ms > text.focus_unconfirmable_wait_ms);
-        assert!(image.post_paste_restore_delay_ms > text.post_paste_restore_delay_ms);
+        let file = get_insert_flow_thresholds(true);
+        assert!(file.clipboard_ready_timeout_ms > text.clipboard_ready_timeout_ms);
+        assert!(file.focus_confirm_timeout_ms > text.focus_confirm_timeout_ms);
+        assert!(file.focus_unconfirmable_wait_ms > text.focus_unconfirmable_wait_ms);
+        assert!(file.post_paste_restore_delay_ms > text.post_paste_restore_delay_ms);
     }
 
     // --- build_focus_restore_plan ---

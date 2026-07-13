@@ -53,6 +53,11 @@ pub fn save_content_static(
         ClipboardContent::Url(ref url) => {
             crate::services::create_clipboard_url_content(app_handle, &app_data_dir, url)?
         }
+        ClipboardContent::FilePath(ref file_path) => {
+            crate::services::create_clipboard_file_content(app_handle, &app_data_dir, file_path)?
+        }
+        // ponytail: raw clipboard bytes (screenshots, DIB, TIFF) have no
+        // file path — must be materialized to disk to be referenceable.
         ClipboardContent::BinaryFile {
             ref data,
             ref extension,

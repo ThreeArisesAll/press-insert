@@ -282,7 +282,7 @@ impl Database {
     /// version that are no longer referenced.
     ///
     /// Validates media paths (file exists, is not a directory) before updating.
-    pub fn update_content_with_image_cleanup(
+    pub fn update_content_with_file_cleanup(
         &self,
         input: UpdateContentInput,
         app_data_dir: &Path,

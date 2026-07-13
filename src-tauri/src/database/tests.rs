@@ -743,6 +743,20 @@ fn create_and_update_content_notes_follow_type_rules() {
         .expect("video content with note text should be created");
     assert_eq!(video_content.note_text.as_deref(), Some("video note"));
 
+    let url_content = db
+        .create_content(CreateContentInput {
+            file_path: None,
+            library_id: library.id,
+            content_type: "url".to_string(),
+            text_value: None,
+            note_text: Some("url note".to_string()),
+            url_value: Some("https://example.com".to_string()),
+            thumbnail_path: None,
+            rapid_alias: None,
+        })
+        .expect("url content with note text should be created");
+    assert_eq!(url_content.note_text.as_deref(), Some("url note"));
+
     let blank_image_note = db.update_content(UpdateContentInput {
         id: image_content.id,
         text_value: None,
@@ -1171,10 +1185,10 @@ fn remove_content_file_if_unreferenced_deletes_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
+    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
+    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
 
-    let file_path = content_images_dir.join("cleanup-target.png");
+    let file_path = content_files_dir.join("cleanup-target.png");
     fs::write(&file_path, b"test-image").expect("test image file should be created");
 
     let library = db
@@ -1200,7 +1214,7 @@ fn remove_content_file_if_unreferenced_deletes_file() {
         })
         .expect("image content should be created");
 
-    db.delete_content_with_image_cleanup(content.id, app_data_dir)
+    db.delete_content_with_file_cleanup(content.id, app_data_dir)
         .expect("content should be deleted with image cleanup");
 
     assert!(
@@ -1214,10 +1228,10 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
+    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
+    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
 
-    let file_path = content_images_dir.join("shared.png");
+    let file_path = content_files_dir.join("shared.png");
     fs::write(&file_path, b"test-image").expect("test image file should be created");
     let file_path_string = file_path.to_string_lossy().to_string();
 
@@ -1256,14 +1270,14 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
         })
         .expect("second image content should be created");
 
-    db.delete_content_with_image_cleanup(first.id, app_data_dir)
+    db.delete_content_with_file_cleanup(first.id, app_data_dir)
         .expect("first content should be deleted with cleanup");
     assert!(
         file_path.exists(),
         "file must remain while another content still references it"
     );
 
-    db.delete_content_with_image_cleanup(second.id, app_data_dir)
+    db.delete_content_with_file_cleanup(second.id, app_data_dir)
         .expect("second content should be deleted with cleanup");
     assert!(
         !file_path.exists(),
@@ -1272,15 +1286,15 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
 }
 
 #[test]
-fn update_content_with_image_cleanup_deletes_old_image_file() {
+fn update_content_with_file_cleanup_deletes_old_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
+    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
+    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
 
-    let old_file_path = content_images_dir.join("old-image.png");
-    let new_file_path = content_images_dir.join("new-image.png");
+    let old_file_path = content_files_dir.join("old-image.png");
+    let new_file_path = content_files_dir.join("new-image.png");
     fs::write(&old_file_path, b"old").expect("old image should be created");
     fs::write(&new_file_path, b"new").expect("new image should be created");
 
@@ -1308,7 +1322,7 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
         .expect("image content should be created");
 
     let updated = db
-        .update_content_with_image_cleanup(
+        .update_content_with_file_cleanup(
             UpdateContentInput {
                 id: content.id,
                 text_value: None,
@@ -1516,15 +1530,15 @@ fn move_content_to_clipboard_library_relocates_custom_media_files() {
 }
 
 #[test]
-fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
+fn delete_library_with_file_cleanup_removes_unreferenced_files_only() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
-    fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
+    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
+    fs::create_dir_all(&content_files_dir).expect("content files directory should be created");
 
-    let image_only_path = content_images_dir.join("library-only.png");
-    let shared_path = content_images_dir.join("shared.png");
+    let image_only_path = content_files_dir.join("library-only.png");
+    let shared_path = content_files_dir.join("shared.png");
     fs::write(&image_only_path, b"image-only").expect("library-only image should be created");
     fs::write(&shared_path, b"shared").expect("shared image should be created");
 
@@ -1595,7 +1609,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     })
     .expect("shared image content in library B should be created");
 
-    db.delete_library_with_image_cleanup(library_a.id, app_data_dir)
+    db.delete_library_with_file_cleanup(library_a.id, app_data_dir)
         .expect("library should be deleted with image cleanup");
 
     assert!(
@@ -2636,11 +2650,11 @@ fn remove_content_file_if_unreferenced_only_deletes_within_app_data() {
 fn remove_content_file_if_unreferenced_deletes_within_app_data() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
-    let content_images_dir = app_data_dir.join("content_images");
-    fs::create_dir_all(&content_images_dir).expect("create content_images dir");
+    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
+    fs::create_dir_all(&content_files_dir).expect("create content_files dir");
 
     // Create a file inside app_data_dir
-    let inside_file = content_images_dir.join("image.png");
+    let inside_file = content_files_dir.join("image.png");
     fs::write(&inside_file, b"inside data").expect("write inside file");
 
     let db = setup_test_db();
@@ -2663,11 +2677,11 @@ fn remove_content_file_if_unreferenced_deletes_within_app_data() {
 fn remove_content_file_if_unreferenced_keeps_referenced_file() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
-    let content_images_dir = app_data_dir.join("content_images");
-    fs::create_dir_all(&content_images_dir).expect("create content_images dir");
+    let content_files_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
+    fs::create_dir_all(&content_files_dir).expect("create content_files dir");
 
     // Create a file inside app_data_dir
-    let inside_file = content_images_dir.join("image.png");
+    let inside_file = content_files_dir.join("image.png");
     fs::write(&inside_file, b"inside data").expect("write inside file");
 
     let db = setup_test_db();

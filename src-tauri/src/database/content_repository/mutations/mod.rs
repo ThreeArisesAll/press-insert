@@ -39,7 +39,7 @@ pub async fn update_content(
 ) -> Result<Content, PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
-        Ok(db.update_content_with_image_cleanup(input, &app_data_dir)?)
+        Ok(db.update_content_with_file_cleanup(input, &app_data_dir)?)
     })
 }
 
@@ -88,7 +88,7 @@ pub async fn update_content_rapid_alias(
 pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
-        Ok(db.delete_content_with_image_cleanup(id, &app_data_dir)?)
+        Ok(db.delete_content_with_file_cleanup(id, &app_data_dir)?)
     })
 }
 
@@ -100,7 +100,7 @@ pub async fn clear_library_contents(
     crate::database::with_database(&app_handle, |db| {
         let contents = db.get_contents(library_id)?;
         for content in contents {
-            db.delete_content_with_image_cleanup(content.id, &app_data_dir)?;
+            db.delete_content_with_file_cleanup(content.id, &app_data_dir)?;
         }
         Ok(())
     })

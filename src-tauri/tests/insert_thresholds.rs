@@ -3,13 +3,13 @@
 ///
 /// These tests assert *upper bounds* so that nobody can silently increase a
 /// timeout without updating this file (and therefore making a conscious
-/// decision).  They also assert basic ordering invariants (e.g. image
+/// decision).  They also assert basic ordering invariants (e.g. file
 /// timeouts should be larger than text timeouts for the same stage).
 use press_insert_lib::shortcut::types::{
     get_insert_flow_thresholds, COMBO_AOT_HIDE_WAIT_MS, COMBO_FOCUS_STABILIZE_WAIT_MS,
-    COMBO_TRANSITION_WAIT_MS, IMAGE_CLIPBOARD_POLL_INTERVAL_MS, IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
-    IMAGE_FOCUS_CONFIRM_TIMEOUT_MS, IMAGE_FOCUS_POLL_INTERVAL_MS, IMAGE_FOCUS_STABILITY_TIMEOUT_MS,
-    IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS, IMAGE_POST_PASTE_RESTORE_DELAY_MS, INTER_PART_FILE_DELAY_MS,
+    COMBO_TRANSITION_WAIT_MS, FILE_CLIPBOARD_POLL_INTERVAL_MS, FILE_CLIPBOARD_READY_TIMEOUT_MS,
+    FILE_FOCUS_CONFIRM_TIMEOUT_MS, FILE_FOCUS_POLL_INTERVAL_MS, FILE_FOCUS_STABILITY_TIMEOUT_MS,
+    FILE_FOCUS_UNCONFIRMABLE_WAIT_MS, FILE_POST_PASTE_RESTORE_DELAY_MS, INTER_PART_FILE_DELAY_MS,
     INTER_PART_TEXT_DELAY_MS, TEXT_CLIPBOARD_POLL_INTERVAL_MS, TEXT_CLIPBOARD_READY_TIMEOUT_MS,
     TEXT_FOCUS_CONFIRM_TIMEOUT_MS, TEXT_FOCUS_POLL_INTERVAL_MS, TEXT_FOCUS_STABILITY_TIMEOUT_MS,
     TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS, TEXT_POST_PASTE_RESTORE_DELAY_MS,
@@ -29,19 +29,19 @@ fn text_clipboard_ready_timeout_under_200ms() {
 }
 
 #[test]
-fn image_clipboard_ready_timeout_under_600ms() {
+fn file_clipboard_ready_timeout_under_600ms() {
     assert!(
-        IMAGE_CLIPBOARD_READY_TIMEOUT_MS <= 600,
-        "IMAGE_CLIPBOARD_READY_TIMEOUT_MS ({}) exceeds 600 ms — image clipboard should settle within 600 ms",
-        IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
+        FILE_CLIPBOARD_READY_TIMEOUT_MS <= 600,
+        "FILE_CLIPBOARD_READY_TIMEOUT_MS ({}) exceeds 600 ms — file clipboard should settle within 600 ms",
+        FILE_CLIPBOARD_READY_TIMEOUT_MS,
     );
 }
 
 #[test]
-fn image_clipboard_ready_longer_than_text() {
+fn file_clipboard_ready_longer_than_text() {
     assert!(
-        IMAGE_CLIPBOARD_READY_TIMEOUT_MS > TEXT_CLIPBOARD_READY_TIMEOUT_MS,
-        "image clipboard ready timeout should be longer than text",
+        FILE_CLIPBOARD_READY_TIMEOUT_MS > TEXT_CLIPBOARD_READY_TIMEOUT_MS,
+        "file clipboard ready timeout should be longer than text",
     );
 }
 
@@ -59,19 +59,19 @@ fn text_focus_confirm_timeout_under_700ms() {
 }
 
 #[test]
-fn image_focus_confirm_timeout_under_1500ms() {
+fn file_focus_confirm_timeout_under_1500ms() {
     assert!(
-        IMAGE_FOCUS_CONFIRM_TIMEOUT_MS <= 1500,
-        "IMAGE_FOCUS_CONFIRM_TIMEOUT_MS ({}) exceeds 1500 ms",
-        IMAGE_FOCUS_CONFIRM_TIMEOUT_MS,
+        FILE_FOCUS_CONFIRM_TIMEOUT_MS <= 1500,
+        "FILE_FOCUS_CONFIRM_TIMEOUT_MS ({}) exceeds 1500 ms",
+        FILE_FOCUS_CONFIRM_TIMEOUT_MS,
     );
 }
 
 #[test]
-fn image_focus_confirm_longer_than_text() {
+fn file_focus_confirm_longer_than_text() {
     assert!(
-        IMAGE_FOCUS_CONFIRM_TIMEOUT_MS > TEXT_FOCUS_CONFIRM_TIMEOUT_MS,
-        "image focus confirm timeout should be longer than text",
+        FILE_FOCUS_CONFIRM_TIMEOUT_MS > TEXT_FOCUS_CONFIRM_TIMEOUT_MS,
+        "file focus confirm timeout should be longer than text",
     );
 }
 
@@ -87,9 +87,9 @@ fn clipboard_poll_intervals_under_50ms() {
         TEXT_CLIPBOARD_POLL_INTERVAL_MS,
     );
     assert!(
-        IMAGE_CLIPBOARD_POLL_INTERVAL_MS <= 50,
-        "IMAGE_CLIPBOARD_POLL_INTERVAL_MS ({}) too high — will feel laggy",
-        IMAGE_CLIPBOARD_POLL_INTERVAL_MS,
+        FILE_CLIPBOARD_POLL_INTERVAL_MS <= 50,
+        "FILE_CLIPBOARD_POLL_INTERVAL_MS ({}) too high — will feel laggy",
+        FILE_CLIPBOARD_POLL_INTERVAL_MS,
     );
 }
 
@@ -101,9 +101,9 @@ fn focus_poll_intervals_under_80ms() {
         TEXT_FOCUS_POLL_INTERVAL_MS,
     );
     assert!(
-        IMAGE_FOCUS_POLL_INTERVAL_MS <= 80,
-        "IMAGE_FOCUS_POLL_INTERVAL_MS ({}) too high",
-        IMAGE_FOCUS_POLL_INTERVAL_MS,
+        FILE_FOCUS_POLL_INTERVAL_MS <= 80,
+        "FILE_FOCUS_POLL_INTERVAL_MS ({}) too high",
+        FILE_FOCUS_POLL_INTERVAL_MS,
     );
 }
 
@@ -119,19 +119,19 @@ fn unconfirmable_waits_under_400ms() {
         TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS,
     );
     assert!(
-        IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS <= 400,
-        "IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS ({}) too high",
-        IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS,
+        FILE_FOCUS_UNCONFIRMABLE_WAIT_MS <= 400,
+        "FILE_FOCUS_UNCONFIRMABLE_WAIT_MS ({}) too high",
+        FILE_FOCUS_UNCONFIRMABLE_WAIT_MS,
     );
 }
 
 #[test]
 fn focus_stability_timeout_under_350ms() {
-    // Text uses 0 (no stability wait), only image has one
+    // Text uses 0 (no stability wait), only file has one
     assert!(
-        IMAGE_FOCUS_STABILITY_TIMEOUT_MS <= 350,
-        "IMAGE_FOCUS_STABILITY_TIMEOUT_MS ({}) too high",
-        IMAGE_FOCUS_STABILITY_TIMEOUT_MS,
+        FILE_FOCUS_STABILITY_TIMEOUT_MS <= 350,
+        "FILE_FOCUS_STABILITY_TIMEOUT_MS ({}) too high",
+        FILE_FOCUS_STABILITY_TIMEOUT_MS,
     );
 }
 
@@ -155,9 +155,9 @@ fn post_paste_restore_delays_under_200ms() {
         TEXT_POST_PASTE_RESTORE_DELAY_MS,
     );
     assert!(
-        IMAGE_POST_PASTE_RESTORE_DELAY_MS <= 200,
-        "IMAGE_POST_PASTE_RESTORE_DELAY_MS ({}) too high",
-        IMAGE_POST_PASTE_RESTORE_DELAY_MS,
+        FILE_POST_PASTE_RESTORE_DELAY_MS <= 200,
+        "FILE_POST_PASTE_RESTORE_DELAY_MS ({}) too high",
+        FILE_POST_PASTE_RESTORE_DELAY_MS,
     );
 }
 
@@ -221,7 +221,7 @@ fn thresholds_struct_matches_text_constants() {
         TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS
     );
     assert_eq!(
-        t.image_focus_stability_timeout_ms,
+        t.file_focus_stability_timeout_ms,
         TEXT_FOCUS_STABILITY_TIMEOUT_MS
     );
     assert_eq!(
@@ -231,29 +231,29 @@ fn thresholds_struct_matches_text_constants() {
 }
 
 #[test]
-fn thresholds_struct_matches_image_constants() {
+fn thresholds_struct_matches_file_constants() {
     let t = get_insert_flow_thresholds(true);
 
     assert_eq!(
         t.clipboard_ready_timeout_ms,
-        IMAGE_CLIPBOARD_READY_TIMEOUT_MS
+        FILE_CLIPBOARD_READY_TIMEOUT_MS
     );
     assert_eq!(
         t.clipboard_poll_interval_ms,
-        IMAGE_CLIPBOARD_POLL_INTERVAL_MS
+        FILE_CLIPBOARD_POLL_INTERVAL_MS
     );
-    assert_eq!(t.focus_confirm_timeout_ms, IMAGE_FOCUS_CONFIRM_TIMEOUT_MS);
-    assert_eq!(t.focus_poll_interval_ms, IMAGE_FOCUS_POLL_INTERVAL_MS);
+    assert_eq!(t.focus_confirm_timeout_ms, FILE_FOCUS_CONFIRM_TIMEOUT_MS);
+    assert_eq!(t.focus_poll_interval_ms, FILE_FOCUS_POLL_INTERVAL_MS);
     assert_eq!(
         t.focus_unconfirmable_wait_ms,
-        IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS
+        FILE_FOCUS_UNCONFIRMABLE_WAIT_MS
     );
     assert_eq!(
-        t.image_focus_stability_timeout_ms,
-        IMAGE_FOCUS_STABILITY_TIMEOUT_MS
+        t.file_focus_stability_timeout_ms,
+        FILE_FOCUS_STABILITY_TIMEOUT_MS
     );
     assert_eq!(
         t.post_paste_restore_delay_ms,
-        IMAGE_POST_PASTE_RESTORE_DELAY_MS
+        FILE_POST_PASTE_RESTORE_DELAY_MS
     );
 }

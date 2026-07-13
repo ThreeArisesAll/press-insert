@@ -159,7 +159,7 @@ impl Database {
         Ok(())
     }
 
-    pub fn delete_library_with_image_cleanup(
+    pub fn delete_library_with_file_cleanup(
         &self,
         id: i64,
         app_data_dir: &Path,
@@ -200,6 +200,6 @@ pub async fn update_library_position(
 pub async fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
-        db.delete_library_with_image_cleanup(id, &app_data_dir)
+        db.delete_library_with_file_cleanup(id, &app_data_dir)
     })
 }
