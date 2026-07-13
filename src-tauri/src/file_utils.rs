@@ -101,54 +101,6 @@ pub fn require_extension(path: &Path, allowed: &[&str]) -> Result<(), String> {
 }
 
 // ============================================================================
-// Unified Extension Handling
-// ============================================================================
-
-/// Normalize any file extension to a standard format.
-///
-/// Takes an optional file name (as `Option<&str>`) and returns the normalized
-/// extension as a static string slice. Defaults to "bin" for unknown formats.
-pub fn normalize_extension(file_name: Option<&str>) -> &'static str {
-    let extension = file_name
-        .and_then(|name| Path::new(name).extension())
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase());
-
-    match extension.as_deref() {
-        // Image
-        Some("jpg") | Some("jpeg") => "jpg",
-        Some("png") => "png",
-        Some("gif") => "gif",
-        Some("webp") => "webp",
-        Some("bmp") => "bmp",
-        Some("tiff") | Some("tif") => "tiff",
-        // Video
-        Some("mp4") => "mp4",
-        Some("mov") => "mov",
-        Some("mkv") => "mkv",
-        Some("avi") => "avi",
-        Some("webm") => "webm",
-        Some("m4v") => "m4v",
-        Some("wmv") => "wmv",
-        Some("flv") => "flv",
-        Some("mpeg") | Some("mpg") => "mpg",
-        Some("ts") => "ts",
-        // Audio
-        Some("mp3") => "mp3",
-        Some("wav") => "wav",
-        Some("m4a") => "m4a",
-        Some("flac") => "flac",
-        Some("ogg") => "ogg",
-        Some("aac") => "aac",
-        Some("opus") => "opus",
-        Some("wma") => "wma",
-        // Document
-        Some("pdf") => "pdf",
-        _ => "bin",
-    }
-}
-
-// ============================================================================
 // Video Extension Sets (single source of truth for frontend via IPC)
 // ============================================================================
 
@@ -349,40 +301,6 @@ pub fn ext_from_mime(mime: Option<&str>) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // Unified extension tests
-    #[test]
-    fn normalize_extension_handles_image_formats() {
-        assert_eq!(normalize_extension(Some("photo.jpg")), "jpg");
-        assert_eq!(normalize_extension(Some("photo.JPG")), "jpg");
-        assert_eq!(normalize_extension(Some("image.png")), "png");
-    }
-
-    #[test]
-    fn normalize_extension_handles_video_formats() {
-        assert_eq!(normalize_extension(Some("video.mp4")), "mp4");
-        assert_eq!(normalize_extension(Some("video.MP4")), "mp4");
-        assert_eq!(normalize_extension(Some("movie.mov")), "mov");
-    }
-
-    #[test]
-    fn normalize_extension_handles_audio_formats() {
-        assert_eq!(normalize_extension(Some("audio.mp3")), "mp3");
-        assert_eq!(normalize_extension(Some("audio.MP3")), "mp3");
-        assert_eq!(normalize_extension(Some("sound.wav")), "wav");
-    }
-
-    #[test]
-    fn normalize_extension_handles_pdf() {
-        assert_eq!(normalize_extension(Some("document.pdf")), "pdf");
-        assert_eq!(normalize_extension(Some("document.PDF")), "pdf");
-    }
-
-    #[test]
-    fn normalize_extension_defaults_to_bin_for_unknown() {
-        assert_eq!(normalize_extension(Some("file.xyz")), "bin");
-        assert_eq!(normalize_extension(None), "bin");
-    }
 
     // Helper function tests
     #[test]

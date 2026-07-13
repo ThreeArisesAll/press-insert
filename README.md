@@ -26,16 +26,8 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
   - 同库交换位置仅在 `手动` 排序模式下可用，其他排序模式下仅支持跨库移动 `内容`
 - **星标和删除内容功能支持批量操作**：系统会批量操作整个选择集合
 - **`内容菜单`**：右键点击 `内容` 卡片可打开 `内容菜单`，菜单包括 `插入`、`星标`、`交换位置`、`编辑`、`复制`、`删除内容` 等菜单项
-- **文件存储**：`文件内容` 仅保存文件的绝对路径，不保存真实文件到 `app_data_dir/`
+- **文件存储**：`文件内容` 仅保存文件的绝对路径，不复制 / 保存真实文件到应用目录
 - **缩略图存储**：`URL 内容` 的缩略图保存到 `app_data_dir/page_thumbnails/`；`视频内容` 的缩略图保存到 `app_data_dir/video_thumbnails/`
-- **文件预览路由**：所有文件在后端统一存储为 `ContentType::File`，前端通过 `contentTypeRegistry` 注册表将 `FILE` 类型绑定到 `FilePreviewRouter` 组件，统一判别后分流，判别优先级为 **MIME 类型 → 扩展名 → 兜底 `generic`**；路由分为两条并行通道：
-  - **列表内联预览（`FilePreviewRouter`）**：渲染前先通过 IPC 异步校验文件存在性，无路径或加载中时显示 `DefaultThumbnail` 占位，文件缺失时降级为半透明图标 + 红色"文件未找到"提示
-  - **点击放大弹窗（`FilePreviewDialog`）**：点击各内联预览组件触发，同样按类别分流到对应的全屏弹窗
-  - **图片**（jpg/png/gif/webp/svg/heic/avif 等 14 种）→ `ImagePreview` / `ImagePreviewDialog`：列表中内联显示 `<img>` 缩略图，加载失败时回退为 base64 data URL；点击打开全屏弹窗
-  - **视频**（mp4/mov/webm/mkv/avi 等 13 种）→ `VideoPreview` / `VideoPreviewDialog`：具有**平台感知二级路由**，通过平台感知判断当前平台 webview 能否解码该容器格式（macOS 支持 mp4/mov/m4v，Windows 额外支持 webm/mkv/avi）；可播放时渲染 `<video>` 首帧 + 播放图标覆盖层（带 metadata 超时兜底）；不可播放时调用后端生成首帧 JPEG 离线缩略图（macOS `qlmanage` / Windows `IShellItemImageFactory`）；均失败时回退 `DefaultThumbnail` + 失败警示角标；点击打开带控件的弹窗
-  - **音频**（mp3/wav/flac/ogg/aac 等 10 种）→ `AudioPreview` / `AudioPreviewDialog`：列表中显示 CSS 黑胶唱片视觉 + 播放图标；点击打开带控件的弹窗
-  - **通用文件**（pdf/docx/xlsx 等）→ `GenericFilePreview` / `GenericFileInfoDialog`：显示文件图标 + 扩展名 + 文件大小，点击弹窗显示完整文件信息并提供"系统默认应用打开"按钮（通过 IPC 调用系统默认应用打开）
-  - 视频扩展名集合以后端为唯一真相源（`src-tauri/src/file_utils.rs` 的 `CANONICAL_VIDEO_EXTENSIONS` / `platform_supported_video_extensions`），前端启动时通过 `get_video_extension_config` IPC 拉取并注入 `videoCompatibility.ts`，消除两端硬编码漂移
   - 后端仅对图片有专属处理（剪贴板 PNG 编码、尺寸校验、缩略图压缩），视频和音频无后端特殊处理
 - 系统支持 `导入 / 导出自定义库数据` 功能：通过 `PressInsert ZIP` 格式实现（ZIP 压缩包内包含 JSON 数据文件和缩略图文件，导入时，如果 `JSON` 数据文件中的媒体原始路径不可用，则将媒体文件保存到 `imported_media` 目录）
 - `库` 的容量上限为 `1000` 条 `内容`，超限时自动淘汰最旧的 `内容`
