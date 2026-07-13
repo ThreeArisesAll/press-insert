@@ -83,11 +83,11 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
 
   return (
     <div className="relative" onPointerDown={(event) => event.stopPropagation()}>
-      <Tooltip content={t("libraryList.title")} placement="bottom">
+      <Tooltip content={t("libraryManagementBar.title")} placement="bottom">
         <button
           ref={buttonRef}
           type="button"
-          aria-label={t("libraryList.title")}
+          aria-label={t("libraryManagementBar.title")}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           onClick={onToggle}
@@ -112,7 +112,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
         <div
           ref={menuRef}
           role="dialog"
-          aria-label={t("libraryList.title")}
+          aria-label={t("libraryManagementBar.title")}
           className="
             absolute right-0 top-full mt-2 z-30 w-72 rounded-xl bg-surface-variant/80 backdrop-blur-[2px]
             perfect-flat overflow-hidden
@@ -124,15 +124,15 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={handleSearchKeyDown}
-              placeholder={t("libraryList.searchPlaceholder")}
-              aria-label={t("libraryList.searchPlaceholder")}
+              placeholder={t("libraryManagementBar.searchPlaceholder")}
+              aria-label={t("libraryManagementBar.searchPlaceholder")}
               autoFocus
               className="w-full px-3 py-2 rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
             />
           </div>
 
           {visibleLibraries.length === 0 ?
-            <p className="px-3 py-2 text-xs text-foreground">{t("libraryList.noResults")}</p>
+            <p className="px-3 py-2 text-xs text-foreground">{t("libraryManagementBar.noResults")}</p>
           : <div className="relative">
               <ScrollEdgeIndicators
                 scrollContainer={scrollContainer}
@@ -155,7 +155,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                       >
                         <span className="truncate">
                           {library.isClipboardHistory ?
-                            t("libraryList.clipboardName")
+                            t("libraryManagementBar.clipboardName")
                           : smartTruncate(library.name, { maxLength: 32 })}
                         </span>
                         <span className={isSelected ? "font-semibold" : ""}>({library.contentCount})</span>

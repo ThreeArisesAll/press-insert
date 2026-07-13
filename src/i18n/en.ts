@@ -788,8 +788,8 @@ export const en: typeof zhCN = {
 
   theme: { light: "Light", dark: "Dark", system: "System" },
 
-  libraryList: {
-    title: "Library List",
+  libraryManagementBar: {
+    title: "Library Management Bar",
     searchPlaceholder: "Search libraries...",
     noResults: "No matching libraries.",
     createNew: "Create Library",
@@ -1119,7 +1119,7 @@ export const en: typeof zhCN = {
   userGuide: {
     step1Title: "Organize Content with Libraries",
     step1Desc:
-      "Create custom libraries to organize your content by topic, project, or workflow. Use the library list to switch between libraries.",
+      "Create custom libraries to organize your content by topic, project, or workflow. Use the library management bar to switch between libraries.",
     step2Title: "Quick Insert",
     step2Desc:
       "Each content item has a globally unique Rapid ID. Typing a number in the PressInsert main window opens the Quick Insert panel. Enter a Rapid ID expression to locate the corresponding content, then press Enter to insert it into the target application. Press Esc to cancel at any time.",

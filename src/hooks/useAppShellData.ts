@@ -20,7 +20,7 @@ import { sortContentsForDisplay } from "../utils/contentReorder";
 export function useAppShellData() {
   const libraries = useLibraryStore((state) => state.libraries);
   const contents = useContentDataStore((state) => state.contents);
-  const { currentContents, libraryListData, libraryById } = useAppLibraryViewData();
+  const { currentContents, libraryManagementBarData, libraryById } = useAppLibraryViewData();
   const moveState = useContentUiStore((state) => state.moveState);
   const selectedContentId = useContentDataStore((state) => state.selectedContentId);
 
@@ -90,7 +90,7 @@ export function useAppShellData() {
     isUserGuideModalOpen,
     libraries,
     libraryById,
-    libraryListData,
+    libraryManagementBarData,
     moveState,
     quickInsert,
     searchContentTypes,

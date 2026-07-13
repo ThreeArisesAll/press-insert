@@ -471,7 +471,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       data-testid="content-list-container"
     >
       <List
-        key={`library-list-${libraryId}`}
+        key={`library-management-bar-${libraryId}`}
         listRef={listRef}
         defaultHeight={height}
         rowCount={sortedContents.length}

@@ -136,7 +136,7 @@ export function AiResultPanel({
                 <option value="">Select library...</option>
                 {libraries.map((library) => (
                   <option key={library.id} value={library.id}>
-                    {library.library_type === "clipboard" ? t("libraryList.clipboardName") : library.name}
+                    {library.library_type === "clipboard" ? t("libraryManagementBar.clipboardName") : library.name}
                   </option>
                 ))}
               </select>

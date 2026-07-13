@@ -7,7 +7,7 @@ import { useContentDataStore } from "./useContentDataStore";
 // Library View Data (projection helpers)
 // ============================================================================
 
-export interface LibraryListDataItem {
+export interface LibraryManagementBarDataItem {
   id: string;
   name: string;
   contentCount: number;
@@ -19,7 +19,7 @@ export interface AppLibraryViewData {
   currentContents: Content[];
   customLibraryCount: number;
   libraryById: Map<LibraryId, Library>;
-  libraryListData: LibraryListDataItem[];
+  libraryManagementBarData: LibraryManagementBarDataItem[];
 }
 
 export function buildAppLibraryViewData(
@@ -38,7 +38,7 @@ export function buildAppLibraryViewData(
   }
 
   const libraryById = new Map<LibraryId, Library>();
-  const libraryListData: LibraryListDataItem[] = [];
+  const libraryManagementBarData: LibraryManagementBarDataItem[] = [];
   let customLibraryCount = 0;
 
   const sortedLibraries = [...libraries].sort((a, b) => a.position - b.position);
@@ -48,7 +48,7 @@ export function buildAppLibraryViewData(
     if (library.library_type === "custom") {
       customLibraryCount += 1;
     }
-    libraryListData.push({
+    libraryManagementBarData.push({
       id: library.id.toString(),
       name: library.name,
       contentCount: contentCountByLibrary.get(library.id) ?? 0,
@@ -56,7 +56,7 @@ export function buildAppLibraryViewData(
     });
   }
 
-  return { contentCountByLibrary, currentContents, customLibraryCount, libraryById, libraryListData };
+  return { contentCountByLibrary, currentContents, customLibraryCount, libraryById, libraryManagementBarData };
 }
 
 export function useAppLibraryViewData(): AppLibraryViewData {

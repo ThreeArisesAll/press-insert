@@ -765,8 +765,8 @@ export const ko: typeof zhCN = {
 
   theme: { light: "라이트", dark: "다크", system: "시스템 따라가기" },
 
-  libraryList: {
-    title: "라이브러리 목록",
+  libraryManagementBar: {
+    title: "라이브러리 관리 바",
     searchPlaceholder: "라이브러리 검색...",
     noResults: "일치하는 라이브러리가 없습니다.",
     createNew: "사용자 정의 라이브러리 만들기",
@@ -1094,7 +1094,7 @@ export const ko: typeof zhCN = {
   userGuide: {
     step1Title: "라이브러리로 콘텐츠 정리",
     step1Desc:
-      "사용자 정의 라이브러리를 만들어 주제, 프로젝트 또는 워크플로별로 콘텐츠를 효율적으로 정리하세요. 라이브러리 목록을 사용하여 빠르게 전환할 수 있습니다.",
+      "사용자 정의 라이브러리를 만들어 주제, 프로젝트 또는 워크플로별로 콘텐츠를 효율적으로 정리하세요. 라이브러리 관리 바를 사용하여 빠르게 전환할 수 있습니다.",
     step2Title: "빠른 삽입",
     step2Desc:
       "각 콘텐츠에는 전역 고유 Rapid ID가 있습니다. PressInsert 메인 창에서 숫자를 직접 입력하면 빠른 삽입 패널이 열립니다. Rapid ID 식을 입력하면 해당 콘텐츠를 찾고, Enter 키를 누르면 대상 앱에 삽입됩니다. Esc 키로 언제든 취소할 수 있습니다.",

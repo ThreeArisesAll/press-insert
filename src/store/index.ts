@@ -52,7 +52,7 @@ export { useLicenseStore, useIsPro } from "./useLicenseStore";
 export type { LicenseStoreState } from "./useLicenseStore";
 
 export { buildAppLibraryViewData, useAppLibraryViewData } from "./libraryViewData";
-export type { AppLibraryViewData, LibraryListDataItem } from "./libraryViewData";
+export type { AppLibraryViewData, LibraryManagementBarDataItem } from "./libraryViewData";
 
 export { useQuickInsertStore } from "./useQuickInsertStore";
 export type { QuickInsertFlowState, QuickInsertError } from "./useQuickInsertStore";

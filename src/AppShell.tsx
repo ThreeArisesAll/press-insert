@@ -1,14 +1,3 @@
-/**
- * AppShell — self-sufficient UI component
- *
- * Reads store state directly via hooks, defines handlers, and renders the
- * PressInsert main layout: QuickSettingsBar + LibraryList + SearchPanel + ContentList +
- * Quick/Combo indicators + modal stack.
- *
- * Initialization side effects are delegated to AppInitializer, keyboard
- * shortcuts to ShortcutLayer, and modal rendering to ModalManager.
- */
-
 import React, { Suspense } from "react";
 import { asLibraryId } from "./types";
 import { LIBRARY_TYPE_CLIPBOARD } from "./constants/library";
@@ -17,7 +6,7 @@ import { useAppShellHandlers } from "./hooks/useAppShellHandlers";
 import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
 import { QuickSettingsBar } from "./components/QuickSettingsBar";
 import { useQuickSettingsBarVisible } from "./store";
-import { LibraryList } from "./components/LibraryList";
+import { LibraryManagementBar } from "./components/LibraryManagementBar";
 import { ContentList } from "./components/ContentList/ContentList";
 import { NotificationCenter } from "./components";
 import { SearchPanel } from "./components/SearchPanel";
@@ -34,8 +23,6 @@ const LazySearchResultsList = React.lazy(() =>
 );
 
 export function AppShell() {
-  // ── Data & search ──────────────────────────────────────────────────────────
-
   const data = useAppShellData();
   const quickSettingsBarVisible = useQuickSettingsBarVisible();
 
@@ -43,8 +30,6 @@ export function AppShell() {
     sortedSearchResults: data.sortedSearchResults,
     setSearchQuery: data.setSearchQuery,
   });
-
-  // ── Library CRUD handlers (depend on modal openers) ────────────────────────
 
   const {
     handleCreateLibrary,
@@ -67,8 +52,6 @@ export function AppShell() {
     openCreateContentModal: handlers.openCreateContentModal,
   });
 
-  // ── Render ─────────────────────────────────────────────────────────────────
-
   const isListEmpty = data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0;
 
   return (
@@ -82,22 +65,19 @@ export function AppShell() {
       >
         <ErrorBoundary onGoHome={handlers.handleGoHome} onOpenSettings={handlers.openSettingsCenter}>
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
-            {/* Quick settings bar */}
             {quickSettingsBarVisible && (
               <QuickSettingsBar
                 onUserGuideClick={data.handleOpenUserGuide}
                 onLicenseClick={handlers.openLicenseManager}
               />
             )}
-            {/* Main content area */}
             <div className="flex-1 flex flex-col overflow-hidden">
               {data.libraries.length === 0 ?
                 <EmptyState type="no-libraries" onCreateLibrary={handlers.openCreateLibraryModal} />
               : <>
-                  {/* Library list */}
                   <div className="px-4 py-3 border-b border-border/20 bg-surface">
-                    <LibraryList
-                      libraries={data.libraryListData}
+                    <LibraryManagementBar
+                      libraries={data.libraryManagementBarData}
                       selectedLibraryId={data.selectedLibraryId?.toString() || ""}
                       onSelectLibrary={handlers.handleSelectLibrary}
                       onCreateLibrary={handlers.openCreateLibraryModal}
@@ -112,7 +92,6 @@ export function AppShell() {
                     />
                   </div>
 
-                  {/* Search panel */}
                   <SearchPanel
                     availableTags={data.availableSearchTags}
                     contentTypes={data.searchContentTypes}
@@ -133,7 +112,6 @@ export function AppShell() {
                     sortDisabled={isListEmpty}
                   />
 
-                  {/* Content list area */}
                   {!data.isSearchActive && data.currentContents.length === 0 ?
                     <EmptyState
                       type={
@@ -177,9 +155,7 @@ export function AppShell() {
                 </>
               }
             </div>
-            {/* Floating create content button */}
             <CreateContentButton isVisible={data.selectedLibraryId !== null} onCreateContent={handleCreateContent} />
-            {/* Modals */}
             <ModalManager
               handleCreateLibrary={handleCreateLibrary}
               handleRenameLibrary={handleRenameLibrary}
@@ -190,7 +166,6 @@ export function AppShell() {
               isUserGuideModalOpen={data.isUserGuideModalOpen}
               handleOpenUserGuide={data.handleOpenUserGuide}
             />
-            {/* Quick Insert indicator */}
             <InputIndicator {...data.quickInsert} />
             <NotificationCenter />
           </div>

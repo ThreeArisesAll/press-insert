@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeEdgeFadeVisibility } from "../components/LibraryList";
+import { computeEdgeFadeVisibility } from "../components/LibraryManagementBar";
 
 // ============================================================================
 // computeEdgeFadeVisibility pure function tests

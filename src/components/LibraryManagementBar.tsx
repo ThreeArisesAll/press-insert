@@ -1,22 +1,22 @@
 /**
- * LibraryList Component
+ * LibraryManagementBar Component
  *
- * Displays and manages the libraries list, supporting:
- * - All libraries dropdown menu
+ * Horizontal tab bar and toolbar for managing libraries: switching,
+ * creating, renaming, sorting, clearing, and deleting.
  *
- * @module LibraryList
+ * @module LibraryManagementBar
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { LibraryItem } from "./LibraryItem";
-import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
+import { AllLibrariesDropdown } from "./LibraryManagementBar/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
 import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Settings, Trash } from "./Icon";
 import { useNotificationStore } from "../store";
 import { useContentUiStore } from "../store/useContentStore";
 import { playSound } from "../utils/sound";
-import type { LibraryListProps } from "./LibraryList/types";
+import type { LibraryManagementBarProps } from "./LibraryManagementBar/types";
 
 export function computeEdgeFadeVisibility({
   scrollLeft,
@@ -32,7 +32,7 @@ export function computeEdgeFadeVisibility({
   return { hideLeft, hideRight };
 }
 
-export const LibraryList: React.FC<LibraryListProps> = ({
+export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   libraries,
   selectedLibraryId,
   onSelectLibrary,
@@ -371,10 +371,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         )}
 
         {onCreateLibrary && (
-          <Tooltip content={t("libraryList.createNew")} placement="bottom">
+          <Tooltip content={t("libraryManagementBar.createNew")} placement="bottom">
             <button
               type="button"
-              aria-label={t("libraryList.createNew")}
+              aria-label={t("libraryManagementBar.createNew")}
               onClick={onCreateLibrary}
               className="
                 h-10 px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200

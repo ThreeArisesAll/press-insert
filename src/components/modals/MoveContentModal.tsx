@@ -208,7 +208,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                       `}
                     >
                       <span className="truncate">
-                        {library.library_type === "clipboard" ? t("libraryList.clipboardName") : library.name}
+                        {library.library_type === "clipboard" ? t("libraryManagementBar.clipboardName") : library.name}
                       </span>
                       <span
                         aria-hidden="true"

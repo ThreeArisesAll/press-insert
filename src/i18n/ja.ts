@@ -770,8 +770,8 @@ export const ja: typeof zhCN = {
 
   theme: { light: "ライト", dark: "ダーク", system: "システムに従う" },
 
-  libraryList: {
-    title: "ライブラリ一覧",
+  libraryManagementBar: {
+    title: "ライブラリ管理バー",
     searchPlaceholder: "ライブラリを検索...",
     noResults: "一致するライブラリがありません。",
     createNew: "ライブラリを作成",
@@ -1098,7 +1098,7 @@ export const ja: typeof zhCN = {
   userGuide: {
     step1Title: "ライブラリで内容を整理",
     step1Desc:
-      "カスタムライブラリを作成し、トピック、プロジェクト、ワークフローごとに内容を効率的に整理しましょう。ライブラリ一覧でライブラリをすばやく切り替えられます。",
+      "カスタムライブラリを作成し、トピック、プロジェクト、ワークフローごとに内容を効率的に整理しましょう。ライブラリ管理バーでライブラリをすばやく切り替えられます。",
     step2Title: "クイック挿入",
     step2Desc:
       "各内容にはグローバルに一意の Rapid ID があります。PressInsert メインウィンドウで数字を入力するとクイック挿入パネルが開きます。Rapid ID 式を入力して該当する内容を特定し、Enter キーで対象アプリに挿入できます。Esc キーでいつでもキャンセルできます。",

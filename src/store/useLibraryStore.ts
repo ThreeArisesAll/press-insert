@@ -1,7 +1,7 @@
 /**
  * Library state slice.
  *
- * Owns the library list and the currently selected library ID. Libraries are
+ * Owns the libraries array and the currently selected library ID. Libraries are
  * loaded from the database via useDataLoader and intentionally not persisted
  * in production (Tauri), but `selectedLibraryId` is persisted so a returning
  * user lands on the same library they had open.

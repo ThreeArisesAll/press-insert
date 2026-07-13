@@ -29,7 +29,7 @@ interface ContentUiState {
   hoveredContentId: ContentId | null;
   moveState: MoveState;
   lastAddedContentId: ContentId | null;
-  /** Shared swap source content IDs for cross-library move via library list */
+  /** Shared swap source content IDs for cross-library move via library management bar */
   sharedSwapContentIds: ContentId[];
   /** Library ID of the swap source content(s), used to disable that library as a target */
   sharedSwapSourceLibraryId: LibraryId | null;

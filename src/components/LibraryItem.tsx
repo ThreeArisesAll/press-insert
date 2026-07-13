@@ -85,7 +85,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       aria-selected={isSelected}
       aria-disabled={isDisabled || undefined}
       role="tab"
-      aria-label={t("libraryList.itemsCount", { name, count: contentCount })}
+      aria-label={t("libraryManagementBar.itemsCount", { name, count: contentCount })}
     >
       <div
         className={`flex items-center gap-1.5 ${!isSelected && !disableHoverStyle && !isDisabled ? " transition-colors duration-200 hover:text-primary" : ""}`}
@@ -106,7 +106,9 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
             />
           </svg>
         )}
-        <span>{isClipboardHistory ? t("libraryList.clipboardName") : smartTruncate(name, { maxLength: 32 })}</span>
+        <span>
+          {isClipboardHistory ? t("libraryManagementBar.clipboardName") : smartTruncate(name, { maxLength: 32 })}
+        </span>
         <span className="text-xs">({contentCount})</span>
       </div>
     </div>

@@ -739,8 +739,8 @@ export const zhCN = {
 
   theme: { light: "浅色", dark: "深色", system: "跟随系统" },
 
-  libraryList: {
-    title: "库列表",
+  libraryManagementBar: {
+    title: "库管理栏",
     searchPlaceholder: "搜索库...",
     noResults: "没有匹配的库。",
     createNew: "创建自定义库",
@@ -1062,7 +1062,7 @@ export const zhCN = {
 
   userGuide: {
     step1Title: "使用库组织内容",
-    step1Desc: "创建自定义库，按主题、项目或工作流高效地组织内容；使用库列表可以快速在不同的库之间切换。",
+    step1Desc: "创建自定义库，按主题、项目或工作流高效地组织内容；使用库管理栏可以快速在不同的库之间切换。",
     step2Title: "快速插入",
     step2Desc:
       "每项内容都有全局唯一的 Rapid ID；在 PressInsert 主窗口中直接输入数字将打开快速插入面板；输入 Rapid ID 表达式将定位到对应的内容；按 Enter 键可将内容插入到目标应用；按 Esc 键可随时取消操作。",

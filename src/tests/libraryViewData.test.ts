@@ -82,14 +82,14 @@ describe("buildAppLibraryViewData", () => {
     const result = buildAppLibraryViewData(libraries, contents, 1);
 
     expect(result.currentContents).toHaveLength(0);
-    // Library with no content → not in the map (libraryListData uses ?? 0)
+    // Library with no content → not in the map (libraryManagementBarData uses ?? 0)
     // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(result.contentCountByLibrary.has(1)).toBe(false);
     expect(result.contentCountByLibrary.get(asLibraryId(2))).toBe(1);
-    // libraryListData should show correct counts (uses ?? 0)
-    const lib1Data = result.libraryListData.find((l) => l.id === "1");
+    // libraryManagementBarData should show correct counts (uses ?? 0)
+    const lib1Data = result.libraryManagementBarData.find((l) => l.id === "1");
     expect(lib1Data?.contentCount).toBe(0);
-    const lib2Data = result.libraryListData.find((l) => l.id === "2");
+    const lib2Data = result.libraryManagementBarData.find((l) => l.id === "2");
     expect(lib2Data?.contentCount).toBe(1);
   });
 
@@ -158,7 +158,9 @@ describe("buildAppLibraryViewData", () => {
 
   it("handles content with null text_value", () => {
     const libraries = [createLibrary({ id: asLibraryId(1) })];
-    const contents = [{ ...createContent({ id: asContentId(1), library_id: asLibraryId(1) }), text_value: null as unknown as string }];
+    const contents = [
+      { ...createContent({ id: asContentId(1), library_id: asLibraryId(1) }), text_value: null as unknown as string },
+    ];
 
     const result = buildAppLibraryViewData(libraries, contents, 1);
 
@@ -181,8 +183,8 @@ describe("buildAppLibraryViewData", () => {
     // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(result.contentCountByLibrary.has(999)).toBe(true);
     expect(result.contentCountByLibrary.get(asLibraryId(999))).toBe(1);
-    // LibraryListData for library 1 shows only its content
-    const lib1Data = result.libraryListData.find((l) => l.id === "1");
+    // LibraryManagementBarData for library 1 shows only its content
+    const lib1Data = result.libraryManagementBarData.find((l) => l.id === "1");
     expect(lib1Data?.contentCount).toBe(1);
   });
 
@@ -198,7 +200,7 @@ describe("buildAppLibraryViewData", () => {
 
     expect(result.currentContents).toHaveLength(1000);
     expect(result.contentCountByLibrary.get(asLibraryId(1))).toBe(1000);
-    const lib1Data = result.libraryListData.find((l) => l.id === "1");
+    const lib1Data = result.libraryManagementBarData.find((l) => l.id === "1");
     expect(lib1Data?.contentCount).toBe(1000);
   });
 });

@@ -746,8 +746,8 @@ export const zhTW: typeof zhCN = {
 
   theme: { light: "淺色", dark: "深色", system: "跟隨系統" },
 
-  libraryList: {
-    title: "庫列表",
+  libraryManagementBar: {
+    title: "庫管理欄",
     searchPlaceholder: "搜尋庫...",
     noResults: "沒有符合的庫。",
     createNew: "建立自訂庫",
@@ -1069,7 +1069,7 @@ export const zhTW: typeof zhCN = {
 
   userGuide: {
     step1Title: "使用庫組織內容",
-    step1Desc: "建立自訂庫，按主題、專案或工作流高效地組織內容；使用庫列表可以快速在不同的庫之間切換。",
+    step1Desc: "建立自訂庫，按主題、專案或工作流高效地組織內容；使用庫管理欄可以快速在不同的庫之間切換。",
     step2Title: "快速插入",
     step2Desc:
       "每項內容都有全域唯一的 Rapid ID；在 PressInsert 主視窗中直接輸入數字將開啟快速插入面板；輸入 Rapid ID 表達式將定位到對應的內容；按 Enter 鍵可將內容插入到目標應用；按 Esc 鍵可隨時取消操作。",

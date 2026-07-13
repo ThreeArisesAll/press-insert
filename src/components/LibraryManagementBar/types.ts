@@ -5,7 +5,7 @@ export interface Library {
   isClipboardHistory?: boolean;
 }
 
-export interface LibraryListProps {
+export interface LibraryManagementBarProps {
   libraries: Library[];
   selectedLibraryId: string;
   onSelectLibrary: (libraryId: string) => void;

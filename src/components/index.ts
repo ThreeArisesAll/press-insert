@@ -2,7 +2,7 @@
 // Main Components
 // ============================================================================
 
-export { LibraryList } from "./LibraryList";
+export { LibraryManagementBar } from "./LibraryManagementBar";
 export { LibraryItem } from "./LibraryItem";
 export { ContentList } from "./ContentList/ContentList";
 
