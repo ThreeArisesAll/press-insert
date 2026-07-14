@@ -370,7 +370,7 @@ fn image_clipboard_readiness_rejects_text_only_clipboard() {
     };
     let set_result = retry_clipboard_result(12, 25, || {
         clipboard
-            .set_text("press-insert-clipboard-readiness-test")
+            .set_text("__press_insert_test__clipboard-readiness")
             .map_err(|e| e.to_string())
     });
     if set_result.is_err() {
@@ -985,7 +985,7 @@ fn file_list_write_clears_stale_unicode_text_format() {
     retry_clipboard_result(12, 30, || {
         let _open_guard = clipboard_win::Clipboard::new_attempts(10)
             .map_err(|error| format!("open clipboard: {}", error))?;
-        clipboard_win::set_clipboard_string("stale-text")
+        clipboard_win::set_clipboard_string("__press_insert_test__stale-text")
             .map_err(|error| format!("seed stale unicode text: {}", error))
     })
     .expect("seed stale unicode text");

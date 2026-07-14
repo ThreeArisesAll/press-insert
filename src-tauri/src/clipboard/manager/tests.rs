@@ -115,6 +115,18 @@ fn choose_content_returns_none_when_no_usable_content() {
     assert!(ClipboardManager::choose_content_from_candidates(Some(String::new()), None).is_none());
 }
 
+#[test]
+fn choose_content_skips_test_sentinel_text() {
+    use crate::clipboard::content::CLIPBOARD_TEST_SENTINEL;
+    // Sentinel-prefixed text must be ignored so test clipboard writes
+    // don't pollute the history database when the app is running.
+    let result = ClipboardManager::choose_content_from_candidates(
+        Some(format!("{CLIPBOARD_TEST_SENTINEL}clipboard-readiness")),
+        None,
+    );
+    assert!(result.is_none());
+}
+
 // -----------------------------------------------------------------------
 // wrap_dib_with_bitmap_file_header (Windows-specific, pure function)
 // -----------------------------------------------------------------------

@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use tauri::AppHandle;
 
-use crate::clipboard::content::{is_url_text, ClipboardContent};
+use crate::clipboard::content::{is_url_text, ClipboardContent, CLIPBOARD_TEST_SENTINEL};
 use crate::clipboard::image;
 use crate::ErrorContext;
 
@@ -176,7 +176,7 @@ impl ClipboardManager {
         image_candidate: Option<Vec<u8>>,
     ) -> Option<ClipboardContent> {
         if let Some(text) = text_candidate {
-            if !text.trim().is_empty() {
+            if !text.trim().is_empty() && !text.starts_with(CLIPBOARD_TEST_SENTINEL) {
                 if is_url_text(&text) {
                     return Some(ClipboardContent::Url(text));
                 }
