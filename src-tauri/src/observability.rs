@@ -20,12 +20,12 @@ const MAX_LOG_RETENTION_DAYS: u64 = 30;
 
 /// Initialize the tracing subscriber with file and console layers.
 ///
-/// Log file is written to `<app_data_dir>/logs/press_insert.log` with daily rotation.
+/// Log file is written to `<app_data_dir>/logs/pi.log` with daily rotation.
 /// - Release builds: INFO level
 /// - Debug builds: DEBUG level
 ///
-/// The `PRESS_INSERT_LOG` environment variable can override the log level
-/// (e.g., `PRESS_INSERT_LOG=debug`).
+/// The `PI_LOG` environment variable can override the log level
+/// (e.g., `PI_LOG=debug`).
 pub fn init_logging() {
     // `.init()` bridges `log` crate macros into tracing automatically
     // (tracing-subscriber's "tracing-log" default feature).
@@ -39,12 +39,12 @@ pub fn init_logging() {
         "info"
     };
 
-    // Allow env override: PRESS_INSERT_LOG=trace, etc.
-    let env_filter = EnvFilter::try_from_env("PRESS_INSERT_LOG")
-        .unwrap_or_else(|_| EnvFilter::new(default_level));
+    // Allow env override: PI_LOG=trace, etc.
+    let env_filter =
+        EnvFilter::try_from_env("PI_LOG").unwrap_or_else(|_| EnvFilter::new(default_level));
 
     // File layer — daily rotation (old files pruned to 30 days below)
-    let file_appender = rolling::daily(&log_dir, "press_insert.log");
+    let file_appender = rolling::daily(&log_dir, "pi.log");
     let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
     // Leak the guard so it lives for the process lifetime. The non-blocking
     // writer flushes on drop, but we need it alive until exit.
@@ -82,8 +82,8 @@ pub fn init_logging() {
 
 /// Delete daily-rotated log files older than `MAX_LOG_RETENTION_DAYS` days.
 ///
-/// Matches files named `press_insert.log*` (the active log and its rotated
-/// siblings `press_insert.log.YYYY-MM-DD`). Age is determined by modification
+/// Matches files named `pi.log*` (the active log and its rotated
+/// siblings `pi.log.YYYY-MM-DD`). Age is determined by modification
 /// time, so the active log file is never deleted.
 fn prune_old_logs(log_dir: &Path) {
     let Ok(entries) = fs::read_dir(log_dir) else {
@@ -98,7 +98,7 @@ fn prune_old_logs(log_dir: &Path) {
         let Some(file_name) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        if !file_name.starts_with("press_insert.log") {
+        if !file_name.starts_with("pi.log") {
             continue;
         }
         let Ok(metadata) = entry.metadata() else {
@@ -128,11 +128,11 @@ fn prune_old_logs(log_dir: &Path) {
 
 /// Run database auto-backup on startup.
 ///
-/// Backs up `<app_data_dir>/press_insert.db` to `<app_data_dir>/backups/`.
+/// Backs up `<app_data_dir>/pi.db` to `<app_data_dir>/backups/`.
 /// - Skips if a backup exists that is less than 1 day old.
 /// - Retains only the 5 most recent backups.
 pub fn maybe_backup_database(app_data_dir: &Path) {
-    let db_path = app_data_dir.join("press_insert.db");
+    let db_path = app_data_dir.join("pi.db");
     if !db_path.exists() {
         return;
     }
@@ -151,7 +151,7 @@ pub fn maybe_backup_database(app_data_dir: &Path) {
 
     // Create timestamped backup
     let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
-    let backup_name = format!("press_insert_{}.db", timestamp);
+    let backup_name = format!("pi_{}.db", timestamp);
     let backup_path = backup_dir.join(&backup_name);
 
     match fs::copy(&db_path, &backup_path) {
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn backup_creates_file() {
         let dir = TempDir::new().unwrap();
-        let db_path = dir.path().join("press_insert.db");
+        let db_path = dir.path().join("pi.db");
         fs::write(&db_path, "test db content").unwrap();
 
         maybe_backup_database(dir.path());
@@ -261,7 +261,7 @@ mod tests {
 
         // Create 7 backup files with different timestamps
         for i in 0..7 {
-            let name = format!("press_insert_2025010{:02}_000000.db", i);
+            let name = format!("pi_2025010{:02}_000000.db", i);
             let path = dir.path().join(&name);
             fs::write(&path, format!("backup {}", i)).unwrap();
             // Make sure modification times differ
@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn has_recent_backup_detects_fresh() {
         let dir = TempDir::new().unwrap();
-        let path = dir.path().join("press_insert_recent.db");
+        let path = dir.path().join("pi_recent.db");
         fs::write(&path, "recent").unwrap();
 
         assert!(has_recent_backup(dir.path()));
@@ -296,7 +296,7 @@ mod tests {
         fs::create_dir_all(&log_dir).unwrap();
 
         // Old rotated log (31 days ago) — should be deleted.
-        let old_path = log_dir.join("press_insert.log.2024-01-01");
+        let old_path = log_dir.join("pi.log.2024-01-01");
         fs::write(&old_path, "old").unwrap();
         let old_time =
             std::time::SystemTime::now() - std::time::Duration::from_secs(31 * 24 * 3600);
@@ -304,7 +304,7 @@ mod tests {
             .unwrap();
 
         // Recent rotated log (1 day ago) — should be kept.
-        let recent_path = log_dir.join("press_insert.log.2024-06-01");
+        let recent_path = log_dir.join("pi.log.2024-06-01");
         fs::write(&recent_path, "recent").unwrap();
         let recent_time = std::time::SystemTime::now() - std::time::Duration::from_secs(24 * 3600);
         filetime::set_file_mtime(
@@ -314,7 +314,7 @@ mod tests {
         .unwrap();
 
         // Active log — should be kept.
-        let active_path = log_dir.join("press_insert.log");
+        let active_path = log_dir.join("pi.log");
         fs::write(&active_path, "active").unwrap();
 
         // Unrelated file — should be kept.

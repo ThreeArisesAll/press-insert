@@ -5,7 +5,7 @@
 /// timeout without updating this file (and therefore making a conscious
 /// decision).  They also assert basic ordering invariants (e.g. file
 /// timeouts should be larger than text timeouts for the same stage).
-use press_insert_lib::shortcut::types::{
+use pi_lib::shortcut::types::{
     get_insert_flow_thresholds, COMBO_AOT_HIDE_WAIT_MS, COMBO_FOCUS_STABILIZE_WAIT_MS,
     COMBO_TRANSITION_WAIT_MS, FILE_CLIPBOARD_POLL_INTERVAL_MS, FILE_CLIPBOARD_READY_TIMEOUT_MS,
     FILE_FOCUS_CONFIRM_TIMEOUT_MS, FILE_FOCUS_POLL_INTERVAL_MS, FILE_FOCUS_STABILITY_TIMEOUT_MS,

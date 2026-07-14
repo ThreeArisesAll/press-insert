@@ -1,8 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(target_os = "windows")]
-use press_insert_lib::apply_windows_caption_color;
-use press_insert_lib::{
+use pi_lib::apply_windows_caption_color;
+use pi_lib::{
     ai_config, ai_engine, cli, clipboard, commands as pressinsert_commands, constants, coordinator,
     data_exchange, database, dispatch_cli_intent, hide_main_window, insert_session, license,
     make_qa_window_draggable_macos, media_protocol, observability, performance, pi_trigger,
@@ -52,7 +52,7 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
 fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
-    let log_performance = std::env::var("PRESS_INSERT_PERF_LOG").is_ok();
+    let log_performance = std::env::var("PI_PERF_LOG").is_ok();
     let launch_args: Vec<String> = std::env::args().collect();
     if cfg!(debug_assertions) && maybe_run_startup_self_check(&launch_args) {
         return;
@@ -232,7 +232,7 @@ fn main() {
 
             #[cfg(target_os = "macos")]
             {
-                let status = press_insert_lib::permissions::request_accessibility();
+                let status = pi_lib::permissions::request_accessibility();
                 log::info!("[startup] Accessibility status = {:?}", status);
             }
 
@@ -308,7 +308,7 @@ fn main() {
             database::reset_database,
             database::update_library_position,
             database::delete_library,
-                        database::save_content_file_path,
+            database::save_content_file_path,
             database::probe_video_codec,
             database::generate_video_thumbnail,
             database::check_file_exists,
@@ -329,7 +329,7 @@ fn main() {
             database::delete_content,
             database::clear_library_contents,
             database::move_content_to_library,
-                        database::save_page_thumbnail_from_path,
+            database::save_page_thumbnail_from_path,
             database::update_content_thumbnail,
             screenshot::commands::refresh_url_thumbnail,
             screenshot::commands::capture_and_save_url_thumbnail,

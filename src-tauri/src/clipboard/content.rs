@@ -16,7 +16,7 @@ pub const CLIPBOARD_FILES_DIR: &str = "clipboard_files";
 /// Sentinel prefix for test-only clipboard writes. The clipboard monitor
 /// skips text starting with this prefix to prevent test pollution of the
 /// clipboard history database when tests run while the app is live.
-pub const CLIPBOARD_TEST_SENTINEL: &str = "__press_insert_test__";
+pub const CLIPBOARD_TEST_SENTINEL: &str = "__pi_test__";
 
 /// PNG magic byte header.
 pub const PNG_MAGIC: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];

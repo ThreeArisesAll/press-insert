@@ -8,7 +8,7 @@ impl Database {
     fn get_db_path<R: Runtime>(app_handle: &AppHandle<R>) -> Result<PathBuf, PressInsertError> {
         let app_data_dir = crate::database::app_data_dir(app_handle)?;
         fs::create_dir_all(&app_data_dir)?;
-        Ok(app_data_dir.join("press_insert.db"))
+        Ok(app_data_dir.join("pi.db"))
     }
 
     pub(super) fn configure_connection(conn: &Connection) -> SqliteResult<()> {

@@ -1,7 +1,7 @@
 //! PressInsert – shared library crate
 //!
 //! This module re-exports the internal modules so that integration tests
-//! (under `tests/`) can reference them as `press_insert_lib::shortcut`, etc.
+//! (under `tests/`) can reference them as `pi_lib::shortcut`, etc.
 
 /// Extension trait for [`Result`] that adds an ergonomic `.context()` method
 /// for attaching descriptive error messages.

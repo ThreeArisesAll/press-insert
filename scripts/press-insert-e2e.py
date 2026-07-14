@@ -101,7 +101,7 @@ def load_dependencies():
 
 def repo_db_path() -> Path:
     appdata = Path(os.environ["APPDATA"])
-    return appdata / "com.press-insert.desktop" / "press_insert.db"
+    return appdata / "com.press-insert.desktop" / "pi.db"
 
 
 def load_expected_text() -> str:
@@ -217,7 +217,7 @@ def read_notepad_text(deps, notepad, text_file_path: Path) -> str:
     return text_file_path.read_text(encoding="utf-8")
 
 
-def open_press_insert_from_notepad(deps, notepad):
+def open_pi_from_notepad(deps, notepad):
     Desktop = deps["Desktop"]
     send_keys = deps["send_keys"]
     notepad.set_focus()
@@ -225,13 +225,13 @@ def open_press_insert_from_notepad(deps, notepad):
     send_keys("{VK_INSERT}", pause=0.02)
     time.sleep(0.65)
 
-    press_insert = Desktop(backend="uia").window(title="PressInsert")
-    if not press_insert.exists(timeout=2):
+    pi = Desktop(backend="uia").window(title="PressInsert")
+    if not pi.exists(timeout=2):
         raise E2EFailure(
             "`PressInsert` window did not appear after pressing Insert. Ensure the manual `npm run tauri:dev` session is running and responsive."
         )
 
-    press_insert.set_focus()
+    pi.set_focus()
     time.sleep(0.12)
 
 
@@ -249,7 +249,7 @@ def quick_case(deps, notepad, text_file_path: Path, expression: str) -> str:
     send_keys = deps["send_keys"]
     prefix = f"Q{expression}:"
     set_notepad_text(deps, notepad, prefix)
-    open_press_insert_from_notepad(deps, notepad)
+    open_pi_from_notepad(deps, notepad)
     send_keys(expression.replace("+", "{+}") + "{ENTER}", pause=0.02, vk_packet=False)
     time.sleep(1.15)
     return read_notepad_text(deps, notepad, text_file_path)
@@ -259,7 +259,7 @@ def combo_case(deps, notepad, text_file_path: Path, expression: str) -> str:
     send_keys = deps["send_keys"]
     prefix = f"C{expression}:"
     set_notepad_text(deps, notepad, prefix)
-    open_press_insert_from_notepad(deps, notepad)
+    open_pi_from_notepad(deps, notepad)
     combo_input = "-" + expression.replace("+", "{+}") + "{ENTER}"
     send_keys(combo_input, pause=0.02, vk_packet=False)
     time.sleep(1.25)

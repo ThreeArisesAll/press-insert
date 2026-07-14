@@ -8,12 +8,12 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use press_insert_lib::events::{
+use pi_lib::events::{
     PI_DIRECT_INSERT_CLEARED as DIRECT_INSERT_CLEARED_EVENT,
     PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT,
 };
-use press_insert_lib::insert_types::RapidToken;
-use press_insert_lib::pi_trigger::{
+use pi_lib::insert_types::RapidToken;
+use pi_lib::pi_trigger::{
     emit_direct_insert_cleared_event, emit_insert_success_event, emit_lookup_failed_event,
     DirectInsertError,
 };

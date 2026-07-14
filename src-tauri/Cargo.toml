@@ -9,7 +9,7 @@ homepage = "https://press-insert.threeaa.com"
 edition = "2021"
 
 [lib]
-name = "press_insert_lib"
+name = "pi_lib"
 crate-type = ["lib", "staticlib", "cdylib"]
 path = "src/lib.rs"
 

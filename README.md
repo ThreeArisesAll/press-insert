@@ -2,8 +2,8 @@
 
 PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 macOS）桌面效率应用。通过以下核心功能实现输入效率的最大化：
 
-- **内容管理**：通过 `内容库` 管理 `文本内容`、`URL 内容` 和 `文件内容`；支持完善的增删改查功能
-- **迅捷插入**：`内容` 有全局唯一的 `Rapid ID`（必选）和 `Rapid Alias`（可选）属性。输入 `Rapid 表达式`，按回车，即可在任意应用的输入框中插入 `文本内容`、`URL 内容`、`文件内容`；支持按顺序一次插入多个 `内容`、多种 `内容`
+- **内容管理**：通过 `内容库` 管理 `内容`；支持完善的增删改查功能
+- **迅捷插入**：输入 `Rapid 表达式`，按回车，即可在任意应用的输入框中插入 `内容`；支持按顺序一次插入多个 `内容`、多种 `内容`
 - **语音输入**：全局快捷键触发，语音经 ASR 引擎转写以及 LLM 润色后，将优化后的文本结果插入到任意应用的输入框中；支持翻译和问答功能
 
 ## 核心功能
@@ -12,6 +12,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 - **`库` 类型**：包括 `剪贴板历史库` 和 `自定义库` 两类
 - **`内容` 类型**：包括 `文本内容`、`URL 内容` 和 `文件内容` 三类，其中 `文件内容` 又显式分为 `图片内容`、`视频内容`、`音频内容` 和 `通用文件内容`
+- `库` 容量上限为 1000，超限时自动淘汰最旧 `内容`
 - 相关概念及定义：
   - **`内容` 卡片**：用于展示 `内容` 的可视化交互单元
   - **`库管理栏`**：库标签栏与库工具栏的集合；库标签栏以标签的形式列出全部 `库`；库工具栏提供创建库、重命名库、清空库、删除库等管理工具
@@ -19,49 +20,48 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
   - **`内容列表`**：用于展示当前 `库` 中所有 `内容` 的虚拟化交互视图；以卡片的形式列出 `文本内容`、`URL 内容` 和 `文件内容`
   - **`搜索结果列表`**：`内容列表` 的条件替代视图；当搜索 / 过滤条件激活时，替换 `内容列表` 占据同一 DOM 容器；两者互斥渲染，不会同时存在
   - **星标分组 & 非星标分组**：在 `内容列表` 和 `搜索结果列表` 中，已星标的 `内容` 始终排列在未星标的 `内容` 之上，形成优先于所有排序模式的两个隐式分组
+- **`内容菜单`**：右键点击 `内容` 卡片可打开 `内容菜单`，菜单包括 `插入`、`星标`、`交换位置`、`编辑`、`复制`、`删除内容` 等菜单项
 - **交换位置功能**：点击 `内容` 卡片上的 `交换位置` 按钮（不必选中 `内容`）或者选中 `内容` 后按 `Control+S` / `Command+S` 即可激活交换位置功能，点击目标 `内容` 卡片即可完成位置交换操作；系统会将整个选择集合作为交换源，整体移动到目标 `内容` 卡片下方
   - 跨星标分组 & 非星标分组的交换位置操作会被系统阻止
   - 按 `Escape` 键可取消交换位置操作
   - **交换位置功能还支持跨库移动 `内容`**：交换位置功能激活时，点击目标 `库` 标签，即可将选中的 `内容` 移动到目标 `库`
   - 同库交换位置仅在 `手动` 排序模式下可用，其他排序模式下仅支持跨库移动 `内容`
 - **星标和删除内容功能支持批量操作**：系统会批量操作整个选择集合
-- **`内容菜单`**：右键点击 `内容` 卡片可打开 `内容菜单`，菜单包括 `插入`、`星标`、`交换位置`、`编辑`、`复制`、`删除内容` 等菜单项
 - **文件存储**：`文件内容` 仅保存文件的绝对路径，不复制 / 保存真实文件到应用目录
 - **缩略图存储**：`URL 内容` 的缩略图保存到 `app_data_dir/page_thumbnails/`；`视频内容` 的缩略图保存到 `app_data_dir/video_thumbnails/`
-  - 后端仅对图片有专属处理（剪贴板 PNG 编码、尺寸校验、缩略图压缩），视频和音频无后端特殊处理
-- 系统支持 `导入 / 导出自定义库数据` 功能：通过 `PressInsert ZIP` 格式实现（ZIP 压缩包内包含 JSON 数据文件和缩略图文件，导入时，如果 `JSON` 数据文件中的媒体原始路径不可用，则将媒体文件保存到 `imported_media` 目录）
-- `库` 的容量上限为 `1000` 条 `内容`，超限时自动淘汰最旧的 `内容`
+- **导入 / 导出自定义库数据功能**：通过 `PressInsert ZIP` 文件传递数据
 
-### 2. 迅捷插入
+### 2. 迅捷插入（Rapid Insert）
 
-迅捷插入功能有多种触发机制，其中，**Quick Insert（快速插入）**和**Direct Insert（直接插入）**是主要的触发机制，这两种触发机制以 `Rapid 表达式` 作为核心语法。
+迅捷插入功能有多种触发机制，其中，**Quick Insert（快速插入）**和**Direct Insert（直接插入）**是主要触发机制，以 `Rapid 表达式` 为核心语法。
 
-- **Quick Insert（快速插入）**：在 PressInsert 主窗口输入 `Rapid 表达式` 并预览内容，按 `Enter` 键将内容插入到 `target_window`（目标应用窗口）的输入框中，有完善的 GUI 操作界面和视觉反馈链路
-- **Direct Insert（直接插入）**：在 `target_window`（目标应用窗口）的输入框中直接输入 `触发前缀` 后接 `Rapid 表达式`，按 `Enter` 键直接插入内容
-- 相关概念定义：
-  - **触发前缀（`TRIGGER_PREFIX`）**：`*-` 或 `--` 或 `=-`
-  - **Rapid 表达式**：单个 Token（例如 `123456` 或 `my-text`）或多个 Token 以 `+` 或 `,` 连接（例如 `123456+789012`、`my-text,123456` 或 `intro+body,outro`）。Token 可以是纯数字的 **Rapid ID**，也可以是包含至少一个英文字母的 **Rapid Alias**，二者可在表达式中混用
-  - **Rapid ID**：创建 `内容` 时，系统自动为其分配的、全局唯一的数字标识符。取值范围为 `1` 到 `9007199254740991`（`Number.MAX_SAFE_INTEGER`），新 `内容` 默认取值 `MAX(rapid_id) + 1`，若该值超出取值上限，则从 `1` 开始线性扫描首个空闲槽位。`Rapid ID` 在 `内容列表` 中内联显示，免费版用户不可编辑，Pro 版用户可自定义修改 `Rapid ID`
-  - **Rapid Alias**：`内容` 的文本别名。仅允许 `[a-zA-Z0-9_-]` 字符且必须包含至少 1 个英文字母，存储时保留大写，索引与查找时按小写处理（大小写不敏感），上限 64 字符，全局唯一
+- **Quick Insert（快速插入）**：在 PressInsert 主窗口输入 `Rapid 表达式` 并预览内容，按 `Enter` 键将内容插入到目标应用输入框中；拥有完善的 GUI 操作界面和视觉反馈，更加用户友好
+- **Direct Insert（直接插入）**：在目标应用输入框中直接输入 `触发前缀` 后接 `Rapid 表达式`，按 `Enter` 键直接插入内容；更加直接、快捷
+- 相关概念及定义：
+  - **触发前缀**：`*-`、`--` 或 `=-`
+  - **Rapid 表达式**：单个 Token（例如：`123456` 或 `my-text`）或多个 Token 以 `+` 或 `,` 连接（例如：`123456+789012`、`my-text,123456` 或 `intro+body,outro`）；Token 可以是纯数字的 **Rapid ID**，也可以是包含至少 1 个英文字母的 **Rapid Alias**，二者可在表达式中混用
+  - **Rapid ID**：创建 `内容` 时，系统自动分配的全局唯一数字标识符；取值范围为 `1` 到 `9007199254740991`，新 `内容` 默认取值 `MAX(rapid_id) + 1`，若该值超出取值范围，则从 `1` 开始线性扫描首个空闲槽位；`Rapid ID` 在 `内容` 卡片中内联显示，免费版用户不可编辑，Pro 版用户可自定义修改
+  - **Rapid Alias**：`内容` 的全局唯一文本别名；仅允许 `[a-zA-Z0-9_-]` 字符且必须包含至少 1 个英文字母；存储时保留大写，索引与查找时按小写处理（大小写不敏感）；长度上限为 64 个字符
 - 其他触发机制：
-  - 在 `内容列表` 或 `搜索结果列表` 中用鼠标中键点击 `内容` 卡片（不必选中）；多选 `内容` 时，用鼠标中键点击任一已选中的 `内容` 卡片，系统将按照选中顺序（逻辑上相当于创建了 `Rapid 表达式`）执行插入
-  - 在 `内容列表` 或 `搜索结果列表` 中单选或多选 `内容`，按 `Enter` 键，系统将按照选中顺序（逻辑上相当于创建了 `Rapid 表达式`）执行插入
+  - 鼠标中键点击 `内容` 卡片（不必选中）
+  - 多选 `内容` 时，鼠标中键点击任一已选中的 `内容` 卡片，系统将按照选中顺序（逻辑上相当于创建了 `Rapid 表达式`）执行插入
+  - 点击 `内容菜单` 中的 `插入` 菜单项
+  - 单选或多选 `内容`，按 `Enter` 键，系统将按照选中顺序（逻辑上相当于创建了 `Rapid 表达式`）执行插入
   - 相关规则：
     - **在 `内容列表` 或 `搜索结果列表` 中选中 `内容`，逻辑上相当于创建了 `Rapid 表达式`**
-    - 在 `内容列表` 或 `搜索结果列表` 中按住 `Control` 或 `Command` 键点击 `内容` 卡片可加选或减选 `内容`
-    - 在 `内容列表` 或 `搜索结果列表` 中按住 `Shift` 键点击 `内容` 卡片可范围选中 `内容`
-    - 在 `内容列表` 或 `搜索结果列表` 中按 `Control+A` 或 `Command+A` 将选中当前列表中的全部 `内容`；已全选时，再次执行将取消全选
-- 注意：
-  - 对于 `文件内容`，PressInsert 仅负责执行插入，**不预判**目标应用窗口的输入框是否支持，目标应用窗口的输入框最终是否接受，由目标应用决定
+    - 按住 `Control` 或 `Command` 键点击 `内容` 卡片可加选或减选 `内容`
+    - 按住 `Shift` 键点击 `内容` 卡片可范围选中 `内容`
+    - 按 `Control+A` 或 `Command+A` 将选中当前列表中的全部 `内容`；已全选时，再次执行将取消全选
+- 对于 `文件内容`，PressInsert 仅负责执行插入，**不预判**目标应用输入框是否支持，目标应用输入框最终是否接受，由目标应用判定
 
-#### 1.1 插入管线基础机制
+#### 插入管线基础机制
 
 迅捷插入功能由多个协作子系统组成，以下为基础机制的实现说明：
 
 **触发解析与缓冲区管理**
 
-- Direct Insert 通过全局键盘钩子（macOS：`rdev` grab/listen；Windows：`WH_KEYBOARD_LL` 钩子）实时捕获按键，累积到字符缓冲区中
-- 缓冲区有最大长度限制（`PI_TRIGGER_MAX_BUFFER_LEN`），超出时从头部淘汰旧字符，支持多字节字符安全溢出
+- Direct Insert 通过全局键盘钩子实时捕获按键，累积到字符缓冲区中
+- 缓冲区有最大长度限制，超出时从头部淘汰旧字符，支持多字节字符安全溢出
 - 空闲超时重置：若距上次按键超过 8 秒（`BUFFER_IDLE_RESET`），下一次按键前清空缓冲区，避免拼接过期输入
 - 触发前缀检测：从缓冲区右侧扫描最近的 `*-`、`--` 或 `=-`，解析其后的 Rapid 表达式（支持 `+`、`,` 作为分隔符）
 - Quick Insert 不使用键盘钩子，而是在主窗口内通过 React 全局键盘事件监听器处理输入缓冲区，逻辑与 Direct Insert 对称
@@ -108,9 +108,9 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 **粘贴模拟与终端适配**
 
 - Windows：通过 `SendInput` API 发送 `VK_CONTROL + VK_V`（标准模式）或 `VK_CONTROL + VK_SHIFT + VK_V`（兼容模式）按键序列
-- macOS：通过 `osascript` 调用 AppleScript 发送 `Cmd+V`（标准模式）或 `Cmd+Shift+Option+V`（匹配样式粘贴）
+- macOS：通过 `CGEvent`（`CGEventCreateKeyboardEvent`）发送完整按键事件序列（修饰键 keyDown → 主键 keyDown/keyUp → 修饰键 keyUp），标准模式为 `Cmd+V`，终端/兼容模式为 `Cmd+Shift+Option+V`（匹配样式粘贴）
 - 终端自动检测：识别前台应用是否为已知终端（macOS 按 Bundle ID 匹配 `com.apple.Terminal`、`com.googlecode.iterm2` 等；Windows 按进程名匹配 `WindowsTerminal.exe`、`alacritty.exe` 等），终端应用自动切换为 `Ctrl+Shift+V` / `Cmd+Shift+Option+V`
-- 焦点恢复辅助：Windows 通过 `Alt+Tab` 按键模拟切换回目标窗口
+- 焦点恢复辅助：当焦点确认超时过半仍未恢复到目标窗口时，触发按键模拟回切——Windows 通过 `Alt+Tab`，macOS 通过 `Cmd+Tab`
 
 **两阶段异步模板插入（Direct Insert 专属）**
 
@@ -144,50 +144,27 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 ### 3. 语音输入
 
-- 全局录音快捷键，支持**开关切换**（按一次开始 / 再按结束）与**按住说话**两种模式
-- 多 ASR 提供商：云端 — 火山引擎、百炼、Mimo、Whisper 兼容 API
-- **LLM 润色**：转写结果可通过 OpenAI 兼容 API 进行风格润色，支持多种润色模式
-- **录音胶囊**：独立透明浮窗，实时显示录音状态、音量波形与转写进度
-- **提示音**：Web Audio API 实时合成录音开始提示音（880Hz → 1108.73Hz 双音叮咚），延迟 <50ms；录音停止时静音振荡器
+- 全局录音快捷键支持**开关切换**（按一次开始 / 再按结束）与**按住说话**两种模式
+- 多 ASR 提供商：火山引擎、百炼、Mimo、Whisper 兼容 API
+- LLM 润色：转写结果可通过 OpenAI 兼容 API 进行风格润色，支持多种润色模式
+- 录音胶囊：独立透明浮窗，实时显示录音状态、音量波形与转写进度
+- 提示音：Web Audio API 实时合成录音开始提示音（880Hz → 1108.73Hz 双音叮咚），延迟 <50ms；录音停止时静音振荡器
 - 录音时自动静音系统输出，避免扬声器回音干扰
-- **翻译模式**：按住 Shift 录音可触发翻译，直接输出目标语言文本
-- **热词管理**：支持自定义词汇表，提升特定场景下的识别准确率
+- 翻译模式：按住 Shift 录音可触发翻译，直接输出目标语言文本
+- 热词管理：支持自定义词汇表，提升特定场景下的识别准确率
 - 录音历史：段落保存、筛选与音频回放
 
-## 其他功能和机制
+## 基础功能与机制
 
-### 快速设置栏
+### 全局交互
 
-### 剪贴板与全局交互
-
-- 自动监听剪贴板并写入剪贴板历史库
-- 全局快捷键唤起主窗口
+- 自动监听操作系统剪贴板并写入剪贴板历史库
+- 全局快捷键唤起 PressInsert 主窗口
 - 系统托盘集成
-- 窗口行为模式：`normal`、`minimize`、`always-on-top`
-- 关闭主窗口时始终最小化到系统托盘（不退出程序）
-- 应用退出时会持久化主窗口位置与尺寸；下次启动时自动恢复，若上次保存的位置已超出当前屏幕范围，则回退到默认窗口布局
-- 支持开机自启设置
-
-### 音效反馈
-
-应用在关键交互节点提供音效反馈，由 `src/utils/sound.ts` 的 `playSound` 统一驱动，可通过设置项 `soundEnabled` 全局开关（默认开启）。
-
-**音效类型**
-
-| 场景                                                           | 音效文件                |
-| -------------------------------------------------------------- | ----------------------- |
-| 操作成功（保存、创建、删除、移动、交换位置、加星、插入成功等） | `/sounds/success-*.mp3` |
-| 操作取消 / 模态框关闭                                          | `/sounds/cancel-*.mp3`  |
-
-**模态框关闭音效抑制**
-
-`ModalTemplate` 在模态框关闭时统一播放 `cancel` 音效，但若模态框的 save handler 在关闭前显式调用了 `useModalSuccess()` 返回的 `markSuccess()`，则抑制 `cancel` 音效，避免双重音效。
-
-机制采用 hook + ref prop，不依赖 React Context（因为 `Dialog.Content asChild` 的直接子元素必须是 DOM 元素，Context Provider 不支持 ref，会导致 Radix 焦点陷阱失效）。
-
-这是基于模态框实例的显式语义标记，不依赖全局音效状态推断——应用其他位置的 `success` 音效（如插入成功、加星等）不会误抑制模态框的关闭音效。
-
-> 录音开始提示音使用 Web Audio API 实时合成（880Hz → 1108.73Hz 双音叮咚，延迟 <50ms），独立于上述 UI 音效系统。设置项 `audioCueOnRecord` 控制开关（默认开启），可在设置页点击预览。
+- 窗口行为模式：`常规`、`最小化到系统托盘`（Windows 独有）、`始终置顶`
+- 关闭 PressInsert 主窗口始终最小化到系统托盘（不退出）
+- 应用退出时会持久化主窗口位置与尺寸，下次启动时自动恢复；若上次保存的位置已超出当前屏幕范围，则回退到默认窗口布局
+- 支持开机自启
 
 ### 模板变量
 
@@ -208,78 +185,33 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 系统支持修改内置 `AI Actions` 的系统提示词、支持 `自定义 AI Actions`。
 
+### 音效反馈
+
+- UI 音效系统：在关键交互节点提供音效反馈，可通过设置项全局开关（默认开启）
+- 录音提示音使用 Web Audio API 实时合成，独立于 UI 音效系统；可通过设置项全局开关（默认开启）
+
 ### 免费版的限制
 
-- 最多只能创建 **1** 个 `自定义库`
+- 最多可创建 1 个 `自定义库`
 - 无法编辑 `Rapid ID`
-- 无法使用 `导入 / 导出自定义库数据` 功能
+- 无法使用导入 / 导出自定义库数据功能
 
-## 项目结构
-
-```text
-.
-├─ src/                    桌面应用前端（Vite + React）
-│  ├─ api/                 Tauri 命令封装（contents、insert、libraries、license、settings 等）
-│  ├─ components/          UI 组件、模态框、独立窗口（含 Capsule 录音胶囊、AiActions）
-│  ├─ constants/           常量定义（contentType、library、limits、modalRegistry 等）
-│  ├─ hooks/               快速插入、Rapid ID 表达式输入、键盘导航、初始化、窗口行为等
-│  ├─ i18n/                多语言（中 / 英 / 日 / 韩 / 繁体）
-│  ├─ lib/                 前端库（audioCue 提示音、hotkey、ipc、types 类型）
-│  ├─ pages/               语音输入页面（QaPanel）
-│  ├─ state/               React Context 状态（HotkeySettingsContext）
-│  ├─ store/               Zustand 状态管理（content、library、selection、modal 等）
-│  ├─ tests/               桌面端 Vitest 测试
-│  ├─ types/               前端类型定义
-│  └─ utils/               前端工具函数（contentTypeRegistry、contentSearch、filePreview 等）
-├─ src-tauri/              Tauri / Rust 后端
-│  ├─ src/
-│  │  ├─ ai_engine/        AI 引擎配置与 provider 管理
-│  │  ├─ asr/              ASR 引擎（火山引擎 / 百炼 / Mimo / Whisper 兼容 API）
-│  │  ├─ clipboard/        剪贴板监听与内容捕获（含 manager 平台实现）
-│  │  ├─ commands/         Tauri 命令层（dictation、insert、settings、providers 等）
-│  │  ├─ coordinator/      语音输入 / QA 协调器（会话、流式转写、LLM 管线、IME 插入）
-│  │  ├─ data_exchange/    库导入 / 导出（ZIP 打包、清单校验、媒体还原）
-│  │  ├─ database/         数据库层（content_repository、library_repository、settings_repository、media_store）
-│  │  ├─ hotkey/           全局热键监听（macOS / Windows / shared）
-│  │  ├─ insert_coordinator/  插入协调器
-│  │  ├─ license/          许可证核验
-│  │  ├─ pi_trigger/       Rapid ID 触发解析与插入（parsing、template、平台实现）
-│  │  ├─ polish/           LLM 润色客户端（SSE 流式、prompt 组装、多 provider）
-│  │  ├─ screenshot/       截图功能（macOS / Windows 实现）
-│  │  ├─ services/         服务层（content / license / settings service）
-│  │  ├─ shortcut/         快捷键插入流程（foreground 焦点恢复、paste、clipboard_ops）
-│  │  ├─ storekit/         App Store 内购（macOS，含 Swift bridge）
-│  │  ├─ types/            类型定义（dictation、hotkey、insert、polish、style_pack 等）
-│  │  ├─ window/           窗口管理（behavior、focus、geometry、init）
-│  │  └─ ...               insertion、template、recorder、tray、observability 等模块
-│  ├─ tests/               Rust 集成测试
-│  ├─ capabilities/        Tauri capability 定义
-│  └─ tauri.conf.json      Tauri 配置
-├─ patches/                Rust crate 补丁（global-hotkey、rdev）
-├─ public/sounds/          提示音资源
-├─ scripts/                仓库级脚本（安全启动、版本同步、i18n 校验、打包辅助等）
-├─ docs/                   产品文档（release-notes、researches、refactor 等）
-└─ dist/                   桌面前端构建产物
-```
-
-## 可观测性
+## 可观测性与可维护性
 
 ### 结构化日志
 
-应用使用 `tracing` + `tracing-subscriber` 进行结构化日志记录：
-
-- **日志文件**：`<app_data_dir>/logs/press_insert.log`（每日轮转，保留 30 天）
+- **日志文件**：`<app_data_dir>/logs/pi.log`（每日轮转，保留 30 天）
 - **日志级别**：release = INFO，debug = DEBUG
-- **环境变量覆盖**：`PRESS_INSERT_LOG=debug` 可临时调整日志级别
-- **敏感数据保护**：剪贴板内容（text_value 等字段）不会出现在日志中
+- **环境变量覆盖**：`PI_LOG=debug` 可临时调整日志级别
+- **敏感数据保护**：剪贴板数据不会出现在日志中
 
 ### 数据库自动备份
 
 应用启动时自动备份数据库：
 
-- 备份路径：`<app_data_dir>/backups/`
-- 备份间隔：1 天（最近一次备份超过 1 天才触发新备份）
-- 保留数量：最多 5 个备份，超出自动清理最旧的
+- **备份路径**：`<app_data_dir>/backups/`
+- **备份间隔**：1 天（最近一次备份超过 1 天才触发新备份）
+- **保留数量**：最多 5 个备份，超出自动清理最旧的
 
 ## 技术栈
 
@@ -319,5 +251,5 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 ## 发布
 
-- macOS 端在 APP Store 发布
-- Windows 端在 PressInsert 官方网站（https://pressinsert.threeaa.com）上发布（以 GitHub Releases 为下载源）
+- macOS 端在 Apple APP Store 发布
+- Windows 端在 PressInsert 官方网站（https://pressinsert.threeaa.com）发布（以 GitHub Releases 为下载源）

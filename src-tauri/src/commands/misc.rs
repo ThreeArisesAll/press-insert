@@ -100,13 +100,13 @@ pub async fn stop_microphone_level_monitor(app: AppHandle) {
 
 /// Copy the current session's press-insert.log to a user-selected location
 /// (frontend uses plugin-dialog to get target_path).
-/// Path comes from lib::log_dir_path() — mac: ~/Library/Logs/PressInsert/press_insert.log,
-/// windows: %LOCALAPPDATA%\PressInsert\Logs\press_insert.log.
+/// Path comes from lib::log_dir_path() — mac: ~/Library/Logs/PressInsert/pi.log,
+/// windows: %LOCALAPPDATA%\PressInsert\Logs\pi.log.
 #[tauri::command]
 pub fn export_error_log(target_path: String) -> Result<(), String> {
     let safe_path = crate::file_utils::validate_user_path(&target_path, false)?;
     crate::file_utils::require_extension(&safe_path, &["log", "txt"])?;
-    let src = crate::log_dir_path().join("press_insert.log");
+    let src = crate::log_dir_path().join("pi.log");
     // ponytail: EAFP — no exists() pre-check, eliminates TOCTOU race.
     std::fs::copy(&src, &safe_path).map(|_| ()).map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {

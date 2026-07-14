@@ -76,7 +76,7 @@ fn detect_and_validate_v2_payload() {
 }
 
 #[test]
-fn reject_unsupported_press_insert_version() {
+fn reject_unsupported_pi_version() {
     let json = serde_json::json!({
         "format": "press-insert",
         "version": 3,
@@ -1888,7 +1888,7 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_with_url_content() {
+    fn normalize_pi_payload_with_url_content() {
         let json = serde_json::json!({
             "format": "press-insert",
             "version": 2,
@@ -1928,7 +1928,7 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_with_file_content() {
+    fn normalize_pi_payload_with_file_content() {
         let file_data = b"test-image-bytes";
         let file_sha = hash_hex(file_data);
         let mut assets = HashMap::new();
@@ -1975,7 +1975,7 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_with_audio_as_file_content() {
+    fn normalize_pi_payload_with_audio_as_file_content() {
         let audio_data = b"test-audio-bytes";
         let audio_sha = hash_hex(audio_data);
         let mut assets = HashMap::new();
@@ -2022,7 +2022,7 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_preserves_is_starred() {
+    fn normalize_pi_payload_preserves_is_starred() {
         let json = serde_json::json!({
             "format": "press-insert",
             "version": 2,
@@ -2056,7 +2056,7 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_preserves_position() {
+    fn normalize_pi_payload_preserves_position() {
         let json = serde_json::json!({
             "format": "press-insert",
             "version": 2,

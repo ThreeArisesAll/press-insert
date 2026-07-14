@@ -70,7 +70,7 @@ pub fn extract_variables(text: &str) -> Vec<String> {
 /// `\r` is removed so multi-line text (addresses, code) renders correctly.
 ///
 /// ```
-/// # use press_insert_lib::template::sanitize_template_value;
+/// # use pi_lib::template::sanitize_template_value;
 /// assert_eq!(sanitize_template_value("hello\nworld", true),  "hello world");
 /// assert_eq!(sanitize_template_value("hello\nworld", false), "hello\nworld");
 /// assert_eq!(sanitize_template_value("a\rb\r", true),  "ab");

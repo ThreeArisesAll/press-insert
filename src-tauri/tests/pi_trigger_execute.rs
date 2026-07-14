@@ -1,7 +1,7 @@
 //! End-to-end integration tests for the direct-insert trigger execution flow.
 //!
 //! These tests build a real Tauri app on the mock runtime, wire up an in-memory
-//! SQLite database, and drive [`press_insert_lib::pi_trigger::execute_trigger_job`]
+//! SQLite database, and drive [`pi_lib::pi_trigger::execute_trigger_job`]
 //! directly. They verify that the backend emits the correct IPC events for the
 //! full direct-insert lifecycle: missing content, template cancellation, and
 //! successful insertion.
@@ -27,15 +27,15 @@
 /// no foreground queries) do not need the guard and can run in parallel.
 static SYSTEM_RESOURCE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-use press_insert_lib::database::DatabaseState;
-use press_insert_lib::events::{
+use pi_lib::database::DatabaseState;
+use pi_lib::events::{
     PI_DIRECT_INSERT_CLEARED as DIRECT_INSERT_CLEARED_EVENT,
     PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT,
     PI_TEMPLATE_VALUES_REQUESTED as TEMPLATE_VALUES_REQUESTED_EVENT,
 };
-use press_insert_lib::insert_coordinator::ShortcutGlobalState;
-use press_insert_lib::insert_types::RapidToken;
-use press_insert_lib::pi_trigger::{
+use pi_lib::insert_coordinator::ShortcutGlobalState;
+use pi_lib::insert_types::RapidToken;
+use pi_lib::pi_trigger::{
     execute_trigger_job, execute_trigger_job_phase2, PendingTemplateJobStore,
 };
 use std::sync::Arc;
@@ -334,9 +334,9 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
     // template dialog is still open.
     {
         let shortcut_state = app_handle.state::<ShortcutGlobalState>();
-        let _guard = press_insert_lib::insert_session::InsertSessionGuard::new(
+        let _guard = pi_lib::insert_session::InsertSessionGuard::new(
             shortcut_state.inner(),
-            press_insert_lib::insert_session::InsertSessionOwner::MainWindow,
+            pi_lib::insert_session::InsertSessionOwner::MainWindow,
             None,
         )
         .expect("should acquire MainWindow session");
