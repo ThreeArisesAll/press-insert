@@ -1,11 +1,3 @@
-/**
- * AppInitializer — runs application-level initialization side effects
- *
- * Encapsulates window behavior sync, insert timing logging, selection scope
- * synchronization, and Tauri event listeners. Renders children without
- * adding any DOM elements.
- */
-
 import { useEffect } from "react";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
@@ -38,7 +30,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
 
   const isTauri = checkTauriInternals();
 
-  // Selection scope sync — clear selection when switching between search and content-list
   const selectionScope = useSelectionStore((state) => state.selectionScope);
   const clearOrderedSelection = useSelectionStore((state) => state.clearSelection);
 
@@ -49,11 +40,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     }
   }, [clearOrderedSelection, isSearchActive, selectionScope]);
 
-  // P1-5 fix: Recover template-value requests that were emitted before the
-  // event listener registered. On mount, proactively pull any pending requests
-  // from the backend and process them through the same handler as live events.
-  // The dedup guard in `handleDirectInsertTemplateValuesRequest` prevents
-  // double-processing if the event also arrives via the listener.
   useEffect(() => {
     if (!isTauri) {
       return;
@@ -70,7 +56,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     })();
   }, []);
 
-  // Tauri event listeners
   useTauriEventListener<string>(
     EVENT_PI_LOOKUP_FAILED,
     (event) => {
@@ -80,9 +65,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
         : "Unable to resolve *-/--/=- trigger content.";
       useNotificationStore.getState().enqueue({ message, type: "error" });
       playSound("/sounds/cancel-2.mp3");
-      // A failed direct-insert also implies the backend has torn down its
-      // template-values sender; close any in-flight detached popup so the
-      // user cannot keep typing into a dialog whose results would be dropped.
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
@@ -96,14 +78,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
   useTauriEventListener(
     EVENT_PI_DIRECT_INSERT_CLEARED,
     () => {
-      // Backend removed the trigger prefix via backspace on a "silent clear"
-      // failure (Content ID not found) or the user cancelled the template
-      // dialog. Play the cancel sound so the user gets audible feedback
-      // that their input was consumed without a notification popup.
       playSound("/sounds/cancel-2.mp3");
-      // The pending template job has been cancelled. Close any detached
-      // template popup so the user cannot keep typing into a dialog whose
-      // results would be silently discarded by the backend.
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
@@ -131,9 +106,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     EVENT_PI_INSERT_SUCCESS,
     () => {
       playSound("/sounds/success-2.mp3");
-      // A successful insert (direct, combo, or quick) supersedes any
-      // in-flight template popup from a previous trigger. Close it so
-      // the user is not left typing into a stale dialog.
       useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
@@ -144,11 +116,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     },
   );
 
-  // P2-2 fix: The trigger worker thread exited because the channel sender was
-  // dropped (e.g. a listener panic destroyed the PiTriggerRuntime). Direct
-  // Insert is now permanently disabled until the app is restarted. Surface a
-  // user-facing notification so the user knows to restart, instead of leaving
-  // them with silently-ignored triggers and residual trigger prefixes.
   useTauriEventListener(
     EVENT_PI_LISTENER_DIED,
     () => {
@@ -169,8 +136,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     },
   );
 
-  // Fix #5: Notify the user when clipboard image data was too large to
-  // process, instead of silently dropping it.
   useTauriEventListener(
     EVENT_CLIPBOARD_IMAGE_SKIPPED,
     () => {
