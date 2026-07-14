@@ -104,23 +104,9 @@ When in doubt, defer to `Simplicity First` above. A plan that violates it is a p
 # 主要开发命令（需要完整 Tauri 桌面环境）
 npm run tauri:dev    # 全量桌面应用（前端 HMR + Rust 后端）
 
-# 前端独立构建（不含 Tauri 后端，仅用于静态检查/构建产出）
-npm run dev          # Vite 开发服务器（仅 UI 预览，无后端数据）
-npm run build        # 前端生产构建
-
 # 打包
-npm run tauri:build  # 全量桌面应用打包（win/mac）
-
-# 测试
-npm run test         # Vitest 测试（前端）
-npm run i18n:check   # 验证 i18n 中英文件键结构一致
-worldnpm run i18n:unused  # 检测源码中未引用的 i18n key
-cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test   # Rust 测试（含 tauri-test 集成测试）
+npm run tauri:build  # 全量桌面应用打包
 ```
-
-> **注意**：`npm run dev` 仅启动 Vite 开发服务器，不包含 Tauri Rust 后端。
-> 数据加载、剪贴板监听、文件系统操作等功能需要完整的 `npm run tauri:dev` 环境。
-> 所有开发和调试应以 `npm run tauri:dev` 为主要入口。
 
 版本管理：`npm run version:bump:patch|minor|major`（自动同步 package.json / Cargo.toml / tauri.conf.json）。
 
