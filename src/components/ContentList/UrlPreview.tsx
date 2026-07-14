@@ -127,14 +127,14 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
           handleThumbnailManualRetry();
         }}
         disabled={isRefreshingThumbnail}
-        className="absolute bottom-1 left-1 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+        className="absolute bottom-1 right-1 rounded-full bg-foreground/40 p-1 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
       >
         <span
           style={
             isRefreshingThumbnail ? { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
           }
         >
-          <Refresh className="h-4 w-4" />
+          <Refresh className="h-3.5 w-3.5" />
         </span>
       </button>
     </Tooltip>
