@@ -1,10 +1,14 @@
 # PressInsert
 
+---
+
 PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 macOS）桌面效率应用。通过以下核心功能实现输入效率的最大化：
 
 - **内容管理**：通过 `内容库` 管理 `内容`；支持完善的增删改查功能
 - **迅捷插入**：输入 `Rapid 表达式`，按回车，即可在任意应用的输入框中插入 `内容`；支持按顺序一次插入多个 `内容`、多种 `内容`
 - **语音输入**：全局快捷键触发，语音经 ASR 引擎转写以及 LLM 润色后，将优化后的文本结果插入到任意应用的输入框中；支持翻译和问答功能
+
+---
 
 ## 核心功能
 
@@ -146,13 +150,14 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 - 全局录音快捷键支持**开关切换**（按一次开始 / 再按结束）与**按住说话**两种模式
 - 多 ASR 提供商：火山引擎、百炼、Mimo、Whisper 兼容 API
-- LLM 润色：转写结果可通过 OpenAI 兼容 API 进行风格润色，支持多种润色模式
+- LLM 润色：转写结果可通过 LLM 进行风格润色，支持多种润色风格
 - 录音胶囊：独立透明浮窗，实时显示录音状态、音量波形与转写进度
-- 提示音：Web Audio API 实时合成录音开始提示音（880Hz → 1108.73Hz 双音叮咚），延迟 <50ms；录音停止时静音振荡器
-- 录音时自动静音系统输出，避免扬声器回音干扰
-- 翻译模式：按住 Shift 录音可触发翻译，直接输出目标语言文本
+- 提示音：Web Audio API 实时合成录音提示音，录音停止时静音振荡器
+- 录音时自动静音系统输出，避免扬声器干扰
+- 翻译模式：按住 Shift 键录音可触发翻译，直接输出翻译结果文本
 - 热词管理：支持自定义词汇表，提升特定场景下的识别准确率
-- 录音历史：段落保存、筛选与音频回放
+
+---
 
 ## 基础功能与机制
 
@@ -168,22 +173,23 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 ### 模板变量
 
-- `文本内容` 的 `模板变量` 支持独立窗口 / 内联弹窗两种填写方式，`Direct Insert（直接插入）` 使用独立窗口填写，其他触发方式使用内联弹窗填写
+- `文本内容` 的 `模板变量` 功能支持独立窗口 / 内联弹窗两种方式供用户填写；Direct Insert（直接插入）使用独立窗口填写 `模板变量`，其他触发方式使用内联弹窗填写 `模板变量`
 - 同一会话内，回填最近一次确认过的同名模板变量值，以减少重复输入
 
 ### AI Actions
 
-`文本内容` 支持一系列 `AI Actions`，用户可以通过自定义的 `提供商` 提供的 AI 服务对 `文本内容` 进行一系列处理。
+`文本内容` 支持一系列 `AI Actions`，用户可通过自定义的 `提供商` 提供的 AI 服务对 `文本内容` 进行一系列处理。
 
 内置 `AI Actions` 包括：
 
-- `translation`
-- `writing_improve`
-- `prompt_optimize`
-- `tiktok_script`
-- `x_post`
+- 翻译
+- 写作改进
+- 提示词优化
+- TikTok 脚本
+- X 推文
 
-系统支持修改内置 `AI Actions` 的系统提示词、支持 `自定义 AI Actions`。
+- 支持用户自定义内置 `AI Actions` 的系统提示词
+- 支持创建自定义 `AI Actions`
 
 ### 音效反馈
 
@@ -195,6 +201,8 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - 最多可创建 1 个 `自定义库`
 - 无法编辑 `Rapid ID`
 - 无法使用导入 / 导出自定义库数据功能
+
+---
 
 ## 可观测性与可维护性
 
@@ -213,41 +221,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - **备份间隔**：1 天（最近一次备份超过 1 天才触发新备份）
 - **保留数量**：最多 5 个备份，超出自动清理最旧的
 
-## 技术栈
-
-### Desktop frontend
-
-- `React 18`
-- `Vite`
-- `TypeScript`
-- `Zustand v5`
-- `@radix-ui/react-dialog`
-- `Web Audio API`
-- `Vitest` + `Testing Library` + `happy-dom`
-
-### Tauri backend
-
-- `Rust`
-- `Tauri 2`
-- `rusqlite`
-- `arboard`
-- `reqwest`
-- `tokio`
-- `cpal`
-- `tauri-plugin-dialog`
-- `tauri-plugin-shell`
-- `tauri-plugin-global-shortcut`
-- `tauri-plugin-single-instance`
-- `tauri-plugin-autostart`
-
-### Website
-
-- `React`
-- `Vite`
-- `Tailwind CSS v3`
-- `Supabase`
-- `Vitest`
-- `ESLint`
+---
 
 ## 发布
 
