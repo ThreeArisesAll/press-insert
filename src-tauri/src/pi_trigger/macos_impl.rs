@@ -62,6 +62,10 @@ struct PiTriggerRuntime {
     capture_suspend_count: AtomicU32,
     modifiers: AtomicU8,
     last_input_at: Mutex<Option<Instant>>,
+    /// Last seen foreground process ID. When the foreground app changes,
+    /// the input buffer is cleared to prevent cross-app trigger splicing.
+    /// Mirrors Windows' `last_foreground_hwnd`.
+    last_foreground_pid: Mutex<Option<i32>>,
     shutdown_requested: AtomicBool,
 }
 
@@ -120,6 +124,7 @@ pub(super) fn init(app_handle: &AppHandle) {
                 capture_suspend_count: AtomicU32::new(0),
                 modifiers: AtomicU8::new(0),
                 last_input_at: Mutex::new(None),
+                last_foreground_pid: Mutex::new(None),
                 shutdown_requested: AtomicBool::new(false),
             },
             listener_status: Mutex::new(DirectInsertListenerStatus {
@@ -229,10 +234,22 @@ fn handle_key_press(runtime: &PiTriggerRuntime, key: Key, key_name: Option<&str>
         }
     }
 
-    if is_current_process_foreground_macos() {
+    let foreground_pid = foreground_process_id();
+
+    if foreground_pid == Some(std::process::id() as i32) {
         clear_runtime_input_buffer(&runtime.input_buffer);
         shared_touch_last_input(&runtime.last_input_at);
         return false;
+    }
+
+    // Clear the buffer if the foreground app changed since the last keystroke,
+    // mirroring Windows' refresh_foreground_window. Prevents cross-app trigger
+    // splicing (e.g. type `*-123` in App A, switch to App B, type `+456\n`).
+    if let Ok(mut last_pid) = runtime.last_foreground_pid.lock() {
+        if *last_pid != foreground_pid {
+            *last_pid = foreground_pid;
+            clear_runtime_input_buffer(&runtime.input_buffer);
+        }
     }
 
     shared_reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
@@ -646,39 +663,39 @@ mod tests {
     }
 }
 
-fn is_current_process_foreground_macos() -> bool {
+/// Get the frontmost application's process identifier via NSWorkspace.
+/// Returns `None` if the workspace or frontmost application is unavailable.
+/// Runs inside the rdev::grab callback — uses catch_unwind for panic safety.
+fn foreground_process_id() -> Option<i32> {
     use cocoa::base::{id, nil};
     use cocoa::foundation::NSAutoreleasePool;
     use objc::{class, msg_send, sel, sel_impl};
 
-    // This function is called inside the rdev::grab callback, which runs on a
-    // CoreGraphics CFRunLoop thread. Any panic here would unwind through C frames
-    // and cause SIGABRT. Wrap in catch_unwind as a safety net.
     let result = panic::catch_unwind(AssertUnwindSafe(|| unsafe {
         let pool = NSAutoreleasePool::new(nil);
         let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
-        let is_foreground = if workspace != nil {
+        let pid = if workspace != nil {
             let application: id = msg_send![workspace, frontmostApplication];
             if application != nil {
-                // processIdentifier returns NSInteger which is i64 on 64-bit macOS.
-                // Using i64 avoids type mismatch that could panic with verify_message feature.
+                // processIdentifier returns NSInteger (i64 on 64-bit macOS).
+                // Real PIDs always fit in i32 (pid_t).
                 let process_id: i64 = msg_send![application, processIdentifier];
-                process_id == std::process::id() as i64
+                Some(process_id as i32)
             } else {
-                false
+                None
             }
         } else {
-            false
+            None
         };
         let _: () = msg_send![pool, drain];
-        is_foreground
+        pid
     }));
 
     match result {
-        Ok(is_foreground) => is_foreground,
+        Ok(pid) => pid,
         Err(panic_payload) => {
-            tracing::error!(panic = ?panic_payload, "PANIC in is_current_process_foreground_macos (suppressed)");
-            false
+            tracing::error!(panic = ?panic_payload, "PANIC in foreground_process_id (suppressed)");
+            None
         }
     }
 }
