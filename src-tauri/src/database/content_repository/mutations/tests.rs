@@ -1071,3 +1071,151 @@ fn file_replacing_duplicates_by_fingerprint_noop_when_already_at_top() {
     let contents = db.get_contents(library.id).expect("should query");
     assert_eq!(contents.len(), 1, "no items should be added or removed");
 }
+
+// --- starred content dedup: move to top of starred section ---
+
+#[test]
+fn replacing_duplicates_moves_starred_content_to_top() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // Create a starred item at position 0, and the target starred item below it.
+    let star_a = db
+        .create_content(make_text_input(library.id, "star-a"))
+        .expect("content should be created");
+    db.conn
+        .execute(
+            "UPDATE contents SET is_starred = 1, position = 0 WHERE id = ?1",
+            params![star_a.id],
+        )
+        .expect("should star content");
+
+    let target = db
+        .create_content(make_text_input(library.id, "target"))
+        .expect("content should be created");
+    // Star the target and place it at position 1 (below star-a).
+    db.conn
+        .execute(
+            "UPDATE contents SET is_starred = 1, position = 1 WHERE id = ?1",
+            params![target.id],
+        )
+        .expect("should star target");
+
+    // Add a non-starred item below the starred items.
+    db.create_content(make_text_input(library.id, "normal"))
+        .expect("normal content should be created");
+
+    // Re-copy "target" — should move to position 0 (top of starred section).
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "target", temp_dir.path())
+        .expect("dedup should succeed");
+
+    assert_eq!(result.id, target.id, "existing record should be preserved");
+    assert_eq!(
+        result.position, 0,
+        "starred duplicate should be moved to position 0"
+    );
+    assert!(
+        result.is_starred,
+        "starred status should be preserved after dedup"
+    );
+
+    // Verify star-a was shifted down.
+    let contents = db.get_contents(library.id).expect("should query");
+    let star_a_after = contents
+        .iter()
+        .find(|c| c.id == star_a.id)
+        .expect("star-a should still exist");
+    assert_eq!(
+        star_a_after.position, 1,
+        "star-a should be shifted to position 1"
+    );
+}
+
+#[test]
+fn replacing_duplicates_starred_noop_when_already_at_top() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // Starred content already at position 0.
+    let starred_top = db
+        .create_content(make_text_input(library.id, "starred-top"))
+        .expect("content should be created");
+    db.conn
+        .execute(
+            "UPDATE contents SET is_starred = 1, position = 0 WHERE id = ?1",
+            params![starred_top.id],
+        )
+        .expect("should star content");
+
+    // Add a non-starred item below.
+    db.create_content(make_text_input(library.id, "normal"))
+        .expect("normal content should be created");
+
+    let original_position = starred_top.position;
+
+    // Re-copy the starred content — should be a no-op (already at top).
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "starred-top", temp_dir.path())
+        .expect("dedup should succeed");
+
+    assert_eq!(result.id, starred_top.id);
+    assert_eq!(
+        result.position, original_position,
+        "position should not change when already at top"
+    );
+
+    let contents = db.get_contents(library.id).expect("should query");
+    assert_eq!(contents.len(), 2, "no items should be added or removed");
+}
+
+#[test]
+fn replacing_duplicates_non_starred_still_goes_below_starred() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // Set up: [starred A (pos 0), non-starred B (pos 1), non-starred target (pos 2)]
+    let star_a = db
+        .create_content(make_text_input(library.id, "star-a"))
+        .expect("content should be created");
+    db.conn
+        .execute(
+            "UPDATE contents SET is_starred = 1, position = 0 WHERE id = ?1",
+            params![star_a.id],
+        )
+        .expect("should star content");
+
+    db.create_content(make_text_input(library.id, "other"))
+        .expect("other content should be created");
+
+    let target = db
+        .create_content(make_text_input(library.id, "target"))
+        .expect("target content should be created");
+    // target is at position 2 (non-starred)
+
+    // Re-copy "target" — should move to position 1 (first non-starred, below starred).
+    let result = db
+        .create_text_content_replacing_duplicates(library.id, "target", temp_dir.path())
+        .expect("dedup should succeed");
+
+    assert_eq!(result.id, target.id);
+    assert_eq!(
+        result.position, 1,
+        "non-starred duplicate should move to first non-starred position"
+    );
+    assert!(!result.is_starred, "non-starred status should be preserved");
+
+    // Verify star-a is still at position 0.
+    let contents = db.get_contents(library.id).expect("should query");
+    let star_a_after = contents
+        .iter()
+        .find(|c| c.id == star_a.id)
+        .expect("star-a should still exist");
+    assert_eq!(
+        star_a_after.position, 0,
+        "starred content should remain at position 0"
+    );
+}

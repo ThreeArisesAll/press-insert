@@ -243,8 +243,11 @@ impl Database {
             };
 
             // Find all duplicates ordered by position (lowest = closest to top).
+            // is_starred is needed to compute the correct move-to-top target:
+            // starred content moves to position 0 (top of starred section),
+            // non-starred content moves to the first non-starred position.
             let sql = format!(
-                "SELECT id, position, file_path, thumbnail_path
+                "SELECT id, position, file_path, thumbnail_path, is_starred
                  FROM contents
                  WHERE library_id = ?1
                    AND content_type = ?2
@@ -261,18 +264,20 @@ impl Database {
                         row.get::<_, i64>(1)?,
                         row.get::<_, Option<String>>(2)?,
                         row.get::<_, Option<String>>(3)?,
+                        row.get::<_, bool>(4)?,
                     ))
                 })
                 .map_err(|e| e.to_string())?;
 
-            let mut primary: Option<(i64, i64, Option<String>, Option<String>)> = None;
+            let mut primary: Option<(i64, i64, Option<String>, Option<String>, bool)> = None;
             let mut extra_ids: Vec<i64> = Vec::new();
             let mut extra_paths = HashSet::new();
 
             for row in duplicate_rows {
-                let (id, position, file_path, thumbnail_path) = row.map_err(|e| e.to_string())?;
+                let (id, position, file_path, thumbnail_path, is_starred) =
+                    row.map_err(|e| e.to_string())?;
                 if primary.is_none() {
-                    primary = Some((id, position, file_path, thumbnail_path));
+                    primary = Some((id, position, file_path, thumbnail_path, is_starred));
                 } else {
                     extra_ids.push(id);
                     insert_non_empty_path(&mut extra_paths, &file_path);
@@ -280,8 +285,13 @@ impl Database {
                 }
             }
 
-            if let Some((primary_id, primary_position, primary_file_path, primary_thumbnail_path)) =
-                primary
+            if let Some((
+                primary_id,
+                primary_position,
+                primary_file_path,
+                primary_thumbnail_path,
+                primary_is_starred,
+            )) = primary
             {
                 // --- Duplicate exists: move to top instead of delete+recreate ---
 
@@ -301,9 +311,15 @@ impl Database {
                 }
 
                 // Move primary to the target position if not already there.
-                let target_position = self
-                    .compute_insertion_position(library_id)
-                    .map_err(|e| e.to_string())?;
+                // Starred content moves to position 0 (top of starred section);
+                // non-starred content moves to the first non-starred position
+                // (below any starred items).
+                let target_position = if primary_is_starred {
+                    0
+                } else {
+                    self.compute_insertion_position(library_id)
+                        .map_err(|e| e.to_string())?
+                };
 
                 if primary_position > target_position {
                     // Shift items between target and primary's old position up by 1,
