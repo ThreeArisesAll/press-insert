@@ -24,7 +24,8 @@ function renderTemplateTextFallback(template: string, values: Record<string, str
       missing.add(variableName);
       return "";
     }
-    return values[variableName]?.trim() ?? "";
+    // ponytail: no trim — matches backend render_text which preserves whitespace (P2-1).
+    return values[variableName] ?? "";
   });
 
   if (missing.size > 0) {

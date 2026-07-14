@@ -156,13 +156,10 @@ export async function requestTemplateVariablesDetached(
     }
 
     const repositioned = await centerDialogOnMonitor(dialogWindow, anchorContext);
-    if (repositioned) {
-      await dialogWindow.show();
-      await dialogWindow.setFocus();
-      return;
-    }
-
     await dialogWindow.show();
+    if (repositioned) {
+      await dialogWindow.setFocus();
+    }
   });
   dialogWindow.once(TauriEvent.WINDOW_DESTROYED, () => {
     settle(null);
