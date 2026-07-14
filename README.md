@@ -82,13 +82,13 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - 插入操作通过 `InsertSessionGuard`（RAII 模式）实现互斥控制，防止并发插入冲突
 - 两个会话所有者——`MainWindow` 和 `DirectInsert` 采用**对称冲突策略**——任一方的活跃会话都会阻止另一方获取锁，不强制结束对方
 - 会话获取使用原子操作，在单一锁内完成「检查可用性 + 开始会话」，消除 TOCTOU 竞态
-- 会话创建时记录 `InsertTargetIdentity`（焦点目标标识），用于后续焦点漂移检测
+- 会话创建时记录焦点目标标识，用于后续焦点漂移检测
 
 **焦点追踪与恢复**
 
-- 触发时捕获前台窗口快照（`ForegroundWindowInfo`），包含窗口标题、进程名、窗口句柄、焦点句柄等标识
-- `InsertTargetIdentity` 按优先级派生：焦点句柄（Strong）→ 窗口句柄（Strong）→ 进程名（Weak）
-- 焦点恢复计划（`FocusRestorePlan`）根据插入类型和窗口行为模式制定不同策略：
+- 触发时捕获前台窗口快照，包括窗口标题、进程名、窗口句柄、焦点句柄等标识
+- 焦点目标标识按优先级派生——焦点句柄（Strong）→ 窗口句柄（Strong）→ 进程名（Weak）
+- 焦点恢复计划根据插入类型和窗口行为模式制定不同策略：
   - 单条插入：无额外等待；含文件时可选焦点恢复
   - Combo + AlwaysOnTop：隐藏窗口后等待 → 恢复焦点 → 等待稳定 → 可选文件焦点恢复
   - Combo + 其他模式：过渡等待，不立即恢复焦点
