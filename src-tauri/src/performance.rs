@@ -116,7 +116,7 @@ pub struct InsertTimingEvent {
     pub total_ms: u64,
     /// Time to apply pre-insert window transition (hide/always-on-top toggle)
     pub window_action_ms: Option<u64>,
-    /// Time spent restoring focus to the target window (including poll loops)
+    /// Time spent restoring focus to the target application (including poll loops)
     pub focus_restore_ms: Option<u64>,
     /// Time to simulate the Ctrl+V paste keystroke
     pub paste_dispatch_ms: Option<u64>,

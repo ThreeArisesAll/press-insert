@@ -27,7 +27,7 @@ pub struct ShortcutGlobalState {
     /// Active insert session (if any).
     pub(crate) active_insert_session: Mutex<Option<InsertSession>>,
     /// Previously focused window (paste target).
-    pub(crate) target_window: Mutex<Option<ForegroundWindowInfo>>,
+    pub(crate) target_application: Mutex<Option<ForegroundWindowInfo>>,
     /// Whether the main window is currently visible.
     pub(crate) is_window_visible: Mutex<bool>,
 }
@@ -36,7 +36,7 @@ impl ShortcutGlobalState {
     pub fn new() -> Self {
         Self {
             active_insert_session: Mutex::new(None),
-            target_window: Mutex::new(None),
+            target_application: Mutex::new(None),
             is_window_visible: Mutex::new(false),
         }
     }
@@ -47,14 +47,17 @@ impl ShortcutGlobalState {
         let _ = clear_insert_session(self, InsertSessionOwner::MainWindow);
     }
 
-    // ── Target window ───────────────────────────────────────────────
+    // ── Target application ───────────────────────────────────────────────
 
-    pub fn set_target_window(&self, window: Option<ForegroundWindowInfo>) {
-        *self.target_window.lock().unwrap_or_else(|e| e.into_inner()) = window;
+    pub fn set_target_application(&self, window: Option<ForegroundWindowInfo>) {
+        *self
+            .target_application
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = window;
     }
 
-    pub fn target_window_snapshot(&self) -> Option<ForegroundWindowInfo> {
-        self.target_window
+    pub fn target_application_snapshot(&self) -> Option<ForegroundWindowInfo> {
+        self.target_application
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
@@ -106,7 +109,7 @@ impl ShortcutGlobalState {
             "[coordinator::execute_single_insert]",
         );
 
-        let prev_snapshot = self.target_window_snapshot();
+        let prev_snapshot = self.target_application_snapshot();
         let _session_guard = begin_main_window_insert_guard(self, &prev_snapshot)?;
 
         let content = crate::services::get_content(app_handle, content_id)?;

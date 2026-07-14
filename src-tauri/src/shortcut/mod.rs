@@ -25,7 +25,7 @@ pub mod types;
 
 pub use clipboard_ops::ClipboardMonitoringPauseGuard;
 pub use commands::*;
-pub use foreground::{get_foreground_window_info_internal, restore_focus_to_target_window};
+pub use foreground::{get_foreground_window_info_internal, restore_focus_to_target_application};
 pub use insert_flow::execute_insert_sequence;
 
 #[cfg(test)]

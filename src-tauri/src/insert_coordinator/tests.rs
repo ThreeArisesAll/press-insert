@@ -3,8 +3,8 @@
 use super::ShortcutGlobalState;
 use crate::insert_session::{
     active_insert_session, begin_insert_session_atomic, clear_insert_session,
-    ensure_insert_session_available, set_main_window_visibility, target_window_has_strong_target,
-    ForegroundWindowInfo, InsertSessionOwner,
+    ensure_insert_session_available, set_main_window_visibility,
+    target_application_has_strong_target, ForegroundWindowInfo, InsertSessionOwner,
 };
 
 #[test]
@@ -52,10 +52,10 @@ fn window_visibility_tracking() {
 }
 
 #[test]
-fn target_window_snapshot() {
+fn target_application_snapshot() {
     let coordinator = ShortcutGlobalState::new();
 
-    assert!(coordinator.target_window_snapshot().is_none());
+    assert!(coordinator.target_application_snapshot().is_none());
 
     let window = ForegroundWindowInfo {
         window_title: Some("Test Window".to_string()),
@@ -64,18 +64,18 @@ fn target_window_snapshot() {
         focus_handle: Some("focus:456".to_string()),
         window_id: None,
     };
-    coordinator.set_target_window(Some(window.clone()));
+    coordinator.set_target_application(Some(window.clone()));
 
-    let snapshot = coordinator.target_window_snapshot().unwrap();
+    let snapshot = coordinator.target_application_snapshot().unwrap();
     assert_eq!(snapshot.window_title, Some("Test Window".to_string()));
 }
 
 #[test]
-fn target_window_strong_target() {
+fn target_application_strong_target() {
     let coordinator = ShortcutGlobalState::new();
 
     // No window → no strong target
-    assert!(!target_window_has_strong_target(&coordinator).unwrap());
+    assert!(!target_application_has_strong_target(&coordinator).unwrap());
 
     // Window with focus handle → strong target
     let window = ForegroundWindowInfo {
@@ -85,8 +85,8 @@ fn target_window_strong_target() {
         focus_handle: Some("focus:456".to_string()),
         window_id: None,
     };
-    coordinator.set_target_window(Some(window));
-    assert!(target_window_has_strong_target(&coordinator).unwrap());
+    coordinator.set_target_application(Some(window));
+    assert!(target_application_has_strong_target(&coordinator).unwrap());
 }
 
 #[test]

@@ -1101,7 +1101,7 @@ export const ko: typeof zhCN = {
       "각 콘텐츠에는 전역 고유 Rapid ID가 있습니다. PressInsert 메인 창에서 숫자를 직접 입력하면 빠른 삽입 패널이 열립니다. Rapid ID 식을 입력하면 해당 콘텐츠를 찾고, Enter 키를 누르면 대상 앱에 삽입됩니다. Esc 키로 언제든 취소할 수 있습니다.",
     step3Title: "직접 삽입",
     step3Desc:
-      "아무 입력란(target_window)에서 트리거 토큰(*-, -- 또는 =-)을 입력하고 이어서 Rapid ID 식을 입력한 후 Enter 키를 누르면 해당 콘텐츠가 직접 삽입됩니다. Rapid ID 식은 단일 ID도 가능하고 + 또는 , 로 여러 ID를 연결할 수도 있습니다.",
+      "아무 입력란(target_application)에서 트리거 토큰(*-, -- 또는 =-)을 입력하고 이어서 Rapid ID 식을 입력한 후 Enter 키를 누르면 해당 콘텐츠가 직접 삽입됩니다. Rapid ID 식은 단일 ID도 가능하고 + 또는 , 로 여러 ID를 연결할 수도 있습니다.",
     step4Title: "Rapid ID 식",
     step4Desc:
       "Rapid ID 식은 Rapid Insert 기능의 핵심 구문입니다. 단일 Rapid ID로 콘텐츠를 찾을 수 있고, 여러 Rapid ID를 +(또는 ,)로 연결하여 Rapid ID 식을 구성할 수 있습니다. 빠른 삽입 패널에서 ID를 입력할 때 +(또는 ,) 키를 누르면 현재 ID를 확정하고 다음 ID를 입력할 수 있습니다. 예를 들어 1 + 2 + 3을 입력하면 세 콘텐츠가 순서대로 삽입됩니다. Backspace 키로 마지막으로 확정한 ID를 제거할 수 있습니다. 자동 공백 기능을 활성화하면 텍스트 항목 사이에 자동으로 공백이 추가됩니다.",

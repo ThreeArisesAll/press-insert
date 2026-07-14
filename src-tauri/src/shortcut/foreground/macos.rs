@@ -500,7 +500,7 @@ fn activate_macos_application(target: &MacOsApplicationHandle) -> Result<(), Str
     }
 }
 
-pub fn restore_focus_to_target_window(
+pub fn restore_focus_to_target_application(
     window_handle: &str,
     _focus_handle: Option<&str>,
 ) -> Result<(), String> {
@@ -553,27 +553,27 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
     }
 }
 
-pub(crate) fn has_target_window_focus(state: &crate::insert_session::ShortcutGlobalState) -> bool {
-    let target_window = match state.target_window.lock() {
+pub(crate) fn has_target_application_focus(state: &crate::insert_session::ShortcutGlobalState) -> bool {
+    let target_application = match state.target_application.lock() {
         Ok(guard) => guard.clone(),
         Err(e) => {
-            tracing::error!(error = %e, "Failed to lock target_window");
+            tracing::error!(error = %e, "Failed to lock target_application");
             return false;
         }
     };
-    let Some(target_window) = target_window else {
+    let Some(target_application) = target_application else {
         return false;
     };
 
     let current = get_foreground_window_info_internal();
-    crate::insert_session::foreground_matches_target_window(&target_window, &current)
+    crate::insert_session::foreground_matches_target_application(&target_application, &current)
 }
 
 pub(crate) fn is_focus_confirmation_supported(
     state: &crate::insert_session::ShortcutGlobalState,
 ) -> bool {
     let previous_has_handle =
-        crate::insert_session::target_window_has_strong_target(state).unwrap_or(false);
+        crate::insert_session::target_application_has_strong_target(state).unwrap_or(false);
     if !previous_has_handle {
         return false;
     }

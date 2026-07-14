@@ -9,7 +9,7 @@ fn parse_window_handle_to_hwnd(
     window_handle: &str,
 ) -> Result<windows::Win32::Foundation::HWND, String> {
     // Accept both hex ("0x...") and decimal. The canonical window_handle
-    // (from format!("{:p}", hwnd.0)) is hex; rebuild_target_window_from_target
+    // (from format!("{:p}", hwnd.0)) is hex; rebuild_target_application_from_target
     // passes the decimal string from target.key (foreground_hwnd.to_string())
     // directly, avoiding a decimal→hex round-trip.
     let trimmed = window_handle.trim();
@@ -120,9 +120,9 @@ fn get_gui_thread_focus_handle(thread_id: u32) -> Option<String> {
 /// Capture full `ForegroundWindowInfo` for a specific HWND.
 ///
 /// Used by `pi_trigger::windows_impl::process_trigger_job` to populate
-/// `target_window` from the trigger-time `foreground_hwnd`, mirroring the
+/// `target_application` from the trigger-time `foreground_hwnd`, mirroring the
 /// macOS implementation. This is critical: `restore_focus_and_backspace`'s
-/// Windows branch reads `target_window` to restore focus before backspace;
+/// Windows branch reads `target_application` to restore focus before backspace;
 /// without it, the focus restoration block is skipped and backspace can go to
 /// the wrong window if focus drifts between `validate_focus` and
 /// `restore_focus_and_backspace`.
@@ -172,7 +172,7 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
     unsafe { get_window_info_for_hwnd(GetForegroundWindow()) }
 }
 
-pub fn restore_focus_to_target_window(
+pub fn restore_focus_to_target_application(
     window_handle: &str,
     focus_handle: Option<&str>,
 ) -> Result<(), String> {
@@ -251,7 +251,7 @@ pub fn restore_focus_to_target_window(
                 "Focus verification failed after SetForegroundWindow"
             );
             return Err(format!(
-                "Focus verification failed: target window is not foreground after restore (handle: {})",
+                "Focus verification failed: target application is not foreground after restore (handle: {})",
                 window_handle
             ));
         }
@@ -261,17 +261,19 @@ pub fn restore_focus_to_target_window(
     }
 }
 
-pub(crate) fn has_target_window_focus(state: &crate::insert_session::ShortcutGlobalState) -> bool {
+pub(crate) fn has_target_application_focus(
+    state: &crate::insert_session::ShortcutGlobalState,
+) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-    let target_window = match state.target_window.lock() {
+    let target_application = match state.target_application.lock() {
         Ok(guard) => guard.clone(),
         Err(e) => {
-            tracing::error!(error = %e, "Failed to lock target_window");
+            tracing::error!(error = %e, "Failed to lock target_application");
             return false;
         }
     };
-    let Some(previous_handle) = target_window
+    let Some(previous_handle) = target_application
         .and_then(|window| window.window_handle)
         .and_then(|window_handle| parse_window_handle_to_hwnd(&window_handle).ok())
     else {
@@ -284,7 +286,7 @@ pub(crate) fn has_target_window_focus(state: &crate::insert_session::ShortcutGlo
 pub(crate) fn is_focus_confirmation_supported(
     state: &crate::insert_session::ShortcutGlobalState,
 ) -> bool {
-    crate::insert_session::target_window_has_strong_target(state).unwrap_or(false)
+    crate::insert_session::target_application_has_strong_target(state).unwrap_or(false)
 }
 
 pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {

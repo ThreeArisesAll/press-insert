@@ -48,7 +48,7 @@ pub(crate) fn build_insert_capability_diagnostics(
     match (platform, confirmation_scope) {
         ("macos", "window") => {
             details.push(
-                "Accessibility-backed window title enrichment is available, so Direct Insert can distinguish the target window more precisely.".to_string(),
+                "Accessibility-backed window title enrichment is available, so Direct Insert can distinguish the target application more precisely.".to_string(),
             );
         }
         ("macos", "application") => {

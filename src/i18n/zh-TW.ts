@@ -1076,7 +1076,7 @@ export const zhTW: typeof zhCN = {
       "每項內容都有全域唯一的 Rapid ID；在 PressInsert 主視窗中直接輸入數字將開啟快速插入面板；輸入 Rapid ID 表達式將定位到對應的內容；按 Enter 鍵可將內容插入到目標應用；按 Esc 鍵可隨時取消操作。",
     step3Title: "直接插入",
     step3Desc:
-      "在任意輸入框（target_window）內輸入觸發 token（*-、-- 或 =-）後接 Rapid ID 表達式，然後按 Enter 鍵即可直接插入對應的內容；Rapid ID 表達式支援單個 ID，也支援用 + 或 , 連接多個 ID。",
+      "在任意輸入框（target_application）內輸入觸發 token（*-、-- 或 =-）後接 Rapid ID 表達式，然後按 Enter 鍵即可直接插入對應的內容；Rapid ID 表達式支援單個 ID，也支援用 + 或 , 連接多個 ID。",
     step4Title: "Rapid ID 表達式",
     step4Desc:
       "Rapid ID 表達式是迅捷插入功能的核心語法：單個 Rapid ID 即可定位內容，多個 Rapid ID 可用 +（或 ,）連接構成 Rapid ID 表達式。在快速插入面板中輸入表達式時，按 +（或 ,）鍵確認當前 ID 並輸入下一個。例如輸入 1 + 2 + 3 即可依次插入三項內容。按 Backspace 鍵可移除最後一個已確認的 ID。啟用自動空格功能可在文字項之間自動添加空格作為間隔。",

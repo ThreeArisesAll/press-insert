@@ -170,24 +170,24 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     tracing::debug!(tokens = ?tokens, token_length = token_length, hwnd = format!("0x{:x}", foreground_hwnd), "Processing trigger job");
 
-    // Populate target_window from the trigger-time foreground_hwnd, mirroring
+    // Populate target_application from the trigger-time foreground_hwnd, mirroring
     // the macOS implementation (macos_impl.rs process_trigger_job). This is
     // critical: restore_focus_and_backspace's Windows branch reads
-    // state.target_window to restore focus before backspace. Without this,
-    // the focus restoration block is skipped (when target_window is None)
-    // or restores to a stale target (when target_window holds a value left
+    // state.target_application to restore focus before backspace. Without this,
+    // the focus restoration block is skipped (when target_application is None)
+    // or restores to a stale target (when target_application holds a value left
     // by a prior main-window insert), causing backspace to land in the wrong
     // window if focus drifts between validate_focus and restore_focus_and_backspace.
     {
         let hwnd = HWND(foreground_hwnd as *mut _);
-        let target_window = crate::shortcut::foreground::get_window_info_for_hwnd(hwnd);
+        let target_application = crate::shortcut::foreground::get_window_info_for_hwnd(hwnd);
         if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-            if let Ok(mut guard) = state.target_window.lock() {
+            if let Ok(mut guard) = state.target_application.lock() {
                 tracing::debug!(
-                    window = ?target_window,
-                    "Setting target_window for focus restoration"
+                    window = ?target_application,
+                    "Setting target_application for focus restoration"
                 );
-                *guard = Some(target_window);
+                *guard = Some(target_application);
             }
         }
     }

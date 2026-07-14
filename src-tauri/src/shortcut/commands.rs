@@ -15,7 +15,7 @@ use crate::insert_session::{
     ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::foreground::{
-    get_foreground_window_info_internal, update_target_window_from_observed,
+    get_foreground_window_info_internal, update_target_application_from_observed,
 };
 use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
@@ -138,9 +138,12 @@ pub async fn show_insert_window(
 ) -> Result<ForegroundWindowInfo, String> {
     tracing::info!("Starting show_insert_window operation");
     let observed_foreground = get_foreground_window_info_internal();
-    let foreground_info =
-        update_target_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
-    tracing::debug!(title = ?foreground_info.window_title, "Target window captured");
+    let foreground_info = update_target_application_from_observed(
+        &state,
+        observed_foreground,
+        "[show_insert_window]",
+    )?;
+    tracing::debug!(title = ?foreground_info.window_title, "Target application captured");
 
     let window = app_handle
         .get_webview_window("main")
@@ -239,19 +242,19 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
     Ok(get_foreground_window_info_internal())
 }
 
-/// Get the focus anchor context (rect + monitor work area) from the target window.
+/// Get the focus anchor context (rect + monitor work area) from the target application.
 #[tauri::command]
 pub async fn get_insert_target_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorContext>, String> {
-    let target_window = state.target_window_snapshot();
+    let target_application = state.target_application_snapshot();
 
     #[cfg(any(windows, target_os = "macos"))]
     {
         use crate::shortcut::foreground::{
             get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
         };
-        let Some(window) = target_window else {
+        let Some(window) = target_application else {
             return Ok(None);
         };
 
@@ -290,7 +293,7 @@ pub async fn get_insert_target_focus_anchor_context(
 
     #[cfg(not(any(windows, target_os = "macos")))]
     {
-        let _ = target_window;
+        let _ = target_application;
         Ok(None)
     }
 }
@@ -339,11 +342,11 @@ pub async fn combo_perform_insert(
         "combo_perform_insert runtime context"
     );
 
-    // Obtain the target window snapshot early so we can determine whether
+    // Obtain the target application snapshot early so we can determine whether
     // the paste target is a terminal. This is needed to sanitize template
     // variable values before rendering (prevent \n injection in terminals).
-    let target_window_snapshot = state.target_window_snapshot();
-    let target_is_terminal = target_window_snapshot
+    let target_application_snapshot = state.target_application_snapshot();
+    let target_is_terminal = target_application_snapshot
         .as_ref()
         .and_then(|w| w.window_handle.as_deref())
         .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
@@ -364,7 +367,7 @@ pub async fn combo_perform_insert(
 
     let _session_guard = track_err!(begin_main_window_insert_guard(
         &state,
-        &target_window_snapshot
+        &target_application_snapshot
     ));
 
     tracing::debug!(

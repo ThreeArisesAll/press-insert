@@ -392,16 +392,17 @@ pub(crate) fn capture_ime_submit_target() -> Option<ImeSubmitTarget> {
         cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
         ..Default::default()
     };
-    let target_window = if unsafe { GetGUIThreadInfo(foreground_thread_id, &mut gui_info).is_ok() }
-        && !gui_info.hwndFocus.0.is_null()
-    {
-        gui_info.hwndFocus
-    } else {
-        foreground
-    };
+    let target_application =
+        if unsafe { GetGUIThreadInfo(foreground_thread_id, &mut gui_info).is_ok() }
+            && !gui_info.hwndFocus.0.is_null()
+        {
+            gui_info.hwndFocus
+        } else {
+            foreground
+        };
 
     let mut process_id = 0;
-    let thread_id = unsafe { GetWindowThreadProcessId(target_window, Some(&mut process_id)) };
+    let thread_id = unsafe { GetWindowThreadProcessId(target_application, Some(&mut process_id)) };
     if process_id == 0 || thread_id == 0 {
         return None;
     }

@@ -474,7 +474,7 @@ fn pending_template_job_store_insert_remove_cancel() {
             key: "focus:test".to_string(),
             strength: InsertTargetStrength::Strong,
         }),
-        target_window: None,
+        target_application: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
@@ -506,8 +506,8 @@ use crate::pi_trigger::template::PendingTemplateJobStore;
 // ── restore_focus_and_backspace safety tests ──
 
 #[test]
-fn restore_focus_and_backspace_calls_backspace_when_no_target_window() {
-    // When there is no recorded target_window, the function should
+fn restore_focus_and_backspace_calls_backspace_when_no_target_application() {
+    // When there is no recorded target_application, the function should
     // proceed directly to simulate_backspace without any focus checks.
     use crate::insert_session::ShortcutGlobalState;
 
@@ -526,19 +526,19 @@ fn restore_focus_and_backspace_calls_backspace_when_no_target_window() {
 #[cfg(target_os = "macos")]
 #[test]
 fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
-    // Regression test for P1-2: if restore_focus_to_target_window "succeeds"
+    // Regression test for P1-2: if restore_focus_to_target_application "succeeds"
     // (osascript exits 0) but the target app is not actually focused
     // afterwards, backspace must be skipped to avoid deleting text in the
     // wrong application.
     //
-    // We point target_window at a nonexistent bundle id. Native activation
+    // We point target_application at a nonexistent bundle id. Native activation
     // will fail, the osascript fallback will run (Cmd+Tab side-effect is
     // acceptable for this test), but the post-restoration focus check will
     // fail because no real app matches the handle.
     use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
 
     let state = ShortcutGlobalState::new();
-    *state.target_window.lock().unwrap() = Some(ForegroundWindowInfo {
+    *state.target_application.lock().unwrap() = Some(ForegroundWindowInfo {
         window_title: None,
         process_name: None,
         window_handle: Some("bundle:com.pressinsert.nonexistent.test.app".to_string()),
@@ -576,7 +576,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
     let job1 = super::PendingTemplateJob {
         tokens: vec![RapidToken::Id(1)],
         target: None,
-        target_window: None,
+        target_application: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
@@ -588,7 +588,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
     let job2 = super::PendingTemplateJob {
         tokens: vec![RapidToken::Id(2)],
         target: None,
-        target_window: None,
+        target_application: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],

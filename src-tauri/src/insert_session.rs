@@ -259,12 +259,12 @@ impl Drop for InsertSessionGuard<'_> {
 }
 
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-pub(crate) fn foreground_matches_target_window(
-    target_window: &ForegroundWindowInfo,
+pub(crate) fn foreground_matches_target_application(
+    target_application: &ForegroundWindowInfo,
     current_window: &ForegroundWindowInfo,
 ) -> bool {
-    let expected_focus_handle = trim_non_empty(target_window.focus_handle.as_deref());
-    let expected_window_handle = trim_non_empty(target_window.window_handle.as_deref());
+    let expected_focus_handle = trim_non_empty(target_application.focus_handle.as_deref());
+    let expected_window_handle = trim_non_empty(target_application.window_handle.as_deref());
 
     if let Some(expected_focus_handle) = expected_focus_handle {
         if let Some(current_focus_handle) = trim_non_empty(current_window.focus_handle.as_deref()) {
@@ -272,7 +272,7 @@ pub(crate) fn foreground_matches_target_window(
                 return true;
             }
             // ponytail: window-level mismatch falls through to app-level
-            // comparison. macOS restore_focus_to_target_window activates the
+            // comparison. macOS restore_focus_to_target_application activates the
             // application (NSRunningApplication activateWithOptions), not a
             // specific window, and the paste (osascript Cmd+V) targets the
             // frontmost app — so app-level identity is the correct validation
@@ -291,11 +291,13 @@ pub(crate) fn foreground_matches_target_window(
         .unwrap_or(false)
 }
 
-pub(crate) fn target_window_has_strong_target(state: &ShortcutGlobalState) -> Result<bool, String> {
+pub(crate) fn target_application_has_strong_target(
+    state: &ShortcutGlobalState,
+) -> Result<bool, String> {
     let guard = state
-        .target_window
+        .target_application
         .lock()
-        .context("Failed to lock target window")?;
+        .context("Failed to lock target application")?;
     Ok(guard
         .as_ref()
         .and_then(derive_focus_target)
