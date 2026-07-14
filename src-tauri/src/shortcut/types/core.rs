@@ -37,9 +37,9 @@ pub const TEXT_POST_PASTE_RESTORE_DELAY_MS: u64 = 60;
 pub const INTER_PART_FILE_DELAY_MS: u64 = 140;
 pub const INTER_PART_TEXT_DELAY_MS: u64 = 80;
 
-pub const COMBO_AOT_HIDE_WAIT_MS: u64 = 150;
-pub const COMBO_FOCUS_STABILIZE_WAIT_MS: u64 = 100;
-pub const COMBO_TRANSITION_WAIT_MS: u64 = 100;
+pub const MULTI_TOKEN_AOT_HIDE_WAIT_MS: u64 = 150;
+pub const MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS: u64 = 100;
+pub const MULTI_TOKEN_TRANSITION_WAIT_MS: u64 = 100;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -191,14 +191,14 @@ pub(crate) fn build_focus_restore_plan(
         },
         InsertFlowKind::MultiToken if matches!(behavior_mode, WindowBehaviorMode::AlwaysOnTop) => {
             FocusRestorePlan {
-                transition_wait_ms: COMBO_AOT_HIDE_WAIT_MS,
+                transition_wait_ms: MULTI_TOKEN_AOT_HIDE_WAIT_MS,
                 restore_focus_after_transition: true,
-                post_restore_wait_ms: COMBO_FOCUS_STABILIZE_WAIT_MS,
+                post_restore_wait_ms: MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS,
                 restore_focus_for_file_payload: has_file_payload,
             }
         }
         InsertFlowKind::MultiToken => FocusRestorePlan {
-            transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
+            transition_wait_ms: MULTI_TOKEN_TRANSITION_WAIT_MS,
             restore_focus_after_transition: false,
             post_restore_wait_ms: 0,
             restore_focus_for_file_payload: has_file_payload,
@@ -380,9 +380,9 @@ mod tests {
                 false,
             ),
             FocusRestorePlan {
-                transition_wait_ms: COMBO_AOT_HIDE_WAIT_MS,
+                transition_wait_ms: MULTI_TOKEN_AOT_HIDE_WAIT_MS,
                 restore_focus_after_transition: true,
-                post_restore_wait_ms: COMBO_FOCUS_STABILIZE_WAIT_MS,
+                post_restore_wait_ms: MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS,
                 restore_focus_for_file_payload: false,
             }
         );
@@ -397,7 +397,7 @@ mod tests {
                 false
             ),
             FocusRestorePlan {
-                transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
+                transition_wait_ms: MULTI_TOKEN_TRANSITION_WAIT_MS,
                 restore_focus_after_transition: false,
                 post_restore_wait_ms: 0,
                 restore_focus_for_file_payload: false,
@@ -414,7 +414,7 @@ mod tests {
                 true
             ),
             FocusRestorePlan {
-                transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
+                transition_wait_ms: MULTI_TOKEN_TRANSITION_WAIT_MS,
                 restore_focus_after_transition: false,
                 post_restore_wait_ms: 0,
                 restore_focus_for_file_payload: true,
