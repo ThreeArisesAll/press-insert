@@ -114,11 +114,17 @@ pub fn create_clipboard_file_content<R: Runtime>(
     app_handle: &AppHandle<R>,
     app_data_dir: &Path,
     file_path: &str,
+    content_fingerprint: Option<&str>,
 ) -> Result<Option<i64>, String> {
     database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         let content = db
-            .create_file_content_replacing_duplicates(lib_id, file_path, app_data_dir)
+            .create_file_content_replacing_duplicates(
+                lib_id,
+                file_path,
+                content_fingerprint,
+                app_data_dir,
+            )
             .map_err(PressInsertError::Internal)?;
         // Dedup may have found an existing record with a different path.
         // cleanup_unreferenced_file only deletes files within app_data_dir,

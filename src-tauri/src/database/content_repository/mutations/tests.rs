@@ -719,7 +719,12 @@ fn file_replacing_duplicates_preserves_existing_record() {
         .expect("other content should be created");
 
     let result = db
-        .create_file_content_replacing_duplicates(library.id, "/data/photo.png", temp_dir.path())
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/photo.png",
+            None,
+            temp_dir.path(),
+        )
         .expect("file dedup should succeed");
 
     assert_eq!(
@@ -743,7 +748,12 @@ fn file_replacing_duplicates_creates_new_when_no_match() {
         .expect("existing file should be created");
 
     let result = db
-        .create_file_content_replacing_duplicates(library.id, "/data/new.png", temp_dir.path())
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/new.png",
+            None,
+            temp_dir.path(),
+        )
         .expect("should create new file content");
 
     let contents = db.get_contents(library.id).expect("should query");
@@ -762,10 +772,11 @@ fn file_replacing_duplicates_rejects_empty_path() {
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
 
-    let result = db.create_file_content_replacing_duplicates(library.id, "", temp_dir.path());
+    let result = db.create_file_content_replacing_duplicates(library.id, "", None, temp_dir.path());
     assert!(result.is_err(), "should reject empty file_path");
 
-    let result = db.create_file_content_replacing_duplicates(library.id, "   ", temp_dir.path());
+    let result =
+        db.create_file_content_replacing_duplicates(library.id, "   ", None, temp_dir.path());
     assert!(result.is_err(), "should reject whitespace-only file_path");
 }
 
@@ -789,7 +800,12 @@ fn file_replacing_duplicates_keeps_top_and_removes_extras() {
         .expect("third file should be created");
 
     let result = db
-        .create_file_content_replacing_duplicates(library.id, "/data/dup.png", temp_dir.path())
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/dup.png",
+            None,
+            temp_dir.path(),
+        )
         .expect("file dedup should succeed");
 
     let contents = db.get_contents(library.id).expect("should query");
@@ -810,4 +826,248 @@ fn file_replacing_duplicates_keeps_top_and_removes_extras() {
         result.position, 0,
         "preserved record should be at position 0"
     );
+}
+
+#[test]
+fn file_replacing_duplicates_by_fingerprint_detects_identical_content() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // ponytail: BinaryFile gets a unique filename each write — file_path dedup
+    // never matches. Content fingerprint (sha256) provides a stable dedup key.
+    let original = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/old_path.png",
+            Some("abc123"),
+            temp_dir.path(),
+        )
+        .expect("first file should be created");
+
+    // Simulate other content being copied in between.
+    db.create_content(make_text_input(library.id, "other"))
+        .expect("other content should be created");
+
+    // Same content, different path, same fingerprint — should dedup.
+    let result = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/new_path.png",
+            Some("abc123"),
+            temp_dir.path(),
+        )
+        .expect("fingerprint dedup should succeed");
+
+    assert_eq!(
+        result.id, original.id,
+        "fingerprint dedup should preserve original record, not create a new one"
+    );
+    assert_eq!(
+        result.file_path.as_deref(),
+        Some("/data/new_path.png"),
+        "file_path should be updated to the new path"
+    );
+    assert_eq!(result.position, 0, "record should be moved to top");
+
+    let contents = db.get_contents(library.id).expect("should query");
+    let file_count = contents
+        .iter()
+        .filter(|c| c.content_type == ContentType::File)
+        .count();
+    assert_eq!(
+        file_count, 1,
+        "only one file content should remain after fingerprint dedup"
+    );
+}
+
+#[test]
+fn file_replacing_duplicates_by_fingerprint_creates_new_when_no_match() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    let _existing = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/first.png",
+            Some("fp1"),
+            temp_dir.path(),
+        )
+        .expect("first file should be created");
+
+    // Different fingerprint — should create a new record.
+    let result = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/second.png",
+            Some("fp2"),
+            temp_dir.path(),
+        )
+        .expect("should create new file content");
+
+    let contents = db.get_contents(library.id).expect("should query");
+    assert_eq!(
+        contents.len(),
+        2,
+        "two distinct fingerprints should create two records"
+    );
+    assert_eq!(
+        result.file_path.as_deref(),
+        Some("/data/second.png"),
+        "new content should have the correct file_path"
+    );
+    assert_eq!(result.position, 0, "new content should be at the top");
+}
+
+#[test]
+fn file_replacing_duplicates_fallbacks_to_path_when_no_fingerprint() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // FilePath path: no fingerprint, dedup by file_path.
+    let original = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/same_path.png",
+            None,
+            temp_dir.path(),
+        )
+        .expect("first file should be created");
+
+    // Same path, no fingerprint — should dedup by path.
+    let result = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/same_path.png",
+            None,
+            temp_dir.path(),
+        )
+        .expect("path dedup should succeed");
+
+    assert_eq!(
+        result.id, original.id,
+        "path dedup should preserve original record"
+    );
+    assert_eq!(
+        result.file_path.as_deref(),
+        Some("/data/same_path.png"),
+        "file_path should be unchanged"
+    );
+}
+
+#[test]
+fn file_replacing_duplicates_by_fingerprint_collects_old_path_for_cleanup() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // First save with fingerprint "fp" and path "/data/old.png".
+    db.create_file_content_replacing_duplicates(
+        library.id,
+        "/data/old.png",
+        Some("fp"),
+        temp_dir.path(),
+    )
+    .expect("first file should be created");
+
+    // Second save: same fingerprint, different path.
+    let result = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/new.png",
+            Some("fp"),
+            temp_dir.path(),
+        )
+        .expect("fingerprint dedup should succeed");
+
+    // The old path should be in the returned cleanup set (returned as extra_paths).
+    // We verify by checking the content's file_path was updated to the new path.
+    assert_eq!(
+        result.file_path.as_deref(),
+        Some("/data/new.png"),
+        "file_path should be updated to new path"
+    );
+}
+
+#[test]
+fn file_replacing_duplicates_by_fingerprint_preserves_rapid_id_and_created_at() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    let original = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/v1.png",
+            Some("same-fp"),
+            temp_dir.path(),
+        )
+        .expect("first file should be created");
+
+    db.create_content(make_text_input(library.id, "other"))
+        .expect("other content should be created");
+
+    let result = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/v2.png",
+            Some("same-fp"),
+            temp_dir.path(),
+        )
+        .expect("fingerprint dedup should succeed");
+
+    assert_eq!(result.id, original.id, "record ID should be preserved");
+    assert_eq!(
+        result.rapid_id, original.rapid_id,
+        "rapid_id must not change when content is re-copied"
+    );
+    assert_eq!(
+        result.created_at, original.created_at,
+        "created_at must not change when content is re-copied"
+    );
+}
+
+#[test]
+fn file_replacing_duplicates_by_fingerprint_noop_when_already_at_top() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // Create a record at position 0 with fingerprint "fp".
+    let top = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/top.png",
+            Some("fp"),
+            temp_dir.path(),
+        )
+        .expect("top file should be created");
+
+    let original_position = top.position;
+
+    // Re-copy with same fingerprint, different path.
+    let result = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/top2.png",
+            Some("fp"),
+            temp_dir.path(),
+        )
+        .expect("fingerprint dedup should succeed");
+
+    assert_eq!(result.id, top.id);
+    assert_eq!(
+        result.position, original_position,
+        "position should not change when already at top"
+    );
+    assert_eq!(
+        result.file_path.as_deref(),
+        Some("/data/top2.png"),
+        "file_path should still be updated even when position doesn't change"
+    );
+
+    let contents = db.get_contents(library.id).expect("should query");
+    assert_eq!(contents.len(), 1, "no items should be added or removed");
 }

@@ -10,6 +10,8 @@ use std::fs;
 
 use tauri::{AppHandle, Emitter, Manager};
 
+use sha2::{Digest, Sha256};
+
 use crate::clipboard::content::{ClipboardContent, CLIPBOARD_FILES_DIR};
 use crate::ErrorContext;
 
@@ -54,7 +56,12 @@ pub fn save_content_static(
             crate::services::create_clipboard_url_content(app_handle, &app_data_dir, url)?
         }
         ClipboardContent::FilePath(ref file_path) => {
-            crate::services::create_clipboard_file_content(app_handle, &app_data_dir, file_path)?
+            crate::services::create_clipboard_file_content(
+                app_handle,
+                &app_data_dir,
+                file_path,
+                None,
+            )?
         }
         // ponytail: raw clipboard bytes (screenshots, DIB, TIFF) have no
         // file path — must be materialized to disk to be referenceable.
@@ -72,10 +79,17 @@ pub fn save_content_static(
 
             fs::write(&file_path, data).context("Failed to write binary file")?;
 
+            // ponytail: BinaryFile gets a unique filename each write, so file_path
+            // dedup never matches. Content fingerprint (sha256 of raw bytes) provides
+            // a stable dedup key — identical images are detected even after restart
+            // when the in-memory hash cache is lost.
+            let fingerprint = format!("{:x}", Sha256::digest(data));
+
             crate::services::create_clipboard_file_content(
                 app_handle,
                 &app_data_dir,
                 &file_path.to_string_lossy(),
+                Some(&fingerprint),
             )?
         }
     };

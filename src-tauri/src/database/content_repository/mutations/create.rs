@@ -122,6 +122,7 @@ impl Database {
             ContentType::Text,
             text_value,
             None,
+            None,
             "create_text_content_replacing_duplicates",
             app_data_dir,
         )
@@ -154,6 +155,7 @@ impl Database {
             ContentType::Url,
             url_value,
             Some(url_value),
+            None,
             "create_url_content_replacing_duplicates",
             app_data_dir,
         )
@@ -173,6 +175,7 @@ impl Database {
         &self,
         library_id: i64,
         file_path: &str,
+        content_fingerprint: Option<&str>,
         app_data_dir: &Path,
     ) -> Result<Content, String> {
         if file_path.trim().is_empty() {
@@ -184,6 +187,7 @@ impl Database {
             ContentType::File,
             file_path,
             None,
+            content_fingerprint,
             "create_file_content_replacing_duplicates",
             app_data_dir,
         )
@@ -202,6 +206,10 @@ impl Database {
     /// - `content_type`: `Text`, `Url`, or `File`
     /// - `value_field`: the value to match against (text_value, url_value, or file_path)
     /// - `url_value`: `Some(url)` for URL content, `None` for text/file content
+    /// - `content_fingerprint`: when `Some`, dedup by `content_fingerprint` column instead of
+    ///   `value_field` — used for BinaryFile content where each write gets a unique
+    ///   filename, making `file_path` dedup ineffective. The primary's old `file_path`
+    ///   is updated to `value_field` (the new path) and collected for cleanup.
     /// - `cleanup_label`: label passed to `cleanup_candidate_file_paths`
     fn create_content_replacing_duplicates(
         &self,
@@ -209,6 +217,7 @@ impl Database {
         content_type: ContentType,
         value_field: &str,
         url_value: Option<&str>,
+        content_fingerprint: Option<&str>,
         cleanup_label: &str,
         app_data_dir: &Path,
     ) -> Result<Content, String> {
@@ -218,10 +227,19 @@ impl Database {
             .map_err(|e| e.to_string())?;
 
         let operation_result: Result<(i64, HashSet<String>), String> = (|| {
-            let where_column = match content_type {
-                ContentType::Text => "text_value",
-                ContentType::Url => "url_value",
-                ContentType::File => "file_path",
+            // ponytail: BinaryFile gets a unique filename each write, so file_path
+            // dedup never matches. When content_fingerprint is provided, dedup by
+            // content hash instead — detects identical images even after restart.
+            let (where_column, match_value) = match content_fingerprint {
+                Some(fp) => ("content_fingerprint", fp),
+                None => (
+                    match content_type {
+                        ContentType::Text => "text_value",
+                        ContentType::Url => "url_value",
+                        ContentType::File => "file_path",
+                    },
+                    value_field,
+                ),
             };
 
             // Find all duplicates ordered by position (lowest = closest to top).
@@ -237,7 +255,7 @@ impl Database {
 
             let mut duplicate_stmt = self.conn.prepare(&sql).map_err(|e| e.to_string())?;
             let duplicate_rows = duplicate_stmt
-                .query_map(params![library_id, content_type, value_field], |row| {
+                .query_map(params![library_id, content_type, match_value], |row| {
                     Ok((
                         row.get::<_, i64>(0)?,
                         row.get::<_, i64>(1)?,
@@ -247,14 +265,14 @@ impl Database {
                 })
                 .map_err(|e| e.to_string())?;
 
-            let mut primary: Option<(i64, i64)> = None;
+            let mut primary: Option<(i64, i64, Option<String>, Option<String>)> = None;
             let mut extra_ids: Vec<i64> = Vec::new();
             let mut extra_paths = HashSet::new();
 
             for row in duplicate_rows {
                 let (id, position, file_path, thumbnail_path) = row.map_err(|e| e.to_string())?;
                 if primary.is_none() {
-                    primary = Some((id, position));
+                    primary = Some((id, position, file_path, thumbnail_path));
                 } else {
                     extra_ids.push(id);
                     insert_non_empty_path(&mut extra_paths, &file_path);
@@ -262,8 +280,18 @@ impl Database {
                 }
             }
 
-            if let Some((primary_id, primary_position)) = primary {
+            if let Some((primary_id, primary_position, primary_file_path, primary_thumbnail_path)) =
+                primary
+            {
                 // --- Duplicate exists: move to top instead of delete+recreate ---
+
+                // When deduping by content_fingerprint, the primary's old
+                // file_path is being replaced with the new file — collect it
+                // for cleanup.
+                if content_fingerprint.is_some() {
+                    insert_non_empty_path(&mut extra_paths, &primary_file_path);
+                    insert_non_empty_path(&mut extra_paths, &primary_thumbnail_path);
+                }
 
                 // Delete extra duplicates (keep the primary).
                 for &id in &extra_ids {
@@ -291,20 +319,38 @@ impl Database {
                             params![library_id, target_position, primary_position, primary_id],
                         )
                         .map_err(|e| e.to_string())?;
-                    self.conn
-                        .execute(
-                            "UPDATE contents SET position = ?1, updated_at = ?2 WHERE id = ?3",
-                            params![target_position, now, primary_id],
-                        )
-                        .map_err(|e| e.to_string())?;
+                    if content_fingerprint.is_some() {
+                        self.conn
+                            .execute(
+                                "UPDATE contents SET position = ?1, file_path = ?2, content_fingerprint = ?3, updated_at = ?4 WHERE id = ?5",
+                                params![target_position, value_field, content_fingerprint, now, primary_id],
+                            )
+                            .map_err(|e| e.to_string())?;
+                    } else {
+                        self.conn
+                            .execute(
+                                "UPDATE contents SET position = ?1, updated_at = ?2 WHERE id = ?3",
+                                params![target_position, now, primary_id],
+                            )
+                            .map_err(|e| e.to_string())?;
+                    }
                 } else {
-                    // Already at the target position — just bump updated_at.
-                    self.conn
-                        .execute(
-                            "UPDATE contents SET updated_at = ?1 WHERE id = ?2",
-                            params![now, primary_id],
-                        )
-                        .map_err(|e| e.to_string())?;
+                    // Already at the target position.
+                    if content_fingerprint.is_some() {
+                        self.conn
+                            .execute(
+                                "UPDATE contents SET file_path = ?1, content_fingerprint = ?2, updated_at = ?3 WHERE id = ?4",
+                                params![value_field, content_fingerprint, now, primary_id],
+                            )
+                            .map_err(|e| e.to_string())?;
+                    } else {
+                        self.conn
+                            .execute(
+                                "UPDATE contents SET updated_at = ?1 WHERE id = ?2",
+                                params![now, primary_id],
+                            )
+                            .map_err(|e| e.to_string())?;
+                    }
                 }
 
                 Ok((primary_id, extra_paths))
@@ -329,8 +375,8 @@ impl Database {
 
                 self.conn
                     .execute(
-                        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias, content_fingerprint)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                         params![
                             next_rapid_id,
                             library_id,
@@ -345,6 +391,7 @@ impl Database {
                             url_value_for_insert,
                             Option::<String>::None,
                             Option::<String>::None,
+                            content_fingerprint,
                         ],
                     )
                     .map_err(|e| e.to_string())?;
