@@ -80,7 +80,7 @@ describe("insertExecution", () => {
     expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], {});
   });
 
-  it("executes multi-select insert through combo sequence with one template resolution", async () => {
+  it("executes multi-select insert through multi-token sequence with one template resolution", async () => {
     const first = createContent({ id: asContentId(1), text_value: "Alpha" });
     const second = createContent({
       id: asContentId(2),

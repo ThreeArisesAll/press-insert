@@ -1,18 +1,3 @@
-/**
- * Unit tests for useQuickInsert hook — architecture documentation
- *
- * Tests document the refactored quick insert flow:
- * - No debounce timer — insert happens only on explicit Enter
- * - No "located" intermediate state — resolve + insert in a single step
- * - No list-highlight side-effect (setSelectedContentId removed)
- * - State managed in useQuickInsertStore (Zustand), like useComboStore
- * - Structured errors (QuickInsertError with i18n keys)
- * - Explicit "insert" state during insert execution
- * - Live preview computed via useMemo (like combo's pendingPreviewItem)
- *
- * Behavioral tests live in useQuickInsert.debounce.test.tsx.
- */
-
 import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach } from "vitest";
 import { useInputModeStore } from "../store/useInputModeStore";

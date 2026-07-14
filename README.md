@@ -107,7 +107,6 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
   - 连续的文本部分会被合并为单次粘贴，智能拼接——仅在两部分之间无相邻空白时插入空格，纯空白部分被跳过
   - 不可用文件部分（路径为空或文件不存在）被标记为跳过，不中断序列
   - 文件部分保持独立粘贴步骤
-- Auto-append space 行为由设置项 `auto_append_combo_space` 控制，Quick Insert 和 Direct Insert 共用同一规则
 - 前端和后端实现对称的文本合并逻辑
 
 **粘贴模拟与终端适配**

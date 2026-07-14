@@ -15,7 +15,6 @@
     "i18n:check": "node scripts/check-i18n-keys.js",
     "i18n:unused": "node scripts/check-i18n-unused.js",
     "verify:constants": "node scripts/verify-constants.mjs",
-    "e2e:insert:notepad": "node scripts/press-insert-e2e.js",
     "insertion-smoke:extract": "node scripts/extract-insertion-smoke-logs.js",
     "test:windows-insert": "vitest run src/tests/useQuickInsert.debounce.test.tsx src/tests/useQuickInsertKeyHandler.test.tsx src/tests/useQuickInsertWindow.behavior.test.tsx src/tests/insertionSmokeLogExtractor.test.ts src/tests/insertionSmokeDocsSync.test.ts",
     "check:windows-insert": "npm run test:windows-insert && cargo check --manifest-path src-tauri/Cargo.toml && cargo test --manifest-path src-tauri/Cargo.toml insert_flow_thresholds_set_unconfirmable_focus_wait && cargo test --manifest-path src-tauri/Cargo.toml build_focus_restore_plan_ && cargo test --manifest-path src-tauri/Cargo.toml image_part_prefers_ && cargo test --manifest-path src-tauri/Cargo.toml media_file_parts_prefer_file_list_strategy && cargo test --manifest-path src-tauri/Cargo.toml image_clipboard_readiness_rejects_text_only_clipboard",
