@@ -4,13 +4,13 @@
  * Tests keyboard priority arbitration between:
  * - useQuickInsertKeyHandler (priority 50) - handles Enter in normal mode
  * - useQuickInsert (priority 60) - handles number keys and Enter in locate mode
- * - useComboInsert (priority 70) - handles combo mode keys
+ * - useMultiTokenInsert (priority 70) - handles multi token mode keys
  *
  * Key arbitration rules:
  * 1. useQuickInsertKeyHandler only handles Enter when inputMode === 'normal'
  * 2. When modal is open, no handler should process keys
  * 3. When no content selected, Enter should not trigger insert
- * 4. useComboInsert at priority 70 takes precedence over other handlers
+ * 4. useMultiTokenInsert at priority 70 takes precedence over other handlers
  */
 
 import { asContentId, asLibraryId } from "../types";

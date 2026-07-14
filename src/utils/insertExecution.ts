@@ -3,7 +3,7 @@ import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
-import { joinComboTextParts } from "./comboInsertText";
+import { joinMultiTokenTextParts } from "./multiTokenInsertText";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues, resolveTemplateValuesForText } from "./templateInsert";
 
 export interface OrderedContentInsertPayload {
@@ -28,7 +28,7 @@ function flushPendingTextParts(
     return;
   }
 
-  const text = joinComboTextParts(pendingTextParts, autoAppendSpace);
+  const text = joinMultiTokenTextParts(pendingTextParts, autoAppendSpace);
   pendingTextParts.length = 0;
 
   if (!text) {
