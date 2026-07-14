@@ -98,9 +98,16 @@ pub(crate) fn apply_window_behavior(
     mode: &WindowBehaviorMode,
 ) -> Result<(), String> {
     if let Some(window) = app_handle.get_webview_window("main") {
+        let is_always_on_top = matches!(mode, WindowBehaviorMode::AlwaysOnTop);
         window
-            .set_always_on_top(matches!(mode, WindowBehaviorMode::AlwaysOnTop))
+            .set_always_on_top(is_always_on_top)
             .map_err(|e| e.to_string())?;
+        // Always-on-top elevates the NSWindow level to floating; without
+        // canJoinAllSpaces the window stays on its original Space only,
+        // making the app unreachable from other desktops.
+        if let Err(e) = window.set_visible_on_all_workspaces(is_always_on_top) {
+            tracing::error!(error = %e, "Failed to set visible on all workspaces");
+        }
         if !matches!(mode, WindowBehaviorMode::Minimize) {
             window.show().map_err(|e| e.to_string())?;
         }

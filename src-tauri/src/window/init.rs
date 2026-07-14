@@ -44,6 +44,12 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
             .set_always_on_top(startup_presentation.always_on_top)
             .map_err(|e| e.to_string())?;
 
+        // Match apply_window_behavior: always-on-top windows must join all
+        // Spaces/workspaces so the user can switch to the app from any desktop.
+        if let Err(e) = window.set_visible_on_all_workspaces(startup_presentation.always_on_top) {
+            tracing::error!(error = %e, "Failed to set visible on all workspaces at startup");
+        }
+
         if startup_presentation.visible {
             window.show().map_err(|e| e.to_string())?;
         } else {
