@@ -18,7 +18,7 @@ import {
   getInsertTargetFocusAnchorContext,
   copyAndPasteContent,
   // Multi Token Insert
-  comboPerformInsertSequence,
+  multiTokenPerformInsertSequence,
   // Template
   extractTemplateVariables,
   renderTemplateText,
@@ -250,19 +250,21 @@ describe("tauri API multi token insert operations", () => {
     vi.clearAllMocks();
   });
 
-  describe("comboPerformInsertSequence", () => {
+  describe("multiTokenPerformInsertSequence", () => {
     it("passes text parts without templateValues", async () => {
       mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done", needs_manual_paste: false });
 
-      await comboPerformInsertSequence([{ kind: "text", text: "Hello" }]);
+      await multiTokenPerformInsertSequence([{ kind: "text", text: "Hello" }]);
 
-      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", { parts: [{ kind: "text", text: "Hello" }] });
+      expect(mockInvoke).toHaveBeenCalledWith("multi_token_perform_insert", {
+        parts: [{ kind: "text", text: "Hello" }],
+      });
     });
 
     it("passes mixed parts with templateValues", async () => {
       mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done", needs_manual_paste: false });
 
-      await comboPerformInsertSequence(
+      await multiTokenPerformInsertSequence(
         [
           { kind: "text", text: "Hello {{name}}" },
           { kind: "file", filePath: "/img.png" },
@@ -270,7 +272,7 @@ describe("tauri API multi token insert operations", () => {
         { name: "World" },
       );
 
-      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", {
+      expect(mockInvoke).toHaveBeenCalledWith("multi_token_perform_insert", {
         parts: [
           { kind: "text", text: "Hello {{name}}" },
           { kind: "file", filePath: "/img.png" },

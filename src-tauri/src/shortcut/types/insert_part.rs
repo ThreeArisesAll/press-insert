@@ -147,7 +147,7 @@ pub(crate) fn prepare_insert_part_from_combo_input(
 /// Assemble a sequence of [`InsertPart`]s from multi token insert parts.
 ///
 /// Returns an error if all parts are filtered out (e.g. blank text/file paths).
-pub(crate) fn prepare_combo_insert_parts(
+pub(crate) fn prepare_multi_token_insert_parts(
     parts: Vec<InsertPartInput>,
     template_values: &HashMap<String, String>,
 ) -> Result<Vec<InsertPart>, String> {
@@ -160,7 +160,7 @@ pub(crate) fn prepare_combo_insert_parts(
     }
 
     if sequence_parts.is_empty() {
-        return Err("No combo content provided for insert".to_string());
+        return Err("No multi token content provided for insert".to_string());
     }
 
     Ok(sequence_parts)
@@ -388,10 +388,10 @@ mod tests {
         assert!(error.contains("no url value"), "got: {}", error);
     }
 
-    // --- prepare_combo_insert_parts ---
+    // --- prepare_multi_token_insert_parts ---
 
     #[test]
-    fn prepare_combo_insert_parts_with_explicit_parts() {
+    fn prepare_multi_token_insert_parts_with_explicit_parts() {
         let parts = vec![
             InsertPartInput {
                 kind: "text".to_string(),
@@ -405,18 +405,18 @@ mod tests {
             },
         ];
         let template_values = HashMap::new();
-        let result = prepare_combo_insert_parts(parts, &template_values)
-            .expect("combo with parts should resolve");
+        let result = prepare_multi_token_insert_parts(parts, &template_values)
+            .expect("multi token parts should resolve");
         assert_eq!(result.len(), 2);
         assert_eq!(result[0], InsertPart::Text("hello".to_string()));
         assert_eq!(result[1], InsertPart::FilePath("/tmp/img.png".to_string()));
     }
 
     #[test]
-    fn prepare_combo_insert_parts_rejects_empty_parts() {
+    fn prepare_multi_token_insert_parts_rejects_empty_parts() {
         let template_values = HashMap::new();
-        let error = prepare_combo_insert_parts(vec![], &template_values)
+        let error = prepare_multi_token_insert_parts(vec![], &template_values)
             .expect_err("no content should fail");
-        assert!(error.contains("No combo content provided"));
+        assert!(error.contains("No multi token content provided"));
     }
 }

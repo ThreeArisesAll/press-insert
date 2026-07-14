@@ -10,11 +10,11 @@ import {
   resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
 
-const mockComboPerformInsertSequence = vi.fn();
+const mockMultiTokenPerformInsertSequence = vi.fn();
 const mockResolveTemplateValuesForText = vi.fn();
 
 vi.mock("../api", () => ({
-  comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
+  multiTokenPerformInsertSequence: (...args: unknown[]) => mockMultiTokenPerformInsertSequence(...args),
 }));
 
 vi.mock("../utils/templateInsert", () => ({
@@ -27,7 +27,7 @@ describe("insertExecution", () => {
     vi.clearAllMocks();
     useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
     useContentDataStore.getState().setContents([]);
-    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+    mockMultiTokenPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockResolveTemplateValuesForText.mockResolvedValue({});
   });
 
@@ -77,7 +77,7 @@ describe("insertExecution", () => {
     await executeOrderedContentInsert([content]);
 
     expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Solo");
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], {});
+    expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], {});
   });
 
   it("executes multi-select insert through combo sequence with one template resolution", async () => {
@@ -93,7 +93,7 @@ describe("insertExecution", () => {
     await executeOrderedContentInsert([first, second, third]);
 
     expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Alpha\nBeta");
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
+    expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith(
       [
         { kind: "text", text: "Alpha" },
         { kind: "file", filePath: "/tmp/image.png" },
@@ -110,11 +110,11 @@ describe("insertExecution", () => {
     ]);
 
     expect(result).toBeNull();
-    expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+    expect(mockMultiTokenPerformInsertSequence).not.toHaveBeenCalled();
   });
 
   it("passes through manual paste results for multi-item execution", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({
+    mockMultiTokenPerformInsertSequence.mockResolvedValue({
       success: false,
       message: "paste manually",
       needs_manual_paste: true,

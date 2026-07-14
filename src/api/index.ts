@@ -7,7 +7,7 @@ export type {
   FocusAnchorRect,
   FocusAnchorContext,
   CopyPasteResult,
-  ComboInsertPart,
+  MultiTokenInsertPart,
   TemplateValues,
   DirectInsertTemplateValuesRequest,
 } from "./types";
@@ -51,7 +51,7 @@ export {
   getForegroundWindowInfo,
   getInsertTargetFocusAnchorContext,
   copyAndPasteContent,
-  comboPerformInsertSequence,
+  multiTokenPerformInsertSequence,
 } from "./insert";
 
 // Template

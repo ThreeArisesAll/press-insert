@@ -60,7 +60,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith(
-        "combo_perform_insert",
+        "multi_token_perform_insert",
         expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
       );
     });
@@ -291,7 +291,7 @@ describe("defaultPrevented handoff", () => {
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith(
-        "combo_perform_insert",
+        "multi_token_perform_insert",
         expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
       );
     });

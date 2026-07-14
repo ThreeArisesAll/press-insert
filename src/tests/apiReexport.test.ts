@@ -14,7 +14,7 @@ import type {
   FocusAnchorRect,
   FocusAnchorContext,
   CopyPasteResult,
-  ComboInsertPart,
+  MultiTokenInsertPart,
   TemplateValues,
   DirectInsertTemplateValuesRequest,
   ImportMode,
@@ -70,7 +70,7 @@ describe("api/index.ts re-export completeness", () => {
     expect(typeof api.getForegroundWindowInfo).toBe("function");
     expect(typeof api.getInsertTargetFocusAnchorContext).toBe("function");
     expect(typeof api.copyAndPasteContent).toBe("function");
-    expect(typeof api.comboPerformInsertSequence).toBe("function");
+    expect(typeof api.multiTokenPerformInsertSequence).toBe("function");
   });
 
   it("exports all template API functions", () => {

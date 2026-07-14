@@ -29,7 +29,7 @@ describe("extract-insertion-smoke-logs", () => {
         "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
         "[copy_and_paste_content] Focus not confirmed before paste... best effort",
         "[other] ignored",
-        "[combo_perform_insert] Clipboard readiness not fully confirmed for part 2",
+        "[multi_token_perform_insert] Clipboard readiness not fully confirmed for part 2",
       ].join("\n"),
     );
 
@@ -46,8 +46,8 @@ describe("extract-insertion-smoke-logs", () => {
       },
       {
         lineNumber: 5,
-        prefix: "[combo_perform_insert] Clipboard readiness not fully confirmed for part",
-        line: "[combo_perform_insert] Clipboard readiness not fully confirmed for part 2",
+        prefix: "[multi_token_perform_insert] Clipboard readiness not fully confirmed for part",
+        line: "[multi_token_perform_insert] Clipboard readiness not fully confirmed for part 2",
       },
     ]);
   });
@@ -58,14 +58,14 @@ describe("extract-insertion-smoke-logs", () => {
         [
           "[bootstrap] ready",
           "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
-          "[combo_perform_insert] Focus not confirmed before sequence paste... best effort",
+          "[multi_token_perform_insert] Focus not confirmed before sequence paste... best effort",
         ].join("\r\n"),
       ),
     ).toBe(
       [
         "[bootstrap] ready",
         "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
-        "[combo_perform_insert] Focus not confirmed before sequence paste... best effort",
+        "[multi_token_perform_insert] Focus not confirmed before sequence paste... best effort",
       ].join("\n"),
     );
 
@@ -73,7 +73,7 @@ describe("extract-insertion-smoke-logs", () => {
       [
         "[bootstrap] ready",
         "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
-        "[combo_perform_insert] Focus not confirmed before sequence paste... best effort",
+        "[multi_token_perform_insert] Focus not confirmed before sequence paste... best effort",
       ].join("\r"),
     );
 
@@ -85,8 +85,8 @@ describe("extract-insertion-smoke-logs", () => {
       },
       {
         lineNumber: 3,
-        prefix: "[combo_perform_insert] Focus not confirmed before sequence paste...",
-        line: "[combo_perform_insert] Focus not confirmed before sequence paste... best effort",
+        prefix: "[multi_token_perform_insert] Focus not confirmed before sequence paste...",
+        line: "[multi_token_perform_insert] Focus not confirmed before sequence paste... best effort",
       },
     ]);
   });
@@ -254,7 +254,7 @@ describe("stage timing extraction", () => {
       "[copy_and_paste_content] Stage timing: clipboard_write_ms=42",
       "[copy_and_paste_content] Stage timing: clipboard_ready_wait_ms=85",
       "[copy_and_paste_content] Stage timing: total_ms=342",
-      "[combo_perform_insert] Stage timing: paste_dispatch_ms=12",
+      "[multi_token_perform_insert] Stage timing: paste_dispatch_ms=12",
     ].join("\n");
 
     const timings = extractStageTimings(log);
@@ -262,7 +262,7 @@ describe("stage timing extraction", () => {
       { flow: "copy_and_paste_content", stage: "clipboard_write_ms", ms: 42 },
       { flow: "copy_and_paste_content", stage: "clipboard_ready_wait_ms", ms: 85 },
       { flow: "copy_and_paste_content", stage: "total_ms", ms: 342 },
-      { flow: "combo_perform_insert", stage: "paste_dispatch_ms", ms: 12 },
+      { flow: "multi_token_perform_insert", stage: "paste_dispatch_ms", ms: 12 },
     ]);
   });
 
@@ -299,12 +299,12 @@ describe("stage timing aggregation", () => {
   it("separates stages by flow", () => {
     const timings = [
       { flow: "copy_and_paste_content", stage: "total_ms", ms: 300 },
-      { flow: "combo_perform_insert", stage: "total_ms", ms: 800 },
+      { flow: "multi_token_perform_insert", stage: "total_ms", ms: 800 },
     ];
 
     const aggregated = aggregateStageTimings(timings);
     expect(aggregated.get("copy_and_paste_content")!.total_ms.avg).toBe(300);
-    expect(aggregated.get("combo_perform_insert")!.total_ms.avg).toBe(800);
+    expect(aggregated.get("multi_token_perform_insert")!.total_ms.avg).toBe(800);
   });
 });
 

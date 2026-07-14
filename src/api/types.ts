@@ -35,7 +35,7 @@ export interface CopyPasteResult {
   needs_manual_paste: boolean;
 }
 
-export type ComboInsertPart = { kind: "text"; text: string } | { kind: "file"; filePath: string };
+export type MultiTokenInsertPart = { kind: "text"; text: string } | { kind: "file"; filePath: string };
 
 export type TemplateValues = Record<string, string>;
 

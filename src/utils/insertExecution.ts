@@ -1,4 +1,4 @@
-import { comboPerformInsertSequence, type ComboInsertPart, type CopyPasteResult } from "../api";
+import { multiTokenPerformInsertSequence, type MultiTokenInsertPart, type CopyPasteResult } from "../api";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
@@ -9,7 +9,7 @@ import { EMPTY_TEMPLATE_VALUES, type TemplateValues, resolveTemplateValuesForTex
 export interface OrderedContentInsertPayload {
   text: string;
   templateText: string;
-  parts: ComboInsertPart[];
+  parts: MultiTokenInsertPart[];
 }
 
 export interface OrderedSelectionMiddleClickResolution {
@@ -19,7 +19,7 @@ export interface OrderedSelectionMiddleClickResolution {
 
 function flushPendingTextParts(
   pendingTextParts: string[],
-  parts: ComboInsertPart[],
+  parts: MultiTokenInsertPart[],
   previewParts: string[],
   templateTextParts: string[],
   autoAppendSpace: boolean,
@@ -45,7 +45,7 @@ export function buildOrderedContentInsertPayload(
   autoAppendSpace?: boolean,
 ): OrderedContentInsertPayload {
   const autoAppendSpaceValue = autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendComboSpace;
-  const parts: ComboInsertPart[] = [];
+  const parts: MultiTokenInsertPart[] = [];
   const pendingTextParts: string[] = [];
   const previewParts: string[] = [];
   const templateTextParts: string[] = [];
@@ -96,7 +96,7 @@ export async function executeOrderedInsertPayload(
     return null;
   }
 
-  return comboPerformInsertSequence(payload.parts, templateValues);
+  return multiTokenPerformInsertSequence(payload.parts, templateValues);
 }
 
 export async function executeOrderedContentInsert(

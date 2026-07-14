@@ -128,7 +128,7 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + A select all (real dispatch)", ()
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvoke.mockImplementation((command: string) => {
-      if (command === "combo_perform_insert") {
+      if (command === "multi_token_perform_insert") {
         return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
       }
       if (command === "extract_template_variables") {

@@ -7,7 +7,7 @@ import type {
   ForegroundWindowInfo,
   FocusAnchorContext,
   CopyPasteResult,
-  ComboInsertPart,
+  MultiTokenInsertPart,
   TemplateValues,
 } from "./types";
 
@@ -44,9 +44,9 @@ export async function copyAndPasteContent(
   return invoke<CopyPasteResult>("copy_and_paste_content", { contentId, templateValues });
 }
 
-export async function comboPerformInsertSequence(
-  parts: ComboInsertPart[],
+export async function multiTokenPerformInsertSequence(
+  parts: MultiTokenInsertPart[],
   templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
-  return invoke<CopyPasteResult>("combo_perform_insert", { parts, templateValues });
+  return invoke<CopyPasteResult>("multi_token_perform_insert", { parts, templateValues });
 }

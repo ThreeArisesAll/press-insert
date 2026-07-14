@@ -6,8 +6,8 @@
 //! * [`show_insert_window`] / [`hide_insert_window`] — control the quick-insert
 //!   popup.
 //! * [`copy_and_paste_content`] — copy content to clipboard, paste into the
-//!   foreground app, and restore focus (single-insert flow).
-//! * [`combo_perform_insert`] — orchestrate the multi-part combo-insert flow
+//!   foreground app, and restore focus (single-token insert flow).
+//! * [`multi_token_perform_insert`] — orchestrate the multi-part multi-token insert flow
 //!   (write clipboard parts → simulate paste → restore focus).
 
 use crate::insert_session::{
@@ -23,7 +23,7 @@ use crate::shortcut::insert_flow::{
 };
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
-    prepare_combo_insert_parts, CopyPasteResult, FocusAnchorContext, FocusPreparationOptions,
+    prepare_multi_token_insert_parts, CopyPasteResult, FocusAnchorContext, FocusPreparationOptions,
     InsertFlowKind, InsertPartInput, PasteHotkeyMode,
 };
 use crate::ErrorContext;
@@ -34,13 +34,13 @@ use tauri_plugin_global_shortcut::{
 };
 
 /// Log + early-return on `Err`. Context is hardcoded to the only caller
-/// (`combo_perform_insert`); ponytail: parameterize if a second caller appears.
+/// (`multi_token_perform_insert`); ponytail: parameterize if a second caller appears.
 macro_rules! track_err {
     ($expr:expr) => {
         match $expr {
             Ok(val) => val,
             Err(e) => {
-                tracing::warn!(context = "[combo_perform_insert]", error = %e, "Insert stage failed");
+                tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
                 return Err(e);
             }
         }
@@ -320,14 +320,14 @@ pub async fn copy_and_paste_content(
 /// Handles the full multi-part insert flow with template variable substitution,
 /// clipboard write/paste sequencing, and post-paste window behavior restore.
 #[tauri::command]
-pub async fn combo_perform_insert(
+pub async fn multi_token_perform_insert(
     parts: Vec<InsertPartInput>,
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
 ) -> Result<CopyPasteResult, String> {
     tracing::debug!(
-        context = "[combo_perform_insert]",
+        context = "[multi_token_perform_insert]",
         stage = "clipboard_prepare",
         "Insert phase"
     );
@@ -339,7 +339,7 @@ pub async fn combo_perform_insert(
     let template_values = template_values.unwrap_or_default();
     tracing::debug!(
         context = std::env::consts::OS,
-        "combo_perform_insert runtime context"
+        "multi_token_perform_insert runtime context"
     );
 
     // Obtain the target application snapshot early so we can determine whether
@@ -355,7 +355,7 @@ pub async fn combo_perform_insert(
         crate::template::sanitize_template_values(&template_values, target_is_terminal);
 
     let op_started_at = std::time::Instant::now();
-    let sequence_parts = track_err!(prepare_combo_insert_parts(parts, &sanitized_values));
+    let sequence_parts = track_err!(prepare_multi_token_insert_parts(parts, &sanitized_values));
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
@@ -371,7 +371,7 @@ pub async fn combo_perform_insert(
     ));
 
     tracing::debug!(
-        context = "[combo_perform_insert]",
+        context = "[multi_token_perform_insert]",
         stage = "focus_prepare",
         "Insert phase"
     );
@@ -380,11 +380,11 @@ pub async fn combo_perform_insert(
         &state,
         InsertFlowKind::MultiToken,
         has_file_part,
-        "[combo_perform_insert]",
+        "[multi_token_perform_insert]",
         FocusPreparationOptions {
             unsupported_focus_log: None,
             unconfirmed_focus_log:
-                "[combo_perform_insert] Focus not confirmed before sequence paste, proceeding best-effort",
+                "[multi_token_perform_insert] Focus not confirmed before sequence paste, proceeding best-effort",
             stability_timeout_log: None,
             focus_stage_name: None,
         },
@@ -394,7 +394,7 @@ pub async fn combo_perform_insert(
     timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
     tracing::debug!(
-        context = "[combo_perform_insert]",
+        context = "[multi_token_perform_insert]",
         stage = "paste",
         "Insert phase"
     );
@@ -403,8 +403,8 @@ pub async fn combo_perform_insert(
         &sequence_parts,
         &app_handle,
         &state,
-        "[combo_perform_insert]",
-        "combo part",
+        "[multi_token_perform_insert]",
+        "multi token part",
         prepared_insert.focus_confirm_supported,
         crate::pi_trigger::load_auto_append_combo_space_from_db(&app_handle),
     )
@@ -412,7 +412,7 @@ pub async fn combo_perform_insert(
     timing.record_paste_dispatch(paste_dispatch_started_at);
 
     tracing::debug!(
-        context = "[combo_perform_insert]",
+        context = "[multi_token_perform_insert]",
         stage = "restore",
         "Insert phase"
     );
@@ -423,13 +423,13 @@ pub async fn combo_perform_insert(
             &app_handle,
             &state,
             thresholds.post_paste_restore_delay_ms,
-            "[combo_perform_insert]",
+            "[multi_token_perform_insert]",
         )
         .await;
     timing.record_post_paste_restore_wait(post_paste_restore_started_at);
 
     tracing::debug!(
-        context = "[combo_perform_insert]",
+        context = "[multi_token_perform_insert]",
         stage = "done",
         "Insert phase"
     );

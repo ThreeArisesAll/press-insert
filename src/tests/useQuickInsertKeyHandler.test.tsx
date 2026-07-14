@@ -86,7 +86,7 @@ describe("useQuickInsertKeyHandler", () => {
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith(
-        "combo_perform_insert",
+        "multi_token_perform_insert",
         expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "file" })]) }),
       );
     });
@@ -125,7 +125,7 @@ describe("useQuickInsertKeyHandler", () => {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenLastCalledWith("combo_perform_insert", {
+      expect(mockInvoke).toHaveBeenLastCalledWith("multi_token_perform_insert", {
         parts: [
           { kind: "text", text: "Second item" },
           { kind: "file", filePath: "/tmp/mock-image.png" },
@@ -181,7 +181,7 @@ describe("useQuickInsertKeyHandler", () => {
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith(
-        "combo_perform_insert",
+        "multi_token_perform_insert",
         expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "file" })]) }),
       );
     });
@@ -196,7 +196,7 @@ describe("useQuickInsertKeyHandler", () => {
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith(
-        "combo_perform_insert",
+        "multi_token_perform_insert",
         expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "file" })]) }),
       );
     });

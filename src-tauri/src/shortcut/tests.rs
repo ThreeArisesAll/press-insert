@@ -7,10 +7,11 @@ use super::foreground::{has_target_application_focus, is_focus_confirmation_supp
 use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
     build_insert_capability_diagnostics, detect_skippable_file_payload_error,
-    format_insert_sequence_part_error, is_file_path_unavailable_error, prepare_combo_insert_parts,
+    format_insert_sequence_part_error, is_file_path_unavailable_error,
     prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
-    should_skip_file_prepare_error, should_skip_insert_part_copy_error, ClipboardWriteMode,
-    InsertPart, InsertPartInput, PasteHotkeyMode,
+    prepare_multi_token_insert_parts, should_skip_file_prepare_error,
+    should_skip_insert_part_copy_error, ClipboardWriteMode, InsertPart, InsertPartInput,
+    PasteHotkeyMode,
 };
 use crate::database::{Content, ContentType};
 use crate::insert_session::{
@@ -341,13 +342,13 @@ fn file_prepare_failures_are_skippable_for_single_insert() {
 }
 
 #[test]
-fn prepare_combo_insert_parts_matches_single_insert_text_normalization() {
+fn prepare_multi_token_insert_parts_matches_single_insert_text_normalization() {
     let content = make_content(ContentType::Text, Some("hello {{name}}"), None);
     let template_values = make_template_values(&[("name", "world")]);
 
     let single_part = prepare_insert_part_from_content(&content, &template_values)
         .expect("single insert text should resolve");
-    let combo_parts = prepare_combo_insert_parts(
+    let multi_token_parts = prepare_multi_token_insert_parts(
         vec![InsertPartInput {
             kind: "text".to_string(),
             text: Some("hello {{name}}".to_string()),
@@ -357,7 +358,7 @@ fn prepare_combo_insert_parts_matches_single_insert_text_normalization() {
     )
     .expect("multi token insert text should resolve");
 
-    assert_eq!(combo_parts, vec![single_part]);
+    assert_eq!(multi_token_parts, vec![single_part]);
 }
 
 #[test]

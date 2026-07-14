@@ -6,9 +6,9 @@ export const INSERTION_SMOKE_LOG_PREFIXES = [
   "[copy_and_paste_content] Clipboard payload strategy",
   "[copy_and_paste_content] Clipboard readiness not fully confirmed within timeout...",
   "[copy_and_paste_content] Focus not confirmed before paste...",
-  "[combo_perform_insert] Clipboard payload strategy for part",
-  "[combo_perform_insert] Clipboard readiness not fully confirmed for part",
-  "[combo_perform_insert] Focus not confirmed before sequence paste...",
+  "[multi_token_perform_insert] Clipboard payload strategy for part",
+  "[multi_token_perform_insert] Clipboard readiness not fully confirmed for part",
+  "[multi_token_perform_insert] Focus not confirmed before sequence paste...",
 ];
 
 // Regex to parse structured stage timing lines emitted by log_stage_timing()
@@ -44,7 +44,7 @@ export function extractStageTimings(text) {
       const match = STAGE_TIMING_RE.exec(line);
       if (!match) return null;
       return {
-        flow: match[1], // e.g. "copy_and_paste_content" or "combo_perform_insert"
+        flow: match[1], // e.g. "copy_and_paste_content" or "multi_token_perform_insert"
         stage: match[2], // e.g. "clipboard_write_ms" or "total_ms"
         ms: parseInt(match[3], 10),
       };

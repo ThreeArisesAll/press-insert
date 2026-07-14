@@ -22,7 +22,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvoke.mockImplementation((command) => {
-      if (command === "combo_perform_insert") {
+      if (command === "multi_token_perform_insert") {
         return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
       }
       if (command === "extract_template_variables") {
@@ -130,7 +130,7 @@ describe("useQuickInsert multi token insert chaining", () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
-    expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", {
+    expect(mockInvoke).toHaveBeenCalledWith("multi_token_perform_insert", {
       parts: [{ kind: "text", text: "Alpha Beta" }],
       templateValues: {},
     });

@@ -374,7 +374,7 @@ fn main() {
             shortcut::get_foreground_window_info_cmd,
             shortcut::get_insert_target_focus_anchor_context,
             shortcut::copy_and_paste_content,
-            shortcut::combo_perform_insert,
+            shortcut::multi_token_perform_insert,
             screenshot::capture_page_screenshot,
             pressinsert_commands::get_settings,
             pressinsert_commands::get_default_style_system_prompts,
