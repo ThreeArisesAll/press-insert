@@ -26,6 +26,7 @@ pub use models::*;
 // Re-export pub(crate) items that external modules need
 pub(crate) use constants::*;
 pub(crate) use db::{app_data_dir, enforce_library_item_limit_with_cleanup};
+pub(crate) use media_store::build_content_media_filename;
 pub(crate) use validation::*;
 
 // ponytail: store traits deleted — Database inherent methods cover all callers;

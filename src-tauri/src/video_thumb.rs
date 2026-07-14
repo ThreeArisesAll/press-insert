@@ -114,7 +114,16 @@ pub fn generate_video_thumbnail(video_path: &Path, out_dir: &Path) -> Option<Pat
         unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.ok()?;
     let factory: IShellItemImageFactory = shell_item.cast().ok()?;
 
-    let hbmp = unsafe { factory.GetImage(SIZE { cx: crate::database::THUMBNAIL_MAX_WIDTH as i32, cy: crate::database::THUMBNAIL_MAX_HEIGHT as i32 }, SIIGBF_BIGGERSIZEOK) }.ok()?;
+    let hbmp = unsafe {
+        factory.GetImage(
+            SIZE {
+                cx: crate::database::THUMBNAIL_MAX_WIDTH as i32,
+                cy: crate::database::THUMBNAIL_MAX_HEIGHT as i32,
+            },
+            SIIGBF_BIGGERSIZEOK,
+        )
+    }
+    .ok()?;
 
     // Convert HBITMAP → BGRA pixels via GetDIBits on a compatible DC.
     let png_bytes = hbitmap_to_png(&hbmp)?;
@@ -222,14 +231,10 @@ fn finalize_thumb(out_dir: &Path, png_bytes: Vec<u8>) -> Option<PathBuf> {
     )
     .ok()?;
 
-    let target_name = format!(
-        "video_thumb_{}.jpg",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos()
-    );
-    let target_path = out_dir.join(target_name);
+    let target_path = out_dir.join(crate::database::build_content_media_filename(
+        "video_thumb_",
+        "jpg",
+    ));
     std::fs::write(&target_path, &jpeg_bytes).ok()?;
     Some(target_path)
 }

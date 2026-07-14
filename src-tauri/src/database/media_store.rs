@@ -14,7 +14,7 @@ static FILENAME_COUNTER: AtomicU64 = AtomicU64::new(0);
 /// Build a unique filename for content media files. Combines a
 /// nanosecond-precision timestamp with a monotonic counter tiebreaker so
 /// that rapid or concurrent calls never collide.
-pub(super) fn build_content_media_filename(kind: &str, extension: &str) -> String {
+pub(crate) fn build_content_media_filename(kind: &str, extension: &str) -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
