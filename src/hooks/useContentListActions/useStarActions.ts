@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { setContentStarred, getContentsBulk } from "../../api";
 import { useI18n } from "../../i18n";
 import { Content, ContentId, LibraryId } from "../../types";
@@ -38,6 +38,13 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
   } = input;
   const { t } = useI18n();
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<ContentId>>(new Set());
+  // ponytail: ref mirrors updatingStarIds for synchronous duplicate checks.
+  // The prior shouldProceed pattern set a closure var inside the setState
+  // updater, but React 18 skips eager-state computation when pending renders
+  // exist (e.g. focus-triggered store reloads) — the updater still runs later
+  // during render, adding the id to updatingStarIds without the try/finally
+  // cleanup, permanently disabling the button.
+  const updatingStarIdsRef = useRef<Set<ContentId>>(new Set());
 
   const resolveStarActionLabel = useCallback(
     (contentIds: number[]) => {
@@ -61,20 +68,14 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         orderedVisibleContentIdsRef.current,
       );
 
-      let shouldProceed = false;
-      setUpdatingStarIds((previous) => {
-        if (targetContentIds.some((id) => previous.has(id))) {
-          return previous;
-        }
-        const next = new Set(previous);
-        targetContentIds.forEach((id) => next.add(id));
-        shouldProceed = true;
-        return next;
-      });
-
-      if (!shouldProceed) {
+      if (targetContentIds.some((id) => updatingStarIdsRef.current.has(id))) {
         return;
       }
+
+      const nextUpdating = new Set(updatingStarIdsRef.current);
+      targetContentIds.forEach((id) => nextUpdating.add(id));
+      updatingStarIdsRef.current = nextUpdating;
+      setUpdatingStarIds(nextUpdating);
 
       const currentContents = useContentDataStore.getState().contents;
       const currentContentById = new Map(currentContents.map((content) => [content.id, content]));
@@ -85,11 +86,10 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
       const targetContentsForUpdate = orderStarToggleUpdates ? orderStarToggleUpdates(targetContents) : targetContents;
 
       if (targetContents.length === 0) {
-        setUpdatingStarIds((previous) => {
-          const next = new Set(previous);
-          targetContentIds.forEach((id) => next.delete(id));
-          return next;
-        });
+        const next = new Set(updatingStarIdsRef.current);
+        targetContentIds.forEach((id) => next.delete(id));
+        updatingStarIdsRef.current = next;
+        setUpdatingStarIds(next);
         return;
       }
 
@@ -166,11 +166,10 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         }
         console.error(`Failed to toggle star from ${scope}:`, error);
       } finally {
-        setUpdatingStarIds((previous) => {
-          const next = new Set(previous);
-          targetContentIds.forEach((id) => next.delete(id));
-          return next;
-        });
+        const next = new Set(updatingStarIdsRef.current);
+        targetContentIds.forEach((id) => next.delete(id));
+        updatingStarIdsRef.current = next;
+        setUpdatingStarIds(next);
       }
     },
     [scope, orderedSelectedContentIdsRef, orderedVisibleContentIdsRef, orderStarToggleUpdates, persistPositions],
