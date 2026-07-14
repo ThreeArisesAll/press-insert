@@ -315,7 +315,7 @@ pub async fn copy_and_paste_content(
         .await
 }
 
-/// Perform a full combo insert: write multiple parts to clipboard and paste them sequentially.
+/// Perform a full multi token insert: write multiple parts to clipboard and paste them sequentially.
 ///
 /// Handles the full multi-part insert flow with template variable substitution,
 /// clipboard write/paste sequencing, and post-paste window behavior restore.

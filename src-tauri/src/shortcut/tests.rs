@@ -355,7 +355,7 @@ fn prepare_combo_insert_parts_matches_single_insert_text_normalization() {
         }],
         &template_values,
     )
-    .expect("combo insert text should resolve");
+    .expect("multi token insert text should resolve");
 
     assert_eq!(combo_parts, vec![single_part]);
 }

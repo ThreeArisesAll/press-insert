@@ -60,7 +60,7 @@ async function diagnoseE2EData() {
         });
 
         if (textContents.length >= 2) {
-          console.log(`  Combo Insert: Press "-" in PressInsert window to enter combo mode`);
+          console.log(`  Multi Token Insert: Press "-" in PressInsert window to enter multi token mode`);
           console.log(`                Enter "${textContents[0].display_id}" press "+"`);
           console.log(`                Enter "${textContents[1].display_id}" press Enter`);
         }

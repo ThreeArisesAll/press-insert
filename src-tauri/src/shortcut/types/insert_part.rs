@@ -144,7 +144,7 @@ pub(crate) fn prepare_insert_part_from_combo_input(
     }
 }
 
-/// Assemble a sequence of [`InsertPart`]s from combo insert parts.
+/// Assemble a sequence of [`InsertPart`]s from multi token insert parts.
 ///
 /// Returns an error if all parts are filtered out (e.g. blank text/file paths).
 pub(crate) fn prepare_combo_insert_parts(

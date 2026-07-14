@@ -188,12 +188,12 @@ fn combo_delays_under_200ms() {
 fn inter_part_delays_under_200ms() {
     assert!(
         INTER_PART_TEXT_DELAY_MS <= 150,
-        "INTER_PART_TEXT_DELAY_MS ({}) too high — slows down combo insert",
+        "INTER_PART_TEXT_DELAY_MS ({}) too high — slows down multi token insert",
         INTER_PART_TEXT_DELAY_MS,
     );
     assert!(
         INTER_PART_FILE_DELAY_MS <= 200,
-        "INTER_PART_FILE_DELAY_MS ({}) too high — slows down combo insert",
+        "INTER_PART_FILE_DELAY_MS ({}) too high — slows down multi token insert",
         INTER_PART_FILE_DELAY_MS,
     );
 }

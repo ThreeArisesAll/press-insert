@@ -245,7 +245,7 @@ describe("tauri API shortcut and insert operations", () => {
 // ---------------------------------------------------------------------------
 // Multi Token Insert API
 // ---------------------------------------------------------------------------
-describe("tauri API combo insert operations", () => {
+describe("tauri API multi token insert operations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

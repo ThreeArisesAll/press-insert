@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { useQuickInsertStore } from "../store/useQuickInsertStore";
 
-describe("useQuickInsertStore — combo insert support", () => {
+describe("useQuickInsertStore — multi token insert support", () => {
   beforeEach(() => {
     useQuickInsertStore.getState().returnToNormal();
   });

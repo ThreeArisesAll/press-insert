@@ -18,7 +18,7 @@ vi.mock("../utils/templateInsert", () => ({
   EMPTY_TEMPLATE_VALUES: {},
 }));
 
-describe("useQuickInsert combo insert chaining", () => {
+describe("useQuickInsert multi token insert chaining", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvoke.mockImplementation((command) => {
