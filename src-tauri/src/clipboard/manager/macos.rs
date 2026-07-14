@@ -14,7 +14,6 @@ use crate::clipboard::content::{
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
-use crate::clipboard::persistence;
 /// Start the macOS-specific clipboard monitoring loop.
 ///
 /// Uses `NSPasteboard.changeCount` to detect clipboard changes efficiently,
@@ -49,10 +48,7 @@ pub(crate) fn start_platform_monitoring(
 
             let mut observed_change = false;
             let try_save = |content: ClipboardContent| -> bool {
-                let hash = content.hash_content();
-                super::core::ClipboardManager::save_if_content_changed(&last_hash, hash, || {
-                    persistence::save_content_static(&app_handle, content)
-                })
+                super::core::ClipboardManager::save_or_move_to_top(&last_hash, &app_handle, content)
             };
 
             // Fix #2: GIF check uses if-else (not sequential if) so that when

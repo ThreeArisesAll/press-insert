@@ -12,6 +12,7 @@ use tauri::AppHandle;
 
 use crate::clipboard::content::{is_url_text, ClipboardContent, CLIPBOARD_TEST_SENTINEL};
 use crate::clipboard::image;
+use crate::clipboard::persistence;
 use crate::ErrorContext;
 
 // ============================================================================
@@ -79,37 +80,6 @@ impl ClipboardManager {
     // Content Hashing & Dedup
     // ========================================================================
 
-    /// Check whether content has changed before saving.
-    ///
-    /// Compares `content_hash` against the stored `last_hash`. If different,
-    /// runs `save_fn`; on success the hash is updated.
-    pub(crate) fn save_if_content_changed<F>(
-        last_hash: &Arc<Mutex<Option<u64>>>,
-        content_hash: u64,
-        save_fn: F,
-    ) -> bool
-    where
-        F: FnOnce() -> Result<(), String>,
-    {
-        let should_save = match last_hash.lock() {
-            Ok(last) => *last != Some(content_hash),
-            Err(_) => false,
-        };
-
-        if !should_save {
-            return false;
-        }
-
-        if save_fn().is_ok() {
-            if let Ok(mut last) = last_hash.lock() {
-                *last = Some(content_hash);
-            }
-            return true;
-        }
-
-        false
-    }
-
     /// Synchronize the last content hash with the current clipboard content.
     ///
     /// Called after clipboard monitoring is paused (e.g., during insert
@@ -164,6 +134,35 @@ impl ClipboardManager {
     fn set_last_hash(&self, hash: u64) {
         if let Ok(mut last) = self.last_content_hash.lock() {
             *last = Some(hash);
+        }
+    }
+
+    /// Save content if it has changed, or move the existing record to the top
+    /// if the hash matches (clipboard changed but content is identical).
+    ///
+    /// Returns `true` if clipboard activity was observed (saved or moved).
+    pub(crate) fn save_or_move_to_top(
+        last_hash: &Arc<Mutex<Option<u64>>>,
+        app_handle: &AppHandle,
+        content: ClipboardContent,
+    ) -> bool {
+        let hash = content.hash_content();
+        let should_save = match last_hash.lock() {
+            Ok(guard) => *guard != Some(hash),
+            Err(_) => false,
+        };
+
+        if should_save {
+            if persistence::save_content_static(app_handle, content).is_ok() {
+                if let Ok(mut last) = last_hash.lock() {
+                    *last = Some(hash);
+                }
+                return true;
+            }
+            false
+        } else {
+            let _ = persistence::move_content_to_top(app_handle, &content);
+            true
         }
     }
 

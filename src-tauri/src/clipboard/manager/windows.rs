@@ -14,7 +14,6 @@ use crate::clipboard::content::{
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
-use crate::clipboard::persistence;
 /// Start the Windows-specific clipboard monitoring loop.
 ///
 /// Uses `GetClipboardSequenceNumber` to detect clipboard changes efficiently,
@@ -50,10 +49,7 @@ pub(crate) fn start_platform_monitoring(
 
             // Check for GIF before arboard (which decodes images)
             let try_save = |content: ClipboardContent| -> bool {
-                let hash = content.hash_content();
-                super::core::ClipboardManager::save_if_content_changed(&last_hash, hash, || {
-                    persistence::save_content_static(&app_handle, content)
-                })
+                super::core::ClipboardManager::save_or_move_to_top(&last_hash, &app_handle, content)
             };
 
             let mut observed_change = false;

@@ -1219,3 +1219,137 @@ fn replacing_duplicates_non_starred_still_goes_below_starred() {
         "starred content should remain at position 0"
     );
 }
+
+// --- move_file_content_to_top_by_fingerprint ---
+
+#[test]
+fn move_by_fingerprint_moves_existing_record_to_top() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // Create a file record with fingerprint "fp".
+    let original = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/v1.png",
+            Some("fp"),
+            temp_dir.path(),
+        )
+        .expect("file should be created");
+
+    // Other content pushes it down.
+    db.create_content(make_text_input(library.id, "other"))
+        .expect("other content should be created");
+
+    // Verify it's no longer at position 0.
+    let contents = db.get_contents(library.id).expect("should query");
+    let before = contents
+        .iter()
+        .find(|c| c.id == original.id)
+        .expect("original should exist");
+    assert!(before.position > 0, "should not be at top before move");
+
+    // Move by fingerprint without writing a new file.
+    let result = db
+        .move_file_content_to_top_by_fingerprint(library.id, "fp")
+        .expect("move should succeed");
+
+    assert!(result.is_some(), "should find and move existing record");
+    let moved = result.unwrap();
+    assert_eq!(moved.id, original.id, "record ID should be preserved");
+    assert_eq!(
+        moved.file_path.as_deref(),
+        Some("/data/v1.png"),
+        "file_path should NOT be updated — no new file was written"
+    );
+    assert_eq!(moved.position, 0, "should be at top after move");
+}
+
+#[test]
+fn move_by_fingerprint_returns_none_when_no_match() {
+    let db = setup_test_db();
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    db.create_content(make_text_input(library.id, "hello"))
+        .expect("content should be created");
+
+    let result = db
+        .move_file_content_to_top_by_fingerprint(library.id, "nonexistent-fp")
+        .expect("query should succeed");
+
+    assert!(result.is_none(), "should return None when no match found");
+}
+
+#[test]
+fn move_by_fingerprint_starred_moves_to_position_zero() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    // Create a starred file record at position 1 (below another starred item).
+    let star_a = db
+        .create_content(make_text_input(library.id, "star-a"))
+        .expect("content should be created");
+    db.conn
+        .execute(
+            "UPDATE contents SET is_starred = 1, position = 0 WHERE id = ?1",
+            params![star_a.id],
+        )
+        .expect("should star content");
+
+    let target = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/target.png",
+            Some("fp-target"),
+            temp_dir.path(),
+        )
+        .expect("target should be created");
+    db.conn
+        .execute(
+            "UPDATE contents SET is_starred = 1, position = 1 WHERE id = ?1",
+            params![target.id],
+        )
+        .expect("should star target");
+
+    let result = db
+        .move_file_content_to_top_by_fingerprint(library.id, "fp-target")
+        .expect("move should succeed");
+
+    let moved = result.expect("should find record");
+    assert_eq!(moved.id, target.id);
+    assert_eq!(
+        moved.position, 0,
+        "starred content should move to position 0"
+    );
+}
+
+#[test]
+fn move_by_fingerprint_noop_when_already_at_top() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let library = create_test_library(&db, LibraryType::Clipboard);
+
+    let top = db
+        .create_file_content_replacing_duplicates(
+            library.id,
+            "/data/top.png",
+            Some("fp-top"),
+            temp_dir.path(),
+        )
+        .expect("top file should be created");
+
+    let original_position = top.position;
+
+    let result = db
+        .move_file_content_to_top_by_fingerprint(library.id, "fp-top")
+        .expect("move should succeed");
+
+    let moved = result.expect("should find record");
+    assert_eq!(moved.id, top.id);
+    assert_eq!(
+        moved.position, original_position,
+        "position should not change when already at top"
+    );
+}

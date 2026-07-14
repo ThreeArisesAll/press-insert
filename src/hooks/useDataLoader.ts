@@ -132,13 +132,15 @@ export function useDataLoader(): UseDataLoaderReturn {
         useContentDataStore.getState().setContents(newContents);
 
         if (trackNewClipboardContent && useLibraryStore.getState().selectedLibraryId === libraryId) {
-          const oldPositionById = new Map(
-            currentContents.filter((c) => c.library_id === libraryId).map((c) => [c.id, c.position] as const),
+          const oldDataById = new Map(
+            currentContents
+              .filter((c) => c.library_id === libraryId)
+              .map((c) => [c.id, { position: c.position, updated_at: c.updated_at }] as const),
           );
           const changedItem = contents
             .filter((c) => {
-              const oldPos = oldPositionById.get(c.id);
-              return oldPos === undefined || oldPos !== c.position;
+              const old = oldDataById.get(c.id);
+              return old === undefined || old.position !== c.position || old.updated_at !== c.updated_at;
             })
             .sort((a, b) => a.position - b.position)[0];
           if (changedItem) {

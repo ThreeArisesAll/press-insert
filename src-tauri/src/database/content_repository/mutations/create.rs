@@ -311,30 +311,18 @@ impl Database {
                 }
 
                 // Move primary to the target position if not already there.
-                // Starred content moves to position 0 (top of starred section);
-                // non-starred content moves to the first non-starred position
-                // (below any starred items).
-                let target_position = if primary_is_starred {
-                    0
-                } else {
-                    self.compute_insertion_position(library_id)
-                        .map_err(|e| e.to_string())?
-                };
+                let target_position =
+                    self.compute_target_position(library_id, primary_is_starred)?;
 
                 if primary_position > target_position {
                     // Shift items between target and primary's old position up by 1,
                     // excluding the primary itself.
-                    self.conn
-                        .execute(
-                            "UPDATE contents
-                             SET position = position + 1
-                             WHERE library_id = ?1
-                               AND position >= ?2
-                               AND position < ?3
-                               AND id != ?4",
-                            params![library_id, target_position, primary_position, primary_id],
-                        )
-                        .map_err(|e| e.to_string())?;
+                    self.shift_positions_range_excluding(
+                        library_id,
+                        target_position,
+                        primary_position,
+                        primary_id,
+                    )?;
                     if content_fingerprint.is_some() {
                         self.conn
                             .execute(
@@ -436,6 +424,118 @@ impl Database {
         }
     }
 
+    /// Move an existing file content record to the top of the library by
+    /// content fingerprint, without writing a new file or creating a new
+    /// record or updating `file_path`.
+    ///
+    /// Called when the clipboard change count changed but the content hash
+    /// matches the last saved hash — the user re-copied the same image.
+    ///
+    /// Returns `Ok(Some(content))` if a record was found and moved,
+    /// `Ok(None)` if no matching record was found.
+    pub fn move_file_content_to_top_by_fingerprint(
+        &self,
+        library_id: i64,
+        content_fingerprint: &str,
+    ) -> Result<Option<Content>, String> {
+        let now = chrono::Utc::now().timestamp();
+        self.conn
+            .execute_batch("BEGIN IMMEDIATE TRANSACTION")
+            .map_err(|e| e.to_string())?;
+
+        let operation_result: Result<Option<i64>, String> = (|| {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, position, is_starred
+                     FROM contents
+                     WHERE library_id = ?1
+                       AND content_type = ?2
+                       AND content_fingerprint = ?3
+                     ORDER BY position ASC",
+                )
+                .map_err(|e| e.to_string())?;
+
+            let rows = stmt
+                .query_map(
+                    params![library_id, ContentType::File, content_fingerprint],
+                    |row| {
+                        Ok((
+                            row.get::<_, i64>(0)?,
+                            row.get::<_, i64>(1)?,
+                            row.get::<_, bool>(2)?,
+                        ))
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+
+            let mut primary: Option<(i64, i64, bool)> = None;
+            let mut extra_ids: Vec<i64> = Vec::new();
+
+            for row in rows {
+                let (id, position, is_starred) = row.map_err(|e| e.to_string())?;
+                if primary.is_none() {
+                    primary = Some((id, position, is_starred));
+                } else {
+                    extra_ids.push(id);
+                }
+            }
+
+            let Some((primary_id, primary_position, primary_is_starred)) = primary else {
+                return Ok(None);
+            };
+
+            // Delete extra duplicates.
+            for &id in &extra_ids {
+                self.conn
+                    .execute("DELETE FROM contents WHERE id = ?1", params![id])
+                    .map_err(|e| e.to_string())?;
+            }
+
+            let target_position = self.compute_target_position(library_id, primary_is_starred)?;
+
+            if primary_position > target_position {
+                self.shift_positions_range_excluding(
+                    library_id,
+                    target_position,
+                    primary_position,
+                    primary_id,
+                )?;
+                self.conn
+                    .execute(
+                        "UPDATE contents SET position = ?1, updated_at = ?2 WHERE id = ?3",
+                        params![target_position, now, primary_id],
+                    )
+                    .map_err(|e| e.to_string())?;
+            } else {
+                self.conn
+                    .execute(
+                        "UPDATE contents SET updated_at = ?1 WHERE id = ?2",
+                        params![now, primary_id],
+                    )
+                    .map_err(|e| e.to_string())?;
+            }
+
+            Ok(Some(primary_id))
+        })();
+
+        match operation_result {
+            Ok(maybe_id) => {
+                self.conn
+                    .execute_batch("COMMIT")
+                    .map_err(|e| e.to_string())?;
+                match maybe_id {
+                    Some(id) => self.get_content(id).map(Some).map_err(|e| e.to_string()),
+                    None => Ok(None),
+                }
+            }
+            Err(err) => {
+                let _ = self.conn.execute_batch("ROLLBACK");
+                Err(err)
+            }
+        }
+    }
+
     /// Compute the insertion position for a new content item in the given library.
     ///
     /// Returns the position of the first non-starred item (so the new item is
@@ -471,6 +571,46 @@ impl Database {
              WHERE library_id = ?1 AND position >= ?2",
             params![library_id, insertion_position],
         )?;
+        Ok(())
+    }
+
+    /// Compute the move-to-top target position for a content item.
+    ///
+    /// Starred content targets position 0 (top of starred section);
+    /// non-starred content targets the first non-starred position
+    /// (below any starred items).
+    fn compute_target_position(&self, library_id: i64, is_starred: bool) -> Result<i64, String> {
+        if is_starred {
+            Ok(0)
+        } else {
+            self.compute_insertion_position(library_id)
+                .map_err(|e| e.to_string())
+        }
+    }
+
+    /// Shift positions in the range [target, before) by +1, excluding `exclude_id`.
+    ///
+    /// Used when moving an existing record to the top: items between the
+    /// target position and the record's old position are shifted down by 1
+    /// to make room.
+    fn shift_positions_range_excluding(
+        &self,
+        library_id: i64,
+        target: i64,
+        before: i64,
+        exclude_id: i64,
+    ) -> Result<(), String> {
+        self.conn
+            .execute(
+                "UPDATE contents
+                 SET position = position + 1
+                 WHERE library_id = ?1
+                   AND position >= ?2
+                   AND position < ?3
+                   AND id != ?4",
+                params![library_id, target, before, exclude_id],
+            )
+            .map_err(|e| e.to_string())?;
         Ok(())
     }
 }

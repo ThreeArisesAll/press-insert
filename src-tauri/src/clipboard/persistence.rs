@@ -100,3 +100,45 @@ pub fn save_content_static(
 
     Ok(())
 }
+
+/// Move an existing clipboard content record to the top of the library.
+///
+/// Called when the clipboard change count changed but the content hash
+/// matches — the user re-copied the same content. Does NOT write files
+/// or create new records (Text/Url/FilePath delegate to the existing
+/// `create_*_content_replacing_duplicates` which will find the existing
+/// record and move it to top; BinaryFile uses fingerprint-only lookup
+/// to avoid writing a duplicate file).
+pub fn move_content_to_top(
+    app_handle: &AppHandle,
+    content: &ClipboardContent,
+) -> Result<(), String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .context("Failed to get app data directory")?;
+
+    match content {
+        ClipboardContent::Text(ref text) => {
+            crate::services::create_clipboard_text_content(app_handle, &app_data_dir, text)?;
+        }
+        ClipboardContent::Url(ref url) => {
+            crate::services::create_clipboard_url_content(app_handle, &app_data_dir, url)?;
+        }
+        ClipboardContent::FilePath(ref file_path) => {
+            crate::services::create_clipboard_file_content(
+                app_handle,
+                &app_data_dir,
+                file_path,
+                None,
+            )?;
+        }
+        ClipboardContent::BinaryFile { ref data, .. } => {
+            let fingerprint = format!("{:x}", Sha256::digest(data));
+            crate::services::move_clipboard_file_content_to_top(app_handle, &fingerprint)?;
+        }
+    }
+
+    let _ = app_handle.emit(crate::events::CLIPBOARD_NEW, ());
+    Ok(())
+}

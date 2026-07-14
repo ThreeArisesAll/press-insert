@@ -226,6 +226,79 @@ describe("useDataLoader", () => {
     });
   });
 
+  it("auto-selects content re-copied to top when only updated_at changed", async () => {
+    const libraries = [
+      {
+        id: asContentId(10),
+        name: "Clipboard History",
+        library_type: "clipboard" as const,
+        position: 0,
+        created_at: 1,
+        updated_at: 1,
+      },
+    ];
+
+    mockInvoke.mockImplementation((command: string, args?: { libraryId?: number }) => {
+      if (command === "get_libraries") {
+        return Promise.resolve(libraries);
+      }
+      if (command === "get_contents_bulk") {
+        return Promise.resolve([
+          {
+            id: asContentId(1),
+            library_id: asLibraryId(10),
+            content_type: "text",
+            text_value: "hello",
+            file_path: null,
+            position: 0,
+            is_starred: false,
+            created_at: 1,
+            updated_at: 1,
+          },
+        ]);
+      }
+      // After re-copy: same id, same position (already at top), but updated_at bumped
+      if (command === "get_contents" && args?.libraryId === 10) {
+        return Promise.resolve([
+          {
+            id: asContentId(1),
+            library_id: asLibraryId(10),
+            content_type: "text",
+            text_value: "hello",
+            file_path: null,
+            position: 0,
+            is_starred: false,
+            created_at: 1,
+            updated_at: 2,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    let clipboardEventHandler: (() => Promise<void>) | null = null;
+    mockListen.mockImplementation(async (_eventName: string, handler: () => Promise<void>) => {
+      clipboardEventHandler = handler;
+      return () => {};
+    });
+
+    const { useDataLoader, useContentUiStore, useContentDataStore } = await loadFreshModules();
+    renderHook(() => useDataLoader());
+
+    await waitFor(() => {
+      expect(clipboardEventHandler).not.toBeNull();
+    });
+
+    await act(async () => {
+      await clipboardEventHandler?.();
+    });
+
+    await waitFor(() => {
+      expect(useContentUiStore.getState().lastAddedContentId).toBe(1);
+      expect(useContentDataStore.getState().selectedContentId).toBe(1);
+    });
+  });
+
   it("refreshes clipboard library on clipboard event even when another library is selected", async () => {
     const libraries = [
       {

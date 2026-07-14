@@ -1,8 +1,8 @@
 //! Unit tests for the platform-agnostic core of `ClipboardManager`.
 //!
-//! These cover the content hashing / dedup decision (`save_if_content_changed`)
-//! and the content selection logic (`choose_content_from_candidates`) — both
-//! `pub(crate)` and exercised by every monitoring path on every platform.
+//! These cover the content selection logic
+//! (`choose_content_from_candidates`) — `pub(crate)` and exercised by every
+//! monitoring path on every platform.
 //!
 //! Platform-specific paths (Windows `GetClipboardSequenceNumber`, macOS
 //! `NSPasteboard` Objective-C calls) require a live OS clipboard and are
@@ -10,63 +10,6 @@
 
 use super::core::ClipboardManager;
 use crate::clipboard::content::ClipboardContent;
-use std::sync::{Arc, Mutex};
-
-// -----------------------------------------------------------------------
-// save_if_content_changed
-// -----------------------------------------------------------------------
-
-#[test]
-fn save_if_content_changed_saves_on_first_call() {
-    let last_hash = Arc::new(Mutex::new(None));
-    let saved = ClipboardManager::save_if_content_changed(&last_hash, 42, || Ok(()));
-    assert!(saved);
-    assert_eq!(*last_hash.lock().unwrap(), Some(42));
-}
-
-#[test]
-fn save_if_content_changed_skips_duplicate_hash() {
-    let last_hash = Arc::new(Mutex::new(Some(42)));
-    let saved = ClipboardManager::save_if_content_changed(&last_hash, 42, || {
-        panic!("save_fn must not be called")
-    });
-    assert!(!saved);
-    assert_eq!(*last_hash.lock().unwrap(), Some(42));
-}
-
-#[test]
-fn save_if_content_changed_saves_when_hash_differs() {
-    let last_hash = Arc::new(Mutex::new(Some(42)));
-    let saved = ClipboardManager::save_if_content_changed(&last_hash, 99, || Ok(()));
-    assert!(saved);
-    assert_eq!(*last_hash.lock().unwrap(), Some(99));
-}
-
-#[test]
-fn save_if_content_changed_does_not_update_hash_on_save_failure() {
-    let last_hash = Arc::new(Mutex::new(Some(42)));
-    let saved =
-        ClipboardManager::save_if_content_changed(&last_hash, 99, || Err("disk full".to_string()));
-    assert!(!saved);
-    // Hash must remain 42 so the next attempt re-tries
-    assert_eq!(*last_hash.lock().unwrap(), Some(42));
-}
-
-#[test]
-fn save_if_content_changed_returns_false_when_lock_is_poisoned() {
-    // A poisoned mutex returns `Err(PoisonError)` from `lock()`. The
-    // implementation must treat that as "skip save" — no panic, no save.
-    let last_hash = Arc::new(Mutex::new(None::<u64>));
-    let last_hash_for_panic = last_hash.clone();
-    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
-        let _guard = last_hash_for_panic.lock().unwrap();
-        panic!("intentional panic while holding lock");
-    }));
-    // The mutex is now poisoned. The next call must still succeed
-    // (not panic) and skip the save.
-    let saved = ClipboardManager::save_if_content_changed(&last_hash, 42, || Ok(()));
-    assert!(!saved);
-}
 
 // -----------------------------------------------------------------------
 // choose_content_from_candidates

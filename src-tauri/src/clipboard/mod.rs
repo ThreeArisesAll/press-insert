@@ -113,8 +113,6 @@ mod tests {
     use crate::clipboard::manager::ClipboardManager;
     use crate::clipboard::monitor::MonitorCadence;
     use crate::clipboard::persistence;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
     #[test]
@@ -156,49 +154,6 @@ mod tests {
         // ponytail: empty string test covers both empty and whitespace-only cases
         let content = ClipboardManager::choose_content_from_candidates(Some("".to_string()), None);
         assert_eq!(content, None);
-    }
-
-    #[test]
-    fn save_if_content_changed_does_not_update_hash_on_save_failure() {
-        let last_hash = Arc::new(Mutex::new(None));
-        let calls = Arc::new(AtomicUsize::new(0));
-
-        ClipboardManager::save_if_content_changed(&last_hash, 42, || {
-            calls.fetch_add(1, Ordering::SeqCst);
-            Err("save failed".to_string())
-        });
-
-        assert_eq!(calls.load(Ordering::SeqCst), 1);
-        assert_eq!(
-            *last_hash.lock().expect("hash lock should be available"),
-            None,
-            "hash should not be updated when save fails"
-        );
-    }
-
-    #[test]
-    fn save_if_content_changed_updates_hash_only_after_success() {
-        let last_hash = Arc::new(Mutex::new(None));
-        let calls = Arc::new(AtomicUsize::new(0));
-
-        ClipboardManager::save_if_content_changed(&last_hash, 99, || {
-            calls.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        });
-        ClipboardManager::save_if_content_changed(&last_hash, 99, || {
-            calls.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        });
-
-        assert_eq!(
-            calls.load(Ordering::SeqCst),
-            1,
-            "same hash should not trigger a second save after successful persistence"
-        );
-        assert_eq!(
-            *last_hash.lock().expect("hash lock should be available"),
-            Some(99)
-        );
     }
 
     #[test]
