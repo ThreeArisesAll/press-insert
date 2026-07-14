@@ -406,7 +406,7 @@ pub async fn multi_token_perform_insert(
         "[multi_token_perform_insert]",
         "multi token part",
         prepared_insert.focus_confirm_supported,
-        crate::pi_trigger::load_auto_append_combo_space_from_db(&app_handle),
+        crate::pi_trigger::load_auto_append_multi_token_space_from_db(&app_handle),
     )
     .await;
     timing.record_paste_dispatch(paste_dispatch_started_at);

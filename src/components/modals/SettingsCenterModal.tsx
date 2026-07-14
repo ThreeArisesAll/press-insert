@@ -35,7 +35,7 @@ import {
   useTheme,
   useWindowBehavior,
   useIsPro,
-  useAutoAppendComboSpace,
+  useAutoAppendMultiTokenSpace,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useQuickSettingsBarVisible,
@@ -86,14 +86,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
   const isPro = useIsPro();
-  const autoAppendComboSpace = useAutoAppendComboSpace();
+  const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const quickSettingsBarVisible = useQuickSettingsBarVisible();
   const {
     setTheme,
     setWindowBehavior,
-    setAutoAppendComboSpace,
+    setAutoAppendMultiTokenSpace,
     setContentItemTooltipEnabled,
     setSoundEnabled,
     setQuickSettingsBarVisible,
@@ -389,8 +389,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <SettingsSwitch
               title={t("settings.autoSpace")}
               description={t("settings.autoSpaceDesc")}
-              checked={autoAppendComboSpace}
-              onToggle={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+              checked={autoAppendMultiTokenSpace}
+              onToggle={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
             />
           </ModalSection>
         )}

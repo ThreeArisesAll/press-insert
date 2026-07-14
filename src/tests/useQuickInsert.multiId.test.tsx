@@ -254,7 +254,7 @@ describe("useQuickInsert multi token insert chaining", () => {
 
   it("joins multi-content preview per Auto-Space setting", () => {
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
+      useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(true);
     });
     const { result } = renderHook(() => useQuickInsert());
 
@@ -274,12 +274,12 @@ describe("useQuickInsert multi token insert chaining", () => {
 
     // Auto-Space off → no separator between text items
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendComboSpace(false);
+      useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
     });
     expect(result.current.multiPreviewText).toBe("AlphaBeta");
 
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
+      useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(true);
     });
   });
 

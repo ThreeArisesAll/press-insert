@@ -33,7 +33,7 @@ import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import {
   useTheme,
   useWindowBehavior,
-  useAutoAppendComboSpace,
+  useAutoAppendMultiTokenSpace,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useIsPro,
@@ -76,11 +76,11 @@ export interface QuickSettingsBarProps {
 export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideClick, onLicenseClick }) => {
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
-  const autoAppendComboSpace = useAutoAppendComboSpace();
+  const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const isPro = useIsPro();
-  const { setTheme, setWindowBehavior, setAutoAppendComboSpace, setContentItemTooltipEnabled, setSoundEnabled } =
+  const { setTheme, setWindowBehavior, setAutoAppendMultiTokenSpace, setContentItemTooltipEnabled, setSoundEnabled } =
     useUIActions();
   const { prefs, updatePrefs } = useHotkeySettings();
   const triggerMode = prefs?.hotkey.mode ?? "toggle";
@@ -373,17 +373,17 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           </button>
         </Tooltip>
 
-        <Tooltip content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
+        <Tooltip content={autoAppendMultiTokenSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
           <button
             type="button"
-            onClick={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+            onClick={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${autoAppendMultiTokenSpace ? "text-primary" : "text-foreground"}`}
             aria-label={t("nav.toggleAutoSpace")}
-            aria-pressed={autoAppendComboSpace}
+            aria-pressed={autoAppendMultiTokenSpace}
           >
-            {autoAppendComboSpace ?
+            {autoAppendMultiTokenSpace ?
               <AutoSpaceOn className="w-4 h-4" />
             : <AutoSpaceOff className="w-4 h-4" />}
           </button>

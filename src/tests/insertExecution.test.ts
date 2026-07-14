@@ -25,7 +25,7 @@ vi.mock("../utils/templateInsert", () => ({
 describe("insertExecution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
+    useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(true);
     useContentDataStore.getState().setContents([]);
     mockMultiTokenPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockResolveTemplateValuesForText.mockResolvedValue({});

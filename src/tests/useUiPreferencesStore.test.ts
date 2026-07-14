@@ -15,7 +15,7 @@ beforeEach(() => {
   useUiPreferencesStore.setState({
     theme: "system",
     windowBehavior: "normal",
-    autoAppendComboSpace: true,
+    autoAppendMultiTokenSpace: true,
     contentItemTooltipEnabled: false,
     soundEnabled: true,
     contentSortMode: "manual",
@@ -32,9 +32,9 @@ describe("useUiPreferencesStore — simple setters", () => {
     expect(useUiPreferencesStore.getState().theme).toBe("dark");
   });
 
-  it("sets autoAppendComboSpace", () => {
-    useUiPreferencesStore.getState().setAutoAppendComboSpace(false);
-    expect(useUiPreferencesStore.getState().autoAppendComboSpace).toBe(false);
+  it("sets autoAppendMultiTokenSpace", () => {
+    useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
+    expect(useUiPreferencesStore.getState().autoAppendMultiTokenSpace).toBe(false);
   });
 
   it("sets contentItemTooltipEnabled", () => {

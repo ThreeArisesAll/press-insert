@@ -32,7 +32,7 @@ export {
   useUiPreferencesStore,
   useTheme,
   useWindowBehavior,
-  useAutoAppendComboSpace,
+  useAutoAppendMultiTokenSpace,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useQuickSettingsBarVisible,

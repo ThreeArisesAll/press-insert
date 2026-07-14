@@ -23,7 +23,8 @@ use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{emit_template_values_request, PendingTemplateJobStore};
 use super::types::{
-    parse_bool_setting, AUTO_APPEND_COMBO_SPACE_DEFAULT, AUTO_APPEND_COMBO_SPACE_SETTING_KEY,
+    parse_bool_setting, AUTO_APPEND_MULTI_TOKEN_SPACE_DEFAULT,
+    AUTO_APPEND_MULTI_TOKEN_SPACE_SETTING_KEY,
 };
 use crate::insert_types::{content_matches_token, InsertPart, RapidToken};
 use crate::shortcut::types::{prepare_insert_parts_from_contents, renderable_text_for_content};
@@ -99,11 +100,14 @@ impl std::fmt::Display for DirectInsertError {
     }
 }
 
-pub(crate) fn load_auto_append_combo_space_from_db<R: Runtime>(app_handle: &AppHandle<R>) -> bool {
-    let raw_value = crate::services::get_setting(app_handle, AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
-        .ok()
-        .flatten();
-    parse_bool_setting(raw_value, AUTO_APPEND_COMBO_SPACE_DEFAULT)
+pub(crate) fn load_auto_append_multi_token_space_from_db<R: Runtime>(
+    app_handle: &AppHandle<R>,
+) -> bool {
+    let raw_value =
+        crate::services::get_setting(app_handle, AUTO_APPEND_MULTI_TOKEN_SPACE_SETTING_KEY)
+            .ok()
+            .flatten();
+    parse_bool_setting(raw_value, AUTO_APPEND_MULTI_TOKEN_SPACE_DEFAULT)
 }
 
 pub(crate) fn collect_direct_insert_template_variables(
@@ -135,7 +139,7 @@ fn lookup_direct_insert_context<R: Runtime>(
     app_handle: &AppHandle<R>,
     tokens: &[RapidToken],
 ) -> Result<DirectInsertLookupContext, DirectInsertError> {
-    let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
+    let auto_append_space = load_auto_append_multi_token_space_from_db(app_handle);
 
     let contents = crate::services::get_contents_by_tokens(app_handle, tokens)
         .map_err(DirectInsertError::Other)?;

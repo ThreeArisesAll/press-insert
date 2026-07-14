@@ -8,7 +8,7 @@ import type { Content } from "../types";
 import { getContentPreviewText, isFileContent } from "../utils/contentType";
 import { buildContentTokenIndex, findContentByToken } from "../utils/contentRapidId";
 import { buildOrderedContentInsertPayload, executeOrderedContentInsert } from "../utils/insertExecution";
-import { useAutoAppendComboSpace } from "../store/useUiPreferencesStore";
+import { useAutoAppendMultiTokenSpace } from "../store/useUiPreferencesStore";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 import { shouldSkipKeyboardEvent } from "../utils/keyboardInputGuard";
@@ -300,7 +300,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const isFile = isFileContent(matchedContent);
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
-  const autoAppendComboSpace = useAutoAppendComboSpace();
+  const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
 
   const { previewItems, multiPreviewText } = useMemo(() => {
     const items: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }> = [];
@@ -329,7 +329,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     // what actually gets inserted — text parts join per Auto-Space, files become placeholders.
     const multi =
       orderedContents.length > 1 ?
-        buildOrderedContentInsertPayload(orderedContents, autoAppendComboSpace).text
+        buildOrderedContentInsertPayload(orderedContents, autoAppendMultiTokenSpace).text
       : previewText;
 
     return { previewItems: items, multiPreviewText: multi };
@@ -342,7 +342,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     isFile,
     filePath,
     inputBuffer,
-    autoAppendComboSpace,
+    autoAppendMultiTokenSpace,
   ]);
 
   const setAdvisoryError = useQuickInsertStore((s) => s.setAdvisoryError);

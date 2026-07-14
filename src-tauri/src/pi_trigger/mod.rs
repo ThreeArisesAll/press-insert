@@ -38,7 +38,7 @@ use types::{
     ResolveDirectInsertTemplateValuesInput,
 };
 
-pub(crate) use insert::load_auto_append_combo_space_from_db;
+pub(crate) use insert::load_auto_append_multi_token_space_from_db;
 
 pub use types::DirectInsertListenerStatus;
 

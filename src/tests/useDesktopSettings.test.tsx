@@ -10,24 +10,24 @@ describe("useDesktopSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(setSetting).mockResolvedValue(undefined);
-    useUiPreferencesStore.setState({ autoAppendComboSpace: true });
+    useUiPreferencesStore.setState({ autoAppendMultiTokenSpace: true });
   });
 
-  it("syncs autoAppendComboSpace to desktop settings on mount and on change", async () => {
+  it("syncs autoAppendMultiTokenSpace to desktop settings on mount and on change", async () => {
     renderHook(() => useDesktopSettings());
 
     await waitFor(() => {
-      expect(setSetting).toHaveBeenCalledWith("pi_auto_append_combo_space", "true");
+      expect(setSetting).toHaveBeenCalledWith("pi_auto_append_multi_token_space", "true");
     });
 
     vi.mocked(setSetting).mockClear();
 
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendComboSpace(false);
+      useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
     });
 
     await waitFor(() => {
-      expect(setSetting).toHaveBeenCalledWith("pi_auto_append_combo_space", "false");
+      expect(setSetting).toHaveBeenCalledWith("pi_auto_append_multi_token_space", "false");
     });
   });
 });

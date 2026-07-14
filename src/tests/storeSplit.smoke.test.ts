@@ -19,7 +19,7 @@ beforeEach(() => {
   useUiPreferencesStore.setState({
     theme: "system",
     windowBehavior: "normal",
-    autoAppendComboSpace: true,
+    autoAppendMultiTokenSpace: true,
     contentItemTooltipEnabled: false,
     soundEnabled: true,
     contentSortMode: "manual",

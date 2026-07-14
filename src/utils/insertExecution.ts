@@ -44,7 +44,7 @@ export function buildOrderedContentInsertPayload(
   contents: Array<Content | null | undefined>,
   autoAppendSpace?: boolean,
 ): OrderedContentInsertPayload {
-  const autoAppendSpaceValue = autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendComboSpace;
+  const autoAppendSpaceValue = autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendMultiTokenSpace;
   const parts: MultiTokenInsertPart[] = [];
   const pendingTextParts: string[] = [];
   const previewParts: string[] = [];

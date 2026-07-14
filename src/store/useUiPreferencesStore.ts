@@ -78,7 +78,7 @@ export function initializeThemeFromStore(): void {
 export interface UiPreferencesStoreState {
   theme: ThemeMode;
   windowBehavior: WindowBehavior;
-  autoAppendComboSpace: boolean;
+  autoAppendMultiTokenSpace: boolean;
   contentItemTooltipEnabled: boolean;
   soundEnabled: boolean;
   quickSettingsBarVisible: boolean;
@@ -87,7 +87,7 @@ export interface UiPreferencesStoreState {
 
   setTheme: (theme: ThemeMode) => void;
   setWindowBehavior: (behavior: WindowBehavior) => void;
-  setAutoAppendComboSpace: (enabled: boolean) => void;
+  setAutoAppendMultiTokenSpace: (enabled: boolean) => void;
   setContentItemTooltipEnabled: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setQuickSettingsBarVisible: (visible: boolean) => void;
@@ -100,7 +100,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
     (set, get) => ({
       theme: "system",
       windowBehavior: "normal",
-      autoAppendComboSpace: true,
+      autoAppendMultiTokenSpace: true,
       contentItemTooltipEnabled: false,
       soundEnabled: true,
       quickSettingsBarVisible: true,
@@ -124,7 +124,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
         }
       },
 
-      setAutoAppendComboSpace: (autoAppendComboSpace) => set({ autoAppendComboSpace }),
+      setAutoAppendMultiTokenSpace: (autoAppendMultiTokenSpace) => set({ autoAppendMultiTokenSpace }),
       setContentItemTooltipEnabled: (contentItemTooltipEnabled) => set({ contentItemTooltipEnabled }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setQuickSettingsBarVisible: (quickSettingsBarVisible) => set({ quickSettingsBarVisible }),
@@ -140,7 +140,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
 
 export const useTheme = () => useUiPreferencesStore((state) => state.theme);
 export const useWindowBehavior = () => useUiPreferencesStore((state) => state.windowBehavior);
-export const useAutoAppendComboSpace = () => useUiPreferencesStore((state) => state.autoAppendComboSpace);
+export const useAutoAppendMultiTokenSpace = () => useUiPreferencesStore((state) => state.autoAppendMultiTokenSpace);
 export const useContentItemTooltipEnabled = () => useUiPreferencesStore((state) => state.contentItemTooltipEnabled);
 export const useSoundEnabled = () => useUiPreferencesStore((state) => state.soundEnabled);
 export const useQuickSettingsBarVisible = () => useUiPreferencesStore((state) => state.quickSettingsBarVisible);
@@ -152,7 +152,7 @@ export const useUIActions = () =>
     useShallow((state) => ({
       setTheme: state.setTheme,
       setWindowBehavior: state.setWindowBehavior,
-      setAutoAppendComboSpace: state.setAutoAppendComboSpace,
+      setAutoAppendMultiTokenSpace: state.setAutoAppendMultiTokenSpace,
       setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
       setSoundEnabled: state.setSoundEnabled,
       setQuickSettingsBarVisible: state.setQuickSettingsBarVisible,
