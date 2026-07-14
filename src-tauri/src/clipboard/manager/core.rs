@@ -135,6 +135,22 @@ impl ClipboardManager {
             }
         }
 
+        // Fix #1: Windows needs the same GIF pre-check that macOS has above.
+        // Without this, a GIF on the clipboard at sync time would not have its
+        // hash set, causing the first monitoring cycle to re-save it as a
+        // duplicate.
+        #[cfg(target_os = "windows")]
+        {
+            if let Some(gif_data) = super::windows::check_for_gif() {
+                let content = ClipboardContent::BinaryFile {
+                    data: gif_data,
+                    extension: "gif".to_string(),
+                };
+                self.set_last_hash(content.hash_content());
+                return;
+            }
+        }
+
         let mut ctx = match arboard::Clipboard::new() {
             Ok(ctx) => ctx,
             Err(_) => return,

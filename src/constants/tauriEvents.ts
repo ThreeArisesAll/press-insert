@@ -1,5 +1,7 @@
 export const EVENT_CLIPBOARD_NEW = "clipboard://new";
 
+export const EVENT_CLIPBOARD_IMAGE_SKIPPED = "clipboard://image-skipped";
+
 export const EVENT_WINDOW_BEHAVIOR_CHANGED = "window-behavior-changed";
 
 export const EVENT_INSERT_KEY_PRESSED = "insert_key_pressed";

@@ -9,6 +9,11 @@
 /// Source: `clipboard/persistence.rs`
 pub const CLIPBOARD_NEW: &str = "clipboard://new";
 
+/// Emitted when clipboard image data was too large to process and was skipped.
+/// Payload: error message string.
+/// Source: `clipboard/manager/{macos.rs, windows.rs}`
+pub const CLIPBOARD_IMAGE_SKIPPED: &str = "clipboard://image-skipped";
+
 // ── Window ───────────────────────────────────────────────────────────
 /// Emitted when the window behavior mode changes (tray menu, settings).
 /// Source: `window/behavior.rs`

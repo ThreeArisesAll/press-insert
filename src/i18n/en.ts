@@ -25,6 +25,7 @@ export const en: typeof zhCN = {
     saving: "Saving…",
     copied: "Copied",
     operationFailed: "Operation failed",
+    clipboardImageSkipped: "Image too large to save to clipboard history",
     add: "Add",
     durationSeconds: "{{value}}s",
     durationMinutes: "{{value}}m",

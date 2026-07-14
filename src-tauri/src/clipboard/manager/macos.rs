@@ -7,7 +7,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::clipboard::content::{
     has_gif_signature, ClipboardContent, MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
@@ -55,35 +55,43 @@ pub(crate) fn start_platform_monitoring(
                 })
             };
 
-            // Check for GIF before arboard (which decodes images)
+            // Fix #2: GIF check uses if-else (not sequential if) so that when
+            // the GIF hash matches (already saved), we do NOT fall through to
+            // the file-path or arboard paths — which could save a duplicate
+            // entry with a different hash from the same clipboard event.
             if let Some(gif_data) = check_macos_for_gif() {
                 observed_change = try_save(ClipboardContent::BinaryFile {
                     data: gif_data,
                     extension: "gif".to_string(),
                 });
-            }
-
-            // Try file content from pasteboard (media files)
-            if !observed_change {
+            } else {
+                // Try file content from pasteboard (media files)
                 if let Some(file_content) = read_macos_pasteboard_file_content() {
                     observed_change = try_save(file_content);
                 }
-            }
 
-            // Fall back to arboard for text and simple images
-            if !observed_change {
-                let mut ctx = match arboard::Clipboard::new() {
-                    Ok(ctx) => ctx,
-                    Err(_) => {
-                        std::thread::sleep(cadence.sleep_after_activity());
-                        continue;
+                // Fall back to arboard for text and simple images
+                if !observed_change {
+                    let mut ctx = match arboard::Clipboard::new() {
+                        Ok(ctx) => ctx,
+                        Err(_) => {
+                            std::thread::sleep(cadence.sleep_after_activity());
+                            continue;
+                        }
+                    };
+
+                    if let Some(content) =
+                        super::core::ClipboardManager::read_clipboard_content(&mut ctx)
+                    {
+                        observed_change = try_save(content);
+                    } else if ctx.get_image().is_ok() {
+                        // Fix #5: Image data was present on the clipboard but
+                        // could not be processed (likely too large for
+                        // dimension validation). Notify the user instead of
+                        // silently dropping the content.
+                        log::warn!("[clipboard] Image skipped: too large to process");
+                        let _ = app_handle.emit(crate::events::CLIPBOARD_IMAGE_SKIPPED, ());
                     }
-                };
-
-                if let Some(content) =
-                    super::core::ClipboardManager::read_clipboard_content(&mut ctx)
-                {
-                    observed_change = try_save(content);
                 }
             }
 

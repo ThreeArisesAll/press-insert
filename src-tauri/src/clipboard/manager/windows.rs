@@ -7,7 +7,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::clipboard::content::{
     has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent, PNG_MAGIC,
@@ -76,6 +76,13 @@ pub(crate) fn start_platform_monitoring(
                     super::core::ClipboardManager::read_clipboard_content(&mut ctx)
                 {
                     observed_change = try_save(content);
+                } else if ctx.get_image().is_ok() {
+                    // Fix #5: Image data was present on the clipboard but
+                    // could not be processed (likely too large for
+                    // dimension validation). Notify the user instead of
+                    // silently dropping the content.
+                    log::warn!("[clipboard] Image skipped: too large to process");
+                    let _ = app_handle.emit(crate::events::CLIPBOARD_IMAGE_SKIPPED, ());
                 }
             }
 

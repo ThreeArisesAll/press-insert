@@ -21,6 +21,7 @@ export const ja: typeof zhCN = {
     saving: "保存中",
     copied: "コピーしました",
     operationFailed: "操作に失敗しました",
+    clipboardImageSkipped: "画像が大きすぎてクリップボード履歴に保存できません",
     add: "追加",
     durationSeconds: "{{value}} 秒",
     durationMinutes: "{{value}} 分",

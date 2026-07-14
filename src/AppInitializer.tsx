@@ -12,6 +12,7 @@ import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useDesktopSettings } from "./hooks/useDesktopSettings";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import { useSelectionStore, useTemplateVariablesStore, useNotificationStore } from "./store";
+import i18n from "./i18n";
 import { checkPendingTemplateRequests } from "./api";
 import { checkTauriInternals } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
@@ -22,6 +23,7 @@ import {
   EVENT_PI_INSERT_SUCCESS,
   EVENT_PI_DIRECT_INSERT_CLEARED,
   EVENT_PI_LISTENER_DIED,
+  EVENT_CLIPBOARD_IMAGE_SKIPPED,
 } from "./constants/tauriEvents";
 
 interface AppInitializerProps {
@@ -163,6 +165,21 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       enabled: isTauri,
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_PI_LISTENER_DIED:", error);
+      },
+    },
+  );
+
+  // Fix #5: Notify the user when clipboard image data was too large to
+  // process, instead of silently dropping it.
+  useTauriEventListener(
+    EVENT_CLIPBOARD_IMAGE_SKIPPED,
+    () => {
+      useNotificationStore.getState().enqueue({ message: i18n.t("common.clipboardImageSkipped"), type: "info" });
+    },
+    {
+      enabled: isTauri,
+      onError: (error) => {
+        console.error("[AppInitializer] Failed to listen for EVENT_CLIPBOARD_IMAGE_SKIPPED:", error);
       },
     },
   );

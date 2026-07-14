@@ -17,6 +17,7 @@ export const zhCN = {
     saving: "保存中",
     copied: "已复制",
     operationFailed: "操作失败",
+    clipboardImageSkipped: "图片过大，无法保存到剪贴板历史",
     add: "添加",
     durationSeconds: "{{value}} 秒",
     durationMinutes: "{{value}} 分钟",

@@ -27,6 +27,7 @@ export const ko: typeof zhCN = {
     saving: "저장 중",
     copied: "복사됨",
     operationFailed: "작업 실패",
+    clipboardImageSkipped: "이미지가 너무 커서 클립보드 기록에 저장할 수 없습니다",
     add: "추가",
     durationSeconds: "{{value}}초",
     durationMinutes: "{{value}}분",

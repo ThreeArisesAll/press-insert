@@ -22,6 +22,7 @@ export const zhTW: typeof zhCN = {
     saving: "保存中",
     copied: "已複製",
     operationFailed: "操作失敗",
+    clipboardImageSkipped: "圖片過大，無法儲存到剪貼簿歷史",
     add: "添加",
     durationSeconds: "{{value}} 秒",
     durationMinutes: "{{value}} 分鐘",
