@@ -35,26 +35,17 @@ const contentSortTextCollator = new Intl.Collator("en", {
   sensitivity: "base",
   ignorePunctuation: true,
 });
+// ponytail: unified sort key — note_text ?? text_value, no hard partition between them.
+// Items with a key share one alphabetical pool; items without fall to position-based end.
 export const compareContentTextValue = (a: Content, b: Content): number => {
-  const aHasNote = (a.note_text ?? "").length > 0;
-  const bHasNote = (b.note_text ?? "").length > 0;
+  const aKey = a.note_text ?? (a.content_type === CONTENT_TYPE.TEXT ? a.text_value : null);
+  const bKey = b.note_text ?? (b.content_type === CONTENT_TYPE.TEXT ? b.text_value : null);
 
-  if (aHasNote && !bHasNote) return -1;
-  if (!aHasNote && bHasNote) return 1;
-
-  if (aHasNote && bHasNote) {
-    return contentSortTextCollator.compare(a.note_text!, b.note_text!) || compareContentPosition(a, b);
+  if (aKey && bKey) {
+    return contentSortTextCollator.compare(aKey, bKey) || compareContentPosition(a, b);
   }
-
-  const aIsText = a.content_type === CONTENT_TYPE.TEXT;
-  const bIsText = b.content_type === CONTENT_TYPE.TEXT;
-  if (aIsText && !bIsText) return -1;
-  if (!aIsText && bIsText) return 1;
-
-  if (aIsText && bIsText) {
-    return contentSortTextCollator.compare(a.text_value ?? "", b.text_value ?? "") || compareContentPosition(a, b);
-  }
-
+  if (aKey) return -1;
+  if (bKey) return 1;
   return compareContentPosition(a, b);
 };
 

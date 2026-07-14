@@ -307,12 +307,24 @@ describe("compareContentRapidId", () => {
 });
 
 describe("compareContentTextValue", () => {
-  it("items with note_text come before those without", () => {
-    const withNote = createContent({ id: asContentId(1), position: 0, note_text: "A note" });
-    const withoutNote = createContent({ id: asContentId(2), position: 0 });
+  it("note_text takes priority as sort key over text_value", () => {
+    // A: note "Zebra" overrides text_value "Apple" → key is "Zebra"
+    // B: no note, text_value "Apple" → key is "Apple"
+    const a = createContent({ id: asContentId(1), position: 0, text_value: "Apple", note_text: "Zebra" });
+    const b = createContent({ id: asContentId(2), position: 0, text_value: "Apple" });
 
-    expect(compareContentTextValue(withNote, withoutNote)).toBeLessThan(0);
-    expect(compareContentTextValue(withoutNote, withNote)).toBeGreaterThan(0);
+    expect(compareContentTextValue(a, b)).toBeGreaterThan(0);
+    expect(compareContentTextValue(b, a)).toBeLessThan(0);
+  });
+
+  it("note and text_value share one alphabetical pool (no hard partition)", () => {
+    // Text "Apple" (no note) vs file with note "Zebra":
+    // Old logic: file first (has-note > no-note). New: "Apple" < "Zebra" → text first.
+    const textItem = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Apple" });
+    const fileWithNote = createContent({ id: asContentId(2), position: 0, content_type: "file", note_text: "Zebra" });
+
+    expect(compareContentTextValue(textItem, fileWithNote)).toBeLessThan(0);
+    expect(compareContentTextValue(fileWithNote, textItem)).toBeGreaterThan(0);
   });
 
   it("sorts by note_text alphabetically when both have notes", () => {
@@ -322,24 +334,24 @@ describe("compareContentTextValue", () => {
     expect(compareContentTextValue(a, b)).toBeLessThan(0);
   });
 
-  it("falls back to position when note_texts are identical", () => {
-    const a = createContent({ id: asContentId(1), position: 0, note_text: "Same" });
-    const b = createContent({ id: asContentId(2), position: 1, note_text: "Same" });
+  it("sorts by text_value when both are text type without note_text", () => {
+    const a = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Apple" });
+    const b = createContent({ id: asContentId(2), position: 0, content_type: "text", text_value: "Banana" });
 
     expect(compareContentTextValue(a, b)).toBeLessThan(0);
   });
 
-  it("text type comes before non-text when neither has note_text", () => {
-    const textItem = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Hello" });
-    const imageItem = createContent({ id: asContentId(2), position: 0, content_type: "file" });
+  it("items with a text key come before those without", () => {
+    const withKey = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Hello" });
+    const withoutKey = createContent({ id: asContentId(2), position: 0, content_type: "file" });
 
-    expect(compareContentTextValue(textItem, imageItem)).toBeLessThan(0);
-    expect(compareContentTextValue(imageItem, textItem)).toBeGreaterThan(0);
+    expect(compareContentTextValue(withKey, withoutKey)).toBeLessThan(0);
+    expect(compareContentTextValue(withoutKey, withKey)).toBeGreaterThan(0);
   });
 
-  it("sorts by text_value when both are text type without note_text", () => {
-    const a = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Apple" });
-    const b = createContent({ id: asContentId(2), position: 0, content_type: "text", text_value: "Banana" });
+  it("falls back to position when text keys are identical", () => {
+    const a = createContent({ id: asContentId(1), position: 0, note_text: "Same" });
+    const b = createContent({ id: asContentId(2), position: 1, note_text: "Same" });
 
     expect(compareContentTextValue(a, b)).toBeLessThan(0);
   });
@@ -482,7 +494,7 @@ describe("sortContentsForDisplay", () => {
   });
 
   describe("content mode", () => {
-    it("sorts by note_text presence and value", () => {
+    it("sorts by unified text key (note_text or text_value) alphabetically", () => {
       const contents = [
         createContent({ id: asContentId(1), position: 0 }),
         createContent({ id: asContentId(2), position: 1, note_text: "Alpha" }),
@@ -491,18 +503,34 @@ describe("sortContentsForDisplay", () => {
 
       const sorted = sortContentsForDisplay(contents, "content");
 
+      // "Alpha" < "Beta" < "example" (default text_value)
       expect(sorted.map((c) => c.id)).toEqual([2, 3, 1]);
     });
 
-    it("sorts text items before non-text items without notes", () => {
+    it("note and text_value share one alphabetical pool (no hard partition)", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 0, content_type: "file" }),
-        createContent({ id: asContentId(2), position: 1, content_type: "text", text_value: "Hello" }),
+        createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Apple" }),
+        createContent({ id: asContentId(2), position: 1, content_type: "file", note_text: "Zebra" }),
+        createContent({ id: asContentId(3), position: 2, content_type: "text", text_value: "Cherry" }),
       ];
 
       const sorted = sortContentsForDisplay(contents, "content");
 
-      expect(sorted.map((c) => c.id)).toEqual([2, 1]);
+      // "Apple" < "Cherry" < "Zebra" — old logic would put Zebra first (has-note)
+      expect(sorted.map((c) => c.id)).toEqual([1, 3, 2]);
+    });
+
+    it("items without text keys fall to position-based end", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, content_type: "file" }),
+        createContent({ id: asContentId(2), position: 1, content_type: "text", text_value: "Hello" }),
+        createContent({ id: asContentId(3), position: 2, content_type: "file" }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "content");
+
+      // "Hello" first (has key), then files by position
+      expect(sorted.map((c) => c.id)).toEqual([2, 1, 3]);
     });
 
     it("reverses with desc direction", () => {
