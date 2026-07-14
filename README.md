@@ -97,8 +97,8 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 **剪贴板操作**
 
 - 插入前通过 `ClipboardMonitoringPauseGuard`（RAII）暂停剪贴板监听，避免插入内容被误捕获为剪贴板历史；操作完成后自动恢复监听
-- 暂停时保存原始剪贴板文本内容，若插入失败可恢复原内容（仅文本格式，不回环图片/文件列表等二进制格式）
-- 剪贴板就绪轮询：写入后轮询确认内容已就绪，文本和文件使用不同的超时/轮询参数
+- 暂停时保存原始剪贴板文本内容，若插入失败可恢复原内容（仅文本格式，不回环图片 / 文件列表等二进制格式）
+- 剪贴板就绪轮询：写入后轮询确认内容已就绪，文本和文件使用不同的超时 / 轮询参数
 - Windows 平台写入文件列表（`CF_HDROP`）时会清除残留的文本格式（`CF_UNICODETEXT`），防止格式冲突
 
 **插入序列规划**
@@ -112,16 +112,16 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 **粘贴模拟与终端适配**
 
 - Windows：通过 `SendInput` API 发送 `VK_CONTROL + VK_V`（标准模式）或 `VK_CONTROL + VK_SHIFT + VK_V`（兼容模式）按键序列
-- macOS：通过 `CGEvent`（`CGEventCreateKeyboardEvent`）发送完整按键事件序列（修饰键 keyDown → 主键 keyDown/keyUp → 修饰键 keyUp），标准模式为 `Cmd+V`，终端/兼容模式为 `Cmd+Shift+Option+V`（匹配样式粘贴）
+- macOS：通过 `CGEvent` 发送完整按键事件序列（修饰键 keyDown → 主键 keyDown / keyUp → 修饰键 keyUp），标准模式为 `Cmd+V`，终端 / 兼容模式为 `Cmd+Shift+Option+V`（匹配样式粘贴）
 - 终端自动检测：识别前台应用是否为已知终端（macOS 按 Bundle ID 匹配 `com.apple.Terminal`、`com.googlecode.iterm2` 等；Windows 按进程名匹配 `WindowsTerminal.exe`、`alacritty.exe` 等），终端应用自动切换为 `Ctrl+Shift+V` / `Cmd+Shift+Option+V`
 - 焦点恢复辅助：当焦点确认超时过半仍未恢复到目标窗口时，触发按键模拟回切——Windows 通过 `Alt+Tab`，macOS 通过 `Cmd+Tab`
 
 **两阶段异步模板插入（Direct Insert 专属）**
 
-- 当 Rapid 表达式引用的内容含模板变量（`{{variable_name}}`）时，Direct Insert 采用两阶段异步流程：
+- 当 `Rapid 表达式` 引用的内容含模板变量时，Direct Insert 采用两阶段异步流程：
   - **Phase 1**：查找内容 → 收集模板变量 → 清除触发前缀（退格）→ 将上下文存入 `PendingTemplateJobStore` → 向前端发送 `template_values_requested` 事件 → 释放会话锁
   - **Phase 2**：前端提交模板值后触发 → 重新获取会话锁 → 重新验证焦点 → 构建插入部分 → 执行粘贴
-- `PendingTemplateJobStore` 无 TTL、无后台定时器，仅由用户事件（提交、取消、新触发、查找失败）终止；正常使用中至多一个待处理任务
+- `PendingTemplateJobStore` 无 TTL、无后台定时器，仅由用户事件（提交、取消、新触发、查找失败）终止；正常使用中至多 1 个待处理任务
 - 请求 ID 使用 UUID v4（122 位熵），防止恶意 webview 枚举或伪造 IPC 调用
 - 键盘捕获挂起通过引用计数的 `InputCaptureSuspendGuard`（RAII）管理：Phase 1 创建，存入 Pending Job；Phase 2 消费后 Drop 自动恢复捕获
 
@@ -133,12 +133,12 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 | 焦点漂移（用户 Alt-Tab）      | 抑制通知，记录警告日志                         |
 | 粘贴模拟失败                  | **降级成功**——内容已在剪贴板，提示用户手动粘贴 |
 | 剪贴板写入失败                | 恢复原始剪贴板内容，报告错误                   |
-| 文件不存在/路径为空           | 跳过该部分，继续执行序列中的后续部分           |
+| 文件不存在 / 路径为空         | 跳过该部分，继续执行序列中的后续部分           |
 | 其他未知错误                  | 弹出通知，需要用户关注                         |
 
 **性能时序参数**
 
-- 文本和文件使用独立的时序阈值（`InsertFlowThresholds`），文件类操作的超时和轮询间隔均长于文本类
+- 文本和文件使用独立的时序阈值，文件类操作的超时和轮询间隔均长于文本类
 - 关键时序参数（单位：毫秒）：
   - 剪贴板就绪：文本 120ms 超时 / 20ms 轮询；图片 420ms 超时 / 40ms 轮询
   - 焦点确认：文本 520ms 超时 / 35ms 轮询；图片 1250ms 超时 / 60ms 轮询
@@ -163,7 +163,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 ### 全局交互
 
-- 自动监听操作系统剪贴板并写入剪贴板历史库
+- 自动监听剪贴板并写入剪贴板历史库
 - 全局快捷键唤起 PressInsert 主窗口
 - 系统托盘集成
 - 窗口行为模式：`常规`、`最小化到系统托盘`（Windows 独有）、`始终置顶`
