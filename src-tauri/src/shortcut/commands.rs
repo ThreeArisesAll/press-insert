@@ -360,7 +360,7 @@ pub async fn combo_perform_insert(
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
     let mut timing = crate::performance::InsertTimingCollector::new(
-        crate::performance::InsertFlowKind::Combo,
+        crate::performance::InsertFlowKind::MultiToken,
         has_file_part,
         op_started_at,
     );
@@ -378,7 +378,7 @@ pub async fn combo_perform_insert(
     let prepared_insert = track_err!(prepare_main_window_insert(
         &app_handle,
         &state,
-        InsertFlowKind::Combo,
+        InsertFlowKind::MultiToken,
         has_file_part,
         "[combo_perform_insert]",
         FocusPreparationOptions {

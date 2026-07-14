@@ -29,8 +29,8 @@ impl InsertPart {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InsertFlowKind {
-    Single,
-    Combo,
+    SingleToken,
+    MultiToken,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

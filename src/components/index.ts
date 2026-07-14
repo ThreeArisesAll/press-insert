@@ -29,7 +29,7 @@ export { NotificationCenter } from "./NotificationCenter";
 export { LicenseManager } from "./LicenseManager";
 
 // ============================================================================
-// Input Indicator and Combo Preview Components
+// Input Indicator and Multi Token Preview Components
 // ============================================================================
 
 export { InputIndicator } from "./InputIndicator";

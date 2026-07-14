@@ -171,11 +171,11 @@ pub fn get_insert_flow_thresholds(is_file_content: bool) -> InsertFlowThresholds
 /// Determine the focus-restore plan based on insert flow kind, window behavior
 /// mode, and whether the payload includes a file.
 ///
-/// - **Single insert**: no transition wait, no focus restore after transition,
+/// - **Single Token insert**: no transition wait, no focus restore after transition,
 ///   but optionally restores focus for file payloads.
-/// - **Combo + AlwaysOnTop**: waits after hiding, restores focus, waits for
+/// - **Multi Token + AlwaysOnTop**: waits after hiding, restores focus, waits for
 ///   stabilization, then optionally restores focus for file payloads.
-/// - **Combo + other modes**: waits after transition without immediate focus
+/// - **Multi Token + other modes**: waits after transition without immediate focus
 ///   restore, optionally restores focus for file payloads.
 pub(crate) fn build_focus_restore_plan(
     flow_kind: InsertFlowKind,
@@ -183,13 +183,13 @@ pub(crate) fn build_focus_restore_plan(
     has_file_payload: bool,
 ) -> FocusRestorePlan {
     match flow_kind {
-        InsertFlowKind::Single => FocusRestorePlan {
+        InsertFlowKind::SingleToken => FocusRestorePlan {
             transition_wait_ms: 0,
             restore_focus_after_transition: false,
             post_restore_wait_ms: 0,
             restore_focus_for_file_payload: has_file_payload,
         },
-        InsertFlowKind::Combo if matches!(behavior_mode, WindowBehaviorMode::AlwaysOnTop) => {
+        InsertFlowKind::MultiToken if matches!(behavior_mode, WindowBehaviorMode::AlwaysOnTop) => {
             FocusRestorePlan {
                 transition_wait_ms: COMBO_AOT_HIDE_WAIT_MS,
                 restore_focus_after_transition: true,
@@ -197,7 +197,7 @@ pub(crate) fn build_focus_restore_plan(
                 restore_focus_for_file_payload: has_file_payload,
             }
         }
-        InsertFlowKind::Combo => FocusRestorePlan {
+        InsertFlowKind::MultiToken => FocusRestorePlan {
             transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
             restore_focus_after_transition: false,
             post_restore_wait_ms: 0,
@@ -338,9 +338,13 @@ mod tests {
     // --- build_focus_restore_plan ---
 
     #[test]
-    fn single_text_has_no_extra_waits() {
+    fn single_token_text_has_no_extra_waits() {
         assert_eq!(
-            build_focus_restore_plan(InsertFlowKind::Single, &WindowBehaviorMode::Normal, false),
+            build_focus_restore_plan(
+                InsertFlowKind::SingleToken,
+                &WindowBehaviorMode::Normal,
+                false
+            ),
             FocusRestorePlan {
                 transition_wait_ms: 0,
                 restore_focus_after_transition: false,
@@ -351,10 +355,10 @@ mod tests {
     }
 
     #[test]
-    fn single_file_requests_file_focus_nudge() {
+    fn single_token_file_requests_file_focus_nudge() {
         assert_eq!(
             build_focus_restore_plan(
-                InsertFlowKind::Single,
+                InsertFlowKind::SingleToken,
                 &WindowBehaviorMode::AlwaysOnTop,
                 true,
             ),
@@ -368,10 +372,10 @@ mod tests {
     }
 
     #[test]
-    fn combo_always_on_top_waits_and_restores_once() {
+    fn multi_token_always_on_top_waits_and_restores_once() {
         assert_eq!(
             build_focus_restore_plan(
-                InsertFlowKind::Combo,
+                InsertFlowKind::MultiToken,
                 &WindowBehaviorMode::AlwaysOnTop,
                 false,
             ),
@@ -385,9 +389,13 @@ mod tests {
     }
 
     #[test]
-    fn combo_non_aot_waits_without_immediate_restore() {
+    fn multi_token_non_aot_waits_without_immediate_restore() {
         assert_eq!(
-            build_focus_restore_plan(InsertFlowKind::Combo, &WindowBehaviorMode::Minimize, false),
+            build_focus_restore_plan(
+                InsertFlowKind::MultiToken,
+                &WindowBehaviorMode::Minimize,
+                false
+            ),
             FocusRestorePlan {
                 transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
                 restore_focus_after_transition: false,
@@ -398,9 +406,13 @@ mod tests {
     }
 
     #[test]
-    fn combo_file_keeps_file_focus_nudge() {
+    fn multi_token_file_keeps_file_focus_nudge() {
         assert_eq!(
-            build_focus_restore_plan(InsertFlowKind::Combo, &WindowBehaviorMode::Normal, true),
+            build_focus_restore_plan(
+                InsertFlowKind::MultiToken,
+                &WindowBehaviorMode::Normal,
+                true
+            ),
             FocusRestorePlan {
                 transition_wait_ms: COMBO_TRANSITION_WAIT_MS,
                 restore_focus_after_transition: false,

@@ -17,7 +17,7 @@ import {
   getForegroundWindowInfo,
   getInsertTargetFocusAnchorContext,
   copyAndPasteContent,
-  // Combo Insert
+  // Multi Token Insert
   comboPerformInsertSequence,
   // Template
   extractTemplateVariables,
@@ -243,7 +243,7 @@ describe("tauri API shortcut and insert operations", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Combo Insert API
+// Multi Token Insert API
 // ---------------------------------------------------------------------------
 describe("tauri API combo insert operations", () => {
   beforeEach(() => {

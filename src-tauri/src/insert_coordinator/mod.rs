@@ -99,7 +99,7 @@ impl ShortcutGlobalState {
 
         let op_started_at = std::time::Instant::now();
         let mut timing = crate::performance::InsertTimingCollector::new(
-            crate::performance::InsertFlowKind::Single,
+            crate::performance::InsertFlowKind::SingleToken,
             false,
             op_started_at,
         );
@@ -146,7 +146,7 @@ impl ShortcutGlobalState {
         let prepared_insert = prepare_main_window_insert(
             app_handle,
             self,
-            InsertFlowKind::Single,
+            InsertFlowKind::SingleToken,
             is_file_content,
             "[coordinator]",
             FocusPreparationOptions {

@@ -128,7 +128,7 @@ pub struct InsertTimingEvent {
 ///
 /// Usage:
 /// ```ignore
-/// let mut collector = InsertTimingCollector::new(InsertFlowKind::Single, is_file_content);
+/// let mut collector = InsertTimingCollector::new(InsertFlowKind::SingleToken, is_file_content);
 /// collector.record_window_action(window_action_started_at);
 /// // ... later ...
 /// let event = collector.build(InsertOutcome::Success);

@@ -2,7 +2,7 @@ import { useTauriEventListener } from "./useTauriEventListener";
 import { EVENT_PERFORMANCE_INSERT_TIMING } from "../constants/tauriEvents";
 
 interface InsertTimingEvent {
-  flow_kind: "single" | "combo";
+  flow_kind: "single_token" | "multi_token";
   is_file_content: boolean;
   outcome: "success" | "manual_paste";
   total_ms: number;
