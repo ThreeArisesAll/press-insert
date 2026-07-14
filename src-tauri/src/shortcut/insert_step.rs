@@ -25,7 +25,7 @@ use crate::shortcut::types::{
 /// a single space is inserted between two parts only if neither already has
 /// adjacent whitespace. Pure-whitespace parts are skipped entirely to avoid
 /// trailing/double spaces.
-fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
+fn join_multi_token_text_parts(parts: &[String], auto_append_space: bool) -> String {
     let mut combined = String::new();
 
     for part in parts {
@@ -83,7 +83,7 @@ pub(crate) enum InsertStep {
 ///
 /// - Consecutive `InsertPart::Text` parts are merged into a single
 ///   `InsertStep::Paste` whose `part` is the joined text (via
-///   [`join_combo_text_parts`]).
+///   [`join_multi_token_text_parts`]).
 /// - File parts whose payloads are unavailable (as determined by
 ///   [`detect_skippable_file_payload_error`] and
 ///   [`should_skip_insert_part_copy_error`]) become `InsertStep::Skip`.
@@ -106,7 +106,7 @@ pub(crate) fn plan_insert_sequence(
                 return;
             }
             let flush_index = pending_text_start_index.unwrap_or(0);
-            let merged = join_combo_text_parts(pending_text_parts, auto_append_space);
+            let merged = join_multi_token_text_parts(pending_text_parts, auto_append_space);
             steps.push(InsertStep::Paste {
                 part: InsertPart::Text(merged),
                 part_index: flush_index,
@@ -167,14 +167,14 @@ mod tests {
     use super::*;
 
     // -------------------------------------------------------------------
-    // join_combo_text_parts tests
+    // join_multi_token_text_parts tests
     // -------------------------------------------------------------------
 
     #[test]
-    fn join_combo_text_parts_matches_frontend_spacing_rules() {
-        let with_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], true);
-        let without_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], false);
-        let prefixed_space = join_combo_text_parts(&["Alpha".into(), " Beta".into()], true);
+    fn join_multi_token_text_parts_matches_frontend_spacing_rules() {
+        let with_space = join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], true);
+        let without_space = join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], false);
+        let prefixed_space = join_multi_token_text_parts(&["Alpha".into(), " Beta".into()], true);
 
         assert_eq!(with_space, "Alpha Beta");
         assert_eq!(without_space, "AlphaBeta");
@@ -182,17 +182,17 @@ mod tests {
     }
 
     #[test]
-    fn join_combo_text_parts_skips_pure_whitespace_parts() {
+    fn join_multi_token_text_parts_skips_pure_whitespace_parts() {
         assert_eq!(
-            join_combo_text_parts(&["hello".into(), " ".into()], true),
+            join_multi_token_text_parts(&["hello".into(), " ".into()], true),
             "hello"
         );
         assert_eq!(
-            join_combo_text_parts(&["hello".into(), " ".into(), "world".into()], true),
+            join_multi_token_text_parts(&["hello".into(), " ".into(), "world".into()], true),
             "hello world"
         );
         assert_eq!(
-            join_combo_text_parts(&["hello ".into(), "world".into()], true),
+            join_multi_token_text_parts(&["hello ".into(), "world".into()], true),
             "hello world"
         );
     }

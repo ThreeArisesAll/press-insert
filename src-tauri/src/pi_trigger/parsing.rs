@@ -144,7 +144,7 @@ mod tests {
     }
 
     #[test]
-    fn extract_trigger_parses_combo_ids() {
+    fn extract_trigger_parses_multi_token_ids() {
         assert_eq!(
             extract_trigger_from_buffer("hello *-3+12+99"),
             Some((
@@ -167,7 +167,7 @@ mod tests {
     }
 
     #[test]
-    fn extract_trigger_rejects_invalid_combo_expression() {
+    fn extract_trigger_rejects_invalid_multi_token_expression() {
         assert_eq!(extract_trigger_from_buffer("*-3++4"), None);
         assert_eq!(extract_trigger_from_buffer("*-3+"), None);
         // Spaces inside segments are invalid
@@ -195,7 +195,7 @@ mod tests {
     }
 
     #[test]
-    fn runtime_buffer_capture_extracts_direct_insert_combo_expression() {
+    fn runtime_buffer_capture_extracts_direct_insert_multi_token_expression() {
         assert_eq!(
             extract_trigger_from_runtime_chars("*-56+20"),
             Some((vec![RapidToken::Id(56), RapidToken::Id(20)], 7))
@@ -297,7 +297,7 @@ mod tests {
     }
 
     #[test]
-    fn extract_trigger_parses_equals_prefix_alias_and_combo() {
+    fn extract_trigger_parses_equals_prefix_alias_and_multi_token() {
         assert_eq!(
             extract_trigger_from_buffer("=-hello"),
             Some((vec![RapidToken::Alias("hello".to_string())], 7))

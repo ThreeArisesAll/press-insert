@@ -162,12 +162,8 @@ fn post_paste_restore_delays_under_200ms() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Combo-specific delays
-// ---------------------------------------------------------------------------
-
 #[test]
-fn combo_delays_under_200ms() {
+fn multi_token_delays_under_200ms() {
     assert!(
         MULTI_TOKEN_AOT_HIDE_WAIT_MS <= 200,
         "MULTI_TOKEN_AOT_HIDE_WAIT_MS ({}) too high",

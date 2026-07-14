@@ -8,7 +8,7 @@ use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
     build_insert_capability_diagnostics, detect_skippable_file_payload_error,
     format_insert_sequence_part_error, is_file_path_unavailable_error,
-    prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
+    prepare_insert_part_from_content, prepare_insert_part_from_multi_token_input,
     prepare_multi_token_insert_parts, should_skip_file_prepare_error,
     should_skip_insert_part_copy_error, ClipboardWriteMode, InsertPart, InsertPartInput,
     PasteHotkeyMode,
@@ -171,7 +171,7 @@ fn reject_file_insert_part_without_path() {
 }
 
 #[test]
-fn prepare_combo_text_part_renders_template_variables() {
+fn prepare_multi_token_text_part_renders_template_variables() {
     let part = InsertPartInput {
         kind: "text".to_string(),
         text: Some("hello {{name}}".to_string()),
@@ -179,15 +179,15 @@ fn prepare_combo_text_part_renders_template_variables() {
     };
     let template_values = make_template_values(&[("name", "world")]);
 
-    let insert_part = prepare_insert_part_from_combo_input(part, &template_values)
-        .expect("combo text part should render")
-        .expect("rendered combo text should not be filtered out");
+    let insert_part = prepare_insert_part_from_multi_token_input(part, &template_values)
+        .expect("multi token text part should render")
+        .expect("rendered multi token text should not be filtered out");
 
     assert_eq!(insert_part, InsertPart::Text("hello world".to_string()));
 }
 
 #[test]
-fn prepare_combo_text_part_filters_empty_rendered_text() {
+fn prepare_multi_token_text_part_filters_empty_rendered_text() {
     let part = InsertPartInput {
         kind: "text".to_string(),
         text: Some(String::new()),
@@ -195,14 +195,14 @@ fn prepare_combo_text_part_filters_empty_rendered_text() {
     };
     let template_values = HashMap::new();
 
-    let insert_part = prepare_insert_part_from_combo_input(part, &template_values)
-        .expect("empty combo text should be filtered");
+    let insert_part = prepare_insert_part_from_multi_token_input(part, &template_values)
+        .expect("empty multi token text should be filtered");
 
     assert_eq!(insert_part, None);
 }
 
 #[test]
-fn prepare_combo_file_part_filters_blank_path() {
+fn prepare_multi_token_file_part_filters_blank_path() {
     let part = InsertPartInput {
         kind: "file".to_string(),
         text: None,
@@ -210,14 +210,14 @@ fn prepare_combo_file_part_filters_blank_path() {
     };
     let template_values = HashMap::new();
 
-    let insert_part = prepare_insert_part_from_combo_input(part, &template_values)
+    let insert_part = prepare_insert_part_from_multi_token_input(part, &template_values)
         .expect("blank file path should be filtered");
 
     assert_eq!(insert_part, None);
 }
 
 #[test]
-fn reject_combo_text_part_without_payload() {
+fn reject_multi_token_text_part_without_payload() {
     let part = InsertPartInput {
         kind: "text".to_string(),
         text: None,
@@ -225,14 +225,14 @@ fn reject_combo_text_part_without_payload() {
     };
     let template_values = HashMap::new();
 
-    let error = prepare_insert_part_from_combo_input(part, &template_values)
-        .expect_err("missing combo text payload should fail");
+    let error = prepare_insert_part_from_multi_token_input(part, &template_values)
+        .expect_err("missing multi token text payload should fail");
 
-    assert!(error.contains("Text combo part is missing text payload"));
+    assert!(error.contains("Text multi token part is missing text payload"));
 }
 
 #[test]
-fn reject_combo_part_with_unsupported_kind() {
+fn reject_multi_token_part_with_unsupported_kind() {
     let part = InsertPartInput {
         kind: "pdf".to_string(),
         text: None,
@@ -240,17 +240,17 @@ fn reject_combo_part_with_unsupported_kind() {
     };
     let template_values = HashMap::new();
 
-    let error = prepare_insert_part_from_combo_input(part, &template_values)
-        .expect_err("unsupported combo kind should fail");
+    let error = prepare_insert_part_from_multi_token_input(part, &template_values)
+        .expect_err("unsupported multi token kind should fail");
 
-    assert!(error.contains("Unsupported combo part kind"));
+    assert!(error.contains("Unsupported multi token part kind"));
 }
 
 #[test]
 fn format_insert_sequence_part_error_preserves_caller_specific_wording() {
     assert_eq!(
-        format_insert_sequence_part_error("copy", "combo part", 2, "clipboard denied"),
-        "Failed to copy combo part 2: clipboard denied"
+        format_insert_sequence_part_error("copy", "multi token part", 2, "clipboard denied"),
+        "Failed to copy multi token part 2: clipboard denied"
     );
     assert_eq!(
         format_insert_sequence_part_error("paste", "insert part", 1, "hotkey blocked"),

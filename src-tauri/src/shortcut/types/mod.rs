@@ -34,9 +34,8 @@ pub(crate) use insert_part::{
     should_skip_insert_part_copy_error,
 };
 
-// Test-only re-exports consumed by shortcut/tests.rs.
 #[cfg(test)]
 pub(crate) use {
     core::is_file_path_unavailable_error, diagnostics::build_insert_capability_diagnostics,
-    insert_part::prepare_insert_part_from_combo_input,
+    insert_part::prepare_insert_part_from_multi_token_input,
 };
