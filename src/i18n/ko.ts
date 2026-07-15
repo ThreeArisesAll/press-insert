@@ -89,7 +89,7 @@ export const ko: typeof zhCN = {
     settings: "설정",
     openSettings: "설정 열기",
     licenseStatus: "라이선스 상태",
-    switchGuiLanguage: "언어 전환",
+    switchGuiLanguage: "언어: {{mode}}",
     licenseFree: "무료 버전",
     licensePro: "프로 버전",
     triggerMode: "녹음 방식: {{mode}}",

@@ -168,6 +168,8 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
     [t],
   );
 
+  const currentLangLabel = langOptions.find((opt) => opt.value === locale)?.label ?? locale;
+
   const translationHotkeyLabel = useMemo(
     () => formatComboLabel(prefs?.translationHotkey ?? ({} as ShortcutBinding)),
     [prefs?.translationHotkey],
@@ -289,14 +291,14 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             }
           }}
         >
-          <Tooltip content={t("nav.switchGuiLanguage")} placement="bottom">
+          <Tooltip content={t("nav.switchGuiLanguage", { mode: currentLangLabel })} placement="bottom">
             <button
               type="button"
               onClick={() => setLangOpen((prev) => !prev)}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
               className={`${QUICK_SETTINGS_BUTTON_CLASS} ${langOpen ? "text-primary" : "text-foreground"}`}
-              aria-label={t("nav.switchGuiLanguage")}
+              aria-label={t("nav.switchGuiLanguage", { mode: currentLangLabel })}
               aria-expanded={langOpen}
             >
               <GlobeIcon className="w-4 h-4" />

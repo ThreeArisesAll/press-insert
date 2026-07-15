@@ -84,7 +84,7 @@ export const zhTW: typeof zhCN = {
     settings: "設置",
     openSettings: "開啟設置",
     licenseStatus: "許可證狀態",
-    switchGuiLanguage: "切換語言",
+    switchGuiLanguage: "介面語言：{{mode}}",
     licenseFree: "免費版",
     licensePro: "專業版",
     triggerMode: "錄音方式：{{mode}}",
