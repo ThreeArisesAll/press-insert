@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, memo, useRef } from "react";
 import { useModalStore } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
-import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 import { Tooltip } from "../../Tooltip";
 
 interface TextareaWithExpandButtonProps {
@@ -80,7 +79,6 @@ export const TextareaWithExpandButton = memo(
           className={`${defaultClassName} ${className ?? "rounded-xl"}`}
           data-modal-autofocus={autoFocus ? true : undefined}
           autoFocus={autoFocus}
-          maxLength={MAX_TEXT_LENGTH}
         />
         <Tooltip content={t("textarea.expandEditor")}>
           <button

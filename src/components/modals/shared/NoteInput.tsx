@@ -1,6 +1,5 @@
 import React from "react";
 import { useI18n } from "../../../i18n";
-import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 import { blurOnEnterKeydown } from "./blurOnEnter";
 import { TagsInput } from "./TagsInput";
 
@@ -27,7 +26,6 @@ export function NoteInput({
       label={t("contentMedia.textNote")}
       placeholder={t("contentMedia.textNotePlaceholder")}
       warning={warning}
-      maxLength={MAX_TEXT_LENGTH}
       autoFocus={autoFocus}
       onKeyDown={blurOnEnter ? blurOnEnterKeydown : undefined}
     />

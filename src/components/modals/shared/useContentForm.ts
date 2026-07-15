@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import { useContentFormMediaState } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
@@ -47,16 +47,24 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
     }
   }, [media.selectFileFromPath, fileInputRef]);
 
+  useEffect(() => {
+    if (contentType === CONTENT_TYPE.TEXT) {
+      setShowTextTruncationWarning(textContent.length > MAX_TEXT_LENGTH);
+    }
+  }, [contentType, textContent]);
+
+  useEffect(() => {
+    setShowNoteTruncationWarning(noteText.length > MAX_TEXT_LENGTH);
+  }, [noteText]);
+
   const validate = useCallback((): { parsedTags: string[]; isValid: boolean } => {
     const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
 
     if (contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH) {
-      setShowTextTruncationWarning(true);
       return { parsedTags, isValid: false };
     }
 
     if (noteText.length > MAX_TEXT_LENGTH) {
-      setShowNoteTruncationWarning(true);
       return { parsedTags, isValid: false };
     }
 

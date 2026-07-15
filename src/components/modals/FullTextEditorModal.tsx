@@ -66,9 +66,12 @@ export const FullTextEditorModal: React.FC = () => {
 
   const hasChanges = localValue !== longTextEditValue;
 
+  useEffect(() => {
+    setShowTextTruncationWarning(localValue.length > MAX_TEXT_LENGTH);
+  }, [localValue]);
+
   const handleSave = useCallback(() => {
     if (localValue.length > MAX_TEXT_LENGTH) {
-      setShowTextTruncationWarning(true);
       return;
     }
     updateModalParams("fullTextEditor", { value: localValue });
@@ -113,13 +116,12 @@ export const FullTextEditorModal: React.FC = () => {
         onChange={(e) => setLocalValue(e.target.value)}
         onFocus={handleTextareaFocus}
         placeholder={longTextEditPlaceholder}
-        className="block w-full h-[65vh] p-4 text-xs bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 placeholder:text-foreground-variant perfect-flat"
+        className={`block w-full h-[65vh] p-4 text-xs bg-surface resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 placeholder:text-foreground-variant perfect-flat ${showTextTruncationWarning ? "rounded-t-xl" : "rounded-xl"}`}
         data-modal-autofocus
         autoFocus
-        maxLength={MAX_TEXT_LENGTH}
       />
       {showTextTruncationWarning && (
-        <p className="text-xs text-destructive mt-2">
+        <p className="-mt-1 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
           {t("fullTextEditor.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
         </p>
       )}
