@@ -90,7 +90,7 @@ export const en: typeof zhCN = {
     settings: "Settings",
     openSettings: "Open Settings",
     licenseStatus: "License Status",
-    switchLanguage: "Switch Language",
+    switchGuiLanguage: "Switch Language",
     licenseFree: "Free",
     licensePro: "Pro",
     triggerMode: "Trigger Mode: {{mode}}",

@@ -289,14 +289,14 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             }
           }}
         >
-          <Tooltip content={t("nav.switchLanguage")} placement="bottom">
+          <Tooltip content={t("nav.switchGuiLanguage")} placement="bottom">
             <button
               type="button"
               onClick={() => setLangOpen((prev) => !prev)}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
               className={`${QUICK_SETTINGS_BUTTON_CLASS} ${langOpen ? "text-primary" : "text-foreground"}`}
-              aria-label={t("nav.switchLanguage")}
+              aria-label={t("nav.switchGuiLanguage")}
               aria-expanded={langOpen}
             >
               <GlobeIcon className="w-4 h-4" />

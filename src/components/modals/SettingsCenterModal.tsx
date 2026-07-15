@@ -145,9 +145,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   }, [t, isMac]);
   const themeOptions = useMemo(
     (): Array<{ value: ThemeMode; label: string }> => [
-      { value: "system", label: t("theme.system") },
-      { value: "dark", label: t("theme.dark") },
       { value: "light", label: t("theme.light") },
+      { value: "dark", label: t("theme.dark") },
+      { value: "system", label: t("theme.system") },
     ],
     [t],
   );

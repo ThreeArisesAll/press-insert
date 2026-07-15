@@ -83,7 +83,7 @@ export const ja: typeof zhCN = {
     settings: "設定",
     openSettings: "設定を開く",
     licenseStatus: "ライセンス状態",
-    switchLanguage: "言語を切り替え",
+    switchGuiLanguage: "言語を切り替え",
     licenseFree: "無料版",
     licensePro: "プロ版",
     triggerMode: "録音方式：{{mode}}",
