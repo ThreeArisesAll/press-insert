@@ -11,6 +11,7 @@
  * - Is NOT intercepted by useQuickInsert's alphanumeric key handler
  * - Does NOT fire while a modal is open or while an editable element is focused
  * - Ignores Shift-modified variants and plain 'a' keypresses
+ * - Calls select() on focused INPUT/TEXTAREA (WKWebView doesn't do this natively)
  */
 
 import { asContentId, asLibraryId } from "../types";
@@ -363,5 +364,103 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + A select all (real dispatch)", ()
 
     const snap = selectionSnapshot();
     expect(snap.ids).toEqual([]);
+  });
+
+  // ── Text-input select() (WKWebView fix) ───────────────────────────────────
+  //
+  // macOS WKWebView doesn't perform Cmd+A selectAll in text inputs without
+  // a "Select All" menu item. Adding one makes macOS consume the event before
+  // JS can run the custom select-all-content handler. The fix: manually call
+  // select() on INPUT/TEXTAREA in the global keydown handler.
+
+  it("Cmd+A calls select() on focused INPUT element", () => {
+    const contents = [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
+    renderShortcuts({ contents, currentLibraryContentIds: [asContentId(1), asContentId(2)] });
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    const selectSpy = vi.spyOn(input, "select");
+
+    dispatchKey("a", { metaKey: true, target: input });
+
+    expect(selectSpy).toHaveBeenCalledTimes(1);
+
+    // Content selection should NOT fire
+    const snap = selectionSnapshot();
+    expect(snap.ids).toEqual([]);
+
+    selectSpy.mockRestore();
+    document.body.removeChild(input);
+  });
+
+  it("Ctrl+A calls select() on focused TEXTAREA element", () => {
+    const contents = [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
+    renderShortcuts({ contents, currentLibraryContentIds: [asContentId(1), asContentId(2)] });
+
+    const textarea = document.createElement("textarea");
+    document.body.appendChild(textarea);
+    const selectSpy = vi.spyOn(textarea, "select");
+
+    dispatchKey("a", { ctrlKey: true, target: textarea });
+
+    expect(selectSpy).toHaveBeenCalledTimes(1);
+
+    const snap = selectionSnapshot();
+    expect(snap.ids).toEqual([]);
+
+    selectSpy.mockRestore();
+    document.body.removeChild(textarea);
+  });
+
+  it("Cmd+A calls select() on INPUT even when a modal is open", () => {
+    const contents = [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
+    renderShortcuts({ contents, currentLibraryContentIds: [asContentId(1), asContentId(2)] });
+    useModalStore.getState().openModal("createContent");
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    const selectSpy = vi.spyOn(input, "select");
+
+    dispatchKey("a", { metaKey: true, target: input });
+
+    expect(selectSpy).toHaveBeenCalledTimes(1);
+
+    const snap = selectionSnapshot();
+    expect(snap.ids).toEqual([]);
+
+    useModalStore.getState().closeAllModals();
+    selectSpy.mockRestore();
+    document.body.removeChild(input);
+  });
+
+  it("Cmd+A falls through to selectAllContent when target is not a text element", () => {
+    const contents = [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
+    renderShortcuts({ contents, currentLibraryContentIds: [asContentId(1), asContentId(2)] });
+
+    const div = document.createElement("div");
+    document.body.appendChild(div);
+
+    dispatchKey("a", { metaKey: true, target: div });
+
+    const snap = selectionSnapshot();
+    expect(snap.ids).toEqual([asContentId(1), asContentId(2)]);
+
+    document.body.removeChild(div);
+  });
+
+  it("Shift+Cmd+A does not call select() on INPUT", () => {
+    const contents = [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
+    renderShortcuts({ contents, currentLibraryContentIds: [asContentId(1), asContentId(2)] });
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    const selectSpy = vi.spyOn(input, "select");
+
+    dispatchKey("A", { metaKey: true, shiftKey: true, target: input });
+
+    expect(selectSpy).not.toHaveBeenCalled();
+
+    selectSpy.mockRestore();
+    document.body.removeChild(input);
   });
 });
