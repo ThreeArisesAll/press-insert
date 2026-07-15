@@ -1034,7 +1034,7 @@ export const zhCN = {
 
   rapidAlias: {
     label: "Rapid Alias（可选）",
-    placeholder: "添加 Rapid Alias，例如：`My_Text-1234`。",
+    placeholder: "添加 Rapid Alias，例如：My_Text-1-new",
     errorInvalidChars: "Rapid Alias 只接受英文字母、数字、连字符 `-` 和下划线 `_`。",
     errorNoLetter: "Rapid Alias 必须包含至少一个英文字母。",
     errorTooLong: "Rapid Alias 过长，最多 {{maxLength}} 个字符。",

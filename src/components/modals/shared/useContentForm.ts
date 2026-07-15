@@ -47,15 +47,14 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
     }
   }, [media.selectFileFromPath, fileInputRef]);
 
+  // Progressive truncation warnings: text truncation takes priority over note
+  // truncation. When text is truncated, the note warning is suppressed so the
+  // user sees only the first relevant failure (matching validate() early-return).
   useEffect(() => {
-    if (contentType === CONTENT_TYPE.TEXT) {
-      setShowTextTruncationWarning(textContent.length > MAX_TEXT_LENGTH);
-    }
-  }, [contentType, textContent]);
-
-  useEffect(() => {
-    setShowNoteTruncationWarning(noteText.length > MAX_TEXT_LENGTH);
-  }, [noteText]);
+    const isTextTruncated = contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH;
+    setShowTextTruncationWarning(isTextTruncated);
+    setShowNoteTruncationWarning(!isTextTruncated && noteText.length > MAX_TEXT_LENGTH);
+  }, [contentType, textContent, noteText]);
 
   const validate = useCallback((): { parsedTags: string[]; isValid: boolean } => {
     const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
