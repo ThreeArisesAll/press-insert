@@ -66,6 +66,19 @@ export function useGlobalAppShortcuts({
         return;
       }
 
+      // WKWebView on macOS doesn't perform Cmd+A selectAll in text inputs
+      // without a "Select All" menu item — but adding one lets macOS consume
+      // the event before JS runs the custom select-all-content handler below.
+      // Manual select() bridges the gap without a menu item.
+      if (mod && !event.shiftKey && event.key.toLowerCase() === "a") {
+        const target = event.target;
+        if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+          event.preventDefault();
+          target.select();
+          return;
+        }
+      }
+
       if (useModalStore.getState().isAnyModalOpen()) return;
 
       const target = event.target as HTMLElement | null;

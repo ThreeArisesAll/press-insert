@@ -145,21 +145,17 @@ fn main() {
                     let cut = PredefinedMenuItem::cut(app, None)?;
                     let copy = PredefinedMenuItem::copy(app, None)?;
                     let paste = PredefinedMenuItem::paste(app, None)?;
-                    let select_all = PredefinedMenuItem::select_all(app, None)?;
                     let edit = SubmenuBuilder::with_id(app, "edit", "Edit")
                         .item(&cut)
                         .item(&copy)
                         .item(&paste)
-                        .item(&select_all)
                         .build()?;
                     let menu = MenuBuilder::new(app).item(&edit).build()?;
                     app.set_menu(menu)?;
                     Ok(())
                 })();
                 if let Err(e) = edit_menu_result {
-                    log::warn!(
-                        "[main] failed to install Edit menu (cut/copy/paste/select all): {e}"
-                    );
+                    log::warn!("[main] failed to install Edit menu (cut/copy/paste): {e}");
                 }
             }
 
