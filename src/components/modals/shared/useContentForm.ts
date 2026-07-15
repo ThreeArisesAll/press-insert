@@ -50,11 +50,15 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
   // Progressive truncation warnings: text truncation takes priority over note
   // truncation. When text is truncated, the note warning is suppressed so the
   // user sees only the first relevant failure (matching validate() early-return).
+  // Tag truncation warning is also computed reactively so the user sees it
+  // immediately (not only on submit attempt), and isSubmitDisabled can use it.
   useEffect(() => {
     const isTextTruncated = contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH;
     setShowTextTruncationWarning(isTextTruncated);
     setShowNoteTruncationWarning(!isTextTruncated && noteText.length > MAX_TEXT_LENGTH);
-  }, [contentType, textContent, noteText]);
+    const { hasInvalidTag } = parseTagsInput(tagsInput);
+    setShowTagTruncationWarning(hasInvalidTag);
+  }, [contentType, textContent, noteText, tagsInput]);
 
   const validate = useCallback((): { parsedTags: string[]; isValid: boolean } => {
     const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
@@ -68,26 +72,35 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
     }
 
     if (hasInvalidTag) {
-      setShowTagTruncationWarning(true);
       return { parsedTags, isValid: false };
     }
 
     return { parsedTags, isValid: validateRapidAlias(rapidAlias).isValid };
   }, [contentType, textContent, noteText, tagsInput, rapidAlias]);
 
-  const isSubmitDisabled = (() => {
-    switch (contentType) {
-      case CONTENT_TYPE.TEXT:
-        return !textContent.trim();
-      case CONTENT_TYPE.FILE:
-        // ponytail: file content requires a real filesystem path (Tauri dialog only)
-        return mode === "create" ? !media.tauriFilePath : !media.filePath;
-      case CONTENT_TYPE.URL:
-        return !isValidPublicHttpUrl(urlValue);
-      default:
-        return true;
-    }
-  })();
+  // Disable submit when any field exceeds its length/validity limit, so the
+  // save button reflects the same checks as validate() in real time.
+  const isLimitExceeded =
+    (contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH) ||
+    noteText.length > MAX_TEXT_LENGTH ||
+    parseTagsInput(tagsInput).hasInvalidTag ||
+    !validateRapidAlias(rapidAlias).isValid;
+
+  const isSubmitDisabled =
+    isLimitExceeded ||
+    (() => {
+      switch (contentType) {
+        case CONTENT_TYPE.TEXT:
+          return !textContent.trim();
+        case CONTENT_TYPE.FILE:
+          // ponytail: file content requires a real filesystem path (Tauri dialog only)
+          return mode === "create" ? !media.tauriFilePath : !media.filePath;
+        case CONTENT_TYPE.URL:
+          return !isValidPublicHttpUrl(urlValue);
+        default:
+          return true;
+      }
+    })();
 
   const resetForm = useCallback(() => {
     media.resetMedia();

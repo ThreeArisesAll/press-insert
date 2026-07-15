@@ -349,6 +349,94 @@ describe("useContentForm", () => {
 
       expect(result.current.isSubmitDisabled).toBe(true);
     });
+
+    // -- Limit-exceeded checks (button disabled in real time) --
+
+    it("is true when textContent exceeds MAX_TEXT_LENGTH", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
+
+      act(() => {
+        result.current.setTextContent("a".repeat(MAX_TEXT_LENGTH + 1));
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(true);
+    });
+
+    it("is true when noteText exceeds MAX_TEXT_LENGTH even if textContent is valid", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
+
+      act(() => {
+        result.current.setTextContent("valid text");
+        result.current.setNoteText("b".repeat(MAX_TEXT_LENGTH + 1));
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(true);
+    });
+
+    it("is true when a tag exceeds MAX_TAG_LENGTH", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
+
+      act(() => {
+        result.current.setTextContent("valid text");
+        result.current.setTagsInput("a".repeat(1025));
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(true);
+    });
+
+    it("is true when rapidAlias contains invalid characters", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
+
+      act(() => {
+        result.current.setTextContent("valid text");
+        result.current.setRapidAlias("bad alias!");
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(true);
+    });
+
+    it("is true when rapidAlias has no letter", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
+
+      act(() => {
+        result.current.setTextContent("valid text");
+        result.current.setRapidAlias("12345");
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(true);
+    });
+
+    it("is true when rapidAlias exceeds MAX_RAPID_ALIAS_LENGTH", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
+
+      act(() => {
+        result.current.setTextContent("valid text");
+        result.current.setRapidAlias("a".repeat(65));
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(true);
+    });
+
+    it("is false when rapidAlias is valid and all other fields are valid", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
+
+      act(() => {
+        result.current.setTextContent("valid text");
+        result.current.setRapidAlias("my-alias-1");
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(false);
+    });
+
+    it("is true for url when urlValue exceeds MAX_URL_LENGTH", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "url" }));
+
+      act(() => {
+        result.current.setUrlValue("https://example.com/" + "a".repeat(8192));
+      });
+
+      expect(result.current.isSubmitDisabled).toBe(true);
+    });
   });
 
   // -- resetForm() --
