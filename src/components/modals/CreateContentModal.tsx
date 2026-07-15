@@ -188,9 +188,10 @@ export function CreateContentModal(): React.JSX.Element {
           placeholder={t("createContent.textPlaceholder")}
           source="create"
           autoFocus
+          className={showTextTruncationWarning ? "rounded-t-xl" : undefined}
         />
         {showTextTruncationWarning && (
-          <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4">
+          <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
             {t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
           </p>
         )}

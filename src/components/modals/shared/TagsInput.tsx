@@ -10,7 +10,6 @@ type TagsInputProps = {
   maxLength?: number;
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
   autoFocus?: boolean;
-  removeLabel?: string;
 };
 
 export function TagsInput({
@@ -22,7 +21,6 @@ export function TagsInput({
   maxLength,
   onKeyDown,
   autoFocus,
-  removeLabel,
 }: TagsInputProps): React.JSX.Element {
   const { t } = useI18n();
   return (
@@ -35,7 +33,7 @@ export function TagsInput({
             onClick={() => onChange("")}
             className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
           >
-            {removeLabel ?? t("common.remove")}
+            {t("common.clear")}
           </button>
         : null}
       </div>
@@ -47,9 +45,9 @@ export function TagsInput({
         placeholder={placeholder}
         autoFocus={autoFocus}
         maxLength={maxLength}
-        className="mt-2 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+        className={`mt-2 w-full p-4 bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat ${warning ? "rounded-t-xl" : "rounded-xl"}`}
       />
-      {warning && <p className="mt-4 text-xs text-destructive bg-destructive/20 rounded-xl p-4">{warning}</p>}
+      {warning && <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{warning}</p>}
     </div>
   );
 }

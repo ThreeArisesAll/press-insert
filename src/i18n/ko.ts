@@ -1061,12 +1061,7 @@ export const ko: typeof zhCN = {
 
   tooltip: { createContent: "콘텐츠 만들기" },
 
-  contentMedia: {
-    remove: "제거",
-    changeFile: "클릭하여 새 파일 열기",
-    textNote: "메모(선택)",
-    textNotePlaceholder: "메모 추가...",
-  },
+  contentMedia: { changeFile: "클릭하여 새 파일 열기", textNote: "메모(선택)", textNotePlaceholder: "메모 추가..." },
 
   rapidAlias: {
     label: "Rapid Alias (선택)",

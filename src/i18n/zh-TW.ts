@@ -1037,12 +1037,7 @@ export const zhTW: typeof zhCN = {
 
   tooltip: { createContent: "建立內容" },
 
-  contentMedia: {
-    remove: "移除",
-    changeFile: "點擊開啟新檔案",
-    textNote: "備注（可選）",
-    textNotePlaceholder: "添加備注...",
-  },
+  contentMedia: { changeFile: "點擊開啟新檔案", textNote: "備注（可選）", textNotePlaceholder: "添加備注..." },
 
   rapidAlias: {
     label: "Rapid Alias（可選）",

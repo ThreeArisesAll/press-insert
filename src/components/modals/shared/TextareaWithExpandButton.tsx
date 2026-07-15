@@ -67,7 +67,7 @@ export const TextareaWithExpandButton = memo(
     );
 
     const defaultClassName =
-      "h-40 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide placeholder:text-foreground-variant perfect-flat";
+      "h-40 w-full resize-none overflow-y-auto bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide placeholder:text-foreground-variant perfect-flat";
 
     return (
       <div className="relative flex flex-col">
@@ -77,7 +77,7 @@ export const TextareaWithExpandButton = memo(
           onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
           onFocus={handleFocus}
           placeholder={placeholder}
-          className={className ?? defaultClassName}
+          className={`${defaultClassName} ${className ?? "rounded-xl"}`}
           data-modal-autofocus={autoFocus ? true : undefined}
           autoFocus={autoFocus}
           maxLength={MAX_TEXT_LENGTH}

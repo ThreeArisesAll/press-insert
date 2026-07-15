@@ -1030,12 +1030,7 @@ export const zhCN = {
 
   tooltip: { createContent: "创建内容" },
 
-  contentMedia: {
-    remove: "清空",
-    changeFile: "替换文件",
-    textNote: "备注（可选）",
-    textNotePlaceholder: "添加备注...",
-  },
+  contentMedia: { changeFile: "替换文件", textNote: "备注（可选）", textNotePlaceholder: "添加备注..." },
 
   rapidAlias: {
     label: "Rapid Alias（可选）",

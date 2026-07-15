@@ -29,7 +29,6 @@ export function NoteInput({
       warning={warning}
       maxLength={MAX_TEXT_LENGTH}
       autoFocus={autoFocus}
-      removeLabel={t("contentMedia.remove")}
       onKeyDown={blurOnEnter ? blurOnEnterKeydown : undefined}
     />
   );

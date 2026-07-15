@@ -1066,7 +1066,6 @@ export const ja: typeof zhCN = {
   tooltip: { createContent: "内容を作成" },
 
   contentMedia: {
-    remove: "移除",
     changeFile: "クリックして新しいファイルを開く",
     textNote: "メモ（任意）",
     textNotePlaceholder: "メモを追加...",

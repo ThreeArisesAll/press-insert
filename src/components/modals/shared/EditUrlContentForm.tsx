@@ -53,7 +53,7 @@ export function EditUrlContentForm({
           value={urlValue}
           onChange={(e) => onUrlValueChange(e.target.value)}
           placeholder={urlPlaceholder}
-          className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+          className={`w-full p-4 bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
         />
         <Tooltip content={fetchThumbnailLabel}>
           <button
@@ -75,7 +75,9 @@ export function EditUrlContentForm({
           </button>
         </Tooltip>
       </div>
-      {thumbnailError && <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4">{thumbnailError}</p>}
+      {thumbnailError && (
+        <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{thumbnailError}</p>
+      )}
       {thumbnailPath && (
         <div className="flex flex-col items-center bg-surface p-4 rounded-xl space-y-2">
           <div className="flex justify-center">

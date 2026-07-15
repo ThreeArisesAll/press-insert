@@ -1086,12 +1086,7 @@ export const en: typeof zhCN = {
 
   tooltip: { createContent: "Create Content" },
 
-  contentMedia: {
-    remove: "Remove",
-    changeFile: "CLICK TO REPLACE",
-    textNote: "Note (Optional)",
-    textNotePlaceholder: "Add a note...",
-  },
+  contentMedia: { changeFile: "CLICK TO REPLACE", textNote: "Note (Optional)", textNotePlaceholder: "Add a note..." },
 
   rapidAlias: {
     label: "Rapid Alias (Optional)",

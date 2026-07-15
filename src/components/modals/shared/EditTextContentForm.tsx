@@ -29,9 +29,10 @@ export function EditTextContentForm({
         placeholder={textPlaceholder}
         source="edit"
         autoFocus
+        className={textTruncationWarning ? "rounded-t-xl" : undefined}
       />
       {textTruncationWarning && (
-        <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4">{textTruncationWarning}</p>
+        <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{textTruncationWarning}</p>
       )}
       <NoteInput value={noteText} onChange={onNoteTextChange} warning={noteTruncationWarning} />
     </div>

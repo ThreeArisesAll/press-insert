@@ -33,7 +33,9 @@ export function MediaContentField({
     <div className="space-y-4">
       <input ref={inputRef} type="file" accept={accept} onChange={onFileChange} className="hidden" />
       {hasPreview ?
-        <div className="flex flex-col items-center justify-center p-4 w-full rounded-xl bg-surface">
+        <div
+          className={`flex flex-col items-center justify-center p-4 w-full bg-surface ${error ? "rounded-t-xl" : "rounded-xl"}`}
+        >
           {renderPreviewTrigger()}
           <button
             type="button"
@@ -45,7 +47,7 @@ export function MediaContentField({
         </div>
       : <label
           onClick={onOpenFilePicker}
-          className="flex flex-col items-center justify-center p-4 w-full rounded-xl bg-surface"
+          className={`flex flex-col items-center justify-center p-4 w-full bg-surface ${error ? "rounded-t-xl" : "rounded-xl"}`}
         >
           <Upload className="w-10 h-10 text-foreground" />
           <span className="text-sm mt-2 text-foreground-variant text-center hover:text-primary uppercase transition-colors duration-200 cursor-pointer">
@@ -53,7 +55,7 @@ export function MediaContentField({
           </span>
         </label>
       }
-      {error && <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4">{error}</p>}
+      {error && <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{error}</p>}
       <NoteInput value={noteValue} onChange={onNoteChange} autoFocus blurOnEnter={false} />
     </div>
   );
