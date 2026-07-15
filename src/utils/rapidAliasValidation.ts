@@ -10,16 +10,16 @@ export function validateRapidAlias(value: string): RapidAliasValidation {
     return { isValid: true, error: null };
   }
 
+  if (trimmed.length > MAX_RAPID_ALIAS_LENGTH) {
+    return { isValid: false, error: "tooLong" };
+  }
+
   if (!RAPID_ALIAS_CHAR_RE.test(trimmed)) {
     return { isValid: false, error: "invalidChars" };
   }
 
   if (!/[a-zA-Z]/.test(trimmed)) {
     return { isValid: false, error: "noLetter" };
-  }
-
-  if (trimmed.length > MAX_RAPID_ALIAS_LENGTH) {
-    return { isValid: false, error: "tooLong" };
   }
 
   return { isValid: true, error: null };
