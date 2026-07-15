@@ -195,7 +195,7 @@ export function InputIndicator({
           </div>
 
           <div className="text-center">
-            <p className="text-sm font-semibold text-foreground">{statusText}</p>
+            <p className="text-xs font-semibold text-foreground">{statusText}</p>
           </div>
         </div>
 
@@ -206,7 +206,7 @@ export function InputIndicator({
               ${surfaceTransitionClass}
             `}
           >
-            <p className="text-sm font-semibold text-destructive">{statusSubtext}</p>
+            <p className="text-xs font-semibold text-destructive">{statusSubtext}</p>
             <p className="mt-1 text-xs text-foreground">{t("inputIndicator.cancelOrContinue")}</p>
           </div>
         )}
@@ -225,7 +225,7 @@ export function InputIndicator({
 
               {fileCount > 0 && !hasMultipleTokens && isFile ?
                 <div className="space-y-2">
-                  <p className="text-sm text-foreground-variant">{t("inputIndicator.fileContent")}</p>
+                  <p className="text-xs text-foreground-variant">{t("inputIndicator.fileContent")}</p>
                   {filePath && (
                     <p className="pt-2 scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words border-t border-border/20 font-sans text-xs text-foreground">
                       {filePath}
@@ -234,7 +234,7 @@ export function InputIndicator({
                 </div>
               : <pre
                   ref={previewRef}
-                  className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant"
+                  className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-xs text-foreground-variant"
                 >
                   {multiPreviewText}
                 </pre>

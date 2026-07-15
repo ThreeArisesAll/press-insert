@@ -63,7 +63,7 @@ const PILL_TONE_CLASSES: Record<PillTone, string> = {
   outline: "bg-transparent text-foreground border border-border/20",
 };
 
-const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-sm" };
+const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-1 text-xs", md: "px-3 py-2 text-xs" };
 
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
   return (
@@ -124,19 +124,19 @@ export function PrefsLoadingCard({ error, loading, onRetry, t }: PrefsLoadingCar
     <Card>
       {error ?
         <div role="alert" className="flex flex-col gap-2">
-          <div className="text-sm text-destructive">
+          <div className="text-xs text-destructive">
             {t("common.settingsLoadFailed")}：{error}
           </div>
           <button
             type="button"
             onClick={onRetry}
             disabled={loading}
-            className={`self-start uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-sm text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
+            className={`self-start uppercase rounded-sm bg-secondary hover:bg-primary px-3 py-2 text-xs text-foreground ${loading ? "cursor-not-allowed opacity-40" : ""}`}
           >
             {loading ? t("common.loading") : t("common.retry")}
           </button>
         </div>
-      : <div className="text-sm text-foreground">{t("common.loading")}</div>}
+      : <div className="text-xs text-foreground">{t("common.loading")}</div>}
     </Card>
   );
 }

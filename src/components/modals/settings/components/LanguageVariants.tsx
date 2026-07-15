@@ -34,12 +34,12 @@ export function LanguageVariants() {
 
   return (
     <div className="rounded-lg bg-background p-4">
-      <p className="text-sm text-foreground">{t("settings.languageVariants.title")}</p>
+      <p className="text-xs text-foreground">{t("settings.languageVariants.title")}</p>
       <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageVariants.desc")}</p>
       <div className="mt-2 space-y-2">
         {visibleLanguages.map((lang) => (
           <div key={lang.name} className="flex items-center justify-between gap-2">
-            <span className="text-sm text-foreground-variant">{lang.name}</span>
+            <span className="text-xs text-foreground-variant">{lang.name}</span>
             <Select
               value={prefs?.languageVariants?.[lang.name] ?? ""}
               options={lang.variants.map((v): SelectOption => ({ value: v.key, label: v.displayName }))}

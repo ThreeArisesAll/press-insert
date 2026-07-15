@@ -23,7 +23,7 @@ export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
       className={`flex items-center justify-between rounded-xl bg-surface p-4 gap-2 ${className ? ` ${className}` : ""}`}
     >
       <div className="min-w-0">
-        <p className="text-sm text-foreground">{title}</p>
+        <p className="text-xs text-foreground">{title}</p>
         <p className="text-xs text-foreground-variant mt-1">{description}</p>
       </div>
       <Toggle on={checked} onToggle={onToggle} aria-label={title} disabled={disabled} />

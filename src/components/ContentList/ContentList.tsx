@@ -450,11 +450,11 @@ export const ContentList: React.FC<ContentListProps> = ({
                 className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
                 style={{ animation: "spin 1s linear infinite" }}
               />
-              <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
+              <p className="mt-2 text-foreground text-xs">{t("contentList.moving")}</p>
             </div>
           )}
           {errorMessage && (
-            <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
+            <div className="bg-destructive/20 text-destructive text-xs p-4 rounded-xl perfect-flat">
               {t("contentList.failedToMove", { message: errorMessage })}
             </div>
           )}
@@ -493,11 +493,11 @@ export const ContentList: React.FC<ContentListProps> = ({
                 className="animate-spin h-8 w-8 border-b-2 rounded-full border-secondary border-t-transparent"
                 style={{ animation: "spin 1s linear infinite" }}
               />
-              <p className="mt-2 text-foreground text-sm">{t("contentList.moving")}</p>
+              <p className="mt-2 text-foreground text-xs">{t("contentList.moving")}</p>
             </div>
           )}
           {errorMessage && (
-            <div className="bg-destructive/20 text-destructive text-sm p-4 rounded-xl perfect-flat">
+            <div className="bg-destructive/20 text-destructive text-xs p-4 rounded-xl perfect-flat">
               {t("contentList.failedToMove", { message: errorMessage })}
             </div>
           )}

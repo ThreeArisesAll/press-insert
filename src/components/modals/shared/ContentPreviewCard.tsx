@@ -208,13 +208,13 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             </button>)}
         <div className="min-w-0 flex-1">
           {previewText ?
-            <p className="text-sm truncate" title={previewText}>
+            <p className="text-xs truncate" title={previewText}>
               {previewText.slice(0, 100)}
               {previewText.length > 100 ? "..." : ""}
             </p>
           : null}
           <p
-            className={`text-sm text-foreground-variant ${content.content_type !== CONTENT_TYPE.TEXT && content.content_type !== CONTENT_TYPE.URL ? "text-right" : "mt-1"}`}
+            className={`text-xs text-foreground-variant ${content.content_type !== CONTENT_TYPE.TEXT && content.content_type !== CONTENT_TYPE.URL ? "text-right" : "mt-1"}`}
           >
             {rapidIdLabel}: {getContentRapidId(content)}
           </p>

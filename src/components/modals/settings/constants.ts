@@ -53,8 +53,8 @@ export const X_POST_MAX_LENGTH_OPTIONS: Array<{ value: AiXPostMaxLength; label: 
 ];
 
 export const STYLES = {
-  labelPrimary: "text-sm text-foreground",
-  sectionTitle: "text-sm font-semibold text-foreground",
+  labelPrimary: "text-xs text-foreground",
+  sectionTitle: "text-xs font-semibold text-foreground",
   section: "rounded-2xl border border-border/20 p-4 perfect-flat",
   aiCard: "rounded-xl bg-surface p-4 perfect-flat",
   aiCardInner: "rounded-lg bg-background p-4 perfect-flat",

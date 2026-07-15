@@ -53,7 +53,7 @@ export function EditUrlContentForm({
           value={urlValue}
           onChange={(e) => onUrlValueChange(e.target.value)}
           placeholder={urlPlaceholder}
-          className={`w-full p-4 bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
+          className={`w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant perfect-flat ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
         />
         <Tooltip content={fetchThumbnailLabel}>
           <button
@@ -98,7 +98,7 @@ export function EditUrlContentForm({
           <button
             type="button"
             onClick={onThumbnailSelect}
-            className="text-sm text-foreground hover:text-primary transition-colors duration-200"
+            className="text-xs text-foreground hover:text-primary transition-colors duration-200"
           >
             {changeFileLabel}
           </button>

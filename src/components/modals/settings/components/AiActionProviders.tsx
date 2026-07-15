@@ -163,7 +163,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-foreground">{t("settings.aiProviders")}</p>
+        <p className="text-xs font-semibold text-foreground">{t("settings.aiProviders")}</p>
         <ModalButton
           type="button"
           variant="secondary"
@@ -181,7 +181,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
           <div key={provider.id} className={`${STYLES.aiCardInner} space-y-2`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-foreground">
+                <p className="text-xs font-semibold text-foreground">
                   {provider.name.trim() ?
                     provider.name
                   : <span className="text-foreground-variant">{t("settings.providerNamePlaceholder")}</span>}
@@ -225,7 +225,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
 
             <div className="grid grid-cols-1 gap-2">
               <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.providerName")}</p>
+                <p className="text-xs text-foreground">{t("settings.providerName")}</p>
                 <input
                   className={STYLES.aiInput}
                   value={provider.name}
@@ -244,7 +244,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                 )}
               </div>
               <div className="space-y-2">
-                <p className="text-sm text-foreground">{t("settings.providerType")}</p>
+                <p className="text-xs text-foreground">{t("settings.providerType")}</p>
                 <Select
                   value={provider.provider_type}
                   onChange={(value) => handleProviderFieldChange(provider.id, "provider_type", value as AiProviderType)}
@@ -254,7 +254,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
               </div>
               {TEXT_FIELDS.map((f) => (
                 <div key={f.key} className="space-y-2">
-                  <p className="text-sm text-foreground">{t(f.labelKey)}</p>
+                  <p className="text-xs text-foreground">{t(f.labelKey)}</p>
                   <input
                     className={STYLES.aiInput}
                     type={f.type}
@@ -266,7 +266,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
               ))}
               {NUMBER_FIELDS.map((f) => (
                 <div key={f.key} className="space-y-2">
-                  <p className="text-sm text-foreground">{t(f.labelKey)}</p>
+                  <p className="text-xs text-foreground">{t(f.labelKey)}</p>
                   <input
                     className={STYLES.aiInput}
                     type="number"
@@ -290,11 +290,11 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
         ))
       }
 
-      <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
+      <p className="text-xs font-semibold text-foreground">{t("settings.providerBindings")}</p>
       <div className="grid grid-cols-1 gap-4">
         {BINDING_FIELDS.map(({ key, labelKey }) => (
           <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
-            <p className="text-sm text-foreground">{t(labelKey)}</p>
+            <p className="text-xs text-foreground">{t(labelKey)}</p>
             <Select
               value={config.bindings[key].instance_id}
               onChange={(value) => {

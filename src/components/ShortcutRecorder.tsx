@@ -149,7 +149,7 @@ export function ShortcutRecorder({
           className="p-3 rounded-sm bg-secondary/20 border border-secondary/40"
           ref={(el) => el?.focus()}
         >
-          <span className="font-semibold text-sm text-secondary">{t("settings.recording.comboRecordHint")}</span>
+          <span className="font-semibold text-xs text-secondary">{t("settings.recording.comboRecordHint")}</span>
           <div className="text-xs text-foreground-variant mt-1">{t("settings.recording.comboRecordCancel")}</div>
         </div>
       )}

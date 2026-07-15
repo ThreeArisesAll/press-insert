@@ -34,7 +34,7 @@ export function Translation() {
       <Card className="!bg-background !border-0">
         <div className="grid grid-cols-2 gap-2 items-center">
           <div>
-            <p className="text-sm text-foreground">{t("translation.target.title")}</p>
+            <p className="text-xs text-foreground">{t("translation.target.title")}</p>
             <p className="mt-1 text-xs text-foreground-variant">
               {t("translation.target.desc", { shortcut: translationHotkeyLabel })}
             </p>

@@ -55,7 +55,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder={t("renameLibrary.placeholder")}
-          className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
+          className="w-full p-4 bg-surface rounded-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
           maxLength={MAX_LIBRARY_NAME}
           autoFocus
         />

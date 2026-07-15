@@ -67,7 +67,7 @@ export const TextareaWithExpandButton = memo(
     );
 
     const defaultClassName =
-      "h-40 w-full resize-none overflow-y-auto bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide placeholder:text-foreground-variant perfect-flat";
+      "h-40 w-full resize-none overflow-y-auto bg-surface p-4 text-xs transition-colors duration-200 scrollbar-hide placeholder:text-foreground-variant perfect-flat";
 
     return (
       <div className="relative flex flex-col">

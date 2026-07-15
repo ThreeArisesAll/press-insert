@@ -23,7 +23,7 @@ export const SegmentedControl = <T extends string>({
 
   return (
     <div className={`rounded-xl bg-surface p-4 ${className ? ` ${className}` : ""}`}>
-      <p className="text-sm text-foreground">{label}</p>
+      <p className="text-xs text-foreground">{label}</p>
       {description ?
         <p className="mt-1 text-xs text-foreground-variant">{description}</p>
       : null}

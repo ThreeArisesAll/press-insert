@@ -35,7 +35,7 @@ export function NotificationCenter() {
               >
                 <X className="h-3 w-3" />
               </button>
-              <p className="text-sm break-words flex-1">{notification.message}</p>
+              <p className="text-xs break-words flex-1">{notification.message}</p>
             </div>
           </div>
         ))}

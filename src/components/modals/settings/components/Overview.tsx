@@ -253,7 +253,7 @@ function ProviderCard({ icon, kind, name, subname, status }: ProviderCardProps) 
             </Pill>
           )}
         </div>
-        <div className="text-sm font-semibold text-foreground">{name}</div>
+        <div className="text-xs font-semibold text-foreground">{name}</div>
         <div className={`text-xs mt-1 ${status === "error" ? "text-destructive" : "text-foreground-variant"}`}>
           {status === "error" ? t("overview.credentialsLoadError") : subname}
         </div>

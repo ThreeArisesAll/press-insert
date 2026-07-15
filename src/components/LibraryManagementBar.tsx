@@ -274,7 +274,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               aria-label={t("libraryItem.rename")}
               onClick={() => onRenameLibrary(selectedLibraryId)}
               className="
-                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
@@ -292,7 +292,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               onClick={() => onMoveLibraryLeft(selectedLibraryId)}
               disabled={!canMoveLibraryLeft}
               className={`
-                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -315,7 +315,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               onClick={() => onMoveLibraryRight(selectedLibraryId)}
               disabled={!canMoveLibraryRight}
               className={`
-                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -338,7 +338,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               onClick={onClearLibrary}
               disabled={isSelectedLibraryEmpty}
               className={`
-                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -360,7 +360,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               aria-label={t("libraryItem.delete")}
               onClick={() => onDeleteLibrary(selectedLibraryId)}
               className="
-                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
@@ -377,7 +377,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               aria-label={t("libraryManagementBar.createNew")}
               onClick={onCreateLibrary}
               className="
-                h-10 px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 px-3 rounded-r-xl text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
@@ -395,7 +395,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
             aria-label={t("nav.openSettings")}
             onClick={onOpenSettings}
             className="
-              text-sm font-semibold perfect-flat transition-colors duration-200
+              text-xs font-semibold perfect-flat transition-colors duration-200
               flex items-center justify-center text-foreground hover:text-primary
             "
           >

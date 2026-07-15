@@ -225,10 +225,10 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           <div className={`rounded-xl p-4 perfect-flat ${lifecycleUI[lifecycleStatus].containerClass}`}>
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <div className="text-sm text-foreground mb-1">{t("license.statusSection")}</div>
+                <div className="text-xs text-foreground mb-1">{t("license.statusSection")}</div>
                 <div className="text-xs text-foreground-variant">{lifecycleUI[lifecycleStatus].description}</div>
               </div>
-              <div className={`text-sm ${lifecycleUI[lifecycleStatus].badgeClass}`}>
+              <div className={`text-xs ${lifecycleUI[lifecycleStatus].badgeClass}`}>
                 {lifecycleUI[lifecycleStatus].label}
               </div>
             </div>
@@ -260,7 +260,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
                   value={licenseKey}
                   onChange={(e) => setLicenseKey(e.target.value)}
                   placeholder={t("license.enterKey")}
-                  className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
+                  className="w-full p-4 bg-surface rounded-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
                   disabled={isActivating}
                 />
                 <ModalButton

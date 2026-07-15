@@ -289,7 +289,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1 pb-2 text-sm font-semibold transition-colors duration-200 border-b-2 ${
+              className={`flex items-center gap-1 pb-2 text-xs font-semibold transition-colors duration-200 border-b-2 ${
                 active ?
                   "border-primary text-foreground"
                 : "border-transparent text-foreground-variant hover:text-primary"
@@ -334,7 +334,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               onChange={setTheme}
             />
             <div className={STYLES.aiCard}>
-              <p className="text-sm text-foreground">{t("settings.language.title")}</p>
+              <p className="text-xs text-foreground">{t("settings.language.title")}</p>
               <p className="mt-1 text-xs text-foreground-variant">{t("settings.language.desc")}</p>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {SUPPORTED_LOCALES.map((loc) => ({
@@ -402,13 +402,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <Providers />
             <div className={STYLES.aiCard}>
               <div>
-                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.translation")}</p>
+                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.translation")}</p>
               </div>
               <Translation />
             </div>
             <div className={STYLES.aiCard}>
               <div>
-                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.SelectionQa")}</p>
+                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.SelectionQa")}</p>
               </div>
               <SelectionQa />
             </div>
@@ -436,19 +436,19 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <LibraryContentOverview onOpenImportExportWizard={onOpenImportExportWizard} />
             <div className={STYLES.aiCard}>
               <div>
-                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.overview")}</p>
+                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.overview")}</p>
               </div>
               <Overview />
             </div>
             <div className={STYLES.aiCard}>
               <div>
-                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.history")}</p>
+                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.history")}</p>
               </div>
               <History />
             </div>
             <div className={STYLES.aiCard}>
               <div>
-                <p className="text-sm font-semibold text-foreground mb-4">{t("nav.vocab")}</p>
+                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.vocab")}</p>
               </div>
               <Vocab />
             </div>

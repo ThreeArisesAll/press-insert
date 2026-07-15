@@ -57,13 +57,13 @@ export const TemplateVariablesModal: React.FC = () => {
         </ModalActions>
       }
     >
-      <p className="text-sm text-foreground-variant">{t("templateVariables.description")}</p>
+      <p className="text-xs text-foreground-variant">{t("templateVariables.description")}</p>
 
       <div className="bg-surface rounded-xl p-4 perfect-flat">
         <div className="space-y-4">
           {variables.map((variable, index) => (
             <div key={variable} className="space-y-2">
-              <label htmlFor={`template-var-${variable}`} className="text-sm text-foreground">
+              <label htmlFor={`template-var-${variable}`} className="text-xs text-foreground">
                 {variable}
               </label>
               <input
@@ -77,7 +77,7 @@ export const TemplateVariablesModal: React.FC = () => {
                 onChange={(event) => setVariableValue(variable, event.target.value)}
                 onKeyDown={(e) => handleInputKeyDown(index, e)}
                 placeholder={t("templateVariables.valuePlaceholder", { variable })}
-                className="w-full p-3 bg-background rounded-lg !text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
+                className="w-full p-3 bg-background rounded-lg !text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
                 autoComplete="off"
               />
             </div>

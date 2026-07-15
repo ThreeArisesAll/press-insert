@@ -94,7 +94,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           className={`
             h-10 px-3 ${
               hasFollowingButtons ? "rounded-l-xl" : "rounded-xl"
-            } text-sm font-semibold perfect-flat transition-colors duration-200
+            } text-xs font-semibold perfect-flat transition-colors duration-200
             flex items-center justify-center
             border border-border/20
             ${

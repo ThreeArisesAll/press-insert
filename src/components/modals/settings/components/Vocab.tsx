@@ -262,7 +262,7 @@ export function Vocab() {
       <section className="border-b border-border/20 p-4">
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <div>
-            <div className="text-sm text-foreground">{t("vocab.presets.title")}</div>
+            <div className="text-xs text-foreground">{t("vocab.presets.title")}</div>
             <div className="flex gap-2 items-center flex-wrap mt-2">
               {presets.map((p) => (
                 <span
@@ -319,7 +319,7 @@ export function Vocab() {
         )}
       </section>
       <section className="border-b border-border/20 p-4">
-        <div className="mb-2 text-sm text-foreground">{t("vocab.corrections.title")}</div>
+        <div className="mb-2 text-xs text-foreground">{t("vocab.corrections.title")}</div>
         <div className="grid gap-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] gap-2 items-center">
             <input
@@ -328,7 +328,7 @@ export function Vocab() {
               placeholder={t("vocab.corrections.patternPlaceholder")}
               className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
             />
-            <span className="text-foreground text-sm">→</span>
+            <span className="text-foreground text-xs">→</span>
             <input
               value={ruleReplacementDraft}
               onChange={(e) => setRuleReplacementDraft(e.target.value)}
@@ -355,7 +355,7 @@ export function Vocab() {
         </div>
       </section>
       <section className="p-4">
-        <div className="mb-2 text-sm text-foreground">{t("vocab.sectionTitle")}</div>
+        <div className="mb-2 text-xs text-foreground">{t("vocab.sectionTitle")}</div>
         <div className="flex gap-2">
           <input
             ref={inputRef}

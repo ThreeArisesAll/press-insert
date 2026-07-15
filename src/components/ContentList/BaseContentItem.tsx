@@ -24,7 +24,7 @@ const getDefaultContainerClassName = (isSelected: boolean, contentType: Content[
 };
 
 const DEFAULT_ID_LABEL_CLASSNAME =
-  "flex-shrink-0 flex items-center justify-center rounded-sm text-sm font-semibold px-2 py-1 perfect-flat bg-background";
+  "flex-shrink-0 flex items-center justify-center rounded-sm text-xs font-semibold px-2 py-1 perfect-flat bg-background";
 
 /**
  * BaseContentItem component

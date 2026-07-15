@@ -80,7 +80,7 @@ function SummaryCard({ icon, label, value, children }: SummaryCardProps) {
     <Card className="flex flex-col gap-2 !bg-background">
       <div className="flex items-center gap-1 text-foreground">
         <Icon name={icon} size={14} />
-        <span className="text-sm">{label}</span>
+        <span className="text-xs">{label}</span>
       </div>
       <div className="text-2xl font-semibold text-secondary">{value}</div>
       <div className="flex flex-wrap gap-2">{children}</div>

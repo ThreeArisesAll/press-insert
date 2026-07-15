@@ -65,7 +65,7 @@ export function AiResultPanel({
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">{activeFunctionLabel}</p>
+          <p className="text-xs font-semibold text-foreground">{activeFunctionLabel}</p>
         </div>
         {isStreaming && activeTaskId && (
           <button

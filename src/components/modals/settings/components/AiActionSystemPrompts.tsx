@@ -69,7 +69,7 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
 
   return (
     <div ref={containerRef} className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
-      <p className="text-sm font-semibold text-foreground">{t("settings.systemPrompts")}</p>
+      <p className="text-xs font-semibold text-foreground">{t("settings.systemPrompts")}</p>
       {BUILTIN_AI_FUNCTION_TYPES.map((functionType) => {
         const { titleKey, descKey } = PROMPT_SECTION_LABEL_KEYS[functionType];
         const title = t(titleKey);
@@ -83,7 +83,7 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
           <div key={functionType} className={`${STYLES.aiCardInner} space-y-2`}>
             <div className="flex flex-wrap items-start justify-between">
               <div>
-                <p className="text-sm text-foreground mb-1">{title}</p>
+                <p className="text-xs text-foreground mb-1">{title}</p>
                 <p className={STYLES.aiSubtitle}>{description}</p>
               </div>
               <button

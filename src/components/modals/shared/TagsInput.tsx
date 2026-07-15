@@ -26,7 +26,7 @@ export function TagsInput({
   return (
     <div>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-foreground">{label}</p>
+        <p className="text-xs text-foreground">{label}</p>
         {value.trim() ?
           <button
             type="button"
@@ -45,7 +45,7 @@ export function TagsInput({
         placeholder={placeholder}
         autoFocus={autoFocus}
         maxLength={maxLength}
-        className={`mt-2 w-full p-4 bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat ${warning ? "rounded-t-xl" : "rounded-xl"}`}
+        className={`mt-2 w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant perfect-flat ${warning ? "rounded-t-xl" : "rounded-xl"}`}
       />
       {warning && <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{warning}</p>}
     </div>

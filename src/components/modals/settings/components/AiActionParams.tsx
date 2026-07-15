@@ -43,10 +43,10 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
 
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
-      <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
+      <p className="text-xs font-semibold text-foreground">{t("settings.parameters")}</p>
       {/* Translation language priority */}
       <div className={STYLES.aiCardInner}>
-        <p className="text-sm text-foreground mb-1">{t("settings.translationLanguages")}</p>
+        <p className="text-xs text-foreground mb-1">{t("settings.translationLanguages")}</p>
         <p className="text-xs text-foreground-variant mb-2">{t("settings.translationLanguagesDesc")}</p>
         <input
           className={STYLES.aiInput}

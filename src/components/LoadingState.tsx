@@ -20,7 +20,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", me
         className={`${spinnerSizeClasses[size]} rounded-full border-secondary border-t-transparent animate-spin`}
         style={{ animation: "spin 1s linear infinite" }}
       />
-      {resolvedMessage && <p className="mt-2 text-foreground text-sm">{resolvedMessage}</p>}
+      {resolvedMessage && <p className="mt-2 text-foreground text-xs">{resolvedMessage}</p>}
     </div>
   );
 
@@ -48,7 +48,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", me
           />
         ))}
       </div>
-      {resolvedMessage && <p className="mt-2 text-foreground text-sm">{resolvedMessage}</p>}
+      {resolvedMessage && <p className="mt-2 text-foreground text-xs">{resolvedMessage}</p>}
     </div>
   );
 

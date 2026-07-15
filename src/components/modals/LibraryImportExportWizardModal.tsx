@@ -386,12 +386,12 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <div className="flex items-center min-w-0">
             <label
               htmlFor="library-import-file-input"
-              className="inline-flex shrink-0 items-center justify-center p-4 rounded-l-xl bg-secondary text-foreground cursor-pointer transition-colors duration-200 perfect-flat hover:bg-primary text-sm uppercase"
+              className="inline-flex shrink-0 items-center justify-center p-4 rounded-l-xl bg-secondary text-foreground cursor-pointer transition-colors duration-200 perfect-flat hover:bg-primary text-xs uppercase"
             >
               {t("libraryImportExport.chooseFile")}
             </label>
             <p
-              className="bg-surface p-4 rounded-r-xl min-w-0 flex-1 truncate text-sm text-foreground-variant"
+              className="bg-surface p-4 rounded-r-xl min-w-0 flex-1 truncate text-xs text-foreground-variant"
               title={importFileName || undefined}
             >
               {importFileName || t("libraryImportExport.noFile")}
@@ -421,7 +421,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             {t("libraryImportExport.contents", { count: detectedFormat.content_count })}
           </p>
           <div>
-            <label className="flex w-full items-center bg-surface p-4 rounded-t-xl gap-1.5 select-none text-left text-sm text-foreground perfect-flat border-b border-border/20 hover:bg-border/20 cursor-pointer">
+            <label className="flex w-full items-center bg-surface p-4 rounded-t-xl gap-1.5 select-none text-left text-xs text-foreground perfect-flat border-b border-border/20 hover:bg-border/20 cursor-pointer">
               <input
                 type="radio"
                 name="import-mode"
@@ -431,7 +431,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               />
               <span>{t("libraryImportExport.incremental")}</span>
             </label>
-            <label className="flex w-full items-center bg-surface p-4 rounded-b-xl gap-1.5 select-none text-left text-sm text-foreground perfect-flat hover:bg-border/20 cursor-pointer">
+            <label className="flex w-full items-center bg-surface p-4 rounded-b-xl gap-1.5 select-none text-left text-xs text-foreground perfect-flat hover:bg-border/20 cursor-pointer">
               <input
                 type="radio"
                 name="import-mode"
@@ -458,7 +458,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <p className="bg-foreground/20 p-4 rounded-xl text-xs text-foreground perfect-flat">
             {operation === "export" ? t("libraryImportExport.exporting") : t("libraryImportExport.importing")}
           </p>
-          <div className="flex flex-col bg-surface p-4 rounded-xl text-sm text-foreground perfect-flat space-y-2">
+          <div className="flex flex-col bg-surface p-4 rounded-xl text-xs text-foreground perfect-flat space-y-2">
             <div className="relative w-full h-2 rounded-full bg-surface-variant overflow-hidden">
               <div
                 data-testid="data-transfer-progress-fill"
@@ -479,7 +479,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           {result && result.details.length > 0 && (
             <div className="bg-surface p-4 rounded-xl perfect-flat space-y-2">
               {result.details.map((line) => (
-                <p key={line} className="text-sm text-foreground">
+                <p key={line} className="text-xs text-foreground">
                   {line}
                 </p>
               ))}

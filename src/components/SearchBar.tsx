@@ -293,7 +293,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             placeholder={t("search.placeholder")}
             aria-label={t("search.ariaLabel")}
             data-search-input
-            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 focus:border-surface-variant transition-colors duration-200"
+            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-xs text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 focus:border-surface-variant transition-colors duration-200"
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -319,7 +319,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="h-10 min-w-[80px] px-3 rounded-l-xl text-sm font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat border border-border/20"
+                className="h-10 min-w-[80px] px-3 rounded-l-xl text-xs font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat border border-border/20"
               >
                 {t("search.reset")}
               </button>
@@ -332,7 +332,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onClick={() => setIsFilterOpen((prev) => !prev)}
               aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
-              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
+              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-xs font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
                 isFilterOpen || hasActiveFilters ? "bg-secondary text-background" : (
                   "bg-surface text-foreground hover:bg-surface-variant"
                 )
@@ -475,7 +475,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 className={[
-                  "flex items-center gap-1.5 h-full px-3 text-sm font-semibold whitespace-nowrap border border-border/20 rounded-l-xl transition-colors duration-200",
+                  "flex items-center gap-1.5 h-full px-3 text-xs font-semibold whitespace-nowrap border border-border/20 rounded-l-xl transition-colors duration-200",
                   isSortOpen ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-surface-variant",
                   sortDisabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                 ].join(" ")}

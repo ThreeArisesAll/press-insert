@@ -118,7 +118,7 @@ export function RecordingInputOutput() {
 
       <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
         <div>
-          <p className="text-sm text-foreground mb-1">{t("settings.recording.microphoneLabel")}</p>
+          <p className="text-xs text-foreground mb-1">{t("settings.recording.microphoneLabel")}</p>
           <p className="text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
         </div>
         <div className="flex flex-col justify-center items-end">
@@ -151,7 +151,7 @@ export function RecordingInputOutput() {
       {/* Shortcuts group */}
       <div className={`${STYLES.aiCardInner} space-y-4`}>
         <div>
-          <p className="text-sm text-foreground">{t("settings.recording.hotkeyLabel")}</p>
+          <p className="text-xs text-foreground">{t("settings.recording.hotkeyLabel")}</p>
           <div className="mt-2">
             <ShortcutRecorder
               value={prefs.dictationHotkey}
@@ -165,7 +165,7 @@ export function RecordingInputOutput() {
         </div>
 
         <div>
-          <p className="text-sm text-foreground">{t("translation.hotkey.title")}</p>
+          <p className="text-xs text-foreground">{t("translation.hotkey.title")}</p>
           <div className="mt-2">
             <ShortcutRecorder
               value={prefs.translationHotkey}
@@ -179,7 +179,7 @@ export function RecordingInputOutput() {
         </div>
 
         <div>
-          <p className="text-sm text-foreground">{t("SelectionQa.hotkey.title")}</p>
+          <p className="text-xs text-foreground">{t("SelectionQa.hotkey.title")}</p>
           <div className="mt-2">
             <ShortcutRecorder
               value={prefs.qaHotkey}
@@ -214,7 +214,7 @@ export function RecordingInputOutput() {
       {/* Audio cue */}
       <div className={`${STYLES.aiCardInner} flex items-center justify-between gap-2`}>
         <div className="min-w-0 space-y-1">
-          <p className="text-sm text-foreground">{t("settings.recording.audioCueLabel")}</p>
+          <p className="text-xs text-foreground">{t("settings.recording.audioCueLabel")}</p>
           <p className="text-xs text-foreground-variant">{t("settings.recording.audioCueDesc")}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -230,7 +230,7 @@ export function RecordingInputOutput() {
 
       {/* Preferred languages */}
       <div className={`${STYLES.aiCardInner}`}>
-        <p className="text-sm text-foreground mb-1">{t("translation.working.title")}</p>
+        <p className="text-xs text-foreground mb-1">{t("translation.working.title")}</p>
         <p className="text-xs text-foreground-variant mb-2">{t("translation.working.desc")}</p>
         <div className="flex flex-wrap gap-2">
           {SUPPORTED_LANGUAGES.map((lang) => {
@@ -256,7 +256,7 @@ export function RecordingInputOutput() {
 
       <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
         <div>
-          <p className="text-sm text-foreground">{t("settings.recording.polishContextWindowLabel")}</p>
+          <p className="text-xs text-foreground">{t("settings.recording.polishContextWindowLabel")}</p>
           <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
         </div>
         <div className="flex justify-end">
@@ -273,7 +273,7 @@ export function RecordingInputOutput() {
 
       {capability.adapter !== "macEventTap" && (
         <div className={STYLES.aiCardInner}>
-          <p className="text-sm text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
+          <p className="text-xs text-foreground">{t("settings.recording.pasteShortcutLabel")}</p>
           <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.pasteShortcutDesc")}</p>
           <div className="mt-2 grid grid-cols-1 gap-2">
             {(

@@ -118,7 +118,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
   return (
     <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-foreground">{t("settings.customAiActions")}</p>
+        <p className="text-xs font-semibold text-foreground">{t("settings.customAiActions")}</p>
         <ModalButton
           type="button"
           variant="secondary"
@@ -144,7 +144,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
             <div key={customAction.id} className={`${STYLES.aiCardInner} space-y-2`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-foreground mb-1">
+                  <p className="text-xs font-semibold text-foreground mb-1">
                     {customAction.name || t("customAction.untitledFunction")}
                   </p>
                   <p className={STYLES.aiSubtitle}>{customAction.description || t("customAction.noDescription")}</p>
@@ -172,7 +172,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
 
               <div className="grid grid-cols-1 gap-2">
                 <div className="space-y-2">
-                  <p className="text-sm text-foreground">{t("customAction.name")}</p>
+                  <p className="text-xs text-foreground">{t("customAction.name")}</p>
                   <input
                     className={STYLES.aiInput}
                     value={customAction.name}
@@ -191,7 +191,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                   )}
                 </div>
                 <div className="space-y-2">
-                  <p className="text-sm text-foreground">{t("customAction.description")}</p>
+                  <p className="text-xs text-foreground">{t("customAction.description")}</p>
                   <input
                     className={STYLES.aiInput}
                     value={customAction.description}
@@ -202,7 +202,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                   />
                 </div>
                 <div className="space-y-2">
-                  <p className="text-sm text-foreground">{t("customAction.provider")}</p>
+                  <p className="text-xs text-foreground">{t("customAction.provider")}</p>
                   <Select
                     value={customAction.provider_instance_id}
                     onChange={(value) => {
@@ -218,7 +218,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                   />
                 </div>
                 <div className="space-y-2">
-                  <p className="text-sm text-foreground">{t("customAction.systemPrompt")}</p>
+                  <p className="text-xs text-foreground">{t("customAction.systemPrompt")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
                     value={customAction.system_prompt_template}
@@ -229,7 +229,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
                   />
                 </div>
                 <div className="space-y-2">
-                  <p className="text-sm text-foreground">{t("customAction.userPromptTemplate")}</p>
+                  <p className="text-xs text-foreground">{t("customAction.userPromptTemplate")}</p>
                   <textarea
                     className={STYLES.aiTextarea}
                     value={customAction.user_prompt_template}
@@ -268,7 +268,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
 
                 {runtimeVariableNames.length > 0 && (
                   <div className={`${STYLES.aiCardInner} !bg-surface space-y-2`}>
-                    <p className="text-sm text-foreground">{t("customAction.variableDefaults")}</p>
+                    <p className="text-xs text-foreground">{t("customAction.variableDefaults")}</p>
                     {runtimeVariableNames.map((variableName) => (
                       <div key={`${customAction.id}-${variableName}`} className="p-4 bg-surface-variant space-y-2">
                         <p className="text-xs text-foreground-variant">{variableName}</p>

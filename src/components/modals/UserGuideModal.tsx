@@ -27,7 +27,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ isOpen, onClose,
     {
       title: t("userGuide.step5Title"),
       description: (
-        <ul className="flex flex-col gap-2 text-sm">
+        <ul className="flex flex-col gap-2 text-xs">
           {messages.userGuide.step5Items.map((item, index) => (
             <li key={index} className="grid grid-cols-[auto_1fr] items-baseline gap-x-1">
               <kbd className="px-1.5 py-0.5 bg-foreground/80 rounded-full text-xs text-background font-semibold whitespace-nowrap">
@@ -92,7 +92,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ isOpen, onClose,
             </ModalButton>
           </ModalActions>
 
-          <label className="flex w-full items-center justify-center bg-surface p-4 rounded-xl gap-1.5 select-none text-left text-sm text-foreground-variant !mt-4 perfect-flat cursor-pointer">
+          <label className="flex w-full items-center justify-center bg-surface p-4 rounded-xl gap-1.5 select-none text-left text-xs text-foreground-variant !mt-4 perfect-flat cursor-pointer">
             <input
               type="checkbox"
               checked={hideOnStartup}
@@ -117,7 +117,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ isOpen, onClose,
         ))}
       </div>
 
-      <div className="flex-1 min-h-0 bg-surface p-4 rounded-xl overflow-y-auto scrollbar-hide text-left text-sm text-foreground perfect-flat">
+      <div className="flex-1 min-h-0 bg-surface p-4 rounded-xl overflow-y-auto scrollbar-hide text-left text-xs text-foreground perfect-flat">
         {steps[currentStep].description}
       </div>
     </ModalTemplate>

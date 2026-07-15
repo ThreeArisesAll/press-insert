@@ -344,7 +344,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
   if (results.length === 0) {
     return (
-      <div className="w-full rounded-l-xl bg-surface p-4 text-sm text-foreground perfect-flat" style={{ height }}>
+      <div className="w-full rounded-l-xl bg-surface p-4 text-xs text-foreground perfect-flat" style={{ height }}>
         {t("searchResults.noResults")}
       </div>
     );

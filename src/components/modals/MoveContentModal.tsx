@@ -162,8 +162,8 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
         <div className="rounded-xl bg-surface p-4">
           {isBulkMove ?
             <>
-              <p className="text-sm">{t("moveContent.count", { count: movingContents.length })}</p>
-              <p className="mt-1 truncate text-sm text-foreground-variant" title={previewRapidIds}>
+              <p className="text-xs">{t("moveContent.count", { count: movingContents.length })}</p>
+              <p className="mt-1 truncate text-xs text-foreground-variant" title={previewRapidIds}>
                 {t("moveContent.rapidId")}: {previewRapidIds}
               </p>
             </>

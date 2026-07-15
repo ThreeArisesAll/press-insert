@@ -89,7 +89,7 @@ function GenericFileInfoDialog({
     <PreviewDialogShell isOpen={isOpen} onOpenChange={onOpenChange}>
       <div className="bg-background rounded-2xl p-4 max-w-md w-full mx-4 perfect-flat space-y-4">
         <div className="p-4 bg-surface rounded-xl space-y-1">
-          <p className="text-sm text-foreground">{fileName}</p>
+          <p className="text-xs text-foreground">{fileName}</p>
           <div className="flex items-center gap-1 text-[9px] text-foreground">
             {extension && <span className="uppercase">{extension}</span>}
             {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}

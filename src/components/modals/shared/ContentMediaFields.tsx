@@ -40,7 +40,7 @@ export function MediaContentField({
           <button
             type="button"
             onClick={onOpenFilePicker}
-            className="text-sm mt-2 text-foreground-variant text-center hover:text-primary uppercase transition-colors duration-200 cursor-pointer"
+            className="text-xs mt-2 text-foreground-variant text-center hover:text-primary uppercase transition-colors duration-200 cursor-pointer"
           >
             {t("contentMedia.changeFile")}
           </button>
@@ -50,7 +50,7 @@ export function MediaContentField({
           className={`flex flex-col items-center justify-center p-4 w-full bg-surface ${error ? "rounded-t-xl" : "rounded-xl"}`}
         >
           <Upload className="w-10 h-10 text-foreground" />
-          <span className="text-sm mt-2 text-foreground-variant text-center hover:text-primary uppercase transition-colors duration-200 cursor-pointer">
+          <span className="text-xs mt-2 text-foreground-variant text-center hover:text-primary uppercase transition-colors duration-200 cursor-pointer">
             {uploadLabel}
           </span>
         </label>
