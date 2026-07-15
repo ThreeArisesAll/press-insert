@@ -849,10 +849,10 @@ export const zhCN = {
     uploadFile: "添加文件",
     changeFile: "替换文件",
     tags: "标签（可选）",
-    tagsPlaceholder: "添加标签，例如：ai, work, urgent...",
-    tagTruncationWarning: "超过 {{maxLength}} 字符或 {{maxCount}} 个的标签将被系统自动截断",
-    textTruncationWarning: "超过 {{maxLength}} 字符的文本内容将被系统自动截断",
-    noteTruncationWarning: "超过 {{maxLength}} 字符的备注将被系统自动截断",
+    tagsPlaceholder: "添加标签，例如：ai, work, urgent",
+    tagTruncationWarning: "字符数超过 {{maxLength}} 或者数量超过 {{maxCount}} 的标签将被系统自动截断。",
+    textTruncationWarning: "字符数超过 {{maxLength}}，超出的部分将被系统自动截断。",
+    noteTruncationWarning: "字符数超过 {{maxLength}}，超出的部分将被系统自动截断。",
     save: "保存",
     cancel: "取消",
     filePreview: "文件预览",
@@ -873,7 +873,7 @@ export const zhCN = {
     title: "全文编辑器",
     cancel: "取消",
     save: "保存",
-    textTruncationWarning: "超过 {{maxLength}} 字符的文本内容将被系统自动截断",
+    textTruncationWarning: "字符数超过 {{maxLength}}，超出的部分将被系统自动截断。",
   },
 
   deleteContent: {

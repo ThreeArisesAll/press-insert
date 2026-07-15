@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { useI18n } from "../../../i18n";
 
 type TagsInputProps = {
@@ -11,7 +11,8 @@ type TagsInputProps = {
   autoFocus?: boolean;
 };
 
-export function TagsInput({
+// ponytail: memo prevents 3 sibling TagsInput instances from re-rendering on every keystroke in the text textarea
+export const TagsInput = memo(function TagsInput({
   value,
   onChange,
   label,
@@ -47,4 +48,4 @@ export function TagsInput({
       {warning && <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{warning}</p>}
     </div>
   );
-}
+});

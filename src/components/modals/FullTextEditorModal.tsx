@@ -65,6 +65,7 @@ export const FullTextEditorModal: React.FC = () => {
   }, [closeFullTextEditorModal]);
 
   const hasChanges = localValue !== longTextEditValue;
+  const isOverLimit = localValue.length > MAX_TEXT_LENGTH;
 
   useEffect(() => {
     setShowTextTruncationWarning(localValue.length > MAX_TEXT_LENGTH);
@@ -77,9 +78,10 @@ export const FullTextEditorModal: React.FC = () => {
     updateModalParams("fullTextEditor", { value: localValue });
     playSound("/sounds/success-3.mp3");
     markSuccess();
-    setLocalValue("");
-    closeFullTextEditorModal();
-  }, [localValue, updateModalParams, closeFullTextEditorModal, markSuccess]);
+    // ponytail: defer close to next tick so TextareaWithExpandButton's effect can
+    // pick up the updated modal params before closeModal deletes them
+    setTimeout(() => handleClose(), 0);
+  }, [localValue, updateModalParams, handleClose, markSuccess]);
 
   if (!longTextEditSource) {
     return null;
@@ -91,7 +93,7 @@ export const FullTextEditorModal: React.FC = () => {
       onClose={handleClose}
       successRef={successRef}
       onConfirmShortcut={handleSave}
-      isConfirmShortcutDisabled={!hasChanges}
+      isConfirmShortcutDisabled={!hasChanges || isOverLimit}
       title={t("fullTextEditor.title")}
       maxWidth="full"
       footer={
@@ -103,28 +105,35 @@ export const FullTextEditorModal: React.FC = () => {
             variant="secondary"
             className={MODAL_FOOTER_BUTTON_CLASS}
             onClick={handleSave}
-            disabled={!hasChanges}
+            disabled={!hasChanges || isOverLimit}
           >
             {t("fullTextEditor.save")}
           </ModalButton>
         </ModalActions>
       }
     >
-      <textarea
-        ref={textareaRef}
-        value={localValue}
-        onChange={(e) => setLocalValue(e.target.value)}
-        onFocus={handleTextareaFocus}
-        placeholder={longTextEditPlaceholder}
-        className={`block w-full h-[65vh] p-4 text-xs bg-surface resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 placeholder:text-foreground-variant perfect-flat ${showTextTruncationWarning ? "rounded-t-xl" : "rounded-xl"}`}
-        data-modal-autofocus
-        autoFocus
-      />
-      {showTextTruncationWarning && (
-        <p className="-mt-1 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
-          {t("fullTextEditor.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
-        </p>
-      )}
+      <div>
+        <textarea
+          ref={textareaRef}
+          value={localValue}
+          onChange={(e) => setLocalValue(e.target.value)}
+          onFocus={handleTextareaFocus}
+          placeholder={longTextEditPlaceholder}
+          className={`block w-full h-[60vh] p-4 text-xs bg-surface resize-none overflow-y-auto scrollbar-hide placeholder:text-foreground-variant perfect-flat rounded-t-xl`}
+          data-modal-autofocus
+          autoFocus
+        />
+        <div
+          className={`flex justify-end bg-surface-variant p-4 text-xs ${showTextTruncationWarning ? "rounded-none" : "rounded-b-xl"} ${localValue.length > MAX_TEXT_LENGTH ? "text-destructive" : "text-foreground"}`}
+        >
+          {localValue.length.toLocaleString()} / {MAX_TEXT_LENGTH.toLocaleString()}
+        </div>
+        {showTextTruncationWarning && (
+          <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
+            {t("fullTextEditor.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+          </p>
+        )}
+      </div>
     </ModalTemplate>
   );
 };

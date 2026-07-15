@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, memo, useRef } from "react";
 import { useModalStore } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
+import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 import { Tooltip } from "../../Tooltip";
 
 interface TextareaWithExpandButtonProps {
@@ -104,6 +105,11 @@ export const TextareaWithExpandButton = memo(
             </svg>
           </button>
         </Tooltip>
+        <div
+          className={`flex justify-end px-1 py-0.5 text-xs ${value.length > MAX_TEXT_LENGTH ? "text-destructive" : "text-foreground-variant"}`}
+        >
+          {value.length.toLocaleString()} / {MAX_TEXT_LENGTH.toLocaleString()}
+        </div>
       </div>
     );
   },

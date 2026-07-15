@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { useI18n } from "../../../i18n";
 import { MAX_RAPID_ALIAS_LENGTH } from "../../../constants/limits";
 import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
@@ -7,7 +7,13 @@ import { blurOnEnterKeydown } from "./blurOnEnter";
 
 type RapidAliasInputProps = { value: string; onChange: (value: string) => void; label: string; placeholder: string };
 
-export function RapidAliasInput({ value, onChange, label, placeholder }: RapidAliasInputProps): React.JSX.Element {
+// ponytail: memo skips validateRapidAlias regex when typing in unrelated textareas
+export const RapidAliasInput = memo(function RapidAliasInput({
+  value,
+  onChange,
+  label,
+  placeholder,
+}: RapidAliasInputProps): React.JSX.Element {
   const { t } = useI18n();
 
   const { error } = validateRapidAlias(value);
@@ -26,8 +32,7 @@ export function RapidAliasInput({ value, onChange, label, placeholder }: RapidAl
       label={label}
       placeholder={placeholder}
       warning={warning}
-      maxLength={MAX_RAPID_ALIAS_LENGTH}
       onKeyDown={blurOnEnterKeydown}
     />
   );
-}
+});
