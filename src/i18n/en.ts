@@ -1227,7 +1227,7 @@ export const en: typeof zhCN = {
     defaultForVariable: "Default for {{name}}",
   },
 
-  aiBuiltinFunc: {
+  builtinAiAction: {
     translate: "Translate",
     improveWriting: "Improve Writing",
     optimizePrompt: "Optimize Prompt",

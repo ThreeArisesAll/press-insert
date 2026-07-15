@@ -32,11 +32,11 @@ export function useAiMenuState({ content, aiEngineConfig }: UseAiMenuStateParams
       resolveMenuOptions(aiEngineConfig).map((option) => {
         if (option.kind === "builtin") {
           const builtinLabels: Record<string, string> = {
-            translation: t("aiBuiltinFunc.translate"),
-            writing_improve: t("aiBuiltinFunc.improveWriting"),
-            prompt_optimize: t("aiBuiltinFunc.optimizePrompt"),
-            tiktok_script: t("aiBuiltinFunc.tikTokScript"),
-            x_post: t("aiBuiltinFunc.xPost"),
+            translation: t("builtinAiAction.translate"),
+            writing_improve: t("builtinAiAction.improveWriting"),
+            prompt_optimize: t("builtinAiAction.optimizePrompt"),
+            tiktok_script: t("builtinAiAction.tikTokScript"),
+            x_post: t("builtinAiAction.xPost"),
           };
           return { ...option, label: builtinLabels[option.functionType] ?? option.label };
         }

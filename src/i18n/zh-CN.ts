@@ -1,5 +1,5 @@
 export const zhCN = {
-  app: { name: "PressInsert", tagline: "自然说话，即时插入", title: "PressInsert", version: "v{{version}}" },
+  app: { name: "PressInsert", tagline: "一键即达，一语即得", title: "PressInsert", version: "v{{version}}" },
   common: {
     loading: "加载中…",
     retry: "重试",
@@ -17,7 +17,7 @@ export const zhCN = {
     saving: "保存中",
     copied: "已复制",
     operationFailed: "操作失败",
-    clipboardImageSkipped: "图片过大，无法保存到剪贴板历史",
+    clipboardImageSkipped: "图片过大，无法保存到剪贴板历史库",
     add: "添加",
     durationSeconds: "{{value}} 秒",
     durationMinutes: "{{value}} 分钟",
@@ -27,8 +27,8 @@ export const zhCN = {
     none: "无",
   },
   capsule: {
-    thinking: "thinking",
-    using: "using",
+    thinking: "思考中",
+    using: "使用中",
     cancelled: "已取消",
     error: "出错了",
     inserted: "已插入 {{count}}",
@@ -117,7 +117,7 @@ export const zhCN = {
   },
   onboarding: {
     welcome: "感谢您使用 PressInsert！",
-    intro: "开始前，需要两个系统权限。",
+    intro: "在开始前，需要两个系统权限。",
     accessibilityTitle: "辅助功能",
     hotkeyTitle: "全局快捷键",
     accessibilityDesc: "用于监听全局快捷键（默认 {{trigger}}）并把识别结果写入光标位置。",
@@ -1167,7 +1167,7 @@ export const zhCN = {
     defaultForVariable: "{{name}} 的默认值",
   },
 
-  aiBuiltinFunc: {
+  builtinAiAction: {
     translate: "翻译",
     improveWriting: "写作改进",
     optimizePrompt: "提示词优化",

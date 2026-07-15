@@ -1208,7 +1208,7 @@ export const ja: typeof zhCN = {
     defaultForVariable: "{{name}} のデフォルト値",
   },
 
-  aiBuiltinFunc: {
+  builtinAiAction: {
     translate: "翻訳",
     improveWriting: "文章改善",
     optimizePrompt: "プロンプト最適化",

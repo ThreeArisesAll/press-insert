@@ -63,11 +63,11 @@ const NUMBER_FIELDS: Array<{
 ];
 
 const BINDING_FIELDS: Array<{ key: AiFunctionType; labelKey: string }> = [
-  { key: "translation", labelKey: "aiBuiltinFunc.translate" },
-  { key: "writing_improve", labelKey: "aiBuiltinFunc.improveWriting" },
-  { key: "prompt_optimize", labelKey: "aiBuiltinFunc.optimizePrompt" },
-  { key: "tiktok_script", labelKey: "aiBuiltinFunc.tikTokScript" },
-  { key: "x_post", labelKey: "aiBuiltinFunc.xPost" },
+  { key: "translation", labelKey: "builtinAiAction.translate" },
+  { key: "writing_improve", labelKey: "builtinAiAction.improveWriting" },
+  { key: "prompt_optimize", labelKey: "builtinAiAction.optimizePrompt" },
+  { key: "tiktok_script", labelKey: "builtinAiAction.tikTokScript" },
+  { key: "x_post", labelKey: "builtinAiAction.xPost" },
 ];
 
 export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, onConfigChange, onValidateProvider }) => {

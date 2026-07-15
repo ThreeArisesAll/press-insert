@@ -1174,7 +1174,7 @@ export const zhTW: typeof zhCN = {
     defaultForVariable: "{{name}} 的預設值",
   },
 
-  aiBuiltinFunc: {
+  builtinAiAction: {
     translate: "翻譯",
     improveWriting: "寫作改進",
     optimizePrompt: "提示詞優化",

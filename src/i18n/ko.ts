@@ -1204,7 +1204,7 @@ export const ko: typeof zhCN = {
     defaultForVariable: "{{name}}의 기본값",
   },
 
-  aiBuiltinFunc: {
+  builtinAiAction: {
     translate: "번역",
     improveWriting: "글쓰기 개선",
     optimizePrompt: "프롬프트 최적화",
