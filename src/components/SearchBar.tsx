@@ -113,8 +113,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   // ── Filter panel ────────────────────────────────────────────────────────────
 
+  const searchToggles = [
+    { labelKey: "search.matchRapidId", value: matchRapidId, onChange: onMatchRapidIdChange },
+    { labelKey: "search.matchRapidAlias", value: matchRapidAlias, onChange: onMatchRapidAliasChange },
+  ];
+
   const hasActiveFilters =
-    scope !== "current" || contentTypes.length > 0 || selectedTags.length > 0 || !matchRapidId || !matchRapidAlias;
+    scope !== "current" ||
+    contentTypes.length > 0 ||
+    selectedTags.length > 0 ||
+    searchToggles.some(({ value }) => !value);
   const filterButtonCornerClass = hasActiveFilters ? "rounded-r-xl" : "rounded-xl";
 
   const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
@@ -157,12 +165,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const handleResetFilters = () => {
     onScopeChange("current");
     onContentTypesChange([]);
-    if (!matchRapidId) {
-      onMatchRapidIdChange(true);
-    }
-    if (!matchRapidAlias) {
-      onMatchRapidAliasChange(true);
-    }
+    searchToggles.forEach(({ value, onChange }) => {
+      if (!value) onChange(true);
+    });
     onClearTags();
   };
 
@@ -340,7 +345,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 ${
+            className={`absolute right-0 top-full z-20 mt-2 w-[440px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 ${
               isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
             aria-hidden={!isFilterOpen}
@@ -396,38 +401,27 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               ))}
             </div>
 
-            <div className="mt-4 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
-              <p className="text-xs font-semibold text-foreground uppercase">{t("search.matchRapidId")}</p>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={matchRapidId}
-                aria-label={t("search.matchRapidId")}
-                onClick={() => onMatchRapidIdChange(!matchRapidId)}
-                className={`h-7 min-w-[64px] rounded-sm px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
-                  matchRapidId ? "bg-secondary text-background" : "bg-surface-variant text-foreground hover:bg-primary"
-                }`}
-              >
-                {matchRapidId ? t("common.on") : t("common.off")}
-              </button>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
-              <p className="text-xs font-semibold text-foreground uppercase">{t("search.matchRapidAlias")}</p>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={matchRapidAlias}
-                aria-label={t("search.matchRapidAlias")}
-                onClick={() => onMatchRapidAliasChange(!matchRapidAlias)}
-                className={`h-7 min-w-[64px] rounded-sm px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
-                  matchRapidAlias ? "bg-secondary text-background" : (
-                    "bg-surface-variant text-foreground hover:bg-primary"
-                  )
-                }`}
-              >
-                {matchRapidAlias ? t("common.on") : t("common.off")}
-              </button>
+            <div className="mt-4 flex gap-1.5">
+              {searchToggles.map(({ labelKey, value, onChange }) => (
+                <div
+                  key={labelKey}
+                  className="flex-1 flex items-center justify-between rounded-lg bg-surface p-3 perfect-flat"
+                >
+                  <p className="text-xs font-semibold text-foreground uppercase">{t(labelKey)}</p>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={value}
+                    aria-label={t(labelKey)}
+                    onClick={() => onChange(!value)}
+                    className={`h-8 min-w-[48px] rounded-sm p-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
+                      value ? "bg-secondary text-background" : "bg-surface-variant text-foreground hover:bg-primary"
+                    }`}
+                  >
+                    {value ? t("common.on") : t("common.off")}
+                  </button>
+                </div>
+              ))}
             </div>
 
             <div className="mt-4 flex items-center justify-between">
