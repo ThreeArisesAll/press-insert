@@ -3,6 +3,11 @@ import { act, renderHook } from "./testUtils";
 import { useContentForm } from "../components/modals/shared/useContentForm";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../constants/limits";
 
+vi.mock("@tauri-apps/api/core", async () => {
+  const actual = await vi.importActual("@tauri-apps/api/core");
+  return { ...actual, convertFileSrc: vi.fn((path: string) => `converted:${path}`) };
+});
+
 function makeFile(name = "doc.pdf", sizeBytes = 1024, type = "application/pdf"): File {
   return new File([new Uint8Array(sizeBytes)], name, { type });
 }
@@ -241,11 +246,10 @@ describe("useContentForm", () => {
     });
 
     it("is false for file type in create mode when file is selected", () => {
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file");
       const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       act(() => {
-        result.current.media.selectFile(makeFile());
+        result.current.media.selectFileFromPath("/path/to/file.pdf");
       });
 
       expect(result.current.isSubmitDisabled).toBe(false);

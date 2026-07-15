@@ -9,6 +9,7 @@ export function createContent(overrides: Partial<Content> = {}): Content {
   return {
     id: overrides.id ?? asContentId(1),
     rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
+    rapid_alias: overrides.rapid_alias ?? null,
     library_id: overrides.library_id ?? asLibraryId(1),
     content_type: overrides.content_type ?? "text",
     text_value: overrides.text_value ?? "example",

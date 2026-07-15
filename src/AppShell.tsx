@@ -96,9 +96,11 @@ export function AppShell() {
                     availableTags={data.availableSearchTags}
                     contentTypes={data.searchContentTypes}
                     matchRapidId={data.searchMatchRapidId}
+                    matchRapidAlias={data.searchMatchRapidAlias}
                     onClearTags={data.handleClearSearchTags}
                     onContentTypesChange={data.setSearchContentTypes}
                     onMatchRapidIdChange={data.setSearchMatchRapidId}
+                    onMatchRapidAliasChange={data.setSearchMatchRapidAlias}
                     onQueryChange={data.setSearchQuery}
                     onScopeChange={data.setSearchScope}
                     onToggleTag={data.handleToggleSearchTag}

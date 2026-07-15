@@ -783,6 +783,7 @@ export const zhTW: typeof zhCN = {
     file: "檔案",
     url: "URL",
     matchRapidId: "匹配 Rapid ID",
+    matchRapidAlias: "匹配 Rapid Alias",
     tags: "標籤",
     clearTags: "清除",
     noTags: "暫時沒有可用的標籤。",

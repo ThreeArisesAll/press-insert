@@ -808,6 +808,7 @@ export const ja: typeof zhCN = {
     file: "ファイル",
     url: "URL",
     matchRapidId: "Rapid ID で一致",
+    matchRapidAlias: "Rapid Alias で一致",
     tags: "タグ",
     clearTags: "クリア",
     noTags: "利用可能なタグがありません。",

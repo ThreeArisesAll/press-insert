@@ -803,6 +803,7 @@ export const ko: typeof zhCN = {
     file: "파일",
     url: "URL",
     matchRapidId: "Rapid ID 일치",
+    matchRapidAlias: "Rapid Alias 일치",
     tags: "태그",
     clearTags: "지우기",
     noTags: "사용 가능한 태그가 없습니다.",

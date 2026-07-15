@@ -35,6 +35,7 @@ export interface ContentSearchFilters {
   selectedTags: string[];
   selectedLibraryId: number | null;
   matchRapidId?: boolean;
+  matchRapidAlias?: boolean;
 }
 
 export interface ContentSearchSortContext {
@@ -115,6 +116,7 @@ export function filterContentsForSearch(
 ): Content[] {
   const normalizedQuery = filters.query.trim().toLowerCase();
   const shouldMatchRapidId = filters.matchRapidId ?? true;
+  const shouldMatchRapidAlias = filters.matchRapidAlias ?? true;
   const normalizedContentTypes = normalizeSearchContentTypes(filters.contentTypes);
   const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag)).filter(Boolean);
   const shouldMatchLibraryName = filters.scope === "global";
@@ -152,9 +154,9 @@ export function filterContentsForSearch(
     }
     if (shouldMatchRapidId) {
       querySources.push(String(getContentRapidId(content)));
-      if (content.rapid_alias) {
-        querySources.push(content.rapid_alias);
-      }
+    }
+    if (shouldMatchRapidAlias && content.rapid_alias) {
+      querySources.push(content.rapid_alias);
     }
 
     return querySources.some((value) => value.toLowerCase().includes(normalizedQuery));

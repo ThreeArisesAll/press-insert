@@ -232,6 +232,62 @@ describe("contentSearch utils", () => {
     expect(result).toEqual([]);
   });
 
+  it("does not match by Rapid Alias when Rapid Alias matching is disabled", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: asContentId(7),
+          rapid_id: asContentId(99),
+          rapid_alias: "greeting",
+          library_id: asLibraryId(1),
+          content_type: "text",
+          text_value: "No alias in text",
+          tags: [],
+          updated_at: 14,
+        }),
+      ],
+      {
+        query: "greeting",
+        scope: "global",
+        contentTypes: [],
+        matchRapidAlias: false,
+        selectedTags: [],
+        selectedLibraryId: asLibraryId(1),
+      },
+      libraryNamesById,
+    );
+
+    expect(result).toEqual([]);
+  });
+
+  it("matches by Rapid Alias when only Rapid ID matching is disabled", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: asContentId(8),
+          rapid_id: asContentId(99),
+          rapid_alias: "greeting",
+          library_id: asLibraryId(1),
+          content_type: "text",
+          text_value: "No alias in text",
+          tags: [],
+          updated_at: 14,
+        }),
+      ],
+      {
+        query: "greeting",
+        scope: "global",
+        contentTypes: [],
+        matchRapidId: false,
+        selectedTags: [],
+        selectedLibraryId: asLibraryId(1),
+      },
+      libraryNamesById,
+    );
+
+    expect(result.map((content) => content.id)).toEqual([8]);
+  });
+
   it("normalizes stored tags when filtering by selected tags", () => {
     const result = filterContentsForSearch(
       [

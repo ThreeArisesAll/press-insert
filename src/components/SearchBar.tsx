@@ -29,9 +29,11 @@ export interface SearchBarProps {
   availableTags: string[];
   contentTypes: SearchContentType[];
   matchRapidId: boolean;
+  matchRapidAlias: boolean;
   onClearTags: () => void;
   onContentTypesChange: (types: SearchContentType[]) => void;
   onMatchRapidIdChange: (value: boolean) => void;
+  onMatchRapidAliasChange: (value: boolean) => void;
   onQueryChange: (value: string) => void;
   onScopeChange: (scope: SearchScope) => void;
   onToggleTag: (tag: string) => void;
@@ -50,9 +52,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   availableTags,
   contentTypes,
   matchRapidId,
+  matchRapidAlias,
   onClearTags,
   onContentTypesChange,
   onMatchRapidIdChange,
+  onMatchRapidAliasChange,
   onQueryChange,
   onScopeChange,
   onToggleTag,
@@ -109,7 +113,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   // ── Filter panel ────────────────────────────────────────────────────────────
 
-  const hasActiveFilters = scope !== "current" || contentTypes.length > 0 || selectedTags.length > 0 || !matchRapidId;
+  const hasActiveFilters =
+    scope !== "current" || contentTypes.length > 0 || selectedTags.length > 0 || !matchRapidId || !matchRapidAlias;
   const filterButtonCornerClass = hasActiveFilters ? "rounded-r-xl" : "rounded-xl";
 
   const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
@@ -154,6 +159,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     onContentTypesChange([]);
     if (!matchRapidId) {
       onMatchRapidIdChange(true);
+    }
+    if (!matchRapidAlias) {
+      onMatchRapidAliasChange(true);
     }
     onClearTags();
   };
@@ -401,6 +409,24 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 }`}
               >
                 {matchRapidId ? t("common.on") : t("common.off")}
+              </button>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
+              <p className="text-xs font-semibold text-foreground uppercase">{t("search.matchRapidAlias")}</p>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={matchRapidAlias}
+                aria-label={t("search.matchRapidAlias")}
+                onClick={() => onMatchRapidAliasChange(!matchRapidAlias)}
+                className={`h-7 min-w-[64px] rounded-sm px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
+                  matchRapidAlias ? "bg-secondary text-background" : (
+                    "bg-surface-variant text-foreground hover:bg-primary"
+                  )
+                }`}
+              >
+                {matchRapidAlias ? t("common.on") : t("common.off")}
               </button>
             </div>
 
