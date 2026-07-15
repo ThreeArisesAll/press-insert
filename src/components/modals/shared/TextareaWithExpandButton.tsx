@@ -12,10 +12,19 @@ interface TextareaWithExpandButtonProps {
   className?: string;
   source: "create" | "edit";
   autoFocus?: boolean;
+  truncationWarning?: string | null;
 }
 
 export const TextareaWithExpandButton = memo(
-  ({ value, onChange, placeholder, className, source, autoFocus = false }: TextareaWithExpandButtonProps) => {
+  ({
+    value,
+    onChange,
+    placeholder,
+    className,
+    source,
+    autoFocus = false,
+    truncationWarning = null,
+  }: TextareaWithExpandButtonProps) => {
     const { t } = useI18n();
     const openModal = useModalStore((s) => s.openModal);
     const longTextEditValue =
@@ -106,10 +115,13 @@ export const TextareaWithExpandButton = memo(
           </button>
         </Tooltip>
         <div
-          className={`flex justify-end px-1 py-0.5 text-xs ${value.length > MAX_TEXT_LENGTH ? "text-destructive" : "text-foreground-variant"}`}
+          className={`flex justify-end bg-surface-variant p-4 text-xs ${truncationWarning ? "rounded-none" : "rounded-b-xl"} ${value.length > MAX_TEXT_LENGTH ? "text-destructive" : "text-foreground"}`}
         >
           {value.length.toLocaleString()} / {MAX_TEXT_LENGTH.toLocaleString()}
         </div>
+        {truncationWarning && (
+          <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{truncationWarning}</p>
+        )}
       </div>
     );
   },

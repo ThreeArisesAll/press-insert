@@ -144,6 +144,29 @@ export function EditContentModal(): React.JSX.Element | null {
           />
         )}
 
+        {contentType === CONTENT_TYPE.URL && (
+          <EditUrlContentForm
+            urlValue={urlValue}
+            onUrlValueChange={setUrlValue}
+            thumbnailPath={thumbnailPath}
+            onThumbnailPathChange={setThumbnailPath}
+            isFetchingThumbnail={isFetchingThumbnail}
+            onFetchThumbnail={handleFetchThumbnail}
+            onThumbnailSelect={handleThumbnailSelect}
+            onOpenImagePreview={openPreview}
+            noteText={noteText}
+            onNoteTextChange={setNoteText}
+            noteTruncationWarning={
+              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+            }
+            urlPlaceholder={t("editContent.urlPlaceholder")}
+            fetchThumbnailLabel={t("editContent.fetchThumbnail")}
+            thumbnailPreviewLabel={t("editContent.thumbnailPreview")}
+            changeFileLabel={t("contentMedia.changeFile")}
+            thumbnailError={thumbnailError}
+          />
+        )}
+
         {contentType === CONTENT_TYPE.FILE && (
           <MediaContentField
             key={`file-${editingContent.id}`}
@@ -165,29 +188,6 @@ export function EditContentModal(): React.JSX.Element | null {
             noteValue={noteText}
             onNoteChange={setNoteText}
             error={fileTypeError}
-          />
-        )}
-
-        {contentType === CONTENT_TYPE.URL && (
-          <EditUrlContentForm
-            urlValue={urlValue}
-            onUrlValueChange={setUrlValue}
-            thumbnailPath={thumbnailPath}
-            onThumbnailPathChange={setThumbnailPath}
-            isFetchingThumbnail={isFetchingThumbnail}
-            onFetchThumbnail={handleFetchThumbnail}
-            onThumbnailSelect={handleThumbnailSelect}
-            onOpenImagePreview={openPreview}
-            noteText={noteText}
-            onNoteTextChange={setNoteText}
-            noteTruncationWarning={
-              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
-            }
-            urlPlaceholder={t("editContent.urlPlaceholder")}
-            fetchThumbnailLabel={t("editContent.fetchThumbnail")}
-            thumbnailPreviewLabel={t("editContent.thumbnailPreview")}
-            changeFileLabel={t("contentMedia.changeFile")}
-            thumbnailError={thumbnailError}
           />
         )}
 

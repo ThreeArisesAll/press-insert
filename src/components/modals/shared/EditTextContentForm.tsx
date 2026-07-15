@@ -22,18 +22,16 @@ export function EditTextContentForm({
   noteTruncationWarning,
 }: EditTextContentFormProps): React.JSX.Element {
   return (
-    <div className="space-y-4">
+    <div>
       <TextareaWithExpandButton
         value={textContent}
         onChange={onTextContentChange}
         placeholder={textPlaceholder}
         source="edit"
         autoFocus
-        className={textTruncationWarning ? "rounded-t-xl" : undefined}
+        className="rounded-t-xl"
+        truncationWarning={textTruncationWarning}
       />
-      {textTruncationWarning && (
-        <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{textTruncationWarning}</p>
-      )}
       <NoteInput value={noteText} onChange={onNoteTextChange} warning={noteTruncationWarning} />
     </div>
   );

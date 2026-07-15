@@ -188,13 +188,11 @@ export function CreateContentModal(): React.JSX.Element {
           placeholder={t("createContent.textPlaceholder")}
           source="create"
           autoFocus
-          className={showTextTruncationWarning ? "rounded-t-xl" : undefined}
+          className="rounded-t-xl"
+          truncationWarning={
+            showTextTruncationWarning ? t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+          }
         />
-        {showTextTruncationWarning && (
-          <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
-            {t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
-          </p>
-        )}
         <NoteInput
           value={noteText}
           onChange={setNoteText}
