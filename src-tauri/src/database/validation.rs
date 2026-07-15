@@ -38,11 +38,15 @@ pub(crate) fn validate_url_scheme(url: &str) -> Result<(), rusqlite::Error> {
     Ok(())
 }
 
-pub(crate) fn validate_max_length(field_name: &str, text: &str) -> Result<(), rusqlite::Error> {
-    if text.chars().count() > MAX_TEXT_LENGTH {
+pub(crate) fn validate_max_length(
+    field_name: &str,
+    text: &str,
+    max: usize,
+) -> Result<(), rusqlite::Error> {
+    if text.chars().count() > max {
         return Err(rusqlite::Error::InvalidParameterName(format!(
             "{} too long. Maximum length is {} characters",
-            field_name, MAX_TEXT_LENGTH
+            field_name, max
         )));
     }
     Ok(())

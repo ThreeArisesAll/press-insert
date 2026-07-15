@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { useContentForm } from "../components/modals/shared/useContentForm";
-import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../constants/limits";
+import { MAX_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TAGS_PER_CONTENT } from "../constants/limits";
 
 vi.mock("@tauri-apps/api/core", async () => {
   const actual = await vi.importActual("@tauri-apps/api/core");
@@ -178,7 +178,7 @@ describe("useContentForm", () => {
 
       act(() => {
         result.current.setTextContent("valid text");
-        result.current.setNoteText("b".repeat(MAX_TEXT_LENGTH + 1));
+        result.current.setNoteText("b".repeat(MAX_NOTE_LENGTH + 1));
       });
 
       let validation: { parsedTags: string[]; isValid: boolean };
@@ -211,7 +211,7 @@ describe("useContentForm", () => {
 
       act(() => {
         result.current.setTextContent("a".repeat(MAX_TEXT_LENGTH + 1));
-        result.current.setNoteText("b".repeat(MAX_TEXT_LENGTH + 1));
+        result.current.setNoteText("b".repeat(MAX_NOTE_LENGTH + 1));
       });
 
       act(() => {
@@ -362,12 +362,12 @@ describe("useContentForm", () => {
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
-    it("is true when noteText exceeds MAX_TEXT_LENGTH even if textContent is valid", () => {
+    it("is true when noteText exceeds MAX_NOTE_LENGTH even if textContent is valid", () => {
       const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
 
       act(() => {
         result.current.setTextContent("valid text");
-        result.current.setNoteText("b".repeat(MAX_TEXT_LENGTH + 1));
+        result.current.setNoteText("b".repeat(MAX_NOTE_LENGTH + 1));
       });
 
       expect(result.current.isSubmitDisabled).toBe(true);

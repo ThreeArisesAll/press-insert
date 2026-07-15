@@ -1,6 +1,6 @@
 import type React from "react";
 
-export function blurOnEnterKeydown(e: React.KeyboardEvent<HTMLInputElement>): void {
+export function blurOnEnterKeydown(e: React.KeyboardEvent<HTMLElement>): void {
   if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
     e.preventDefault();
     e.currentTarget.blur();

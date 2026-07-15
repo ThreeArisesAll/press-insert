@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import { useContentFormMediaState } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
-import { MAX_TEXT_LENGTH } from "../../../constants/limits";
+import { MAX_TEXT_LENGTH, MAX_NOTE_LENGTH } from "../../../constants/limits";
 import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
 
 type ContentType = Content["content_type"];
@@ -17,9 +17,6 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
   const [tagsInput, setTagsInput] = useState("");
   const [urlValue, setUrlValue] = useState("");
   const [rapidAlias, setRapidAlias] = useState("");
-  const [showTagTruncationWarning, setShowTagTruncationWarning] = useState(false);
-  const [showTextTruncationWarning, setShowTextTruncationWarning] = useState(false);
-  const [showNoteTruncationWarning, setShowNoteTruncationWarning] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -47,60 +44,35 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
     }
   }, [media.selectFileFromPath, fileInputRef]);
 
-  // Progressive truncation warnings: text truncation takes priority over note
-  // truncation. When text is truncated, the note warning is suppressed so the
-  // user sees only the first relevant failure (matching validate() early-return).
-  // Tag truncation warning is also computed reactively so the user sees it
-  // immediately (not only on submit attempt), and isSubmitDisabled can use it.
-  useEffect(() => {
-    const isTextTruncated = contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH;
-    setShowTextTruncationWarning(isTextTruncated);
-    setShowNoteTruncationWarning(!isTextTruncated && noteText.length > MAX_TEXT_LENGTH);
-    const { hasInvalidTag } = parseTagsInput(tagsInput);
-    setShowTagTruncationWarning(hasInvalidTag);
-  }, [contentType, textContent, noteText, tagsInput]);
+  // Derived validation state — memoized so typing in one field doesn't
+  // recompute validation for unrelated fields.
+  const parsedTagsResult = useMemo(() => parseTagsInput(tagsInput), [tagsInput]);
+  const rapidAliasResult = useMemo(() => validateRapidAlias(rapidAlias), [rapidAlias]);
+
+  const showTextTruncationWarning = contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH;
+  const showNoteTruncationWarning = !showTextTruncationWarning && noteText.length > MAX_NOTE_LENGTH;
+  const showTagTruncationWarning = parsedTagsResult.hasInvalidTag;
+
+  const isLimitExceeded =
+    showTextTruncationWarning || showNoteTruncationWarning || showTagTruncationWarning || !rapidAliasResult.isValid;
 
   const validate = useCallback((): { parsedTags: string[]; isValid: boolean } => {
-    const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
+    return { parsedTags: parsedTagsResult.tags, isValid: !isLimitExceeded };
+  }, [parsedTagsResult, isLimitExceeded]);
 
-    if (contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH) {
-      return { parsedTags, isValid: false };
-    }
-
-    if (noteText.length > MAX_TEXT_LENGTH) {
-      return { parsedTags, isValid: false };
-    }
-
-    if (hasInvalidTag) {
-      return { parsedTags, isValid: false };
-    }
-
-    return { parsedTags, isValid: validateRapidAlias(rapidAlias).isValid };
-  }, [contentType, textContent, noteText, tagsInput, rapidAlias]);
-
-  // Disable submit when any field exceeds its length/validity limit, so the
-  // save button reflects the same checks as validate() in real time.
-  const isLimitExceeded =
-    (contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH) ||
-    noteText.length > MAX_TEXT_LENGTH ||
-    parseTagsInput(tagsInput).hasInvalidTag ||
-    !validateRapidAlias(rapidAlias).isValid;
+  // Memoize O(n) checks so they only recompute when their input changes.
+  const isTextContentEmpty = useMemo(() => !textContent.trim(), [textContent]);
+  const isUrlInvalid = useMemo(() => !isValidPublicHttpUrl(urlValue), [urlValue]);
 
   const isSubmitDisabled =
     isLimitExceeded ||
-    (() => {
-      switch (contentType) {
-        case CONTENT_TYPE.TEXT:
-          return !textContent.trim();
-        case CONTENT_TYPE.FILE:
-          // ponytail: file content requires a real filesystem path (Tauri dialog only)
-          return mode === "create" ? !media.tauriFilePath : !media.filePath;
-        case CONTENT_TYPE.URL:
-          return !isValidPublicHttpUrl(urlValue);
-        default:
-          return true;
-      }
-    })();
+    (contentType === CONTENT_TYPE.TEXT ? isTextContentEmpty
+    : contentType === CONTENT_TYPE.FILE ?
+      mode === "create" ?
+        !media.tauriFilePath
+      : !media.filePath
+    : contentType === CONTENT_TYPE.URL ? isUrlInvalid
+    : true);
 
   const resetForm = useCallback(() => {
     media.resetMedia();
@@ -109,9 +81,6 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
     setTagsInput("");
     setUrlValue("");
     setRapidAlias("");
-    setShowTagTruncationWarning(false);
-    setShowTextTruncationWarning(false);
-    setShowNoteTruncationWarning(false);
     if (mode === "create") {
       media.clearAllFileInputs(fileInputRef);
     }

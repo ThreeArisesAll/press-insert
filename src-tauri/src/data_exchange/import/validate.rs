@@ -3,8 +3,8 @@ use std::collections::HashSet;
 use crate::database::ContentType;
 
 use super::super::{
-    NormalizedPayload, PayloadStats, MAX_FILE_BYTES, MAX_LIBRARY_NAME, MAX_TEXT_LENGTH,
-    MAX_TOTAL_CONTENTS, MAX_TOTAL_LIBRARIES,
+    NormalizedPayload, PayloadStats, MAX_FILE_BYTES, MAX_LIBRARY_NAME, MAX_NOTE_LENGTH,
+    MAX_TEXT_LENGTH, MAX_TOTAL_CONTENTS, MAX_TOTAL_LIBRARIES,
 };
 
 pub(in crate::data_exchange) fn validate_payload(
@@ -70,7 +70,7 @@ pub(in crate::data_exchange) fn validate_payload(
             // ponytail: note_text length is type-independent — one check replaces
             // duplicated blocks in the text and file arms.
             if let Some(note_text) = content.note_text.as_deref() {
-                if note_text.chars().count() > MAX_TEXT_LENGTH {
+                if note_text.chars().count() > MAX_NOTE_LENGTH {
                     return Err(format!(
                         "Note text too long at library '{}', content {}",
                         name, content_idx

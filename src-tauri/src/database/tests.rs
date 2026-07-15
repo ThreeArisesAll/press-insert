@@ -1608,7 +1608,7 @@ fn create_content_rejects_note_text_exceeding_max_length() {
         )
         .expect("clipboard library should be created");
 
-    let oversized_note = "a".repeat(MAX_TEXT_LENGTH + 1);
+    let oversized_note = "a".repeat(MAX_NOTE_LENGTH + 1);
     let result = db.create_content(CreateContentInput {
         file_path: None,
         library_id: library.id,
@@ -1621,10 +1621,10 @@ fn create_content_rejects_note_text_exceeding_max_length() {
     });
     assert!(
         result.is_err(),
-        "create_content should reject note_text exceeding MAX_TEXT_LENGTH"
+        "create_content should reject note_text exceeding MAX_NOTE_LENGTH"
     );
 
-    let at_limit_note = "a".repeat(MAX_TEXT_LENGTH);
+    let at_limit_note = "a".repeat(MAX_NOTE_LENGTH);
     let result = db.create_content(CreateContentInput {
         file_path: None,
         library_id: library.id,
@@ -1637,7 +1637,7 @@ fn create_content_rejects_note_text_exceeding_max_length() {
     });
     assert!(
         result.is_ok(),
-        "create_content should accept note_text at exactly MAX_TEXT_LENGTH"
+        "create_content should accept note_text at exactly MAX_NOTE_LENGTH"
     );
 }
 
@@ -1667,7 +1667,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
         })
         .expect("text content should be created");
 
-    let oversized_note = "a".repeat(MAX_TEXT_LENGTH + 1);
+    let oversized_note = "a".repeat(MAX_NOTE_LENGTH + 1);
     let result = db.update_content(UpdateContentInput {
         file_path: None,
         id: text_content.id,
@@ -1678,10 +1678,10 @@ fn update_content_rejects_note_text_exceeding_max_length() {
     });
     assert!(
         result.is_err(),
-        "update_content should reject note_text exceeding MAX_TEXT_LENGTH"
+        "update_content should reject note_text exceeding MAX_NOTE_LENGTH"
     );
 
-    let at_limit_note = "a".repeat(MAX_TEXT_LENGTH);
+    let at_limit_note = "a".repeat(MAX_NOTE_LENGTH);
     let result = db.update_content(UpdateContentInput {
         file_path: None,
         id: text_content.id,
@@ -1692,7 +1692,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
     });
     assert!(
         result.is_ok(),
-        "update_content should accept note_text at exactly MAX_TEXT_LENGTH"
+        "update_content should accept note_text at exactly MAX_NOTE_LENGTH"
     );
 }
 

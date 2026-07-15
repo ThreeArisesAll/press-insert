@@ -204,7 +204,7 @@ fn detect_and_normalize_v2_preserves_text_note_text() {
 
 #[test]
 fn validate_payload_rejects_text_note_text_exceeding_max_length() {
-    let oversized_note: String = "a".repeat(MAX_TEXT_LENGTH + 1);
+    let oversized_note: String = "a".repeat(MAX_NOTE_LENGTH + 1);
     let payload = NormalizedPayload {
         detected_format: EXPORT_FORMAT.to_string(),
         version: Some(2),

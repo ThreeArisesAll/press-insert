@@ -11,6 +11,7 @@ pub(super) const ZIP_READ_CHUNK_BYTES: usize = 64 * 1024;
 pub(super) const MAX_IMPORT_SIZE: usize = 64 * 1024 * 1024;
 pub(super) const MAX_LIBRARY_NAME: usize = crate::database::MAX_LIBRARY_NAME;
 pub(super) const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
+pub(super) const MAX_NOTE_LENGTH: usize = crate::database::MAX_NOTE_LENGTH;
 pub(super) const MAX_FILE_BYTES: usize = crate::database::MAX_FILE_DATA_BYTES as usize;
 pub(super) const MAX_TOTAL_LIBRARIES: usize = 1000;
 pub(super) const MAX_TOTAL_CONTENTS: usize = 1_000_000;

@@ -20,7 +20,7 @@ impl Database {
     /// Returns `InvalidParameterName` if:
     /// - `content_type` is not a recognized variant
     /// - the required field for the content type is empty/missing
-    /// - `text_value` or `note_text` exceeds `MAX_TEXT_LENGTH`
+    /// - `text_value` exceeds `MAX_TEXT_LENGTH`, or `note_text` exceeds `MAX_NOTE_LENGTH`
     /// - `url_value` does not start with `http://` or `https://`
     /// - rapid_id space is exhausted
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
@@ -28,7 +28,7 @@ impl Database {
             .map_err(rusqlite::Error::InvalidParameterName)?;
         let text_value = if normalized_content_type.is_text() {
             let text = require_non_empty_text("text_value", &input.text_value)?;
-            validate_max_length("text_value", &text)?;
+            validate_max_length("text_value", &text, MAX_TEXT_LENGTH)?;
             Some(text)
         } else {
             None
@@ -50,7 +50,7 @@ impl Database {
         };
         let note_text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
         if let Some(ref note) = note_text {
-            validate_max_length("note_text", note)?;
+            validate_max_length("note_text", note, MAX_NOTE_LENGTH)?;
         }
 
         let now = chrono::Utc::now().timestamp();
@@ -106,6 +106,7 @@ impl Database {
     /// # Errors
     ///
     /// Returns a string error if `text_value` is empty or exceeds `MAX_TEXT_LENGTH`.
+    /// `note_text` is not validated here (callers pass `None` for note_text).
     pub fn create_text_content_replacing_duplicates(
         &self,
         library_id: i64,
@@ -115,7 +116,8 @@ impl Database {
         if text_value.trim().is_empty() {
             return Err("text_value cannot be empty".to_string());
         }
-        validate_max_length("text_value", text_value).map_err(|e| e.to_string())?;
+        validate_max_length("text_value", text_value, MAX_TEXT_LENGTH)
+            .map_err(|e| e.to_string())?;
 
         self.create_content_replacing_duplicates(
             library_id,
@@ -148,7 +150,7 @@ impl Database {
             return Err("url_value cannot be empty".to_string());
         }
         validate_url_scheme(url_value).map_err(|e| e.to_string())?;
-        validate_max_length("url_value", url_value).map_err(|e| e.to_string())?;
+        validate_max_length("url_value", url_value, MAX_TEXT_LENGTH).map_err(|e| e.to_string())?;
 
         self.create_content_replacing_duplicates(
             library_id,

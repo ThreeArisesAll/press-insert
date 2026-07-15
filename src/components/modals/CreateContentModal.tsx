@@ -20,7 +20,7 @@ import { playSound } from "../../utils/sound";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { useI18n } from "../../i18n";
-import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
+import { MAX_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { useNotificationStore } from "../../store";
 
 type ContentType = Content["content_type"];
@@ -198,7 +198,7 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={setNoteText}
           blurOnEnter={false}
           warning={
-            showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+            showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_NOTE_LENGTH }) : null
           }
         />
       </div>
@@ -218,7 +218,7 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={setNoteText}
           blurOnEnter={false}
           warning={
-            showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+            showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_NOTE_LENGTH }) : null
           }
         />
       </div>

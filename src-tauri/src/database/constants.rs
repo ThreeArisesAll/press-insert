@@ -14,6 +14,7 @@ pub(crate) const THUMBNAIL_MAX_HEIGHT: u32 = 400;
 pub(crate) const THUMBNAIL_JPEG_QUALITY: u8 = 80;
 pub(crate) const MAX_LIBRARY_NAME: usize = 100;
 pub(crate) const MAX_TEXT_LENGTH: usize = 256 * 1024;
+pub(crate) const MAX_NOTE_LENGTH: usize = 5 * 1024;
 pub(crate) const MAX_TAGS_PER_CONTENT: usize = 24;
 pub(crate) const MAX_TAG_LENGTH: usize = 1024;
 pub(crate) const MAX_RAPID_ALIAS_LENGTH: usize = 64;

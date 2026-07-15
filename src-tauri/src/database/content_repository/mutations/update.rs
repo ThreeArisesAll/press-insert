@@ -22,19 +22,19 @@ impl Database {
     /// Returns `InvalidParameterName` if:
     /// - the content does not exist
     /// - the required field for the existing content type is empty/missing
-    /// - `text_value` or `note_text` exceeds `MAX_TEXT_LENGTH`
+    /// - `text_value` exceeds `MAX_TEXT_LENGTH`, or `note_text` exceeds `MAX_NOTE_LENGTH`
     /// - `url_value` does not start with `http://` or `https://`
     pub fn update_content(&self, input: UpdateContentInput) -> SqliteResult<Content> {
         let existing = self.get_content(input.id)?;
         // ponytail: note_text validation hoisted — all content types use the same logic
         let note_text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
         if let Some(ref note) = note_text {
-            validate_max_length("note_text", note)?;
+            validate_max_length("note_text", note, MAX_NOTE_LENGTH)?;
         }
         let (text_value, file_path, url_value, thumbnail_path) = match existing.content_type {
             ContentType::Text => {
                 let text = require_non_empty_text("text_value", &input.text_value)?;
-                validate_max_length("text_value", &text)?;
+                validate_max_length("text_value", &text, MAX_TEXT_LENGTH)?;
                 (Some(text), None, None, None)
             }
             ContentType::File => (

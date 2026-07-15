@@ -26,7 +26,7 @@ export const TagsInput = memo(function TagsInput({
     <div>
       <div className="flex items-center justify-between">
         <p className="text-xs text-foreground">{label}</p>
-        {value.trim() ?
+        {value.length > 0 ?
           <button
             type="button"
             onClick={() => onChange("")}

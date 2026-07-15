@@ -15,7 +15,7 @@ import { EditUrlContentForm } from "./shared/EditUrlContentForm";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { useI18n } from "../../i18n";
-import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
+import { MAX_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 
 export function EditContentModal(): React.JSX.Element | null {
   const { t } = useI18n();
@@ -139,7 +139,7 @@ export function EditContentModal(): React.JSX.Element | null {
               showTextTruncationWarning ? t("editContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
             }
             noteTruncationWarning={
-              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_NOTE_LENGTH }) : null
             }
           />
         )}
@@ -157,7 +157,7 @@ export function EditContentModal(): React.JSX.Element | null {
             noteText={noteText}
             onNoteTextChange={setNoteText}
             noteTruncationWarning={
-              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+              showNoteTruncationWarning ? t("editContent.noteTruncationWarning", { maxLength: MAX_NOTE_LENGTH }) : null
             }
             urlPlaceholder={t("editContent.urlPlaceholder")}
             fetchThumbnailLabel={t("editContent.fetchThumbnail")}
