@@ -17,8 +17,8 @@
         "title": "PressInsert",
         "width": 800,
         "height": 800,
-        "minWidth": 800,
-        "minHeight": 800,
+        "minWidth": 640,
+        "minHeight": 720,
         "center": true,
         "visible": false
       },
