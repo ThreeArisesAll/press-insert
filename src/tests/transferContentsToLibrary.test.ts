@@ -212,7 +212,7 @@ describe("transferContentsToLibrary", () => {
     expect(useContentDataStore.getState().selectedContentId).toBe(2);
   });
 
-  it("updates selectedContentId to new ID when selected content was moved", async () => {
+  it("clears selectedContentId when moved content gets a new ID", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
     seedAppStore([content], 1);
     // transferContentToLibrary returns a content with a new ID
@@ -222,8 +222,8 @@ describe("transferContentsToLibrary", () => {
 
     await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
-    // selectedContentId should be updated to the new ID
-    expect(useContentDataStore.getState().selectedContentId).toBe(100);
+    // selectedContentId should be null — we intentionally do NOT remap to the new ID
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 
   it("clears selectedContentId when recovery loses the selected content", async () => {

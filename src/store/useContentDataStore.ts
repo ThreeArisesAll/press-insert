@@ -144,12 +144,10 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
           );
       }
 
+      // setContents already resolves selectedContentId via resolveSelectedContentId —
+      // if the transferred content got a new ID, the old selectedContentId won't be
+      // found and will be set to null. We intentionally do NOT remap to the new ID.
       get().setContents(finalContents);
-      const nextSelectedContentId =
-        originalSelectedContentId === null ? null : (
-          (movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId)
-        );
-      get().setSelectedContentId(nextSelectedContentId);
       return { ok: true as const };
     } catch (error) {
       console.error("Failed to transfer contents between libraries:", error);

@@ -117,6 +117,30 @@ describe("selectedContentSync", () => {
 
       expect(result).toEqual([1, 3]);
     });
+
+    it("clears selectedContentId to null when active id is pruned out (no fallback)", () => {
+      useContentDataStore.setState({ selectedContentId: asContentId(2) });
+      useSelectionStore.getState().selectSingle(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(3), "content-list");
+
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
+      pruneSelectedContentIdsInStores([1, 3], "content-list");
+
+      // active id 2 is gone from the view → null, NOT fallback to last remaining (3)
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
+    });
+
+    it("keeps selectedContentId when it is still in the view", () => {
+      useContentDataStore.setState({ selectedContentId: asContentId(1) });
+      useSelectionStore.getState().selectSingle(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
+      pruneSelectedContentIdsInStores([1, 2], "content-list");
+
+      expect(useContentDataStore.getState().selectedContentId).toBe(1);
+    });
   });
 
   describe("selectRangeContentInStores", () => {

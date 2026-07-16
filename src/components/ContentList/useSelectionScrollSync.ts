@@ -55,6 +55,7 @@ export function useSelectionScrollSync({
   );
   const selectionScrollFrameRef = useRef<number | null>(null);
   const pendingSelectionScrollRef = useRef<{ contentId: number; index: number } | null>(null);
+  const prevScrollTargetRef = useRef<{ contentId: number; index: number } | null>(null);
   const renderedRowRangeRef = useRef({
     visibleStartIndex: -1,
     visibleStopIndex: -1,
@@ -125,10 +126,12 @@ export function useSelectionScrollSync({
 
         const result = reconcileRenderedSelectionVisibility(contentId);
         if (result !== "missing") {
+          pendingSelectionScrollRef.current = null;
           return;
         }
 
         if (attempts >= maxAttempts) {
+          pendingSelectionScrollRef.current = null;
           return;
         }
 
@@ -237,14 +240,25 @@ export function useSelectionScrollSync({
 
     if (scrollTargetId === null) {
       pendingSelectionScrollRef.current = null;
+      prevScrollTargetRef.current = null;
       return;
     }
 
     const selectedIndex = contentIdToSortedIndex.get(scrollTargetId) ?? -1;
     if (selectedIndex === -1) {
       pendingSelectionScrollRef.current = null;
+      prevScrollTargetRef.current = null;
       return;
     }
+
+    // Only scroll when the selection actually changed — not when derived data
+    // (e.g. star toggle re-sorts the list, changing indices without user intent)
+    const prev = prevScrollTargetRef.current;
+    if (prev && prev.contentId === scrollTargetId) {
+      pendingSelectionScrollRef.current = null;
+      return;
+    }
+    prevScrollTargetRef.current = { contentId: scrollTargetId, index: selectedIndex };
 
     pendingSelectionScrollRef.current = { contentId: scrollTargetId, index: selectedIndex };
 

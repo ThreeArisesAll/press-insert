@@ -15,7 +15,6 @@ import {
 } from "../../store";
 import {
   selectSingleContent,
-  selectMultipleContents,
   setContentFocusId,
   getSelectionSnapshot,
   toggleSingleContent,
@@ -291,17 +290,9 @@ export const ContentList: React.FC<ContentListProps> = ({
       const targetContentIds =
         contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
       const sources = targetContentIds.map((id) => contentByIdRef.current.get(id)).filter((c): c is Content => !!c);
-      await duplicateContents(sources, {
-        t,
-        logPrefix: "ContentList",
-        onCreatedIds: (ids) => {
-          setLastAddedContentId(ids[ids.length - 1]);
-          selectMultipleContents(ids, "content-list");
-          orderedSelectedContentIdsRef.current = ids;
-        },
-      });
+      await duplicateContents(sources, { t, logPrefix: "ContentList" });
     },
-    [contentByIdRef, orderedSelectedContentIdsRef, setLastAddedContentId, t],
+    [contentByIdRef, orderedSelectedContentIdsRef, t],
   );
 
   const handleContextMenuOpen = useCallback(

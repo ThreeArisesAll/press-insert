@@ -27,6 +27,7 @@ export function getSelectedContentId(): ContentId | null {
  */
 export function clearContentSelection(): void {
   useContentDataStore.getState().setSelectedContentId(null);
+  useContentDataStore.getState().setFocusContentId(null);
   useSelectionStore.getState().clearSelection();
 }
 
@@ -88,11 +89,9 @@ export function pruneSelectedContentIds(validContentIds: ContentId[], scope: Sel
   const nextSelectedContentIds = useSelectionStore.getState().pruneSelection(validContentIds, scope);
   const activeContentId = getSelectedContentId();
 
-  // reset active id only when it's truly gone from the view
+  // clear active id when it's no longer in the view — do NOT auto-select a fallback
   if (activeContentId !== null && !validContentIds.includes(activeContentId)) {
-    useContentDataStore
-      .getState()
-      .setSelectedContentId(nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null);
+    useContentDataStore.getState().setSelectedContentId(null);
   }
 
   return nextSelectedContentIds;

@@ -18,7 +18,6 @@ import { resolveOrderedSelectionActionContentIds } from "../utils/actionTargets"
 import { updateContentsPositions } from "../api";
 import { useContentSortMode, useContentDataStore, useModalStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
-import { selectMultipleContents } from "../store/stateActions";
 import { useResolvedElement } from "../hooks/useResolvedElement";
 import { useContentListActions } from "../hooks/useContentListActions";
 import { orderSearchResultStarToggleUpdates } from "../utils/starToggle";
@@ -186,11 +185,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const sources = resolveTargetIds(contentId, contentIds)
           .map((id) => contentById.get(id))
           .filter((c): c is Content => !!c);
-        await duplicateContents(sources, {
-          t,
-          logPrefix: "SearchResultsList",
-          onCreatedIds: (ids) => selectMultipleContents(ids, "search-results"),
-        });
+        await duplicateContents(sources, { t, logPrefix: "SearchResultsList" });
       },
       onApplyAiResult: async (contentId: ContentId, nextValue: string) => {
         const target = contentById.get(contentId);

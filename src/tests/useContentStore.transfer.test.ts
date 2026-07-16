@@ -187,7 +187,7 @@ describe("transferContentsToLibrary", () => {
     consoleSpy.mockRestore();
   });
 
-  it("remaps selectedContentId to moved content's new ID", async () => {
+  it("clears selectedContentId when moved content gets a new ID", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1) });
     const movedContent = createContent({ id: asContentId(100), library_id: asLibraryId(2) }); // backend assigns new ID
     useContentDataStore.getState().setContents([content]);
@@ -198,7 +198,8 @@ describe("transferContentsToLibrary", () => {
 
     await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
-    expect(useContentDataStore.getState().selectedContentId).toBe(100);
+    // selectedContentId should be null — we intentionally do NOT remap to the new ID
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 
   it("falls back to fallback contents when refresh fails after successful move", async () => {
