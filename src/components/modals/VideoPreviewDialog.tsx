@@ -52,14 +52,14 @@ export default function VideoPreviewDialog({
             </button>
           )}
         </div>
-      : <div className="relative max-h-[90vh] max-w-[90vw]">
+      : <div className="relative max-h-[90vh] max-w-[90vw] rounded-2xl overflow-hidden">
           <video
             src={videoSrc}
             controls
             autoPlay
             playsInline
             aria-label={t("previewDialog.videoPlayer")}
-            className="max-h-[90vh] max-w-[90vw] rounded-2xl overflow-hidden perfect-flat"
+            className="max-h-[90vh] max-w-[90vw] perfect-flat"
             onPlaying={() => setShowCoverPlayIcon(false)}
             onPause={() => setShowCoverPlayIcon(true)}
             onEnded={() => setShowCoverPlayIcon(true)}
@@ -72,7 +72,7 @@ export default function VideoPreviewDialog({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black text-white transition-transform duration-400 hover:text-primary">
+              <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-black text-white transition-transform duration-400 hover:text-primary">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
                   <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
                 </svg>
