@@ -220,7 +220,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 group-hover:text-primary">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -257,7 +257,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 group-hover:text-primary">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"

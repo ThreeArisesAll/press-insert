@@ -14,7 +14,7 @@ type MediaPreviewTriggerProps = {
 function PlayIconOverlay() {
   return (
     <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 hover:text-primary">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 group-hover:text-primary">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -58,11 +58,16 @@ export function MediaPreviewTrigger({
 
   if (category === "image") {
     return (
-      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="relative rounded-sm perfect-flat">
+      <button
+        type="button"
+        onClick={onOpenPreview}
+        aria-label={ariaLabel}
+        className="group relative rounded-sm perfect-flat"
+      >
         <img
           src={src}
           alt={imgAlt ?? ariaLabel}
-          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-background"
+          className="relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-background"
           onError={onMediaError}
         />
       </button>
@@ -71,13 +76,18 @@ export function MediaPreviewTrigger({
 
   if (category === "video") {
     return (
-      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="relative rounded-sm perfect-flat">
+      <button
+        type="button"
+        onClick={onOpenPreview}
+        aria-label={ariaLabel}
+        className="group relative rounded-sm perfect-flat"
+      >
         <video
           src={src}
           muted
           playsInline
           preload="metadata"
-          className="group relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-background"
+          className="relative max-h-28 max-w-96 rounded-sm object-contain overflow-hidden flex-shrink-0 bg-background"
           onLoadedMetadata={(e) => {
             const v = e.currentTarget;
             if (v.currentTime === 0) {
