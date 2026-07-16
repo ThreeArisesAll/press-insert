@@ -81,6 +81,20 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </Tooltip>
 
+            <Tooltip content={t("contentItem.duplicate")}>
+              <button
+                type="button"
+                className={getButtonClassName(isSelected)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onDuplicate(content.id);
+                }}
+                aria-label={t("contentItem.duplicate")}
+              >
+                <CopyIcon className="w-4 h-4" />
+              </button>
+            </Tooltip>
+
             {contentSortMode === "manual" && (
               <Tooltip
                 content={
@@ -131,30 +145,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </Tooltip>
 
-            <Tooltip content={t("contentItem.duplicate")}>
-              <button
-                type="button"
-                className={getButtonClassName(isSelected)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void onDuplicate(content.id);
-                }}
-                aria-label={t("contentItem.duplicate")}
-              >
-                <CopyIcon className="w-4 h-4" />
-              </button>
-            </Tooltip>
-
-            <AiActions
-              ref={aiActionsRef}
-              content={content}
-              buttonClassName={getButtonClassName(isSelected)}
-              aiEngineConfig={aiEngineConfig}
-              onApplyResult={actions.onApplyAiResult}
-              onOverlayVisibilityChange={onAiOverlayVisibilityChange}
-              onSaveAsNewContent={actions.onSaveAsNewContent}
-            />
-
             <Tooltip content={t("contentItem.delete")}>
               <button
                 type="button"
@@ -168,6 +158,16 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 <Trash className="w-4 h-4" />
               </button>
             </Tooltip>
+
+            <AiActions
+              ref={aiActionsRef}
+              content={content}
+              buttonClassName={getButtonClassName(isSelected)}
+              aiEngineConfig={aiEngineConfig}
+              onApplyResult={actions.onApplyAiResult}
+              onOverlayVisibilityChange={onAiOverlayVisibilityChange}
+              onSaveAsNewContent={actions.onSaveAsNewContent}
+            />
           </div>
         )}
 
