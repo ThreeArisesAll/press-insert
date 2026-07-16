@@ -13,7 +13,7 @@ import { SUPPORTED_LANGUAGES, type HotkeyMode, type MicrophoneDevice, type Paste
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";
 import { LanguageVariants } from "./LanguageVariants";
-import { SettingsSwitch } from "../../ui/SettingsSwitch";
+import { Switch } from "../../ui/Switch";
 import { SegmentedControl } from "../../ui/SegmentedControl";
 import { Toggle } from "../../ui/Toggle";
 import { STYLES } from "../constants";
@@ -194,7 +194,7 @@ export function RecordingInputOutput() {
       </div>
 
       {/* Capsule */}
-      <SettingsSwitch
+      <Switch
         className="!bg-background"
         title={t("settings.recording.capsuleLabel")}
         description={t("settings.recording.capsuleDesc")}
@@ -203,7 +203,7 @@ export function RecordingInputOutput() {
       />
 
       {/* Mute while recording */}
-      <SettingsSwitch
+      <Switch
         className="!bg-background"
         title={t("settings.recording.muteDuringRecordingLabel")}
         description={t("settings.recording.muteDuringRecordingDesc")}
@@ -300,7 +300,7 @@ export function RecordingInputOutput() {
       )}
 
       {capability.adapter === "windowsLowLevel" && (
-        <SettingsSwitch
+        <Switch
           title={t("settings.recording.allowNonTsfFallbackLabel")}
           description={t("settings.recording.allowNonTsfFallbackDesc")}
           checked={prefs.allowNonTsfInsertionFallback}
@@ -310,7 +310,7 @@ export function RecordingInputOutput() {
         />
       )}
 
-      <SettingsSwitch
+      <Switch
         className="!bg-background"
         title={t("settings.advanced.streamingInsertLabel")}
         description={t("settings.advanced.streamingInsertDesc")}
@@ -318,7 +318,7 @@ export function RecordingInputOutput() {
         onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
       />
 
-      <SettingsSwitch
+      <Switch
         className="!bg-background"
         title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
         description={t("settings.advanced.streamingInsertSaveClipboardDesc")}

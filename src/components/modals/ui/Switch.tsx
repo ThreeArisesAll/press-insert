@@ -1,7 +1,7 @@
 import React from "react";
 import { Toggle } from "./Toggle";
 
-interface SettingsSwitchProps {
+interface SwitchProps {
   title: string;
   description: string;
   checked: boolean;
@@ -10,7 +10,7 @@ interface SettingsSwitchProps {
   className?: string;
 }
 
-export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
+export const Switch: React.FC<SwitchProps> = ({
   title,
   description,
   checked,
@@ -31,4 +31,4 @@ export const SettingsSwitch: React.FC<SettingsSwitchProps> = ({
   );
 };
 
-export default SettingsSwitch;
+export default Switch;

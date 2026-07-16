@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Card, PrefsLoadingCard } from "./shared";
-import { SettingsSwitch } from "../../ui/SettingsSwitch";
+import { Switch } from "../../ui/Switch";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";
 
@@ -17,7 +17,7 @@ export function SelectionQa() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SettingsSwitch
+      <Switch
         className="!bg-background !border-0"
         title={t("SelectionQa.history.title")}
         description={t("SelectionQa.history.desc")}

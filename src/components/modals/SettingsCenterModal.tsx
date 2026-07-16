@@ -51,7 +51,7 @@ import {
   STYLES,
   normalizeCustomAiActionsAuthoringState,
 } from "./settings";
-import { SettingsSwitch } from "./ui/SettingsSwitch";
+import { Switch } from "./ui/Switch";
 import { SegmentedControl } from "./ui/SegmentedControl";
 
 const APP_VERSION = packageJson.version;
@@ -312,7 +312,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <ModalSection className={STYLES.section}>
             <Autostart />
             {hotkeyPrefs && (
-              <SettingsSwitch
+              <Switch
                 title={t("settings.recording.startMinimizedLabel")}
                 description={t("settings.recording.startMinimizedDesc")}
                 checked={hotkeyPrefs.startMinimized}
@@ -320,7 +320,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 disabled={!autostartEnabled}
               />
             )}
-            <SettingsSwitch
+            <Switch
               title={t("settings.quickSettingsBarVisible")}
               description={t("settings.quickSettingsBarVisibleDesc")}
               checked={quickSettingsBarVisible}
@@ -369,13 +369,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               value={windowBehavior}
               onChange={setWindowBehavior}
             />
-            <SettingsSwitch
+            <Switch
               title={t("settings.soundEffects")}
               description={t("settings.soundEffectsDesc")}
               checked={soundEnabled}
               onToggle={() => setSoundEnabled(!soundEnabled)}
             />
-            <SettingsSwitch
+            <Switch
               title={t("settings.tooltips")}
               description={t("settings.tooltipsDesc")}
               checked={contentItemTooltipEnabled}
@@ -386,7 +386,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "quickInsert" && (
           <ModalSection className={STYLES.section}>
-            <SettingsSwitch
+            <Switch
               title={t("settings.autoSpace")}
               description={t("settings.autoSpaceDesc")}
               checked={autoAppendMultiTokenSpace}

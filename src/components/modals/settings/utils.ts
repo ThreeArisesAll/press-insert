@@ -2,7 +2,6 @@ import type { AiEngineConfig, AiFunctionType, AiProviderConfig, CustomAiFunction
 
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
-/** Empty → null, NaN → ignore (no callback), valid → clamp(min, max). */
 export function onNullableIntChange(
   raw: string,
   min: number,
@@ -146,7 +145,6 @@ export function normalizeVariableDefaults(
   }, {});
 }
 
-/** Gets runtime variables for custom function (excluding input). */
 export function getCustomActionRuntimeVariables(
   customAction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">,
 ): string[] {
@@ -158,7 +156,6 @@ export function getCustomActionRuntimeVariables(
   );
 }
 
-/** If input placeholder is not included, disables the function. */
 export function normalizeCustomActionAuthoringState(customAction: CustomAiFunctionConfig): CustomAiFunctionConfig {
   if (extractTemplateVariables(customAction.user_prompt_template).includes("input")) {
     return customAction;
@@ -209,7 +206,6 @@ export function updateCustomActionById(
   );
 }
 
-/** Names are compared case-insensitively after trimming whitespace. */
 export function findDuplicateNameErrors<T>(
   items: T[],
   getName: (item: T) => string,
