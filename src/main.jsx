@@ -1,7 +1,7 @@
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import InsertWindow from "./components/InsertWindow";
-import TemplateVariablesWindow from "./components/windows/TemplateVariablesWindow";
+import TemplateVariablesWindow from "./components/TemplateVariablesWindow";
 import { Capsule } from "./components/Capsule";
 import { QaPanel } from "./pages/QaPanel";
 import { I18nProvider } from "./i18n";

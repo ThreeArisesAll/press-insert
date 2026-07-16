@@ -2,19 +2,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { emit } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
-import { useI18n } from "../../i18n";
-import { useGlobalKeydown } from "../../hooks/useGlobalKeydown";
-import type { TemplateValues } from "../../store/useTemplateVariablesStore";
-import { X } from "../Icon";
-import { MODAL_CLOSE_BUTTON_CLASS, MODAL_FOOTER_BUTTON_CLASS } from "../modals/common/modalStyles";
-import { ModalActions, ModalButton } from "../modals/common/ModalTemplate";
-import { resolveDirectInsertTemplateValues } from "../../api";
+import { useI18n } from "../i18n";
+import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
+import type { TemplateValues } from "../store/useTemplateVariablesStore";
+import { X } from "./Icon";
+import { MODAL_CLOSE_BUTTON_CLASS, MODAL_FOOTER_BUTTON_CLASS } from "./modals/common/modalStyles";
+import { ModalActions, ModalButton } from "./modals/common/ModalTemplate";
+import { resolveDirectInsertTemplateValues } from "../api";
 import {
   TEMPLATE_VARIABLES_CANCELLED_EVENT,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
   type TemplateVariablesCancelledPayload,
   type TemplateVariablesResolvedPayload,
-} from "../../utils/templateVariablesDetachedDialog";
+} from "../utils/templateVariablesDetachedDialog";
 
 interface TemplateVariablesWindowQuery {
   requestId: string;
