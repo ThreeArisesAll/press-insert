@@ -338,7 +338,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       onConfirmShortcut={handleConfirmShortcut}
       isConfirmShortcutDisabled={isConfirmShortcutDisabled}
       title={t("libraryImportExport.title")}
-      maxWidth="lg"
     >
       {step === "select" && (
         <ModalSection>

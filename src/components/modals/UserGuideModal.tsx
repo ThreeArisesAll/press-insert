@@ -71,7 +71,6 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ isOpen, onClose,
       onConfirmShortcut={handleNext}
       title={steps[currentStep].title}
       titleAlign="center"
-      maxWidth="lg"
       className="h-[32rem] max-h-[90vh] overflow-hidden flex flex-col"
       bodyClassName="flex-1 min-h-0 flex flex-col"
       closeAriaLabel={t("modalTemplate.close")}

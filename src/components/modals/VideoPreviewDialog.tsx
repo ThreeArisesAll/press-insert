@@ -52,14 +52,14 @@ export default function VideoPreviewDialog({
             </button>
           )}
         </div>
-      : <div className="relative max-h-[90vh] max-w-[90vw] rounded-2xl overflow-hidden">
+      : <div className="relative max-h-[90vh] xl:max-w-[1280px] rounded-2xl overflow-hidden">
           <video
             src={videoSrc}
             controls
             autoPlay
             playsInline
             aria-label={t("previewDialog.videoPlayer")}
-            className="max-h-[90vh] max-w-[90vw] perfect-flat"
+            className="max-h-[90vh] xl:max-w-[1280px] perfect-flat"
             onPlaying={() => setShowCoverPlayIcon(false)}
             onPause={() => setShowCoverPlayIcon(true)}
             onEnded={() => setShowCoverPlayIcon(true)}

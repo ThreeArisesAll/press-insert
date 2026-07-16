@@ -46,7 +46,6 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
       onConfirmShortcut={handleConfirm}
       isConfirmShortcutDisabled={isSaveDisabled}
       title={t("renameLibrary.title")}
-      maxWidth="lg"
     >
       <ModalSection>
         <div className="relative flex flex-col mb-4">

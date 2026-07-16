@@ -45,7 +45,6 @@ export const TemplateVariablesModal: React.FC = () => {
       onClose={cancel}
       onConfirmShortcut={confirm}
       title={t("templateVariables.title")}
-      maxWidth="lg"
       footer={
         <ModalActions>
           <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={cancel}>

@@ -75,7 +75,11 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const successRef = externalSuccessRef ?? internalSuccessRef;
   const closeSoundRef = useRef(closeSound);
   closeSoundRef.current = closeSound;
-  const maxWidthClass = { md: "max-w-md mx-auto", lg: "max-w-lg mx-auto", full: "max-w-[90vw] mx-auto" }[maxWidth];
+  const maxWidthClass = {
+    md: "max-w-md mx-auto",
+    lg: "max-w-lg mx-auto",
+    full: "max-w-[90vw] xl:max-w-[1280px] mx-auto",
+  }[maxWidth];
 
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
@@ -151,7 +155,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
             ref={contentRef}
             className={
               fullscreen ?
-                `fixed inset-0 z-50 flex flex-col h-screen w-screen rounded-none overflow-hidden bg-background perfect-flat ${className}`
+                `fixed inset-0 z-50 flex flex-col h-screen xl:max-w-[1280px] xl:mx-auto overflow-hidden bg-background perfect-flat ${className}`
               : `${MODAL_CENTERED_WRAPPER_CLASS} ${MODAL_CONTENT_BASE_CLASS} ${maxWidthClass} ${className}`
             }
             role="dialog"

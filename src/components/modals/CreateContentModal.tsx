@@ -258,7 +258,7 @@ export function CreateContentModal(): React.JSX.Element {
         onConfirmShortcut={handleSubmit}
         isConfirmShortcutDisabled={isSubmitDisabled}
         title={t("createContent.title")}
-        maxWidth="lg"
+        maxWidth="full"
         footer={
           <ModalActions>
             <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>

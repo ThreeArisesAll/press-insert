@@ -112,7 +112,7 @@ export function EditContentModal(): React.JSX.Element | null {
         onConfirmShortcut={handleSave}
         isConfirmShortcutDisabled={isSaveDisabled}
         title={t("editContent.title")}
-        maxWidth="lg"
+        maxWidth="full"
         footer={
           <ModalActions>
             <ModalButton variant="surface" className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleClose}>

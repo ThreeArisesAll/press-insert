@@ -67,7 +67,6 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       onConfirmShortcut={showLimitAlert ? onClose : () => void handleCreate()}
       isConfirmShortcutDisabled={!showLimitAlert && (!libraryName.trim() || isCreating)}
       title={t("createLibrary.title")}
-      maxWidth="lg"
     >
       {!showLimitAlert ?
         <>

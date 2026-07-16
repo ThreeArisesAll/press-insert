@@ -16,7 +16,7 @@ export default function AudioPreviewDialog({
 
   return (
     <PreviewDialogShell isOpen={isOpen} onOpenChange={onOpenChange}>
-      <div className="w-full max-w-[90vw]">
+      <div className="w-full xl:max-w-[1280px]">
         <audio
           src={audioSrc}
           controls
