@@ -35,11 +35,11 @@ describe("tags utils", () => {
       expect(result.hasInvalidTag).toBe(false);
     });
 
-    it("limits to MAX_TAGS_PER_CONTENT", () => {
+    it("limits to MAX_TAGS_PER_CONTENT and warns when exceeded", () => {
       const manyTags = Array.from({ length: MAX_TAGS_PER_CONTENT + 10 }, (_, i) => `tag${i}`);
       const result = normalizeTags(manyTags);
       expect(result.tags.length).toBe(MAX_TAGS_PER_CONTENT);
-      expect(result.hasInvalidTag).toBe(false);
+      expect(result.hasInvalidTag).toBe(true);
     });
 
     it("reports invalid tags", () => {
