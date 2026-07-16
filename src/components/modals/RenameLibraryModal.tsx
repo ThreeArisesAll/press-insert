@@ -49,19 +49,21 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
       maxWidth="lg"
     >
       <ModalSection>
-        <input
-          id="library-name"
-          type="text"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder={t("renameLibrary.placeholder")}
-          className="w-full p-4 bg-surface rounded-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
-          maxLength={MAX_LIBRARY_NAME}
-          autoFocus
-        />
-        <p className="text-xs text-foreground-variant text-right">
-          {t("renameLibrary.charCount", { length: newName.length, max: MAX_LIBRARY_NAME })}
-        </p>
+        <div className="relative flex flex-col mb-4">
+          <input
+            id="library-name"
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder={t("renameLibrary.placeholder")}
+            className="w-full p-4 bg-surface rounded-t-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
+            maxLength={MAX_LIBRARY_NAME}
+            autoFocus
+          />
+          <div className="flex justify-end bg-surface-variant p-4 text-xs rounded-b-xl">
+            {newName.length.toLocaleString()} / {MAX_LIBRARY_NAME.toLocaleString()}
+          </div>
+        </div>
       </ModalSection>
 
       <ModalActions>

@@ -1,7 +1,6 @@
 import React from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
-import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import { clearLibraryContents } from "../../api";
@@ -66,10 +65,14 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
         </ModalActions>
       }
     >
-      <p className="text-xs text-foreground bg-foreground/20 rounded-xl p-4">
-        {t("clearLibrary.warning", { name: libraryName, count: contentCount })}
-      </p>
-      <ModalAlert>{t("deleteLibrary.warnPermanent")}</ModalAlert>
+      <div className="relative flex flex-col mb-4">
+        <p className="text-xs text-foreground bg-foreground/20 rounded-t-xl p-4">
+          {t("clearLibrary.warning", { name: libraryName, count: contentCount })}
+        </p>
+        <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
+          {t("deleteLibrary.warnPermanent")}
+        </p>
+      </div>
     </ModalTemplate>
   );
 };

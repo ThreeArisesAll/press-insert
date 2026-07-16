@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
-import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
 
@@ -90,22 +89,24 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
         </ModalActions>
       }
     >
-      <p className="text-xs text-foreground bg-foreground/20 rounded-xl p-4">
-        {t("deleteLibrary.warning", { name: libraryName, n: contentCount })} {t("deleteLibrary.confirmPrompt")}
-      </p>
-
       <ModalSection>
-        <input
-          id="confirm-name"
-          type="text"
-          value={confirmName}
-          onChange={(e) => setConfirmName(e.target.value)}
-          placeholder={`${libraryName}`}
-          className="w-full p-4 bg-surface rounded-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
-          autoFocus
-        />
-
-        <ModalAlert>{t("deleteLibrary.warnPermanent")}</ModalAlert>
+        <div className="relative flex flex-col mb-4">
+          <p className="text-xs text-foreground bg-foreground/20 rounded-t-xl p-4">
+            {t("deleteLibrary.warning", { name: libraryName, n: contentCount })} {t("deleteLibrary.confirmPrompt")}
+          </p>
+          <input
+            id="confirm-name"
+            type="text"
+            value={confirmName}
+            onChange={(e) => setConfirmName(e.target.value)}
+            placeholder={`${libraryName}`}
+            className="w-full p-4 bg-surface text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
+            autoFocus
+          />
+          <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
+            {t("deleteLibrary.warnPermanent")}
+          </p>
+        </div>
       </ModalSection>
     </ModalTemplate>
   );

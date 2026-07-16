@@ -7,7 +7,6 @@ import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
-import ModalAlert from "./common/ModalAlert";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
 import { clearContentSelection } from "../../store/stateActions";
 import type { ContentId } from "../../types";
@@ -86,30 +85,30 @@ export const DeleteContentModal: React.FC = () => {
         </ModalActions>
       }
     >
-      <p className="text-xs text-foreground bg-foreground/20 rounded-xl p-4">
-        {isBulkDelete ? t("deleteContent.warningPlural") : t("deleteContent.warningSingular")}
-      </p>
-
       <ModalSection>
-        <div className="p-4 bg-surface rounded-xl">
-          {isBulkDelete ?
-            <>
-              <p className="text-xs">{t("deleteContent.count", { count: deletingContents.length })}</p>
-              <p className="mt-1 truncate text-xs text-foreground-variant" title={previewRapidIds}>
-                {t("deleteContent.rapidIds")}: {previewRapidIds}
-              </p>
-            </>
-          : <ContentPreviewCard
-              content={primaryDeletingContent}
-              previewText={contentPreview}
-              rapidIdLabel={t("deleteContent.rapidId")}
-            />
-          }
+        <div className="relative flex flex-col mb-4">
+          <p className="text-xs text-foreground bg-foreground/20 rounded-t-xl p-4">
+            {isBulkDelete ? t("deleteContent.warningPlural") : t("deleteContent.warningSingular")}
+          </p>
+          <div className="p-4 bg-surface">
+            {isBulkDelete ?
+              <>
+                <p className="text-xs">{t("deleteContent.count", { count: deletingContents.length })}</p>
+                <p className="mt-1 truncate text-xs text-foreground-variant" title={previewRapidIds}>
+                  {t("deleteContent.rapidIds")}: {previewRapidIds}
+                </p>
+              </>
+            : <ContentPreviewCard
+                content={primaryDeletingContent}
+                previewText={contentPreview}
+                rapidIdLabel={t("deleteContent.rapidId")}
+              />
+            }
+          </div>
+          <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">
+            {isBulkDelete ? t("deleteContent.warnPermanentPlural") : t("deleteContent.warnPermanentSingular")}
+          </p>
         </div>
-
-        <ModalAlert>
-          {isBulkDelete ? t("deleteContent.warnPermanentPlural") : t("deleteContent.warnPermanentSingular")}
-        </ModalAlert>
       </ModalSection>
     </ModalTemplate>
   );

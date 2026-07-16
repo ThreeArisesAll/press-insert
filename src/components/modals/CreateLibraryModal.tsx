@@ -72,7 +72,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       {!showLimitAlert ?
         <>
           <ModalSection>
-            <div>
+            <div className="relative flex flex-col mb-4">
               <input
                 id="library-name"
                 type="text"
@@ -87,8 +87,10 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                 autoFocus
                 disabled={isCreating}
               />
-              <div className="flex items-center justify-between p-4 bg-surface-variant rounded-b-xl perfect-flat">
-                <p className="text-xs text-foreground">
+              <div
+                className={`flex items-center justify-between bg-surface-variant p-4 text-xs ${error ? "rounded-none" : "rounded-b-xl"}`}
+              >
+                <p className="text-foreground">
                   {!isProUser &&
                     t("createLibrary.limitMessage", {
                       n: maxFreeLibraries,
@@ -96,12 +98,12 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                       limit: maxFreeLibraries,
                     })}
                 </p>
-                <p className="text-xs text-foreground ml-auto">
-                  {t("createLibrary.charCount", { length: libraryName.length, max: MAX_LIBRARY_NAME })}
+                <p className="text-foreground ml-auto">
+                  {libraryName.length.toLocaleString()} / {MAX_LIBRARY_NAME.toLocaleString()}
                 </p>
               </div>
+              {error && <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{error}</p>}
             </div>
-            {error && <ModalAlert>{error}</ModalAlert>}
           </ModalSection>
 
           <ModalActions className="mt-4">
