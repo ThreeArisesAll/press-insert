@@ -163,7 +163,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           aria-label={t("libraryManagementBar.title")}
           className="
             absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px]
-            perfect-flat overflow-hidden border border-border/20
+            perfect-flat overflow-hidden
           "
         >
           <div className="p-2 border-b border-border/20">

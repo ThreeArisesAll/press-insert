@@ -328,7 +328,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[440px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 border border-border/20 ${
+            className={`absolute right-0 top-full z-20 mt-2 w-[440px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 ${
               isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
             aria-hidden={!isFilterOpen}
@@ -503,7 +503,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <div
                 role="listbox"
                 aria-label={t("contentList.sortMode")}
-                className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden border border-border/20"
+                className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden"
                 data-testid="sort-mode-dropdown"
               >
                 {SORT_OPTIONS.map((option, index) => {
