@@ -139,6 +139,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
           }
         }}
         imageSrc={previewImageSrc}
+        filePath={sourcePath}
       />
     </>
   );

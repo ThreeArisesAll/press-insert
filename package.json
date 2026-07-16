@@ -44,6 +44,7 @@
   "dependencies": {
     "@fontsource-variable/outfit": "^5.2.8",
     "@fontsource-variable/space-grotesk": "^5.2.10",
+    "@jsquash/webp": "^1.5.0-animated-webp-support-beta.2",
     "@radix-ui/react-dialog": "^1.1.15",
     "@tauri-apps/api": "^2.10.1",
     "@tauri-apps/plugin-autostart": "^2.5.1",
@@ -51,6 +52,7 @@
     "@tauri-apps/plugin-global-shortcut": "^2.3.1",
     "@tauri-apps/plugin-shell": "^2.3.5",
     "@tauri-apps/plugin-updater": "^2.10.1",
+    "gifuct-js": "^2.1.2",
     "i18next": "^26.3.1",
     "marked": "^11.2.0",
     "react": "^18.3.1",

@@ -25,9 +25,11 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
 }) => {
   if (!filePath) return null;
 
-  switch (getPreviewCategory(filePath)) {
+  switch (getPreviewCategory(systemFilePath || filePath)) {
     case "image":
-      return <ImagePreviewDialog isOpen={isOpen} onOpenChange={onOpenChange} imageSrc={filePath} />;
+      return (
+        <ImagePreviewDialog isOpen={isOpen} onOpenChange={onOpenChange} imageSrc={filePath} filePath={systemFilePath} />
+      );
     case "video":
       return (
         <VideoPreviewDialog
