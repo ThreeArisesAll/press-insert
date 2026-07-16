@@ -9,8 +9,6 @@ import { blurAllFocusableElements } from "../utils/domFocus";
 
 const SEARCH_FOCUS_EVENT = "search:focus";
 
-// ── Sort mode options ─────────────────────────────────────────────────────────
-
 interface SortModeOption {
   mode: SortMode;
   labelKey: string;
@@ -22,8 +20,6 @@ const SORT_OPTIONS: SortModeOption[] = [
   { mode: "rapid-id", labelKey: "contentList.sortByRapidId" },
   { mode: "content", labelKey: "contentList.sortByContent" },
 ];
-
-// ── Component ─────────────────────────────────────────────────────────────────
 
 export interface SearchBarProps {
   availableTags: string[];
@@ -44,7 +40,6 @@ export interface SearchBarProps {
   sortDirection: SortDirection;
   onSortModeChange: (mode: SortMode) => void;
   onSortDirectionChange: (direction: SortDirection) => void;
-  /** True when there are no contents — sort controls are disabled */
   sortDisabled: boolean;
 }
 
@@ -83,16 +78,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const filterPanelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // ── Sort mode dropdown state ────────────────────────────────────────────────
-
   const [isSortOpen, setIsSortOpen] = useState(false);
   const sortContainerRef = useRef<HTMLDivElement>(null);
   const sortOptionRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const currentSortOption = SORT_OPTIONS.find((opt) => opt.mode === sortMode) ?? SORT_OPTIONS[0];
   const isSortDirectionDisabled = sortDisabled || sortMode === "manual";
-
-  // ── Search input focus ──────────────────────────────────────────────────────
 
   const focusSearchInput = useCallback(() => {
     searchInputRef.current?.focus();
@@ -110,8 +101,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       window.removeEventListener(SEARCH_FOCUS_EVENT, handleSearchFocusEvent);
     };
   }, [focusSearchInput]);
-
-  // ── Filter panel ────────────────────────────────────────────────────────────
 
   const searchToggles = [
     { labelKey: "search.matchRapidId", value: matchRapidId, onChange: onMatchRapidIdChange },
@@ -176,8 +165,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       contentTypes.includes(nextType) ? contentTypes.filter((t) => t !== nextType) : [...contentTypes, nextType];
     onContentTypesChange(newSelection);
   };
-
-  // ── Sort mode dropdown handlers ─────────────────────────────────────────────
 
   useEffect(() => {
     if (isSortOpen) {
@@ -253,16 +240,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     }
   }, []);
 
-  // ── Sort direction toggle handler ───────────────────────────────────────────
-
   const handleSortDirectionToggle = useCallback(() => {
     if (isSortDirectionDisabled) return;
     onSortDirectionChange(sortDirection === "asc" ? "desc" : "asc");
   }, [sortDirection, isSortDirectionDisabled, onSortDirectionChange]);
 
   const sortDirectionLabel = sortDirection === "asc" ? t("contentList.sortAsc") : t("contentList.sortDesc");
-
-  // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
     <div className="relative px-4 pt-4">
@@ -345,7 +328,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[440px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 ${
+            className={`absolute right-0 top-full z-20 mt-2 w-[440px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 border border-border/20 ${
               isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
             aria-hidden={!isFilterOpen}
@@ -461,9 +444,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </div>
         </div>
 
-        {/* Sort mode selector + direction toggle */}
         <div className="flex items-center">
-          {/* Sort mode dropdown */}
           <div
             ref={sortContainerRef}
             className="relative shrink-0 h-10"
@@ -522,7 +503,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <div
                 role="listbox"
                 aria-label={t("contentList.sortMode")}
-                className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden"
+                className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden border border-border/20"
                 data-testid="sort-mode-dropdown"
               >
                 {SORT_OPTIONS.map((option, index) => {
@@ -553,7 +534,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             )}
           </div>
 
-          {/* Sort direction toggle */}
           <Tooltip content={sortDirectionLabel} placement="bottom" wrapperClassName="h-10">
             <button
               type="button"
