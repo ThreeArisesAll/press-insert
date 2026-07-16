@@ -9,4 +9,3 @@ export { LibraryImportExportWizardModal } from "./LibraryImportExportWizardModal
 export { SettingsCenterModal } from "./SettingsCenterModal";
 export { TemplateVariablesModal } from "./TemplateVariablesModal";
 export { FullTextEditorModal } from "./FullTextEditorModal";
-export { MoveContentModal } from "./MoveContentModal";

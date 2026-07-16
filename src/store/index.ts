@@ -1,7 +1,7 @@
-export { moveContentsBetweenLibraries } from "./useContentDataStore";
-export type { MoveResult } from "./useContentDataStore";
-export type { MoveState } from "./useContentStore";
-export { useContentUiStore, useHoveredContentId, useMoveState, useLastAddedContentId } from "./useContentStore";
+export { transferContentsToLibrary } from "./useContentDataStore";
+export type { TransferResult } from "./useContentDataStore";
+export type { TransferState } from "./useContentStore";
+export { useContentUiStore, useHoveredContentId, useTransferState, useLastAddedContentId } from "./useContentStore";
 export { useModalStore } from "./useModalStore";
 export { useNotificationStore } from "./useNotificationStore";
 export { useTemplateVariablesStore } from "./useTemplateVariablesStore";

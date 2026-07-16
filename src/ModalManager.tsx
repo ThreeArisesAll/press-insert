@@ -14,8 +14,8 @@
 
 import React, { Suspense } from "react";
 import type { LibraryId } from "./types";
-import { asLibraryId, asContentId } from "./types";
-import { useIsPro, useAppLibraryViewData, useModalStore, moveContentsBetweenLibraries } from "./store";
+import { asLibraryId } from "./types";
+import { useIsPro, useAppLibraryViewData, useModalStore } from "./store";
 import { useLibraryStore } from "./store/useLibraryStore";
 import { useTemplateVariablesStore } from "./store/useTemplateVariablesStore";
 import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
@@ -30,7 +30,6 @@ import type { ClearLibraryModalProps } from "./components/modals/ClearLibraryMod
 import type { LibraryImportExportWizardModalProps } from "./components/modals/LibraryImportExportWizardModal";
 import type { UserGuideModalProps } from "./components/modals/UserGuideModal";
 import type { LicenseManagerProps } from "./components/LicenseManager";
-import type { MoveContentModalProps } from "./components/modals/MoveContentModal";
 
 type ModalPropsMap = {
   settingsCenter: SettingsCenterModalProps;
@@ -46,7 +45,6 @@ type ModalPropsMap = {
   deleteContent: Record<string, never>;
   fullTextEditor: Record<string, never>;
   templateVariables: Record<string, never>;
-  moveContent: MoveContentModalProps;
 };
 
 export interface ModalManagerProps {
@@ -153,16 +151,6 @@ export function ModalManager({
           onClose: () => closeModal("importExportWizard"),
           onImportFinished: reloadAllDataAfterImport,
           isProUser: isPro,
-        };
-
-      case "moveContent":
-        return {
-          onMoveContent: async (contentIds, toLibraryId) => {
-            const result = await moveContentsBetweenLibraries(contentIds.map(asContentId), asLibraryId(toLibraryId));
-            if (!result.ok) {
-              throw new Error(result.message);
-            }
-          },
         };
 
       // Modals that read all their state from stores — no external props needed

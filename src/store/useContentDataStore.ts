@@ -10,17 +10,17 @@
  */
 
 import { create } from "zustand";
-import { getContentsBulk, moveContentToLibrary } from "../api";
+import { getContentsBulk, transferContentToLibrary } from "../api";
 
 import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 import type { Content, ContentId, LibraryId } from "../types";
 
 /**
- * Discriminated union for moveContentsBetweenLibraries results.
- * The caller is responsible for updating UI state (e.g. moveState) based on the result.
+ * Discriminated union for transferContentsToLibrary results.
+ * The caller is responsible for updating UI state (e.g. transferState) based on the result.
  */
-export type MoveResult =
+export type TransferResult =
   | { ok: true }
   | { ok: false; reason: "in-flight" | "not-found" | "same-library"; message: string }
   | { ok: false; reason: "api-error"; message: string };
@@ -32,7 +32,7 @@ function resolveSelectedContentId(contents: Content[], selectedContentId: Conten
   return contents.some((content) => content.id === selectedContentId) ? selectedContentId : null;
 }
 
-const inFlightMoveContentIds = new Set<ContentId>();
+const inFlightTransferContentIds = new Set<ContentId>();
 
 export interface ContentDataStoreState {
   contents: Content[];
@@ -47,7 +47,7 @@ export interface ContentDataStoreState {
   setSelectedContentId: (id: ContentId | null) => void;
   setFocusContentId: (id: ContentId | null) => void;
   removeContentsByLibrary: (libraryId: LibraryId) => void;
-  moveContentsBetweenLibraries: (contentIds: ContentId[], toLibraryId: LibraryId) => Promise<MoveResult>;
+  transferContentsToLibrary: (contentIds: ContentId[], toLibraryId: LibraryId) => Promise<TransferResult>;
 }
 
 export const useContentDataStore = create<ContentDataStoreState>()((set, get) => ({
@@ -70,14 +70,14 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
   removeContentsByLibrary: (libraryId) =>
     set((state) => ({ contents: state.contents.filter((content) => content.library_id !== libraryId) })),
 
-  moveContentsBetweenLibraries: async (contentIds, toLibraryId) => {
+  transferContentsToLibrary: async (contentIds, toLibraryId) => {
     const uniqueContentIds = Array.from(new Set(contentIds));
     if (uniqueContentIds.length === 0) {
       return { ok: true as const };
     }
 
-    if (uniqueContentIds.some((contentId) => inFlightMoveContentIds.has(contentId))) {
-      return { ok: false as const, reason: "in-flight" as const, message: "Move operation is already in progress" };
+    if (uniqueContentIds.some((contentId) => inFlightTransferContentIds.has(contentId))) {
+      return { ok: false as const, reason: "in-flight" as const, message: "Transfer operation is already in progress" };
     }
 
     const currentState = get();
@@ -87,7 +87,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
       .filter((content): content is Content => content !== null);
 
     if (requestedContents.length !== uniqueContentIds.length) {
-      return { ok: false as const, reason: "not-found" as const, message: "Cannot find content to move" };
+      return { ok: false as const, reason: "not-found" as const, message: "Cannot find content to transfer" };
     }
 
     const movableContents = requestedContents.filter((content) => content.library_id !== toLibraryId);
@@ -98,7 +98,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
         reason: "same-library" as const,
         message:
           uniqueContentIds.length === 1 ?
-            "Cannot move content within the same library"
+            "Cannot transfer content within the same library"
           : "Selected content is already in the target library",
       };
     }
@@ -112,7 +112,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
     );
 
     for (const contentId of movableContentIds) {
-      inFlightMoveContentIds.add(contentId);
+      inFlightTransferContentIds.add(contentId);
     }
 
     const optimisticContents = currentState.contents
@@ -124,8 +124,8 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
     try {
       const movedContentsByOriginalId = new Map<ContentId, Content>();
       for (const content of [...movableContents].reverse()) {
-        const movedContent = await moveContentToLibrary(content.id, toLibraryId);
-        movedContentsByOriginalId.set(content.id, movedContent);
+        const transferredContent = await transferContentToLibrary(content.id, toLibraryId);
+        movedContentsByOriginalId.set(content.id, transferredContent);
       }
 
       let finalContents: Content[];
@@ -152,8 +152,8 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
       get().setSelectedContentId(nextSelectedContentId);
       return { ok: true as const };
     } catch (error) {
-      console.error("Failed to move contents between libraries:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to move content";
+      console.error("Failed to transfer contents between libraries:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to transfer content";
 
       try {
         const refreshedContents = await getContentsBulk(affectedLibraryIds);
@@ -168,7 +168,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
           : null,
         );
       } catch (refreshError) {
-        console.error("Failed to recover libraries after batch move error:", refreshError);
+        console.error("Failed to recover libraries after batch transfer error:", refreshError);
         get().setContents(originalContents);
         get().setSelectedContentId(originalSelectedContentId);
       }
@@ -176,7 +176,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
       return { ok: false as const, reason: "api-error" as const, message: errorMessage };
     } finally {
       for (const contentId of movableContentIds) {
-        inFlightMoveContentIds.delete(contentId);
+        inFlightTransferContentIds.delete(contentId);
       }
     }
   },
@@ -185,14 +185,14 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
 export const useContents = () => useContentDataStore((state) => state.contents);
 
 /**
- * Move multiple pieces of content to another library, with optimistic updates
+ * Transfer multiple pieces of content to another library, with optimistic updates
  * and rollback on failure.
  * Wraps the store method so it can be imported as a named export.
- * The caller is responsible for managing UI moveState based on the returned MoveResult.
+ * The caller is responsible for managing UI transferState based on the returned TransferResult.
  */
-export async function moveContentsBetweenLibraries(
+export async function transferContentsToLibrary(
   contentIds: ContentId[],
   toLibraryId: LibraryId,
-): Promise<MoveResult> {
-  return useContentDataStore.getState().moveContentsBetweenLibraries(contentIds, toLibraryId);
+): Promise<TransferResult> {
+  return useContentDataStore.getState().transferContentsToLibrary(contentIds, toLibraryId);
 }

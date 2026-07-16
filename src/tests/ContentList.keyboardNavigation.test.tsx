@@ -111,7 +111,7 @@ function seedStores(contents: Content[], selectedContentId: number | null = null
   useInputModeStore.setState({ inputMode: "normal" });
   useSelectionStore.getState().clearSelection();
   useContentUiStore.getState().clearSharedSwapContentIds();
-  useContentUiStore.getState().clearMoveState();
+  useContentUiStore.getState().clearTransferState();
   useModalStore.getState().closeAllModals();
   // Ensure deterministic manual/asc sort so positions map directly to order.
   useUiPreferencesStore.setState({ contentSortMode: "manual", contentSortDirection: "asc" });

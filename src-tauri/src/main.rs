@@ -328,7 +328,7 @@ fn main() {
             database::update_content_rapid_alias,
             database::delete_content,
             database::clear_library_contents,
-            database::move_content_to_library,
+            database::transfer_content_to_library,
             database::save_page_thumbnail_from_path,
             database::update_content_thumbnail,
             screenshot::commands::refresh_url_thumbnail,

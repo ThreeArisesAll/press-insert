@@ -1,7 +1,7 @@
-//! Cross-library content move and thumbnail update logic.
+//! Cross-library content transfer and thumbnail update logic.
 //!
-//! This module handles moving content between libraries and updating
-//! content thumbnails. File paths are preserved as-is during moves —
+//! This module handles transferring content between libraries and updating
+//! content thumbnails. File paths are preserved as-is during transfers —
 //! media cleanup uses global reference counting, so physical relocation
 //! is unnecessary.
 
@@ -10,7 +10,10 @@ use crate::database::*;
 use crate::error::PressInsertError;
 
 impl Database {
-    pub fn move_content_to_library(&self, input: MoveContentInput) -> Result<Content, String> {
+    pub fn transfer_content_to_library(
+        &self,
+        input: TransferContentInput,
+    ) -> Result<Content, String> {
         let now = chrono::Utc::now().timestamp();
         let original_content = self
             .get_content(input.content_id)
@@ -103,21 +106,21 @@ impl Database {
     }
 }
 
-pub async fn move_content_to_library(
+pub async fn transfer_content_to_library(
     app_handle: AppHandle,
-    input: MoveContentInput,
+    input: TransferContentInput,
 ) -> Result<Content, PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
-        let moved_content = db
-            .move_content_to_library(input)
+        let transferred_content = db
+            .transfer_content_to_library(input)
             .map_err(PressInsertError::Internal)?;
         crate::database::enforce_library_item_limit_with_cleanup(
             db,
-            moved_content.library_id,
+            transferred_content.library_id,
             &app_data_dir,
         )?;
-        db.get_content(moved_content.id)
+        db.get_content(transferred_content.id)
             .map_err(PressInsertError::Database)
     })
 }

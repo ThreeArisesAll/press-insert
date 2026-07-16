@@ -13,8 +13,7 @@ export type ModalId =
   | "clearLibrary"
   | "importExportWizard"
   | "fullTextEditor"
-  | "templateVariables"
-  | "moveContent";
+  | "templateVariables";
 
 export interface ModalDefinition {
   id: ModalId;
@@ -79,9 +78,5 @@ export const modalRegistry: ModalDefinition[] = [
   {
     id: "licenseManager",
     component: React.lazy(() => import("../components/LicenseManager").then((m) => ({ default: m.LicenseManager }))),
-  },
-  {
-    id: "moveContent",
-    component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.MoveContentModal }))),
   },
 ];

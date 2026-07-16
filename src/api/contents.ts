@@ -57,8 +57,10 @@ export async function clearLibraryContents(libraryId: LibraryId): Promise<void> 
   return invoke<void>("clear_library_contents", { libraryId });
 }
 
-export async function moveContentToLibrary(contentId: ContentId, newLibraryId: LibraryId): Promise<Content> {
-  return invoke<Content>("move_content_to_library", { input: { content_id: contentId, new_library_id: newLibraryId } });
+export async function transferContentToLibrary(contentId: ContentId, newLibraryId: LibraryId): Promise<Content> {
+  return invoke<Content>("transfer_content_to_library", {
+    input: { content_id: contentId, new_library_id: newLibraryId },
+  });
 }
 
 export async function updateContentsPositions(

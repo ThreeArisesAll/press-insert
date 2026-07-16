@@ -22,7 +22,7 @@ const mockUpdateLibraryApi = vi.fn();
 const mockDeleteLibraryApi = vi.fn();
 const mockReorderLibrariesApi = vi.fn();
 const mockPlaySound = vi.fn();
-const mockMoveContentsBetweenLibraries = vi.fn();
+const mockTransferContentsToLibrary = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("../api", () => ({
@@ -38,7 +38,7 @@ vi.mock("../store/useContentStore", async (importOriginal) => {
 });
 vi.mock("../store/useContentDataStore", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../store/useContentDataStore")>();
-  return { ...mod, moveContentsBetweenLibraries: (...args: unknown[]) => mockMoveContentsBetweenLibraries(...args) };
+  return { ...mod, transferContentsToLibrary: (...args: unknown[]) => mockTransferContentsToLibrary(...args) };
 });
 
 const wrapper = ({ children }: { children: React.ReactNode }) => React.createElement(I18nProvider, null, children);
@@ -48,7 +48,7 @@ function setupStores() {
   useContentDataStore.setState({ contents: [], selectedContentId: null, focusContentId: null });
   useContentUiStore.setState({
     hoveredContentId: null,
-    moveState: { isLoading: false, errorMessage: null },
+    transferState: { isLoading: false, errorMessage: null },
     lastAddedContentId: null,
     sharedSwapContentIds: [],
     sharedSwapSourceLibraryId: null,
@@ -79,7 +79,7 @@ describe("useLibraryHandlers", () => {
     mockUpdateLibraryApi.mockResolvedValue(createLibrary({ id: asLibraryId(1), name: "Updated" }));
     mockDeleteLibraryApi.mockResolvedValue(undefined);
     mockReorderLibrariesApi.mockResolvedValue(undefined);
-    mockMoveContentsBetweenLibraries.mockResolvedValue({ ok: true });
+    mockTransferContentsToLibrary.mockResolvedValue({ ok: true });
   });
 
   describe("handleCreateLibrary", () => {
@@ -210,7 +210,7 @@ describe("useLibraryHandlers", () => {
     });
   });
 
-  describe("handleMoveToLibrary", () => {
+  describe("handleTransferToLibrary", () => {
     it("moves swap contents to library, clears swap, plays sound", async () => {
       useContentUiStore.setState({
         sharedSwapContentIds: [asContentId(1), asContentId(2)],
@@ -218,9 +218,9 @@ describe("useLibraryHandlers", () => {
       });
       const { result } = await renderHandlers();
       act(() => {
-        result.current.handleMoveToLibrary("5");
+        result.current.handleTransferToLibrary("5");
       });
-      await waitFor(() => expect(mockMoveContentsBetweenLibraries).toHaveBeenCalledWith([1, 2], 5));
+      await waitFor(() => expect(mockTransferContentsToLibrary).toHaveBeenCalledWith([1, 2], 5));
       await waitFor(() => expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([]));
       await waitFor(() => expect(mockPlaySound).toHaveBeenCalledWith("/sounds/success-3.mp3"));
     });
@@ -229,12 +229,12 @@ describe("useLibraryHandlers", () => {
       useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
       const { result } = await renderHandlers();
       act(() => {
-        result.current.handleMoveToLibrary("5");
+        result.current.handleTransferToLibrary("5");
       });
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      expect(mockMoveContentsBetweenLibraries).not.toHaveBeenCalled();
+      expect(mockTransferContentsToLibrary).not.toHaveBeenCalled();
     });
   });
 

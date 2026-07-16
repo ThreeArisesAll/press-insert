@@ -181,8 +181,8 @@ db_command!(
 );
 
 db_command!(
-    /// Move a content item to a different library.
-    move_content_to_library(MoveContentInput) -> Content => super::content_repository::move_content_to_library
+    /// Transfer a content item to a different library.
+    transfer_content_to_library(TransferContentInput) -> Content => super::content_repository::transfer_content_to_library
 );
 
 db_command!(

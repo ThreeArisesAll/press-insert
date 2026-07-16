@@ -36,7 +36,7 @@ export function AppShell() {
     handleRenameLibrary,
     handleDeleteLibrary,
     handleClearLibrarySuccess,
-    handleMoveToLibrary,
+    handleTransferToLibrary,
     handleMoveLibraryLeft,
     handleMoveLibraryRight,
     handleRenameLibraryClick,
@@ -87,7 +87,7 @@ export function AppShell() {
                       onClearLibrary={handleClearLibrary}
                       onMoveLibraryLeft={handleMoveLibraryLeft}
                       onMoveLibraryRight={handleMoveLibraryRight}
-                      onMoveToLibrary={handleMoveToLibrary}
+                      onTransferToLibrary={handleTransferToLibrary}
                       onOpenSettings={handlers.openSettingsCenter}
                     />
                   </div>
@@ -147,8 +147,8 @@ export function AppShell() {
                           libraryId={asLibraryId(data.selectedLibraryId ?? 0)}
                           aiEngineConfig={data.aiEngineConfig}
                           height={data.contentListHeight}
-                          isLoading={data.moveState.isLoading}
-                          errorMessage={data.moveState.errorMessage}
+                          isLoading={data.transferState.isLoading}
+                          errorMessage={data.transferState.errorMessage}
                           showContentItemTooltip={data.contentItemTooltipEnabled}
                         />
                       }

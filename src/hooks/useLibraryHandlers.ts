@@ -12,7 +12,7 @@ import {
   reorderLibraries as reorderLibrariesApi,
 } from "../api";
 import { playSound } from "../utils/sound";
-import { moveContentsBetweenLibraries } from "../store/useContentDataStore";
+import { transferContentsToLibrary } from "../store/useContentDataStore";
 
 interface UseLibraryHandlersOptions {
   libraryById: Map<LibraryId, Library>;
@@ -80,17 +80,17 @@ export function useLibraryHandlers({
     contentState.setContents(remainingContents);
   }, [selectedLibraryId]);
 
-  const handleMoveToLibrary = useCallback((libraryId: string) => {
+  const handleTransferToLibrary = useCallback((libraryId: string) => {
     const { sharedSwapContentIds } = useContentUiStore.getState();
     if (sharedSwapContentIds.length === 0) return;
 
     const targetLibraryId = parseInt(libraryId, 10);
-    useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
-    void moveContentsBetweenLibraries(sharedSwapContentIds, asLibraryId(targetLibraryId)).then((result) => {
+    useContentUiStore.getState().setTransferState({ isLoading: true, errorMessage: null });
+    void transferContentsToLibrary(sharedSwapContentIds, asLibraryId(targetLibraryId)).then((result) => {
       if (result.ok) {
-        useContentUiStore.getState().clearMoveState();
+        useContentUiStore.getState().clearTransferState();
       } else {
-        useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage: result.message });
+        useContentUiStore.getState().setTransferState({ isLoading: false, errorMessage: result.message });
       }
       useContentUiStore.getState().clearSharedSwapContentIds();
       playSound("/sounds/success-3.mp3");
@@ -154,7 +154,7 @@ export function useLibraryHandlers({
     handleRenameLibrary,
     handleDeleteLibrary,
     handleClearLibrarySuccess,
-    handleMoveToLibrary,
+    handleTransferToLibrary,
     handleMoveLibraryLeft,
     handleMoveLibraryRight,
     handleRenameLibraryClick,

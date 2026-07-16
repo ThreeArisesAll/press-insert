@@ -2,16 +2,16 @@ import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Content } from "../types";
 import { useContentUiStore } from "../store/useContentStore";
-import { useContentDataStore, moveContentsBetweenLibraries } from "../store/useContentDataStore";
-import { moveContentToLibrary, getContentsBulk } from "../api";
+import { useContentDataStore, transferContentsToLibrary } from "../store/useContentDataStore";
+import { transferContentToLibrary, getContentsBulk } from "../api";
 import { createContent } from "./helpers/contentFactory";
 
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
-  return { ...actual, moveContentToLibrary: vi.fn(), getContentsBulk: vi.fn() };
+  return { ...actual, transferContentToLibrary: vi.fn(), getContentsBulk: vi.fn() };
 });
 
-const mockMoveContentToLibrary = vi.mocked(moveContentToLibrary);
+const mockTransferContentToLibrary = vi.mocked(transferContentToLibrary);
 const mockGetContentsBulk = vi.mocked(getContentsBulk);
 
 beforeEach(() => {
@@ -19,7 +19,7 @@ beforeEach(() => {
   useContentDataStore.setState({ contents: [], selectedContentId: null, focusContentId: null });
   useContentUiStore.setState({
     hoveredContentId: null,
-    moveState: { isLoading: false, errorMessage: null },
+    transferState: { isLoading: false, errorMessage: null },
     lastAddedContentId: null,
     sharedSwapContentIds: [],
     sharedSwapSourceLibraryId: null,
@@ -37,11 +37,11 @@ describe("useContentUiStore", () => {
     expect(useContentUiStore.getState().hoveredContentId).toBeNull();
   });
 
-  it("sets and clears move state", () => {
-    useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
-    expect(useContentUiStore.getState().moveState).toEqual({ isLoading: true, errorMessage: null });
-    useContentUiStore.getState().clearMoveState();
-    expect(useContentUiStore.getState().moveState).toEqual({ isLoading: false, errorMessage: null });
+  it("sets and clears transfer state", () => {
+    useContentUiStore.getState().setTransferState({ isLoading: true, errorMessage: null });
+    expect(useContentUiStore.getState().transferState).toEqual({ isLoading: true, errorMessage: null });
+    useContentUiStore.getState().clearTransferState();
+    expect(useContentUiStore.getState().transferState).toEqual({ isLoading: false, errorMessage: null });
   });
 
   it("sets and clears last added content ID", () => {
@@ -62,43 +62,47 @@ describe("useContentUiStore", () => {
 });
 
 // ---------------------------------------------------------------------------
-// moveContentsBetweenLibraries — complex optimistic move logic
+// transferContentsToLibrary — complex optimistic transfer logic
 // ---------------------------------------------------------------------------
-describe("moveContentsBetweenLibraries", () => {
+describe("transferContentsToLibrary", () => {
   it("does nothing for empty input", async () => {
     // @ts-expect-error strictNullChecks — branded type mismatch in test
-    await moveContentsBetweenLibraries([], 2);
-    expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
+    await transferContentsToLibrary([], 2);
+    expect(mockTransferContentToLibrary).not.toHaveBeenCalled();
   });
 
   it("deduplicates content IDs", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1) });
     useContentDataStore.getState().setContents([content]);
-    mockMoveContentToLibrary.mockResolvedValue({ ...content, library_id: asLibraryId(2) });
+    mockTransferContentToLibrary.mockResolvedValue({ ...content, library_id: asLibraryId(2) });
     mockGetContentsBulk.mockResolvedValue([{ ...content, library_id: asLibraryId(2) }]);
 
-    await moveContentsBetweenLibraries([asContentId(1), asContentId(1), asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1), asContentId(1), asContentId(1)], asLibraryId(2));
 
-    expect(mockMoveContentToLibrary).toHaveBeenCalledTimes(1);
+    expect(mockTransferContentToLibrary).toHaveBeenCalledTimes(1);
   });
 
   it("reports error when content not found", async () => {
     useContentDataStore.getState().setContents([]);
 
-    const result = await moveContentsBetweenLibraries([asContentId(999)], asLibraryId(2));
+    const result = await transferContentsToLibrary([asContentId(999)], asLibraryId(2));
 
-    expect(result).toEqual({ ok: false, reason: "not-found", message: "Cannot find content to move" });
-    expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: false, reason: "not-found", message: "Cannot find content to transfer" });
+    expect(mockTransferContentToLibrary).not.toHaveBeenCalled();
   });
 
   it("reports error when content is already in target library", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(2) });
     useContentDataStore.getState().setContents([content]);
 
-    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
-    expect(result).toEqual({ ok: false, reason: "same-library", message: "Cannot move content within the same library" });
-    expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      ok: false,
+      reason: "same-library",
+      message: "Cannot transfer content within the same library",
+    });
+    expect(mockTransferContentToLibrary).not.toHaveBeenCalled();
   });
 
   it("reports error for multi-select already in target library", async () => {
@@ -106,9 +110,13 @@ describe("moveContentsBetweenLibraries", () => {
     const c2 = createContent({ id: asContentId(2), library_id: asLibraryId(2) });
     useContentDataStore.getState().setContents([c1, c2]);
 
-    const result = await moveContentsBetweenLibraries([asContentId(1), asContentId(2)], asLibraryId(2));
+    const result = await transferContentsToLibrary([asContentId(1), asContentId(2)], asLibraryId(2));
 
-    expect(result).toEqual({ ok: false, reason: "same-library", message: "Selected content is already in the target library" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "same-library",
+      message: "Selected content is already in the target library",
+    });
   });
 
   it("successfully moves a single content to another library", async () => {
@@ -117,13 +125,13 @@ describe("moveContentsBetweenLibraries", () => {
     useContentDataStore.getState().setContents([content]);
     useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
-    mockMoveContentToLibrary.mockResolvedValue(movedContent);
+    mockTransferContentToLibrary.mockResolvedValue(movedContent);
     mockGetContentsBulk.mockResolvedValue([movedContent]);
 
-    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     expect(result).toEqual({ ok: true });
-    expect(mockMoveContentToLibrary).toHaveBeenCalledWith(1, 2);
+    expect(mockTransferContentToLibrary).toHaveBeenCalledWith(1, 2);
     expect(useContentDataStore.getState().contents).toEqual([movedContent]);
     expect(useContentDataStore.getState().selectedContentId).toBe(1);
   });
@@ -133,14 +141,14 @@ describe("moveContentsBetweenLibraries", () => {
     useContentDataStore.getState().setContents([content]);
 
     let resolveMove: (value: Content) => void;
-    mockMoveContentToLibrary.mockReturnValue(
+    mockTransferContentToLibrary.mockReturnValue(
       new Promise((resolve) => {
         resolveMove = resolve;
       }),
     );
     mockGetContentsBulk.mockResolvedValue([]);
 
-    const movePromise = moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const movePromise = transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     // Optimistic update should be applied immediately
     expect(useContentDataStore.getState().contents[0].library_id).toBe(2);
@@ -153,10 +161,10 @@ describe("moveContentsBetweenLibraries", () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1) });
     useContentDataStore.getState().setContents([content]);
 
-    mockMoveContentToLibrary.mockRejectedValue(new Error("API error"));
+    mockTransferContentToLibrary.mockRejectedValue(new Error("API error"));
     mockGetContentsBulk.mockResolvedValue([content]);
 
-    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     expect(useContentDataStore.getState().contents[0].library_id).toBe(1);
     expect(result).toEqual({ ok: false, reason: "api-error", message: "API error" });
@@ -166,12 +174,12 @@ describe("moveContentsBetweenLibraries", () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1) });
     useContentDataStore.getState().setContents([content]);
 
-    mockMoveContentToLibrary.mockRejectedValue(new Error("API error"));
+    mockTransferContentToLibrary.mockRejectedValue(new Error("API error"));
     mockGetContentsBulk.mockRejectedValue(new Error("Refresh error"));
 
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     expect(useContentDataStore.getState().contents[0].library_id).toBe(1);
     expect(result).toEqual({ ok: false, reason: "api-error", message: "API error" });
@@ -185,10 +193,10 @@ describe("moveContentsBetweenLibraries", () => {
     useContentDataStore.getState().setContents([content]);
     useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
-    mockMoveContentToLibrary.mockResolvedValue(movedContent);
+    mockTransferContentToLibrary.mockResolvedValue(movedContent);
     mockGetContentsBulk.mockResolvedValue([movedContent]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     expect(useContentDataStore.getState().selectedContentId).toBe(100);
   });
@@ -198,12 +206,12 @@ describe("moveContentsBetweenLibraries", () => {
     const movedContent = createContent({ id: asContentId(1), library_id: asLibraryId(2) });
     useContentDataStore.getState().setContents([content]);
 
-    mockMoveContentToLibrary.mockResolvedValue(movedContent);
+    mockTransferContentToLibrary.mockResolvedValue(movedContent);
     mockGetContentsBulk.mockRejectedValue(new Error("Refresh error"));
 
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     // Should use moved content as fallback
     expect(useContentDataStore.getState().contents).toEqual([movedContent]);
@@ -216,7 +224,7 @@ describe("moveContentsBetweenLibraries", () => {
     const c2 = createContent({ id: asContentId(2), library_id: asLibraryId(1) });
     useContentDataStore.getState().setContents([c1, c2]);
 
-    mockMoveContentToLibrary
+    mockTransferContentToLibrary
       .mockResolvedValueOnce(createContent({ id: asContentId(2), library_id: asLibraryId(2) }))
       .mockResolvedValueOnce(createContent({ id: asContentId(1), library_id: asLibraryId(2) }));
     mockGetContentsBulk.mockResolvedValue([
@@ -224,11 +232,11 @@ describe("moveContentsBetweenLibraries", () => {
       createContent({ id: asContentId(2), library_id: asLibraryId(2) }),
     ]);
 
-    await moveContentsBetweenLibraries([asContentId(1), asContentId(2)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1), asContentId(2)], asLibraryId(2));
 
     // Reverse order: 2 first, then 1
-    expect(mockMoveContentToLibrary).toHaveBeenNthCalledWith(1, 2, 2);
-    expect(mockMoveContentToLibrary).toHaveBeenNthCalledWith(2, 1, 2);
+    expect(mockTransferContentToLibrary).toHaveBeenNthCalledWith(1, 2, 2);
+    expect(mockTransferContentToLibrary).toHaveBeenNthCalledWith(2, 1, 2);
   });
 
   it("guards against concurrent moves of the same content", async () => {
@@ -237,19 +245,19 @@ describe("moveContentsBetweenLibraries", () => {
 
     // First move is in-flight (never resolves)
     let resolveFirst: (value: Content) => void;
-    mockMoveContentToLibrary.mockReturnValueOnce(
+    mockTransferContentToLibrary.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveFirst = resolve;
       }),
     );
     mockGetContentsBulk.mockResolvedValue([]);
 
-    const firstMove = moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const firstMove = transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     // Second move of same content should be blocked
-    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(3));
+    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(3));
 
-    expect(result).toEqual({ ok: false, reason: "in-flight", message: "Move operation is already in progress" });
+    expect(result).toEqual({ ok: false, reason: "in-flight", message: "Transfer operation is already in progress" });
 
     // Clean up the first move
     resolveFirst!(createContent({ id: asContentId(1), library_id: asLibraryId(2) }));
@@ -260,37 +268,37 @@ describe("moveContentsBetweenLibraries", () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1) });
     useContentDataStore.getState().setContents([content]);
 
-    mockMoveContentToLibrary.mockResolvedValue(createContent({ id: asContentId(1), library_id: asLibraryId(2) }));
+    mockTransferContentToLibrary.mockResolvedValue(createContent({ id: asContentId(1), library_id: asLibraryId(2) }));
     mockGetContentsBulk.mockResolvedValue([createContent({ id: asContentId(1), library_id: asLibraryId(2) })]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     // Should be able to move again
     useContentDataStore.getState().setContents([createContent({ id: asContentId(1), library_id: asLibraryId(2) })]);
-    mockMoveContentToLibrary.mockResolvedValue(createContent({ id: asContentId(1), library_id: asLibraryId(3) }));
+    mockTransferContentToLibrary.mockResolvedValue(createContent({ id: asContentId(1), library_id: asLibraryId(3) }));
     mockGetContentsBulk.mockResolvedValue([createContent({ id: asContentId(1), library_id: asLibraryId(3) })]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(3));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(3));
 
-    expect(mockMoveContentToLibrary).toHaveBeenCalledTimes(2);
+    expect(mockTransferContentToLibrary).toHaveBeenCalledTimes(2);
   });
 
   it("clears inFlight guard even when move fails", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1) });
     useContentDataStore.getState().setContents([content]);
 
-    mockMoveContentToLibrary.mockRejectedValue(new Error("fail"));
+    mockTransferContentToLibrary.mockRejectedValue(new Error("fail"));
     mockGetContentsBulk.mockResolvedValue([content]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     // Should be able to move again after failure
-    mockMoveContentToLibrary.mockResolvedValue(createContent({ id: asContentId(1), library_id: asLibraryId(2) }));
+    mockTransferContentToLibrary.mockResolvedValue(createContent({ id: asContentId(1), library_id: asLibraryId(2) }));
     mockGetContentsBulk.mockResolvedValue([createContent({ id: asContentId(1), library_id: asLibraryId(2) })]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
-    expect(mockMoveContentToLibrary).toHaveBeenCalledTimes(2);
+    expect(mockTransferContentToLibrary).toHaveBeenCalledTimes(2);
   });
 
   it("recovers selectedContentId on rollback when content still exists", async () => {
@@ -298,10 +306,10 @@ describe("moveContentsBetweenLibraries", () => {
     useContentDataStore.getState().setContents([content]);
     useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
-    mockMoveContentToLibrary.mockRejectedValue(new Error("fail"));
+    mockTransferContentToLibrary.mockRejectedValue(new Error("fail"));
     mockGetContentsBulk.mockResolvedValue([content]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     expect(useContentDataStore.getState().selectedContentId).toBe(1);
   });
@@ -311,11 +319,11 @@ describe("moveContentsBetweenLibraries", () => {
     useContentDataStore.getState().setContents([content]);
     useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
-    mockMoveContentToLibrary.mockRejectedValue(new Error("fail"));
+    mockTransferContentToLibrary.mockRejectedValue(new Error("fail"));
     // mergeRefreshedLibrariesContents(originalContents, []) returns originalContents unchanged
     mockGetContentsBulk.mockResolvedValue([]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
     expect(useContentDataStore.getState().selectedContentId).toBe(1);
   });

@@ -20,7 +20,7 @@ describe("useContentUiStore swap state", () => {
     // Reset to default state
     act(() => {
       useContentUiStore.getState().clearSharedSwapContentIds();
-      useContentUiStore.getState().clearMoveState();
+      useContentUiStore.getState().clearTransferState();
     });
   });
 

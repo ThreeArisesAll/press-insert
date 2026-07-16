@@ -43,7 +43,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   onClearLibrary,
   onMoveLibraryLeft,
   onMoveLibraryRight,
-  onMoveToLibrary,
+  onTransferToLibrary,
   onOpenSettings,
 }) => {
   const { t } = useI18n();
@@ -175,19 +175,19 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
 
   const handleSelectWithSwap = useCallback(
     (libraryId: string) => {
-      if (isSwapModeActive && onMoveToLibrary) {
+      if (isSwapModeActive && onTransferToLibrary) {
         // Clicking the source library in swap mode is invalid — show feedback
         if (sharedSwapSourceLibraryId?.toString() === libraryId) {
           playSound("/sounds/cancel-1.mp3");
           useNotificationStore.getState().enqueue({ message: t("contentItem.swapSameLibraryDisabled"), type: "error" });
           return;
         }
-        onMoveToLibrary(libraryId);
+        onTransferToLibrary(libraryId);
         return;
       }
       onSelectLibrary(libraryId);
     },
-    [isSwapModeActive, onMoveToLibrary, onSelectLibrary, sharedSwapSourceLibraryId, t],
+    [isSwapModeActive, onTransferToLibrary, onSelectLibrary, sharedSwapSourceLibraryId, t],
   );
 
   const handleToggleAllLibrariesMenu = useCallback(() => {

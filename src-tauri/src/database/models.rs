@@ -151,7 +151,7 @@ pub struct UpdateContentRapidAliasInput {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct MoveContentInput {
+pub struct TransferContentInput {
     pub content_id: ContentId,
     pub new_library_id: LibraryId,
 }

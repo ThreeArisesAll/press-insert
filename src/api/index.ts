@@ -24,7 +24,7 @@ export {
   setContentTags,
   deleteContent,
   clearLibraryContents,
-  moveContentToLibrary,
+  transferContentToLibrary,
   updateContentsPositions,
   setContentStarred,
   savePageThumbnailFromPath,

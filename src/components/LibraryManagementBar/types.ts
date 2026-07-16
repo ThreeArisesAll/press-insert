@@ -16,7 +16,7 @@ export interface LibraryManagementBarProps {
   onClearLibrary?: () => void;
   onMoveLibraryLeft?: (libraryId: string) => void;
   onMoveLibraryRight?: (libraryId: string) => void;
-  onMoveToLibrary?: (libraryId: string) => void;
+  onTransferToLibrary?: (libraryId: string) => void;
   onOpenSettings?: () => void;
 }
 

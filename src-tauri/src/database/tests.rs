@@ -1357,7 +1357,7 @@ fn update_content_with_file_cleanup_deletes_old_file() {
 }
 
 #[test]
-fn move_content_to_library_preserves_file_path() {
+fn transfer_content_to_library_preserves_file_path() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
@@ -1403,27 +1403,27 @@ fn move_content_to_library_preserves_file_path() {
         .expect("content should be created");
 
     let moved = db
-        .move_content_to_library(MoveContentInput {
+        .transfer_content_to_library(TransferContentInput {
             content_id: content.id,
             new_library_id: custom.id,
         })
-        .expect("move should succeed");
+        .expect("transfer should succeed");
 
     // ponytail: file_path stays as-is, no physical relocation
     assert_eq!(
         moved.file_path.as_deref(),
         Some(file_path_str.as_str()),
-        "file_path should be preserved across library move"
+        "file_path should be preserved across library transfer"
     );
     assert!(source_path.exists(), "file should not be moved or deleted");
 
     // Custom → Clipboard (reverse direction)
     let moved_back = db
-        .move_content_to_library(MoveContentInput {
+        .transfer_content_to_library(TransferContentInput {
             content_id: moved.id,
             new_library_id: clipboard.id,
         })
-        .expect("move back should succeed");
+        .expect("transfer back should succeed");
 
     assert_eq!(
         moved_back.file_path.as_deref(),
