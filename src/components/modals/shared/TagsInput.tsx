@@ -30,10 +30,8 @@ export const TagsInput = memo(function TagsInput({
   blockNewlines = false,
 }: TagsInputProps): React.JSX.Element {
   const { t } = useI18n();
-  const handleChange =
-    blockNewlines ?
-      (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value.replace(/\n/g, ""))
-    : (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value);
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) =>
+    onChange(blockNewlines ? e.target.value.replace(/\n/g, "") : e.target.value);
   return (
     <div>
       <div className="flex items-center justify-between">

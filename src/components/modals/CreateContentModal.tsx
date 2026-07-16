@@ -197,7 +197,6 @@ export function CreateContentModal(): React.JSX.Element {
         <NoteInput
           value={noteText}
           onChange={setNoteText}
-          blurOnEnter={false}
           warning={
             showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_NOTE_LENGTH }) : null
           }
@@ -217,7 +216,6 @@ export function CreateContentModal(): React.JSX.Element {
         <NoteInput
           value={noteText}
           onChange={setNoteText}
-          blurOnEnter={false}
           warning={
             showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_NOTE_LENGTH }) : null
           }

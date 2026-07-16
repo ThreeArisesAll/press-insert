@@ -56,7 +56,7 @@ export function MediaContentField({
         </label>
       }
       {error && <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{error}</p>}
-      <NoteInput value={noteValue} onChange={onNoteChange} autoFocus blurOnEnter={false} />
+      <NoteInput value={noteValue} onChange={onNoteChange} autoFocus />
     </div>
   );
 }
