@@ -52,8 +52,9 @@ impl Database {
 
                 if custom_count >= FREE_CUSTOM_LIBRARY_LIMIT {
                     return Err(PressInsertError::PermissionDenied(
-                        "Library limit exceeded. Free users can create only one custom library."
-                            .to_string(),
+                        format!(
+                            "Library limit exceeded. Free users can create only {FREE_CUSTOM_LIBRARY_LIMIT} custom libraries."
+                        ),
                     ));
                 }
             }

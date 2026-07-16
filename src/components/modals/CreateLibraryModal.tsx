@@ -21,7 +21,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   onCreateLibrary,
   customLibraryCount = 0,
   isProUser = false,
-  maxFreeLibraries = 1,
+  maxFreeLibraries = 2,
 }) => {
   const { t } = useI18n();
   const [libraryName, setLibraryName] = useState("");
@@ -72,32 +72,34 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       {!showLimitAlert ?
         <>
           <ModalSection>
-            <input
-              id="library-name"
-              type="text"
-              value={libraryName}
-              onChange={(e) => {
-                setLibraryName(e.target.value);
-                setError(null);
-              }}
-              placeholder={t("createLibrary.placeholder")}
-              className="w-full p-4 bg-surface rounded-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat disabled:opacity-40"
-              maxLength={MAX_LIBRARY_NAME}
-              autoFocus
-              disabled={isCreating}
-            />
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-foreground-variant">
-                {!isProUser &&
-                  t("createLibrary.limitMessage", {
-                    n: maxFreeLibraries,
-                    current: customLibraryCount,
-                    limit: maxFreeLibraries,
-                  })}
-              </p>
-              <p className="text-xs text-foreground-variant ml-auto">
-                {t("createLibrary.charCount", { length: libraryName.length, max: MAX_LIBRARY_NAME })}
-              </p>
+            <div>
+              <input
+                id="library-name"
+                type="text"
+                value={libraryName}
+                onChange={(e) => {
+                  setLibraryName(e.target.value);
+                  setError(null);
+                }}
+                placeholder={t("createLibrary.placeholder")}
+                className="w-full p-4 bg-surface rounded-t-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat disabled:opacity-40"
+                maxLength={MAX_LIBRARY_NAME}
+                autoFocus
+                disabled={isCreating}
+              />
+              <div className="flex items-center justify-between p-4 bg-surface-variant rounded-b-xl perfect-flat">
+                <p className="text-xs text-foreground">
+                  {!isProUser &&
+                    t("createLibrary.limitMessage", {
+                      n: maxFreeLibraries,
+                      current: customLibraryCount,
+                      limit: maxFreeLibraries,
+                    })}
+                </p>
+                <p className="text-xs text-foreground ml-auto">
+                  {t("createLibrary.charCount", { length: libraryName.length, max: MAX_LIBRARY_NAME })}
+                </p>
+              </div>
             </div>
             {error && <ModalAlert>{error}</ModalAlert>}
           </ModalSection>

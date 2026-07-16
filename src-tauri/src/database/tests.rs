@@ -478,14 +478,25 @@ fn create_library_enforces_custom_limit() {
         .expect("first custom library should be created");
     assert_eq!(first.library_type, LibraryType::Custom);
 
-    let second = db.create_library(
+    let second = db
+        .create_library(
+            CreateLibraryInput {
+                name: "Custom Two".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            false,
+        )
+        .expect("second custom library should be created");
+    assert_eq!(second.library_type, LibraryType::Custom);
+
+    let third = db.create_library(
         CreateLibraryInput {
-            name: "Custom Two".to_string(),
+            name: "Custom Three".to_string(),
             library_type: LibraryType::Custom,
         },
         false,
     );
-    assert!(matches!(second, Err(PressInsertError::PermissionDenied(_))));
+    assert!(matches!(third, Err(PressInsertError::PermissionDenied(_))));
 }
 
 #[test]
