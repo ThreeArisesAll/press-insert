@@ -161,7 +161,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     [contentIdToSortedIndex, sortedContents, sortedContentIds],
   );
 
-  const { listRef, resolveActiveScrollContainer, handleRowsRendered } = useSelectionScrollSync({
+  const { listRef, scrollContainer, handleRowsRendered } = useSelectionScrollSync({
     libraryId,
     sortedContentsLength: sortedContents.length,
     contentIdToSortedIndex,
@@ -483,7 +483,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         className="scrollbar-hide"
       />
 
-      <ScrollEdgeIndicators scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
+      <ScrollEdgeIndicators scrollContainer={scrollContainer} isEmpty={false} />
 
       {(isLoading || errorMessage) && (
         <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">

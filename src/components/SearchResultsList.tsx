@@ -339,7 +339,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       return;
     }
 
-    listRef.current?.scrollToRow({ index, align: "auto" });
+    listRef.current?.scrollToRow({ index, align: "center" });
   }, [results, selectedContentId, contentIdToIndex]);
 
   if (results.length === 0) {

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
 import { type ListImperativeAPI } from "react-window";
 import { useResolvedElement } from "../../hooks/useResolvedElement";
-import { resolveElementSelectionScrollTop, resolveSelectionScrollRequest } from "./selectionScroll";
-import type { Content } from "../../types";
+import {
+  MIN_SCROLL_DELTA_PX,
+  resolveElementSelectionScrollTop,
+  resolveSelectionScrollRequest,
+} from "./selectionScroll";
 
 interface UseSelectionScrollSyncParams {
   libraryId: number;
@@ -17,7 +20,7 @@ interface UseSelectionScrollSyncParams {
 
 interface UseSelectionScrollSyncReturn {
   listRef: React.MutableRefObject<ListImperativeAPI | null>;
-  resolveActiveScrollContainer: () => HTMLElement | null;
+  scrollContainer: HTMLElement | null;
   handleRowsRendered: (
     visibleRows: { startIndex: number; stopIndex: number },
     allRows: { startIndex: number; stopIndex: number },
@@ -51,7 +54,6 @@ export function useSelectionScrollSync({
     { clearOnChange: libraryId },
   );
   const selectionScrollFrameRef = useRef<number | null>(null);
-  const selectionScrollProgressFrameRef = useRef<number | null>(null);
   const pendingSelectionScrollRef = useRef<{ contentId: number; index: number } | null>(null);
   const renderedRowRangeRef = useRef({
     visibleStartIndex: -1,
@@ -60,18 +62,6 @@ export function useSelectionScrollSync({
     overscanStopIndex: -1,
   });
 
-  const resolveActiveScrollContainer = useCallback(() => {
-    if (scrollContainer?.isConnected) {
-      scrollContainer.dataset.contentScroll = "";
-      return scrollContainer;
-    }
-    const listElement = listRef.current?.element ?? null;
-    if (listElement?.isConnected) {
-      listElement.dataset.contentScroll = "";
-    }
-    return listElement?.isConnected ? listElement : null;
-  }, [scrollContainer]);
-
   const cancelPendingSelectionScrollCorrection = useCallback(() => {
     if (selectionScrollFrameRef.current !== null) {
       cancelAnimationFrame(selectionScrollFrameRef.current);
@@ -79,54 +69,43 @@ export function useSelectionScrollSync({
     }
   }, []);
 
-  const cancelPendingSelectionScrollProgressCheck = useCallback(() => {
-    if (selectionScrollProgressFrameRef.current !== null) {
-      cancelAnimationFrame(selectionScrollProgressFrameRef.current);
-      selectionScrollProgressFrameRef.current = null;
-    }
-  }, []);
-
   const reconcileRenderedSelectionVisibility = useCallback(
     (contentId: number): "missing" | "visible" | "scrolled" => {
-      const activeScrollContainer = resolveActiveScrollContainer();
-      if (!activeScrollContainer) {
+      if (!scrollContainer?.isConnected) {
         return "missing";
       }
 
-      const selectedRow = activeScrollContainer.querySelector<HTMLElement>(`[data-content-id="${contentId}"]`);
+      const selectedRow = scrollContainer.querySelector<HTMLElement>(`[data-content-id="${contentId}"]`);
       if (!selectedRow) {
         return "missing";
       }
 
       const rowRect = selectedRow.getBoundingClientRect();
-      const containerRect = activeScrollContainer.getBoundingClientRect();
-      const viewportHeight = activeScrollContainer.clientHeight || containerRect.height;
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const viewportHeight = scrollContainer.clientHeight || containerRect.height;
       if (rowRect.height <= 0 || viewportHeight <= 0) {
         return "missing";
       }
 
-      const nextScrollTop = resolveElementSelectionScrollTop({
-        rowElement: selectedRow,
-        scrollContainer: activeScrollContainer,
-      });
+      const nextScrollTop = resolveElementSelectionScrollTop({ rowElement: selectedRow, scrollContainer });
 
       if (nextScrollTop === null) {
         return "visible";
       }
 
-      if (Math.abs(activeScrollContainer.scrollTop - nextScrollTop) < 0.5) {
+      if (Math.abs(scrollContainer.scrollTop - nextScrollTop) < MIN_SCROLL_DELTA_PX) {
         return "visible";
       }
 
-      if (typeof activeScrollContainer.scrollTo === "function") {
-        activeScrollContainer.scrollTo({ top: nextScrollTop, behavior: "auto" });
+      if (typeof scrollContainer.scrollTo === "function") {
+        scrollContainer.scrollTo({ top: nextScrollTop, behavior: "auto" });
       } else {
-        activeScrollContainer.scrollTop = nextScrollTop;
+        scrollContainer.scrollTop = nextScrollTop;
       }
 
       return "scrolled";
     },
-    [resolveActiveScrollContainer],
+    [scrollContainer],
   );
 
   const scheduleSelectionVisibilityCorrection = useCallback(
@@ -162,37 +141,31 @@ export function useSelectionScrollSync({
     [cancelPendingSelectionScrollCorrection, reconcileRenderedSelectionVisibility],
   );
 
-  const resolveMissingSelectionRenderAlign = useCallback((index: number): "auto" | "start" | "end" => {
+  const resolveMissingSelectionRenderAlign = useCallback((index: number): "auto" | "center" => {
     const { visibleStartIndex, visibleStopIndex, overscanStartIndex, overscanStopIndex } = renderedRowRangeRef.current;
 
     if (visibleStartIndex < 0 || visibleStopIndex < 0) {
-      return "auto";
+      return "center";
     }
 
-    if (index < overscanStartIndex) {
-      return "start";
-    }
-
-    if (index > overscanStopIndex) {
-      return "end";
+    if (index < overscanStartIndex || index > overscanStopIndex) {
+      return "center";
     }
 
     return "auto";
   }, []);
 
   const requestSelectionRowRender = useCallback(
-    (contentId: number, index: number, alignOverride?: "auto" | "start" | "end") => {
-      const activeScrollContainer = resolveActiveScrollContainer();
-
-      let align: "auto" | "start" | "end";
+    (contentId: number, index: number, alignOverride?: "auto" | "center" | "start") => {
+      let align: "auto" | "center" | "start";
       if (alignOverride) {
         align = alignOverride;
       } else {
         const scrollRequest = resolveSelectionScrollRequest({
           index,
           insertionOffsets,
-          viewportHeight: activeScrollContainer?.clientHeight ?? height,
-          viewportTop: activeScrollContainer?.scrollTop ?? 0,
+          viewportHeight: scrollContainer?.clientHeight ?? height,
+          viewportTop: scrollContainer?.scrollTop ?? 0,
         });
         align = scrollRequest?.align ?? resolveMissingSelectionRenderAlign(index);
       }
@@ -204,9 +177,9 @@ export function useSelectionScrollSync({
     [
       height,
       insertionOffsets,
-      resolveActiveScrollContainer,
       resolveMissingSelectionRenderAlign,
       scheduleSelectionVisibilityCorrection,
+      scrollContainer,
     ],
   );
 
@@ -255,67 +228,12 @@ export function useSelectionScrollSync({
   useEffect(() => {
     return () => {
       cancelPendingSelectionScrollCorrection();
-      cancelPendingSelectionScrollProgressCheck();
     };
-  }, [cancelPendingSelectionScrollCorrection, cancelPendingSelectionScrollProgressCheck]);
-
-  // Scroll event listener for progress tracking
-  useEffect(() => {
-    const activeScrollContainer = resolveActiveScrollContainer();
-    if (!activeScrollContainer || selectedContentId === null) {
-      cancelPendingSelectionScrollProgressCheck();
-      return;
-    }
-
-    const handleScroll = () => {
-      if (!pendingSelectionScrollRef.current) {
-        return;
-      }
-
-      if (selectionScrollProgressFrameRef.current !== null) {
-        return;
-      }
-
-      selectionScrollProgressFrameRef.current = requestAnimationFrame(() => {
-        selectionScrollProgressFrameRef.current = null;
-
-        const pendingSelectionScroll = pendingSelectionScrollRef.current;
-        if (!pendingSelectionScroll) {
-          return;
-        }
-
-        const result = reconcileRenderedSelectionVisibility(pendingSelectionScroll.contentId);
-        if (result === "visible") {
-          pendingSelectionScrollRef.current = null;
-          cancelPendingSelectionScrollCorrection();
-          return;
-        }
-
-        if (result === "missing") {
-          requestSelectionRowRender(pendingSelectionScroll.contentId, pendingSelectionScroll.index);
-        }
-      });
-    };
-
-    activeScrollContainer.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      activeScrollContainer.removeEventListener("scroll", handleScroll);
-      cancelPendingSelectionScrollProgressCheck();
-    };
-  }, [
-    cancelPendingSelectionScrollCorrection,
-    cancelPendingSelectionScrollProgressCheck,
-    requestSelectionRowRender,
-    reconcileRenderedSelectionVisibility,
-    resolveActiveScrollContainer,
-    selectedContentId,
-  ]);
+  }, [cancelPendingSelectionScrollCorrection]);
 
   // Keep the selected row visible without re-scrolling rows that are already fully in view
   useEffect(() => {
     cancelPendingSelectionScrollCorrection();
-    cancelPendingSelectionScrollProgressCheck();
 
     if (selectedContentId === null) {
       pendingSelectionScrollRef.current = null;
@@ -338,38 +256,22 @@ export function useSelectionScrollSync({
       return;
     }
 
-    const activeScrollContainer = resolveActiveScrollContainer();
     const scrollRequest = resolveSelectionScrollRequest({
       index: selectedIndex,
       insertionOffsets,
-      viewportHeight: activeScrollContainer?.clientHeight ?? height,
-      viewportTop: activeScrollContainer?.scrollTop ?? 0,
+      viewportHeight: scrollContainer?.clientHeight ?? height,
+      viewportTop: scrollContainer?.scrollTop ?? 0,
     });
-    const missingSelectionRenderAlign = resolveMissingSelectionRenderAlign(selectedIndex);
 
-    if (!scrollRequest) {
-      if (missingSelectionRenderAlign !== "auto") {
-        requestSelectionRowRender(selectedContentId, selectedIndex, missingSelectionRenderAlign);
-        return;
-      }
-
-      scheduleSelectionVisibilityCorrection(selectedContentId);
-      return;
-    }
-
-    listRef.current?.scrollToRow({ index: selectedIndex, align: scrollRequest.align, behavior: "auto" });
-
-    scheduleSelectionVisibilityCorrection(selectedContentId);
+    requestSelectionRowRender(selectedContentId, selectedIndex, scrollRequest?.align);
   }, [
     cancelPendingSelectionScrollCorrection,
-    cancelPendingSelectionScrollProgressCheck,
     contentIdToSortedIndex,
     height,
     insertionOffsets,
     reconcileRenderedSelectionVisibility,
-    resolveActiveScrollContainer,
-    resolveMissingSelectionRenderAlign,
-    scheduleSelectionVisibilityCorrection,
+    requestSelectionRowRender,
+    scrollContainer,
     selectedContentId,
   ]);
 
@@ -380,10 +282,10 @@ export function useSelectionScrollSync({
     const index = contentIdToSortedIndex.get(lastAddedContentId) ?? -1;
     if (index === -1) return;
 
-    listRef.current?.scrollToRow({ index, align: "start" });
+    listRef.current?.scrollToRow({ index, align: "center" });
 
     clearLastAddedContentId();
   }, [lastAddedContentId, contentIdToSortedIndex, clearLastAddedContentId]);
 
-  return { listRef, resolveActiveScrollContainer, handleRowsRendered };
+  return { listRef, scrollContainer, handleRowsRendered };
 }

@@ -1,5 +1,5 @@
 export interface SelectionScrollRequest {
-  align: "auto" | "start";
+  align: "center" | "start";
 }
 
 interface ResolveElementSelectionScrollTopInput {
@@ -14,28 +14,18 @@ interface ResolveSelectionScrollRequestInput {
   viewportTop: number;
 }
 
-const MIN_SCROLL_DELTA_PX = 0.5;
+export const MIN_SCROLL_DELTA_PX = 0.5;
 
-const clampScrollTop = (scrollTop: number, scrollHeight: number, viewportHeight: number): number => {
-  if (!Number.isFinite(scrollTop)) {
-    return 0;
-  }
-
-  if (!Number.isFinite(scrollHeight) || scrollHeight <= 0 || viewportHeight <= 0) {
-    return Math.max(0, scrollTop);
-  }
-
-  const maxScrollTop = Math.max(0, scrollHeight - viewportHeight);
-  return Math.max(0, Math.min(scrollTop, maxScrollTop));
-};
+const clampScrollTop = (scrollTop: number, scrollHeight: number, viewportHeight: number): number =>
+  Math.max(0, Math.min(scrollTop, Math.max(0, scrollHeight - viewportHeight)));
 
 /**
  * Determine whether the selected row actually needs an imperative scroll.
  *
  * For rows that fit inside the viewport, we only scroll when any part falls
- * outside the visible bounds. For oversized rows that can never fully fit,
- * we treat "top edge is already visible" as good enough to avoid re-scrolling
- * on every data refresh.
+ * outside the visible bounds, and we center the row vertically. For oversized
+ * rows that can never fully fit, we treat "top edge is already visible" as
+ * good enough to avoid re-scrolling on every data refresh.
  */
 export const resolveSelectionScrollRequest = ({
   index,
@@ -62,7 +52,7 @@ export const resolveSelectionScrollRequest = ({
       return null;
     }
 
-    return { align: "auto" };
+    return { align: "center" };
   }
 
   if (rowTop >= viewportTop && rowTop < viewportBottom) {
@@ -73,11 +63,14 @@ export const resolveSelectionScrollRequest = ({
 };
 
 /**
- * Resolve the exact scrollTop needed to fully reveal a rendered selected row.
+ * Resolve the exact scrollTop needed to vertically center a rendered selected row.
  *
  * Measures the real DOM box after render to correct drift from stale estimates,
  * dynamic row size changes, and reorder/mount timing without re-scrolling rows
- * that are already acceptably visible.
+ * that are already fully visible.
+ *
+ * For rows that fit inside the viewport, the scroll target centers the row.
+ * For oversized rows that can never fully fit, the top edge is used.
  */
 export const resolveElementSelectionScrollTop = ({
   rowElement,
@@ -104,17 +97,16 @@ export const resolveElementSelectionScrollTop = ({
   const viewportBottom = viewportTop + viewportHeight;
 
   if (rowRect.height <= viewportHeight) {
-    if (rowTop < viewportTop - MIN_SCROLL_DELTA_PX) {
-      return clampScrollTop(rowTop, scrollContainer.scrollHeight, viewportHeight);
+    // Row fits in viewport — only scroll if any part is clipped
+    if (rowTop >= viewportTop - MIN_SCROLL_DELTA_PX && rowBottom <= viewportBottom + MIN_SCROLL_DELTA_PX) {
+      return null;
     }
 
-    if (rowBottom > viewportBottom + MIN_SCROLL_DELTA_PX) {
-      return clampScrollTop(rowBottom - viewportHeight, scrollContainer.scrollHeight, viewportHeight);
-    }
-
-    return null;
+    // Center the row vertically
+    return clampScrollTop(rowTop - (viewportHeight - rowRect.height) / 2, scrollContainer.scrollHeight, viewportHeight);
   }
 
+  // Oversized row — keep top edge visible if it already is
   if (rowTop >= viewportTop - MIN_SCROLL_DELTA_PX && rowTop < viewportBottom - MIN_SCROLL_DELTA_PX) {
     return null;
   }
