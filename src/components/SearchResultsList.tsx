@@ -49,6 +49,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const contentSortMode = useContentSortMode();
   const inputMode = useInputModeStore((state) => state.inputMode);
   const updateContent = useContentDataStore((state) => state.updateContent);
+  const focusContentId = useContentDataStore((state) => state.focusContentId);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
   const openModal = useModalStore((state) => state.openModal);
@@ -330,17 +331,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   );
 
   React.useEffect(() => {
-    if (selectedContentId === null) {
+    // ponytail: focus tracks the moving edge during shift+arrow range extension
+    const targetId = focusContentId ?? selectedContentId;
+    if (targetId === null) {
       return;
     }
 
-    const index = contentIdToIndex.get(selectedContentId);
+    const index = contentIdToIndex.get(targetId);
     if (index === undefined) {
       return;
     }
 
     listRef.current?.scrollToRow({ index, align: "center" });
-  }, [results, selectedContentId, contentIdToIndex]);
+  }, [results, selectedContentId, focusContentId, contentIdToIndex]);
 
   if (results.length === 0) {
     return (

@@ -57,6 +57,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   const { t } = useI18n();
 
   const selectedContentId = useContentDataStore((state) => state.selectedContentId);
+  const focusContentId = useContentDataStore((state) => state.focusContentId);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
   const updateContent = useContentDataStore((state) => state.updateContent);
@@ -167,7 +168,9 @@ export const ContentList: React.FC<ContentListProps> = ({
     contentIdToSortedIndex,
     insertionOffsets,
     height,
-    selectedContentId,
+    // ponytail: focus tracks the moving edge during shift+arrow range extension;
+    // scroll follows focus, not the anchor, so the view stays with the keyboard cursor.
+    scrollTargetId: focusContentId ?? selectedContentId,
     lastAddedContentId,
     clearLastAddedContentId,
   });

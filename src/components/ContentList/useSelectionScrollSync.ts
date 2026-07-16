@@ -13,7 +13,7 @@ interface UseSelectionScrollSyncParams {
   contentIdToSortedIndex: Map<number, number>;
   insertionOffsets: number[];
   height: number;
-  selectedContentId: number | null;
+  scrollTargetId: number | null;
   lastAddedContentId: number | null;
   clearLastAddedContentId: () => void;
 }
@@ -40,7 +40,7 @@ export function useSelectionScrollSync({
   contentIdToSortedIndex,
   insertionOffsets,
   height,
-  selectedContentId,
+  scrollTargetId,
   lastAddedContentId,
   clearLastAddedContentId,
 }: UseSelectionScrollSyncParams): UseSelectionScrollSyncReturn {
@@ -235,20 +235,20 @@ export function useSelectionScrollSync({
   useEffect(() => {
     cancelPendingSelectionScrollCorrection();
 
-    if (selectedContentId === null) {
+    if (scrollTargetId === null) {
       pendingSelectionScrollRef.current = null;
       return;
     }
 
-    const selectedIndex = contentIdToSortedIndex.get(selectedContentId) ?? -1;
+    const selectedIndex = contentIdToSortedIndex.get(scrollTargetId) ?? -1;
     if (selectedIndex === -1) {
       pendingSelectionScrollRef.current = null;
       return;
     }
 
-    pendingSelectionScrollRef.current = { contentId: selectedContentId, index: selectedIndex };
+    pendingSelectionScrollRef.current = { contentId: scrollTargetId, index: selectedIndex };
 
-    const renderedSelectionVisibility = reconcileRenderedSelectionVisibility(selectedContentId);
+    const renderedSelectionVisibility = reconcileRenderedSelectionVisibility(scrollTargetId);
     if (renderedSelectionVisibility !== "missing") {
       if (renderedSelectionVisibility === "visible") {
         pendingSelectionScrollRef.current = null;
@@ -263,7 +263,7 @@ export function useSelectionScrollSync({
       viewportTop: scrollContainer?.scrollTop ?? 0,
     });
 
-    requestSelectionRowRender(selectedContentId, selectedIndex, scrollRequest?.align);
+    requestSelectionRowRender(scrollTargetId, selectedIndex, scrollRequest?.align);
   }, [
     cancelPendingSelectionScrollCorrection,
     contentIdToSortedIndex,
@@ -272,7 +272,7 @@ export function useSelectionScrollSync({
     reconcileRenderedSelectionVisibility,
     requestSelectionRowRender,
     scrollContainer,
-    selectedContentId,
+    scrollTargetId,
   ]);
 
   // Scroll to last added content
