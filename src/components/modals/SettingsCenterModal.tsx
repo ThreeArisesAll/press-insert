@@ -51,8 +51,8 @@ import {
   STYLES,
   normalizeCustomAiActionsAuthoringState,
 } from "./settings";
-import { SettingsSwitch } from "../ui/SettingsSwitch";
-import { SegmentedControl } from "../ui/SegmentedControl";
+import { SettingsSwitch } from "./ui/SettingsSwitch";
+import { SegmentedControl } from "./ui/SegmentedControl";
 
 const APP_VERSION = packageJson.version;
 

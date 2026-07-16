@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Select, type SelectOption } from "../../../ui/Select";
+import { Select, type SelectOption } from "../../ui/Select";
 import type { SupportedVariants } from "../../../../lib/types";
 
 /**

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, PrefsLoadingCard } from "./shared";
-import { Select } from "../../../../components/ui/Select";
+import { Select } from "../../ui/Select";
 import { SUPPORTED_LANGUAGES } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";

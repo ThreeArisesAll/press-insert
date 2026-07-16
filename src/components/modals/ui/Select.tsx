@@ -9,8 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { stopGlobalKeydownDispatch } from "../../hooks/useGlobalKeydown";
-import { ChevronDown, Icon } from "../Icon";
+import { stopGlobalKeydownDispatch } from "../../../hooks/useGlobalKeydown";
+import { ChevronDown, Icon } from "../../Icon";
 
 export interface SelectOption {
   value: string;

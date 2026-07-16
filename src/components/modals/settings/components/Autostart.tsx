@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { isTauri } from "../../../../lib/ipc";
-import { Toggle } from "../../../ui/Toggle";
+import { Toggle } from "../../ui/Toggle";
 import { STYLES } from "../constants";
 
 export async function autostartIsEnabled(): Promise<boolean> {

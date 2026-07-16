@@ -3,7 +3,7 @@ import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { STYLES } from "../constants";
 import { onNullableIntChange } from "../utils";
 import { SettingRow, SectionTitle } from "./shared";
-import { Toggle } from "../../../ui/Toggle";
+import { Toggle } from "../../ui/Toggle";
 
 export function DebugTools() {
   const { t } = useTranslation();

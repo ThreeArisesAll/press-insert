@@ -11,7 +11,7 @@ import {
   X_POST_TONE_OPTIONS,
   X_POST_MAX_LENGTH_OPTIONS,
 } from "../constants";
-import SegmentedControl from "../../../ui/SegmentedControl";
+import SegmentedControl from "../../ui/SegmentedControl";
 
 export interface AiActionParamsProps {
   config: AiEngineConfig;

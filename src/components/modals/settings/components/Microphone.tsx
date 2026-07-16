@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri, startMicrophoneLevelMonitor, stopMicrophoneLevelMonitor } from "../../../../lib/ipc";
 import type { MicrophoneDevice } from "../../../../lib/types";
-import { Select, type SelectOption } from "../../../ui/Select";
+import { Select, type SelectOption } from "../../ui/Select";
 import { EVENT_MICROPHONE_LEVEL } from "../../../../constants/tauriEvents";
 
 interface MicrophoneProps {

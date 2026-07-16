@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { useTranslation } from "react-i18next";
 import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../lib/ipc";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { Select } from "../../../ui/Select";
+import { Select } from "../../ui/Select";
 import { STYLES } from "../constants";
 import { SettingRow, SectionTitle } from "./shared";
 import { CredentialField } from "./CredentialField";
 import { ProviderTools } from "./ProviderTools";
-import { Toggle } from "../../../ui/Toggle";
+import { Toggle } from "../../ui/Toggle";
 import { StylePacks } from "./StylePacks";
 
 export const LLM_PRESETS = [

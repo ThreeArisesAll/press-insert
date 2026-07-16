@@ -21,7 +21,7 @@ import {
 } from "../utils";
 import { PROVIDER_TYPE_OPTIONS, STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
-import { Select } from "../../../ui/Select";
+import { Select } from "../../ui/Select";
 
 export interface AiActionProvidersProps {
   config: AiEngineConfig;

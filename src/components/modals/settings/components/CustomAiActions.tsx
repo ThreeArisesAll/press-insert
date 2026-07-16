@@ -19,7 +19,7 @@ import {
 } from "../utils";
 import { STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
-import { Select } from "../../../ui/Select";
+import { Select } from "../../ui/Select";
 
 export interface CustomAiActionsProps {
   config: AiEngineConfig;

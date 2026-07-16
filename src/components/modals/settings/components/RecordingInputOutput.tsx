@@ -13,9 +13,9 @@ import { SUPPORTED_LANGUAGES, type HotkeyMode, type MicrophoneDevice, type Paste
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";
 import { LanguageVariants } from "./LanguageVariants";
-import { SettingsSwitch } from "../../../ui/SettingsSwitch";
-import { SegmentedControl } from "../../../ui/SegmentedControl";
-import { Toggle } from "../../../ui/Toggle";
+import { SettingsSwitch } from "../../ui/SettingsSwitch";
+import { SegmentedControl } from "../../ui/SegmentedControl";
+import { Toggle } from "../../ui/Toggle";
 import { STYLES } from "../constants";
 import { clamp } from "../utils";
 import { SectionTitle } from "./shared";
