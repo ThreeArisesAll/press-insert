@@ -10,6 +10,7 @@ import { MediaContentField } from "./shared/ContentMediaFields";
 import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
 import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
+import { blurOnEnterKeydown } from "./shared/blurOnEnter";
 import { RapidAliasInput } from "./shared/RapidAliasInput";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { useContentForm } from "./shared/useContentForm";
@@ -303,6 +304,8 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={setTagsInput}
           label={t("createContent.tags")}
           placeholder={t("createContent.tagsPlaceholder")}
+          blockNewlines
+          onKeyDown={blurOnEnterKeydown}
           warning={
             showTagTruncationWarning ?
               t("createContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })

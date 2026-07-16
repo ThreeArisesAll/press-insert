@@ -32,6 +32,7 @@ export const RapidAliasInput = memo(function RapidAliasInput({
       label={label}
       placeholder={placeholder}
       warning={warning}
+      blockNewlines
       onKeyDown={blurOnEnterKeydown}
     />
   );

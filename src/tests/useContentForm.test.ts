@@ -206,7 +206,7 @@ describe("useContentForm", () => {
       expect(result.current.showTagTruncationWarning).toBe(true);
     });
 
-    it("stops at the first validation failure (text truncation before note truncation)", () => {
+    it("shows both text and note truncation warnings simultaneously", () => {
       const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
 
       act(() => {
@@ -218,7 +218,7 @@ describe("useContentForm", () => {
         result.current.validate();
       });
       expect(result.current.showTextTruncationWarning).toBe(true);
-      expect(result.current.showNoteTruncationWarning).toBe(false);
+      expect(result.current.showNoteTruncationWarning).toBe(true);
     });
   });
 

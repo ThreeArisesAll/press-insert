@@ -5,6 +5,7 @@ import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, useModalSuccess } from "./common/ModalTemplate";
 import FilePreviewDialog from "./FilePreviewDialog";
 import { TagsInput } from "./shared/TagsInput";
+import { blurOnEnterKeydown } from "./shared/blurOnEnter";
 import { RapidAliasInput } from "./shared/RapidAliasInput";
 import { useContentForm } from "./shared/useContentForm";
 import { useEditContentForm } from "./shared/useEditContentForm";
@@ -203,6 +204,8 @@ export function EditContentModal(): React.JSX.Element | null {
           onChange={setTagsInput}
           label={t("editContent.tags")}
           placeholder={t("editContent.tagsPlaceholder")}
+          blockNewlines
+          onKeyDown={blurOnEnterKeydown}
           warning={
             showTagTruncationWarning ?
               t("editContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })

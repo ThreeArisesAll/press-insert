@@ -868,9 +868,9 @@ export const ja: typeof zhCN = {
     tags: "タグ（任意）",
     tagsPlaceholder: "タグを追加、例：ai, work, urgent...",
     tagTruncationWarning:
-      "{{maxLength}} 文字を超えるタグ、または {{maxCount}} 個を超えるタグは自動的に切り詰められます",
-    textTruncationWarning: "{{maxLength}} 文字を超えるテキストは自動的に切り詰められます",
-    noteTruncationWarning: "{{maxLength}} 文字を超えるメモは自動的に切り詰められます",
+      "タグは {{maxLength}} 文字を超えることはできず、タグ数は {{maxCount}} 個を超えることはできません",
+    textTruncationWarning: "テキスト内容は {{maxLength}} 文字を超えることはできません",
+    noteTruncationWarning: "メモは {{maxLength}} 文字を超えることはできません",
     cancel: "キャンセル",
     create: "作成",
   },
@@ -884,9 +884,9 @@ export const ja: typeof zhCN = {
     tags: "タグ（任意）",
     tagsPlaceholder: "タグを追加、例：ai, work, urgent...",
     tagTruncationWarning:
-      "{{maxLength}} 文字を超えるタグ、または {{maxCount}} 個を超えるタグは自動的に切り詰められます",
-    textTruncationWarning: "{{maxLength}} 文字を超えるテキストは自動的に切り詰められます",
-    noteTruncationWarning: "{{maxLength}} 文字を超えるメモは自動的に切り詰められます",
+      "タグは {{maxLength}} 文字を超えることはできず、タグ数は {{maxCount}} 個を超えることはできません",
+    textTruncationWarning: "テキスト内容は {{maxLength}} 文字を超えることはできません",
+    noteTruncationWarning: "メモは {{maxLength}} 文字を超えることはできません",
     save: "保存",
     cancel: "キャンセル",
     filePreview: "ファイルプレビュー",
@@ -907,7 +907,7 @@ export const ja: typeof zhCN = {
     title: "全文エディタ",
     cancel: "キャンセル",
     save: "保存",
-    textTruncationWarning: "{{maxLength}} 文字を超えるテキストは自動的に切り詰められます",
+    textTruncationWarning: "テキスト内容は {{maxLength}} 文字を超えることはできません",
   },
 
   deleteContent: {

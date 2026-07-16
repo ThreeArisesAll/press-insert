@@ -50,7 +50,7 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
   const rapidAliasResult = useMemo(() => validateRapidAlias(rapidAlias), [rapidAlias]);
 
   const showTextTruncationWarning = contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH;
-  const showNoteTruncationWarning = !showTextTruncationWarning && noteText.length > MAX_NOTE_LENGTH;
+  const showNoteTruncationWarning = noteText.length > MAX_NOTE_LENGTH;
   const showTagTruncationWarning = parsedTagsResult.hasInvalidTag;
 
   const isLimitExceeded =

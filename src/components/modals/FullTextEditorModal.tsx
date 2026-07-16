@@ -119,7 +119,7 @@ export const FullTextEditorModal: React.FC = () => {
           onChange={(e) => setLocalValue(e.target.value)}
           onFocus={handleTextareaFocus}
           placeholder={longTextEditPlaceholder}
-          className={`block w-full h-[60vh] p-4 text-xs bg-surface resize-none overflow-y-auto scrollbar-hide placeholder:text-foreground-variant perfect-flat rounded-t-xl`}
+          className={`block w-full h-[55vh] p-4 text-xs bg-surface resize-none overflow-y-auto scrollbar-hide placeholder:text-foreground-variant perfect-flat rounded-t-xl`}
           data-modal-autofocus
           autoFocus
         />

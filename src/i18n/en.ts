@@ -886,9 +886,9 @@ export const en: typeof zhCN = {
     tags: "Tags (Optional)",
     tagsPlaceholder: "Add tags, e.g. ai, work, urgent...",
     tagTruncationWarning:
-      "Tags over {{maxLength}} characters, or more than {{maxCount}} tags, will be automatically truncated",
-    textTruncationWarning: "Text over {{maxLength}} characters will be automatically truncated",
-    noteTruncationWarning: "Notes over {{maxLength}} characters will be automatically truncated",
+      "Each tag cannot exceed {{maxLength}} characters, and the number of tags cannot exceed {{maxCount}}.",
+    textTruncationWarning: "Text content cannot exceed {{maxLength}} characters.",
+    noteTruncationWarning: "Notes cannot exceed {{maxLength}} characters.",
     cancel: "Cancel",
     create: "Create",
   },
@@ -902,9 +902,9 @@ export const en: typeof zhCN = {
     tags: "Tags (Optional)",
     tagsPlaceholder: "Add tags, e.g. ai, work, urgent...",
     tagTruncationWarning:
-      "Tags over {{maxLength}} characters, or more than {{maxCount}} tags, will be automatically truncated",
-    textTruncationWarning: "Text over {{maxLength}} characters will be automatically truncated",
-    noteTruncationWarning: "Notes over {{maxLength}} characters will be automatically truncated",
+      "Each tag cannot exceed {{maxLength}} characters, and the number of tags cannot exceed {{maxCount}}.",
+    textTruncationWarning: "Text content cannot exceed {{maxLength}} characters.",
+    noteTruncationWarning: "Notes cannot exceed {{maxLength}} characters.",
     save: "Save",
     cancel: "Cancel",
     filePreview: "File preview",
@@ -925,7 +925,7 @@ export const en: typeof zhCN = {
     title: "Full Text Editor",
     cancel: "Cancel",
     save: "Save",
-    textTruncationWarning: "Text over {{maxLength}} characters will be automatically truncated",
+    textTruncationWarning: "Text content cannot exceed {{maxLength}} characters.",
   },
 
   deleteContent: {
