@@ -1,16 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import type { Content } from "../../types";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { getPreviewCategory } from "../../utils/filePreview";
-import { smartTruncate } from "../../utils/textTruncation";
+import { FadeTruncate } from "./FadeTruncate";
 import { ImagePreview } from "./ImagePreview";
 import { VideoPreview } from "./VideoPreview";
 import { AudioPreview } from "./AudioPreview";
 import { GenericFilePreview } from "./GenericFilePreview";
-import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
 
 interface FilePreviewRouterProps {
   content: Content;
@@ -28,13 +27,10 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
   const filePath = content.file_path || "";
   const [fileExists, setFileExists] = useState<boolean | null>(null);
 
-  const noteTextClassName = `mt-1 text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
+  const noteTextClassName = `mt-1 text-xs min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
   const fileNameColorClass = isSelected ? "text-background" : "text-foreground";
 
-  const noteTextPreview = useMemo(
-    () => smartTruncate(content.note_text || "", { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1 }),
-    [content.note_text],
-  );
+  const noteText = content.note_text || "";
 
   useEffect(() => {
     if (!filePath) {
@@ -85,9 +81,9 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
           iconClassName="h-8 w-8"
         />
         <div className="min-w-0 flex-1">
-          <p className={`text-xs truncate ${fileNameColorClass}`}>{filePath.split("/").pop()}</p>
+          <FadeTruncate text={filePath.split("/").pop() || ""} className={`text-xs ${fileNameColorClass}`} />
           <p className="mt-1 text-[10px] text-destructive">{t("contentItem.fileNotFoundHint")}</p>
-          {noteTextPreview && <p className={noteTextClassName}>{noteTextPreview}</p>}
+          {noteText.trim() && <FadeTruncate text={noteText} className={noteTextClassName} />}
         </div>
       </div>
     );

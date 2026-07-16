@@ -8,9 +8,8 @@ import { Refresh } from "../Icon";
 import { Tooltip } from "../Tooltip";
 import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { openExternal } from "../../lib/ipc";
-import { smartTruncate } from "../../utils/textTruncation";
 import { CONTENT_TYPE } from "../../constants/contentType";
-import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
+import { FadeTruncate } from "./FadeTruncate";
 import type { Content } from "../../types";
 
 const MAX_THUMBNAIL_RETRIES = 3;
@@ -24,13 +23,10 @@ interface UrlPreviewProps {
 export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) => {
   const { t } = useI18n();
 
-  const previewTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
-  const noteTextClassName = `text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
+  const previewTextClassName = `text-xs min-w-0 ${isSelected ? "text-background" : ""}`.trim();
+  const noteTextClassName = `text-xs min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
 
-  const noteTextPreview = useMemo(
-    () => smartTruncate(content.note_text || "", { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1 }),
-    [content.note_text],
-  );
+  const noteText = content.note_text || "";
 
   const thumbnailSrc = useMemo(() => {
     if (!content.thumbnail_path) return null;
@@ -164,8 +160,8 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             {refreshButton}
           </button>
           <div className="min-w-0 flex-1">
-            {content.url_value && <p className={previewTextClassName}>{content.url_value}</p>}
-            {noteTextPreview && <p className={noteTextClassName}>{noteTextPreview}</p>}
+            {content.url_value && <FadeTruncate text={content.url_value} className={previewTextClassName} />}
+            {noteText.trim() && <FadeTruncate text={noteText} className={noteTextClassName} />}
           </div>
         </div>
       : <div className="flex items-center gap-3 h-full">
@@ -183,8 +179,8 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             </div>
           </button>
           <div className="min-w-0 flex-1 space-y-1">
-            {content.url_value && <p className={previewTextClassName}>{content.url_value}</p>}
-            {noteTextPreview && <p className={noteTextClassName}>{noteTextPreview}</p>}
+            {content.url_value && <FadeTruncate text={content.url_value} className={previewTextClassName} />}
+            {noteText.trim() && <FadeTruncate text={noteText} className={noteTextClassName} />}
           </div>
         </div>
       }

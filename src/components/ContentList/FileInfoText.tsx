@@ -1,7 +1,6 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { formatFileSize } from "../../utils/filePreview";
-import { smartTruncate } from "../../utils/textTruncation";
-import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
+import { FadeTruncate } from "./FadeTruncate";
 
 interface FileInfoTextProps {
   fileName: string;
@@ -13,21 +12,16 @@ interface FileInfoTextProps {
 
 export const FileInfoText: React.FC<FileInfoTextProps> = ({ fileName, extension, fileSize, noteText, isSelected }) => {
   const fileInfoColorClass = isSelected ? "text-background" : "text-foreground";
-  const noteTextClassName = `mt-1 text-xs truncate min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
-
-  const noteTextPreview = useMemo(
-    () => smartTruncate(noteText || "", { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1 }),
-    [noteText],
-  );
+  const noteTextClassName = `mt-1 text-xs min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
 
   return (
     <div className="min-w-0 flex-1">
-      <p className={`text-xs truncate ${fileInfoColorClass}`}>{fileName}</p>
+      <FadeTruncate text={fileName} className={`text-xs ${fileInfoColorClass}`} />
       <div className={`flex items-center mt-1 gap-2 text-[10px] ${fileInfoColorClass}`}>
         {extension && <span className="uppercase">{extension}</span>}
         {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
       </div>
-      {noteTextPreview && <p className={noteTextClassName}>{noteTextPreview}</p>}
+      {noteText.trim() && <FadeTruncate text={noteText} className={noteTextClassName} />}
     </div>
   );
 };
