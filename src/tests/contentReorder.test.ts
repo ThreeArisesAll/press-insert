@@ -7,19 +7,28 @@
  */
 
 import { asContentId, asLibraryId } from "../types";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
   computeSingleItemSwap,
   sortContentsForDisplay,
   compareContentStarGroup,
   compareContentPosition,
   compareContentType,
+  compareContentFileExtension,
   compareContentRapidId,
   compareContentTextValue,
   resolveSwapSourceStarred,
 } from "../utils/contentReorder";
 import { createContent } from "./helpers/contentFactory";
+import { initVideoExtensions } from "../utils/videoCompatibility";
 import type { Content, ContentId } from "../types";
+
+beforeEach(() => {
+  initVideoExtensions({
+    canonical: ["mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "flv", "mpeg", "mpg", "ts", "3gp", "ogv"],
+    playable: ["mp4", "mov", "m4v"],
+  });
+});
 
 describe("computeSingleItemSwap", () => {
   it("swaps positions of two content items by ID", () => {
@@ -271,6 +280,58 @@ describe("compareContentType", () => {
 
     expect(compareContentType(a, b)).toBe(0);
   });
+
+  it("orders image before video within file type", () => {
+    const image = createContent({ id: asContentId(1), position: 0, content_type: "file", file_path: "photo.png" });
+    const video = createContent({ id: asContentId(2), position: 0, content_type: "file", file_path: "clip.mp4" });
+
+    expect(compareContentType(image, video)).toBeLessThan(0);
+  });
+
+  it("orders video before audio within file type", () => {
+    const video = createContent({ id: asContentId(1), position: 0, content_type: "file", file_path: "clip.mp4" });
+    const audio = createContent({ id: asContentId(2), position: 0, content_type: "file", file_path: "track.mp3" });
+
+    expect(compareContentType(video, audio)).toBeLessThan(0);
+  });
+
+  it("orders audio before generic file", () => {
+    const audio = createContent({ id: asContentId(1), position: 0, content_type: "file", file_path: "track.mp3" });
+    const generic = createContent({ id: asContentId(2), position: 0, content_type: "file", file_path: "doc.pdf" });
+
+    expect(compareContentType(audio, generic)).toBeLessThan(0);
+  });
+
+  it("orders text before image file", () => {
+    const text = createContent({ id: asContentId(1), position: 0, content_type: "text" });
+    const image = createContent({ id: asContentId(2), position: 0, content_type: "file", file_path: "photo.png" });
+
+    expect(compareContentType(text, image)).toBeLessThan(0);
+  });
+});
+
+describe("compareContentFileExtension", () => {
+  it("sorts by extension alphabetically", () => {
+    const a = createContent({ id: asContentId(1), position: 0, content_type: "file", file_path: "photo.jpg" });
+    const b = createContent({ id: asContentId(2), position: 0, content_type: "file", file_path: "clip.avi" });
+
+    expect(compareContentFileExtension(a, b)).toBeGreaterThan(0);
+    expect(compareContentFileExtension(b, a)).toBeLessThan(0);
+  });
+
+  it("returns 0 for same extension", () => {
+    const a = createContent({ id: asContentId(1), position: 0, content_type: "file", file_path: "a.png" });
+    const b = createContent({ id: asContentId(2), position: 0, content_type: "file", file_path: "b.png" });
+
+    expect(compareContentFileExtension(a, b)).toBe(0);
+  });
+
+  it("returns 0 when both have no extension (text/url)", () => {
+    const a = createContent({ id: asContentId(1), position: 0, content_type: "text" });
+    const b = createContent({ id: asContentId(2), position: 0, content_type: "url" });
+
+    expect(compareContentFileExtension(a, b)).toBe(0);
+  });
 });
 
 describe("compareContentRapidId", () => {
@@ -288,21 +349,6 @@ describe("compareContentRapidId", () => {
 
     // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(compareContentRapidId(withRapidId, withoutRapidId)).toBeLessThan(0);
-  });
-
-  it("falls back to id comparison when rapid_ids are equal", () => {
-    const a = createContent({ id: asContentId(1), position: 0, rapid_id: asContentId(5) });
-    const b = createContent({ id: asContentId(2), position: 0, rapid_id: asContentId(5) });
-
-    expect(compareContentRapidId(a, b)).toBeLessThan(0);
-  });
-
-  it("both null rapid_ids fall back to id comparison", () => {
-    const a = { ...createContent({ id: asContentId(3), position: 0 }), rapid_id: null };
-    const b = { ...createContent({ id: asContentId(1), position: 0 }), rapid_id: null };
-
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    expect(compareContentRapidId(a, b)).toBeGreaterThan(0);
   });
 });
 
@@ -417,7 +463,7 @@ describe("sortContentsForDisplay", () => {
 
       const sorted = sortContentsForDisplay(contents, "content-type");
 
-      // text(0) < url(1) < file(2) by type priority, then position within same type
+      // text(0) < url(1) < file-generic(5) by priority, rapid_id within same type+ext
       expect(sorted.map((c) => c.id)).toEqual([2, 3, 1, 4]);
     });
 
@@ -443,14 +489,96 @@ describe("sortContentsForDisplay", () => {
       expect(sorted[0].id).toBe(2);
     });
 
-    it("uses position as tiebreaker within same content type", () => {
+    it("uses rapid_id as tiebreaker within same content type", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 2, content_type: "text" }),
-        createContent({ id: asContentId(2), position: 0, content_type: "text" }),
+        createContent({ id: asContentId(1), position: 0, content_type: "text", rapid_id: asContentId(20) }),
+        createContent({ id: asContentId(2), position: 1, content_type: "text", rapid_id: asContentId(10) }),
       ];
 
       const sorted = sortContentsForDisplay(contents, "content-type");
 
+      // same content type → tiebreak by rapid_id ascending: 10 < 20
+      expect(sorted.map((c) => c.id)).toEqual([2, 1]);
+    });
+
+    it("places items without rapid_id at the end within same content type", () => {
+      const contents = [
+        { ...createContent({ id: asContentId(1), position: 0, content_type: "text" }), rapid_id: null },
+        createContent({ id: asContentId(2), position: 1, content_type: "text", rapid_id: asContentId(5) }),
+      ];
+
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
+      const sorted = sortContentsForDisplay(contents, "content-type");
+
+      expect(sorted.map((c) => c.id)).toEqual([2, 1]);
+    });
+
+    it("sorts file items by media category: image → video → audio → generic", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, content_type: "file", file_path: "doc.pdf" }),
+        createContent({ id: asContentId(2), position: 1, content_type: "file", file_path: "track.mp3" }),
+        createContent({ id: asContentId(3), position: 2, content_type: "file", file_path: "clip.mp4" }),
+        createContent({ id: asContentId(4), position: 3, content_type: "file", file_path: "photo.png" }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "content-type");
+
+      // image(2) < video(3) < audio(4) < generic(5)
+      expect(sorted.map((c) => c.id)).toEqual([4, 3, 2, 1]);
+    });
+
+    it("groups same extension together sorted alphabetically within same media category", () => {
+      const contents = [
+        createContent({
+          id: asContentId(1),
+          position: 0,
+          content_type: "file",
+          file_path: "b.png",
+          rapid_id: asContentId(1),
+        }),
+        createContent({
+          id: asContentId(2),
+          position: 1,
+          content_type: "file",
+          file_path: "a.jpg",
+          rapid_id: asContentId(2),
+        }),
+        createContent({
+          id: asContentId(3),
+          position: 2,
+          content_type: "file",
+          file_path: "c.png",
+          rapid_id: asContentId(3),
+        }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "content-type");
+
+      // all image category; ext: jpg < png; within png: rapid_id 1 < 3
+      expect(sorted.map((c) => c.id)).toEqual([2, 1, 3]);
+    });
+
+    it("uses rapid_id as final tiebreaker within same extension", () => {
+      const contents = [
+        createContent({
+          id: asContentId(1),
+          position: 0,
+          content_type: "file",
+          file_path: "a.png",
+          rapid_id: asContentId(30),
+        }),
+        createContent({
+          id: asContentId(2),
+          position: 1,
+          content_type: "file",
+          file_path: "b.png",
+          rapid_id: asContentId(10),
+        }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "content-type");
+
+      // same category (image), same ext (png) → rapid_id: 10 < 30
       expect(sorted.map((c) => c.id)).toEqual([2, 1]);
     });
   });

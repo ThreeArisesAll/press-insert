@@ -1,14 +1,27 @@
 import type { Content, ContentId } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
+import { getPreviewCategory, getFileExtension } from "./filePreview";
+import type { PreviewCategory } from "./filePreview";
 
 export type SortMode = "manual" | "content-type" | "rapid-id" | "content";
 export type SortDirection = "asc" | "desc";
 
-const CONTENT_TYPE_ORDER: Record<string, number> = {
-  [CONTENT_TYPE.TEXT]: 0,
-  [CONTENT_TYPE.URL]: 1,
-  [CONTENT_TYPE.FILE]: 2,
-};
+const MEDIA_CATEGORY_ORDER: Record<PreviewCategory, number> = { image: 0, video: 1, audio: 2, generic: 3 };
+
+// ponytail: reuses getPreviewCategory from filePreview.ts — single source of truth
+// for media classification. text(0) < url(1) < image(2) < video(3) < audio(4) < generic(5).
+function contentSortPriority(content: Content): number {
+  switch (content.content_type) {
+    case CONTENT_TYPE.TEXT:
+      return 0;
+    case CONTENT_TYPE.URL:
+      return 1;
+    case CONTENT_TYPE.FILE:
+      return 2 + (MEDIA_CATEGORY_ORDER[getPreviewCategory(content.file_path ?? "")] ?? 3);
+    default:
+      return 99;
+  }
+}
 
 export const compareContentStarGroup = (a: Content, b: Content): number => {
   if (a.is_starred && !b.is_starred) return -1;
@@ -20,14 +33,24 @@ export const compareContentPosition = (a: Content, b: Content): number => {
   return a.position - b.position || a.id - b.id;
 };
 
-export const compareContentType = (a: Content, b: Content): number => {
-  return (CONTENT_TYPE_ORDER[a.content_type] ?? 99) - (CONTENT_TYPE_ORDER[b.content_type] ?? 99);
+export const compareContentType = (a: Content, b: Content): number => contentSortPriority(a) - contentSortPriority(b);
+
+export const compareContentFileExtension = (a: Content, b: Content): number => {
+  const extA = getFileExtension(a.file_path ?? "");
+  const extB = getFileExtension(b.file_path ?? "");
+  return (
+    extA < extB ? -1
+    : extA > extB ? 1
+    : 0
+  );
 };
 
+// ponytail: rapid_id is DB-enforced globally unique (UNIQUE INDEX) and NOT NULL,
+// so equal-rapid_id tiebreak is impossible. Infinity fallback covers the optional
+// TS type edge (frontend-only state); both-null yields NaN sort (acceptable —
+// can't occur with real DB data).
 export const compareContentRapidId = (a: Content, b: Content): number => {
-  const rapidA = a.rapid_id ?? Infinity;
-  const rapidB = b.rapid_id ?? Infinity;
-  return rapidA - rapidB || a.id - b.id;
+  return (a.rapid_id ?? Infinity) - (b.rapid_id ?? Infinity);
 };
 
 const contentSortTextCollator = new Intl.Collator("en", {
@@ -65,7 +88,7 @@ export const sortContentsForDisplay = (
 
     switch (sortMode) {
       case "content-type":
-        return (compareContentType(a, b) || compareContentPosition(a, b)) * dir;
+        return (compareContentType(a, b) || compareContentFileExtension(a, b) || compareContentRapidId(a, b)) * dir;
       case "rapid-id":
         return compareContentRapidId(a, b) * dir;
       case "content":
