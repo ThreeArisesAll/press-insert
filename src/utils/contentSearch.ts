@@ -138,8 +138,9 @@ export function filterContentsForSearch(
 
     if (normalizedSelectedTags.length > 0) {
       const contentTagSet = new Set(contentTags);
-      const hasAllSelectedTags = normalizedSelectedTags.every((tag) => contentTagSet.has(tag));
-      if (!hasAllSelectedTags) {
+      // ponytail: OR (union) — content matches if it has ANY selected tag; more tags expand results.
+      const hasAnySelectedTag = normalizedSelectedTags.some((tag) => contentTagSet.has(tag));
+      if (!hasAnySelectedTag) {
         return false;
       }
     }

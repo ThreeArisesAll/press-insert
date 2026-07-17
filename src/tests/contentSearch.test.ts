@@ -740,7 +740,7 @@ describe("contentSearch utils", () => {
       expect(result.map((content) => content.id)).not.toContain(104);
     });
 
-    it("requires all selected tags to match (AND logic)", () => {
+    it("matches content with any selected tag (OR logic)", () => {
       const result = filterContentsForSearch(
         tagTestContents,
         {
@@ -753,10 +753,11 @@ describe("contentSearch utils", () => {
         libraryNamesById,
       );
 
-      expect(result.map((content) => content.id)).toEqual([102, 106]);
+      // OR: work matches 101,102,106; urgent matches 102,106 → union = 101,102,106
+      expect(result.map((content) => content.id)).toEqual([101, 102, 106]);
     });
 
-    it("returns empty when no content has all selected tags", () => {
+    it("returns content matching any selected tag even when some tags don't exist", () => {
       const result = filterContentsForSearch(
         tagTestContents,
         {
@@ -769,7 +770,8 @@ describe("contentSearch utils", () => {
         libraryNamesById,
       );
 
-      expect(result).toEqual([]);
+      // OR: work matches; nonexistent matches nothing → union = work matches
+      expect(result.map((content) => content.id)).toEqual([101, 102, 106]);
     });
 
     it("returns empty when selected tag does not match any content", () => {
