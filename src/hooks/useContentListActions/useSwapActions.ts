@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Content, ContentId, LibraryId } from "../../types";
 import { useContentDataStore } from "../../store/useContentDataStore";
-import { useContentUiStore } from "../../store/useContentStore";
+import { useContentUiStore, useNotificationStore } from "../../store";
 import { useContentSortMode } from "../../store/useUiPreferencesStore";
 import { useExternalDialogRegistration } from "../useExternalDialogRegistration";
+import { useI18n } from "../../i18n";
 import { computeSingleItemSwap } from "../../utils/contentReorder";
 import { playSound } from "../../utils/sound";
 
@@ -25,6 +26,7 @@ export interface UseSwapActionsReturn {
 export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn {
   const { scope, contentById, orderedSelectedContentIds, resolveSwapSourceLibraryId, persistPositions } = input;
 
+  const { t } = useI18n();
   const contentSortMode = useContentSortMode();
   const sharedSwapContentIds = useContentUiStore((state) => state.sharedSwapContentIds);
 
@@ -65,6 +67,17 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
       const targetContent = contentById.get(targetContentId);
       if (!targetContent) return;
       if (sourceIds.includes(targetContentId)) return;
+
+      // Non-manual sort: within-library position swap is meaningless (positions are
+      // sort-determined). Only cross-library move is allowed in other sort modes.
+      if (
+        contentSortMode !== "manual" &&
+        sourceIds.every((id) => contentById.get(id)?.library_id === targetContent.library_id)
+      ) {
+        playSound("/sounds/cancel-1.mp3");
+        useNotificationStore.getState().enqueue({ message: t("contentItem.swapSameLibraryDisabled"), type: "error" });
+        return;
+      }
 
       const allContents = useContentDataStore.getState().contents;
       const contentMap = new Map(allContents.map((c) => [c.id, c]));
@@ -163,9 +176,8 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         useContentDataStore.getState().setContents(allContents);
       }
     },
-    [swapSourceContentIds, contentById, scope, persistPositions],
+    [swapSourceContentIds, contentById, scope, persistPositions, contentSortMode, t],
   );
-
   useExternalDialogRegistration(swapSourceContentIds.length > 0);
 
   useEffect(() => {
@@ -185,17 +197,12 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
 
   const handleSwapActivateRef = useRef(handleSwapActivate);
   const orderedSelectedContentIdsForShortcutRef = useRef(orderedSelectedContentIds);
-  const contentSortModeRef = useRef(contentSortMode);
   handleSwapActivateRef.current = handleSwapActivate;
   orderedSelectedContentIdsForShortcutRef.current = orderedSelectedContentIds;
-  contentSortModeRef.current = contentSortMode;
   useEffect(() => {
     const handleActivateSwapShortcut = (event: Event) => {
       const detail = (event as CustomEvent<{ source?: string }>).detail;
       if (detail?.source !== scope) {
-        return;
-      }
-      if (contentSortModeRef.current !== "manual") {
         return;
       }
       const currentSelectedIds = orderedSelectedContentIdsForShortcutRef.current;

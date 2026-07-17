@@ -565,12 +565,49 @@ describe("ContentList swap execute", () => {
 
       // Change sort mode to non-manual
       act(() => {
-        useUiPreferencesStore.setState({ contentSortMode: "content" });
+        useUiPreferencesStore.setState({ contentSortMode: "content-type" });
       });
 
       // Both local and shared swap state should be cleared
       expect(capturedRowProps!.swapSourceContentIds).toEqual([]);
       expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([]);
+    });
+  });
+
+  describe("non-manual sort mode blocks within-library swap", () => {
+    it("blocks same-library swap and plays cancel feedback when sort mode is non-manual", async () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+        createContent({ id: asContentId(3), position: 2 }),
+      ];
+      seedStores(contents, 1);
+      // Non-manual sort: within-library position swap is disabled; only
+      // cross-library move is allowed.
+      useUiPreferencesStore.setState({ contentSortMode: "content-type" });
+
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
+      expect(capturedRowProps).not.toBeNull();
+
+      act(() => {
+        capturedRowProps!.onSwapActivate(asContentId(1));
+      });
+      expect(capturedRowProps!.swapSourceContentIds).toEqual([1]);
+
+      await act(async () => {
+        await capturedRowProps!.onSwapExecute(asContentId(3));
+      });
+
+      // Positions unchanged — within-library swap blocked in non-manual mode.
+      const finalContents = useContentDataStore.getState().contents;
+      expect(finalContents.find((c) => c.id === asContentId(1))?.position).toBe(0);
+      expect(finalContents.find((c) => c.id === asContentId(3))?.position).toBe(2);
+      expect(mockUpdateContentsPositions).not.toHaveBeenCalled();
+      // Cancel feedback played.
+      expect(mockPlaySound).toHaveBeenCalledWith("/sounds/cancel-1.mp3");
+
+      // Restore default
+      useUiPreferencesStore.setState({ contentSortMode: "manual" });
     });
   });
 });

@@ -68,6 +68,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       () => t("contentItem.swapPositionShortcutHint", { shortcut: swapShortcutLabel }),
       [t, swapShortcutLabel],
     );
+    const moveCrossLibraryTooltipContent = useMemo(
+      () => t("contentItem.moveCrossLibraryShortcutHint", { shortcut: swapShortcutLabel }),
+      [t, swapShortcutLabel],
+    );
     const duplicateTooltipContent = useMemo(
       () => t("contentItem.duplicateShortcutHint", { shortcut: duplicateShortcutLabel }),
       [t, duplicateShortcutLabel],
@@ -106,41 +110,41 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </Tooltip>
 
-            {contentSortMode === "manual" && (
-              <Tooltip
-                content={
-                  isSwapSource ? t("contentItem.cancelSwap")
-                  : isSwapPending ?
-                    `${t("contentItem.swapWith")} ...`
-                  : swapPositionTooltipContent
-                }
+            <Tooltip
+              content={
+                isSwapSource ? t("contentItem.cancelSwap")
+                : isSwapPending ?
+                  `${t("contentItem.swapWith")} ...`
+                : contentSortMode === "manual" ?
+                  swapPositionTooltipContent
+                : moveCrossLibraryTooltipContent
+              }
+            >
+              <button
+                type="button"
+                className={`${getButtonClassName(isSelected)} ${
+                  isSwapSource ? "!bg-tertiary !rounded-full text-background" : ""
+                } ${swapDisabled ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer"}`.trim()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (swapDisabled) {
+                    playSound("/sounds/cancel-1.mp3");
+                    useNotificationStore
+                      .getState()
+                      .enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
+                    return;
+                  }
+                  if (isSwapPending && !isSwapSource) {
+                    actions.onSwapExecute(content.id);
+                  } else {
+                    actions.onSwapActivate(content.id);
+                  }
+                }}
+                aria-label={t("contentItem.swapPosition")}
               >
-                <button
-                  type="button"
-                  className={`${getButtonClassName(isSelected)} ${
-                    isSwapSource ? "!bg-tertiary !rounded-full text-background" : ""
-                  } ${swapDisabled ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer"}`.trim()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (swapDisabled) {
-                      playSound("/sounds/cancel-1.mp3");
-                      useNotificationStore
-                        .getState()
-                        .enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
-                      return;
-                    }
-                    if (isSwapPending && !isSwapSource) {
-                      actions.onSwapExecute(content.id);
-                    } else {
-                      actions.onSwapActivate(content.id);
-                    }
-                  }}
-                  aria-label={t("contentItem.swapPosition")}
-                >
-                  <MapPin className="w-4 h-4" />
-                </button>
-              </Tooltip>
-            )}
+                <MapPin className="w-4 h-4" />
+              </button>
+            </Tooltip>
 
             <Tooltip content={t("contentItem.edit")}>
               <button

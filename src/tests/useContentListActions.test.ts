@@ -308,16 +308,18 @@ describe("useSwapActions", () => {
 
   it("initializes with empty swapSourceContentIds", async () => {
     const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
-    const { result } = renderHook(() =>
-      useSwapActions({
-        scope: "content-list",
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        contentById,
-        orderedSelectedContentIds: [],
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        resolveSwapSourceLibraryId: () => 1,
-        persistPositions: mockPersistPositions,
-      }),
+    const { result } = renderHook(
+      () =>
+        useSwapActions({
+          scope: "content-list",
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          contentById,
+          orderedSelectedContentIds: [],
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          resolveSwapSourceLibraryId: () => 1,
+          persistPositions: mockPersistPositions,
+        }),
+      { wrapper },
     );
 
     expect(result.current.swapSourceContentIds).toEqual([]);
@@ -325,16 +327,18 @@ describe("useSwapActions", () => {
 
   it("handleSwapActivate sets swapSourceContentIds for a single item", async () => {
     const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
-    const { result } = renderHook(() =>
-      useSwapActions({
-        scope: "content-list",
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        contentById,
-        orderedSelectedContentIds: [],
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        resolveSwapSourceLibraryId: () => 1,
-        persistPositions: mockPersistPositions,
-      }),
+    const { result } = renderHook(
+      () =>
+        useSwapActions({
+          scope: "content-list",
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          contentById,
+          orderedSelectedContentIds: [],
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          resolveSwapSourceLibraryId: () => 1,
+          persistPositions: mockPersistPositions,
+        }),
+      { wrapper },
     );
 
     act(() => {
@@ -347,16 +351,18 @@ describe("useSwapActions", () => {
 
   it("handleSwapActivate toggles off when clicking same item again", async () => {
     const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
-    const { result } = renderHook(() =>
-      useSwapActions({
-        scope: "content-list",
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        contentById,
-        orderedSelectedContentIds: [],
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        resolveSwapSourceLibraryId: () => 1,
-        persistPositions: mockPersistPositions,
-      }),
+    const { result } = renderHook(
+      () =>
+        useSwapActions({
+          scope: "content-list",
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          contentById,
+          orderedSelectedContentIds: [],
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          resolveSwapSourceLibraryId: () => 1,
+          persistPositions: mockPersistPositions,
+        }),
+      { wrapper },
     );
 
     act(() => {
@@ -374,17 +380,19 @@ describe("useSwapActions", () => {
 
   it("handleSwapActivate with multi-selection uses entire selection", async () => {
     const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
-    const { result } = renderHook(() =>
-      useSwapActions({
-        scope: "content-list",
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        contentById,
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        orderedSelectedContentIds: [1, 2],
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        resolveSwapSourceLibraryId: () => 1,
-        persistPositions: mockPersistPositions,
-      }),
+    const { result } = renderHook(
+      () =>
+        useSwapActions({
+          scope: "content-list",
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          contentById,
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          orderedSelectedContentIds: [1, 2],
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          resolveSwapSourceLibraryId: () => 1,
+          persistPositions: mockPersistPositions,
+        }),
+      { wrapper },
     );
 
     act(() => {
@@ -395,30 +403,31 @@ describe("useSwapActions", () => {
     expect(result.current.swapSourceContentIds).toEqual([1, 2]);
   });
 
-  it("Cmd/Ctrl+S shortcut does not activate swap in non-manual sort mode", async () => {
+  it("Cmd/Ctrl+S shortcut activates swap in non-manual sort mode (cross-library move)", async () => {
     const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
     useUiPreferencesStore.setState({ contentSortMode: "content-type" });
     useContentUiStore.getState().clearSharedSwapContentIds();
 
-    const { result } = renderHook(() =>
-      useSwapActions({
-        scope: "content-list",
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        contentById,
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        orderedSelectedContentIds: [1, 2],
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        resolveSwapSourceLibraryId: () => 1,
-        persistPositions: mockPersistPositions,
-      }),
+    const { result } = renderHook(
+      () =>
+        useSwapActions({
+          scope: "content-list",
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          contentById,
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          orderedSelectedContentIds: [1, 2],
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          resolveSwapSourceLibraryId: () => 1,
+          persistPositions: mockPersistPositions,
+        }),
+      { wrapper },
     );
 
     act(() => {
       window.dispatchEvent(new CustomEvent("content-list:activate-swap", { detail: { source: "content-list" } }));
     });
 
-    expect(result.current.swapSourceContentIds).toEqual([]);
-    expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([]);
+    expect(result.current.swapSourceContentIds).toEqual([1, 2]);
 
     // Restore default
     useUiPreferencesStore.setState({ contentSortMode: "manual" });
@@ -429,17 +438,19 @@ describe("useSwapActions", () => {
     useUiPreferencesStore.setState({ contentSortMode: "manual" });
     useContentUiStore.getState().clearSharedSwapContentIds();
 
-    const { result } = renderHook(() =>
-      useSwapActions({
-        scope: "content-list",
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        contentById,
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        orderedSelectedContentIds: [1, 2],
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        resolveSwapSourceLibraryId: () => 1,
-        persistPositions: mockPersistPositions,
-      }),
+    const { result } = renderHook(
+      () =>
+        useSwapActions({
+          scope: "content-list",
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          contentById,
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          orderedSelectedContentIds: [1, 2],
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
+          resolveSwapSourceLibraryId: () => 1,
+          persistPositions: mockPersistPositions,
+        }),
+      { wrapper },
     );
 
     act(() => {
