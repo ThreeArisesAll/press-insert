@@ -438,7 +438,7 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
         {entry.phrase}
       </button>
       <span
-        className={`min-w-[18px] max-h-[18px] p-1 rounded-full text-[10px] inline-flex items-center justify-center ${entry.hits > 0 && enabled ? "bg-secondary/40 text-foreground" : "bg-foreground/10 text-foreground-variant"}`}
+        className={`min-w-[18px] max-h-[18px] p-1 rounded-full text-[10px] inline-flex items-center justify-center ${entry.hits > 0 && enabled ? "bg-secondary/40 text-foreground" : "bg-foreground/20 text-foreground-variant"}`}
       >
         {entry.hits}
       </span>

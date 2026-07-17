@@ -99,7 +99,7 @@ export function AiResultPanel({
         </div>
 
         {errorState && (
-          <div className="rounded-xl border border-border/20 bg-destructive/10 p-3 text-xs text-destructive">
+          <div className="rounded-xl border border-border/20 bg-destructive/20 p-3 text-xs text-destructive">
             <p>{errorState.message}</p>
             {errorState.code !== ERROR_CODE_RESULT_ACTION && (
               <button

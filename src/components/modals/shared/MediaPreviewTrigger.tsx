@@ -33,14 +33,14 @@ export function AudioVinylDisc() {
     <>
       <span
         aria-hidden="true"
-        className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.15)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.75)75%,_rgba(0,0,0,0.95)_100%)]"
+        className="absolute inset-[10%] rounded-full border border-white/20 bg-[radial-gradient(circle,_rgba(255,255,255,0.15)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.75)75%,_rgba(0,0,0,0.95)_100%)]"
       />
       <span
         aria-hidden="true"
-        className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-600/50 to-zinc-700/10"
+        className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-600/60 to-zinc-700/20"
       />
       <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-        <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900" />
+        <span className="h-3 w-3 rounded-full bg-zinc-100/80 ring-2 ring-zinc-900" />
       </span>
     </>
   );

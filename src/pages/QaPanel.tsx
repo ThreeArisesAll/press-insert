@@ -242,7 +242,7 @@ function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["
 function LevelBar({ level }: { level: number }) {
   const pct = Math.min(100, Math.max(0, level * 100));
   return (
-    <div className="h-1 w-full overflow-hidden rounded-sm bg-foreground/10">
+    <div className="h-1 w-full overflow-hidden rounded-sm bg-foreground/20">
       <div className="h-full bg-primary transition-colors duration-200" style={{ width: `${pct}%` }} />
     </div>
   );

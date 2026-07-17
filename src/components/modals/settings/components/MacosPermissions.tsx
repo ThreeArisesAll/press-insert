@@ -20,9 +20,9 @@ import { STYLES } from "../constants";
 type Tone = "success" | "neutral" | "destructive";
 
 const TONE_CLASS: Record<Tone, string> = {
-  success: "bg-green-600/10 text-green-600",
+  success: "bg-green-600/20 text-green-600",
   neutral: "bg-surface-variant text-foreground-variant",
-  destructive: "bg-destructive/10 text-destructive",
+  destructive: "bg-destructive/20 text-destructive",
 };
 
 function StatusPill({ tone, label }: { tone: Tone; label: string }) {

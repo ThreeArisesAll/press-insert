@@ -319,7 +319,9 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
                     setLangOpen(false);
                   }}
                   className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
-                    locale === opt.value ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary"
+                    locale === opt.value ?
+                      "text-foreground bg-secondary/80 font-semibold"
+                    : "text-foreground/80 hover:bg-primary"
                   }`}
                 >
                   <span>{opt.label}</span>
@@ -485,8 +487,8 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
                   onClick={() => handleTranslationTargetChange(opt.value)}
                   className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
                     prefs?.translationTargetLanguage === opt.value ?
-                      "bg-secondary font-bold"
-                    : "text-foreground/70 hover:bg-primary"
+                      "text-foreground bg-secondary/80 font-semibold"
+                    : "text-foreground/80 hover:bg-primary"
                   }`}
                 >
                   <span>{opt.label}</span>

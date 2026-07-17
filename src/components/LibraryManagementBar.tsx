@@ -196,9 +196,9 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                         type="button"
                         onClick={() => handleSelectFromMenu(library.id)}
                         className={`
-                          w-full px-3 py-2 text-left text-xs text-foreground transition-colors duration-200 perfect-flat
+                          w-full p-3 text-left text-xs transition-colors duration-200 perfect-flat
                           flex items-center justify-between gap-1.5
-                          ${isSelected ? "bg-secondary font-semibold" : "hover:bg-primary"}
+                          ${isSelected ? "text-foreground bg-secondary/80 font-semibold" : "text-foreground/80 hover:bg-primary"}
                         `}
                       >
                         <span className="truncate">

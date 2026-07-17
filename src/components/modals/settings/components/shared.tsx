@@ -59,7 +59,7 @@ interface PillProps {
 const PILL_TONE_CLASSES: Record<PillTone, string> = {
   default: "bg-foreground text-background border-0",
   main: "bg-secondary text-foreground border-0",
-  ok: "bg-green-600/10 text-green-600 border-0",
+  ok: "bg-green-600/20 text-green-600 border-0",
   outline: "bg-transparent text-foreground border border-border/20",
 };
 

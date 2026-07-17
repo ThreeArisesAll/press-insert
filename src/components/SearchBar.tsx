@@ -518,9 +518,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                       aria-selected={isActive}
                       tabIndex={-1}
                       className={[
-                        "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat",
+                        "w-full p-3 text-left text-xs transition-colors duration-200 perfect-flat",
                         "flex items-center justify-between gap-3",
-                        isActive ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary",
+                        isActive ?
+                          "text-foreground bg-secondary/80 font-semibold"
+                        : "text-foreground/80 hover:bg-primary",
                       ].join(" ")}
                       onClick={() => handleSortSelect(option.mode)}
                       onKeyDown={(e) => handleSortOptionKeyDown(e, index)}
