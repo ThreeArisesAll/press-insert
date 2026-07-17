@@ -81,20 +81,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </Tooltip>
 
-            <Tooltip content={t("contentItem.duplicate")}>
-              <button
-                type="button"
-                className={getButtonClassName(isSelected)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void onDuplicate(content.id);
-                }}
-                aria-label={t("contentItem.duplicate")}
-              >
-                <CopyIcon className="w-4 h-4" />
-              </button>
-            </Tooltip>
-
             {contentSortMode === "manual" && (
               <Tooltip
                 content={
@@ -142,6 +128,20 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 aria-label={t("contentItem.edit")}
               >
                 <Edit className="w-4 h-4" />
+              </button>
+            </Tooltip>
+
+            <Tooltip content={t("contentItem.duplicate")}>
+              <button
+                type="button"
+                className={getButtonClassName(isSelected)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onDuplicate(content.id);
+                }}
+                aria-label={t("contentItem.duplicate")}
+              >
+                <CopyIcon className="w-4 h-4" />
               </button>
             </Tooltip>
 
