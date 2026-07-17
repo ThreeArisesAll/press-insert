@@ -481,31 +481,32 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
           hasFollowingButtons={!!(onRenameLibrary || onClearLibrary || onDeleteLibrary || onCreateLibrary)}
         />
 
-        {onRenameLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
-          <Tooltip content={t("libraryItem.rename")} placement="bottom">
-            <button
-              type="button"
-              aria-label={t("libraryItem.rename")}
-              onClick={() => onRenameLibrary(selectedLibraryId)}
-              className="
-                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
-                flex items-center justify-center
-                border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
-              "
-            >
-              <Edit className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
+        <div className={`flex items-center${isSwapModeActive ? " pointer-events-none opacity-40" : ""}`}>
+          {onRenameLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
+            <Tooltip content={t("libraryItem.rename")} placement="bottom">
+              <button
+                type="button"
+                aria-label={t("libraryItem.rename")}
+                onClick={() => onRenameLibrary(selectedLibraryId)}
+                className="
+                  h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
+                  flex items-center justify-center
+                  border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
+                "
+              >
+                <Edit className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
 
-        {onMoveLibraryLeft && !isSelectedLibraryClipboard && (
-          <Tooltip content={moveLeftTooltipContent} placement="bottom">
-            <button
-              type="button"
-              aria-label={t("libraryItem.moveLeft")}
-              onClick={() => onMoveLibraryLeft(selectedLibraryId)}
-              disabled={!canMoveLibraryLeft}
-              className={`
+          {onMoveLibraryLeft && !isSelectedLibraryClipboard && (
+            <Tooltip content={moveLeftTooltipContent} placement="bottom">
+              <button
+                type="button"
+                aria-label={t("libraryItem.moveLeft")}
+                onClick={() => onMoveLibraryLeft(selectedLibraryId)}
+                disabled={!canMoveLibraryLeft}
+                className={`
                 h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
@@ -515,20 +516,20 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
 
-        {onMoveLibraryRight && !isSelectedLibraryClipboard && (
-          <Tooltip content={moveRightTooltipContent} placement="bottom">
-            <button
-              type="button"
-              aria-label={t("libraryItem.moveRight")}
-              onClick={() => onMoveLibraryRight(selectedLibraryId)}
-              disabled={!canMoveLibraryRight}
-              className={`
+          {onMoveLibraryRight && !isSelectedLibraryClipboard && (
+            <Tooltip content={moveRightTooltipContent} placement="bottom">
+              <button
+                type="button"
+                aria-label={t("libraryItem.moveRight")}
+                onClick={() => onMoveLibraryRight(selectedLibraryId)}
+                disabled={!canMoveLibraryRight}
+                className={`
                 h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
@@ -538,20 +539,20 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
+              >
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
 
-        {onClearLibrary && (
-          <Tooltip content={t("clearLibrary.title")} placement="bottom">
-            <button
-              type="button"
-              aria-label={t("clearLibrary.title")}
-              onClick={onClearLibrary}
-              disabled={isSelectedLibraryEmpty}
-              className={`
+          {onClearLibrary && (
+            <Tooltip content={t("clearLibrary.title")} placement="bottom">
+              <button
+                type="button"
+                aria-label={t("clearLibrary.title")}
+                onClick={onClearLibrary}
+                disabled={isSelectedLibraryEmpty}
+                className={`
                 h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
@@ -561,61 +562,64 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
-            >
-              <Eraser className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
+              >
+                <Eraser className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
 
-        {onDeleteLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
-          <Tooltip content={t("libraryItem.delete")} placement="bottom">
-            <button
-              type="button"
-              aria-label={t("libraryItem.delete")}
-              onClick={() => onDeleteLibrary(selectedLibraryId)}
-              className="
+          {onDeleteLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
+            <Tooltip content={t("libraryItem.delete")} placement="bottom">
+              <button
+                type="button"
+                aria-label={t("libraryItem.delete")}
+                onClick={() => onDeleteLibrary(selectedLibraryId)}
+                className="
                 h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
-            >
-              <Trash className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
+              >
+                <Trash className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
 
-        {onCreateLibrary && (
-          <Tooltip content={createNewTooltipContent} placement="bottom">
-            <button
-              type="button"
-              aria-label={t("libraryManagementBar.createNew")}
-              onClick={onCreateLibrary}
-              className="
-                h-10 px-3 rounded-r-xl text-xs font-semibold perfect-flat transition-colors duration-200
-                flex items-center justify-center
-                border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
-              "
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
+          {onCreateLibrary && (
+            <Tooltip content={createNewTooltipContent} placement="bottom">
+              <button
+                type="button"
+                aria-label={t("libraryManagementBar.createNew")}
+                onClick={onCreateLibrary}
+                className="
+                  h-10 px-3 rounded-r-xl text-xs font-semibold perfect-flat transition-colors duration-200
+                  flex items-center justify-center
+                  border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
+                "
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+        </div>
       </div>
 
       {onOpenSettings && (
-        <Tooltip content={t("nav.settings")} placement="bottom">
-          <button
-            type="button"
-            aria-label={t("nav.openSettings")}
-            onClick={onOpenSettings}
-            className="
-              text-xs font-semibold perfect-flat transition-colors duration-200
-              flex items-center justify-center text-foreground hover:text-primary
-            "
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-        </Tooltip>
+        <div className={isSwapModeActive ? "pointer-events-none opacity-40" : undefined}>
+          <Tooltip content={t("nav.settings")} placement="bottom">
+            <button
+              type="button"
+              aria-label={t("nav.openSettings")}
+              onClick={onOpenSettings}
+              className="
+                text-xs font-semibold perfect-flat transition-colors duration-200
+                flex items-center justify-center text-foreground hover:text-primary
+              "
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        </div>
       )}
     </div>
   );

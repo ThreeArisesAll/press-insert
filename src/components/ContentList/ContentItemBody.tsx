@@ -79,36 +79,40 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     return (
       <>
-        <div ref={contextMenuAnchorRef} className={idLabelClassName}>
+        <div ref={contextMenuAnchorRef} className={`${idLabelClassName}${isSwapPending ? " pointer-events-none" : ""}`}>
           <RapidIdInlineEditor content={content} />
         </div>
 
-        <ContentPreview content={content} isSelected={isSelected} showContentItemTooltip={showContentItemTooltip} />
+        <div className={`contents${isSwapPending ? " pointer-events-none" : ""}`}>
+          <ContentPreview content={content} isSelected={isSelected} showContentItemTooltip={showContentItemTooltip} />
+        </div>
 
         {showActionButtons && (
           <div className="flex items-center">
-            <Tooltip content={starTooltipContent}>
-              <button
-                type="button"
-                className={`${getButtonClassName(isSelected)} ${
-                  isStarUpdating ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer"
-                }`.trim()}
-                onClick={(e) => onToggleStar(content.id, e, starActionTargetContentIds)}
-                aria-label={defaultStarActionLabel}
-                aria-pressed={content.is_starred}
-                disabled={isStarUpdating}
-              >
-                {content.is_starred ?
-                  <StarFilled
-                    className={`w-4 h-4 transition-colors duration-200 ${
-                      isSelected ?
-                        "text-background group-hover:text-foreground"
-                      : "text-tertiary group-hover:text-primary"
-                    }`.trim()}
-                  />
-                : <Star className="w-4 h-4" />}
-              </button>
-            </Tooltip>
+            <div className={`flex items-center${isSwapPending ? " pointer-events-none opacity-40" : ""}`}>
+              <Tooltip content={starTooltipContent}>
+                <button
+                  type="button"
+                  className={`${getButtonClassName(isSelected)} ${
+                    isStarUpdating ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer"
+                  }`.trim()}
+                  onClick={(e) => onToggleStar(content.id, e, starActionTargetContentIds)}
+                  aria-label={defaultStarActionLabel}
+                  aria-pressed={content.is_starred}
+                  disabled={isStarUpdating}
+                >
+                  {content.is_starred ?
+                    <StarFilled
+                      className={`w-4 h-4 transition-colors duration-200 ${
+                        isSelected ?
+                          "text-background group-hover:text-foreground"
+                        : "text-tertiary group-hover:text-primary"
+                      }`.trim()}
+                    />
+                  : <Star className="w-4 h-4" />}
+                </button>
+              </Tooltip>
+            </div>
 
             <Tooltip
               content={
@@ -146,71 +150,75 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </Tooltip>
 
-            <Tooltip content={t("contentItem.edit")}>
-              <button
-                type="button"
-                className={getButtonClassName(isSelected)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(content.id);
-                }}
-                aria-label={t("contentItem.edit")}
-              >
-                <Edit className="w-4 h-4" />
-              </button>
-            </Tooltip>
+            <div className={`flex items-center${isSwapPending ? " pointer-events-none opacity-40" : ""}`}>
+              <Tooltip content={t("contentItem.edit")}>
+                <button
+                  type="button"
+                  className={getButtonClassName(isSelected)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(content.id);
+                  }}
+                  aria-label={t("contentItem.edit")}
+                >
+                  <Edit className="w-4 h-4" />
+                </button>
+              </Tooltip>
 
-            <Tooltip content={duplicateTooltipContent}>
-              <button
-                type="button"
-                className={getButtonClassName(isSelected)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void onDuplicate(content.id);
-                }}
-                aria-label={t("contentItem.duplicate")}
-              >
-                <CopyIcon className="w-4 h-4" />
-              </button>
-            </Tooltip>
+              <Tooltip content={duplicateTooltipContent}>
+                <button
+                  type="button"
+                  className={getButtonClassName(isSelected)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void onDuplicate(content.id);
+                  }}
+                  aria-label={t("contentItem.duplicate")}
+                >
+                  <CopyIcon className="w-4 h-4" />
+                </button>
+              </Tooltip>
 
-            <Tooltip content={deleteTooltipContent}>
-              <button
-                type="button"
-                className={getButtonClassName(isSelected)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(content.id);
-                }}
-                aria-label={t("contentItem.delete")}
-              >
-                <Trash className="w-4 h-4" />
-              </button>
-            </Tooltip>
+              <Tooltip content={deleteTooltipContent}>
+                <button
+                  type="button"
+                  className={getButtonClassName(isSelected)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(content.id);
+                  }}
+                  aria-label={t("contentItem.delete")}
+                >
+                  <Trash className="w-4 h-4" />
+                </button>
+              </Tooltip>
 
-            <AiActions
-              ref={aiActionsRef}
-              content={content}
-              buttonClassName={getButtonClassName(isSelected)}
-              aiEngineConfig={aiEngineConfig}
-              onApplyResult={actions.onApplyAiResult}
-              onOverlayVisibilityChange={onAiOverlayVisibilityChange}
-              onSaveAsNewContent={actions.onSaveAsNewContent}
-            />
+              <AiActions
+                ref={aiActionsRef}
+                content={content}
+                buttonClassName={getButtonClassName(isSelected)}
+                aiEngineConfig={aiEngineConfig}
+                onApplyResult={actions.onApplyAiResult}
+                onOverlayVisibilityChange={onAiOverlayVisibilityChange}
+                onSaveAsNewContent={actions.onSaveAsNewContent}
+              />
+            </div>
           </div>
         )}
 
-        <ContentItemContextMenu
-          content={content}
-          contextMenuAnchorRef={contextMenuAnchorRef}
-          showActionButtons={showActionButtons}
-          onContextMenuOpen={onContextMenuOpen}
-          actions={actions}
-          starActionTargetContentIds={starActionTargetContentIds}
-          resolveStarActionLabel={resolveStarActionLabel}
-          aiEngineConfig={aiEngineConfig}
-          aiActionsRef={aiActionsRef}
-        />
+        {isSwapPending ? null : (
+          <ContentItemContextMenu
+            content={content}
+            contextMenuAnchorRef={contextMenuAnchorRef}
+            showActionButtons={showActionButtons}
+            onContextMenuOpen={onContextMenuOpen}
+            actions={actions}
+            starActionTargetContentIds={starActionTargetContentIds}
+            resolveStarActionLabel={resolveStarActionLabel}
+            aiEngineConfig={aiEngineConfig}
+            aiActionsRef={aiActionsRef}
+          />
+        )}
       </>
     );
   },
