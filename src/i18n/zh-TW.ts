@@ -749,9 +749,11 @@ export const zhTW: typeof zhCN = {
 
   libraryManagementBar: {
     title: "庫管理欄",
+    titleShortcutHint: "庫管理欄（{{shortcut}}）",
     searchPlaceholder: "搜尋庫...",
     noResults: "沒有符合的庫。",
     createNew: "建立自訂庫",
+    createNewShortcutHint: "建立自訂庫（{{shortcut}}）",
     clipboardName: "剪貼簿歷史庫",
     itemsCount: "{{name}}（{{count}} 項）",
   },
@@ -808,6 +810,7 @@ export const zhTW: typeof zhCN = {
   contentItem: {
     edit: "編輯",
     delete: "刪除",
+    deleteShortcutHint: "刪除（選中內容後按 {{shortcut}} 鍵）",
     duplicate: "複製",
     duplicateFailed: "複製內容失敗：{{message}}",
     insert: "插入",
@@ -1099,7 +1102,7 @@ export const zhTW: typeof zhCN = {
       { keys: "↑ / ↓", desc: "上下移動選區（按 Shift 可擴展選區）" },
       { keys: "Home / End", desc: "跳到第一項 / 最後一項" },
       { keys: "PageUp / PageDown", desc: "列表翻頁（按 Shift 可擴展選區）" },
-      { keys: "Delete", desc: "開啟刪除選中內容的確認彈窗" },
+      { keys: "Delete", desc: "開啟刪除選中內容的確認彈窗（macOS 也可用 Cmd+Delete）" },
       { keys: "{mod}+點擊", desc: "在內容卡片上多選內容項" },
       { keys: "中鍵點擊", desc: "插入游標下的內容" },
       { keys: "Space", desc: "在搜尋結果行上：選中該行" },
@@ -1134,7 +1137,14 @@ export const zhTW: typeof zhCN = {
     searchPlaceholder: "搜尋...",
   },
 
-  libraryItem: { rename: "重新命名", delete: "刪除", moveLeft: "向左移動庫", moveRight: "向右移動庫" },
+  libraryItem: {
+    rename: "重新命名",
+    delete: "刪除",
+    moveLeft: "向左移動庫",
+    moveLeftShortcutHint: "向左移動庫（{{shortcut}}）",
+    moveRight: "向右移動庫",
+    moveRightShortcutHint: "向右移動庫（{{shortcut}}）",
+  },
 
   settingsPrompts: {
     translation: "翻譯",

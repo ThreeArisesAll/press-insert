@@ -9,6 +9,7 @@ import { resolveOrderedSelectionActionContentIds } from "../../utils/actionTarge
 import { shouldIgnoreKeyboardTarget } from "../../utils/keyboardTarget";
 import { resolveNavigationTarget, type NavigationDirection } from "../../components/ContentList/keyboardNavigation";
 import { PAGE_JUMP_SIZE } from "../../components/ContentList/constants";
+import { detectOS } from "../../lib/detectOS";
 
 const KEY_TO_DIRECTION: Record<string, NavigationDirection> = {
   ArrowUp: "prev",
@@ -30,7 +31,10 @@ function handleNavigationKey(event: KeyboardEvent, navigate: NavigateCallback, d
     return true;
   }
 
-  if (event.key === "Delete") {
+  // "Delete" (forward delete) works on all platforms.
+  // On macOS the keyboard key labeled "Delete" sends "Backspace";
+  // Cmd+Delete (= Cmd+Backspace) also triggers deletion.
+  if (event.key === "Delete" || (event.key === "Backspace" && event.metaKey && detectOS() === "mac")) {
     event.preventDefault();
     stopGlobalKeydownDispatch(event);
     deleteHandler();

@@ -791,9 +791,11 @@ export const en: typeof zhCN = {
 
   libraryManagementBar: {
     title: "Library Management Bar",
+    titleShortcutHint: "Library Management Bar ({{shortcut}})",
     searchPlaceholder: "Search libraries...",
     noResults: "No matching libraries.",
     createNew: "Create Library",
+    createNewShortcutHint: "Create Library ({{shortcut}})",
     clipboardName: "Clipboard History Library",
     itemsCount: "{{name}} ({{count}} items)",
   },
@@ -851,6 +853,7 @@ export const en: typeof zhCN = {
   contentItem: {
     edit: "Edit",
     delete: "Delete",
+    deleteShortcutHint: "Delete (press {{shortcut}} when selected)",
     duplicate: "Duplicate",
     duplicateFailed: "Failed to duplicate content: {{message}}",
     insert: "Insert",
@@ -1152,7 +1155,7 @@ export const en: typeof zhCN = {
       { keys: "ArrowUp / ArrowDown", desc: "Move selection in lists (Shift to extend the range)" },
       { keys: "Home / End", desc: "Jump to the first / last item" },
       { keys: "PageUp / PageDown", desc: "Page navigation in lists (Shift to extend the range)" },
-      { keys: "Delete", desc: "Open the delete content modal for the selected items" },
+      { keys: "Delete", desc: "Open the delete content modal for the selected items (macOS: Cmd+Delete also works)" },
       { keys: "{mod}+Click", desc: "Multi-select items on a content card" },
       { keys: "Middle-click", desc: "Insert the content under the cursor" },
       { keys: "Space", desc: "On a focused search result row, select that item" },
@@ -1187,7 +1190,14 @@ export const en: typeof zhCN = {
     searchPlaceholder: "Search...",
   },
 
-  libraryItem: { rename: "Rename", delete: "Delete", moveLeft: "Move library left", moveRight: "Move library right" },
+  libraryItem: {
+    rename: "Rename",
+    delete: "Delete",
+    moveLeft: "Move library left",
+    moveLeftShortcutHint: "Move library left ({{shortcut}})",
+    moveRight: "Move library right",
+    moveRightShortcutHint: "Move library right ({{shortcut}})",
+  },
 
   settingsPrompts: {
     translation: "Translation",

@@ -9,6 +9,7 @@ import { useContentUiStore } from "../store/useContentStore";
 import { blurAllFocusableElements } from "../utils/domFocus";
 import { playSound } from "../utils/sound";
 import { smartTruncate } from "../utils/textTruncation";
+import { detectOS } from "../lib/detectOS";
 
 interface Library {
   id: string;
@@ -68,6 +69,13 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   const [scrollContainer, setScrollContainer] = useState<HTMLUListElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // macOS: Cmd+L = ⌘L; Windows: Ctrl+L
+  const titleShortcutLabel = useMemo(() => (detectOS() === "mac" ? "\u2318L" : "Ctrl+L"), []);
+  const titleTooltipContent = useMemo(
+    () => t("libraryManagementBar.titleShortcutHint", { shortcut: titleShortcutLabel }),
+    [t, titleShortcutLabel],
+  );
 
   const visibleLibraries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -131,7 +139,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
 
   return (
     <div className="relative" onPointerDown={(event) => event.stopPropagation()}>
-      <Tooltip content={t("libraryManagementBar.title")} placement="bottom">
+      <Tooltip content={titleTooltipContent} placement="bottom">
         <button
           ref={buttonRef}
           type="button"
@@ -239,6 +247,25 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   const sharedSwapContentIds = useContentUiStore((state) => state.sharedSwapContentIds);
   const sharedSwapSourceLibraryId = useContentUiStore((state) => state.sharedSwapSourceLibraryId);
   const isSwapModeActive = sharedSwapContentIds.length > 0;
+
+  // Platform-specific shortcut labels for library management bar tooltips.
+  // macOS uses ⌘ symbol; Windows uses "Ctrl+" prefix.
+  const isMac = useMemo(() => detectOS() === "mac", []);
+  const moveLeftShortcutLabel = isMac ? "\u2318\u2190" : "Ctrl+\u2190";
+  const moveRightShortcutLabel = isMac ? "\u2318\u2192" : "Ctrl+\u2192";
+  const createNewShortcutLabel = isMac ? "\u2318\u21E7N" : "Ctrl+Shift+N";
+  const moveLeftTooltipContent = useMemo(
+    () => t("libraryItem.moveLeftShortcutHint", { shortcut: moveLeftShortcutLabel }),
+    [t, moveLeftShortcutLabel],
+  );
+  const moveRightTooltipContent = useMemo(
+    () => t("libraryItem.moveRightShortcutHint", { shortcut: moveRightShortcutLabel }),
+    [t, moveRightShortcutLabel],
+  );
+  const createNewTooltipContent = useMemo(
+    () => t("libraryManagementBar.createNewShortcutHint", { shortcut: createNewShortcutLabel }),
+    [t, createNewShortcutLabel],
+  );
 
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [hideLeftEdgeFade, setHideLeftEdgeFade] = useState(false);
@@ -472,7 +499,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
         )}
 
         {onMoveLibraryLeft && !isSelectedLibraryClipboard && (
-          <Tooltip content={t("libraryItem.moveLeft")} placement="bottom">
+          <Tooltip content={moveLeftTooltipContent} placement="bottom">
             <button
               type="button"
               aria-label={t("libraryItem.moveLeft")}
@@ -495,7 +522,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
         )}
 
         {onMoveLibraryRight && !isSelectedLibraryClipboard && (
-          <Tooltip content={t("libraryItem.moveRight")} placement="bottom">
+          <Tooltip content={moveRightTooltipContent} placement="bottom">
             <button
               type="button"
               aria-label={t("libraryItem.moveRight")}
@@ -558,7 +585,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
         )}
 
         {onCreateLibrary && (
-          <Tooltip content={t("libraryManagementBar.createNew")} placement="bottom">
+          <Tooltip content={createNewTooltipContent} placement="bottom">
             <button
               type="button"
               aria-label={t("libraryManagementBar.createNew")}

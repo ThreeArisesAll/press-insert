@@ -10,6 +10,7 @@
 
 import { asContentId, asLibraryId } from "../types";
 import type { ContentId } from "../types";
+import type { OS } from "../lib/detectOS";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { handleNavigationKey, KEY_TO_DIRECTION } from "../hooks/useContentListActions/useKeyboardNavigation";
@@ -24,12 +25,16 @@ import React from "react";
 // Top-level mocks (hoisted by vitest)
 // ============================================================
 
+const { mockDetectOS } = vi.hoisted(() => ({ mockDetectOS: vi.fn((): OS => "mac") }));
+
 const mockInvoke = vi.fn();
 const mockPlaySound = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
+
+vi.mock("../lib/detectOS", () => ({ detectOS: () => mockDetectOS() }));
 
 // ============================================================
 // Test helpers
@@ -51,6 +56,7 @@ describe("handleNavigationKey", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockDetectOS.mockReturnValue("mac");
   });
 
   it("maps ArrowUp to 'prev' direction", () => {
@@ -109,6 +115,30 @@ describe("handleNavigationKey", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it("calls deleteHandler for Cmd+Backspace on macOS", () => {
+    mockDetectOS.mockReturnValue("mac");
+    const event = createKeyboardEvent("Backspace", { metaKey: true });
+    handleNavigationKey(event, navigate, deleteHandler);
+    expect(deleteHandler).toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("does not call deleteHandler for Backspace without Cmd on macOS", () => {
+    mockDetectOS.mockReturnValue("mac");
+    const event = createKeyboardEvent("Backspace");
+    handleNavigationKey(event, navigate, deleteHandler);
+    expect(deleteHandler).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("does not call deleteHandler for Cmd+Backspace on Windows", () => {
+    mockDetectOS.mockReturnValue("win");
+    const event = createKeyboardEvent("Backspace", { metaKey: true });
+    handleNavigationKey(event, navigate, deleteHandler);
+    expect(deleteHandler).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("returns true for navigation keys", () => {
     expect(handleNavigationKey(createKeyboardEvent("ArrowUp"), navigate, deleteHandler)).toBe(true);
     expect(handleNavigationKey(createKeyboardEvent("ArrowDown"), navigate, deleteHandler)).toBe(true);
@@ -117,6 +147,25 @@ describe("handleNavigationKey", () => {
     expect(handleNavigationKey(createKeyboardEvent("PageUp"), navigate, deleteHandler)).toBe(true);
     expect(handleNavigationKey(createKeyboardEvent("PageDown"), navigate, deleteHandler)).toBe(true);
     expect(handleNavigationKey(createKeyboardEvent("Delete"), navigate, deleteHandler)).toBe(true);
+  });
+
+  it("returns true for Cmd+Backspace on macOS", () => {
+    mockDetectOS.mockReturnValue("mac");
+    expect(handleNavigationKey(createKeyboardEvent("Backspace", { metaKey: true }), navigate, deleteHandler)).toBe(
+      true,
+    );
+  });
+
+  it("returns false for plain Backspace on macOS", () => {
+    mockDetectOS.mockReturnValue("mac");
+    expect(handleNavigationKey(createKeyboardEvent("Backspace"), navigate, deleteHandler)).toBe(false);
+  });
+
+  it("returns false for Cmd+Backspace on Windows", () => {
+    mockDetectOS.mockReturnValue("win");
+    expect(handleNavigationKey(createKeyboardEvent("Backspace", { metaKey: true }), navigate, deleteHandler)).toBe(
+      false,
+    );
   });
 
   it("returns false for non-navigation keys", () => {
@@ -348,7 +397,7 @@ describe("useSwapActions", () => {
 
   it("Cmd/Ctrl+S shortcut does not activate swap in non-manual sort mode", async () => {
     const { useSwapActions } = await import("../hooks/useContentListActions/useSwapActions");
-    useUiPreferencesStore.setState({ contentSortMode: "content" });
+    useUiPreferencesStore.setState({ contentSortMode: "content-type" });
     useContentUiStore.getState().clearSharedSwapContentIds();
 
     const { result } = renderHook(() =>

@@ -8,6 +8,7 @@ import { Tooltip } from "../Tooltip";
 import { RapidIdInlineEditor } from "./RapidIdInlineEditor";
 import { ContentPreview } from "./ContentPreview";
 import { ContentItemContextMenu } from "./ContentItemContextMenu";
+import { detectOS } from "../../lib/detectOS";
 import type { BaseContentItemBodyProps } from "./types";
 
 const getButtonClassName = (isSelected = false): string => {
@@ -39,6 +40,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const isSwapPending = swapSourceContentIds.length > 0;
     const isSwapSource = swapSourceContentIds.includes(content.id);
     const swapDisabled = isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred;
+
+    // macOS: the key labeled "Delete" sends Backspace, so Cmd+Delete = ⌘⌫.
+    // Windows: forward Delete key.
+    const deleteShortcutLabel = useMemo(() => (detectOS() === "mac" ? "\u2318\u232B" : "Delete"), []);
+    const deleteTooltipContent = useMemo(
+      () => t("contentItem.deleteShortcutHint", { shortcut: deleteShortcutLabel }),
+      [t, deleteShortcutLabel],
+    );
 
     const contextMenuAnchorRef = useRef<HTMLDivElement | null>(null);
     const aiActionsRef = useRef<AiActionsHandle | null>(null);
@@ -145,7 +154,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </Tooltip>
 
-            <Tooltip content={t("contentItem.delete")}>
+            <Tooltip content={deleteTooltipContent}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}

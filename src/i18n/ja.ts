@@ -773,9 +773,11 @@ export const ja: typeof zhCN = {
 
   libraryManagementBar: {
     title: "ライブラリ管理バー",
+    titleShortcutHint: "ライブラリ管理バー（{{shortcut}}）",
     searchPlaceholder: "ライブラリを検索...",
     noResults: "一致するライブラリがありません。",
     createNew: "ライブラリを作成",
+    createNewShortcutHint: "ライブラリを作成（{{shortcut}}）",
     clipboardName: "クリップボード履歴ライブラリ",
     itemsCount: "{{name}}（{{count}} 件）",
   },
@@ -833,6 +835,7 @@ export const ja: typeof zhCN = {
   contentItem: {
     edit: "編集",
     delete: "削除",
+    deleteShortcutHint: "削除（選択後 {{shortcut}} キーを押す）",
     duplicate: "複製",
     duplicateFailed: "内容の複製に失敗：{{message}}",
     insert: "挿入",
@@ -1132,7 +1135,7 @@ export const ja: typeof zhCN = {
       { keys: "↑ / ↓", desc: "リストで選択を移動（Shift で範囲拡張）" },
       { keys: "Home / End", desc: "最初 / 最後の項目にジャンプ" },
       { keys: "PageUp / PageDown", desc: "リストのページ移動（Shift で範囲拡張）" },
-      { keys: "Delete", desc: "選択内容の削除確認ダイアログを開く" },
+      { keys: "Delete", desc: "選択内容の削除確認ダイアログを開く（macOS では Cmd+Delete も可）" },
       { keys: "{mod}+クリック", desc: "内容カードで項目を複数選択" },
       { keys: "中クリック", desc: "カーソル下の内容を挿入" },
       { keys: "Space", desc: "検索結果行で：その項目を選択" },
@@ -1171,7 +1174,9 @@ export const ja: typeof zhCN = {
     rename: "名前を変更",
     delete: "削除",
     moveLeft: "ライブラリを左に移動",
+    moveLeftShortcutHint: "ライブラリを左に移動（{{shortcut}}）",
     moveRight: "ライブラリを右に移動",
+    moveRightShortcutHint: "ライブラリを右に移動（{{shortcut}}）",
   },
 
   settingsPrompts: {

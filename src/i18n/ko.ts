@@ -768,9 +768,11 @@ export const ko: typeof zhCN = {
 
   libraryManagementBar: {
     title: "라이브러리 관리 바",
+    titleShortcutHint: "라이브러리 관리 바 ({{shortcut}})",
     searchPlaceholder: "라이브러리 검색...",
     noResults: "일치하는 라이브러리가 없습니다.",
     createNew: "사용자 정의 라이브러리 만들기",
+    createNewShortcutHint: "사용자 정의 라이브러리 만들기 ({{shortcut}})",
     clipboardName: "클립보드 기록 라이브러리",
     itemsCount: "{{name}} ({{count}}개 항목)",
   },
@@ -831,6 +833,7 @@ export const ko: typeof zhCN = {
   contentItem: {
     edit: "편집",
     delete: "삭제",
+    deleteShortcutHint: "삭제(선택 후 {{shortcut}} 키 누름)",
     duplicate: "복제",
     duplicateFailed: "콘텐츠 복제 실패: {{message}}",
     insert: "삽입",
@@ -1124,7 +1127,7 @@ export const ko: typeof zhCN = {
       { keys: "↑ / ↓", desc: "선택 영역 위아래 이동(Shift로 확장)" },
       { keys: "Home / End", desc: "첫 항목 / 마지막 항목으로 이동" },
       { keys: "PageUp / PageDown", desc: "목록 페이지 이동(Shift로 확장)" },
-      { keys: "Delete", desc: "선택한 콘텐츠 삭제 확인 팝업 열기" },
+      { keys: "Delete", desc: "선택한 콘텐츠 삭제 확인 팝업 열기(macOS에서는 Cmd+Delete도 가능)" },
       { keys: "{mod}+클릭", desc: "콘텐츠 카드에서 여러 항목 선택" },
       { keys: "가운데 버튼 클릭", desc: "커서 아래 콘텐츠 삽입" },
       { keys: "Space", desc: "검색 결과 행에서: 해당 행 선택" },
@@ -1163,7 +1166,9 @@ export const ko: typeof zhCN = {
     rename: "이름 변경",
     delete: "삭제",
     moveLeft: "라이브러리 왼쪽으로 이동",
+    moveLeftShortcutHint: "라이브러리 왼쪽으로 이동 ({{shortcut}})",
     moveRight: "라이브러리 오른쪽으로 이동",
+    moveRightShortcutHint: "라이브러리 오른쪽으로 이동 ({{shortcut}})",
   },
 
   settingsPrompts: {

@@ -742,9 +742,11 @@ export const zhCN = {
 
   libraryManagementBar: {
     title: "库列表",
+    titleShortcutHint: "库列表（{{shortcut}}）",
     searchPlaceholder: "搜索库...",
     noResults: "没有匹配的库。",
     createNew: "创建自定义库",
+    createNewShortcutHint: "创建自定义库（{{shortcut}}）",
     clipboardName: "剪贴板历史库",
     itemsCount: "{{name}}（{{count}} 项）",
   },
@@ -801,6 +803,7 @@ export const zhCN = {
   contentItem: {
     edit: "编辑",
     delete: "删除",
+    deleteShortcutHint: "删除（选中内容后按 {{shortcut}} 键）",
     duplicate: "复制",
     duplicateFailed: "复制内容失败：{{message}}",
     insert: "插入",
@@ -1092,7 +1095,7 @@ export const zhCN = {
       { keys: "↑ / ↓", desc: "上下移动选区（按 Shift 可扩展选区）" },
       { keys: "Home / End", desc: "跳到第一项 / 最后一项" },
       { keys: "PageUp / PageDown", desc: "列表翻页（按 Shift 可扩展选区）" },
-      { keys: "Delete", desc: "打开删除选中内容的确认弹窗" },
+      { keys: "Delete", desc: "打开删除选中内容的确认弹窗（macOS 也可用 Cmd+Delete）" },
       { keys: "{mod}+点击", desc: "在内容卡片上多选内容项" },
       { keys: "中键点击", desc: "插入光标下的内容" },
       { keys: "Space", desc: "在搜索结果行上：选中该行" },
@@ -1127,7 +1130,14 @@ export const zhCN = {
     searchPlaceholder: "搜索...",
   },
 
-  libraryItem: { rename: "重命名库", delete: "删除库", moveLeft: "向左移动库", moveRight: "向右移动库" },
+  libraryItem: {
+    rename: "重命名库",
+    delete: "删除库",
+    moveLeft: "向左移动库",
+    moveLeftShortcutHint: "向左移动库（{{shortcut}}）",
+    moveRight: "向右移动库",
+    moveRightShortcutHint: "向右移动库（{{shortcut}}）",
+  },
 
   settingsPrompts: {
     translation: "翻译",
