@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { setContentStarred, getContentsBulk } from "../../api";
 import { useI18n } from "../../i18n";
 import { Content, ContentId, LibraryId } from "../../types";
@@ -11,6 +11,7 @@ import {
   repositionContentsAfterStarToggles,
   resolveStarToggleTargetContentIds,
 } from "../../utils/starToggle";
+import { useSelectionStore } from "../../store/useSelectionStore";
 
 export interface UseStarActionsInput {
   scope: "content-list" | "search-results";
@@ -57,10 +58,8 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
     [contentById, t],
   );
 
-  const handleToggleStar = useCallback(
-    async (contentId: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => {
-      e.stopPropagation();
-
+  const toggleStarCore = useCallback(
+    async (contentId: ContentId, contentIds?: ContentId[]) => {
       const targetContentIds = orderStarToggleTargetContentIds(
         contentIds?.length ?
           [...contentIds]
@@ -174,6 +173,39 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
     },
     [scope, orderedSelectedContentIdsRef, orderedVisibleContentIdsRef, orderStarToggleUpdates, persistPositions],
   );
+
+  const handleToggleStar = useCallback(
+    async (contentId: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => {
+      e.stopPropagation();
+      return toggleStarCore(contentId, contentIds);
+    },
+    [toggleStarCore],
+  );
+
+  // Keyboard shortcut: Cmd/Ctrl+M toggles star on the currently selected content.
+  // Follows the same custom-event pattern as Cmd/Ctrl+S (swap activate).
+  const toggleStarCoreRef = useRef(toggleStarCore);
+  toggleStarCoreRef.current = toggleStarCore;
+  useEffect(() => {
+    const handleToggleStarShortcut = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: string }>).detail;
+      if (detail?.source !== scope) {
+        return;
+      }
+      const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
+      if (currentSelectedContentId === null) {
+        return;
+      }
+      const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+      const targetContentIds = selectionScope === scope ? selectedContentIds : [];
+      void toggleStarCoreRef.current(currentSelectedContentId, targetContentIds);
+    };
+
+    window.addEventListener("content-list:toggle-star", handleToggleStarShortcut);
+    return () => {
+      window.removeEventListener("content-list:toggle-star", handleToggleStarShortcut);
+    };
+  }, [scope]);
 
   return { handleToggleStar, resolveStarActionLabel, updatingStarIds };
 }

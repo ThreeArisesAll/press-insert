@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { List } from "react-window";
 import { useI18n } from "../../i18n";
 import { Content, ContentId, LibraryId } from "../../types";
@@ -294,6 +294,26 @@ export const ContentList: React.FC<ContentListProps> = ({
     },
     [contentByIdRef, orderedSelectedContentIdsRef, t],
   );
+
+  // Keyboard shortcut: Cmd/Ctrl+D duplicates the currently selected content.
+  const handleDuplicateRef = useRef(handleDuplicate);
+  handleDuplicateRef.current = handleDuplicate;
+  useEffect(() => {
+    const handleDuplicateShortcut = (event: Event) => {
+      const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
+      if (currentSelectedContentId === null) {
+        return;
+      }
+      const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+      const targetContentIds = selectionScope === "content-list" ? selectedContentIds : [];
+      void handleDuplicateRef.current(currentSelectedContentId, targetContentIds);
+    };
+
+    window.addEventListener("content-list:duplicate", handleDuplicateShortcut);
+    return () => {
+      window.removeEventListener("content-list:duplicate", handleDuplicateShortcut);
+    };
+  }, []);
 
   const handleContextMenuOpen = useCallback(
     (contentId: ContentId) => {

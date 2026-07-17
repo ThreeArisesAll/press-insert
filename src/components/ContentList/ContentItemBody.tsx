@@ -43,11 +43,15 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     // macOS: the key labeled "Delete" sends Backspace, so Cmd+Delete = ⌘⌫.
     // Windows: forward Delete key.
-    const deleteShortcutLabel = useMemo(() => (detectOS() === "mac" ? "\u2318\u232B" : "Delete"), []);
+    const isMac = useMemo(() => detectOS() === "mac", []);
+    const deleteShortcutLabel = isMac ? "\u2318\u232B" : "Delete";
     const deleteTooltipContent = useMemo(
       () => t("contentItem.deleteShortcutHint", { shortcut: deleteShortcutLabel }),
       [t, deleteShortcutLabel],
     );
+    const starShortcutLabel = isMac ? "\u2318M" : "Ctrl+M";
+    const swapShortcutLabel = isMac ? "\u2318S" : "Ctrl+S";
+    const duplicateShortcutLabel = isMac ? "\u2318D" : "Ctrl+D";
 
     const contextMenuAnchorRef = useRef<HTMLDivElement | null>(null);
     const aiActionsRef = useRef<AiActionsHandle | null>(null);
@@ -55,6 +59,18 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const defaultStarActionLabel = useMemo(
       () => resolveStarActionLabel(starActionTargetContentIds),
       [resolveStarActionLabel, starActionTargetContentIds],
+    );
+    const starTooltipContent = useMemo(
+      () => t("contentItem.starShortcutHint", { action: defaultStarActionLabel, shortcut: starShortcutLabel }),
+      [t, defaultStarActionLabel, starShortcutLabel],
+    );
+    const swapPositionTooltipContent = useMemo(
+      () => t("contentItem.swapPositionShortcutHint", { shortcut: swapShortcutLabel }),
+      [t, swapShortcutLabel],
+    );
+    const duplicateTooltipContent = useMemo(
+      () => t("contentItem.duplicateShortcutHint", { shortcut: duplicateShortcutLabel }),
+      [t, duplicateShortcutLabel],
     );
 
     return (
@@ -67,7 +83,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
         {showActionButtons && (
           <div className="flex items-center">
-            <Tooltip content={defaultStarActionLabel}>
+            <Tooltip content={starTooltipContent}>
               <button
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
@@ -96,7 +112,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   isSwapSource ? t("contentItem.cancelSwap")
                   : isSwapPending ?
                     `${t("contentItem.swapWith")} ...`
-                  : t("contentItem.swapPosition")
+                  : swapPositionTooltipContent
                 }
               >
                 <button
@@ -140,7 +156,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </Tooltip>
 
-            <Tooltip content={t("contentItem.duplicate")}>
+            <Tooltip content={duplicateTooltipContent}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}

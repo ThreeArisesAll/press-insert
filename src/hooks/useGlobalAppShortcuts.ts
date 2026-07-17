@@ -133,6 +133,40 @@ export function useGlobalAppShortcuts({
         return;
       }
 
+      if (mod && !event.shiftKey && normalizedKey === "m") {
+        event.preventDefault();
+        const expectedScope = isSearchActive ? "search-results" : "content-list";
+        const { selectedContentId } = useContentDataStore.getState();
+        if (selectedContentId === null) {
+          return;
+        }
+        window.dispatchEvent(new CustomEvent("content-list:toggle-star", { detail: { source: expectedScope } }));
+        return;
+      }
+
+      if (mod && !event.shiftKey && normalizedKey === "d") {
+        event.preventDefault();
+        const expectedScope = isSearchActive ? "search-results" : "content-list";
+        const { selectedContentId } = useContentDataStore.getState();
+        if (selectedContentId === null) {
+          return;
+        }
+        window.dispatchEvent(new CustomEvent("content-list:duplicate", { detail: { source: expectedScope } }));
+        return;
+      }
+
+      if (mod && !event.shiftKey && normalizedKey === "w") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("quick-settings:toggle-window-behavior"));
+        return;
+      }
+
+      if (mod && !event.shiftKey && normalizedKey === "b") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("quick-settings:toggle-auto-space"));
+        return;
+      }
+
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         if (mod) {
           event.preventDefault();

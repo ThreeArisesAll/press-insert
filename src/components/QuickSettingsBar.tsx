@@ -39,6 +39,7 @@ import {
   useIsPro,
   useUIActions,
 } from "../store";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 const QUICK_SETTINGS_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
@@ -111,6 +112,14 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
     setWindowBehavior(nextBehavior);
   };
 
+  const handleWindowBehaviorToggleRef = useRef(handleWindowBehaviorToggle);
+  handleWindowBehaviorToggleRef.current = handleWindowBehaviorToggle;
+  useEffect(() => {
+    const handler = () => handleWindowBehaviorToggleRef.current();
+    window.addEventListener("quick-settings:toggle-window-behavior", handler);
+    return () => window.removeEventListener("quick-settings:toggle-window-behavior", handler);
+  }, []);
+
   const getWindowBehaviorIcon = () => {
     switch (windowBehavior) {
       case "normal":
@@ -152,6 +161,8 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const translationTargetLangFirstButtonRef = useRef<HTMLButtonElement>(null);
 
   const isMac = useMemo(() => detectOS() === "mac", []);
+  const windowBehaviorShortcutLabel = isMac ? "\u2318W" : "Ctrl+W";
+  const autoSpaceShortcutLabel = isMac ? "\u2318B" : "Ctrl+B";
 
   const langOptions = useMemo(
     () =>
@@ -232,6 +243,18 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
     }
     blurAllFocusableElements(translationTargetLangRef.current);
   }, [translationTargetLangOpen]);
+
+  // Keyboard shortcut: Cmd/Ctrl+B toggles auto-append multi-token space.
+  const setAutoAppendMultiTokenSpaceRef = useRef(setAutoAppendMultiTokenSpace);
+  setAutoAppendMultiTokenSpaceRef.current = setAutoAppendMultiTokenSpace;
+  useEffect(() => {
+    const handler = () => {
+      const current = useUiPreferencesStore.getState().autoAppendMultiTokenSpace;
+      setAutoAppendMultiTokenSpaceRef.current(!current);
+    };
+    window.addEventListener("quick-settings:toggle-auto-space", handler);
+    return () => window.removeEventListener("quick-settings:toggle-auto-space", handler);
+  }, []);
 
   const handleTranslationTargetChange = (lang: string) => {
     if (!prefs) return;
@@ -332,7 +355,10 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           )}
         </div>
 
-        <Tooltip content={t("nav.windowMode", { mode: t(getWindowBehaviorLabelKey()) })} placement="bottom">
+        <Tooltip
+          content={`${t("nav.windowMode", { mode: t(getWindowBehaviorLabelKey()) })} (${windowBehaviorShortcutLabel})`}
+          placement="bottom"
+        >
           <button
             type="button"
             onClick={handleWindowBehaviorToggle}
@@ -377,7 +403,10 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           </button>
         </Tooltip>
 
-        <Tooltip content={autoAppendMultiTokenSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
+        <Tooltip
+          content={`${autoAppendMultiTokenSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} (${autoSpaceShortcutLabel})`}
+          placement="bottom"
+        >
           <button
             type="button"
             onClick={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
