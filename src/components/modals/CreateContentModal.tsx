@@ -208,10 +208,11 @@ export function CreateContentModal(): React.JSX.Element {
       <div className="space-y-4 flex flex-col">
         <textarea
           value={urlValue}
+          rows={5}
           onChange={(e) => setUrlValue(e.target.value)}
           placeholder={t("createContent.urlPlaceholder")}
           autoFocus
-          className="h-40 w-full p-4 rounded-xl bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
+          className="w-full p-4 rounded-xl bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
         />
         <NoteInput
           value={noteText}
