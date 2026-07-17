@@ -5,7 +5,7 @@ import { useAppShellData } from "./hooks/useAppShellData";
 import { useAppShellHandlers } from "./hooks/useAppShellHandlers";
 import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
 import { QuickSettingsBar } from "./components/QuickSettingsBar";
-import { useQuickSettingsBarVisible } from "./store";
+import { useContentUiStore, useQuickSettingsBarVisible } from "./store";
 import { LibraryManagementBar } from "./components/LibraryManagementBar";
 import { ContentList } from "./components/ContentList/ContentList";
 import { NotificationCenter } from "./components";
@@ -25,6 +25,7 @@ const LazySearchResultsList = React.lazy(() =>
 export function AppShell() {
   const data = useAppShellData();
   const quickSettingsBarVisible = useQuickSettingsBarVisible();
+  const isSwapModeActive = useContentUiStore((state) => state.sharedSwapContentIds.length > 0);
 
   const handlers = useAppShellHandlers({
     sortedSearchResults: data.sortedSearchResults,
@@ -66,10 +67,12 @@ export function AppShell() {
         <ErrorBoundary onGoHome={handlers.handleGoHome} onOpenSettings={handlers.openSettingsCenter}>
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
             {quickSettingsBarVisible && (
-              <QuickSettingsBar
-                onUserGuideClick={data.handleOpenUserGuide}
-                onLicenseClick={handlers.openLicenseManager}
-              />
+              <div className={isSwapModeActive ? "pointer-events-none opacity-40" : undefined}>
+                <QuickSettingsBar
+                  onUserGuideClick={data.handleOpenUserGuide}
+                  onLicenseClick={handlers.openLicenseManager}
+                />
+              </div>
             )}
             <div className="flex-1 flex flex-col overflow-hidden">
               {data.libraries.length === 0 ?
@@ -92,27 +95,29 @@ export function AppShell() {
                     />
                   </div>
 
-                  <SearchBar
-                    availableTags={data.availableSearchTags}
-                    contentTypes={data.searchContentTypes}
-                    matchRapidId={data.searchMatchRapidId}
-                    matchRapidAlias={data.searchMatchRapidAlias}
-                    onClearTags={data.handleClearSearchTags}
-                    onContentTypesChange={data.setSearchContentTypes}
-                    onMatchRapidIdChange={data.setSearchMatchRapidId}
-                    onMatchRapidAliasChange={data.setSearchMatchRapidAlias}
-                    onQueryChange={data.setSearchQuery}
-                    onScopeChange={data.setSearchScope}
-                    onToggleTag={data.handleToggleSearchTag}
-                    query={data.searchQuery}
-                    scope={data.searchScope}
-                    selectedTags={data.selectedSearchTags}
-                    sortMode={data.contentSortMode}
-                    sortDirection={data.contentSortDirection}
-                    onSortModeChange={data.setContentSortMode}
-                    onSortDirectionChange={data.setContentSortDirection}
-                    sortDisabled={isListEmpty}
-                  />
+                  <div className={isSwapModeActive ? "pointer-events-none opacity-40" : undefined}>
+                    <SearchBar
+                      availableTags={data.availableSearchTags}
+                      contentTypes={data.searchContentTypes}
+                      matchRapidId={data.searchMatchRapidId}
+                      matchRapidAlias={data.searchMatchRapidAlias}
+                      onClearTags={data.handleClearSearchTags}
+                      onContentTypesChange={data.setSearchContentTypes}
+                      onMatchRapidIdChange={data.setSearchMatchRapidId}
+                      onMatchRapidAliasChange={data.setSearchMatchRapidAlias}
+                      onQueryChange={data.setSearchQuery}
+                      onScopeChange={data.setSearchScope}
+                      onToggleTag={data.handleToggleSearchTag}
+                      query={data.searchQuery}
+                      scope={data.searchScope}
+                      selectedTags={data.selectedSearchTags}
+                      sortMode={data.contentSortMode}
+                      sortDirection={data.contentSortDirection}
+                      onSortModeChange={data.setContentSortMode}
+                      onSortDirectionChange={data.setContentSortDirection}
+                      sortDisabled={isListEmpty}
+                    />
+                  </div>
 
                   {!data.isSearchActive && data.currentContents.length === 0 ?
                     <EmptyState
@@ -157,7 +162,10 @@ export function AppShell() {
                 </>
               }
             </div>
-            <CreateContentButton isVisible={data.selectedLibraryId !== null} onCreateContent={handleCreateContent} />
+            <CreateContentButton
+              isVisible={data.selectedLibraryId !== null && !isSwapModeActive}
+              onCreateContent={handleCreateContent}
+            />
             <ModalManager
               handleCreateLibrary={handleCreateLibrary}
               handleRenameLibrary={handleRenameLibrary}
