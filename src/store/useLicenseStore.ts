@@ -96,8 +96,42 @@ export const useLicenseStore = create<LicenseStoreState>()(
       },
 
       devTogglePremium: async (enabled: boolean) => {
-        await devTogglePremium(enabled);
-        await get().refreshLicenseLifecycle();
+        try {
+          await devTogglePremium(enabled);
+          // Don't call refreshLicenseLifecycle — on macOS it invokes
+          // check_storekit_entitlement_command which overwrites is_active based
+          // on StoreKit entitlement, defeating the dev toggle. Just read back
+          // the license info that the command just set.
+          const info = await getLicenseInfo();
+          set({ license: mapLicenseInfoToStoreLicense(info) });
+        } catch (error) {
+          // Non-Tauri dev environment (e.g. `npm run dev` without Tauri backend):
+          // toggle the persisted store flag directly so the UI reflects the change.
+          console.warn("[useLicenseStore] devTogglePremium backend call failed, toggling local store:", error);
+          const current = get().license;
+          const now = Math.floor(Date.now() / 1000);
+          if (current) {
+            set({ license: { ...current, is_premium: enabled, is_active: enabled } });
+          } else {
+            set({
+              license: {
+                id: 1,
+                license_key: enabled ? "super-license" : null,
+                machine_code: "dev",
+                instance_id: enabled ? "dev-super-license" : null,
+                activated_at: enabled ? now : null,
+                last_validated_at: enabled ? now : null,
+                validation_status: enabled ? "active" : "inactive",
+                deactivated_at: null,
+                deactivation_pending_sync: false,
+                deactivation_sync_attempts: 0,
+                last_deactivation_sync_error: null,
+                is_active: enabled,
+                is_premium: enabled,
+              },
+            });
+          }
+        }
       },
     }),
     { name: "press-insert-license-storage", partialize: (state) => ({ license: state.license }) },
