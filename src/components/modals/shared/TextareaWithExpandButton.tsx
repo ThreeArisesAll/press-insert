@@ -76,11 +76,12 @@ export const TextareaWithExpandButton = memo(
     );
 
     const defaultClassName =
-      "h-40 w-full block resize-none overflow-y-auto bg-surface p-4 text-xs scrollbar-hide placeholder:text-foreground-variant perfect-flat";
+      "w-full block resize-none overflow-y-auto bg-surface p-4 text-xs scrollbar-hide placeholder:text-foreground-variant perfect-flat";
 
     return (
       <div className="relative flex flex-col mb-4">
         <textarea
+          rows={7}
           ref={textareaRef}
           value={value}
           onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
