@@ -16,7 +16,8 @@ import {
   compareContentType,
   compareContentFileExtension,
   compareContentRapidId,
-  compareContentTextValue,
+  compareContentNote,
+  compareContentRapidAlias,
   resolveSwapSourceStarred,
 } from "../utils/contentReorder";
 import { createContent } from "./helpers/contentFactory";
@@ -352,61 +353,121 @@ describe("compareContentRapidId", () => {
   });
 });
 
-describe("compareContentTextValue", () => {
-  it("note_text takes priority as sort key over text_value", () => {
-    // A: note "Zebra" overrides text_value "Apple" → key is "Zebra"
-    // B: no note, text_value "Apple" → key is "Apple"
-    const a = createContent({ id: asContentId(1), position: 0, text_value: "Apple", note_text: "Zebra" });
-    const b = createContent({ id: asContentId(2), position: 0, text_value: "Apple" });
-
-    expect(compareContentTextValue(a, b)).toBeGreaterThan(0);
-    expect(compareContentTextValue(b, a)).toBeLessThan(0);
-  });
-
-  it("note and text_value share one alphabetical pool (no hard partition)", () => {
-    // Text "Apple" (no note) vs file with note "Zebra":
-    // Old logic: file first (has-note > no-note). New: "Apple" < "Zebra" → text first.
-    const textItem = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Apple" });
-    const fileWithNote = createContent({ id: asContentId(2), position: 0, content_type: "file", note_text: "Zebra" });
-
-    expect(compareContentTextValue(textItem, fileWithNote)).toBeLessThan(0);
-    expect(compareContentTextValue(fileWithNote, textItem)).toBeGreaterThan(0);
-  });
-
+describe("compareContentNote", () => {
   it("sorts by note_text alphabetically when both have notes", () => {
     const a = createContent({ id: asContentId(1), position: 0, note_text: "Alpha" });
     const b = createContent({ id: asContentId(2), position: 0, note_text: "Beta" });
 
-    expect(compareContentTextValue(a, b)).toBeLessThan(0);
+    expect(compareContentNote(a, b)).toBeLessThan(0);
   });
 
-  it("sorts by text_value when both are text type without note_text", () => {
-    const a = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Apple" });
-    const b = createContent({ id: asContentId(2), position: 0, content_type: "text", text_value: "Banana" });
+  it("items with notes come before those without", () => {
+    const withNote = createContent({ id: asContentId(1), position: 0, note_text: "Zebra" });
+    const withoutNote = createContent({ id: asContentId(2), position: 0, content_type: "text", text_value: "Apple" });
 
-    expect(compareContentTextValue(a, b)).toBeLessThan(0);
+    expect(compareContentNote(withNote, withoutNote)).toBeLessThan(0);
+    expect(compareContentNote(withoutNote, withNote)).toBeGreaterThan(0);
   });
 
-  it("items with a text key come before those without", () => {
-    const withKey = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Hello" });
-    const withoutKey = createContent({ id: asContentId(2), position: 0, content_type: "file" });
+  it("sorts by rapid_id when both have notes with identical text", () => {
+    const a = createContent({ id: asContentId(1), position: 0, note_text: "Same", rapid_id: asContentId(30) });
+    const b = createContent({ id: asContentId(2), position: 0, note_text: "Same", rapid_id: asContentId(10) });
 
-    expect(compareContentTextValue(withKey, withoutKey)).toBeLessThan(0);
-    expect(compareContentTextValue(withoutKey, withKey)).toBeGreaterThan(0);
+    // same note → rapid_id ascending: 10 < 30
+    expect(compareContentNote(a, b)).toBeGreaterThan(0);
+    expect(compareContentNote(b, a)).toBeLessThan(0);
   });
 
-  it("falls back to position when text keys are identical", () => {
-    const a = createContent({ id: asContentId(1), position: 0, note_text: "Same" });
-    const b = createContent({ id: asContentId(2), position: 1, note_text: "Same" });
+  it("sorts by rapid_id when neither has a note", () => {
+    const a = createContent({ id: asContentId(1), position: 0, content_type: "file", rapid_id: asContentId(30) });
+    const b = createContent({
+      id: asContentId(2),
+      position: 0,
+      content_type: "text",
+      text_value: "Apple",
+      rapid_id: asContentId(10),
+    });
 
-    expect(compareContentTextValue(a, b)).toBeLessThan(0);
+    // both no note → rapid_id ascending: 10 < 30
+    expect(compareContentNote(a, b)).toBeGreaterThan(0);
+    expect(compareContentNote(b, a)).toBeLessThan(0);
   });
 
-  it("falls back to position for non-text items without note_text", () => {
-    const a = createContent({ id: asContentId(1), position: 0, content_type: "file" });
-    const b = createContent({ id: asContentId(2), position: 1, content_type: "file" });
+  it("text_value is not used as a sort key", () => {
+    // Both text type without note → no-note group, sorted by rapid_id (not text_value)
+    const a = createContent({
+      id: asContentId(1),
+      position: 0,
+      content_type: "text",
+      text_value: "Apple",
+      rapid_id: asContentId(30),
+    });
+    const b = createContent({
+      id: asContentId(2),
+      position: 0,
+      content_type: "text",
+      text_value: "Banana",
+      rapid_id: asContentId(10),
+    });
 
-    expect(compareContentTextValue(a, b)).toBeLessThan(0);
+    // rapid_id 10 < 30, regardless of text_value "Apple" < "Banana"
+    expect(compareContentNote(a, b)).toBeGreaterThan(0);
+  });
+});
+
+describe("compareContentRapidAlias", () => {
+  it("sorts by rapid_alias alphabetically when both have aliases", () => {
+    const a = createContent({ id: asContentId(1), position: 0, rapid_alias: "alpha" });
+    const b = createContent({ id: asContentId(2), position: 0, rapid_alias: "beta" });
+
+    expect(compareContentRapidAlias(a, b)).toBeLessThan(0);
+  });
+
+  it("items with aliases come before those without", () => {
+    const withAlias = createContent({ id: asContentId(1), position: 0, rapid_alias: "zebra" });
+    const withoutAlias = createContent({ id: asContentId(2), position: 0, rapid_alias: null });
+
+    expect(compareContentRapidAlias(withAlias, withoutAlias)).toBeLessThan(0);
+    expect(compareContentRapidAlias(withoutAlias, withAlias)).toBeGreaterThan(0);
+  });
+
+  it("sorts by rapid_id when both have aliases with identical text", () => {
+    const a = createContent({ id: asContentId(1), position: 0, rapid_alias: "same", rapid_id: asContentId(30) });
+    const b = createContent({ id: asContentId(2), position: 0, rapid_alias: "same", rapid_id: asContentId(10) });
+
+    // same alias → rapid_id ascending: 10 < 30
+    expect(compareContentRapidAlias(a, b)).toBeGreaterThan(0);
+    expect(compareContentRapidAlias(b, a)).toBeLessThan(0);
+  });
+
+  it("sorts by rapid_id when neither has an alias", () => {
+    const a = createContent({ id: asContentId(1), position: 0, rapid_alias: null, rapid_id: asContentId(30) });
+    const b = createContent({ id: asContentId(2), position: 0, rapid_alias: null, rapid_id: asContentId(10) });
+
+    // both no alias → rapid_id ascending: 10 < 30
+    expect(compareContentRapidAlias(a, b)).toBeGreaterThan(0);
+    expect(compareContentRapidAlias(b, a)).toBeLessThan(0);
+  });
+
+  it("note_text is not used as a sort key", () => {
+    // Both have note_text but no rapid_alias → no-alias group, sorted by rapid_id
+    const a = createContent({
+      id: asContentId(1),
+      position: 0,
+      note_text: "Apple",
+      rapid_alias: null,
+      rapid_id: asContentId(30),
+    });
+    const b = createContent({
+      id: asContentId(2),
+      position: 0,
+      note_text: "Banana",
+      rapid_alias: null,
+      rapid_id: asContentId(10),
+    });
+
+    // rapid_id 10 < 30, regardless of note_text "Apple" < "Banana"
+    expect(compareContentRapidAlias(a, b)).toBeGreaterThan(0);
   });
 });
 
@@ -621,55 +682,107 @@ describe("sortContentsForDisplay", () => {
     });
   });
 
-  describe("content mode", () => {
-    it("sorts by unified text key (note_text or text_value) alphabetically", () => {
+  describe("note mode", () => {
+    it("sorts by note_text alphabetically; items without notes after by rapid_id (asc)", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 0 }),
-        createContent({ id: asContentId(2), position: 1, note_text: "Alpha" }),
-        createContent({ id: asContentId(3), position: 2, note_text: "Beta" }),
+        createContent({ id: asContentId(1), position: 0, rapid_id: asContentId(50) }),
+        createContent({ id: asContentId(2), position: 1, note_text: "Beta", rapid_id: asContentId(20) }),
+        createContent({ id: asContentId(3), position: 2, note_text: "Alpha", rapid_id: asContentId(30) }),
       ];
 
-      const sorted = sortContentsForDisplay(contents, "content");
+      const sorted = sortContentsForDisplay(contents, "note");
 
-      // "Alpha" < "Beta" < "example" (default text_value)
-      expect(sorted.map((c) => c.id)).toEqual([2, 3, 1]);
+      // asc: has-note first (Alpha < Beta), then no-note by rapid_id (50)
+      expect(sorted.map((c) => c.id)).toEqual([3, 2, 1]);
     });
 
-    it("note and text_value share one alphabetical pool (no hard partition)", () => {
+    it("desc: items without notes come first by rapid_id desc, then notes alphabetically desc", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Apple" }),
-        createContent({ id: asContentId(2), position: 1, content_type: "file", note_text: "Zebra" }),
-        createContent({ id: asContentId(3), position: 2, content_type: "text", text_value: "Cherry" }),
+        createContent({ id: asContentId(1), position: 0, rapid_id: asContentId(50) }),
+        createContent({ id: asContentId(2), position: 1, note_text: "Alpha", rapid_id: asContentId(20) }),
+        createContent({ id: asContentId(3), position: 2, note_text: "Beta", rapid_id: asContentId(30) }),
       ];
 
-      const sorted = sortContentsForDisplay(contents, "content");
+      const sorted = sortContentsForDisplay(contents, "note", "desc");
 
-      // "Apple" < "Cherry" < "Zebra" — old logic would put Zebra first (has-note)
+      // desc: no-note first (rapid_id 50 desc), then notes desc (Beta > Alpha)
       expect(sorted.map((c) => c.id)).toEqual([1, 3, 2]);
     });
 
-    it("items without text keys fall to position-based end", () => {
+    it("uses rapid_id as tiebreak within same note", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 0, content_type: "file" }),
-        createContent({ id: asContentId(2), position: 1, content_type: "text", text_value: "Hello" }),
-        createContent({ id: asContentId(3), position: 2, content_type: "file" }),
+        createContent({ id: asContentId(1), position: 0, note_text: "Same", rapid_id: asContentId(30) }),
+        createContent({ id: asContentId(2), position: 1, note_text: "Same", rapid_id: asContentId(10) }),
       ];
 
-      const sorted = sortContentsForDisplay(contents, "content");
+      const sorted = sortContentsForDisplay(contents, "note");
 
-      // "Hello" first (has key), then files by position
-      expect(sorted.map((c) => c.id)).toEqual([2, 1, 3]);
+      // same note → rapid_id ascending: 10 < 30
+      expect(sorted.map((c) => c.id)).toEqual([2, 1]);
     });
 
-    it("reverses with desc direction", () => {
+    it("starred items always come first regardless of direction", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 0, note_text: "Alpha" }),
-        createContent({ id: asContentId(2), position: 1, note_text: "Beta" }),
+        createContent({ id: asContentId(1), position: 0, note_text: "Zebra", is_starred: false }),
+        createContent({ id: asContentId(2), position: 1, note_text: "Alpha", is_starred: true }),
       ];
 
-      const sorted = sortContentsForDisplay(contents, "content", "desc");
+      const sorted = sortContentsForDisplay(contents, "note", "desc");
 
+      // starred first even in desc
+      expect(sorted[0].id).toBe(2);
+    });
+  });
+
+  describe("rapid-alias mode", () => {
+    it("sorts by rapid_alias alphabetically; items without aliases after by rapid_id (asc)", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, rapid_alias: null, rapid_id: asContentId(50) }),
+        createContent({ id: asContentId(2), position: 1, rapid_alias: "beta", rapid_id: asContentId(20) }),
+        createContent({ id: asContentId(3), position: 2, rapid_alias: "alpha", rapid_id: asContentId(30) }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "rapid-alias");
+
+      // asc: has-alias first (alpha < beta), then no-alias by rapid_id (50)
+      expect(sorted.map((c) => c.id)).toEqual([3, 2, 1]);
+    });
+
+    it("desc: items without aliases come first by rapid_id desc, then aliases alphabetically desc", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, rapid_alias: null, rapid_id: asContentId(50) }),
+        createContent({ id: asContentId(2), position: 1, rapid_alias: "alpha", rapid_id: asContentId(20) }),
+        createContent({ id: asContentId(3), position: 2, rapid_alias: "beta", rapid_id: asContentId(30) }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "rapid-alias", "desc");
+
+      // desc: no-alias first (rapid_id 50 desc), then aliases desc (beta > alpha)
+      expect(sorted.map((c) => c.id)).toEqual([1, 3, 2]);
+    });
+
+    it("uses rapid_id as tiebreak within same alias", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, rapid_alias: "same", rapid_id: asContentId(30) }),
+        createContent({ id: asContentId(2), position: 1, rapid_alias: "same", rapid_id: asContentId(10) }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "rapid-alias");
+
+      // same alias → rapid_id ascending: 10 < 30
       expect(sorted.map((c) => c.id)).toEqual([2, 1]);
+    });
+
+    it("starred items always come first regardless of direction", () => {
+      const contents = [
+        createContent({ id: asContentId(1), position: 0, rapid_alias: "zebra", is_starred: false }),
+        createContent({ id: asContentId(2), position: 1, rapid_alias: "alpha", is_starred: true }),
+      ];
+
+      const sorted = sortContentsForDisplay(contents, "rapid-alias", "desc");
+
+      // starred first even in desc
+      expect(sorted[0].id).toBe(2);
     });
   });
 

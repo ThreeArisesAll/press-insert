@@ -3,7 +3,7 @@ import { CONTENT_TYPE } from "../constants/contentType";
 import { getPreviewCategory, getFileExtension } from "./filePreview";
 import type { PreviewCategory } from "./filePreview";
 
-export type SortMode = "manual" | "content-type" | "rapid-id" | "content";
+export type SortMode = "manual" | "content-type" | "rapid-id" | "note" | "rapid-alias";
 export type SortDirection = "asc" | "desc";
 
 const MEDIA_CATEGORY_ORDER: Record<PreviewCategory, number> = { image: 0, video: 1, audio: 2, generic: 3 };
@@ -58,18 +58,33 @@ const contentSortTextCollator = new Intl.Collator("en", {
   sensitivity: "base",
   ignorePunctuation: true,
 });
-// ponytail: unified sort key — note_text ?? text_value, no hard partition between them.
-// Items with a key share one alphabetical pool; items without fall to position-based end.
-export const compareContentTextValue = (a: Content, b: Content): number => {
-  const aKey = a.note_text ?? (a.content_type === CONTENT_TYPE.TEXT ? a.text_value : null);
-  const bKey = b.note_text ?? (b.content_type === CONTENT_TYPE.TEXT ? b.text_value : null);
+// Sort by note_text only. Asc: has-note group first (alphabetical by note, rapid_id tiebreak),
+// no-note group after (rapid_id). Desc flips both partition and ordering via dir multiplier.
+export const compareContentNote = (a: Content, b: Content): number => {
+  const aNote = a.note_text;
+  const bNote = b.note_text;
 
-  if (aKey && bKey) {
-    return contentSortTextCollator.compare(aKey, bKey) || compareContentPosition(a, b);
+  if (aNote && bNote) {
+    return contentSortTextCollator.compare(aNote, bNote) || compareContentRapidId(a, b);
   }
-  if (aKey) return -1;
-  if (bKey) return 1;
-  return compareContentPosition(a, b);
+  if (aNote) return -1;
+  if (bNote) return 1;
+  return compareContentRapidId(a, b);
+};
+
+// Sort by rapid_alias only. Same partition pattern as compareContentNote:
+// Asc: has-alias group first (alphabetical, rapid_id tiebreak), no-alias group after (rapid_id).
+// Desc flips both partition and ordering via dir multiplier.
+export const compareContentRapidAlias = (a: Content, b: Content): number => {
+  const aAlias = a.rapid_alias;
+  const bAlias = b.rapid_alias;
+
+  if (aAlias && bAlias) {
+    return contentSortTextCollator.compare(aAlias, bAlias) || compareContentRapidId(a, b);
+  }
+  if (aAlias) return -1;
+  if (bAlias) return 1;
+  return compareContentRapidId(a, b);
 };
 
 export const sortContentsForDisplay = (
@@ -91,8 +106,10 @@ export const sortContentsForDisplay = (
         return (compareContentType(a, b) || compareContentFileExtension(a, b) || compareContentRapidId(a, b)) * dir;
       case "rapid-id":
         return compareContentRapidId(a, b) * dir;
-      case "content":
-        return compareContentTextValue(a, b) * dir;
+      case "note":
+        return compareContentNote(a, b) * dir;
+      case "rapid-alias":
+        return compareContentRapidAlias(a, b) * dir;
       default:
         return compareContentPosition(a, b);
     }

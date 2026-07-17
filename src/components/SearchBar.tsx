@@ -17,8 +17,9 @@ interface SortModeOption {
 const SORT_OPTIONS: SortModeOption[] = [
   { mode: "manual", labelKey: "contentList.sortManual" },
   { mode: "content-type", labelKey: "contentList.sortByType" },
+  { mode: "note", labelKey: "contentList.sortByNote" },
   { mode: "rapid-id", labelKey: "contentList.sortByRapidId" },
-  { mode: "content", labelKey: "contentList.sortByContent" },
+  { mode: "rapid-alias", labelKey: "contentList.sortByRapidAlias" },
 ];
 
 export interface SearchBarProps {
