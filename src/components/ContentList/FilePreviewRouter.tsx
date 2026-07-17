@@ -82,7 +82,7 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
         />
         <div className="min-w-0 flex-1">
           <FadeTruncate text={filePath.split("/").pop() || ""} className={`text-xs ${fileNameColorClass}`} />
-          <p className="mt-1 text-[10px] text-destructive">{t("contentItem.fileNotFoundHint")}</p>
+          <p className="mt-1 text-[8px] text-destructive">{t("contentItem.fileNotFoundHint")}</p>
           {noteText.trim() && <FadeTruncate text={noteText} className={noteTextClassName} />}
         </div>
       </div>
