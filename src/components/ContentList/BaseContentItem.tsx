@@ -53,6 +53,9 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
 }) => {
   const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
 
+  // ponytail: disables hover bg + click in non-manual sort during swap (see index.css).
+  const swapClickDisabled = contentSortMode !== "manual" && swapSourceContentIds.length > 0;
+
   // Merge default and custom class names
   const finalContainerClassName = [getDefaultContainerClassName(isSelected, content.content_type), containerClassName]
     .filter(Boolean)
@@ -71,6 +74,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
       data-content-id={content.id}
       data-is-starred={content.is_starred}
       data-selected={isSelected}
+      data-swap-disabled={swapClickDisabled}
       {...restContainerProps}
     >
       <BaseContentItemBody

@@ -171,7 +171,7 @@
   }
 }
 
-[data-content-id]:not([data-selected="true"]):hover {
+[data-content-id]:not([data-selected="true"]):not([data-swap-disabled="true"]):hover {
   transition: background-color 200ms ease;
   background-color: hsl(var(--surface-variant) / 0.8);
 }
