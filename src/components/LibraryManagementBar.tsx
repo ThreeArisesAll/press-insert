@@ -511,7 +511,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 border-y border-r border-border/20
                 ${
                   !canMoveLibraryLeft ?
-                    "bg-surface text-foreground-variant cursor-not-allowed opacity-40"
+                    "bg-surface text-foreground-variant/40 cursor-not-allowed"
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
@@ -534,7 +534,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 border-y border-r border-border/20
                 ${
                   !canMoveLibraryRight ?
-                    "bg-surface text-foreground-variant cursor-not-allowed opacity-40"
+                    "bg-surface text-foreground-variant/40 cursor-not-allowed"
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
@@ -557,7 +557,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 border-y border-r border-border/20
                 ${
                   isSelectedLibraryEmpty ?
-                    "bg-surface text-foreground-variant cursor-not-allowed opacity-40"
+                    "bg-surface text-foreground-variant/40 cursor-not-allowed"
                   : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
