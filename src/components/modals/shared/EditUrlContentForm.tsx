@@ -47,20 +47,20 @@ export function EditUrlContentForm({
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <input
-          type="url"
+      <div className="relative flex flex-col">
+        <textarea
+          rows={5}
           value={urlValue}
-          onChange={(e) => onUrlValueChange(e.target.value)}
+          onChange={(e) => onUrlValueChange(e.target.value.replace(/\n/g, ""))}
           placeholder={urlPlaceholder}
-          className={`w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant perfect-flat ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
+          className={`block w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none overflow-y-auto scrollbar-hide perfect-flat ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
         />
         <Tooltip content={fetchThumbnailLabel}>
           <button
             type="button"
             onClick={onFetchThumbnail}
             disabled={!isUrlValid || isFetchingThumbnail}
-            className="absolute top-1/2 -translate-y-1/2 right-3 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+            className="absolute top-4 right-4 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
             aria-label={fetchThumbnailLabel}
           >
             <span
@@ -76,7 +76,7 @@ export function EditUrlContentForm({
         </Tooltip>
       </div>
       {thumbnailError && (
-        <p className="-mt-4 text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{thumbnailError}</p>
+        <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{thumbnailError}</p>
       )}
       {thumbnailPath && (
         <div className="flex flex-col items-center bg-surface p-4 rounded-xl space-y-2">
