@@ -251,14 +251,14 @@ export default function ImagePreviewDialog({
         <AnimatedImagePlayer
           src={imageSrc}
           filePath={filePath}
-          className="max-h-[90vh] xl:max-w-[1280px] object-contain rounded-2xl overflow-hidden perfect-flat"
+          className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl overflow-hidden perfect-flat"
           onError={() => onOpenChange(false)}
         />
       : <img
           key={imageSrc}
           src={imageSrc}
           alt={t("previewDialog.imageLabel")}
-          className="max-h-[90vh] xl:max-w-[1280px] object-contain rounded-2xl overflow-hidden perfect-flat"
+          className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl overflow-hidden perfect-flat"
           onError={() => onOpenChange(false)}
         />
       }

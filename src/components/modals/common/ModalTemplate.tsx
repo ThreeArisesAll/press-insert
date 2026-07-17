@@ -75,11 +75,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const successRef = externalSuccessRef ?? internalSuccessRef;
   const closeSoundRef = useRef(closeSound);
   closeSoundRef.current = closeSound;
-  const maxWidthClass = {
-    md: "max-w-md mx-auto",
-    lg: "max-w-lg mx-auto",
-    full: "max-w-[90vw] xl:max-w-[1280px] mx-auto",
-  }[maxWidth];
+  const maxWidthClass = { md: "max-w-md mx-auto", lg: "max-w-lg mx-auto", full: "max-w-[90vw] mx-auto" }[maxWidth];
 
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 

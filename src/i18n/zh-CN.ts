@@ -754,9 +754,9 @@ export const zhCN = {
     noLibrariesDesc: "创建自定义库来帮助您高效地分类和管理内容。",
     createLibrary: "创建自定义库",
     noContentsTitle: "库是空的",
-    noContentsDesc: "点击下面的「创建内容」按钮为这个库创建内容。",
+    noContentsDesc: "点击下面的「创建内容」按钮为这个自定义库创建内容。",
     noClipboardContentsTitle: "库是空的",
-    noClipboardContentsDesc: "复制内容到剪贴板，或点击下面的「创建内容」按钮将内容添加到此库中。",
+    noClipboardContentsDesc: "复制内容到剪贴板，或者点击下面的「创建内容」按钮为剪贴板历史库创建内容。",
   },
 
   search: {
@@ -1033,7 +1033,7 @@ export const zhCN = {
   contentMedia: { changeFile: "替换文件", textNote: "备注（可选）", textNotePlaceholder: "添加备注..." },
 
   rapidAlias: {
-    label: "Rapid Alias（可选）",
+    label: "Rapid Alias（用于，可选）",
     placeholder: "添加 Rapid Alias，例如：My_Text-1-new",
     errorInvalidChars: "Rapid Alias 只接受英文字母、数字、连字符 `-` 和下划线 `_`。",
     errorNoLetter: "Rapid Alias 必须包含至少一个英文字母。",

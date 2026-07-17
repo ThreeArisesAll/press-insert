@@ -15,12 +15,10 @@ export default function VideoPreviewDialog({
   systemFilePath?: string;
 }) {
   const { t } = useI18n();
-  const [showCoverPlayIcon, setShowCoverPlayIcon] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setShowCoverPlayIcon(true);
       setLoadError(null);
     }
   }, [isOpen, videoSrc]);
@@ -40,7 +38,7 @@ export default function VideoPreviewDialog({
   return (
     <PreviewDialogShell isOpen={isOpen} onOpenChange={onOpenChange}>
       {loadError ?
-        <div className="flex flex-col items-center gap-2 rounded-2xl overflow-hidden perfect-flat bg-surface p-4 max-w-md">
+        <div className="flex flex-col items-center gap-2 rounded-2xl perfect-flat bg-surface p-4 max-w-md">
           <p className="text-xs text-foreground">{loadError}</p>
           {systemFilePath && (
             <button
@@ -52,33 +50,16 @@ export default function VideoPreviewDialog({
             </button>
           )}
         </div>
-      : <div className="relative max-h-[90vh] xl:max-w-[1280px] rounded-2xl overflow-hidden">
+      : <div className="relative max-h-[90vh] max-w-[90vw] rounded-2xl overflow-hidden">
           <video
             src={videoSrc}
             controls
             autoPlay
             playsInline
             aria-label={t("previewDialog.videoPlayer")}
-            className="max-h-[90vh] xl:max-w-[1280px] perfect-flat"
-            onPlaying={() => setShowCoverPlayIcon(false)}
-            onPause={() => setShowCoverPlayIcon(true)}
-            onEnded={() => setShowCoverPlayIcon(true)}
-            onWaiting={() => setShowCoverPlayIcon(true)}
+            className="max-h-[90vh] max-w-[90vw] perfect-flat"
             onError={() => setLoadError(t("previewDialog.videoLoadError"))}
           />
-          {showCoverPlayIcon && (
-            <span
-              data-testid="video-preview-play-icon-overlay"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center justify-center"
-            >
-              <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-black text-white transition-transform duration-400 hover:text-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
-                  <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                </svg>
-              </span>
-            </span>
-          )}
         </div>
       }
     </PreviewDialogShell>
