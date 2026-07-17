@@ -10,6 +10,7 @@ import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { openExternal } from "../../lib/ipc";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { FadeTruncate } from "./FadeTruncate";
+import { ContentMetaLines } from "./ContentMetaLines";
 import type { Content } from "../../types";
 
 const MAX_THUMBNAIL_RETRIES = 3;
@@ -24,9 +25,6 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
   const { t } = useI18n();
 
   const previewTextClassName = `text-xs min-w-0 ${isSelected ? "text-background" : ""}`.trim();
-  const noteTextClassName = `text-xs min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
-
-  const noteText = content.note_text || "";
 
   const thumbnailSrc = useMemo(() => {
     if (!content.thumbnail_path) return null;
@@ -159,9 +157,13 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             />
             {refreshButton}
           </button>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 space-y-0.5">
             {content.url_value && <FadeTruncate text={content.url_value} className={previewTextClassName} />}
-            {noteText.trim() && <FadeTruncate text={noteText} className={noteTextClassName} />}
+            <ContentMetaLines
+              noteText={content.note_text || ""}
+              rapidAlias={content.rapid_alias}
+              isSelected={isSelected}
+            />
           </div>
         </div>
       : <div className="flex items-center gap-3 h-full">
@@ -178,9 +180,13 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
               {refreshButton}
             </div>
           </button>
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-0.5">
             {content.url_value && <FadeTruncate text={content.url_value} className={previewTextClassName} />}
-            {noteText.trim() && <FadeTruncate text={noteText} className={noteTextClassName} />}
+            <ContentMetaLines
+              noteText={content.note_text || ""}
+              rapidAlias={content.rapid_alias}
+              isSelected={isSelected}
+            />
           </div>
         </div>
       }

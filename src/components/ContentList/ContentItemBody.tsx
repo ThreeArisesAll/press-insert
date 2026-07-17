@@ -193,6 +193,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.content.id === next.content.id &&
       prev.content.text_value === next.content.text_value &&
       prev.content.note_text === next.content.note_text &&
+      prev.content.rapid_alias === next.content.rapid_alias &&
       prev.content.file_path === next.content.file_path &&
       prev.content.url_value === next.content.url_value &&
       prev.content.thumbnail_path === next.content.thumbnail_path &&

@@ -94,6 +94,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
             extension={extension}
             fileSize={fileSize}
             noteText={content.note_text || ""}
+            rapidAlias={content.rapid_alias}
             isSelected={isSelected}
           />
         </div>
@@ -108,6 +109,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
             extension={extension}
             fileSize={fileSize}
             noteText={content.note_text || ""}
+            rapidAlias={content.rapid_alias}
             isSelected={isSelected}
           />
         </div>
