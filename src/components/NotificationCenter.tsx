@@ -3,14 +3,16 @@ import { useNotificationStore } from "../store/useNotificationStore";
 import { X } from "./Icon";
 
 const notificationTypeStyles = {
-  info: "bg-border/80 backdrop-blur-[2px] text-background",
-  error: "bg-destructive/80 backdrop-blur-[2px] text-background",
+  info: "bg-border/80 hover:bg-border backdrop-blur-[2px] text-background",
+  error: "bg-destructive/80 hover:bg-destructive backdrop-blur-[2px] text-background",
 } as const;
 
 export function NotificationCenter() {
   const { t } = useI18n();
   const notifications = useNotificationStore((state) => state.notifications);
   const dismiss = useNotificationStore((state) => state.dismiss);
+  const pauseAutoDismiss = useNotificationStore((state) => state.pauseAutoDismiss);
+  const resumeAutoDismiss = useNotificationStore((state) => state.resumeAutoDismiss);
 
   if (notifications.length === 0) {
     return null;
@@ -22,9 +24,11 @@ export function NotificationCenter() {
         {notifications.map((notification) => (
           <div
             key={notification.id}
-            className={`w-fit max-w-full rounded-xl p-3 pointer-events-auto perfect-flat ${notificationTypeStyles[notification.type]}`}
+            className={`w-fit max-w-full rounded-xl p-3 transition-colors duration-200 pointer-events-auto perfect-flat ${notificationTypeStyles[notification.type]}`}
             role={notification.type === "error" ? "alert" : "status"}
             aria-live={notification.type === "error" ? "assertive" : "polite"}
+            onMouseEnter={() => notifications.forEach((n) => pauseAutoDismiss(n.id))}
+            onMouseLeave={() => notifications.forEach((n) => resumeAutoDismiss(n.id))}
           >
             <div className="flex items-start gap-1.5">
               <button

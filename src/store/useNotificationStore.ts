@@ -1,7 +1,11 @@
 import { create } from "zustand";
 
 /** Default auto-dismiss timeout for notifications (ms) */
-const DEFAULT_AUTO_DISMISS_MS = 4000;
+const DEFAULT_AUTO_DISMISS_MS = 5000;
+/** Auto-dismiss timeout after hover-leave (ms) */
+const RESUME_DISMISS_MS = 1000;
+/** Maximum simultaneous visible notifications */
+const MAX_VISIBLE = 8;
 
 export type NotificationType = "info" | "error";
 
@@ -21,6 +25,8 @@ interface NotificationStore {
   enqueue: (input: EnqueueNotificationInput) => string;
   dismiss: (id: string) => void;
   clear: () => void;
+  pauseAutoDismiss: (id: string) => void;
+  resumeAutoDismiss: (id: string) => void;
 }
 
 const autoDismissTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -39,7 +45,15 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
 
   enqueue({ message, type = "info" }: EnqueueNotificationInput): string {
     const id = crypto.randomUUID();
-    set((state) => ({ notifications: [...state.notifications, { id, type, message }] }));
+    set((state) => {
+      const next = [...state.notifications, { id, type, message }];
+      // ponytail: drop oldest in-place when over capacity
+      while (next.length > MAX_VISIBLE) {
+        const removed = next.shift()!;
+        clearNotificationTimer(removed.id);
+      }
+      return { notifications: next };
+    });
     autoDismissTimers.set(
       id,
       setTimeout(() => get().dismiss(id), DEFAULT_AUTO_DISMISS_MS),
@@ -57,5 +71,16 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
       clearNotificationTimer(id);
     }
     set({ notifications: [] });
+  },
+
+  pauseAutoDismiss(id: string): void {
+    clearNotificationTimer(id);
+  },
+
+  resumeAutoDismiss(id: string): void {
+    autoDismissTimers.set(
+      id,
+      setTimeout(() => get().dismiss(id), RESUME_DISMISS_MS),
+    );
   },
 }));
