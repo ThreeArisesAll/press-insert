@@ -361,6 +361,8 @@ fn main() {
             license::commands::activate_license_command,
             license::commands::validate_license_command,
             license::commands::get_license_info_command,
+            #[cfg(debug_assertions)]
+            license::commands::dev_toggle_premium_command,
             #[cfg(target_os = "macos")]
             storekit::commands::purchase_pro_command,
             #[cfg(target_os = "macos")]

@@ -93,6 +93,7 @@ export const zhTW: typeof zhCN = {
     toggleCapsule: "切換膠囊懸浮窗",
     translationTargetLanguage: "翻譯目標語言：{{language}}",
     toggleTranslationTargetLanguage: "切換翻譯目標語言",
+    devTogglePremium: "開發模式：切換 Pro / 免費版",
   },
   shell: {
     shortcutLabel: "錄音快捷鍵",

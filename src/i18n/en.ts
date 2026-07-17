@@ -99,6 +99,7 @@ export const en: typeof zhCN = {
     toggleCapsule: "Toggle Capsule",
     translationTargetLanguage: "Translation Target: {{language}}",
     toggleTranslationTargetLanguage: "Toggle Translation Target Language",
+    devTogglePremium: "Dev: Toggle Pro / Free",
   },
 
   shell: {

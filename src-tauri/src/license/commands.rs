@@ -255,3 +255,46 @@ pub async fn get_license_info_command(app_handle: AppHandle) -> Result<core::Lic
         },
     ))
 }
+
+/// Dev-only command to toggle premium entitlement for testing Free/Pro UX.
+///
+/// Only available in debug builds. When enabling:
+/// - If the dev super-license key is not yet set, activates it (writes
+///   `super-license` to the DB with `is_active = 1`).
+/// - If already set, just flips `is_active` to `1`.
+/// When disabling, sets `is_active = 0` while keeping the license key so the
+/// toggle can be reversed.
+///
+/// The frontend refreshes the license store after calling this.
+#[cfg(debug_assertions)]
+#[tauri::command]
+pub async fn dev_toggle_premium_command(
+    app_handle: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
+    let now = core::current_unix_timestamp();
+    let license = crate::services::get_license(&app_handle)?;
+
+    if enabled {
+        if !is_super_license(license.license_key.as_deref()) {
+            // First-time activation of the dev super-license key.
+            let machine_code =
+                crate::machine_id::get_machine_code().unwrap_or_else(|_| "unavailable".to_string());
+            crate::services::save_license_with_instance(
+                &app_handle,
+                crate::database::SaveLicenseWithInstanceInput {
+                    license_key: "super-license".to_string(),
+                    machine_code,
+                    instance_id: Some("dev-super-license".to_string()),
+                },
+            )?;
+        } else {
+            crate::services::update_license_validation(&app_handle, true, now)?;
+        }
+    } else {
+        // Deactivate while preserving the license key for re-toggling.
+        crate::services::update_license_validation(&app_handle, false, now)?;
+    }
+
+    Ok(())
+}

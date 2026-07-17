@@ -92,6 +92,7 @@ export const ja: typeof zhCN = {
     toggleCapsule: "カプセル表示を切り替え",
     translationTargetLanguage: "翻訳ターゲット：{{language}}",
     toggleTranslationTargetLanguage: "翻訳ターゲット言語を切り替え",
+    devTogglePremium: "Dev: Pro / Free を切り替え",
   },
   shell: {
     shortcutLabel: "録音ショートカット",

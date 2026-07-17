@@ -7,7 +7,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { validateLicense, getLicenseInfo, activateLicense } from "../api";
+import { validateLicense, getLicenseInfo, activateLicense, devTogglePremium } from "../api";
 import type { ActivationResult, License, LicenseInfo } from "../types";
 import { detectOS } from "../lib/detectOS";
 import { invoke } from "@tauri-apps/api/core";
@@ -45,6 +45,7 @@ export interface LicenseStoreState {
 
   refreshLicenseLifecycle: () => Promise<void>;
   activateLicense: (licenseKey: string) => Promise<ActivationResult>;
+  devTogglePremium: (enabled: boolean) => Promise<void>;
 }
 
 export const useLicenseStore = create<LicenseStoreState>()(
@@ -92,6 +93,11 @@ export const useLicenseStore = create<LicenseStoreState>()(
           console.error("[useLicenseStore] Failed to activate license:", error);
           throw error;
         }
+      },
+
+      devTogglePremium: async (enabled: boolean) => {
+        await devTogglePremium(enabled);
+        await get().refreshLicenseLifecycle();
       },
     }),
     { name: "press-insert-license-storage", partialize: (state) => ({ license: state.license }) },

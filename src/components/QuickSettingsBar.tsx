@@ -21,6 +21,7 @@ import {
   WindowAlwaysOnTop,
   WindowMinimize,
   WindowNormal,
+  WrenchIcon,
 } from "./Icon";
 import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
@@ -37,6 +38,7 @@ import {
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useIsPro,
+  useLicenseStore,
   useUIActions,
 } from "../store";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
@@ -81,6 +83,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const isPro = useIsPro();
+  const devTogglePremium = useLicenseStore((state) => state.devTogglePremium);
   const { setTheme, setWindowBehavior, setAutoAppendMultiTokenSpace, setContentItemTooltipEnabled, setSoundEnabled } =
     useUIActions();
   const { prefs, updatePrefs } = useHotkeySettings();
@@ -555,6 +558,22 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             : <KeyIcon className="w-4 h-4" />}
           </button>
         </Tooltip>
+
+        {import.meta.env.DEV && (
+          <Tooltip content={t("nav.devTogglePremium")} placement="bottom">
+            <button
+              type="button"
+              onClick={() => void devTogglePremium(!isPro)}
+              onFocus={blurOnFocus}
+              onMouseDown={blurAfterClick}
+              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${isPro ? "text-primary" : "text-foreground"}`}
+              aria-label={t("nav.devTogglePremium")}
+              aria-pressed={isPro}
+            >
+              <WrenchIcon className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
       </div>
     </nav>
   );

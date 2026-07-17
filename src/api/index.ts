@@ -63,7 +63,14 @@ export {
 } from "./template";
 
 // License
-export { activateLicense, validateLicense, getLicenseInfo, purchasePro, restorePurchases } from "./license";
+export {
+  activateLicense,
+  validateLicense,
+  getLicenseInfo,
+  purchasePro,
+  restorePurchases,
+  devTogglePremium,
+} from "./license";
 
 // Settings
 export { getSetting, setSetting } from "./settings";

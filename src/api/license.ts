@@ -24,3 +24,11 @@ export async function purchasePro(): Promise<PurchaseResult> {
 export async function restorePurchases(): Promise<void> {
   return invoke<void>("restore_purchases_command");
 }
+
+/**
+ * Dev-only: toggle premium entitlement for testing Free/Pro UX.
+ * Only available in debug builds (tauri dev).
+ */
+export async function devTogglePremium(enabled: boolean): Promise<void> {
+  return invoke<void>("dev_toggle_premium_command", { enabled });
+}

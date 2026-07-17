@@ -88,6 +88,7 @@ export const zhCN = {
     toggleCapsule: "切换语音输入胶囊开关",
     translationTargetLanguage: "语音翻译目标语言：{{language}}",
     toggleTranslationTargetLanguage: "切换语音翻译目标语言",
+    devTogglePremium: "开发模式：切换 Pro / 免费版",
   },
   shell: {
     shortcutLabel: "语音输入快捷键",
