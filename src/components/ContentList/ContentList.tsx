@@ -290,9 +290,19 @@ export const ContentList: React.FC<ContentListProps> = ({
       const targetContentIds =
         contentIds ?? resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIdsRef.current);
       const sources = targetContentIds.map((id) => contentByIdRef.current.get(id)).filter((c): c is Content => !!c);
-      await duplicateContents(sources, { t, logPrefix: "ContentList" });
+      await duplicateContents(sources, {
+        t,
+        logPrefix: "ContentList",
+        onCreatedIds: (ids) => {
+          const lastId = ids.at(-1);
+          if (lastId !== undefined) {
+            setLastAddedContentId(lastId);
+            selectSingleContent(lastId, "content-list");
+          }
+        },
+      });
     },
-    [contentByIdRef, orderedSelectedContentIdsRef, t],
+    [contentByIdRef, orderedSelectedContentIdsRef, setLastAddedContentId, t],
   );
 
   // Keyboard shortcut: Cmd/Ctrl+D duplicates the currently selected content.

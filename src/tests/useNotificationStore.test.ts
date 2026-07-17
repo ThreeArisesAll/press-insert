@@ -1,6 +1,6 @@
 import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useNotificationStore } from "../store/useNotificationStore";
+import { useNotificationStore, DEFAULT_AUTO_DISMISS_MS } from "../store/useNotificationStore";
 
 describe("useNotificationStore", () => {
   beforeEach(() => {
@@ -54,7 +54,7 @@ describe("useNotificationStore", () => {
     expect(useNotificationStore.getState().notifications).toHaveLength(1);
 
     act(() => {
-      vi.advanceTimersByTime(3999);
+      vi.advanceTimersByTime(DEFAULT_AUTO_DISMISS_MS - 1);
     });
     expect(useNotificationStore.getState().notifications).toHaveLength(1);
 

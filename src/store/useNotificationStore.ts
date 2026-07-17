@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 /** Default auto-dismiss timeout for notifications (ms) */
-const DEFAULT_AUTO_DISMISS_MS = 5000;
+export const DEFAULT_AUTO_DISMISS_MS = 5000;
 /** Auto-dismiss timeout after hover-leave (ms) */
 const RESUME_DISMISS_MS = 1000;
 /** Maximum simultaneous visible notifications */
