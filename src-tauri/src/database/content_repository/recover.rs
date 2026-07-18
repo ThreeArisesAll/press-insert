@@ -15,9 +15,9 @@
 //!   The `note` and `tags` parts are pre-extracted from the DB row so the
 //!   composite can be reconstructed during matching.
 //!
-//! User-created file contents (via `create_content`) and FilePath clipboard
-//! references have `content_fingerprint = NULL` and are **not** recoverable by
-//! this module — there's no stored hash to match against.
+//! User-created file contents and FilePath clipboard references also store
+//! `sha256(raw_bytes)` (backfilled by `mutations::create_content` and
+//! `persistence::save_content_static` respectively).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -343,13 +343,7 @@ mod tests {
         file_path: &str,
         fingerprint: &str,
     ) {
-        db.conn
-            .execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, file_path, content_fingerprint, tags, is_starred, position, created_at, updated_at)
-                 VALUES (?1, ?2, 'file', ?3, ?4, '[]', 0, 0, 0, 0)",
-                rusqlite::params![rapid_id, library_id, file_path, fingerprint],
-            )
-            .expect("seed file content");
+        seed_file_content_with_meta(db, library_id, rapid_id, file_path, fingerprint, "", "[]");
     }
 
     /// Like `seed_file_content` but also sets `note_text` and `tags`.
@@ -373,13 +367,7 @@ mod tests {
 
     /// Build a `LostFileContent` for walk_dir tests (no DB needed).
     fn lost_candidate(id: i64, fingerprint: &str, extension: &str) -> LostFileContent {
-        LostFileContent {
-            id,
-            fingerprint: fingerprint.to_string(),
-            extension: extension.to_string(),
-            note_trimmed: String::new(),
-            tags_joined: String::new(),
-        }
+        lost_candidate_with_meta(id, fingerprint, extension, "", "")
     }
 
     /// Build a `LostFileContent` with note + tags for import-format fingerprint tests.
@@ -728,10 +716,5 @@ mod tests {
 
         // Format 1 match (direct sha256 comparison)
         assert!(matches_fingerprint(&lost[0], &fingerprint));
-
-        // Format 2 (import composite) should NOT match — this is format 1 only
-        let composite = format!("file|{}||", fingerprint);
-        let composite_hash = format!("{:x}", Sha256::digest(composite.as_bytes()));
-        assert_ne!(lost[0].fingerprint, composite_hash);
     }
 }

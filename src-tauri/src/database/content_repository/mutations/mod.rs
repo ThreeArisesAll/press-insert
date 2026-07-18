@@ -25,12 +25,8 @@ pub async fn create_content(
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     super::media::validate_content_media_paths(&input)?;
 
-    // Compute content_fingerprint for file-type content so that the
-    // find-lost-files feature can recover manually-added files too.
-    // validate_content_media_paths already confirmed the file exists, so
-    // read failures here are rare (race condition / permission). On failure,
-    // fingerprint stays None — the content is created without one, matching
-    // pre-existing behavior (not recoverable by fingerprint, only by path).
+    // sha256 fingerprint for file-type content so find-lost-files can recover
+    // it. Read failure → None (path-dedup fallback).
     let fingerprint: Option<String> = if input.content_type == "file" {
         input
             .file_path
@@ -44,8 +40,7 @@ pub async fn create_content(
     crate::database::with_database(&app_handle, |db| {
         let created_content = db.create_content(input)?;
 
-        // Backfill content_fingerprint via UPDATE (create_content's INSERT
-        // doesn't set it). Same Mutex lock guarantees no concurrent write.
+        // Backfill content_fingerprint (create_content's INSERT doesn't set it).
         if let Some(ref fp) = fingerprint {
             db.conn.execute(
                 "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",

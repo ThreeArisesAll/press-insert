@@ -49,10 +49,10 @@ describe("5-store split — independent state", () => {
 
   it("useUiPreferencesStore tracks theme and sort", () => {
     useUiPreferencesStore.getState().setTheme("dark");
-    useUiPreferencesStore.getState().setContentSortMode("content");
+    useUiPreferencesStore.getState().setContentSortMode("content-type");
 
     expect(useUiPreferencesStore.getState().theme).toBe("dark");
-    expect(useUiPreferencesStore.getState().contentSortMode).toBe("content");
+    expect(useUiPreferencesStore.getState().contentSortMode).toBe("content-type");
   });
 
   it("useInputModeStore tracks typed buffer and locate mode", () => {

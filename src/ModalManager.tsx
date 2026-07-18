@@ -160,7 +160,6 @@ export function ModalManager({
       case "deleteContent":
       case "fullTextEditor":
       case "templateVariables":
-      case "findLostFiles":
       default:
         return {};
     }
