@@ -428,6 +428,19 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           </button>
         </Tooltip>
 
+        <Tooltip content={t("nav.findLostFiles")} placement="bottom">
+          <button
+            type="button"
+            onClick={() => openModal("findLostFiles")}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
+            aria-label={t("nav.findLostFiles")}
+          >
+            <Search className="w-4 h-4" />
+          </button>
+        </Tooltip>
+
         {prefs && (
           <Tooltip
             content={t("nav.triggerMode", {
@@ -533,19 +546,6 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             </div>
           )}
         </div>
-
-        <Tooltip content={t("nav.findLostFiles")} placement="bottom">
-          <button
-            type="button"
-            onClick={() => openModal("findLostFiles")}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
-            aria-label={t("nav.findLostFiles")}
-          >
-            <Search className="w-4 h-4" />
-          </button>
-        </Tooltip>
 
         <Tooltip content={t("nav.userGuide")} placement="bottom">
           <button
