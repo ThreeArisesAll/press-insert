@@ -855,7 +855,6 @@ export const ko: typeof zhCN = {
     swapPositionShortcutHint: "위치 교환 또는 다른 라이브러리로 이동(선택 후 {{shortcut}} 키 누름)",
     moveCrossLibraryShortcutHint: "다른 라이브러리로 이동(선택 후 {{shortcut}} 키 누름)",
     cancelSwap: "이동 취소",
-    swapWith: "여기로 이동",
     swapCrossGroupDisabled: "즐겨찾기 콘텐츠와 일반 콘텐츠 간에 교환할 수 없습니다",
     swapSameLibraryDisabled: "같은 라이브러리로 콘텐츠를 이동할 수 없습니다",
     refreshThumbnail: "썸네일 새로고침",

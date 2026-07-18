@@ -1,9 +1,7 @@
 import React, { useMemo, useRef } from "react";
 import { useI18n } from "../../i18n";
-import { useNotificationStore } from "../../store";
 import { Star, StarFilled, Edit, Trash, MapPin, CopyIcon } from "../Icon";
 import AiActions, { type AiActionsHandle } from "../AiActions";
-import { playSound } from "../../utils/sound";
 import { Tooltip } from "../Tooltip";
 import { RapidIdInlineEditor } from "./RapidIdInlineEditor";
 import { ContentPreview } from "./ContentPreview";
@@ -33,13 +31,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     onContextMenuOpen,
     contentSortMode,
     swapSourceContentIds,
-    isSwapSourceStarred,
   }) => {
     const { t } = useI18n();
     const { onToggleStar, onEdit, onInsert, onDelete, onDuplicate } = actions;
     const isSwapPending = swapSourceContentIds.length > 0;
     const isSwapSource = swapSourceContentIds.includes(content.id);
-    const swapDisabled = isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred;
 
     // macOS: the key labeled "Delete" sends Backspace, so Cmd+Delete = ⌘⌫.
     // Windows: forward Delete key.
@@ -117,8 +113,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             <Tooltip
               content={
                 isSwapSource ? t("contentItem.cancelSwap")
-                : isSwapPending ?
-                  `${t("contentItem.swapWith")} ...`
                 : contentSortMode === "manual" ?
                   swapPositionTooltipContent
                 : moveCrossLibraryTooltipContent
@@ -128,21 +122,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
                   isSwapSource ? "!bg-tertiary !rounded-full text-background" : ""
-                } ${swapDisabled ? "opacity-40 cursor-not-allowed" : "opacity-100 cursor-pointer"}`.trim()}
+                } ${isSwapPending && !isSwapSource ? "pointer-events-none opacity-40" : "opacity-100 cursor-pointer"}`.trim()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (swapDisabled) {
-                    playSound("/sounds/cancel-1.mp3");
-                    useNotificationStore
-                      .getState()
-                      .enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
-                    return;
-                  }
-                  if (isSwapPending && !isSwapSource) {
-                    actions.onSwapExecute(content.id);
-                  } else {
-                    actions.onSwapActivate(content.id);
-                  }
+                  actions.onSwapActivate(content.id);
                 }}
                 aria-label={t("contentItem.swapPosition")}
               >
@@ -253,8 +236,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.resolveStarActionLabel === next.resolveStarActionLabel &&
       prev.contentSortMode === next.contentSortMode &&
       prev.swapSourceContentIds.length === next.swapSourceContentIds.length &&
-      prev.swapSourceContentIds.every((id, i) => id === next.swapSourceContentIds[i]) &&
-      prev.isSwapSourceStarred === next.isSwapSourceStarred
+      prev.swapSourceContentIds.every((id, i) => id === next.swapSourceContentIds[i])
     );
   },
 );

@@ -60,7 +60,6 @@ export interface BaseContentItemProps {
   onContextMenuOpen?: (contentId: ContentId) => ContentId[];
   contentSortMode: SortMode;
   swapSourceContentIds: ContentId[];
-  isSwapSourceStarred: boolean | null;
 }
 
 export interface ContentItemTooltipProps extends Omit<TooltipProps, "children"> {
@@ -83,7 +82,6 @@ export interface BaseContentItemBodyProps {
   onContextMenuOpen?: (contentId: ContentId) => ContentId[];
   contentSortMode: SortMode;
   swapSourceContentIds: ContentId[];
-  isSwapSourceStarred: boolean | null;
 }
 
 export interface VirtualizedRowProps {

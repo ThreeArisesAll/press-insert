@@ -49,7 +49,6 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   onContextMenuOpen,
   contentSortMode,
   swapSourceContentIds,
-  isSwapSourceStarred,
 }) => {
   const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
 
@@ -92,7 +91,6 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         onContextMenuOpen={onContextMenuOpen}
         contentSortMode={contentSortMode}
         swapSourceContentIds={swapSourceContentIds}
-        isSwapSourceStarred={isSwapSourceStarred}
       />
     </div>
   );

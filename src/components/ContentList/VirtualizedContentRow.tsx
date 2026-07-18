@@ -125,7 +125,6 @@ export const VirtualizedContentRow = ({
         onContextMenuOpen={onContextMenuOpen}
         contentSortMode={contentSortMode}
         swapSourceContentIds={swapSourceContentIds}
-        isSwapSourceStarred={isSwapSourceStarred}
       />
     </div>
   );

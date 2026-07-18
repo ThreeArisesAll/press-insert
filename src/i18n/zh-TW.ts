@@ -832,7 +832,6 @@ export const zhTW: typeof zhCN = {
     swapPositionShortcutHint: "交換位置或移動到其他庫（選中內容後按 {{shortcut}} 鍵）",
     moveCrossLibraryShortcutHint: "移動到其他庫（選中內容後按 {{shortcut}} 鍵）",
     cancelSwap: "取消移動",
-    swapWith: "移動到這裡",
     swapCrossGroupDisabled: "無法在星標內容和非星標內容之間交換",
     swapSameLibraryDisabled: "無法將內容移動到同一個庫",
     refreshThumbnail: "重新整理縮圖",

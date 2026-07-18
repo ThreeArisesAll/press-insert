@@ -857,7 +857,6 @@ export const ja: typeof zhCN = {
     swapPositionShortcutHint: "位置を交換または別のライブラリに移動（選択後 {{shortcut}} キーを押す）",
     moveCrossLibraryShortcutHint: "別のライブラリに移動（選択後 {{shortcut}} キーを押す）",
     cancelSwap: "移動をキャンセル",
-    swapWith: "ここに移動",
     swapCrossGroupDisabled: "スター付きとスターなしの内容間では移動できません",
     swapSameLibraryDisabled: "同じライブラリには移動できません",
     refreshThumbnail: "サムネイルを更新",

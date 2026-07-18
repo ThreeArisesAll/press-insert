@@ -875,7 +875,6 @@ export const en: typeof zhCN = {
     swapPositionShortcutHint: "Swap position or move to another library (press {{shortcut}} when selected)",
     moveCrossLibraryShortcutHint: "Move to another library (press {{shortcut}} when selected)",
     cancelSwap: "Cancel swap",
-    swapWith: "Swap with",
     swapCrossGroupDisabled: "Cannot swap between starred and non-starred content",
     swapSameLibraryDisabled: "Cannot move content to the same library",
     refreshThumbnail: "Refresh thumbnail",
