@@ -1,7 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
-import { useModalStore } from "../../../../store";
-import { MapPin } from "../../../Icon";
 import { STYLES } from "../constants";
 import { onNullableIntChange, sanitizeNumberInput } from "../utils";
 import { SettingRow, SectionTitle } from "./shared";
@@ -9,7 +7,6 @@ import { SettingRow, SectionTitle } from "./shared";
 export function DataStorage() {
   const { t } = useTranslation();
   const { prefs, updatePrefs: savePrefs } = useHotkeySettings();
-  const openModal = useModalStore((s) => s.openModal);
 
   if (!prefs) {
     return (
@@ -50,15 +47,6 @@ export function DataStorage() {
           />
         </SettingRow>
       </div>
-
-      <button
-        type="button"
-        onClick={() => openModal("findLostFiles")}
-        className={`px-3 py-2 mt-4 w-full inline-flex items-center justify-center gap-1 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
-      >
-        <MapPin className="h-4 w-4" />
-        {t("findLostFiles.openButton")}
-      </button>
     </div>
   );
 }

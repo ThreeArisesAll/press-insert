@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon, Folder } from "../../../../components/Icon";
+import { Icon, Folder, MapPin } from "../../../../components/Icon";
+import { useModalStore } from "../../../../store";
 import { useLibraries } from "../../../../store/useLibraryStore";
 import { useContents } from "../../../../store/useContentDataStore";
 import { CONTENT_TYPE } from "../../../../constants/contentType";
@@ -16,6 +17,7 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
   // App-wide stores keep the overview in sync with imports and mutations.
   const libraries = useLibraries();
   const contents = useContents();
+  const openModal = useModalStore((s) => s.openModal);
 
   const clipboardLibraries = libraries.filter((l) => l.library_type === "clipboard").length;
   const customLibraries = libraries.filter((l) => l.library_type === "custom").length;
@@ -58,8 +60,16 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
 
       <button
         type="button"
-        onClick={onOpenImportExportWizard}
+        onClick={() => openModal("findLostFiles")}
         className={`px-3 py-2 mt-4 w-full inline-flex items-center justify-center gap-1 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
+      >
+        <MapPin className="h-4 w-4" />
+        {t("findLostFiles.openButton")}
+      </button>
+      <button
+        type="button"
+        onClick={onOpenImportExportWizard}
+        className={`px-3 py-2 mt-2 w-full inline-flex items-center justify-center gap-1 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
       >
         <Folder className="h-4 w-4" />
         {t("settings.importExport")}
