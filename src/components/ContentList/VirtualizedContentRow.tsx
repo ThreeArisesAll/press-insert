@@ -66,7 +66,7 @@ export const VirtualizedContentRow = ({
   const handleSelect = (event: React.MouseEvent<HTMLDivElement>) => {
     // ponytail: non-manual sort + swap active → card-body click disabled. Position swap
     // is sort-determined (meaningless) and this list is single-library so every click
-    // only errored with swapSameLibraryDisabled. Use the MapPin button to execute
+    // only errored with swapSameLibraryDisabled. Use the ArrowUpDown button to execute
     // cross-library move; Escape cancels. Guard auto-clears when swap closes.
     if (contentSortMode !== "manual" && swapSourceContentIds.length > 0) {
       return;

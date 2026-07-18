@@ -1,6 +1,6 @@
 import React, { useMemo, useRef } from "react";
 import { useI18n } from "../../i18n";
-import { Star, StarFilled, Edit, Trash, MapPin, CopyIcon } from "../Icon";
+import { Star, StarFilled, Edit, Trash, ArrowUpDown, CopyIcon } from "../Icon";
 import AiActions, { type AiActionsHandle } from "../AiActions";
 import { Tooltip } from "../Tooltip";
 import { RapidIdInlineEditor } from "./RapidIdInlineEditor";
@@ -102,7 +102,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                       className={`w-3 h-3 transition-colors duration-200 ${
                         isSelected ?
                           "text-background group-hover:text-foreground"
-                        : "text-secondary/80 group-hover:text-primary"
+                        : "text-secondary/60 group-hover:text-primary"
                       }`.trim()}
                     />
                   : <Star className="w-3 h-3" />}
@@ -121,7 +121,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               <button
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
-                  isSwapSource ? "!bg-secondary/80 !rounded-full text-background" : ""
+                  isSwapSource ? "!bg-secondary/60 !rounded-full text-background" : ""
                 } ${isSwapPending && !isSwapSource ? "pointer-events-none opacity-40" : "opacity-100 cursor-pointer"}`.trim()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -129,7 +129,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 }}
                 aria-label={t("contentItem.swapPosition")}
               >
-                <MapPin className="w-3 h-3" />
+                <ArrowUpDown className="w-3 h-3" />
               </button>
             </Tooltip>
 
