@@ -63,6 +63,10 @@ impl Database {
                  file_path = ?2,
                  note_text = ?3,
                  content_fingerprint = NULL,
+                 -- ponytail: preserve thumbnail_fingerprint when thumbnail_path is
+                 -- unchanged (e.g. editing note/url); clear it when the thumbnail
+                 -- is replaced or removed. RHS reads the pre-update row value.
+                 thumbnail_fingerprint = CASE WHEN thumbnail_path IS ?6 THEN thumbnail_fingerprint ELSE NULL END,
                  updated_at = ?4,
                  url_value = ?5,
                  thumbnail_path = ?6

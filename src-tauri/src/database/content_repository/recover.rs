@@ -1,11 +1,16 @@
-//! Find-lost-files recovery: relink file contents whose `file_path` no longer
-//! exists by scanning directories and matching `content_fingerprint` + extension.
+//! Find-lost-files recovery: relink content records whose on-disk file no longer
+//! exists by scanning directories and matching a stored fingerprint + extension.
 //!
-//! A file is "lost" when its stored `file_path` doesn't exist on disk (file was
+//! Two loss kinds are covered:
+//! - **`file_path`** (`content_type = 'file'`): matched by `content_fingerprint`.
+//! - **`thumbnail_path`** (`content_type = 'url'`): matched by `thumbnail_fingerprint`
+//!   (sha256 of the thumbnail bytes, populated by `update_content_thumbnail`).
+//!
+//! A file is "lost" when its stored path doesn't exist on disk (file was
 //! moved, renamed, or deleted externally). Recovery scans candidate directories
 //! for files whose sha256 hash + extension both match a lost content record,
-//! then updates `file_path` to point at the rediscovered file. The
-//! `content_fingerprint` is preserved (file content hasn't changed).
+//! then updates the path column to point at the rediscovered file. The
+//! fingerprint is preserved (file content hasn't changed).
 //!
 //! Two fingerprint formats are supported:
 //! - **Clipboard BinaryFile** (screenshots etc.): `sha256(raw_bytes)` — stored
@@ -43,6 +48,17 @@ struct LostFileContent {
     note_trimmed: String,
     /// Tags normalized + joined by "," (empty string if no tags) — used for import fingerprint.
     tags_joined: String,
+    /// Which column to relink when a match is found.
+    target: LostTarget,
+}
+
+/// Which path column of a content row is lost and needs relinking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LostTarget {
+    /// `file_path` for `content_type = 'file'` — relink via `file_path`.
+    FilePath,
+    /// `thumbnail_path` for `content_type = 'url'` — relink via `thumbnail_path`.
+    ThumbnailPath,
 }
 
 /// Input for the find-lost-files command.
@@ -68,12 +84,16 @@ pub struct FindLostFilesResult {
 
 impl Database {
     /// Return all file-type contents that have a `content_fingerprint` but whose
-    /// `file_path` no longer exists on disk.
+    /// `file_path` no longer exists on disk, plus URL-type contents whose
+    /// `thumbnail_path` no longer exists on disk (matched by `thumbnail_fingerprint`).
     ///
     /// `note_text` and `tags` are also fetched so the import-format fingerprint
     /// (`sha256("file|{sha256(bytes)}|{note}|{tags}")`) can be reconstructed
     /// during matching.
     fn get_lost_file_contents(&self) -> rusqlite::Result<Vec<LostFileContent>> {
+        let mut lost = Vec::new();
+
+        // 1. file_path losses (content_type = 'file')
         let mut stmt = self.conn.prepare(
             "SELECT id, content_fingerprint, file_path, note_text, tags
              FROM contents
@@ -92,7 +112,6 @@ impl Database {
             ))
         })?;
 
-        let mut lost = Vec::new();
         for row in rows {
             let (id, fingerprint, file_path, note_text, tags_json) = row?;
             // ponytail: filesystem check in Rust — SQLite can't probe disk
@@ -111,17 +130,71 @@ impl Database {
                     extension,
                     note_trimmed,
                     tags_joined,
+                    target: LostTarget::FilePath,
                 });
             }
         }
+
+        // 2. thumbnail_path losses (content_type = 'url') — matched by
+        // thumbnail_fingerprint (sha256 of thumbnail bytes), not content_fingerprint.
+        let mut stmt = self.conn.prepare(
+            "SELECT id, thumbnail_fingerprint, thumbnail_path
+             FROM contents
+             WHERE content_type = 'url'
+               AND thumbnail_fingerprint IS NOT NULL
+               AND thumbnail_path IS NOT NULL",
+        )?;
+
+        let rows = stmt.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+
+        for row in rows {
+            let (id, fingerprint, thumbnail_path) = row?;
+            if !Path::new(&thumbnail_path).exists() {
+                let extension = Path::new(&thumbnail_path)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|s| s.to_lowercase())
+                    .unwrap_or_default();
+                // Thumbnails use Format 1 (raw sha256) — no note/tags composite.
+                lost.push(LostFileContent {
+                    id,
+                    fingerprint,
+                    extension,
+                    note_trimmed: String::new(),
+                    tags_joined: String::new(),
+                    target: LostTarget::ThumbnailPath,
+                });
+            }
+        }
+
         Ok(lost)
     }
 
-    /// Update `file_path` for a content record without clearing `content_fingerprint`.
-    /// Used by recovery — the file content hasn't changed, only its location.
-    fn relink_content_file_path(&self, id: ContentId, new_path: &str) -> rusqlite::Result<()> {
+    /// Update `file_path` or `thumbnail_path` for a content record without
+    /// clearing `content_fingerprint` / `thumbnail_fingerprint`. Used by recovery
+    /// — the file content hasn't changed, only its location.
+    fn relink_content_path(
+        &self,
+        id: ContentId,
+        target: LostTarget,
+        new_path: &str,
+    ) -> rusqlite::Result<()> {
+        let sql = match target {
+            LostTarget::FilePath => {
+                "UPDATE contents SET file_path = ?1, updated_at = ?2 WHERE id = ?3"
+            }
+            LostTarget::ThumbnailPath => {
+                "UPDATE contents SET thumbnail_path = ?1, updated_at = ?2 WHERE id = ?3"
+            }
+        };
         self.conn.execute(
-            "UPDATE contents SET file_path = ?1, updated_at = ?2 WHERE id = ?3",
+            sql,
             rusqlite::params![new_path, chrono::Utc::now().timestamp(), id],
         )?;
         Ok(())
@@ -192,14 +265,14 @@ fn matches_fingerprint(candidate: &LostFileContent, file_hash: &str) -> bool {
 }
 
 /// Recursively walk `dir`, hashing files whose extension appears in `ext_map`.
-/// Matched content IDs and their new paths are collected into `found`.
+/// Matched content IDs, their new paths, and relink targets are collected into `found`.
 ///
 /// ponytail: std::fs::read_dir recursion (no walkdir dep). Symlinks are skipped
 /// to avoid cycles. Extension pre-filter avoids hashing irrelevant files.
 fn walk_dir(
     dir: &Path,
     ext_map: &mut HashMap<String, Vec<LostFileContent>>,
-    found: &mut Vec<(i64, String)>,
+    found: &mut Vec<(i64, LostTarget, String)>,
 ) {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
@@ -237,7 +310,7 @@ fn walk_dir(
             let mut i = 0;
             while i < candidates.len() {
                 if matches_fingerprint(&candidates[i], &file_hash) {
-                    found.push((candidates[i].id, path_str.clone()));
+                    found.push((candidates[i].id, candidates[i].target, path_str.clone()));
                     candidates.swap_remove(i);
                 } else {
                     i += 1;
@@ -309,7 +382,7 @@ pub async fn find_lost_files(
             }
 
             // 3. Walk directories, collect matches
-            let mut found: Vec<(i64, String)> = Vec::new();
+            let mut found: Vec<(i64, LostTarget, String)> = Vec::new();
             for dir in &scan_dirs {
                 if ext_map.values().all(|v| v.is_empty()) {
                     break; // all fingerprints matched
@@ -320,8 +393,8 @@ pub async fn find_lost_files(
             // 4. Relink matched contents in DB
             if !found.is_empty() {
                 with_database(&app_handle, |db| {
-                    for (id, new_path) in &found {
-                        db.relink_content_file_path(*id, new_path)
+                    for (id, target, new_path) in &found {
+                        db.relink_content_path(*id, *target, new_path)
                             .map_err(PressInsertError::Database)?;
                     }
                     Ok(())
@@ -416,6 +489,7 @@ mod tests {
             extension: extension.to_string(),
             note_trimmed: note.to_string(),
             tags_joined: tags.to_string(),
+            target: LostTarget::FilePath,
         }
     }
 
@@ -467,7 +541,8 @@ mod tests {
             )
             .unwrap();
 
-        db.relink_content_file_path(id, "/new/path.png").unwrap();
+        db.relink_content_path(id, LostTarget::FilePath, "/new/path.png")
+            .unwrap();
 
         let (path, fp): (String, String) = db
             .conn
@@ -685,6 +760,225 @@ mod tests {
 
         // Verify the pre-computed parts actually reconstruct the fingerprint
         assert!(matches_fingerprint(&lost[0], &file_hash));
+    }
+
+    // --- Thumbnail loss detection + recovery (URL content) ---
+
+    /// Seed a URL content row with `thumbnail_path` + `thumbnail_fingerprint`,
+    /// bypassing create_content (which doesn't set thumbnail_fingerprint).
+    fn seed_url_content_with_thumbnail(
+        db: &Database,
+        library_id: i64,
+        rapid_id: i64,
+        thumbnail_path: &str,
+        thumbnail_fingerprint: &str,
+    ) {
+        db.conn
+            .execute(
+                "INSERT INTO contents (rapid_id, library_id, content_type, url_value, thumbnail_path, thumbnail_fingerprint, tags, is_starred, position, created_at, updated_at)
+                 VALUES (?1, ?2, 'url', 'https://example.com', ?3, ?4, '[]', 0, 0, 0, 0)",
+                rusqlite::params![rapid_id, library_id, thumbnail_path, thumbnail_fingerprint],
+            )
+            .expect("seed url content with thumbnail");
+    }
+
+    #[test]
+    fn get_lost_file_contents_detects_missing_thumbnail() {
+        // URL content whose thumbnail_path no longer exists should be reported
+        // as lost, matched by thumbnail_fingerprint.
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        let temp = tempfile::tempdir().unwrap();
+        let existing_thumb = temp.path().join("exists.jpg");
+        std::fs::write(&existing_thumb, b"thumb").unwrap();
+
+        seed_url_content_with_thumbnail(
+            &db,
+            lib,
+            1,
+            existing_thumb.to_str().unwrap(),
+            "fp-existing",
+        );
+        seed_url_content_with_thumbnail(&db, lib, 2, "/nonexistent/missing.jpg", "fp-missing");
+
+        let lost = db.get_lost_file_contents().unwrap();
+        assert_eq!(lost.len(), 1, "only the missing thumbnail should be lost");
+        assert_eq!(lost[0].fingerprint, "fp-missing");
+        assert_eq!(lost[0].extension, "jpg");
+        assert_eq!(lost[0].target, LostTarget::ThumbnailPath);
+    }
+
+    #[test]
+    fn get_lost_file_contents_skips_url_without_thumbnail_fingerprint() {
+        // URL content with a missing thumbnail but NULL thumbnail_fingerprint
+        // (e.g. imported before this column existed) is not recoverable by hash —
+        // don't report it as lost (nothing to match against).
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        db.conn
+            .execute(
+                "INSERT INTO contents (rapid_id, library_id, content_type, url_value, thumbnail_path, tags, is_starred, position, created_at, updated_at)
+                 VALUES (?1, ?2, 'url', 'https://example.com', '/nonexistent/old.jpg', '[]', 0, 0, 0, 0)",
+                rusqlite::params![1, lib],
+            )
+            .unwrap();
+
+        let lost = db.get_lost_file_contents().unwrap();
+        assert!(
+            lost.is_empty(),
+            "URL with NULL thumbnail_fingerprint should not be reported"
+        );
+    }
+
+    #[test]
+    fn relink_updates_thumbnail_path_preserving_fingerprint() {
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        seed_url_content_with_thumbnail(&db, lib, 1, "/old/thumb.jpg", "thumb-fp");
+        let id: ContentId = db
+            .conn
+            .query_row(
+                "SELECT id FROM contents WHERE thumbnail_path = '/old/thumb.jpg'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        db.relink_content_path(id, LostTarget::ThumbnailPath, "/new/thumb.jpg")
+            .unwrap();
+
+        let (path, fp): (String, String) = db
+            .conn
+            .query_row(
+                "SELECT thumbnail_path, thumbnail_fingerprint FROM contents WHERE id = ?1",
+                rusqlite::params![id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(path, "/new/thumb.jpg");
+        assert_eq!(fp, "thumb-fp", "thumbnail_fingerprint must be preserved");
+    }
+
+    #[test]
+    fn walk_dir_matches_thumbnail_fingerprint_and_relinks() {
+        // End-to-end: a URL content's thumbnail is moved to a new location.
+        // Scanning should find it by thumbnail_fingerprint (sha256 of bytes)
+        // and the relink should update thumbnail_path.
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+        let temp = tempfile::tempdir().unwrap();
+
+        let thumb_data = b"jpeg-thumbnail-bytes";
+        let thumb_fp = format!("{:x}", Sha256::digest(thumb_data));
+        let old_path = temp.path().join("old_thumb.jpg");
+        let new_path = temp.path().join("subdir").join("renamed.jpg");
+        std::fs::create_dir_all(new_path.parent().unwrap()).unwrap();
+        std::fs::write(&new_path, thumb_data).unwrap();
+        // old_path does NOT exist — simulating the moved/renamed thumbnail
+
+        seed_url_content_with_thumbnail(&db, lib, 1, old_path.to_str().unwrap(), &thumb_fp);
+
+        let lost = db.get_lost_file_contents().unwrap();
+        assert_eq!(lost.len(), 1);
+        assert_eq!(lost[0].target, LostTarget::ThumbnailPath);
+
+        // Build ext_map and walk the temp dir to find the moved thumbnail
+        let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
+        ext_map.insert("jpg".to_string(), vec![lost.into_iter().next().unwrap()]);
+        let mut found: Vec<(i64, LostTarget, String)> = Vec::new();
+        walk_dir(temp.path(), &mut ext_map, &mut found);
+
+        assert_eq!(found.len(), 1, "moved thumbnail should be found by hash");
+        assert_eq!(found[0].1, LostTarget::ThumbnailPath);
+
+        // Relink and verify
+        db.relink_content_path(found[0].0, found[0].1, &found[0].2)
+            .unwrap();
+        let new_thumbnail_path: String = db
+            .conn
+            .query_row(
+                "SELECT thumbnail_path FROM contents WHERE id = ?1",
+                rusqlite::params![found[0].0],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            new_thumbnail_path,
+            new_path.to_string_lossy(),
+            "thumbnail_path should point at the rediscovered file"
+        );
+    }
+
+    #[test]
+    fn update_content_preserves_thumbnail_fingerprint_when_path_unchanged() {
+        // update_content for URL type must preserve thumbnail_fingerprint when
+        // the thumbnail_path is the same (e.g. user only edited the note).
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        let temp = tempfile::tempdir().unwrap();
+        let thumb = temp.path().join("thumb.jpg");
+        std::fs::write(&thumb, b"thumb-data").unwrap();
+        let thumb_path = thumb.to_string_lossy().to_string();
+
+        seed_url_content_with_thumbnail(&db, lib, 1, &thumb_path, "preserve-me");
+        let seeded_id: i64 = db
+            .conn
+            .query_row(
+                "SELECT id FROM contents WHERE thumbnail_path = ?1",
+                rusqlite::params![&thumb_path],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        // update_content with the SAME thumbnail_path (e.g. note edited)
+        db.update_content(crate::database::UpdateContentInput {
+            id: seeded_id,
+            text_value: None,
+            file_path: None,
+            note_text: Some("new note".to_string()),
+            url_value: Some("https://example.com".to_string()),
+            thumbnail_path: Some(thumb_path.clone()),
+        })
+        .unwrap();
+
+        let fp: Option<String> = db
+            .conn
+            .query_row(
+                "SELECT thumbnail_fingerprint FROM contents WHERE id = ?1",
+                rusqlite::params![seeded_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            fp.as_deref(),
+            Some("preserve-me"),
+            "fingerprint preserved when path unchanged"
+        );
+
+        // update_content with a DIFFERENT thumbnail_path — fingerprint cleared
+        db.update_content(crate::database::UpdateContentInput {
+            id: seeded_id,
+            text_value: None,
+            file_path: None,
+            note_text: Some("new note".to_string()),
+            url_value: Some("https://example.com".to_string()),
+            thumbnail_path: Some("/different/thumb.jpg".to_string()),
+        })
+        .unwrap();
+
+        let fp: Option<String> = db
+            .conn
+            .query_row(
+                "SELECT thumbnail_fingerprint FROM contents WHERE id = ?1",
+                rusqlite::params![seeded_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(fp, None, "fingerprint cleared when path changes");
     }
 
     // --- Manual file creation + FilePath clipboard (format 1 fingerprint) ---

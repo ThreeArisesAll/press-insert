@@ -8,6 +8,7 @@
 use super::media::collect_content_file_paths;
 use crate::database::*;
 use crate::error::PressInsertError;
+use sha2::Digest;
 
 impl Database {
     pub fn transfer_content_to_library(
@@ -130,6 +131,15 @@ pub async fn update_content_thumbnail(
     input: crate::database::UpdateContentThumbnailInput,
 ) -> Result<Content, PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    // ponytail: compute thumbnail fingerprint before acquiring the DB lock —
+    // file I/O outside the transaction. sha256(thumbnail_bytes) lets
+    // find-lost-files recover URL thumbnails moved/renamed on disk.
+    let thumbnail_fingerprint: Option<String> = match &input.thumbnail_path {
+        Some(path) if !path.trim().is_empty() => std::fs::read(path)
+            .ok()
+            .map(|bytes| format!("{:x}", sha2::Sha256::digest(&bytes))),
+        _ => None,
+    };
     crate::database::with_database(&app_handle, |db| {
         let existing = db
             .get_content(input.id)
@@ -142,8 +152,8 @@ pub async fn update_content_thumbnail(
         let candidate_paths = collect_content_file_paths(&existing);
         let now = chrono::Utc::now().timestamp();
         db.conn.execute(
-            "UPDATE contents SET thumbnail_path = ?1, content_fingerprint = NULL, updated_at = ?2 WHERE id = ?3",
-            params![input.thumbnail_path, now, input.id],
+            "UPDATE contents SET thumbnail_path = ?1, thumbnail_fingerprint = ?2, content_fingerprint = NULL, updated_at = ?3 WHERE id = ?4",
+            params![input.thumbnail_path, thumbnail_fingerprint, now, input.id],
         )
         .map_err(PressInsertError::Database)?;
         db.cleanup_candidate_file_paths(

@@ -80,11 +80,24 @@ impl Database {
                 updated_at INTEGER NOT NULL,
                 url_value TEXT,
                 thumbnail_path TEXT,
+                thumbnail_fingerprint TEXT,
                 rapid_alias TEXT,
                 FOREIGN KEY (library_id) REFERENCES libraries(id) ON DELETE CASCADE
             )",
             [],
         )?;
+
+        // ponytail: idempotent ALTER for pre-existing DBs created before
+        // thumbnail_fingerprint existed. SQLite errors on duplicate column;
+        // that single case is the no-op success path.
+        match self.conn.execute(
+            "ALTER TABLE contents ADD COLUMN thumbnail_fingerprint TEXT",
+            [],
+        ) {
+            Ok(_) => {}
+            Err(ref e) if e.to_string().contains("duplicate column") => {}
+            Err(e) => return Err(e),
+        }
 
         self.conn.execute(
             "CREATE TABLE IF NOT EXISTS settings (
