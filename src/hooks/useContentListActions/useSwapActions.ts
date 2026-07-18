@@ -104,9 +104,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
               persistPositions(targetLibId, [{ id: targetContentId, position: swapResult.positions[1].position }]),
             ]);
           }
-          if (scope === "content-list") {
-            playSound("/sounds/success-3.mp3");
-          }
+          playSound("/sounds/success-3.mp3");
         } catch (error) {
           console.error(`Failed to persist content swap from ${scope}:`, error);
           useContentDataStore.getState().setContents(allContents);
@@ -168,9 +166,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
           libraries.set(r.library_id, lib);
         }
         await Promise.all([...libraries.entries()].map(([lib, pos]) => persistPositions(lib, pos)));
-        if (scope === "content-list") {
-          playSound("/sounds/success-3.mp3");
-        }
+        playSound("/sounds/success-3.mp3");
       } catch (error) {
         console.error(`Failed to persist group move from ${scope}:`, error);
         useContentDataStore.getState().setContents(allContents);
