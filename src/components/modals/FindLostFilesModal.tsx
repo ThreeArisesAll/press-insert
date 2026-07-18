@@ -5,6 +5,7 @@ import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import { useI18n } from "../../i18n";
 import { useModalStore } from "../../store";
 import { findLostFiles, type FindLostFilesResult } from "../../api";
+import { useLibraryRefresh } from "../../hooks/useLibraryRefresh";
 import { Folder, Plus, X } from "../Icon";
 
 const MAX_DIRECTORIES = 5;
@@ -14,6 +15,7 @@ export function FindLostFilesModal(): React.JSX.Element {
   const isOpen = useModalStore((s) => s.isModalOpen("findLostFiles"));
   const closeModal = useModalStore((s) => s.closeModal);
   const onClose = useCallback(() => closeModal("findLostFiles"), [closeModal]);
+  const { reloadAllData } = useLibraryRefresh();
   const [directories, setDirectories] = useState<string[]>([""]);
   const [isScanning, setIsScanning] = useState(false);
   const [result, setResult] = useState<FindLostFilesResult | null>(null);
@@ -52,6 +54,11 @@ export function FindLostFilesModal(): React.JSX.Element {
       const trimmed = directories.map((d) => d.trim()).filter((d) => d.length > 0);
       const res = await findLostFiles(trimmed.length > 0 ? trimmed : null);
       setResult(res);
+      // When files were relinked, the DB updated `file_path` for matched
+      // contents across any library — reload all data so the store stays in sync.
+      if (res.found_count > 0) {
+        await reloadAllData();
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

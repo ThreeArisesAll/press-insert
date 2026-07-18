@@ -10,7 +10,7 @@ export function useLibraryRefresh() {
   const setLibraries = useLibraryStore((state) => state.setLibraries);
   const setSelectedLibraryId = useLibraryStore((state) => state.setSelectedLibraryId);
 
-  const reloadAllDataAfterImport = useCallback(async () => {
+  const reloadAllData = useCallback(async () => {
     try {
       const refreshedLibraries = await invoke<Library[]>("get_libraries");
       const refreshedContents = await getContentsBulkApi(refreshedLibraries.map((library) => library.id));
@@ -23,9 +23,9 @@ export function useLibraryRefresh() {
       useContentDataStore.getState().setContents(refreshedContents);
       setSelectedLibraryId(validSelectedId);
     } catch (error) {
-      console.error("[useLibraryRefresh] Failed to reload data after import:", error);
+      console.error("[useLibraryRefresh] Failed to reload all data:", error);
     }
   }, [setLibraries, setSelectedLibraryId]);
 
-  return { reloadAllDataAfterImport };
+  return { reloadAllData };
 }

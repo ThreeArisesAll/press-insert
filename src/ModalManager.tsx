@@ -80,7 +80,7 @@ export function ModalManager({
 
   const isPro = useIsPro();
 
-  const { reloadAllDataAfterImport } = useLibraryRefresh();
+  const { reloadAllData } = useLibraryRefresh();
 
   const renameLibraryParams = openModals.get("renameLibrary");
   const renamingLibraryId = renameLibraryParams?.libraryId as LibraryId | undefined;
@@ -150,7 +150,7 @@ export function ModalManager({
         return {
           isOpen: true,
           onClose: () => closeModal("importExportWizard"),
-          onImportFinished: reloadAllDataAfterImport,
+          onImportFinished: reloadAllData,
           isProUser: isPro,
         };
 

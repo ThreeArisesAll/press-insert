@@ -24,7 +24,7 @@ describe("useLibraryRefresh", () => {
     useContentDataStore.setState({ contents: [] });
   });
 
-  describe("reloadAllDataAfterImport", () => {
+  describe("reloadAllData", () => {
     it("reloads libraries, contents, and updates selected library ID", async () => {
       const libraries = [
         createLibrary({ id: asLibraryId(10), library_type: LIBRARY_TYPE_CLIPBOARD }),
@@ -44,7 +44,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       await act(async () => {
-        await result.current.reloadAllDataAfterImport();
+        await result.current.reloadAllData();
       });
 
       expect(useLibraryStore.getState().libraries.map((l) => l.id)).toEqual([10, 20]);
@@ -68,7 +68,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       await act(async () => {
-        await result.current.reloadAllDataAfterImport();
+        await result.current.reloadAllData();
       });
 
       expect(useLibraryStore.getState().selectedLibraryId).toBe(20);
@@ -90,7 +90,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       await act(async () => {
-        await result.current.reloadAllDataAfterImport();
+        await result.current.reloadAllData();
       });
 
       expect(useLibraryStore.getState().selectedLibraryId).toBe(10);
@@ -103,13 +103,10 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       await act(async () => {
-        await result.current.reloadAllDataAfterImport();
+        await result.current.reloadAllData();
       });
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "[useLibraryRefresh] Failed to reload data after import:",
-        expect.any(Error),
-      );
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[useLibraryRefresh] Failed to reload all data:", expect.any(Error));
       consoleErrorSpy.mockRestore();
     });
   });
