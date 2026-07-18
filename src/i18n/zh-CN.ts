@@ -985,9 +985,9 @@ export const zhCN = {
   findLostFiles: {
     title: "查找丢失文件",
     description:
-      "通过扫描目录中的文件指纹和扩展名，为丢失了文件路径的文件内容重新匹配文件。匹配条件：sha256 指纹 + 文件扩展名二者必须全部匹配。",
+      "通过扫描目录中的文件指纹和扩展名，为丢失文件路径的内容重新匹配文件。匹配条件：sha256 指纹 + 文件扩展名，二者必须全部匹配。",
     scanDirectories: "扫描目录",
-    scanDirectoriesDesc: "最多可添加 5 个目录。留空则扫描系统常用目录（下载、桌面、文档、图片）。",
+    scanDirectoriesDesc: "最多可添加 5 个目录，留空则扫描系统常用目录（下载、桌面、文档、图片）。",
     addDirectory: "添加目录",
     directoryPlaceholder: "目录路径",
     browse: "浏览",
