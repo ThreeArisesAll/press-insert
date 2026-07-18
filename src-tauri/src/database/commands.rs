@@ -2,6 +2,7 @@ use tauri::AppHandle;
 
 use super::models::*;
 use crate::error::PressInsertError;
+use super::content_repository::{FindLostFilesInput, FindLostFilesResult};
 
 /// Generates a `#[tauri::command]` that forwards `app_handle` (+ optional arg) to a repo fn.
 macro_rules! db_command {
@@ -194,6 +195,11 @@ db_command!(
 db_command!(
     /// Update the thumbnail path of a content item.
     update_content_thumbnail(UpdateContentThumbnailInput) -> Content => super::content_repository::update_content_thumbnail
+);
+
+db_command!(
+    /// Scan directories to find files matching lost content records by fingerprint + extension.
+    find_lost_files(FindLostFilesInput) -> FindLostFilesResult => super::content_repository::find_lost_files
 );
 
 // ── Settings commands ─────────────────────────────────────────────────────

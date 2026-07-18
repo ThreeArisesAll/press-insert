@@ -16,14 +16,43 @@ mod update;
 use crate::database::*;
 use crate::error::PressInsertError;
 
+use sha2::Digest;
+
 pub async fn create_content(
     app_handle: AppHandle,
     input: CreateContentInput,
 ) -> Result<Content, PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     super::media::validate_content_media_paths(&input)?;
+
+    // Compute content_fingerprint for file-type content so that the
+    // find-lost-files feature can recover manually-added files too.
+    // validate_content_media_paths already confirmed the file exists, so
+    // read failures here are rare (race condition / permission). On failure,
+    // fingerprint stays None — the content is created without one, matching
+    // pre-existing behavior (not recoverable by fingerprint, only by path).
+    let fingerprint: Option<String> = if input.content_type == "file" {
+        input
+            .file_path
+            .as_deref()
+            .and_then(|path| std::fs::read(path).ok())
+            .map(|bytes| format!("{:x}", sha2::Sha256::digest(&bytes)))
+    } else {
+        None
+    };
+
     crate::database::with_database(&app_handle, |db| {
         let created_content = db.create_content(input)?;
+
+        // Backfill content_fingerprint via UPDATE (create_content's INSERT
+        // doesn't set it). Same Mutex lock guarantees no concurrent write.
+        if let Some(ref fp) = fingerprint {
+            db.conn.execute(
+                "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",
+                rusqlite::params![fp, created_content.id],
+            )?;
+        }
+
         crate::database::enforce_library_item_limit_with_cleanup(
             db,
             created_content.library_id,

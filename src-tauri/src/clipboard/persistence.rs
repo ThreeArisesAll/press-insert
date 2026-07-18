@@ -56,11 +56,18 @@ pub fn save_content_static(
             crate::services::create_clipboard_url_content(app_handle, &app_data_dir, url)?
         }
         ClipboardContent::FilePath(ref file_path) => {
+            // Compute content fingerprint (sha256 of file bytes) so that
+            // find-lost-files can recover FilePath clipboard content too.
+            // Read failure → None: falls back to file_path dedup (existing
+            // behavior) and is simply not recoverable by fingerprint.
+            let fingerprint = fs::read(file_path)
+                .ok()
+                .map(|bytes| format!("{:x}", Sha256::digest(&bytes)));
             crate::services::create_clipboard_file_content(
                 app_handle,
                 &app_data_dir,
                 file_path,
-                None,
+                fingerprint.as_deref(),
             )?
         }
         // ponytail: raw clipboard bytes (screenshots, DIB, TIFF) have no

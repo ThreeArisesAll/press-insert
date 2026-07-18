@@ -1,0 +1,167 @@
+import React, { useCallback, useState } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import ModalTemplate, { ModalSection, ModalActions, ModalButton } from "./common/ModalTemplate";
+import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
+import { useI18n } from "../../i18n";
+import { useModalStore } from "../../store";
+import { findLostFiles, type FindLostFilesResult } from "../../api";
+import { Folder, Search, Plus, X } from "../Icon";
+
+const MAX_DIRECTORIES = 5;
+
+export function FindLostFilesModal(): React.JSX.Element {
+  const { t } = useI18n();
+  const isOpen = useModalStore((s) => s.isModalOpen("findLostFiles"));
+  const closeModal = useModalStore((s) => s.closeModal);
+  const onClose = useCallback(() => closeModal("findLostFiles"), [closeModal]);
+  const [directories, setDirectories] = useState<string[]>([""]);
+  const [isScanning, setIsScanning] = useState(false);
+  const [result, setResult] = useState<FindLostFilesResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleBrowse = async (index: number) => {
+    try {
+      const selected = await open({ directory: true, multiple: false });
+      if (typeof selected === "string") {
+        setDirectories((prev) => prev.map((d, i) => (i === index ? selected : d)));
+      }
+    } catch {
+      // user cancelled or dialog unavailable
+    }
+  };
+
+  const handleDirectoryChange = (index: number, value: string) => {
+    setDirectories((prev) => prev.map((d, i) => (i === index ? value : d)));
+  };
+
+  const handleAddDirectory = () => {
+    if (directories.length < MAX_DIRECTORIES) {
+      setDirectories((prev) => [...prev, ""]);
+    }
+  };
+
+  const handleRemoveDirectory = (index: number) => {
+    setDirectories((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleScan = async () => {
+    setIsScanning(true);
+    setError(null);
+    setResult(null);
+    try {
+      const trimmed = directories.map((d) => d.trim()).filter((d) => d.length > 0);
+      const res = await findLostFiles(trimmed.length > 0 ? trimmed : null);
+      setResult(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleClose = () => {
+    if (isScanning) return;
+    setResult(null);
+    setError(null);
+    onClose();
+  };
+
+  return (
+    <ModalTemplate
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={
+        <span className="flex items-center gap-2">
+          <Search className="w-4 h-4" />
+          {t("findLostFiles.title")}
+        </span>
+      }
+      footer={
+        <ModalActions>
+          <ModalButton
+            variant="surface"
+            className={MODAL_FOOTER_BUTTON_CLASS}
+            onClick={handleClose}
+            disabled={isScanning}
+          >
+            {t("common.close")}
+          </ModalButton>
+          <ModalButton className={MODAL_FOOTER_BUTTON_CLASS} onClick={handleScan} disabled={isScanning}>
+            {isScanning ? t("findLostFiles.scanning") : t("findLostFiles.scan")}
+          </ModalButton>
+        </ModalActions>
+      }
+    >
+      <ModalSection>
+        <p className="text-xs text-foreground-variant mb-4">{t("findLostFiles.description")}</p>
+
+        <div className="space-y-2 mb-4">
+          <p className="text-xs font-semibold text-foreground">{t("findLostFiles.scanDirectories")}</p>
+          <p className="text-xs text-foreground-variant">{t("findLostFiles.scanDirectoriesDesc")}</p>
+          {directories.map((dir, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={dir}
+                onChange={(e) => handleDirectoryChange(index, e.target.value)}
+                placeholder={t("findLostFiles.directoryPlaceholder")}
+                disabled={isScanning}
+                className="flex-1 p-2 bg-surface rounded-lg text-foreground text-xs placeholder:text-foreground-variant perfect-flat border border-border/20"
+              />
+              <button
+                type="button"
+                onClick={() => handleBrowse(index)}
+                disabled={isScanning}
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-variant text-foreground shrink-0 transition-colors duration-200 hover:bg-primary perfect-flat disabled:opacity-40"
+                aria-label={t("findLostFiles.browse")}
+              >
+                <Folder className="w-4 h-4" />
+              </button>
+              {directories.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveDirectory(index)}
+                  disabled={isScanning}
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-variant text-foreground shrink-0 transition-colors duration-200 hover:bg-destructive perfect-flat disabled:opacity-40"
+                  aria-label={t("findLostFiles.removeDirectory")}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          ))}
+          {directories.length < MAX_DIRECTORIES && (
+            <button
+              type="button"
+              onClick={handleAddDirectory}
+              disabled={isScanning}
+              className="inline-flex items-center gap-1 px-3 py-2 text-xs text-foreground-variant hover:text-primary transition-colors duration-200 perfect-flat"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t("findLostFiles.addDirectory")}
+            </button>
+          )}
+        </div>
+
+        {error && <div className="p-4 bg-destructive/20 rounded-xl text-xs text-destructive mb-4">{error}</div>}
+
+        {result && (
+          <div className="p-4 bg-foreground/10 rounded-xl text-xs text-foreground mb-4">
+            {result.found_count > 0 ?
+              <p>{t("findLostFiles.resultFound", { found: result.found_count, lost: result.lost_count })}</p>
+            : result.lost_count === 0 ?
+              <p>{t("findLostFiles.noLostFiles")}</p>
+            : <p>{t("findLostFiles.resultNotFound", { lost: result.lost_count })}</p>}
+            {result.scanned_directories.length > 0 && (
+              <p className="mt-2 text-foreground-variant">
+                {t("findLostFiles.scannedDirs")}:
+                <br />
+                {result.scanned_directories.map((d) => `• ${d}`).join("\n")}
+              </p>
+            )}
+          </div>
+        )}
+      </ModalSection>
+    </ModalTemplate>
+  );
+}

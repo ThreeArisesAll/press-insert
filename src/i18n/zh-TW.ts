@@ -83,6 +83,7 @@ export const zhTW: typeof zhCN = {
     openUserGuide: "開啟使用者指南",
     settings: "設置",
     openSettings: "開啟設置",
+    findLostFiles: "尋找遺失檔案",
     licenseStatus: "許可證狀態",
     switchGuiLanguage: "介面語言：{{mode}}",
     licenseFree: "免費版",
@@ -986,6 +987,25 @@ export const zhTW: typeof zhCN = {
     importAdded: "新增：{{count}}",
     importUpdated: "更新：{{count}}",
     importSkipped: "跳過：{{count}}",
+  },
+
+  findLostFiles: {
+    title: "尋找遺失檔案",
+    description:
+      "通過掃描目錄中的檔案指紋和副檔名，為遺失了檔案路徑的檔案內容重新匹配檔案。匹配條件：sha256 指紋 + 檔案副檔名二者必須全部匹配。",
+    scanDirectories: "掃描目錄",
+    scanDirectoriesDesc: "最多可添加 5 個目錄。留空則掃描系統常用目錄（下載、桌面、文件、圖片）。",
+    addDirectory: "添加目錄",
+    directoryPlaceholder: "目錄路徑",
+    browse: "瀏覽",
+    removeDirectory: "移除目錄",
+    scan: "開始掃描",
+    scanning: "正在掃描…",
+    resultFound: "掃描完成：共 {{lost}} 個遺失檔案，找回 {{found}} 個。",
+    resultNotFound: "掃描完成：共 {{lost}} 個遺失檔案，未找到匹配。",
+    noLostFiles: "沒有發現遺失的檔案。",
+    scannedDirs: "已掃描目錄",
+    openButton: "尋找遺失檔案",
   },
 
   license: {

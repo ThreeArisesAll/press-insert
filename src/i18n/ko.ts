@@ -88,6 +88,7 @@ export const ko: typeof zhCN = {
     openUserGuide: "사용자 가이드 열기",
     settings: "설정",
     openSettings: "설정 열기",
+    findLostFiles: "잃어버린 파일 찾기",
     licenseStatus: "라이선스 상태",
     switchGuiLanguage: "언어: {{mode}}",
     licenseFree: "무료 버전",
@@ -1010,6 +1011,26 @@ export const ko: typeof zhCN = {
     importAdded: "추가: {{count}}",
     importUpdated: "업데이트: {{count}}",
     importSkipped: "건너뜀: {{count}}",
+  },
+
+  findLostFiles: {
+    title: "잃어버린 파일 찾기",
+    description:
+      "디렉토리를 스캔하여 파일 경로가 사라진 파일 콘텐츠를 다시 연결합니다. sha256 지문 + 파일 확장자가 모두 일치해야 합니다.",
+    scanDirectories: "스캔 디렉토리",
+    scanDirectoriesDesc:
+      "최대 5개 디렉토리를 추가할 수 있습니다. 비워두면 시스템 기본 디렉토리(다운로드, 바탕화면, 문서, 사진)를 스캔합니다.",
+    addDirectory: "디렉토리 추가",
+    directoryPlaceholder: "디렉토리 경로",
+    browse: "찾아보기",
+    removeDirectory: "디렉토리 제거",
+    scan: "스캔 시작",
+    scanning: "스캔 중…",
+    resultFound: "스캔 완료: 잃어버린 파일 {{lost}}개 중 {{found}}개 찾음.",
+    resultNotFound: "스캔 완료: 잃어버린 파일 {{lost}}개, 일치 항목 없음.",
+    noLostFiles: "잃어버린 파일이 없습니다.",
+    scannedDirs: "스캔된 디렉토리",
+    openButton: "잃어버린 파일 찾기",
   },
 
   license: {

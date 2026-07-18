@@ -45,6 +45,7 @@ type ModalPropsMap = {
   deleteContent: Record<string, never>;
   fullTextEditor: Record<string, never>;
   templateVariables: Record<string, never>;
+  findLostFiles: Record<string, never>;
 };
 
 export interface ModalManagerProps {
@@ -159,6 +160,7 @@ export function ModalManager({
       case "deleteContent":
       case "fullTextEditor":
       case "templateVariables":
+      case "findLostFiles":
       default:
         return {};
     }

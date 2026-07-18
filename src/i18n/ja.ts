@@ -82,6 +82,7 @@ export const ja: typeof zhCN = {
     openUserGuide: "ユーザーガイドを開く",
     settings: "設定",
     openSettings: "設定を開く",
+    findLostFiles: "紛失ファイルを検索",
     licenseStatus: "ライセンス状態",
     switchGuiLanguage: "言語：{{mode}}",
     licenseFree: "無料版",
@@ -1013,6 +1014,26 @@ export const ja: typeof zhCN = {
     importAdded: "追加：{{count}}",
     importUpdated: "更新：{{count}}",
     importSkipped: "スキップ：{{count}}",
+  },
+
+  findLostFiles: {
+    title: "紛失ファイルを検索",
+    description:
+      "ディレクトリをスキャンし、ファイルパスが失われたファイルコンテンツを再リンクします。sha256 フィンガープリント + ファイル拡張子の両方が一致する必要があります。",
+    scanDirectories: "スキャンディレクトリ",
+    scanDirectoriesDesc:
+      "最大 5 つのディレクトリを追加できます。空欄の場合はシステムのデフォルト（ダウンロード、デスクトップ、ドキュメント、ピクチャ）をスキャンします。",
+    addDirectory: "ディレクトリを追加",
+    directoryPlaceholder: "ディレクトリパス",
+    browse: "参照",
+    removeDirectory: "ディレクトリを削除",
+    scan: "スキャン開始",
+    scanning: "スキャン中…",
+    resultFound: "スキャン完了：{{lost}} 個中 {{found}} 個の紛失ファイルを発見。",
+    resultNotFound: "スキャン完了：{{lost}} 個の紛失ファイル、一致なし。",
+    noLostFiles: "紛失ファイルは見つかりませんでした。",
+    scannedDirs: "スキャン済みディレクトリ",
+    openButton: "紛失ファイルを検索",
   },
 
   license: {

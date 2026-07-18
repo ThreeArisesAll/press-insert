@@ -81,3 +81,14 @@ export async function savePageThumbnailFromPath(filePath: string): Promise<strin
 export async function updateContentThumbnail(id: ContentId, thumbnailPath: string | null): Promise<Content> {
   return invoke<Content>("update_content_thumbnail", { input: { id, thumbnail_path: thumbnailPath } });
 }
+
+export interface FindLostFilesResult {
+  lost_count: number;
+  found_count: number;
+  scanned_directories: string[];
+}
+
+// ponytail: scan_directories null = use platform defaults (Downloads/Desktop/Documents/Pictures)
+export async function findLostFiles(scanDirectories: string[] | null): Promise<FindLostFilesResult> {
+  return invoke<FindLostFilesResult>("find_lost_files", { input: { scan_directories: scanDirectories } });
+}

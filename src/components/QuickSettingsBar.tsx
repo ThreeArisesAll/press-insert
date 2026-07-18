@@ -12,6 +12,7 @@ import {
   KeyIcon,
   Monitor,
   Moon,
+  Search,
   SoundOff,
   SoundOn,
   Sun,
@@ -40,6 +41,7 @@ import {
   useIsPro,
   useLicenseStore,
   useUIActions,
+  useModalStore,
 } from "../store";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 const QUICK_SETTINGS_BUTTON_CLASS =
@@ -88,6 +90,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
     useUIActions();
   const { prefs, updatePrefs } = useHotkeySettings();
   const triggerMode = prefs?.hotkey.mode ?? "toggle";
+  const openModal = useModalStore((s) => s.openModal);
 
   const handleThemeToggle = () => {
     const themes: ThemeMode[] = ["light", "dark", "system"];
@@ -530,6 +533,19 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             </div>
           )}
         </div>
+
+        <Tooltip content={t("nav.findLostFiles")} placement="bottom">
+          <button
+            type="button"
+            onClick={() => openModal("findLostFiles")}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
+            aria-label={t("nav.findLostFiles")}
+          >
+            <Search className="w-4 h-4" />
+          </button>
+        </Tooltip>
 
         <Tooltip content={t("nav.userGuide")} placement="bottom">
           <button

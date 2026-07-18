@@ -29,7 +29,9 @@ export {
   setContentStarred,
   savePageThumbnailFromPath,
   updateContentThumbnail,
+  findLostFiles,
 } from "./contents";
+export type { FindLostFilesResult } from "./contents";
 
 // Clipboard
 export {

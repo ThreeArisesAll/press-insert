@@ -13,7 +13,8 @@ export type ModalId =
   | "clearLibrary"
   | "importExportWizard"
   | "fullTextEditor"
-  | "templateVariables";
+  | "templateVariables"
+  | "findLostFiles";
 
 export interface ModalDefinition {
   id: ModalId;
@@ -66,6 +67,10 @@ export const modalRegistry: ModalDefinition[] = [
   {
     id: "fullTextEditor",
     component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.FullTextEditorModal }))),
+  },
+  {
+    id: "findLostFiles",
+    component: React.lazy(() => import("../components/modals").then((m) => ({ default: m.FindLostFilesModal }))),
   },
 
   {

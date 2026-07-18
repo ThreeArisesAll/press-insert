@@ -1,0 +1,737 @@
+//! Find-lost-files recovery: relink file contents whose `file_path` no longer
+//! exists by scanning directories and matching `content_fingerprint` + extension.
+//!
+//! A file is "lost" when its stored `file_path` doesn't exist on disk (file was
+//! moved, renamed, or deleted externally). Recovery scans candidate directories
+//! for files whose sha256 hash + extension both match a lost content record,
+//! then updates `file_path` to point at the rediscovered file. The
+//! `content_fingerprint` is preserved (file content hasn't changed).
+//!
+//! Two fingerprint formats are supported:
+//! - **Clipboard BinaryFile** (screenshots etc.): `sha256(raw_bytes)` — stored
+//!   directly by the clipboard save path.
+//! - **Import** (imported libraries): `sha256("file|{sha256(bytes)}|{note}|{tags}")`
+//!   — a composite hash built by `data_exchange::export::build_content_fingerprint`.
+//!   The `note` and `tags` parts are pre-extracted from the DB row so the
+//!   composite can be reconstructed during matching.
+//!
+//! User-created file contents (via `create_content`) and FilePath clipboard
+//! references have `content_fingerprint = NULL` and are **not** recoverable by
+//! this module — there's no stored hash to match against.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use tauri::AppHandle;
+
+use crate::database::{with_database, ContentId, Database};
+use crate::error::PressInsertError;
+
+/// A file content record whose `file_path` no longer exists on disk.
+///
+/// `note_trimmed` and `tags_joined` are pre-computed for import-format
+/// fingerprint reconstruction (see module docs).
+#[derive(Debug, Clone)]
+struct LostFileContent {
+    id: ContentId,
+    fingerprint: String,
+    /// Extension extracted from the stored `file_path` (lowercase, no dot).
+    extension: String,
+    /// `note_text` trimmed (empty string if NULL) — used for import fingerprint.
+    note_trimmed: String,
+    /// Tags normalized + joined by "," (empty string if no tags) — used for import fingerprint.
+    tags_joined: String,
+}
+
+/// Input for the find-lost-files command.
+#[derive(Debug, Deserialize)]
+pub struct FindLostFilesInput {
+    /// Directories to scan. When `None` or empty, platform-default directories
+    /// (~/Downloads, ~/Desktop, ~/Documents, ~/Pictures) are used. Max 5.
+    #[serde(default)]
+    pub scan_directories: Option<Vec<String>>,
+}
+
+/// Result of a find-lost-files scan.
+#[derive(Debug, Serialize)]
+pub struct FindLostFilesResult {
+    /// Total lost file contents found before scanning.
+    pub lost_count: usize,
+    /// How many were successfully relinked.
+    pub found_count: usize,
+    /// Directories that were actually scanned (resolved, existing dirs only).
+    pub scanned_directories: Vec<String>,
+}
+
+impl Database {
+    /// Return all file-type contents that have a `content_fingerprint` but whose
+    /// `file_path` no longer exists on disk.
+    ///
+    /// `note_text` and `tags` are also fetched so the import-format fingerprint
+    /// (`sha256("file|{sha256(bytes)}|{note}|{tags}")`) can be reconstructed
+    /// during matching.
+    fn get_lost_file_contents(&self) -> rusqlite::Result<Vec<LostFileContent>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, content_fingerprint, file_path, note_text, tags
+             FROM contents
+             WHERE content_type = 'file'
+               AND content_fingerprint IS NOT NULL
+               AND file_path IS NOT NULL",
+        )?;
+
+        let rows = stmt.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+            ))
+        })?;
+
+        let mut lost = Vec::new();
+        for row in rows {
+            let (id, fingerprint, file_path, note_text, tags_json) = row?;
+            // ponytail: filesystem check in Rust — SQLite can't probe disk
+            if !Path::new(&file_path).exists() {
+                let extension = Path::new(&file_path)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|s| s.to_lowercase())
+                    .unwrap_or_default();
+                // Pre-compute note + tags parts for import-format fingerprint
+                let note_trimmed = note_text.unwrap_or_default();
+                let tags_joined = parse_tags_for_fingerprint(tags_json.as_deref());
+                lost.push(LostFileContent {
+                    id,
+                    fingerprint,
+                    extension,
+                    note_trimmed,
+                    tags_joined,
+                });
+            }
+        }
+        Ok(lost)
+    }
+
+    /// Update `file_path` for a content record without clearing `content_fingerprint`.
+    /// Used by recovery — the file content hasn't changed, only its location.
+    fn relink_content_file_path(&self, id: ContentId, new_path: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE contents SET file_path = ?1, updated_at = ?2 WHERE id = ?3",
+            rusqlite::params![new_path, chrono::Utc::now().timestamp(), id],
+        )?;
+        Ok(())
+    }
+}
+
+/// Platform-default scan directories: ~/Downloads, ~/Desktop, ~/Documents, ~/Pictures.
+fn default_scan_dirs() -> Vec<PathBuf> {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+    let Some(home) = home else {
+        return vec![];
+    };
+    let home = PathBuf::from(home);
+    ["Downloads", "Desktop", "Documents", "Pictures"]
+        .iter()
+        .map(|d| home.join(d))
+        .filter(|p| p.is_dir())
+        .collect()
+}
+
+/// Parse `tags` JSON from the DB and normalize+join for fingerprint matching.
+/// Mirrors `data_exchange::helpers::parse_db_tags` (normalize_tags + join ",").
+fn parse_tags_for_fingerprint(tags_json: Option<&str>) -> String {
+    let parsed = tags_json
+        .and_then(|v| serde_json::from_str::<Vec<String>>(v).ok())
+        .unwrap_or_default();
+    crate::database::normalize_tags(&parsed).tags.join(",")
+}
+
+/// Check if a scanned file's content hash matches a lost content's fingerprint.
+///
+/// Two formats are tried (see module docs):
+/// 1. Clipboard BinaryFile: `fingerprint == sha256(raw_bytes)`
+/// 2. Import: `fingerprint == sha256("file|{sha256(raw_bytes)}|{note}|{tags}")`
+fn matches_fingerprint(candidate: &LostFileContent, file_hash: &str) -> bool {
+    // Format 1: clipboard BinaryFile — fingerprint is the raw file hash
+    if candidate.fingerprint == file_hash {
+        return true;
+    }
+    // Format 2: import — composite hash
+    let composite = format!(
+        "file|{file_hash}|{}|{}",
+        candidate.note_trimmed, candidate.tags_joined
+    );
+    candidate.fingerprint == format!("{:x}", Sha256::digest(composite.as_bytes()))
+}
+
+/// Recursively walk `dir`, hashing files whose extension appears in `ext_map`.
+/// Matched content IDs and their new paths are collected into `found`.
+///
+/// ponytail: std::fs::read_dir recursion (no walkdir dep). Symlinks are skipped
+/// to avoid cycles. Extension pre-filter avoids hashing irrelevant files.
+fn walk_dir(
+    dir: &Path,
+    ext_map: &mut HashMap<String, Vec<LostFileContent>>,
+    found: &mut Vec<(i64, String)>,
+) {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        // ponytail: symlink_metadata to detect symlinks without following them
+        let meta = match std::fs::symlink_metadata(&path) {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+        if meta.is_symlink() {
+            continue;
+        }
+        if meta.is_dir() {
+            walk_dir(&path, ext_map, found);
+        } else if meta.is_file() {
+            let ext = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|s| s.to_lowercase())
+                .unwrap_or_default();
+            let candidates = match ext_map.get_mut(&ext) {
+                Some(c) if !c.is_empty() => c,
+                _ => continue,
+            };
+            let data = match std::fs::read(&path) {
+                Ok(d) => d,
+                Err(_) => continue,
+            };
+            let file_hash = format!("{:x}", Sha256::digest(&data));
+            let path_str = path.to_string_lossy().to_string();
+            // ponytail: retain unmatched, collect matched — single pass via swap_remove
+            let mut i = 0;
+            while i < candidates.len() {
+                if matches_fingerprint(&candidates[i], &file_hash) {
+                    found.push((candidates[i].id, path_str.clone()));
+                    candidates.swap_remove(i);
+                } else {
+                    i += 1;
+                }
+            }
+        }
+    }
+}
+
+/// Async orchestrator: find lost file contents, scan directories, relink matches.
+pub async fn find_lost_files(
+    app_handle: AppHandle,
+    input: FindLostFilesInput,
+) -> Result<FindLostFilesResult, PressInsertError> {
+    // Resolve scan directories
+    let dirs: Vec<PathBuf> = input
+        .scan_directories
+        .map(|d| d.into_iter().take(5).map(PathBuf::from).collect())
+        .unwrap_or_else(default_scan_dirs);
+
+    // Filter to existing directories, dedup
+    let scan_dirs: Vec<PathBuf> = {
+        let mut seen = std::collections::HashSet::new();
+        dirs.into_iter()
+            .filter(|p| p.is_dir())
+            .filter(|p| seen.insert(p.clone()))
+            .collect()
+    };
+    let scanned_directories = scan_dirs
+        .iter()
+        .map(|p| p.to_string_lossy().to_string())
+        .collect();
+
+    // Heavy work in spawn_blocking to avoid blocking the async runtime
+    let app_handle = app_handle.clone();
+    let result = tauri::async_runtime::spawn_blocking(
+        move || -> Result<FindLostFilesResult, PressInsertError> {
+            // 1. Query lost file contents
+            let lost_contents = with_database(&app_handle, |db| {
+                db.get_lost_file_contents()
+                    .map_err(PressInsertError::Database)
+            })?;
+
+            let lost_count = lost_contents.len();
+            if lost_count == 0 || scan_dirs.is_empty() {
+                return Ok(FindLostFilesResult {
+                    lost_count,
+                    found_count: 0,
+                    scanned_directories,
+                });
+            }
+
+            // 2. Build extension → [LostFileContent] map
+            let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
+            for lost in lost_contents {
+                ext_map
+                    .entry(lost.extension.clone())
+                    .or_default()
+                    .push(lost);
+            }
+
+            // 3. Walk directories, collect matches
+            let mut found: Vec<(i64, String)> = Vec::new();
+            for dir in &scan_dirs {
+                if ext_map.values().all(|v| v.is_empty()) {
+                    break; // all fingerprints matched
+                }
+                walk_dir(dir, &mut ext_map, &mut found);
+            }
+
+            // 4. Relink matched contents in DB
+            if !found.is_empty() {
+                with_database(&app_handle, |db| {
+                    for (id, new_path) in &found {
+                        db.relink_content_file_path(*id, new_path)
+                            .map_err(PressInsertError::Database)?;
+                    }
+                    Ok(())
+                })?;
+            }
+
+            Ok(FindLostFilesResult {
+                lost_count,
+                found_count: found.len(),
+                scanned_directories,
+            })
+        },
+    )
+    .await
+    .map_err(|e| PressInsertError::Internal(format!("Scan task failed: {e}")))??;
+
+    Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::database::{CreateLibraryInput, LibraryType};
+    use rusqlite::Connection;
+
+    fn setup_db() -> Database {
+        let conn = Connection::open_in_memory().expect("in-memory sqlite should open");
+        let db = Database { conn };
+        db.create_tables().expect("tables should be created");
+        db
+    }
+
+    fn create_clipboard_library(db: &Database) -> i64 {
+        let lib = db
+            .create_library(
+                CreateLibraryInput {
+                    name: "Clipboard".to_string(),
+                    library_type: LibraryType::Clipboard,
+                },
+                false,
+            )
+            .expect("library");
+        lib.id
+    }
+
+    /// Insert a file content row directly, bypassing create_content validation.
+    fn seed_file_content(
+        db: &Database,
+        library_id: i64,
+        rapid_id: i64,
+        file_path: &str,
+        fingerprint: &str,
+    ) {
+        db.conn
+            .execute(
+                "INSERT INTO contents (rapid_id, library_id, content_type, file_path, content_fingerprint, tags, is_starred, position, created_at, updated_at)
+                 VALUES (?1, ?2, 'file', ?3, ?4, '[]', 0, 0, 0, 0)",
+                rusqlite::params![rapid_id, library_id, file_path, fingerprint],
+            )
+            .expect("seed file content");
+    }
+
+    /// Like `seed_file_content` but also sets `note_text` and `tags`.
+    fn seed_file_content_with_meta(
+        db: &Database,
+        library_id: i64,
+        rapid_id: i64,
+        file_path: &str,
+        fingerprint: &str,
+        note_text: &str,
+        tags_json: &str,
+    ) {
+        db.conn
+            .execute(
+                "INSERT INTO contents (rapid_id, library_id, content_type, file_path, content_fingerprint, note_text, tags, is_starred, position, created_at, updated_at)
+                 VALUES (?1, ?2, 'file', ?3, ?4, ?5, ?6, 0, 0, 0, 0)",
+                rusqlite::params![rapid_id, library_id, file_path, fingerprint, note_text, tags_json],
+            )
+            .expect("seed file content with meta");
+    }
+
+    /// Build a `LostFileContent` for walk_dir tests (no DB needed).
+    fn lost_candidate(id: i64, fingerprint: &str, extension: &str) -> LostFileContent {
+        LostFileContent {
+            id,
+            fingerprint: fingerprint.to_string(),
+            extension: extension.to_string(),
+            note_trimmed: String::new(),
+            tags_joined: String::new(),
+        }
+    }
+
+    /// Build a `LostFileContent` with note + tags for import-format fingerprint tests.
+    fn lost_candidate_with_meta(
+        id: i64,
+        fingerprint: &str,
+        extension: &str,
+        note: &str,
+        tags: &str,
+    ) -> LostFileContent {
+        LostFileContent {
+            id,
+            fingerprint: fingerprint.to_string(),
+            extension: extension.to_string(),
+            note_trimmed: note.to_string(),
+            tags_joined: tags.to_string(),
+        }
+    }
+
+    #[test]
+    fn get_lost_file_contents_returns_only_missing_files() {
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        let temp = tempfile::tempdir().unwrap();
+        let existing_path = temp.path().join("exists.png");
+        std::fs::write(&existing_path, b"img").unwrap();
+        seed_file_content(&db, lib, 1, existing_path.to_str().unwrap(), "fp1");
+        seed_file_content(&db, lib, 2, "/nonexistent/missing.png", "fp2");
+
+        let lost = db.get_lost_file_contents().unwrap();
+        assert_eq!(lost.len(), 1);
+        assert_eq!(lost[0].fingerprint, "fp2");
+        assert_eq!(lost[0].extension, "png");
+    }
+
+    #[test]
+    fn get_lost_file_contents_skips_null_fingerprint() {
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        db.conn
+            .execute(
+                "INSERT INTO contents (rapid_id, library_id, content_type, file_path, tags, is_starred, position, created_at, updated_at)
+                 VALUES (?1, ?2, 'file', '/gone.png', '[]', 0, 0, 0, 0)",
+                rusqlite::params![1, lib],
+            )
+            .unwrap();
+
+        assert!(db.get_lost_file_contents().unwrap().is_empty());
+    }
+
+    #[test]
+    fn relink_updates_file_path_preserving_fingerprint() {
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        seed_file_content(&db, lib, 1, "/old/path.png", "abc123");
+        let id: ContentId = db
+            .conn
+            .query_row(
+                "SELECT id FROM contents WHERE file_path = '/old/path.png'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        db.relink_content_file_path(id, "/new/path.png").unwrap();
+
+        let (path, fp): (String, String) = db
+            .conn
+            .query_row(
+                "SELECT file_path, content_fingerprint FROM contents WHERE id = ?1",
+                rusqlite::params![id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(path, "/new/path.png");
+        assert_eq!(fp, "abc123", "fingerprint must be preserved");
+    }
+
+    #[test]
+    fn default_scan_dirs_returns_existing_subdirs() {
+        let dirs = default_scan_dirs();
+        for d in &dirs {
+            assert!(d.is_dir(), "{:?} should be a directory", d);
+        }
+    }
+
+    #[test]
+    fn walk_dir_matches_by_fingerprint_and_extension() {
+        let temp = tempfile::tempdir().unwrap();
+        let sub = temp.path().join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+
+        let data = b"identical-image-data";
+        let fp = format!("{:x}", Sha256::digest(data));
+
+        let png_a = temp.path().join("a.png");
+        let png_b = sub.join("b.png");
+        let txt = temp.path().join("c.txt");
+        std::fs::write(&png_a, data).unwrap();
+        std::fs::write(&png_b, data).unwrap();
+        std::fs::write(&txt, data).unwrap();
+
+        let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
+        ext_map.insert("png".to_string(), vec![lost_candidate(42, &fp, "png")]);
+
+        let mut found = Vec::new();
+        walk_dir(temp.path(), &mut ext_map, &mut found);
+
+        assert_eq!(
+            found.len(),
+            1,
+            "first .png match found, then removed from candidates"
+        );
+        assert_eq!(found[0].0, 42);
+        assert!(ext_map["png"].is_empty(), "matched entry should be removed");
+    }
+
+    #[test]
+    fn walk_dir_skips_symlinks() {
+        let temp = tempfile::tempdir().unwrap();
+        let target = temp.path().join("real.png");
+        std::fs::write(&target, b"x").unwrap();
+        let link = temp.path().join("link.png");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        #[cfg(not(unix))]
+        {
+            // Symlinks aren't easy on Windows in tests; just verify no crash
+            return;
+        }
+
+        let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
+        ext_map.insert("png".to_string(), vec![lost_candidate(1, "nope", "png")]);
+
+        let mut found = Vec::new();
+        walk_dir(temp.path(), &mut ext_map, &mut found);
+        assert!(found.is_empty(), "symlink should be skipped");
+    }
+
+    #[test]
+    fn walk_dir_extension_filter_skips_non_matching_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let data = b"some-data";
+        std::fs::write(temp.path().join("a.jpg"), data).unwrap();
+
+        let fp = format!("{:x}", Sha256::digest(data));
+        let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
+        ext_map.insert("png".to_string(), vec![lost_candidate(1, &fp, "png")]);
+
+        let mut found = Vec::new();
+        walk_dir(temp.path(), &mut ext_map, &mut found);
+        assert!(
+            found.is_empty(),
+            ".jpg file should not be hashed when only .png is sought"
+        );
+    }
+
+    // --- Import-format fingerprint matching ---
+
+    #[test]
+    fn matches_fingerprint_clipboard_format() {
+        // Clipboard BinaryFile: fingerprint == sha256(raw_bytes)
+        let data = b"screenshot-bytes";
+        let fp = format!("{:x}", Sha256::digest(data));
+        let candidate = lost_candidate(1, &fp, "png");
+        assert!(matches_fingerprint(&candidate, &fp));
+    }
+
+    #[test]
+    fn matches_fingerprint_import_format_no_note_no_tags() {
+        // Import: fingerprint = sha256("file|{sha256(bytes)}||")
+        let data = b"imported-file";
+        let file_hash = format!("{:x}", Sha256::digest(data));
+        let composite = format!("file|{}||", file_hash);
+        let import_fp = format!("{:x}", Sha256::digest(composite.as_bytes()));
+
+        let candidate = lost_candidate_with_meta(1, &import_fp, "png", "", "");
+        assert!(matches_fingerprint(&candidate, &file_hash));
+    }
+
+    #[test]
+    fn matches_fingerprint_import_format_with_note_and_tags() {
+        // Import: fingerprint = sha256("file|{sha256(bytes)}|my note|tag1,tag2")
+        let data = b"imported-with-meta";
+        let file_hash = format!("{:x}", Sha256::digest(data));
+        let note = "my note";
+        let tags = "tag1,tag2";
+        let composite = format!("file|{}|{}|{}", file_hash, note, tags);
+        let import_fp = format!("{:x}", Sha256::digest(composite.as_bytes()));
+
+        let candidate = lost_candidate_with_meta(1, &import_fp, "png", note, tags);
+        assert!(matches_fingerprint(&candidate, &file_hash));
+    }
+
+    #[test]
+    fn matches_fingerprint_rejects_mismatch() {
+        let candidate = lost_candidate(1, "deadbeef", "png");
+        assert!(!matches_fingerprint(&candidate, "cafebabe"));
+    }
+
+    #[test]
+    fn walk_dir_matches_import_format_fingerprint() {
+        // End-to-end: a file on disk should match an import-format fingerprint
+        let temp = tempfile::tempdir().unwrap();
+        let data = b"imported-image";
+        let file_hash = format!("{:x}", Sha256::digest(data));
+        let note = "a note";
+        let tags = "work,important";
+        let composite = format!("file|{}|{}|{}", file_hash, note, tags);
+        let import_fp = format!("{:x}", Sha256::digest(composite.as_bytes()));
+
+        let png = temp.path().join("found.png");
+        std::fs::write(&png, data).unwrap();
+
+        let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
+        ext_map.insert(
+            "png".to_string(),
+            vec![lost_candidate_with_meta(7, &import_fp, "png", note, tags)],
+        );
+
+        let mut found = Vec::new();
+        walk_dir(temp.path(), &mut ext_map, &mut found);
+
+        assert_eq!(found.len(), 1, "import-format fingerprint should match");
+        assert_eq!(found[0].0, 7);
+    }
+
+    #[test]
+    fn get_lost_file_contents_extracts_note_and_tags_for_import_fingerprint() {
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        let data = b"file-with-meta";
+        let file_hash = format!("{:x}", Sha256::digest(data));
+        let note = "memo";
+        let tags_json = r#"["work","urgent"]"#;
+        // Build import-format fingerprint: sha256("file|{hash}|memo|work,urgent")
+        let tags_joined = crate::database::normalize_tags(
+            &serde_json::from_str::<Vec<String>>(tags_json).unwrap(),
+        )
+        .tags
+        .join(",");
+        let composite = format!("file|{}|{}|{}", file_hash, note, tags_joined);
+        let import_fp = format!("{:x}", Sha256::digest(composite.as_bytes()));
+
+        seed_file_content_with_meta(
+            &db,
+            lib,
+            1,
+            "/nonexistent/lost.png",
+            &import_fp,
+            note,
+            tags_json,
+        );
+
+        let lost = db.get_lost_file_contents().unwrap();
+        assert_eq!(lost.len(), 1);
+        assert_eq!(lost[0].fingerprint, import_fp);
+        assert_eq!(lost[0].note_trimmed, note);
+        assert_eq!(
+            lost[0].tags_joined, tags_joined,
+            "tags should be normalized + joined"
+        );
+
+        // Verify the pre-computed parts actually reconstruct the fingerprint
+        assert!(matches_fingerprint(&lost[0], &file_hash));
+    }
+
+    // --- Manual file creation + FilePath clipboard (format 1 fingerprint) ---
+
+    #[test]
+    fn manual_file_creation_fingerprint_is_recoverable() {
+        // Simulates the mutations/mod.rs::create_content flow:
+        // 1. create_content (INSERT without fingerprint)
+        // 2. backfill fingerprint via UPDATE (sha256 of file bytes)
+        // 3. file_path becomes stale (file moved/deleted)
+        // 4. recover should find it by scanning a directory
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+
+        let temp = tempfile::tempdir().unwrap();
+        let original_path = temp.path().join("original.png");
+        let data = b"manually-added-file";
+        std::fs::write(&original_path, data).unwrap();
+
+        // Step 1: create_content (INSERT, no fingerprint — matches real create_content)
+        let input = crate::database::CreateContentInput {
+            library_id: lib,
+            content_type: "file".to_string(),
+            text_value: None,
+            file_path: Some(original_path.to_string_lossy().to_string()),
+            note_text: None,
+            url_value: None,
+            thumbnail_path: None,
+            rapid_alias: None,
+        };
+        let content = db.create_content(input).unwrap();
+
+        // Step 2: backfill fingerprint (mutations/mod.rs does this via UPDATE)
+        let fingerprint = format!("{:x}", Sha256::digest(data));
+        db.conn
+            .execute(
+                "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",
+                rusqlite::params![fingerprint, content.id],
+            )
+            .unwrap();
+
+        // Step 3: file is moved to a new location (original path is now stale)
+        let new_location = temp.path().join("moved.png");
+        std::fs::rename(&original_path, &new_location).unwrap();
+
+        // Step 4: recover should find it
+        let lost = db.get_lost_file_contents().unwrap();
+        assert_eq!(lost.len(), 1);
+        assert_eq!(lost[0].id, content.id);
+        assert_eq!(lost[0].fingerprint, fingerprint);
+        assert_eq!(lost[0].extension, "png");
+
+        // The file at new_location should match by fingerprint
+        let new_data = std::fs::read(&new_location).unwrap();
+        let new_hash = format!("{:x}", Sha256::digest(&new_data));
+        assert!(matches_fingerprint(&lost[0], &new_hash));
+    }
+
+    #[test]
+    fn filepath_clipboard_fingerprint_uses_format1() {
+        // FilePath clipboard content stores sha256(raw_bytes) as fingerprint
+        // (same format as BinaryFile). Verify it matches via format 1.
+        let data = b"filepath-clipboard-content";
+        let fingerprint = format!("{:x}", Sha256::digest(data));
+
+        // Simulate a FilePath clipboard save: file_path + fingerprint (format 1)
+        let db = setup_db();
+        let lib = create_clipboard_library(&db);
+        seed_file_content(&db, lib, 1, "/nonexistent/copied-file.png", &fingerprint);
+
+        let lost = db.get_lost_file_contents().unwrap();
+        assert_eq!(lost.len(), 1);
+        assert_eq!(lost[0].fingerprint, fingerprint);
+        // note_trimmed and tags_joined are empty for FilePath (no note/tags)
+        assert_eq!(lost[0].note_trimmed, "");
+        assert_eq!(lost[0].tags_joined, "");
+
+        // Format 1 match (direct sha256 comparison)
+        assert!(matches_fingerprint(&lost[0], &fingerprint));
+
+        // Format 2 (import composite) should NOT match — this is format 1 only
+        let composite = format!("file|{}||", fingerprint);
+        let composite_hash = format!("{:x}", Sha256::digest(composite.as_bytes()));
+        assert_ne!(lost[0].fingerprint, composite_hash);
+    }
+}

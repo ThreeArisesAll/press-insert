@@ -89,6 +89,7 @@ export const en: typeof zhCN = {
     openUserGuide: "Open User Guide",
     settings: "Settings",
     openSettings: "Open Settings",
+    findLostFiles: "Find Lost Files",
     licenseStatus: "License Status",
     switchGuiLanguage: "Language: {{mode}}",
     licenseFree: "Free",
@@ -1034,6 +1035,26 @@ export const en: typeof zhCN = {
     importAdded: "Added: {{count}}",
     importUpdated: "Updated: {{count}}",
     importSkipped: "Skipped: {{count}}",
+  },
+
+  findLostFiles: {
+    title: "Find Lost Files",
+    description:
+      "Scan directories to relink file contents whose file path no longer exists. Matches by sha256 fingerprint + file extension (both must match).",
+    scanDirectories: "Scan Directories",
+    scanDirectoriesDesc:
+      "Add up to 5 directories. Leave empty to scan system defaults (Downloads, Desktop, Documents, Pictures).",
+    addDirectory: "Add Directory",
+    directoryPlaceholder: "Directory path",
+    browse: "Browse",
+    removeDirectory: "Remove Directory",
+    scan: "Start Scan",
+    scanning: "Scanning…",
+    resultFound: "Scan complete: {{found}} of {{lost}} lost files found.",
+    resultNotFound: "Scan complete: {{lost}} lost files, no matches found.",
+    noLostFiles: "No lost files detected.",
+    scannedDirs: "Scanned directories",
+    openButton: "Find Lost Files",
   },
 
   license: {

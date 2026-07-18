@@ -78,6 +78,7 @@ export const zhCN = {
     openUserGuide: "打开用户指南",
     settings: "设置中心",
     openSettings: "打开设置中心",
+    findLostFiles: "查找丢失文件",
     licenseStatus: "许可证状态",
     switchGuiLanguage: "界面语言：{{mode}}",
     licenseFree: "许可证管理（当前为免费版）",
@@ -979,6 +980,25 @@ export const zhCN = {
     importAdded: "新增：{{count}}",
     importUpdated: "更新：{{count}}",
     importSkipped: "跳过：{{count}}",
+  },
+
+  findLostFiles: {
+    title: "查找丢失文件",
+    description:
+      "通过扫描目录中的文件指纹和扩展名，为丢失了文件路径的文件内容重新匹配文件。匹配条件：sha256 指纹 + 文件扩展名二者必须全部匹配。",
+    scanDirectories: "扫描目录",
+    scanDirectoriesDesc: "最多可添加 5 个目录。留空则扫描系统常用目录（下载、桌面、文档、图片）。",
+    addDirectory: "添加目录",
+    directoryPlaceholder: "目录路径",
+    browse: "浏览",
+    removeDirectory: "移除目录",
+    scan: "开始扫描",
+    scanning: "正在扫描…",
+    resultFound: "扫描完成：共 {{lost}} 个丢失文件，找回 {{found}} 个。",
+    resultNotFound: "扫描完成：共 {{lost}} 个丢失文件，未找到匹配。",
+    noLostFiles: "没有发现丢失的文件。",
+    scannedDirs: "已扫描目录",
+    openButton: "查找丢失文件",
   },
 
   license: {

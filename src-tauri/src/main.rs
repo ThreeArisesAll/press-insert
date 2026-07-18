@@ -331,6 +331,7 @@ fn main() {
             database::transfer_content_to_library,
             database::save_page_thumbnail_from_path,
             database::update_content_thumbnail,
+            database::find_lost_files,
             screenshot::commands::refresh_url_thumbnail,
             screenshot::commands::capture_and_save_url_thumbnail,
             database::get_setting,
