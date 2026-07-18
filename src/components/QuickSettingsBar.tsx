@@ -12,7 +12,7 @@ import {
   KeyIcon,
   Monitor,
   Moon,
-  Search,
+  MapPin,
   SoundOff,
   SoundOn,
   Sun,
@@ -437,7 +437,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
             aria-label={t("nav.findLostFiles")}
           >
-            <Search className="w-4 h-4" />
+            <MapPin className="w-4 h-4" />
           </button>
         </Tooltip>
 

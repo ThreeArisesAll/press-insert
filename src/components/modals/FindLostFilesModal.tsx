@@ -5,7 +5,7 @@ import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import { useI18n } from "../../i18n";
 import { useModalStore } from "../../store";
 import { findLostFiles, type FindLostFilesResult } from "../../api";
-import { Folder, Search, Plus, X } from "../Icon";
+import { Folder, Plus, X } from "../Icon";
 
 const MAX_DIRECTORIES = 5;
 
@@ -70,12 +70,7 @@ export function FindLostFilesModal(): React.JSX.Element {
     <ModalTemplate
       isOpen={isOpen}
       onClose={handleClose}
-      title={
-        <span className="flex items-center gap-2">
-          <Search className="w-4 h-4" />
-          {t("findLostFiles.title")}
-        </span>
-      }
+      title={<span>{t("findLostFiles.title")}</span>}
       footer={
         <ModalActions>
           <ModalButton
