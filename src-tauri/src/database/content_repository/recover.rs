@@ -49,7 +49,8 @@ struct LostFileContent {
 #[derive(Debug, Deserialize)]
 pub struct FindLostFilesInput {
     /// Directories to scan. When `None` or empty, platform-default directories
-    /// (~/Downloads, ~/Desktop, ~/Documents, ~/Pictures) are used. Max 5.
+    /// (~/Downloads, ~/Desktop, ~/Documents, ~/Pictures) plus the app's internal
+    /// media dirs (`page_thumbnails`, `clipboard_files`) are used. Max 5.
     #[serde(default)]
     pub scan_directories: Option<Vec<String>>,
 }
@@ -127,18 +128,40 @@ impl Database {
     }
 }
 
-/// Platform-default scan directories: ~/Downloads, ~/Desktop, ~/Documents, ~/Pictures.
-fn default_scan_dirs() -> Vec<PathBuf> {
+/// App-internal media subdirs scanned by default but hidden from the UI result:
+/// lost files often resurface here after moves/renames within app data.
+const SILENT_SCAN_DIR_NAMES: [&str; 3] = [
+    crate::database::PAGE_THUMBNAILS_DIR_NAME,
+    crate::clipboard::content::CLIPBOARD_FILES_DIR,
+    // ponytail: inlined literal — `IMPORTED_MEDIA_DIR_NAME` is `pub(super)` in
+    // `data_exchange::constants`, unreachable here. Dir name is a disk contract.
+    "imported_media",
+];
+
+/// Platform-default scan directories: ~/Downloads, ~/Desktop, ~/Documents,
+/// ~/Pictures, plus the app's internal media dirs (`page_thumbnails`,
+/// `clipboard_files`). The internal dirs are scanned silently — excluded from
+/// the result's `scanned_directories` so they don't surface in the UI.
+fn default_scan_dirs(app_data_dir: &Path) -> Vec<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-    let Some(home) = home else {
-        return vec![];
-    };
-    let home = PathBuf::from(home);
-    ["Downloads", "Desktop", "Documents", "Pictures"]
-        .iter()
-        .map(|d| home.join(d))
-        .filter(|p| p.is_dir())
-        .collect()
+    let mut dirs = Vec::new();
+    if let Some(home) = home {
+        let home = PathBuf::from(home);
+        for d in ["Downloads", "Desktop", "Documents", "Pictures"] {
+            let p = home.join(d);
+            if p.is_dir() {
+                dirs.push(p);
+            }
+        }
+    }
+    // ponytail: app-internal media dirs scanned silently — not surfaced in UI.
+    for d in SILENT_SCAN_DIR_NAMES {
+        let p = app_data_dir.join(d);
+        if p.is_dir() {
+            dirs.push(p);
+        }
+    }
+    dirs
 }
 
 /// Parse `tags` JSON from the DB and normalize+join for fingerprint matching.
@@ -229,11 +252,13 @@ pub async fn find_lost_files(
     app_handle: AppHandle,
     input: FindLostFilesInput,
 ) -> Result<FindLostFilesResult, PressInsertError> {
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+
     // Resolve scan directories
     let dirs: Vec<PathBuf> = input
         .scan_directories
         .map(|d| d.into_iter().take(5).map(PathBuf::from).collect())
-        .unwrap_or_else(default_scan_dirs);
+        .unwrap_or_else(|| default_scan_dirs(&app_data_dir));
 
     // Filter to existing directories, dedup
     let scan_dirs: Vec<PathBuf> = {
@@ -243,8 +268,15 @@ pub async fn find_lost_files(
             .filter(|p| seen.insert(p.clone()))
             .collect()
     };
+    // ponytail: hide app-internal silent dirs from the reported list so they
+    // don't surface in the frontend text.
+    let silent_dirs: std::collections::HashSet<PathBuf> = SILENT_SCAN_DIR_NAMES
+        .iter()
+        .map(|d| app_data_dir.join(d))
+        .collect();
     let scanned_directories = scan_dirs
         .iter()
+        .filter(|p| !silent_dirs.contains(*p))
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
@@ -451,9 +483,25 @@ mod tests {
 
     #[test]
     fn default_scan_dirs_returns_existing_subdirs() {
-        let dirs = default_scan_dirs();
+        let temp = tempfile::tempdir().unwrap();
+        let dirs = default_scan_dirs(temp.path());
         for d in &dirs {
             assert!(d.is_dir(), "{:?} should be a directory", d);
+        }
+    }
+
+    #[test]
+    fn default_scan_dirs_includes_silent_app_internal_dirs() {
+        let temp = tempfile::tempdir().unwrap();
+        for d in SILENT_SCAN_DIR_NAMES {
+            std::fs::create_dir_all(temp.path().join(d)).unwrap();
+        }
+        let dirs = default_scan_dirs(temp.path());
+        for d in SILENT_SCAN_DIR_NAMES {
+            assert!(
+                dirs.iter().any(|p| p.ends_with(d)),
+                "{d} should be in defaults"
+            );
         }
     }
 
