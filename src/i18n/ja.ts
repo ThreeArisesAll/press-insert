@@ -1185,6 +1185,7 @@ export const ja: typeof zhCN = {
     openInSystem: "システムで開く",
     openInSystemError: "このファイルを開けません。既定のアプリが関連付けられていない可能性があります。",
     videoLoadError: "この動画を再生できません。サポートされていないコーデックの可能性があります。",
+    audioLoadError: "この音声を再生できません。サポートされていないコーデックの可能性があります。",
     fileDesc: "選択ファイルのプレビュー",
     imageLabel: "画像プレビュー",
     audioPlayer: "音声プレビュープレーヤー",

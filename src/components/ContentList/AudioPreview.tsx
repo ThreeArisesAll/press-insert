@@ -124,6 +124,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
           }
         }}
         audioSrc={previewAudioSrc}
+        systemFilePath={sourcePath}
       />
     </>
   );

@@ -985,7 +985,7 @@ export const zhCN = {
   findLostFiles: {
     title: "查找丢失文件",
     description:
-      "通过扫描目录中的文件指纹和扩展名，为丢失文件路径的内容重新匹配文件。匹配条件：sha256 指纹 + 文件扩展名，二者必须全部匹配。",
+      "通过扫描目录中的文件指纹和扩展名，为丢失文件路径的内容重新匹配文件。匹配条件：sha256 指纹 + 文件扩展名，二者必须全部匹配。此操作可能需要一些时间，请耐心等待。",
     scanDirectories: "扫描目录",
     scanDirectoriesDesc: "最多可添加 5 个目录，留空则扫描系统常用目录（下载、桌面、文档、图片）。",
     addDirectory: "添加目录",
@@ -1144,6 +1144,7 @@ export const zhCN = {
     openInSystem: "在系统中打开",
     openInSystemError: "无法打开此文件，可能未关联默认应用或文件已丢失。",
     videoLoadError: "无法播放此视频，可能编码不受支持或文件已丢失。",
+    audioLoadError: "无法播放此音频，可能编码不受支持或文件已丢失。",
     fileDesc: "选中文件的预览",
     imageLabel: "图片预览",
     audioPlayer: "音频预览播放器",
