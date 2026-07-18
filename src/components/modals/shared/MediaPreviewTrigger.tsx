@@ -129,7 +129,7 @@ export function MediaPreviewTrigger({
         <FileIcon className="h-9 w-9" />
       </span>
       {extension && (
-        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 text-[8px] uppercase text-foreground">
+        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 text-[10px] uppercase text-foreground">
           {extension}
         </span>
       )}

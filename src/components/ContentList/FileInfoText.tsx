@@ -25,7 +25,9 @@ export const FileInfoText: React.FC<FileInfoTextProps> = ({
   return (
     <div className="min-w-0 flex-1 space-y-0.5">
       <FadeTruncate text={fileName} className={`text-xs ${fileInfoColorClass}`} />
-      <div className={`flex items-center gap-1.5 text-[8px] ${fileInfoColorClass}`}>
+      <div
+        className={`flex items-center gap-1.5 text-[10px] ${isSelected ? "text-background/60" : "text-foreground-variant"}`}
+      >
         {extension && <span className="uppercase">{extension}</span>}
         {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
       </div>

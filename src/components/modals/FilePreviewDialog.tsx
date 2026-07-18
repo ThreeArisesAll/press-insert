@@ -90,13 +90,13 @@ function GenericFileInfoDialog({
   return (
     <PreviewDialogShell isOpen={isOpen} onOpenChange={onOpenChange}>
       <div className="bg-background rounded-2xl p-4 max-w-md w-full mx-4 perfect-flat space-y-4">
-        <div className="p-4 bg-surface rounded-xl space-y-1">
+        <div className="p-4 bg-surface rounded-xl space-y-0.5">
           <p className="text-xs text-foreground">{fileName}</p>
-          <div className="flex items-center gap-1 text-[9px] text-foreground">
+          <div className="flex items-center gap-1.5 text-[10px] text-foreground-variant">
             {extension && <span className="uppercase">{extension}</span>}
             {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
           </div>
-          <p className="text-xs text-foreground-variant break-all">{filePath}</p>
+          <p className="text-[10px] text-foreground-variant break-all">{filePath}</p>
         </div>
         {openError && (
           <p className="text-xs text-destructive bg-destructive/20 rounded-xl p-4" role="alert">

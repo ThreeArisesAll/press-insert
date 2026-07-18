@@ -8,8 +8,8 @@ interface ContentMetaLinesProps {
 }
 
 export const ContentMetaLines: React.FC<ContentMetaLinesProps> = ({ noteText, rapidAlias, isSelected }) => {
-  const noteClassName = `text-xs min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
-  const aliasClassName = `text-xs min-w-0 ${isSelected ? "text-foreground/60" : "text-secondary/60"}`.trim();
+  const noteClassName = `text-[10px] min-w-0 ${isSelected ? "text-foreground" : "text-secondary"}`.trim();
+  const aliasClassName = `text-[10px] min-w-0 ${isSelected ? "text-foreground/60" : "text-secondary/60"}`.trim();
 
   const hasNote = noteText.trim().length > 0;
   const hasAlias = Boolean(rapidAlias?.trim());

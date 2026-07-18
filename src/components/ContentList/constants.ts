@@ -14,12 +14,12 @@ export const PAGE_JUMP_SIZE = 10;
 //   container: p-3 → 24px vertical padding
 //   sidebar (Rapid ID label / action buttons): py-1 (8px) + text-xs line-height (16px) = 24px
 //   main text line: text-xs + explicit lineHeight 1.25rem = 20px
-//   each meta line (note / rapid alias): gap-0.5 (2px) + text-xs line-height (16px) = 18px
+//   each meta line (note / rapid alias): gap-0.5 (2px) + text-[10px] inherited line-height 1.5 (15px) = 17px
 //   items-center → item height = padding + max(textHeight, sidebarHeight)
 const TEXT_PADDING = 24;
 const TEXT_SIDEBAR_HEIGHT = 24;
 const TEXT_MAIN_LINE = 20;
-const TEXT_META_LINE = 18;
+const TEXT_META_LINE = 17;
 
 export const getContentRowHeight = (content: Content): number => {
   if (contentTypeRegistry.hasFullHeightPreview(content)) {
