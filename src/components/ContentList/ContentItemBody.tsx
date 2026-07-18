@@ -84,7 +84,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         </div>
 
         {showActionButtons && (
-          <div className="flex items-center">
+          <div className="flex items-center bg-foreground-variant/20 p-1 rounded-sm border border-border/20">
             <div className={`flex items-center${isSwapPending ? " pointer-events-none opacity-40" : ""}`}>
               <Tooltip content={starTooltipContent}>
                 <button
@@ -99,13 +99,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 >
                   {content.is_starred ?
                     <StarFilled
-                      className={`w-4 h-4 transition-colors duration-200 ${
+                      className={`w-3 h-3 transition-colors duration-200 ${
                         isSelected ?
                           "text-background group-hover:text-foreground"
-                        : "text-tertiary group-hover:text-primary"
+                        : "text-secondary/80 group-hover:text-primary"
                       }`.trim()}
                     />
-                  : <Star className="w-4 h-4" />}
+                  : <Star className="w-3 h-3" />}
                 </button>
               </Tooltip>
             </div>
@@ -121,7 +121,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               <button
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
-                  isSwapSource ? "!bg-tertiary !rounded-full text-background" : ""
+                  isSwapSource ? "!bg-secondary/80 !rounded-full text-background" : ""
                 } ${isSwapPending && !isSwapSource ? "pointer-events-none opacity-40" : "opacity-100 cursor-pointer"}`.trim()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -129,7 +129,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 }}
                 aria-label={t("contentItem.swapPosition")}
               >
-                <MapPin className="w-4 h-4" />
+                <MapPin className="w-3 h-3" />
               </button>
             </Tooltip>
 
@@ -144,7 +144,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   }}
                   aria-label={t("contentItem.edit")}
                 >
-                  <Edit className="w-4 h-4" />
+                  <Edit className="w-3 h-3" />
                 </button>
               </Tooltip>
 
@@ -158,7 +158,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   }}
                   aria-label={t("contentItem.duplicate")}
                 >
-                  <CopyIcon className="w-4 h-4" />
+                  <CopyIcon className="w-3 h-3" />
                 </button>
               </Tooltip>
 
@@ -172,7 +172,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   }}
                   aria-label={t("contentItem.delete")}
                 >
-                  <Trash className="w-4 h-4" />
+                  <Trash className="w-3 h-3" />
                 </button>
               </Tooltip>
 

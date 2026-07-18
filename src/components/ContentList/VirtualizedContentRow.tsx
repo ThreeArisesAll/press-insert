@@ -112,7 +112,7 @@ export const VirtualizedContentRow = ({
         content={content}
         config={{
           isSelected,
-          containerClassName: "cursor-pointer touch-none select-none gap-3 p-3 h-full",
+          containerClassName: "cursor-pointer touch-none select-none gap-3 pl-3 pr-4 py-3 h-full",
           containerProps: { onClick: handleSelect, onMouseDownCapture: handleMiddleClickInsert },
         }}
         actions={actions}

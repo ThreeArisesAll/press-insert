@@ -83,7 +83,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       aria-expanded={isMenuOpen}
       aria-label={ariaLabel}
     >
-      <AiActionsIcon className="w-4 h-4 mt-0.5" />
+      <AiActionsIcon className="w-3 h-3" />
     </button>
   );
 
