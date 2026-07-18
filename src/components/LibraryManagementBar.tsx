@@ -472,14 +472,16 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
       </div>
 
       <div className="flex items-center flex-shrink-0">
-        <AllLibrariesDropdown
-          isOpen={isAllLibrariesMenuOpen}
-          libraries={libraries}
-          selectedLibraryId={selectedLibraryId}
-          onToggle={handleToggleAllLibrariesMenu}
-          onSelectLibrary={onSelectLibrary}
-          hasFollowingButtons={!!(onRenameLibrary || onClearLibrary || onDeleteLibrary || onCreateLibrary)}
-        />
+        <div className={isSwapModeActive ? "pointer-events-none opacity-40" : undefined}>
+          <AllLibrariesDropdown
+            isOpen={isAllLibrariesMenuOpen}
+            libraries={libraries}
+            selectedLibraryId={selectedLibraryId}
+            onToggle={handleToggleAllLibrariesMenu}
+            onSelectLibrary={onSelectLibrary}
+            hasFollowingButtons={!!(onRenameLibrary || onClearLibrary || onDeleteLibrary || onCreateLibrary)}
+          />
+        </div>
 
         <div className={`flex items-center${isSwapModeActive ? " pointer-events-none opacity-40" : ""}`}>
           {onRenameLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
