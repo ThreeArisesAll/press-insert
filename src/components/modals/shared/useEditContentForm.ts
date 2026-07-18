@@ -132,6 +132,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     clearSelectedFile,
     closePreview,
     setFileTypeError,
+    setFilePreviewUrl,
     setFilePath: setFilePathFromHook,
   } = media;
 
@@ -189,7 +190,24 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     applyFormState(buildFormState(editingContent));
     clearSelectedFile();
     closePreview();
-  }, [editingContent, applyFormState, clearSelectedFile, closePreview]);
+
+    // ponytail: lost-file guard. Clear the preview URL (keep filePath so save
+    // semantics / hasChanges are unaffected) when the backing file is gone, so
+    // the edit modal shows the upload area instead of a broken preview.
+    // image/video self-correct via <img>/<video> onError; audio/generic have no
+    // media element to fire it, so probe uniformly via the existing command.
+    if (editingContent.content_type === CONTENT_TYPE.FILE && editingContent.file_path) {
+      let cancelled = false;
+      invoke<boolean>("check_file_exists", { input: { file_path: editingContent.file_path } })
+        .then((exists) => {
+          if (!cancelled && !exists) setFilePreviewUrl("");
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [editingContent, applyFormState, clearSelectedFile, closePreview, setFilePreviewUrl]);
 
   const resetForm = useCallback(() => {
     resetFormBase();
