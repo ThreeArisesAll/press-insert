@@ -517,27 +517,6 @@ export const ImportExport: React.FC<{ className?: string }> = ({ className = "w-
   </svg>
 );
 
-export const TranslationIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M12 4a8 8 0 0 0-7.75 6" />
-    <path d="M12 20a8 8 0 0 0 7.75-6" />
-    <path d="M12 4c2.2 2.2 3.5 5 3.5 8s-1.3 5.8-3.5 8c-2.2-2.2-3.5-5-3.5-8S9.8 6.2 12 4Z" />
-    <path d="M4 10h8" />
-    <path d="M12 14h8" />
-    <path d="m17 3 3 3-3 3" />
-    <path d="m7 21-3-3 3-3" />
-  </svg>
-);
-
 export const WritingImproveIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

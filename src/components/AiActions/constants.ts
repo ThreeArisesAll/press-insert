@@ -1,4 +1,4 @@
-import { PromptOptimizeIcon, SocialPostIcon, TikTokScriptIcon, TranslationIcon, WritingImproveIcon } from "../Icon";
+import { GlobeIcon, PromptOptimizeIcon, SocialPostIcon, TikTokScriptIcon, WritingImproveIcon } from "../Icon";
 import type { BuiltinAiMenuOption } from "./types";
 
 export const MIN_TRIGGER_INTERVAL_MS = 400;
@@ -31,7 +31,7 @@ export const BUILTIN_AI_MENU_OPTIONS: BuiltinAiMenuOption[] = [
     kind: "builtin",
     functionType: "translation",
     label: "Translation",
-    icon: TranslationIcon,
+    icon: GlobeIcon,
     iconTestId: "content-item-ai-menu-icon-translation",
   },
   {
