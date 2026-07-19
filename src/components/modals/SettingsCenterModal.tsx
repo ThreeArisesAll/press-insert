@@ -1,17 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
-import {
-  UserGuide,
-  KeyIcon,
-  CrownIcon,
-  File,
-  BehaviorIcon,
-  QuickInsertIcon,
-  VoiceIcon,
-  AiActionsIcon,
-  DatabaseIcon,
-  WrenchIcon,
-} from "../Icon";
+import { UserGuide, KeyIcon, CrownIcon, File, BehaviorIcon, QuickInsertIcon, VoiceIcon, AiActionsIcon } from "../Icon";
 import ModalTemplate, { ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import { detectOS } from "../../lib/detectOS";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
@@ -61,8 +50,6 @@ const SETTINGS_TABS = [
   { id: "quickInsert", labelKey: "settings.quickInsert", Icon: QuickInsertIcon },
   { id: "voice", labelKey: "settings.voice", Icon: VoiceIcon },
   { id: "aiActions", labelKey: "settings.aiEngine", Icon: AiActionsIcon },
-  { id: "data", labelKey: "settings.dataManagement", Icon: DatabaseIcon },
-  { id: "debug", labelKey: "settings.debugTab", Icon: WrenchIcon },
 ] as const;
 
 type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
@@ -309,7 +296,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         className="flex-1 overflow-y-auto p-4 perfect-flat space-y-4"
       >
         {activeTab === "general" && (
-          <ModalSection className={STYLES.section}>
+          <ModalSection>
             <Autostart />
             {hotkeyPrefs && (
               <Switch
@@ -385,18 +372,19 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         )}
 
         {activeTab === "quickInsert" && (
-          <ModalSection className={STYLES.section}>
+          <ModalSection>
             <Switch
               title={t("settings.autoSpace")}
               description={t("settings.autoSpaceDesc")}
               checked={autoAppendMultiTokenSpace}
               onToggle={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
             />
+            <LibraryContentOverview onOpenImportExportWizard={onOpenImportExportWizard} />
           </ModalSection>
         )}
 
         {activeTab === "voice" && (
-          <ModalSection className={STYLES.section}>
+          <ModalSection>
             <MacosPermissions />
             <RecordingInputOutput />
             <Providers />
@@ -412,28 +400,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </div>
               <SelectionQa />
             </div>
-          </ModalSection>
-        )}
-
-        {activeTab === "aiActions" && (
-          <ModalSection className={STYLES.section}>
-            <AiActionProviders
-              config={draftConfig}
-              onConfigChange={setDraftConfig}
-              onValidateProvider={handleValidateAiProvider}
-            />
-
-            <AiActionSystemPrompts config={draftConfig} onConfigChange={setDraftConfig} />
-
-            <AiActionParams config={draftConfig} onConfigChange={setDraftConfig} />
-
-            <CustomAiActions config={draftConfig} onConfigChange={setDraftConfig} />
-          </ModalSection>
-        )}
-
-        {activeTab === "data" && (
-          <ModalSection className={STYLES.section}>
-            <LibraryContentOverview onOpenImportExportWizard={onOpenImportExportWizard} />
             <div className={STYLES.aiCard}>
               <div>
                 <p className="text-xs font-semibold text-foreground mb-4">{t("nav.overview")}</p>
@@ -453,12 +419,23 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               <Vocab />
             </div>
             <DataStorage />
+            <DebugTools />
           </ModalSection>
         )}
 
-        {activeTab === "debug" && (
-          <ModalSection className={STYLES.section}>
-            <DebugTools />
+        {activeTab === "aiActions" && (
+          <ModalSection>
+            <AiActionProviders
+              config={draftConfig}
+              onConfigChange={setDraftConfig}
+              onValidateProvider={handleValidateAiProvider}
+            />
+
+            <AiActionSystemPrompts config={draftConfig} onConfigChange={setDraftConfig} />
+
+            <AiActionParams config={draftConfig} onConfigChange={setDraftConfig} />
+
+            <CustomAiActions config={draftConfig} onConfigChange={setDraftConfig} />
           </ModalSection>
         )}
       </div>
