@@ -6,6 +6,7 @@ import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
 import { blurAllFocusableElements } from "../utils/domFocus";
+import { Switch } from "./modals/ui/Switch";
 
 const SEARCH_FOCUS_EVENT = "search:focus";
 
@@ -108,9 +109,19 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   }, [focusSearchInput]);
 
   const searchToggles = [
-    { labelKey: "search.matchNote", value: matchNote, onChange: onMatchNoteChange },
-    { labelKey: "search.matchRapidId", value: matchRapidId, onChange: onMatchRapidIdChange },
-    { labelKey: "search.matchRapidAlias", value: matchRapidAlias, onChange: onMatchRapidAliasChange },
+    {
+      labelKey: "search.matchRapidId",
+      descKey: "search.matchRapidIdDesc",
+      value: matchRapidId,
+      onChange: onMatchRapidIdChange,
+    },
+    {
+      labelKey: "search.matchRapidAlias",
+      descKey: "search.matchRapidAliasDesc",
+      value: matchRapidAlias,
+      onChange: onMatchRapidAliasChange,
+    },
+    { labelKey: "search.matchNote", descKey: "search.matchNoteDesc", value: matchNote, onChange: onMatchNoteChange },
   ];
 
   const hasActiveFilters =
@@ -391,25 +402,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-1.5">
-              {searchToggles.map(({ labelKey, value, onChange }) => (
-                <div
+              {searchToggles.map(({ labelKey, descKey, value, onChange }) => (
+                <Switch
                   key={labelKey}
-                  className="flex items-center justify-between rounded-lg bg-surface p-3 perfect-flat"
-                >
-                  <p className="text-xs font-semibold text-foreground uppercase">{t(labelKey)}</p>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={value}
-                    aria-label={t(labelKey)}
-                    onClick={() => onChange(!value)}
-                    className={`h-8 min-w-[48px] rounded-sm p-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
-                      value ? "bg-secondary text-background" : "bg-surface-variant text-foreground hover:bg-primary"
-                    }`}
-                  >
-                    {value ? t("common.on") : t("common.off")}
-                  </button>
-                </div>
+                  title={t(labelKey)}
+                  description={t(descKey)}
+                  checked={value}
+                  onToggle={() => onChange(!value)}
+                />
               ))}
             </div>
 
