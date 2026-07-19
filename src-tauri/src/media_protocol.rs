@@ -118,10 +118,7 @@ pub fn handle_request<R: Runtime>(
 
     let metadata = match std::fs::metadata(&file_path) {
         Ok(m) => m,
-        Err(e) => {
-            log::warn!("[pi-media] failed to stat {}: {}", file_path, e);
-            return empty_response(404);
-        }
+        Err(_) => return empty_response(404),
     };
     let total = metadata.len();
     let mime = crate::file_utils::infer_mime(&file_path)
