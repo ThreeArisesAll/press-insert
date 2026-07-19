@@ -389,33 +389,23 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <RecordingInputOutput />
             <Providers />
             <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.translation")}</p>
-              </div>
+              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.translation")}</p>
               <Translation />
             </div>
             <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.SelectionQa")}</p>
-              </div>
+              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.SelectionQa")}</p>
               <SelectionQa />
             </div>
             <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.overview")}</p>
-              </div>
+              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.overview")}</p>
               <Overview />
             </div>
             <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.history")}</p>
-              </div>
+              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.history")}</p>
               <History />
             </div>
             <div className={STYLES.aiCard}>
-              <div>
-                <p className="text-xs font-semibold text-foreground mb-4">{t("nav.vocab")}</p>
-              </div>
+              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.vocab")}</p>
               <Vocab />
             </div>
             <DataStorage />
