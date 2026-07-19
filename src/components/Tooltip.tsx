@@ -11,6 +11,7 @@ export interface TooltipProps {
   className?: string;
   wrapperClassName?: string;
   wrapperStyle?: CSSProperties;
+  avoidCollisions?: boolean;
 }
 
 const DEFAULT_DELAY = 200;
@@ -26,6 +27,7 @@ export function Tooltip({
   className = "",
   wrapperClassName = "",
   wrapperStyle,
+  avoidCollisions = true,
 }: TooltipProps) {
   const side = TOOLTIP_SIDE[placement];
 
@@ -47,7 +49,7 @@ export function Tooltip({
             side={side}
             sideOffset={SIDE_OFFSET}
             align="center"
-            avoidCollisions
+            avoidCollisions={avoidCollisions}
             collisionPadding={16}
             className={`tooltip perfect-flat ${className}`.trim()}
           >

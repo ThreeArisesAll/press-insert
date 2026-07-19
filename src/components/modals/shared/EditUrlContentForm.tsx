@@ -55,12 +55,12 @@ export function EditUrlContentForm({
           placeholder={urlPlaceholder}
           className={`block w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none overflow-y-auto scrollbar-hide perfect-flat ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
         />
-        <Tooltip content={fetchThumbnailLabel}>
+        <Tooltip content={fetchThumbnailLabel} placement="top" wrapperClassName="absolute top-4 right-4">
           <button
             type="button"
             onClick={onFetchThumbnail}
             disabled={!isUrlValid || isFetchingThumbnail}
-            className="absolute top-4 right-4 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+            className="rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
             aria-label={fetchThumbnailLabel}
           >
             <span className={isFetchingThumbnail ? "pi-thumbnail-spin" : undefined}>

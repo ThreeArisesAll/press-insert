@@ -91,11 +91,11 @@ export const TextareaWithExpandButton = memo(
           data-modal-autofocus={autoFocus ? true : undefined}
           autoFocus={autoFocus}
         />
-        <Tooltip content={t("textarea.expandEditor")}>
+        <Tooltip content={t("textarea.expandEditor")} placement="top" wrapperClassName="absolute top-4 right-4">
           <button
             type="button"
             onClick={handleExpand}
-            className="absolute top-4 right-4 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary perfect-flat"
+            className="rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary perfect-flat"
             aria-label={t("textarea.expandEditor")}
           >
             <svg
