@@ -371,7 +371,8 @@ mod tests {
         let filename = persistence::build_clipboard_filename("png");
         assert!(filename.starts_with("clipboard_media_"));
         assert!(filename.ends_with(".png"));
-        assert_eq!(filename.matches('_').count(), 2);
+        // clipboard_media_{millis}_{seq}.png → 3 underscores
+        assert_eq!(filename.matches('_').count(), 3);
     }
 
     #[test]
