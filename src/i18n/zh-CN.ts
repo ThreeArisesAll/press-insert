@@ -833,7 +833,7 @@ export const zhCN = {
     cancelSwap: "取消移动",
     swapCrossGroupDisabled: "无法在星标内容和非星标内容之间交换",
     swapSameLibraryDisabled: "无法将内容移动到同一个库",
-    refreshThumbnail: "刷新缩略图",
+    refreshThumbnail: "获取页面缩略图",
     fileNotFoundHint: "未找到文件。文件已不在原路径下或已重命名...",
   },
 
