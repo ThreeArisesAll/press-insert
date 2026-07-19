@@ -7,6 +7,7 @@ import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
 import { blurAllFocusableElements } from "../utils/domFocus";
 import { Switch } from "./modals/ui/Switch";
+import { dropdownTransitionClass } from "../hooks/useMountedTransition";
 
 const SEARCH_FOCUS_EVENT = "search:focus";
 
@@ -345,9 +346,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[376px] max-h-[560px] overflow-y-auto scrollbar-hide rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 ${
-              isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-            }`}
+            className={`absolute right-0 top-full z-20 mt-2 w-[376px] max-h-[560px] overflow-y-auto scrollbar-hide rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 ${dropdownTransitionClass(isFilterOpen)}`}
             aria-hidden={!isFilterOpen}
           >
             <p className="text-xs font-semibold text-foreground uppercase">{t("search.scope")}</p>
@@ -509,9 +508,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               role="listbox"
               aria-label={t("contentList.sortMode")}
               aria-hidden={!isSortOpen}
-              className={`absolute right-0 top-full mt-2 z-30 min-w-[160px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
-                isSortOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-              }`}
+              className={`absolute right-0 top-full mt-2 z-30 min-w-[160px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(isSortOpen)}`}
               data-testid="sort-mode-dropdown"
             >
               {SORT_OPTIONS.map((option, index) => {

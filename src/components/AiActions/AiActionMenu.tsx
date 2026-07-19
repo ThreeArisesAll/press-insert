@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
 import type { AiMenuOption, OverlayLayout } from "./types";
 
-export interface AiActionMenuProps {
+export interface AiActionMenuProps extends Pick<React.AriaAttributes, "aria-hidden"> {
   menuRef: (node: HTMLDivElement | null) => void;
   menuContainerClassName: string;
   menuContainerStyle: React.CSSProperties;
@@ -13,7 +13,6 @@ export interface AiActionMenuProps {
   menuOptions: AiMenuOption[];
   activeMenuOptionId: string | null;
   onSelectOption: (option: AiMenuOption) => void;
-  ariaHidden?: boolean;
 }
 
 const menuButtonClasses = {
@@ -33,13 +32,13 @@ export function AiActionMenu({
   menuOptions,
   activeMenuOptionId,
   onSelectOption,
-  ariaHidden,
+  ...rest
 }: AiActionMenuProps) {
   return createPortal(
     <div
       ref={menuRef}
       data-testid="content-item-ai-menu"
-      aria-hidden={ariaHidden}
+      {...rest}
       className={menuContainerClassName}
       style={menuContainerStyle}
       onMouseDown={(event) => event.stopPropagation()}

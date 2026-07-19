@@ -10,6 +10,7 @@ import { blurAllFocusableElements } from "../utils/domFocus";
 import { playSound } from "../utils/sound";
 import { smartTruncate } from "../utils/textTruncation";
 import { detectOS } from "../lib/detectOS";
+import { dropdownTransitionClass } from "../hooks/useMountedTransition";
 
 interface Library {
   id: string;
@@ -172,9 +173,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
         role="dialog"
         aria-label={t("libraryManagementBar.title")}
         aria-hidden={!isOpen}
-        className={`absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
-          isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
+        className={`absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(isOpen)}`}
       >
         <div className="p-2 border-b border-border/20">
           <input

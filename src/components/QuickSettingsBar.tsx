@@ -44,6 +44,7 @@ import {
   useModalStore,
 } from "../store";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { dropdownTransitionClass } from "../hooks/useMountedTransition";
 const QUICK_SETTINGS_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
@@ -337,9 +338,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           <div
             role="menu"
             aria-hidden={!langOpen}
-            className={`absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
-              langOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-            }`}
+            className={`absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(langOpen)}`}
           >
             {langOptions.map((opt, i) => (
               <button
@@ -527,9 +526,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           <div
             role="menu"
             aria-hidden={!translationTargetLangOpen}
-            className={`absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
-              translationTargetLangOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-            }`}
+            className={`absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(translationTargetLangOpen)}`}
           >
             {translationTargetLangOptions.map((opt, i) => (
               <button

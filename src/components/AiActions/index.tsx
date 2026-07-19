@@ -1,10 +1,11 @@
-import React, { useEffect, useImperativeHandle, useState } from "react";
+import React, { useImperativeHandle } from "react";
 import { useI18n } from "../../i18n";
 import { Tooltip } from "../Tooltip";
 import { AiActionsIcon } from "../Icon";
 import { useAiActions } from "./useAiActions";
 import { AiActionMenu } from "./AiActionMenu";
 import { AiResultPanel } from "./AiResultPanel";
+import { dropdownTransitionClass, useMountedTransition } from "../../hooks/useMountedTransition";
 import type { AiActionsProps, AiActionsHandle } from "./types";
 export { resolveAiMenuOptions } from "./menuOptions";
 export type { AiActionsHandle, AiActionsProps };
@@ -71,18 +72,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     [cancelLibrarySelector, menuOptions, runAiTask, setIsMenuOpen, setIsPanelOpen],
   );
 
-  const [isMenuMounted, setIsMenuMounted] = useState(false);
-  const [isMenuVisible, setIsMenuVisible] = useState(false);
-  useEffect(() => {
-    if (isMenuOpen) {
-      setIsMenuMounted(true);
-      const rafId = requestAnimationFrame(() => setIsMenuVisible(true));
-      return () => cancelAnimationFrame(rafId);
-    }
-    setIsMenuVisible(false);
-    const timerId = window.setTimeout(() => setIsMenuMounted(false), 200);
-    return () => clearTimeout(timerId);
-  }, [isMenuOpen]);
+  const { isMounted: isMenuMounted, isVisible: isMenuVisible } = useMountedTransition(isMenuOpen);
 
   const triggerButton = (
     <button
@@ -107,10 +97,8 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       {isMenuMounted && (
         <AiActionMenu
           menuRef={handleMenuRef}
-          menuContainerClassName={`${menuContainerClassName} transition-opacity duration-200 ${
-            isMenuVisible ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
-          ariaHidden={!isMenuVisible}
+          menuContainerClassName={`${menuContainerClassName} ${dropdownTransitionClass(isMenuVisible)}`}
+          aria-hidden={!isMenuVisible}
           menuContainerStyle={menuContainerStyle}
           scrollContainerRef={handleMenuScrollContainerRef}
           activeMenuScrollContainer={activeMenuScrollContainer}
