@@ -210,7 +210,7 @@ impl Database {
     /// Remove a file if no content record references it.
     ///
     /// Intended for service-layer callers that need to clean up an orphaned
-    /// file (e.g. a clipboard file written to disk before a dedup check
+    /// file (e.g. a clipboard media file written to disk before a dedup check
     /// discovered an existing record with a different path).
     pub(crate) fn cleanup_unreferenced_file(&self, file_path: &str, app_data_dir: &Path) {
         if let Err(err) = remove_content_file_if_unreferenced(self, file_path, app_data_dir) {
