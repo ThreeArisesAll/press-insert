@@ -130,11 +130,20 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
   word-break: break-word;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 200ms ease,
-    visibility 200ms ease;
+  opacity: 0.9;
+  animation: tooltip-fade-in 200ms ease;
+  z-index: 9999;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.9;
+  }
 }
 
 .content-item-tooltip-text {
@@ -159,14 +168,8 @@
   white-space: normal;
 }
 
-.tooltip.visible {
-  opacity: 0.9;
-  visibility: visible;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tooltip {
-    transition: none;
     animation: none;
   }
 }

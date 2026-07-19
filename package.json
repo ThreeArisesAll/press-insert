@@ -46,6 +46,7 @@
     "@fontsource-variable/space-grotesk": "^5.2.10",
     "@jsquash/webp": "1.5.0-animated-webp-support-beta.2",
     "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-tooltip": "^1.2.12",
     "@tauri-apps/api": "^2.10.1",
     "@tauri-apps/plugin-autostart": "^2.5.1",
     "@tauri-apps/plugin-dialog": "^2.7.0",

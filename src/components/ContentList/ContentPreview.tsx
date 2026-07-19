@@ -67,8 +67,6 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
       content={contentItemTooltipContent}
       wrapperClassName={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}
       wrapperStyle={{ display: "block" }}
-      triggerAnchor="wrapper"
-      anchorSelector="[data-content-id]"
     >
       <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}>
         {PreviewComponent ?
