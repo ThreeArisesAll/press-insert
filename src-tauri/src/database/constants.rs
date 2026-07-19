@@ -1,6 +1,6 @@
 pub(crate) const FREE_CUSTOM_LIBRARY_LIMIT: i64 = 2;
 #[cfg(test)]
-pub(crate) const CLIPBOARD_FILES_DIR_NAME: &str = "clipboard_files";
+pub(crate) const CLIPBOARD_MEDIA_FILES_DIR_NAME: &str = "clipboard_media_files";
 pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
 pub(crate) const VIDEO_THUMBNAILS_DIR_NAME: &str = "video_thumbnails";
 pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";

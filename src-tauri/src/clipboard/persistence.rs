@@ -2,7 +2,7 @@
 //!
 //! Responsible for:
 //! - Saving clipboard entries to the clipboard-history library in the database.
-//! - Writing binary files to the clipboard_files directory.
+//! - Writing binary files to the clipboard_media_files directory.
 //! - Generating unique filenames for each clipboard item.
 //! - Looking up or creating the clipboard library entry.
 
@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use sha2::{Digest, Sha256};
 
-use crate::clipboard::content::{ClipboardContent, CLIPBOARD_FILES_DIR};
+use crate::clipboard::content::{ClipboardContent, CLIPBOARD_MEDIA_FILES_DIR};
 use crate::ErrorContext;
 
 /// Generate a unique filename for a clipboard item with the given extension.
@@ -76,10 +76,10 @@ pub fn save_content_static(
             ref data,
             ref extension,
         } => {
-            let files_dir = app_data_dir.join(CLIPBOARD_FILES_DIR);
+            let files_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR);
             fs::create_dir_all(&files_dir).context(format!(
                 "Failed to create media directory {}",
-                CLIPBOARD_FILES_DIR
+                CLIPBOARD_MEDIA_FILES_DIR
             ))?;
             let filename = build_clipboard_filename(extension);
             let file_path = files_dir.join(&filename);

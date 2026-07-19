@@ -91,7 +91,7 @@ pub(in crate::database) fn remove_content_file_if_unreferenced(
     };
 
     // Only delete files materialized by the app (e.g. clipboard-pasted
-    // screenshots in clipboard_files/). User's original files are outside
+    // screenshots in clipboard_media_files/). User's original files are outside
     // app_data_dir and are never touched.
     let canonical_app_data_dir =
         fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());

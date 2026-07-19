@@ -10,8 +10,8 @@ use std::hash::{Hash, Hasher};
 /// Maximum clipboard read size (1 GiB) to prevent DoS attacks.
 pub const MAX_CLIPBOARD_READ_SIZE: usize = 1024 * 1024 * 1024;
 
-/// Sub-directory name for clipboard files (unified for all media types).
-pub const CLIPBOARD_FILES_DIR: &str = "clipboard_files";
+/// Sub-directory name for clipboard media files (unified for all media types).
+pub const CLIPBOARD_MEDIA_FILES_DIR: &str = "clipboard_media_files";
 
 /// Sentinel prefix for test-only clipboard writes. The clipboard monitor
 /// skips text starting with this prefix to prevent test pollution of the

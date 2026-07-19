@@ -1196,7 +1196,7 @@ fn remove_content_file_if_unreferenced_deletes_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
     fs::create_dir_all(&media_dir).expect("media directory should be created");
 
     let file_path = media_dir.join("cleanup-target.png");
@@ -1239,7 +1239,7 @@ fn remove_content_file_if_unreferenced_keeps_shared_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
     fs::create_dir_all(&media_dir).expect("media directory should be created");
 
     let file_path = media_dir.join("shared.png");
@@ -1301,7 +1301,7 @@ fn update_content_with_file_cleanup_deletes_old_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
     fs::create_dir_all(&media_dir).expect("media directory should be created");
 
     let old_file_path = media_dir.join("old-image.png");
@@ -1381,7 +1381,7 @@ fn transfer_content_to_library_preserves_file_path() {
         )
         .expect("custom library should be created");
 
-    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
     fs::create_dir_all(&media_dir).expect("media directory should be created");
     let source_path = media_dir.join("source-image.png");
     fs::write(&source_path, b"file-payload").expect("source media file should be created");
@@ -1441,7 +1441,7 @@ fn delete_library_with_file_cleanup_removes_unreferenced_files_only() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
     fs::create_dir_all(&media_dir).expect("media directory should be created");
 
     let image_only_path = media_dir.join("library-only.png");
@@ -2557,7 +2557,7 @@ fn remove_content_file_if_unreferenced_only_deletes_within_app_data() {
 fn remove_content_file_if_unreferenced_deletes_within_app_data() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
-    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
     fs::create_dir_all(&media_dir).expect("create media dir");
 
     // Create a file inside app_data_dir
@@ -2584,7 +2584,7 @@ fn remove_content_file_if_unreferenced_deletes_within_app_data() {
 fn remove_content_file_if_unreferenced_keeps_referenced_file() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
-    let media_dir = app_data_dir.join(CLIPBOARD_FILES_DIR_NAME);
+    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
     fs::create_dir_all(&media_dir).expect("create media dir");
 
     // Create a file inside app_data_dir

@@ -62,7 +62,7 @@
           "$APPDATA/content_images/**",
           "$APPDATA/content_videos/**",
           "$APPDATA/content_audios/**",
-          "$APPDATA/clipboard_files/**",
+          "$APPDATA/clipboard_media_files/**",
           "$APPDATA/clipboard_images/**",
           "$APPDATA/clipboard_videos/**",
           "$APPDATA/clipboard_audios/**",
