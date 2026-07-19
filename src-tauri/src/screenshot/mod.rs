@@ -178,28 +178,24 @@ async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
     }
 }
 
-/// Input for the `capture_page_screenshot` command.
+/// Input for `capture_page_screenshot`.
 #[derive(Debug, serde::Deserialize)]
 pub struct CapturePageScreenshotInput {
     /// The URL to capture.
     pub url: String,
-    /// Optional viewport width (defaults to 1280).
-    pub width: Option<f64>,
-    /// Optional viewport height (defaults to 800).
-    pub height: Option<f64>,
 }
 
-/// Result of the `capture_page_screenshot` command.
+/// Result of `capture_page_screenshot`.
 #[derive(Debug, serde::Serialize)]
 pub struct CapturePageScreenshotResult {
     /// PNG image bytes.
     pub png_bytes: Vec<u8>,
-    /// The URL that was captured.
-    pub url: String,
 }
 
 /// Captures a screenshot of a web page by loading it in a hidden webview.
-#[tauri::command]
+///
+/// Internal function — not exposed as a Tauri command. Called by
+/// `capture_and_save_url_thumbnail`.
 pub async fn capture_page_screenshot(
     app_handle: tauri::AppHandle,
     input: CapturePageScreenshotInput,
@@ -233,8 +229,8 @@ pub async fn capture_page_screenshot(
         .await
         .context("Failed to acquire screenshot semaphore")?;
 
-    let width = input.width.unwrap_or(SCREENSHOT_WIDTH);
-    let height = input.height.unwrap_or(SCREENSHOT_HEIGHT);
+    let width = SCREENSHOT_WIDTH;
+    let height = SCREENSHOT_HEIGHT;
 
     let webview_url = WebviewUrl::External(parsed_url.clone());
 
@@ -488,7 +484,7 @@ pub async fn capture_page_screenshot(
 
     let png_bytes = result?;
 
-    Ok(CapturePageScreenshotResult { png_bytes, url })
+    Ok(CapturePageScreenshotResult { png_bytes })
 }
 
 #[cfg(test)]

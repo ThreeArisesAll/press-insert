@@ -95,6 +95,11 @@
   }
 }
 
+.pi-thumbnail-spin {
+  display: block;
+  animation: pi-thumbnail-spin 1s linear infinite;
+}
+
 @layer components {
   .scrollbar-hide {
     scrollbar-width: none;

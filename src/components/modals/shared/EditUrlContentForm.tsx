@@ -63,13 +63,7 @@ export function EditUrlContentForm({
             className="absolute top-4 right-4 rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
             aria-label={fetchThumbnailLabel}
           >
-            <span
-              style={
-                isFetchingThumbnail ?
-                  { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" }
-                : undefined
-              }
-            >
+            <span className={isFetchingThumbnail ? "pi-thumbnail-spin" : undefined}>
               <Refresh className="h-4 w-4" />
             </span>
           </button>

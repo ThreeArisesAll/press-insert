@@ -177,19 +177,6 @@ pub async fn save_content_file_path(
     Ok(canonical_path.to_string_lossy().to_string())
 }
 
-pub async fn save_page_thumbnail(
-    app_handle: AppHandle,
-    bytes: Vec<u8>,
-) -> Result<String, PressInsertError> {
-    if bytes.is_empty() {
-        return Err(PressInsertError::Validation {
-            message: "Thumbnail data is empty".to_string(),
-        });
-    }
-
-    compress_and_save_thumbnail_bytes(&app_handle, &bytes).await
-}
-
 /// Save a page thumbnail from a filesystem path. The file is read and
 /// compressed on the backend, avoiding IPC binary transfer of the raw image
 /// bytes (which causes 6-8x JSON payload bloat when sent as `number[]`).
@@ -203,10 +190,15 @@ pub async fn save_page_thumbnail_from_path(
     compress_and_save_thumbnail_bytes(&app_handle, &bytes).await
 }
 
-async fn compress_and_save_thumbnail_bytes(
+pub(crate) async fn compress_and_save_thumbnail_bytes(
     app_handle: &AppHandle,
     bytes: &[u8],
 ) -> Result<String, PressInsertError> {
+    if bytes.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "Thumbnail data is empty".to_string(),
+        });
+    }
     // Image decode + resize is CPU-heavy (Lanczos/Bilinear convolution, JPEG
     // IDCT). Run it on a blocking thread to avoid stalling Tauri's async
     // worker pool — especially important when several thumbnails land at once.

@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
+import { updateContentThumbnail } from "../../api";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import { Refresh } from "../Icon";
 import { Tooltip } from "../Tooltip";
@@ -51,7 +52,8 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
     }
     setIsRefreshingThumbnail(true);
     try {
-      const updated = await invoke<Content>("refresh_url_thumbnail", { contentId: content.id });
+      const savedPath = await invoke<string>("capture_and_save_url_thumbnail", { input: { url: content.url_value } });
+      const updated = await updateContentThumbnail(content.id, savedPath);
       useContentDataStore.getState().updateContent(content.id, updated);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -86,11 +88,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
         disabled={isRefreshingThumbnail}
         className="rounded-full bg-foreground/40 p-1 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
       >
-        <span
-          style={
-            isRefreshingThumbnail ? { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
-          }
-        >
+        <span className={isRefreshingThumbnail ? "pi-thumbnail-spin" : undefined}>
           <Refresh className="h-3.5 w-3.5" />
         </span>
       </button>
