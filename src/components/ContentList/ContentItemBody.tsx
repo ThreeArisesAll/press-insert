@@ -84,7 +84,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         </div>
 
         {showActionButtons && (
-          <div className="flex items-center bg-foreground-variant/20 p-1 rounded-sm border border-border/20">
+          <div className="flex items-center">
             <div className={`flex items-center${isSwapPending ? " pointer-events-none opacity-40" : ""}`}>
               <Tooltip content={starTooltipContent}>
                 <button
