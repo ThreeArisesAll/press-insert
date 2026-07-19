@@ -206,9 +206,9 @@ impl Database {
 const SILENT_SCAN_DIR_NAMES: [&str; 3] = [
     crate::database::PAGE_THUMBNAILS_DIR_NAME,
     crate::clipboard::content::CLIPBOARD_MEDIA_FILES_DIR,
-    // ponytail: inlined literal — `IMPORTED_MEDIA_DIR_NAME` is `pub(super)` in
+    // ponytail: inlined literal — `IMPORTED_MEDIA_FILES_DIR_NAME` is `pub(super)` in
     // `data_exchange::constants`, unreachable here. Dir name is a disk contract.
-    "imported_media",
+    "imported_media_files",
 ];
 
 /// Platform-default scan directories: ~/Downloads, ~/Desktop, ~/Documents,

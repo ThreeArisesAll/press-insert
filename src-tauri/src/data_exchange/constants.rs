@@ -4,7 +4,7 @@ pub(super) const EXPORT_VERSION: u32 = 2;
 pub(super) const MISSING_FILE_SENTINEL: &str = "missing-file";
 pub(super) const EXPORT_BUNDLE_MANIFEST_FILE: &str = "press-insert.json";
 pub(super) const EXPORT_BUNDLE_MEDIA_DIR: &str = "media";
-pub(super) const IMPORTED_MEDIA_DIR_NAME: &str = "imported_media";
+pub(super) const IMPORTED_MEDIA_FILES_DIR_NAME: &str = "imported_media_files";
 pub(super) const FALLBACK_ZIP_MEMORY_LIMIT_BYTES: usize = 2 * 1024 * 1024 * 1024;
 pub(super) const ZIP_READ_CHUNK_BYTES: usize = 64 * 1024;
 

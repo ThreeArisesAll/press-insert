@@ -320,9 +320,9 @@ pub(in crate::data_exchange) fn run_import(
     let should_full_sweep = matches!(mode, ImportMode::Overwrite)
         || stale_media_candidates.len() > IMPORT_MEDIA_FULL_SWEEP_THRESHOLD;
     let cleanup_result = if should_full_sweep {
-        cleanup_unreferenced_imported_media(app_handle, conn)
+        cleanup_unreferenced_imported_media_files(app_handle, conn)
     } else {
-        cleanup_candidate_imported_media(app_handle, conn, &stale_media_candidates)
+        cleanup_candidate_imported_media_files(app_handle, conn, &stale_media_candidates)
     };
     if let Err(error) = cleanup_result {
         tracing::error!(error = %error, "Failed to clean up unreferenced imported media");

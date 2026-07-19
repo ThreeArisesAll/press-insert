@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::file_utils::{ext_from_mime, normalize_path_key};
 
-use super::super::{NormalizedMedia, IMPORTED_MEDIA_DIR_NAME};
+use super::super::{NormalizedMedia, IMPORTED_MEDIA_FILES_DIR_NAME};
 use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn cleanup_written_files(paths: &[PathBuf]) {
@@ -23,7 +23,7 @@ pub(in crate::data_exchange) fn resolve_import_media_dir(
         .path()
         .app_data_dir()
         .context("Failed to resolve app data directory")?;
-    Ok(app_data_dir.join(IMPORTED_MEDIA_DIR_NAME))
+    Ok(app_data_dir.join(IMPORTED_MEDIA_FILES_DIR_NAME))
 }
 
 pub(in crate::data_exchange) fn ensure_import_media_dir(
@@ -161,7 +161,7 @@ pub(in crate::data_exchange) fn remove_unreferenced_files(
     Ok(())
 }
 
-pub(in crate::data_exchange) fn cleanup_unreferenced_imported_media(
+pub(in crate::data_exchange) fn cleanup_unreferenced_imported_media_files(
     app_handle: &AppHandle,
     conn: &Connection,
 ) -> Result<(), String> {
@@ -170,7 +170,7 @@ pub(in crate::data_exchange) fn cleanup_unreferenced_imported_media(
     remove_unreferenced_files(&media_dir, &referenced_paths)
 }
 
-pub(in crate::data_exchange) fn cleanup_candidate_imported_media(
+pub(in crate::data_exchange) fn cleanup_candidate_imported_media_files(
     app_handle: &AppHandle,
     conn: &Connection,
     candidate_paths: &HashSet<String>,
