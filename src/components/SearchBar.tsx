@@ -27,10 +27,12 @@ export interface SearchBarProps {
   contentTypes: SearchContentType[];
   matchRapidId: boolean;
   matchRapidAlias: boolean;
+  matchNote: boolean;
   onClearTags: () => void;
   onContentTypesChange: (types: SearchContentType[]) => void;
   onMatchRapidIdChange: (value: boolean) => void;
   onMatchRapidAliasChange: (value: boolean) => void;
+  onMatchNoteChange: (value: boolean) => void;
   onQueryChange: (value: string) => void;
   onScopeChange: (scope: SearchScope) => void;
   onToggleTag: (tag: string) => void;
@@ -49,10 +51,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   contentTypes,
   matchRapidId,
   matchRapidAlias,
+  matchNote,
   onClearTags,
   onContentTypesChange,
   onMatchRapidIdChange,
   onMatchRapidAliasChange,
+  onMatchNoteChange,
   onQueryChange,
   onScopeChange,
   onToggleTag,
@@ -106,6 +110,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const searchToggles = [
     { labelKey: "search.matchRapidId", value: matchRapidId, onChange: onMatchRapidIdChange },
     { labelKey: "search.matchRapidAlias", value: matchRapidAlias, onChange: onMatchRapidAliasChange },
+    { labelKey: "search.matchNote", value: matchNote, onChange: onMatchNoteChange },
   ];
 
   const hasActiveFilters =
@@ -385,11 +390,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               ))}
             </div>
 
-            <div className="mt-4 flex gap-1.5">
+            <div className="mt-4 grid grid-cols-3 gap-1.5">
               {searchToggles.map(({ labelKey, value, onChange }) => (
                 <div
                   key={labelKey}
-                  className="flex-1 flex items-center justify-between rounded-lg bg-surface p-3 perfect-flat"
+                  className="flex items-center justify-between rounded-lg bg-surface p-3 perfect-flat"
                 >
                   <p className="text-xs font-semibold text-foreground uppercase">{t(labelKey)}</p>
                   <button

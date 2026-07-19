@@ -36,6 +36,7 @@ export interface ContentSearchFilters {
   selectedLibraryId: number | null;
   matchRapidId?: boolean;
   matchRapidAlias?: boolean;
+  matchNote?: boolean;
 }
 
 export interface ContentSearchSortContext {
@@ -117,6 +118,7 @@ export function filterContentsForSearch(
   const normalizedQuery = filters.query.trim().toLowerCase();
   const shouldMatchRapidId = filters.matchRapidId ?? true;
   const shouldMatchRapidAlias = filters.matchRapidAlias ?? true;
+  const shouldMatchNote = filters.matchNote ?? true;
   const normalizedContentTypes = normalizeSearchContentTypes(filters.contentTypes);
   const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag)).filter(Boolean);
   const shouldMatchLibraryName = filters.scope === "global";
@@ -149,7 +151,11 @@ export function filterContentsForSearch(
       return true;
     }
 
-    const querySources = [content.text_value ?? "", content.note_text ?? "", contentTags.join(" ")];
+    const querySources = [
+      content.text_value ?? "",
+      ...(shouldMatchNote ? [content.note_text ?? ""] : []),
+      contentTags.join(" "),
+    ];
     if (shouldMatchLibraryName) {
       querySources.push(libraryNamesById.get(content.library_id) ?? "");
     }

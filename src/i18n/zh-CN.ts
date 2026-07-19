@@ -781,6 +781,7 @@ export const zhCN = {
     url: "URL",
     matchRapidId: "匹配 Rapid ID",
     matchRapidAlias: "匹配 Rapid Alias",
+    matchNote: "匹配备注",
     tags: "标签",
     clearTags: "清除",
     noTags: "没有可用的标签。",

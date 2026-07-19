@@ -788,6 +788,7 @@ export const zhTW: typeof zhCN = {
     url: "URL",
     matchRapidId: "匹配 Rapid ID",
     matchRapidAlias: "匹配 Rapid Alias",
+    matchNote: "匹配備註",
     tags: "標籤",
     clearTags: "清除",
     noTags: "暫時沒有可用的標籤。",

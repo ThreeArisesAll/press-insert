@@ -26,6 +26,7 @@ interface UseContentSearchResult {
   searchContentTypes: SearchContentType[];
   searchMatchRapidId: boolean;
   searchMatchRapidAlias: boolean;
+  searchMatchNote: boolean;
   searchQuery: string;
   searchResults: Content[];
   searchResultsSortMode: SearchResultsSortMode;
@@ -34,6 +35,7 @@ interface UseContentSearchResult {
   setSearchContentTypes: Dispatch<SetStateAction<SearchContentType[]>>;
   setSearchMatchRapidId: Dispatch<SetStateAction<boolean>>;
   setSearchMatchRapidAlias: Dispatch<SetStateAction<boolean>>;
+  setSearchMatchNote: Dispatch<SetStateAction<boolean>>;
   setSearchQuery: Dispatch<SetStateAction<string>>;
   setSearchScope: Dispatch<SetStateAction<SearchScope>>;
 }
@@ -49,6 +51,7 @@ export function useContentSearch({
   const [searchContentTypes, setSearchContentTypes] = useState<SearchContentType[]>([]);
   const [searchMatchRapidId, setSearchMatchRapidId] = useState(true);
   const [searchMatchRapidAlias, setSearchMatchRapidAlias] = useState(true);
+  const [searchMatchNote, setSearchMatchNote] = useState(true);
   const [selectedSearchTags, setSelectedSearchTags] = useState<string[]>([]);
   const searchResultsSortMode = getSearchResultsSortMode(searchScope);
 
@@ -91,6 +94,7 @@ export function useContentSearch({
       contentTypes: searchContentTypes,
       matchRapidId: searchMatchRapidId,
       matchRapidAlias: searchMatchRapidAlias,
+      matchNote: searchMatchNote,
       selectedTags: selectedSearchTags,
       selectedLibraryId,
     });
@@ -98,6 +102,7 @@ export function useContentSearch({
     searchContentTypes,
     searchMatchRapidAlias,
     searchMatchRapidId,
+    searchMatchNote,
     searchQuery,
     searchScope,
     selectedLibraryId,
@@ -117,6 +122,7 @@ export function useContentSearch({
         contentTypes: searchContentTypes,
         matchRapidId: searchMatchRapidId,
         matchRapidAlias: searchMatchRapidAlias,
+        matchNote: searchMatchNote,
         selectedTags: selectedSearchTags,
         selectedLibraryId,
       },
@@ -131,6 +137,7 @@ export function useContentSearch({
     searchContentTypes,
     searchMatchRapidAlias,
     searchMatchRapidId,
+    searchMatchNote,
     searchQuery,
     searchResultsSortMode,
     searchScope,
@@ -160,6 +167,7 @@ export function useContentSearch({
     searchContentTypes,
     searchMatchRapidAlias,
     searchMatchRapidId,
+    searchMatchNote,
     searchQuery,
     searchResults,
     searchResultsSortMode,
@@ -168,6 +176,7 @@ export function useContentSearch({
     setSearchContentTypes,
     setSearchMatchRapidId,
     setSearchMatchRapidAlias,
+    setSearchMatchNote,
     setSearchQuery,
     setSearchScope,
   };

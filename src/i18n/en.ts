@@ -831,6 +831,7 @@ export const en: typeof zhCN = {
     url: "URL",
     matchRapidId: "Match Rapid ID",
     matchRapidAlias: "Match Rapid Alias",
+    matchNote: "Match Note",
     tags: "Tags",
     clearTags: "Clear",
     noTags: "No tags available.",
