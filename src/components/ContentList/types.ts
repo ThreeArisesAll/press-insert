@@ -1,5 +1,4 @@
 import type { Content, ContentId, LibraryId, AiEngineConfig } from "../../types";
-import type { TooltipProps } from "../Tooltip";
 import type { SortMode } from "../../utils/contentReorder";
 
 // ============================================================
@@ -62,8 +61,9 @@ export interface BaseContentItemProps {
   swapSourceContentIds: ContentId[];
 }
 
-export interface ContentItemTooltipProps extends Omit<TooltipProps, "children"> {
+export interface ContentItemTooltipProps {
   enabled: boolean;
+  content: string | React.ReactNode;
   children: React.ReactElement;
 }
 

@@ -107,11 +107,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
     (typeof contentItemTooltipContent === "string" ? contentItemTooltipContent.length > 0 : true);
 
   return (
-    <ContentItemTooltip
-      enabled={shouldShowCardTooltip}
-      content={contentItemTooltipContent}
-      wrapperStyle={{ display: "block" }}
-    >
+    <ContentItemTooltip enabled={shouldShowCardTooltip} content={contentItemTooltipContent}>
       <div
         ref={ref}
         style={style}

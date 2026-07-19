@@ -76,7 +76,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
   );
 
   const refreshButton = (
-    <Tooltip content={t("contentItem.refreshThumbnail")}>
+    <Tooltip content={t("contentItem.refreshThumbnail")} wrapperClassName="absolute bottom-1 right-1">
       <button
         type="button"
         onClick={(e) => {
@@ -84,7 +84,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
           handleThumbnailManualRetry();
         }}
         disabled={isRefreshingThumbnail}
-        className="absolute bottom-1 right-1 rounded-full bg-foreground/40 p-1 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+        className="rounded-full bg-foreground/40 p-1 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
       >
         <span
           style={
