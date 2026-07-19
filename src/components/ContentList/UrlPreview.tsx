@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import { useContentDataStore } from "../../store/useContentDataStore";
@@ -12,9 +12,6 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 import { FadeTruncate } from "./FadeTruncate";
 import { ContentMetaLines } from "./ContentMetaLines";
 import type { Content } from "../../types";
-
-const MAX_THUMBNAIL_RETRIES = 3;
-const THUMBNAIL_RETRY_DELAY_MS = 1000;
 
 interface UrlPreviewProps {
   content: Content;
@@ -32,49 +29,21 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
   }, [content.thumbnail_path]);
 
   const [displayThumbnailSrc, setDisplayThumbnailSrc] = useState<string | null>(thumbnailSrc);
-  const [thumbnailRetryKey, setThumbnailRetryKey] = useState(0);
   const [isRefreshingThumbnail, setIsRefreshingThumbnail] = useState(false);
-
-  const isMountedRef = useRef(true);
-  const thumbnailRetryCountRef = useRef(0);
-  const thumbnailRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setDisplayThumbnailSrc(thumbnailSrc);
-    thumbnailRetryCountRef.current = 0;
-    setThumbnailRetryKey(0);
     setIsRefreshingThumbnail(false);
-    if (thumbnailRetryTimerRef.current !== null) {
-      clearTimeout(thumbnailRetryTimerRef.current);
-      thumbnailRetryTimerRef.current = null;
-    }
   }, [thumbnailSrc]);
 
-  useEffect(() => {
-    return () => {
-      isMountedRef.current = false;
-      if (thumbnailRetryTimerRef.current !== null) {
-        clearTimeout(thumbnailRetryTimerRef.current);
-        thumbnailRetryTimerRef.current = null;
-      }
-    };
-  }, []);
-
+  // ponytail: no auto-retry on load error — a missing thumbnail is a
+  // persistent state (file moved/deleted), not a transient network blip.
+  // Retrying the same URL just spams 404s. The manual refresh button below
+  // re-captures the screenshot; find-lost-files relocates moved files.
   const handleThumbnailLoadError = useCallback(() => {
+    setDisplayThumbnailSrc(null);
     setIsRefreshingThumbnail(false);
-    if (thumbnailRetryCountRef.current < MAX_THUMBNAIL_RETRIES) {
-      thumbnailRetryCountRef.current += 1;
-      thumbnailRetryTimerRef.current = setTimeout(() => {
-        if (!isMountedRef.current) {
-          return;
-        }
-        setThumbnailRetryKey((k) => k + 1);
-        setDisplayThumbnailSrc(thumbnailSrc);
-      }, THUMBNAIL_RETRY_DELAY_MS);
-    } else {
-      setDisplayThumbnailSrc(null);
-    }
-  }, [thumbnailSrc]);
+  }, []);
 
   const handleThumbnailManualRetry = useCallback(async () => {
     if (content.content_type !== CONTENT_TYPE.URL || !content.url_value) {
@@ -84,21 +53,15 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
     try {
       const updated = await invoke<Content>("refresh_url_thumbnail", { contentId: content.id });
       useContentDataStore.getState().updateContent(content.id, updated);
-      setThumbnailRetryKey((k) => k + 1);
-      setDisplayThumbnailSrc(thumbnailSrc);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       useNotificationStore.getState().enqueue({ message, type: "error" });
       setIsRefreshingThumbnail(false);
     }
-  }, [content.id, content.content_type, content.url_value, thumbnailSrc]);
+  }, [content.id, content.content_type, content.url_value]);
 
   const handleThumbnailLoadSuccess = useCallback(() => {
-    setTimeout(() => {
-      if (isMountedRef.current) {
-        setIsRefreshingThumbnail(false);
-      }
-    }, 300);
+    setIsRefreshingThumbnail(false);
   }, []);
 
   const handleOpenUrl = useCallback(
@@ -147,7 +110,6 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             aria-label={t("contentItem.clickToOpenUrl")}
           >
             <img
-              key={thumbnailRetryKey}
               src={displayThumbnailSrc}
               alt={content.url_value || ""}
               className="block h-full w-full object-cover bg-background"
