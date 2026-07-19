@@ -15,7 +15,10 @@ interface ContentItemContextMenuProps {
   contextMenuAnchorRef: React.RefObject<HTMLDivElement | null>;
   showActionButtons: boolean;
   onContextMenuOpen?: (contentId: ContentId) => ContentId[];
-  actions: Pick<ContentItemActions, "onToggleStar" | "onEdit" | "onInsert" | "onDelete" | "onDuplicate">;
+  actions: Pick<
+    ContentItemActions,
+    "onToggleStar" | "onEdit" | "onInsert" | "onDelete" | "onDuplicate" | "onSwapActivate"
+  >;
   starActionTargetContentIds: ContentId[];
   resolveStarActionLabel: (contentIds: ContentId[]) => string;
   aiEngineConfig: AiEngineConfig;
@@ -34,7 +37,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
   aiActionsRef,
 }) => {
   const { t } = useI18n();
-  const { onToggleStar, onEdit, onInsert, onDelete, onDuplicate } = actions;
+  const { onToggleStar, onEdit, onInsert, onDelete, onDuplicate, onSwapActivate } = actions;
 
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
   const [isContextAiSubmenuOpen, setIsContextAiSubmenuOpen] = useState(false);
@@ -267,7 +270,10 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
   }, [contextMenuActionContentIds, resolveStarActionLabel, starActionTargetContentIds]);
 
   const handleContextMenuAction = useCallback(
-    (action: "star" | "edit" | "insert" | "duplicate" | "delete", event: React.MouseEvent<HTMLButtonElement>) => {
+    (
+      action: "star" | "edit" | "insert" | "duplicate" | "delete" | "swap",
+      event: React.MouseEvent<HTMLButtonElement>,
+    ) => {
       event.stopPropagation();
       suppressNextRowClick({ autoClearAfterMs: 250 });
       closeContextMenu({ preserveRowClickSuppression: true });
@@ -288,9 +294,23 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
         void onDuplicate(content.id, contextMenuActionContentIds);
         return;
       }
+      if (action === "swap") {
+        onSwapActivate(content.id);
+        return;
+      }
       onDelete(content.id, contextMenuActionContentIds);
     },
-    [closeContextMenu, content.id, contextMenuActionContentIds, onDelete, onDuplicate, onEdit, onInsert, onToggleStar],
+    [
+      closeContextMenu,
+      content.id,
+      contextMenuActionContentIds,
+      onDelete,
+      onDuplicate,
+      onEdit,
+      onInsert,
+      onSwapActivate,
+      onToggleStar,
+    ],
   );
 
   if (!isContextMenuMounted) {
@@ -326,6 +346,13 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
           <button
             type="button"
             className={contextMenuButtonClassName}
+            onClick={(event) => handleContextMenuAction("swap", event)}
+          >
+            {t("contentItem.swapPosition")}
+          </button>
+          <button
+            type="button"
+            className={contextMenuButtonClassName}
             onClick={(event) => handleContextMenuAction("edit", event)}
           >
             {t("contentItem.edit")}
@@ -336,6 +363,13 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
             onClick={(event) => handleContextMenuAction("duplicate", event)}
           >
             {t("contentItem.duplicate")}
+          </button>
+          <button
+            type="button"
+            className={contextMenuButtonClassName}
+            onClick={(event) => handleContextMenuAction("delete", event)}
+          >
+            {t("contentItem.delete")}
           </button>
           <button
             type="button"
@@ -357,13 +391,6 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
           >
             {t("contentItem.aiActions")}
             <span aria-hidden="true">{">"}</span>
-          </button>
-          <button
-            type="button"
-            className={contextMenuButtonClassName}
-            onClick={(event) => handleContextMenuAction("delete", event)}
-          >
-            {t("contentItem.delete")}
           </button>
         </div>
       </div>
