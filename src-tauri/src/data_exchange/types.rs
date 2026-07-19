@@ -14,6 +14,9 @@ pub(super) struct DbContentRowRefs<'a> {
 pub(super) struct ContentMediaPaths {
     pub file_path: Option<String>,
     pub thumbnail_path: Option<String>,
+    /// sha256 of the thumbnail bytes — populated during import so
+    /// find-lost-files can recover moved/renamed thumbnails.
+    pub thumbnail_fingerprint: Option<String>,
 }
 
 #[derive(Clone, Copy)]

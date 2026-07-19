@@ -28,6 +28,18 @@ impl Database {
         // so physical relocation between directories is unnecessary.
         let file_path = original_content.file_path.clone();
         let thumbnail_path = original_content.thumbnail_path.clone();
+        // Fetch thumbnail_fingerprint separately — it's a backend-only column
+        // not exposed in the Content struct, but must survive the transfer so
+        // find-lost-files can still recover the thumbnail.
+        let thumbnail_fingerprint: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT thumbnail_fingerprint FROM contents WHERE id = ?1",
+                params![input.content_id],
+                |row| row.get(0),
+            )
+            .ok()
+            .flatten();
 
         let original_position = original_content.position;
         let original_library_id = original_content.library_id;
@@ -69,8 +81,8 @@ impl Database {
             let tags_json =
                 serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
             self.conn.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, thumbnail_fingerprint, rapid_alias)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
                 params![
                     original_content.rapid_id,
                     input.new_library_id,
@@ -85,6 +97,7 @@ impl Database {
                     now,
                     original_content.url_value,
                     thumbnail_path,
+                    thumbnail_fingerprint,
                     original_content.rapid_alias,
                 ],
             )?;

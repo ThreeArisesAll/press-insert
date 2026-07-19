@@ -136,13 +136,13 @@ impl Database {
             }
         }
 
-        // 2. thumbnail_path losses (content_type = 'url') — matched by
-        // thumbnail_fingerprint (sha256 of thumbnail bytes), not content_fingerprint.
+        // 2. thumbnail_path losses (any content_type with a thumbnail) —
+        // matched by thumbnail_fingerprint (sha256 of thumbnail bytes).
+        // Covers URL page screenshots AND File/video first-frame JPEGs.
         let mut stmt = self.conn.prepare(
             "SELECT id, thumbnail_fingerprint, thumbnail_path
              FROM contents
-             WHERE content_type = 'url'
-               AND thumbnail_fingerprint IS NOT NULL
+             WHERE thumbnail_fingerprint IS NOT NULL
                AND thumbnail_path IS NOT NULL",
         )?;
 
@@ -813,7 +813,7 @@ mod tests {
 
     #[test]
     fn get_lost_file_contents_skips_url_without_thumbnail_fingerprint() {
-        // URL content with a missing thumbnail but NULL thumbnail_fingerprint
+        // Content with a missing thumbnail but NULL thumbnail_fingerprint
         // (e.g. imported before this column existed) is not recoverable by hash —
         // don't report it as lost (nothing to match against).
         let db = setup_db();
@@ -981,6 +981,66 @@ mod tests {
             )
             .unwrap();
         assert_eq!(fp, None, "fingerprint cleared when path changes");
+    }
+
+    #[test]
+    fn transfer_content_preserves_thumbnail_fingerprint() {
+        // Cross-library transfer must carry thumbnail_fingerprint over —
+        // otherwise the thumbnail becomes unrecoverable by find-lost-files.
+        use crate::database::{CreateLibraryInput, LibraryType, TransferContentInput};
+
+        let db = setup_db();
+        let clipboard = db
+            .create_library(
+                CreateLibraryInput {
+                    name: "Clipboard".to_string(),
+                    library_type: LibraryType::Clipboard,
+                },
+                false,
+            )
+            .unwrap();
+        let custom = db
+            .create_library(
+                CreateLibraryInput {
+                    name: "Custom".to_string(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )
+            .unwrap();
+
+        seed_url_content_with_thumbnail(&db, clipboard.id, 1, "/thumb.jpg", "transfer-fp");
+        let id: ContentId = db
+            .conn
+            .query_row(
+                "SELECT id FROM contents WHERE thumbnail_path = '/thumb.jpg'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        let moved = db
+            .transfer_content_to_library(TransferContentInput {
+                content_id: id,
+                new_library_id: custom.id,
+            })
+            .map_err(|e| e.to_string())
+            .unwrap();
+        assert_eq!(moved.library_id, custom.id);
+
+        let fp: Option<String> = db
+            .conn
+            .query_row(
+                "SELECT thumbnail_fingerprint FROM contents WHERE id = ?1",
+                rusqlite::params![moved.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            fp.as_deref(),
+            Some("transfer-fp"),
+            "thumbnail_fingerprint must survive cross-library transfer"
+        );
     }
 
     // --- Manual file creation + FilePath clipboard (format 1 fingerprint) ---

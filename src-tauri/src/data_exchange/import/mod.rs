@@ -52,28 +52,32 @@ fn resolve_content_media_paths(
     };
 
     // ponytail: thumbnail_path serves both URL (page screenshot) and file/video (first-frame JPEG)
-    let thumbnail_path = if matches!(content.content_type, ContentType::Url | ContentType::File) {
-        if let Some(thumb) = content.thumbnail.as_ref() {
-            Some(write_import_media(
-                media_dir()?,
-                thumb,
-                media_path_cache,
-                written_files,
-            )?)
+    let (thumbnail_path, thumbnail_fingerprint) =
+        if matches!(content.content_type, ContentType::Url | ContentType::File) {
+            if let Some(thumb) = content.thumbnail.as_ref() {
+                // NormalizedMedia already carries sha256 of the thumbnail bytes —
+                // reuse it as thumbnail_fingerprint (no re-hash needed).
+                let path =
+                    write_import_media(media_dir()?, thumb, media_path_cache, written_files)?;
+                (Some(path), Some(thumb.sha256.clone()))
+            } else {
+                // Restore-path import: thumbnail file already on disk, no bytes
+                // to hash. Leave fingerprint NULL — user can refresh to backfill.
+                let path = content.thumbnail_path.as_deref().and_then(|path| {
+                    resolve_allowed_restore_path(path)
+                        .filter(|resolved| resolved.exists())
+                        .map(|resolved| resolved.to_string_lossy().to_string())
+                });
+                (path, None)
+            }
         } else {
-            content.thumbnail_path.as_deref().and_then(|path| {
-                resolve_allowed_restore_path(path)
-                    .filter(|resolved| resolved.exists())
-                    .map(|resolved| resolved.to_string_lossy().to_string())
-            })
-        }
-    } else {
-        None
-    };
+            (None, None)
+        };
 
     Ok(ContentMediaPaths {
         file_path,
         thumbnail_path,
+        thumbnail_fingerprint,
     })
 }
 
