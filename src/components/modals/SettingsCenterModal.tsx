@@ -32,6 +32,7 @@ import {
   useUIActions,
 } from "../../store";
 import { MAX_MULTI_TOKEN_SEPARATOR_LENGTH } from "../../constants/limits";
+import { separatorToDisplay, commitSeparatorInput } from "../../utils/multiTokenInsertText";
 import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 import {
@@ -390,13 +391,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </div>
               <input
                 type="text"
-                value={multiTokenSeparator}
+                placeholder={t("settings.multiTokenSeparatorPlaceholder")}
+                value={separatorToDisplay(multiTokenSeparator)}
                 maxLength={MAX_MULTI_TOKEN_SEPARATOR_LENGTH}
                 disabled={!autoAppendMultiTokenSpace}
                 onChange={(e) => setMultiTokenSeparator(e.target.value)}
-                onBlur={() => {
-                  if (!multiTokenSeparator) setMultiTokenSeparator(" ");
-                }}
+                onBlur={(e) => setMultiTokenSeparator(commitSeparatorInput(e.target.value))}
                 className={`${STYLES.aiInput} max-w-48 font-mono`}
                 aria-label={t("settings.multiTokenSeparatorLabel")}
               />

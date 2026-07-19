@@ -412,6 +412,7 @@ export const ko: typeof zhCN = {
     autoSpaceDesc: "활성화 시, 여러 텍스트 콘텐츠 사이에 구분 문자 그룹을 삽입합니다.",
     multiTokenSeparatorLabel: "구분 문자 그룹",
     multiTokenSeparatorHint: "여러 텍스트 콘텐츠를 삽입할 때 콘텐츠 사이의 구분으로 사용할 문자 그룹(1–24자).",
+    multiTokenSeparatorPlaceholder: "비워두면 공백",
     soundEffects: "효과음",
     soundEffectsDesc: "주요 작업 성공/실패 시 효과음을 재생합니다.",
     theme: "테마",

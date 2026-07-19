@@ -412,6 +412,7 @@ export const ja: typeof zhCN = {
     autoSpaceDesc: "有効時、複数のテキスト内容の間に区切り文字グループを挿入します。",
     multiTokenSeparatorLabel: "区切り文字グループ",
     multiTokenSeparatorHint: "複数のテキスト内容を挿入する際、内容間の区切りとして使う文字グループ（1〜24 文字）。",
+    multiTokenSeparatorPlaceholder: "空欄 = スペース",
     soundEffects: "効果音",
     soundEffectsDesc: "主要操作の成功 / 失敗時に通知音を再生します。",
     theme: "テーマ",

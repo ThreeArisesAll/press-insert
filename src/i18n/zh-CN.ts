@@ -396,6 +396,7 @@ export const zhCN = {
     autoSpaceDesc: "开启后，在多项文本内容之间插入间隔字符组。",
     multiTokenSeparatorLabel: "间隔字符组",
     multiTokenSeparatorHint: "插入多项文本内容时，用作内容之间间隔的字符组（1–24 个字符）。",
+    multiTokenSeparatorPlaceholder: "留空即为空格",
     soundEffects: "音效反馈",
     soundEffectsDesc: "在关键操作成功 / 失败时适时播放提示音。",
     theme: "界面主题",

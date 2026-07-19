@@ -426,6 +426,7 @@ export const en: typeof zhCN = {
     autoSpaceDesc: "When enabled, insert the separator group between text contents.",
     multiTokenSeparatorLabel: "Separator Group",
     multiTokenSeparatorHint: "Inserted between text contents when inserting multiple items (1–24 characters).",
+    multiTokenSeparatorPlaceholder: "Empty = space",
     soundEffects: "Sound Effects",
     soundEffectsDesc: "Play notification sounds when key operations succeed or fail.",
     theme: "Theme",

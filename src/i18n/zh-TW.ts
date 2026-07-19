@@ -401,6 +401,7 @@ export const zhTW: typeof zhCN = {
     autoSpaceDesc: "開啟後，在多項文字內容之間插入間隔字符組。",
     multiTokenSeparatorLabel: "間隔字符組",
     multiTokenSeparatorHint: "插入多項文字內容時，用作內容之間間隔的字符組（1–24 個字符）。",
+    multiTokenSeparatorPlaceholder: "留空即為空格",
     soundEffects: "音效",
     soundEffectsDesc: "在關鍵操作成功 / 失敗時適時播放提示音。",
     theme: "主題",
