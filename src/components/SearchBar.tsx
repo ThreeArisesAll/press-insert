@@ -108,9 +108,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   }, [focusSearchInput]);
 
   const searchToggles = [
+    { labelKey: "search.matchNote", value: matchNote, onChange: onMatchNoteChange },
     { labelKey: "search.matchRapidId", value: matchRapidId, onChange: onMatchRapidIdChange },
     { labelKey: "search.matchRapidAlias", value: matchRapidAlias, onChange: onMatchRapidAliasChange },
-    { labelKey: "search.matchNote", value: matchNote, onChange: onMatchNoteChange },
   ];
 
   const hasActiveFilters =
