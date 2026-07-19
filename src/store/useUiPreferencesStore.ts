@@ -78,7 +78,10 @@ export function initializeThemeFromStore(): void {
 export interface UiPreferencesStoreState {
   theme: ThemeMode;
   windowBehavior: WindowBehavior;
+  // ponytail: name kept from the old "auto-space" toggle; now gates the custom
+  // multiTokenSeparator below (on → join parts with it, off → direct concat).
   autoAppendMultiTokenSpace: boolean;
+  multiTokenSeparator: string;
   contentItemTooltipEnabled: boolean;
   soundEnabled: boolean;
   quickSettingsBarVisible: boolean;
@@ -88,6 +91,7 @@ export interface UiPreferencesStoreState {
   setTheme: (theme: ThemeMode) => void;
   setWindowBehavior: (behavior: WindowBehavior) => void;
   setAutoAppendMultiTokenSpace: (enabled: boolean) => void;
+  setMultiTokenSeparator: (separator: string) => void;
   setContentItemTooltipEnabled: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setQuickSettingsBarVisible: (visible: boolean) => void;
@@ -101,6 +105,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
       theme: "system",
       windowBehavior: "normal",
       autoAppendMultiTokenSpace: true,
+      multiTokenSeparator: " ",
       contentItemTooltipEnabled: false,
       soundEnabled: true,
       quickSettingsBarVisible: true,
@@ -125,6 +130,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
       },
 
       setAutoAppendMultiTokenSpace: (autoAppendMultiTokenSpace) => set({ autoAppendMultiTokenSpace }),
+      setMultiTokenSeparator: (multiTokenSeparator) => set({ multiTokenSeparator }),
       setContentItemTooltipEnabled: (contentItemTooltipEnabled) => set({ contentItemTooltipEnabled }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setQuickSettingsBarVisible: (quickSettingsBarVisible) => set({ quickSettingsBarVisible }),
@@ -141,6 +147,12 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
 export const useTheme = () => useUiPreferencesStore((state) => state.theme);
 export const useWindowBehavior = () => useUiPreferencesStore((state) => state.windowBehavior);
 export const useAutoAppendMultiTokenSpace = () => useUiPreferencesStore((state) => state.autoAppendMultiTokenSpace);
+export const useMultiTokenSeparator = () => useUiPreferencesStore((state) => state.multiTokenSeparator);
+/** Effective separator used when joining multi-token text parts ("" when disabled). */
+export function getEffectiveMultiTokenSeparator(): string {
+  const { autoAppendMultiTokenSpace, multiTokenSeparator } = useUiPreferencesStore.getState();
+  return autoAppendMultiTokenSpace ? multiTokenSeparator : "";
+}
 export const useContentItemTooltipEnabled = () => useUiPreferencesStore((state) => state.contentItemTooltipEnabled);
 export const useSoundEnabled = () => useUiPreferencesStore((state) => state.soundEnabled);
 export const useQuickSettingsBarVisible = () => useUiPreferencesStore((state) => state.quickSettingsBarVisible);
@@ -153,6 +165,7 @@ export const useUIActions = () =>
       setTheme: state.setTheme,
       setWindowBehavior: state.setWindowBehavior,
       setAutoAppendMultiTokenSpace: state.setAutoAppendMultiTokenSpace,
+      setMultiTokenSeparator: state.setMultiTokenSeparator,
       setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
       setSoundEnabled: state.setSoundEnabled,
       setQuickSettingsBarVisible: state.setQuickSettingsBarVisible,

@@ -13,8 +13,8 @@
 //! [`DirectInsertListenerStatus`] is the public status payload returned by
 //! [`get_direct_insert_listener_status`](super::get_direct_insert_listener_status).
 
-pub const AUTO_APPEND_MULTI_TOKEN_SPACE_SETTING_KEY: &str = "pi_auto_append_multi_token_space";
-pub const AUTO_APPEND_MULTI_TOKEN_SPACE_DEFAULT: bool = true;
+pub const MULTI_TOKEN_SEPARATOR_SETTING_KEY: &str = "pi_multi_token_separator";
+pub const MULTI_TOKEN_SEPARATOR_DEFAULT: &str = " ";
 pub const TRIGGER_PREFIXES: &[&str] = &["*-", "--", "=-"];
 pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
 
@@ -85,6 +85,8 @@ pub fn validate_resolve_input(
     Ok(())
 }
 
+// ponytail: only windows_impl.rs calls this; allow dead code on other platforms.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
     match raw_value.as_deref().map(str::trim) {
         Some(value) if value.eq_ignore_ascii_case("true") || value == "1" => true,

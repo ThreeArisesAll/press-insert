@@ -20,6 +20,7 @@ beforeEach(() => {
     theme: "system",
     windowBehavior: "normal",
     autoAppendMultiTokenSpace: true,
+    multiTokenSeparator: " ",
     contentItemTooltipEnabled: false,
     soundEnabled: true,
     contentSortMode: "manual",

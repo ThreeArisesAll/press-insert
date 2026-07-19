@@ -1,5 +1,5 @@
 import { multiTokenPerformInsertSequence, type MultiTokenInsertPart, type CopyPasteResult } from "../api";
-import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { getEffectiveMultiTokenSeparator } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
@@ -22,18 +22,14 @@ function flushPendingTextParts(
   parts: MultiTokenInsertPart[],
   previewParts: string[],
   templateTextParts: string[],
-  autoAppendSpace: boolean,
+  separator: string,
 ): void {
   if (pendingTextParts.length === 0) {
     return;
   }
 
-  const text = joinMultiTokenTextParts(pendingTextParts, autoAppendSpace);
+  const text = joinMultiTokenTextParts(pendingTextParts, separator);
   pendingTextParts.length = 0;
-
-  if (!text) {
-    return;
-  }
 
   parts.push({ kind: "text", text });
   previewParts.push(text);
@@ -42,9 +38,9 @@ function flushPendingTextParts(
 
 export function buildOrderedContentInsertPayload(
   contents: Array<Content | null | undefined>,
-  autoAppendSpace?: boolean,
+  separator?: string,
 ): OrderedContentInsertPayload {
-  const autoAppendSpaceValue = autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendMultiTokenSpace;
+  const effectiveSeparator = separator ?? getEffectiveMultiTokenSeparator();
   const parts: MultiTokenInsertPart[] = [];
   const pendingTextParts: string[] = [];
   const previewParts: string[] = [];
@@ -56,7 +52,7 @@ export function buildOrderedContentInsertPayload(
     }
 
     if (isFileContent(content)) {
-      flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpaceValue);
+      flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, effectiveSeparator);
 
       const filePath = content.file_path?.trim();
       if (filePath) {
@@ -73,7 +69,7 @@ export function buildOrderedContentInsertPayload(
     }
   }
 
-  flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpaceValue);
+  flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, effectiveSeparator);
 
   return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), parts };
 }

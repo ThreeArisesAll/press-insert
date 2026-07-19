@@ -8,7 +8,7 @@ import type { Content } from "../types";
 import { getContentPreviewText, isFileContent } from "../utils/contentType";
 import { buildContentTokenIndex, findContentByToken } from "../utils/contentRapidId";
 import { buildOrderedContentInsertPayload, executeOrderedContentInsert } from "../utils/insertExecution";
-import { useAutoAppendMultiTokenSpace } from "../store/useUiPreferencesStore";
+import { useAutoAppendMultiTokenSpace, useMultiTokenSeparator } from "../store/useUiPreferencesStore";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 import { shouldSkipKeyboardEvent } from "../utils/keyboardInputGuard";
@@ -301,6 +301,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
   const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
+  const multiTokenSeparator = useMultiTokenSeparator();
 
   const { previewItems, multiPreviewText } = useMemo(() => {
     const items: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }> = [];
@@ -326,10 +327,10 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     // ponytail: reuse the canonical insert-payload builder so the preview never drifts from
-    // what actually gets inserted — text parts join per Auto-Space, files become placeholders.
+    // what actually gets inserted — text parts join per the separator group, files become placeholders.
     const multi =
       orderedContents.length > 1 ?
-        buildOrderedContentInsertPayload(orderedContents, autoAppendMultiTokenSpace).text
+        buildOrderedContentInsertPayload(orderedContents, autoAppendMultiTokenSpace ? multiTokenSeparator : "").text
       : previewText;
 
     return { previewItems: items, multiPreviewText: multi };
@@ -343,6 +344,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     filePath,
     inputBuffer,
     autoAppendMultiTokenSpace,
+    multiTokenSeparator,
   ]);
 
   const setAdvisoryError = useQuickInsertStore((s) => s.setAdvisoryError);

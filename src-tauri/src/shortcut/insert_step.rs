@@ -19,32 +19,12 @@ use crate::shortcut::types::{
 // Text part joining
 // ---------------------------------------------------------------------------
 
-/// Merge text fragments with an optional auto-append space between them.
+/// Merge text fragments with an optional separator between them.
 ///
-/// Consecutive parts are joined directly; when `auto_append_space` is true,
-/// a single space is inserted between two parts only if neither already has
-/// adjacent whitespace. Pure-whitespace parts are skipped entirely to avoid
-/// trailing/double spaces.
-fn join_multi_token_text_parts(parts: &[String], auto_append_space: bool) -> String {
-    let mut combined = String::new();
-
-    for part in parts {
-        if part.trim().is_empty() {
-            continue;
-        }
-
-        if !combined.is_empty()
-            && auto_append_space
-            && !combined.ends_with(|c: char| c.is_whitespace())
-            && !part.starts_with(|c: char| c.is_whitespace())
-        {
-            combined.push(' ');
-        }
-
-        combined.push_str(part);
-    }
-
-    combined
+/// Parts are joined verbatim with `separator`; an empty separator produces
+/// direct concatenation. No boundary checks, no filtering.
+fn join_multi_token_text_parts(parts: &[String], separator: &str) -> String {
+    parts.join(separator)
 }
 
 // ---------------------------------------------------------------------------
@@ -92,7 +72,7 @@ pub(crate) enum InsertStep {
 /// This function has no side effects and is fully unit-testable.
 pub(crate) fn plan_insert_sequence(
     sequence_parts: &[InsertPart],
-    auto_append_space: bool,
+    separator: &str,
 ) -> Vec<InsertStep> {
     let mut steps: Vec<InsertStep> = Vec::new();
     let mut pending_text_parts: Vec<String> = Vec::new();
@@ -106,7 +86,7 @@ pub(crate) fn plan_insert_sequence(
                 return;
             }
             let flush_index = pending_text_start_index.unwrap_or(0);
-            let merged = join_multi_token_text_parts(pending_text_parts, auto_append_space);
+            let merged = join_multi_token_text_parts(pending_text_parts, separator);
             steps.push(InsertStep::Paste {
                 part: InsertPart::Text(merged),
                 part_index: flush_index,
@@ -171,29 +151,36 @@ mod tests {
     // -------------------------------------------------------------------
 
     #[test]
-    fn join_multi_token_text_parts_matches_frontend_spacing_rules() {
-        let with_space = join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], true);
-        let without_space = join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], false);
-        let prefixed_space = join_multi_token_text_parts(&["Alpha".into(), " Beta".into()], true);
-
-        assert_eq!(with_space, "Alpha Beta");
-        assert_eq!(without_space, "AlphaBeta");
-        assert_eq!(prefixed_space, "Alpha Beta");
+    fn join_multi_token_text_parts_joins_with_separator() {
+        assert_eq!(
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], " "),
+            "Alpha Beta"
+        );
+        assert_eq!(
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], ", "),
+            "Alpha, Beta"
+        );
+        // empty separator → direct concatenation
+        assert_eq!(
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], ""),
+            "AlphaBeta"
+        );
     }
 
     #[test]
-    fn join_multi_token_text_parts_skips_pure_whitespace_parts() {
+    fn join_multi_token_text_parts_no_filtering() {
+        // no boundary checks, no skipping — parts are joined verbatim
         assert_eq!(
-            join_multi_token_text_parts(&["hello".into(), " ".into()], true),
-            "hello"
+            join_multi_token_text_parts(&["hello".into(), " ".into()], " "),
+            "hello  "
         );
         assert_eq!(
-            join_multi_token_text_parts(&["hello".into(), " ".into(), "world".into()], true),
-            "hello world"
+            join_multi_token_text_parts(&["hello ".into(), "world".into()], " "),
+            "hello  world"
         );
         assert_eq!(
-            join_multi_token_text_parts(&["hello ".into(), "world".into()], true),
-            "hello world"
+            join_multi_token_text_parts(&["a".into(), "".into(), "b".into()], "-"),
+            "a--b"
         );
     }
 
@@ -203,14 +190,14 @@ mod tests {
 
     #[test]
     fn empty_input() {
-        let steps = plan_insert_sequence(&[], false);
+        let steps = plan_insert_sequence(&[], "");
         assert!(steps.is_empty());
     }
 
     #[test]
     fn single_text() {
         let parts = [InsertPart::Text("hello".to_string())];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         assert_eq!(steps.len(), 1);
         assert_eq!(
             steps[0],
@@ -227,7 +214,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::Text("world".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         assert_eq!(steps.len(), 1);
         match &steps[0] {
             InsertStep::Paste { part, part_index } => {
@@ -247,7 +234,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::Text("world".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, true);
+        let steps = plan_insert_sequence(&parts, " ");
         assert_eq!(steps.len(), 1);
         match &steps[0] {
             InsertStep::Paste { part, part_index } => {
@@ -268,7 +255,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::FilePath("/dev/null".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         assert_eq!(steps.len(), 2);
         match &steps[0] {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
@@ -286,7 +273,7 @@ mod tests {
             InsertPart::FilePath("/dev/null".to_string()),
             InsertPart::Text("hello".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         assert_eq!(steps.len(), 2);
         match &steps[0] {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
@@ -304,7 +291,7 @@ mod tests {
             InsertPart::FilePath("/nonexistent/a.png".to_string()),
             InsertPart::FilePath("/nonexistent/b.mp4".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         assert_eq!(steps.len(), 2);
         assert!(steps.iter().all(|s| matches!(s, InsertStep::Skip { .. })));
     }
@@ -315,7 +302,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::FilePath("/nonexistent/img.png".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         assert_eq!(steps.len(), 2);
         match &steps[0] {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
@@ -333,7 +320,7 @@ mod tests {
             InsertPart::FilePath("/dev/null".to_string()),
             InsertPart::Text("trailing".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         assert_eq!(steps.len(), 2);
         match &steps[1] {
             InsertStep::Paste { part_index, part } => {
@@ -355,7 +342,7 @@ mod tests {
             InsertPart::FilePath("/nonexistent/img.png".to_string()),
             InsertPart::Text("c".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, false);
+        let steps = plan_insert_sequence(&parts, "");
         // Expected: [Paste("ab"), Skip(3), Paste("c")]
         assert_eq!(steps.len(), 3);
         match &steps[0] {

@@ -1,6 +1,9 @@
-export function joinMultiTokenTextParts(parts: string[], autoAppendSpace = true): string {
-  return parts.filter(Boolean).reduce((acc, part) => {
-    if (!acc) return part;
-    return autoAppendSpace && !/^\s/.test(part) && !/\s$/.test(acc) ? `${acc} ${part}` : acc + part;
-  }, "");
+/**
+ * Join multi-token text parts with the given separator.
+ *
+ * No boundary checks, no filtering — the separator is inserted verbatim between
+ * every pair of parts (empty separator → direct concatenation).
+ */
+export function joinMultiTokenTextParts(parts: string[], separator = " "): string {
+  return parts.join(separator);
 }

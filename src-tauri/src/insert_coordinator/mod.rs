@@ -176,7 +176,7 @@ impl ShortcutGlobalState {
             "[coordinator]",
             "insert part",
             prepared_insert.focus_confirm_supported,
-            false, // no auto-append space for single insert
+            "", // no separator for single insert
         )
         .await;
         log_stage_timing("[coordinator]", "paste_dispatch", paste_dispatch_started_at);

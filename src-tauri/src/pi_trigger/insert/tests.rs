@@ -478,7 +478,7 @@ fn pending_template_job_store_insert_remove_cancel() {
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
-            auto_append_space: false,
+            separator: String::new(),
         },
         request_id: "test-req-1".to_string(),
         variables: vec![],
@@ -580,7 +580,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
-            auto_append_space: false,
+            separator: String::new(),
         },
         request_id: "req-peek-1".to_string(),
         variables: vec!["name".to_string(), "team".to_string()],
@@ -592,7 +592,7 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
             contents: vec![],
-            auto_append_space: false,
+            separator: String::new(),
         },
         request_id: "req-peek-2".to_string(),
         variables: vec!["greeting".to_string()],

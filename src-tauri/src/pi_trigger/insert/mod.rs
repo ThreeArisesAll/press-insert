@@ -22,10 +22,7 @@ use crate::insert_session::{
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{emit_template_values_request, PendingTemplateJobStore};
-use super::types::{
-    parse_bool_setting, AUTO_APPEND_MULTI_TOKEN_SPACE_DEFAULT,
-    AUTO_APPEND_MULTI_TOKEN_SPACE_SETTING_KEY,
-};
+use super::types::{MULTI_TOKEN_SEPARATOR_DEFAULT, MULTI_TOKEN_SEPARATOR_SETTING_KEY};
 use crate::insert_types::{content_matches_token, InsertPart, RapidToken};
 use crate::shortcut::types::{prepare_insert_parts_from_contents, renderable_text_for_content};
 use uuid::Uuid;
@@ -33,7 +30,7 @@ use uuid::Uuid;
 #[derive(Debug)]
 pub struct DirectInsertLookupContext {
     pub contents: Vec<crate::database::Content>,
-    pub auto_append_space: bool,
+    pub separator: String,
 }
 
 /// Context persisted between Phase 1 and Phase 2 of an async template insert.
@@ -51,7 +48,7 @@ pub struct PendingTemplateJob {
     /// Phase 2 writes this into `shortcut_state.target_application` before paste
     /// so `execute_insert_sequence` restores focus to the correct window.
     pub target_application: Option<ForegroundWindowInfo>,
-    /// Lookup results from Phase 1 (contents + auto_append_space setting).
+    /// Lookup results from Phase 1 (contents + multi-token separator).
     pub lookup_context: DirectInsertLookupContext,
     /// The template request ID (UUID v4, prefixed with `direct-insert-template-`).
     pub request_id: String,
@@ -100,14 +97,11 @@ impl std::fmt::Display for DirectInsertError {
     }
 }
 
-pub(crate) fn load_auto_append_multi_token_space_from_db<R: Runtime>(
-    app_handle: &AppHandle<R>,
-) -> bool {
-    let raw_value =
-        crate::services::get_setting(app_handle, AUTO_APPEND_MULTI_TOKEN_SPACE_SETTING_KEY)
-            .ok()
-            .flatten();
-    parse_bool_setting(raw_value, AUTO_APPEND_MULTI_TOKEN_SPACE_DEFAULT)
+pub(crate) fn load_multi_token_separator_from_db<R: Runtime>(app_handle: &AppHandle<R>) -> String {
+    crate::services::get_setting(app_handle, MULTI_TOKEN_SEPARATOR_SETTING_KEY)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| MULTI_TOKEN_SEPARATOR_DEFAULT.to_string())
 }
 
 pub(crate) fn collect_direct_insert_template_variables(
@@ -139,7 +133,7 @@ fn lookup_direct_insert_context<R: Runtime>(
     app_handle: &AppHandle<R>,
     tokens: &[RapidToken],
 ) -> Result<DirectInsertLookupContext, DirectInsertError> {
-    let auto_append_space = load_auto_append_multi_token_space_from_db(app_handle);
+    let separator = load_multi_token_separator_from_db(app_handle);
 
     let contents = crate::services::get_contents_by_tokens(app_handle, tokens)
         .map_err(DirectInsertError::Other)?;
@@ -157,7 +151,7 @@ fn lookup_direct_insert_context<R: Runtime>(
 
     Ok(DirectInsertLookupContext {
         contents,
-        auto_append_space,
+        separator,
     })
 }
 
@@ -358,7 +352,7 @@ fn execute_paste_and_emit<R: Runtime>(
     app_handle: &AppHandle<R>,
     shortcut_state: &ShortcutGlobalState,
     sequence_parts: &[InsertPart],
-    auto_append_space: bool,
+    separator: &str,
     clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
     phase_label: &str,
 ) -> Result<(), DirectInsertError> {
@@ -372,7 +366,7 @@ fn execute_paste_and_emit<R: Runtime>(
         // ponytail: direct insert never uses focus_confirm_supported —
         // paste_sequence_part's per-part check is sufficient.
         false,
-        auto_append_space,
+        separator,
     ));
 
     if let Some(error) = paste_error {
@@ -471,7 +465,7 @@ where
         app_handle,
         shortcut_state,
         &sequence_parts,
-        lookup_context.auto_append_space,
+        &lookup_context.separator,
         &mut _clipboard_guard,
         "sync",
     )
@@ -590,7 +584,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         app_handle,
         shortcut_state.inner(),
         &sequence_parts,
-        pending_job.lookup_context.auto_append_space,
+        &pending_job.lookup_context.separator,
         &mut _clipboard_guard,
         "Phase 2",
     )

@@ -16,6 +16,7 @@ beforeEach(() => {
     theme: "system",
     windowBehavior: "normal",
     autoAppendMultiTokenSpace: true,
+    multiTokenSeparator: " ",
     contentItemTooltipEnabled: false,
     soundEnabled: true,
     contentSortMode: "manual",
@@ -35,6 +36,11 @@ describe("useUiPreferencesStore — simple setters", () => {
   it("sets autoAppendMultiTokenSpace", () => {
     useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
     expect(useUiPreferencesStore.getState().autoAppendMultiTokenSpace).toBe(false);
+  });
+
+  it("sets multiTokenSeparator", () => {
+    useUiPreferencesStore.getState().setMultiTokenSeparator(", ");
+    expect(useUiPreferencesStore.getState().multiTokenSeparator).toBe(", ");
   });
 
   it("sets contentItemTooltipEnabled", () => {

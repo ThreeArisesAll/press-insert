@@ -33,6 +33,8 @@ export {
   useTheme,
   useWindowBehavior,
   useAutoAppendMultiTokenSpace,
+  useMultiTokenSeparator,
+  getEffectiveMultiTokenSeparator,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useQuickSettingsBarVisible,
