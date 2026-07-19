@@ -19,7 +19,7 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
     <Tooltip
       content={t("tooltip.createContent")}
       placement="top"
-      wrapperClassName="absolute bottom-4 left-1/2 -translate-x-1/2 z-20"
+      wrapperClassName="absolute bottom-8 left-1/2 -translate-x-1/2 z-20"
     >
       <button
         type="button"
