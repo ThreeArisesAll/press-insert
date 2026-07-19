@@ -66,7 +66,8 @@ enum LostTarget {
 pub struct FindLostFilesInput {
     /// Directories to scan. When `None` or empty, platform-default directories
     /// (~/Downloads, ~/Desktop, ~/Documents, ~/Pictures) plus the app's internal
-    /// media dirs (`page_thumbnails`, `clipboard_media_files`) are used. Max 5.
+    /// media dirs (`page_thumbnails`, `clipboard_media_files`, `imported_media_files`)
+    /// are used. Max 5.
     #[serde(default)]
     pub scan_directories: Option<Vec<String>>,
 }
@@ -213,8 +214,9 @@ const SILENT_SCAN_DIR_NAMES: [&str; 3] = [
 
 /// Platform-default scan directories: ~/Downloads, ~/Desktop, ~/Documents,
 /// ~/Pictures, plus the app's internal media dirs (`page_thumbnails`,
-/// `clipboard_media_files`). The internal dirs are scanned silently — excluded from
-/// the result's `scanned_directories` so they don't surface in the UI.
+/// `clipboard_media_files`, `imported_media_files`). The internal dirs are scanned
+/// silently — excluded from the result's `scanned_directories` so they don't
+/// surface in the UI.
 fn default_scan_dirs(app_data_dir: &Path) -> Vec<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
     let mut dirs = Vec::new();
