@@ -15,8 +15,6 @@ use sha2::{Digest, Sha256};
 use crate::clipboard::content::{ClipboardContent, CLIPBOARD_MEDIA_FILES_DIR};
 use crate::ErrorContext;
 
-/// Generate a unique filename for a clipboard item with the given extension.
-/// Uses millisecond timestamp with a thread-local counter for uniqueness.
 pub fn build_clipboard_filename(extension: &str) -> String {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -29,7 +27,7 @@ pub fn build_clipboard_filename(extension: &str) -> String {
         .unwrap_or_default()
         .as_millis() as u64;
     let seq = COUNTER.with(|c| c.fetch_add(1, Ordering::Relaxed));
-    format!("clipboard_{}_{}.{}", millis, seq, extension)
+    format!("clipboard_media_{}_{}.{}", millis, seq, extension)
 }
 
 /// Persist clipboard content to disk and database.

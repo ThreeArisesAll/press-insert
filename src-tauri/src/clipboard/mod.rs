@@ -369,7 +369,7 @@ mod tests {
     #[test]
     fn build_clipboard_filename_includes_timestamp_and_extension() {
         let filename = persistence::build_clipboard_filename("png");
-        assert!(filename.starts_with("clipboard_"));
+        assert!(filename.starts_with("clipboard_media_"));
         assert!(filename.ends_with(".png"));
         assert_eq!(filename.matches('_').count(), 2);
     }

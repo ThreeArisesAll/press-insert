@@ -239,7 +239,7 @@ async fn compress_and_save_thumbnail_bytes(
     fs::create_dir_all(&thumbnails_dir)?;
 
     let extension = "jpg"; // Always use JPEG for compressed thumbnails
-    let file_name = build_content_media_filename("page_thumb_", extension);
+    let file_name = build_content_media_filename("page_thumbnail_", extension);
     let file_path = thumbnails_dir.join(file_name);
 
     fs::write(&file_path, &compressed_bytes)?;
