@@ -125,8 +125,8 @@
   border-radius: calc(var(--radius) - 0.25rem);
   font-size: 0.75rem;
   font-weight: 500;
-  line-height: 1.4;
-  max-width: calc(100vw - 3rem);
+  line-height: 1.5;
+  max-width: calc(100vw - 4rem);
   white-space: pre-line;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -179,9 +179,6 @@
   background-color: hsl(var(--surface-variant) / 0.8);
 }
 
-/* ponytail: moved from QaPanel.tsx runtime <style> injection — index.css is already
-   loaded by the QA window (see main.jsx), so a hand-rolled DOM injector was reinventing
-   the bundler's CSS pipeline. */
 @keyframes qa-skeleton {
   0% {
     background-position: 200% 0;
