@@ -345,7 +345,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[376px] max-w-[calc(100vw-2rem)] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 ${
+            className={`absolute right-0 top-full z-20 mt-2 w-[376px] max-h-[560px] overflow-y-auto scrollbar-hide rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 transition-opacity duration-200 ${
               isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
             aria-hidden={!isFilterOpen}
@@ -505,41 +505,42 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               </button>
             </Tooltip>
 
-            {isSortOpen && (
-              <div
-                role="listbox"
-                aria-label={t("contentList.sortMode")}
-                className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden"
-                data-testid="sort-mode-dropdown"
-              >
-                {SORT_OPTIONS.map((option, index) => {
-                  const isActive = option.mode === sortMode;
-                  return (
-                    <button
-                      key={option.mode}
-                      ref={(el) => setSortOptionRef(option.mode, el)}
-                      type="button"
-                      role="option"
-                      aria-selected={isActive}
-                      tabIndex={-1}
-                      className={[
-                        "w-full p-3 text-left text-xs transition-colors duration-200 perfect-flat",
-                        "flex items-center justify-between gap-3",
-                        isActive ?
-                          "text-foreground bg-secondary/80 font-semibold"
-                        : "text-foreground/80 hover:bg-primary",
-                      ].join(" ")}
-                      onClick={() => handleSortSelect(option.mode)}
-                      onKeyDown={(e) => handleSortOptionKeyDown(e, index)}
-                      data-testid={`sort-mode-option-${option.mode}`}
-                    >
-                      <span>{t(option.labelKey)}</span>
-                      {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <div
+              role="listbox"
+              aria-label={t("contentList.sortMode")}
+              aria-hidden={!isSortOpen}
+              className={`absolute right-0 top-full mt-2 z-30 min-w-[160px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
+                isSortOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+              }`}
+              data-testid="sort-mode-dropdown"
+            >
+              {SORT_OPTIONS.map((option, index) => {
+                const isActive = option.mode === sortMode;
+                return (
+                  <button
+                    key={option.mode}
+                    ref={(el) => setSortOptionRef(option.mode, el)}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    tabIndex={-1}
+                    className={[
+                      "w-full p-3 text-left text-xs transition-colors duration-200 perfect-flat",
+                      "flex items-center justify-between gap-1.5",
+                      isActive ?
+                        "text-foreground bg-secondary/80 font-semibold"
+                      : "text-foreground/80 hover:bg-primary",
+                    ].join(" ")}
+                    onClick={() => handleSortSelect(option.mode)}
+                    onKeyDown={(e) => handleSortOptionKeyDown(e, index)}
+                    data-testid={`sort-mode-option-${option.mode}`}
+                  >
+                    <span>{t(option.labelKey)}</span>
+                    {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <Tooltip content={sortDirectionLabel} placement="bottom" wrapperClassName="h-10">

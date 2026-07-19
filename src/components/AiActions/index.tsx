@@ -1,4 +1,4 @@
-import React, { useImperativeHandle } from "react";
+import React, { useEffect, useImperativeHandle, useState } from "react";
 import { useI18n } from "../../i18n";
 import { Tooltip } from "../Tooltip";
 import { AiActionsIcon } from "../Icon";
@@ -71,6 +71,19 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     [cancelLibrarySelector, menuOptions, runAiTask, setIsMenuOpen, setIsPanelOpen],
   );
 
+  const [isMenuMounted, setIsMenuMounted] = useState(false);
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
+  useEffect(() => {
+    if (isMenuOpen) {
+      setIsMenuMounted(true);
+      const rafId = requestAnimationFrame(() => setIsMenuVisible(true));
+      return () => cancelAnimationFrame(rafId);
+    }
+    setIsMenuVisible(false);
+    const timerId = window.setTimeout(() => setIsMenuMounted(false), 200);
+    return () => clearTimeout(timerId);
+  }, [isMenuOpen]);
+
   const triggerButton = (
     <button
       type="button"
@@ -91,10 +104,13 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     <div ref={rootRef} className={rootContainerClassName}>
       {isOverlayOpen ? triggerButton : <Tooltip content={t("aiActions.title")}>{triggerButton}</Tooltip>}
 
-      {isMenuOpen && (
+      {isMenuMounted && (
         <AiActionMenu
           menuRef={handleMenuRef}
-          menuContainerClassName={menuContainerClassName}
+          menuContainerClassName={`${menuContainerClassName} transition-opacity duration-200 ${
+            isMenuVisible ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          }`}
+          ariaHidden={!isMenuVisible}
           menuContainerStyle={menuContainerStyle}
           scrollContainerRef={handleMenuScrollContainerRef}
           activeMenuScrollContainer={activeMenuScrollContainer}

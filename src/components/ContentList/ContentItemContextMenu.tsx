@@ -36,6 +36,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
   const { onToggleStar, onEdit, onInsert, onDelete, onDuplicate } = actions;
 
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+  const [isContextMenuMounted, setIsContextMenuMounted] = useState(false);
   const [isContextAiSubmenuOpen, setIsContextAiSubmenuOpen] = useState(false);
   const [contextMenuPosition, setContextMenuPosition] = useState({ left: 0, top: 0 });
   const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({ left: 0, top: 0 });
@@ -45,6 +46,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const contextMenuAiSubmenuRef = useRef<HTMLDivElement | null>(null);
   const rowClickSuppressionTimeoutRef = useRef<number | null>(null);
+  const contextMenuCloseTimerRef = useRef<number | null>(null);
 
   const contextMenuButtonClassName =
     "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat";
@@ -113,9 +115,24 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
       setIsContextMenuOpen(false);
       setIsContextAiSubmenuOpen(false);
       setContextMenuActionContentIds([]);
+      if (contextMenuCloseTimerRef.current !== null) {
+        clearTimeout(contextMenuCloseTimerRef.current);
+      }
+      contextMenuCloseTimerRef.current = window.setTimeout(() => {
+        setIsContextMenuMounted(false);
+        contextMenuCloseTimerRef.current = null;
+      }, 200);
     },
     [clearRowClickSuppression],
   );
+
+  useEffect(() => {
+    return () => {
+      if (contextMenuCloseTimerRef.current !== null) {
+        clearTimeout(contextMenuCloseTimerRef.current);
+      }
+    };
+  }, []);
 
   const openContextAiSubmenu = useCallback(() => {
     if (!isContextMenuOpen || !contextMenuRef.current) {
@@ -195,7 +212,12 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
       const { left, top } = clampContextMenuCoordinates(event.clientX, event.clientY);
       setContextMenuPosition({ left, top });
       setIsContextAiSubmenuOpen(false);
-      setIsContextMenuOpen(true);
+      if (contextMenuCloseTimerRef.current !== null) {
+        clearTimeout(contextMenuCloseTimerRef.current);
+        contextMenuCloseTimerRef.current = null;
+      }
+      setIsContextMenuMounted(true);
+      requestAnimationFrame(() => setIsContextMenuOpen(true));
     };
 
     host.addEventListener("contextmenu", handleContextMenu);
@@ -290,7 +312,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
     [closeContextMenu, content.id, contextMenuActionContentIds, onDelete, onDuplicate, onEdit, onInsert, onToggleStar],
   );
 
-  if (!isContextMenuOpen) {
+  if (!isContextMenuMounted) {
     return null;
   }
 
@@ -300,7 +322,10 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
         ref={contextMenuRef}
         data-testid="content-item-context-menu"
         data-content-context-menu="true"
-        className="fixed z-[1200] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat"
+        aria-hidden={!isContextMenuOpen}
+        className={`fixed z-[1200] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat transition-opacity duration-200 ${
+          isContextMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
         style={{ left: `${contextMenuPosition.left}px`, top: `${contextMenuPosition.top}px` }}
         onMouseDown={(event) => event.stopPropagation()}
       >
@@ -364,44 +389,45 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
         </div>
       </div>
 
-      {isContextAiSubmenuOpen && (
-        <div
-          ref={contextMenuAiSubmenuRef}
-          data-testid="content-item-context-ai-submenu"
-          data-content-context-menu="true"
-          className="fixed z-[1201] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat"
-          style={{ left: `${contextAiSubmenuPosition.left}px`, top: `${contextAiSubmenuPosition.top}px` }}
-          onMouseDown={(event) => event.stopPropagation()}
-          onMouseLeave={(event) => {
-            const nextTarget = event.relatedTarget as Node | null;
-            if (nextTarget && contextMenuRef.current?.contains(nextTarget)) {
-              return;
-            }
-            setIsContextAiSubmenuOpen(false);
-          }}
-        >
-          <div className="overflow-y-auto scrollbar-hide">
-            {aiMenuOptions.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className={contextMenuButtonClassName}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  suppressNextRowClick({ autoClearAfterMs: 200 });
-                  aiActionsRef.current?.runAiActionById(option.id);
-                  closeContextMenu({ preserveRowClickSuppression: true });
-                }}
-              >
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <option.icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{option.label}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+      <div
+        ref={contextMenuAiSubmenuRef}
+        data-testid="content-item-context-ai-submenu"
+        data-content-context-menu="true"
+        aria-hidden={!isContextAiSubmenuOpen}
+        className={`fixed z-[1201] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat transition-opacity duration-200 ${
+          isContextAiSubmenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        style={{ left: `${contextAiSubmenuPosition.left}px`, top: `${contextAiSubmenuPosition.top}px` }}
+        onMouseDown={(event) => event.stopPropagation()}
+        onMouseLeave={(event) => {
+          const nextTarget = event.relatedTarget as Node | null;
+          if (nextTarget && contextMenuRef.current?.contains(nextTarget)) {
+            return;
+          }
+          setIsContextAiSubmenuOpen(false);
+        }}
+      >
+        <div className="overflow-y-auto scrollbar-hide">
+          {aiMenuOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={contextMenuButtonClassName}
+              onClick={(event) => {
+                event.stopPropagation();
+                suppressNextRowClick({ autoClearAfterMs: 200 });
+                aiActionsRef.current?.runAiActionById(option.id);
+                closeContextMenu({ preserveRowClickSuppression: true });
+              }}
+            >
+              <span className="flex min-w-0 items-center gap-1.5">
+                <option.icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{option.label}</span>
+              </span>
+            </button>
+          ))}
         </div>
-      )}
+      </div>
     </>,
     document.body,
   );

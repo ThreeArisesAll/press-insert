@@ -69,6 +69,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   const [scrollContainer, setScrollContainer] = useState<HTMLUListElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // macOS: Cmd+L = ⌘L; Windows: Ctrl+L
   const titleShortcutLabel = useMemo(() => (detectOS() === "mac" ? "\u2318L" : "Ctrl+L"), []);
@@ -113,6 +114,8 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
       setQuery("");
       return;
     }
+
+    inputRef.current?.focus();
 
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
@@ -164,66 +167,64 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
         </button>
       </Tooltip>
 
-      {isOpen && (
-        <div
-          ref={menuRef}
-          role="dialog"
-          aria-label={t("libraryManagementBar.title")}
-          className="
-            absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px]
-            perfect-flat overflow-hidden
-          "
-        >
-          <div className="p-2 border-b border-border/20">
-            <input
-              type="text"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={handleSearchKeyDown}
-              placeholder={t("libraryManagementBar.searchPlaceholder")}
-              aria-label={t("libraryManagementBar.searchPlaceholder")}
-              autoFocus
-              className="w-full px-3 py-2 rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
-            />
-          </div>
+      <div
+        ref={menuRef}
+        role="dialog"
+        aria-label={t("libraryManagementBar.title")}
+        aria-hidden={!isOpen}
+        className={`absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
+          isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+      >
+        <div className="p-2 border-b border-border/20">
+          <input
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={handleSearchKeyDown}
+            placeholder={t("libraryManagementBar.searchPlaceholder")}
+            aria-label={t("libraryManagementBar.searchPlaceholder")}
+            ref={inputRef}
+            className="w-full px-3 py-2 rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+          />
+        </div>
 
-          {visibleLibraries.length === 0 ?
-            <p className="px-3 py-2 text-xs text-foreground">{t("libraryManagementBar.noResults")}</p>
-          : <div className="relative">
-              <ScrollEdgeIndicators
-                scrollContainer={scrollContainer}
-                isEmpty={false}
-                backgroundColor="hsl(var(--surface-variant))"
-              />
-              <ul ref={setScrollContainer} className="max-h-64 overflow-y-auto scrollbar-hide">
-                {visibleLibraries.map((library) => {
-                  const isSelected = selectedLibraryId === library.id;
-                  return (
-                    <li key={`all-libraries-item-${library.id}`}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectFromMenu(library.id)}
-                        className={`
+        {visibleLibraries.length === 0 ?
+          <p className="px-3 py-2 text-xs text-foreground">{t("libraryManagementBar.noResults")}</p>
+        : <div className="relative">
+            <ScrollEdgeIndicators
+              scrollContainer={scrollContainer}
+              isEmpty={false}
+              backgroundColor="hsl(var(--surface-variant))"
+            />
+            <ul ref={setScrollContainer} className="max-h-64 overflow-y-auto scrollbar-hide">
+              {visibleLibraries.map((library) => {
+                const isSelected = selectedLibraryId === library.id;
+                return (
+                  <li key={`all-libraries-item-${library.id}`}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectFromMenu(library.id)}
+                      className={`
                           w-full p-3 text-left text-xs transition-colors duration-200 perfect-flat
                           flex items-center justify-between gap-1.5
                           ${isSelected ? "text-foreground bg-secondary/80 font-semibold" : "text-foreground/80 hover:bg-primary"}
                         `}
-                      >
-                        <span className="truncate">
-                          {library.isClipboardHistory ?
-                            t("libraryManagementBar.clipboardName")
-                          : smartTruncate(library.name, { maxLength: 32 })}
-                        </span>
-                        <span className={isSelected ? "font-semibold" : ""}>({library.contentCount})</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          }
-        </div>
-      )}
+                    >
+                      <span className="truncate">
+                        {library.isClipboardHistory ?
+                          t("libraryManagementBar.clipboardName")
+                        : smartTruncate(library.name, { maxLength: 32 })}
+                      </span>
+                      <span className={isSelected ? "font-semibold" : ""}>({library.contentCount})</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        }
+      </div>
     </div>
   );
 };

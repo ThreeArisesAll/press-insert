@@ -13,6 +13,7 @@ export interface AiActionMenuProps {
   menuOptions: AiMenuOption[];
   activeMenuOptionId: string | null;
   onSelectOption: (option: AiMenuOption) => void;
+  ariaHidden?: boolean;
 }
 
 const menuButtonClasses = {
@@ -32,11 +33,13 @@ export function AiActionMenu({
   menuOptions,
   activeMenuOptionId,
   onSelectOption,
+  ariaHidden,
 }: AiActionMenuProps) {
   return createPortal(
     <div
       ref={menuRef}
       data-testid="content-item-ai-menu"
+      aria-hidden={ariaHidden}
       className={menuContainerClassName}
       style={menuContainerStyle}
       onMouseDown={(event) => event.stopPropagation()}

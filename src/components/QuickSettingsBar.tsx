@@ -334,31 +334,32 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             </button>
           </Tooltip>
 
-          {langOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden"
-            >
-              {langOptions.map((opt, i) => (
-                <button
-                  key={opt.value}
-                  ref={i === 0 ? langFirstButtonRef : undefined}
-                  onClick={() => {
-                    setLocale(opt.value);
-                    setLangOpen(false);
-                  }}
-                  className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
-                    locale === opt.value ?
-                      "text-foreground bg-secondary/80 font-semibold"
-                    : "text-foreground/80 hover:bg-primary"
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  {locale === opt.value && <Check className="w-3.5 h-3.5" />}
-                </button>
-              ))}
-            </div>
-          )}
+          <div
+            role="menu"
+            aria-hidden={!langOpen}
+            className={`absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
+              langOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            {langOptions.map((opt, i) => (
+              <button
+                key={opt.value}
+                ref={i === 0 ? langFirstButtonRef : undefined}
+                onClick={() => {
+                  setLocale(opt.value);
+                  setLangOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
+                  locale === opt.value ?
+                    "text-foreground bg-secondary/80 font-semibold"
+                  : "text-foreground/80 hover:bg-primary"
+                }`}
+              >
+                <span>{opt.label}</span>
+                {locale === opt.value && <Check className="w-3.5 h-3.5" />}
+              </button>
+            ))}
+          </div>
         </div>
 
         <Tooltip
@@ -523,28 +524,29 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             </button>
           </Tooltip>
 
-          {translationTargetLangOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden"
-            >
-              {translationTargetLangOptions.map((opt, i) => (
-                <button
-                  key={opt.value}
-                  ref={i === 0 ? translationTargetLangFirstButtonRef : undefined}
-                  onClick={() => handleTranslationTargetChange(opt.value)}
-                  className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
-                    prefs?.translationTargetLanguage === opt.value ?
-                      "text-foreground bg-secondary/80 font-semibold"
-                    : "text-foreground/80 hover:bg-primary"
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  {prefs?.translationTargetLanguage === opt.value && <Check className="w-3.5 h-3.5" />}
-                </button>
-              ))}
-            </div>
-          )}
+          <div
+            role="menu"
+            aria-hidden={!translationTargetLangOpen}
+            className={`absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden transition-opacity duration-200 ${
+              translationTargetLangOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            {translationTargetLangOptions.map((opt, i) => (
+              <button
+                key={opt.value}
+                ref={i === 0 ? translationTargetLangFirstButtonRef : undefined}
+                onClick={() => handleTranslationTargetChange(opt.value)}
+                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
+                  prefs?.translationTargetLanguage === opt.value ?
+                    "text-foreground bg-secondary/80 font-semibold"
+                  : "text-foreground/80 hover:bg-primary"
+                }`}
+              >
+                <span>{opt.label}</span>
+                {prefs?.translationTargetLanguage === opt.value && <Check className="w-3.5 h-3.5" />}
+              </button>
+            ))}
+          </div>
         </div>
 
         <Tooltip content={t("nav.userGuide")} placement="bottom">
