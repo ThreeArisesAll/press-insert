@@ -806,6 +806,7 @@ export const ko: typeof zhCN = {
     text: "텍스트",
     file: "파일",
     url: "URL",
+    matchFields: "일치 필드",
     matchRapidId: "Rapid ID 일치",
     matchRapidIdDesc: "콘텐츠의 Rapid ID 번호로 검색 시 일치",
     matchRapidAlias: "Rapid Alias 일치",

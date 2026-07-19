@@ -779,6 +779,7 @@ export const zhCN = {
     text: "文本",
     file: "文件",
     url: "URL",
+    matchFields: "匹配字段",
     matchRapidId: "匹配 Rapid ID",
     matchRapidIdDesc: "搜索时匹配内容的 Rapid ID",
     matchRapidAlias: "匹配 Rapid Alias",

@@ -811,6 +811,7 @@ export const ja: typeof zhCN = {
     text: "テキスト",
     file: "ファイル",
     url: "URL",
+    matchFields: "一致フィールド",
     matchRapidId: "Rapid ID で一致",
     matchRapidIdDesc: "コンテンツの Rapid ID 番号で検索時に一致",
     matchRapidAlias: "Rapid Alias で一致",

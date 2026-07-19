@@ -829,6 +829,7 @@ export const en: typeof zhCN = {
     text: "Text",
     file: "File",
     url: "URL",
+    matchFields: "Match Fields",
     matchRapidId: "Match Rapid ID",
     matchRapidIdDesc: "Match content by its Rapid ID number",
     matchRapidAlias: "Match Rapid Alias",

@@ -346,7 +346,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
           <div
             ref={filterPanelRef}
-            className={`absolute right-0 top-full z-20 mt-2 w-[376px] max-h-[560px] overflow-y-auto scrollbar-hide rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 ${dropdownTransitionClass(isFilterOpen)}`}
+            className={`absolute right-0 top-full z-20 mt-2 w-[376px] max-h-[592px] overflow-y-auto scrollbar-hide rounded-xl bg-surface-variant/80 backdrop-blur-[2px] p-4 ${dropdownTransitionClass(isFilterOpen)}`}
             aria-hidden={!isFilterOpen}
           >
             <p className="text-xs font-semibold text-foreground uppercase">{t("search.scope")}</p>
@@ -400,7 +400,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               ))}
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-1.5">
+            <p className="mt-4 text-xs font-semibold text-foreground uppercase">{t("search.matchFields")}</p>
+            <div className="mt-2 grid grid-cols-1 gap-1.5">
               {searchToggles.map(({ labelKey, descKey, value, onChange }) => (
                 <Switch
                   key={labelKey}

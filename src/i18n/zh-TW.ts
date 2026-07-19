@@ -786,6 +786,7 @@ export const zhTW: typeof zhCN = {
     text: "文字",
     file: "檔案",
     url: "URL",
+    matchFields: "匹配欄位",
     matchRapidId: "匹配 Rapid ID",
     matchRapidIdDesc: "搜尋時匹配內容的 Rapid ID 編號",
     matchRapidAlias: "匹配 Rapid Alias",
