@@ -16,11 +16,15 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
   }
 
   return (
-    <Tooltip content={t("tooltip.createContent")} placement="top">
+    <Tooltip
+      content={t("tooltip.createContent")}
+      placement="top"
+      wrapperClassName="absolute bottom-4 left-1/2 -translate-x-1/2 z-20"
+    >
       <button
         type="button"
         onClick={onCreateContent}
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center w-16 h-16 bg-surface-variant/60 backdrop-blur-[2px] text-foreground rounded-full border border-border/20 hover:bg-primary hover:text-background transition-colors duration-200 perfect-flat"
+        className="flex items-center justify-center w-16 h-16 bg-surface-variant/60 backdrop-blur-[2px] text-foreground rounded-full border border-border/20 hover:bg-primary hover:text-background transition-colors duration-200 perfect-flat"
         aria-label={t("tooltip.createContent")}
       >
         <Plus className="w-8 h-8" />

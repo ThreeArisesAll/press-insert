@@ -73,7 +73,6 @@ export interface BaseContentItemBodyProps {
   idLabelClassName: string;
   actions: ContentItemActions;
   isStarUpdating: boolean;
-  showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   showActionButtons: boolean;
   starActionTargetContentIds: ContentId[];

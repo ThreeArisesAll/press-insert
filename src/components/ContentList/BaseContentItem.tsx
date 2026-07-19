@@ -8,11 +8,14 @@
  * @module ContentList/BaseContentItem
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import type { BaseContentItemProps, ContainerProps } from "./types";
 import { BaseContentItemBody } from "./ContentItemBody";
+import { ContentItemTooltip } from "./TooltipComponents";
 import { Content } from "../../types";
 import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
+import { smartTruncate } from "../../utils/textTruncation";
+import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from "./constants";
 
 const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
   const base = "relative flex items-center rounded-l-xl rounded-r-none perfect-flat";
@@ -65,33 +68,76 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   // Separate ref and other props
   const { ref, ...restContainerProps } = (containerProps || {}) as ContainerProps & { ref?: React.Ref<HTMLDivElement> };
 
+  // Content item tooltip — anchored to the top-center of the entire card.
+  // Calculation moved here from ContentPreview so the tooltip wraps the whole card
+  // rather than just the preview area, ensuring it appears above the card's horizontal center.
+  const def = contentTypeRegistry.get(content.content_type);
+  const contentPreview = useMemo(() => contentTypeRegistry.getDisplayValue(content), [content]);
+  const contentItemTooltipContent = useMemo(() => {
+    // Show preview content for types with a display value field (Text, Url).
+    // Other types fall back to note_text.
+    const isTextLike = def?.displayValueField !== undefined;
+    const text = isTextLike ? contentPreview.trim() : (content.note_text || "").trim();
+
+    const truncatedText = smartTruncate(text, {
+      maxLength: CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
+      maxLines: CONTENT_ITEM_TOOLTIP_MAX_LINES,
+    });
+
+    if (!truncatedText) {
+      return "";
+    }
+
+    const tags = content.tags?.map((t) => t.trim()).filter(Boolean);
+
+    if (!tags || tags.length === 0) {
+      return truncatedText;
+    }
+
+    return (
+      <div className="content-item-tooltip-body">
+        <span className="content-item-tooltip-text">{truncatedText}</span>
+        <span className="content-item-tooltip-tags text-secondary">#{tags.join(" #")}</span>
+      </div>
+    );
+  }, [content.content_type, contentPreview, content.note_text, content.tags]);
+
+  const shouldShowCardTooltip =
+    showContentItemTooltip &&
+    (typeof contentItemTooltipContent === "string" ? contentItemTooltipContent.length > 0 : true);
+
   return (
-    <div
-      ref={ref}
-      style={style}
-      className={finalContainerClassName}
-      data-content-id={content.id}
-      data-is-starred={content.is_starred}
-      data-selected={isSelected}
-      data-swap-disabled={swapClickDisabled}
-      {...restContainerProps}
+    <ContentItemTooltip
+      enabled={shouldShowCardTooltip}
+      content={contentItemTooltipContent}
+      wrapperStyle={{ display: "block" }}
     >
-      <BaseContentItemBody
-        content={content}
-        isSelected={isSelected}
-        idLabelClassName={finalIdLabelClassName}
-        actions={actions}
-        isStarUpdating={isStarUpdating}
-        showContentItemTooltip={showContentItemTooltip}
-        aiEngineConfig={aiEngineConfig}
-        showActionButtons={showActionButtons}
-        starActionTargetContentIds={starActionTargetContentIds}
-        resolveStarActionLabel={resolveStarActionLabel}
-        onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
-        onContextMenuOpen={onContextMenuOpen}
-        contentSortMode={contentSortMode}
-        swapSourceContentIds={swapSourceContentIds}
-      />
-    </div>
+      <div
+        ref={ref}
+        style={style}
+        className={finalContainerClassName}
+        data-content-id={content.id}
+        data-is-starred={content.is_starred}
+        data-selected={isSelected}
+        data-swap-disabled={swapClickDisabled}
+        {...restContainerProps}
+      >
+        <BaseContentItemBody
+          content={content}
+          isSelected={isSelected}
+          idLabelClassName={finalIdLabelClassName}
+          actions={actions}
+          isStarUpdating={isStarUpdating}
+          aiEngineConfig={aiEngineConfig}
+          showActionButtons={showActionButtons}
+          starActionTargetContentIds={starActionTargetContentIds}
+          resolveStarActionLabel={resolveStarActionLabel}
+          onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
+          onContextMenuOpen={onContextMenuOpen}
+          contentSortMode={contentSortMode}
+          swapSourceContentIds={swapSourceContentIds}
+        />
+      </div>
+    </ContentItemTooltip>
   );
 };

@@ -22,7 +22,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     idLabelClassName,
     actions,
     isStarUpdating,
-    showContentItemTooltip,
     aiEngineConfig,
     showActionButtons = true,
     starActionTargetContentIds,
@@ -80,7 +79,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         </div>
 
         <div className={`contents${isSwapPending ? " pointer-events-none" : ""}`}>
-          <ContentPreview content={content} isSelected={isSelected} showContentItemTooltip={showContentItemTooltip} />
+          <ContentPreview content={content} isSelected={isSelected} />
         </div>
 
         {showActionButtons && (
@@ -226,7 +225,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.isSelected === next.isSelected &&
       prev.idLabelClassName === next.idLabelClassName &&
       prev.isStarUpdating === next.isStarUpdating &&
-      prev.showContentItemTooltip === next.showContentItemTooltip &&
       prev.aiEngineConfig === next.aiEngineConfig &&
       prev.showActionButtons === next.showActionButtons &&
       prev.starActionTargetContentIds.length === next.starActionTargetContentIds.length &&
