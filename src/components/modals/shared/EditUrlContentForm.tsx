@@ -92,7 +92,7 @@ export function EditUrlContentForm({
           <button
             type="button"
             onClick={onThumbnailSelect}
-            className="text-xs text-foreground hover:text-primary transition-colors duration-200"
+            className="text-xs text-foreground-variant hover:text-primary transition-colors duration-200"
           >
             {changeFileLabel}
           </button>
