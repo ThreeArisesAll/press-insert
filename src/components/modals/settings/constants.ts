@@ -73,6 +73,6 @@ export const STYLES = {
   smallActionButton:
     "inline-flex items-center gap-1 rounded-full uppercase px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
   segmentButton:
-    "rounded-sm p-2 text-xs uppercase transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "rounded-sm px-3 py-2 text-xs uppercase transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
   pillBase: "inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs whitespace-nowrap shrink-0 perfect-flat",
 };

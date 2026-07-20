@@ -26,10 +26,8 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
   const fileContents = contents.filter((c) => c.content_type === CONTENT_TYPE.FILE).length;
 
   return (
-    <div className={STYLES.aiCard}>
-      <div className="flex items-center justify-between mb-4">
-        <SectionTitle>{t("settings.libraryOverview.title")}</SectionTitle>
-      </div>
+    <div className={`${STYLES.aiCard} space-y-4`}>
+      <SectionTitle>{t("settings.libraryOverview.title")}</SectionTitle>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         <SummaryCard

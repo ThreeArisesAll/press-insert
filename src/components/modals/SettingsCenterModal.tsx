@@ -44,6 +44,7 @@ import {
   STYLES,
   normalizeCustomAiActionsAuthoringState,
 } from "./settings";
+import { SectionTitle } from "./settings/components/shared";
 import { Switch } from "./ui/Switch";
 import { SegmentedControl } from "./ui/SegmentedControl";
 
@@ -393,7 +394,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   onToggle={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
                   className="!bg-background"
                 />
-                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2">
+                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2 perfect-flat">
                   <div className="min-w-0">
                     <p className="text-xs text-foreground">{t("settings.multiTokenSeparatorLabel")}</p>
                     <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSeparatorHint")}</p>
@@ -410,7 +411,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     aria-label={t("settings.multiTokenSeparatorLabel")}
                   />
                 </div>
-                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2">
+                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2 perfect-flat">
                   <div className="min-w-0">
                     <p className="text-xs text-foreground">{t("settings.multiTokenSentenceEndLabel")}</p>
                     <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSentenceEndHint")}</p>
@@ -438,23 +439,23 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <RecordingInputOutput />
             <Providers />
             <div className={STYLES.aiCard}>
-              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.translation")}</p>
+              <SectionTitle className="!mb-4">{t("nav.translation")}</SectionTitle>
               <Translation />
             </div>
             <div className={STYLES.aiCard}>
-              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.SelectionQa")}</p>
+              <SectionTitle className="!mb-4">{t("nav.SelectionQa")}</SectionTitle>
               <SelectionQa />
             </div>
             <div className={STYLES.aiCard}>
-              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.overview")}</p>
+              <SectionTitle className="!mb-4">{t("nav.overview")}</SectionTitle>
               <Overview />
             </div>
             <div className={STYLES.aiCard}>
-              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.history")}</p>
+              <SectionTitle className="!mb-4">{t("nav.history")}</SectionTitle>
               <History />
             </div>
             <div className={STYLES.aiCard}>
-              <p className="text-xs font-semibold text-foreground mb-4">{t("nav.vocab")}</p>
+              <SectionTitle className="!mb-4">{t("nav.vocab")}</SectionTitle>
               <Vocab />
             </div>
             <DataStorage />

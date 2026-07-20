@@ -584,7 +584,7 @@ export function StylePacks() {
 }
 
 const inputClasses =
-  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs placeholder:text-foreground-variant";
+  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs placeholder:text-foreground-variant perfect-flat";
 
 const textareaClasses =
-  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs resize-none placeholder:text-foreground-variant";
+  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs resize-none placeholder:text-foreground-variant perfect-flat";

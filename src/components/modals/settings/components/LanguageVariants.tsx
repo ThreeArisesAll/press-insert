@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select, type SelectOption } from "../../ui/Select";
+import { STYLES } from "../constants";
 import type { SupportedVariants } from "../../../../lib/types";
 
 /**
@@ -33,7 +34,7 @@ export function LanguageVariants() {
   };
 
   return (
-    <div className="rounded-lg bg-background p-4">
+    <div className={STYLES.aiCardInner}>
       <p className="text-xs text-foreground">{t("settings.languageVariants.title")}</p>
       <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageVariants.desc")}</p>
       <div className="mt-2 space-y-2">
@@ -45,7 +46,7 @@ export function LanguageVariants() {
               options={lang.variants.map((v): SelectOption => ({ value: v.key, label: v.displayName }))}
               onChange={(value) => handleChange(lang.name, value)}
               ariaLabel={lang.name}
-              triggerClassName="rounded-sm"
+              triggerClassName="!rounded-sm"
             />
           </div>
         ))}

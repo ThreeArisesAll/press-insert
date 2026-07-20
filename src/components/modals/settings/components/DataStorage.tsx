@@ -11,7 +11,8 @@ export function DataStorage() {
   if (!prefs) {
     return (
       <div className={STYLES.aiCard}>
-        <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
+        <SectionTitle>{t("settings.dataStorage.title")}</SectionTitle>
+        <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
       </div>
     );
   }
@@ -20,9 +21,9 @@ export function DataStorage() {
     onNullableIntChange(raw, 5, 200, (v) => void savePrefs({ ...prefs, historyMaxEntries: v }));
 
   return (
-    <div className={STYLES.aiCard}>
+    <div className={`${STYLES.aiCard} space-y-4`}>
       <SectionTitle>{t("settings.dataStorage.title")}</SectionTitle>
-      <div className="rounded-lg bg-background p-4 border border-border/20 perfect-flat mt-4 space-y-2">
+      <div className={`${STYLES.aiCardInner} space-y-2`}>
         <SettingRow label={t("settings.recording.historyRetentionLabel")}>
           <input
             type="number"

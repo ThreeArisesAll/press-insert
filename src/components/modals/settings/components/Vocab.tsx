@@ -14,6 +14,7 @@ import {
 import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../../../../lib/types";
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../../../../lib/vocabPresets";
 import { Btn, Card } from "./shared";
+import { STYLES } from "../constants";
 import { EVENT_VOCAB_UPDATED } from "../../../../constants/tauriEvents";
 
 const NEW_PRESET_DRAFT_ID = "__new__";
@@ -298,14 +299,14 @@ export function Vocab() {
               value={presetNameDraft}
               onChange={(e) => setPresetNameDraft(e.target.value)}
               placeholder={t("vocab.presets.namePlaceholder")}
-              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+              className={`${STYLES.aiInput}`}
             />
             <textarea
               value={presetPhrasesDraft}
               onChange={(e) => setPresetPhrasesDraft(e.target.value)}
               placeholder={t("vocab.presets.wordsPlaceholder")}
               rows={6}
-              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+              className={`${STYLES.aiTextarea}`}
             />
             <div className="flex gap-2">
               <Btn size="sm" variant="primary" onClick={() => void savePreset()}>
@@ -326,14 +327,14 @@ export function Vocab() {
               value={rulePatternDraft}
               onChange={(e) => setRulePatternDraft(e.target.value)}
               placeholder={t("vocab.corrections.patternPlaceholder")}
-              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+              className={`${STYLES.aiInput}`}
             />
             <span className="text-foreground text-xs">→</span>
             <input
               value={ruleReplacementDraft}
               onChange={(e) => setRuleReplacementDraft(e.target.value)}
               placeholder={t("vocab.corrections.replacementPlaceholder")}
-              className="px-3 py-2 rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+              className={`${STYLES.aiInput}`}
             />
             <Btn size="md" variant="primary" onClick={() => void onAddCorrectionRule()}>
               {t("common.add")}
@@ -361,7 +362,7 @@ export function Vocab() {
             ref={inputRef}
             placeholder={t("vocab.placeholder")}
             onKeyDown={onKeyDown}
-            className="px-3 py-2 w-full rounded-sm bg-surface-variant text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+            className={`${STYLES.aiInput}`}
           />
           <Btn variant="primary" onClick={onAdd}>
             {t("common.add")}

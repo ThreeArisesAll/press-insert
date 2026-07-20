@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, PrefsLoadingCard } from "./shared";
 import { Select } from "../../ui/Select";
+import { STYLES } from "../constants";
 import { SUPPORTED_LANGUAGES } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { formatComboLabel } from "../../../../lib/hotkey";
@@ -31,7 +32,7 @@ export function Translation() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="!bg-background !border-0">
+      <div className={STYLES.aiCardInner}>
         <div className="grid grid-cols-2 gap-2 items-center">
           <div>
             <p className="text-xs text-foreground">{t("translation.target.title")}</p>
@@ -45,11 +46,11 @@ export function Translation() {
               onChange={onTargetChange}
               options={targetOptions}
               ariaLabel={t("translation.target.title")}
-              triggerClassName="rounded-sm"
+              triggerClassName="!rounded-sm"
             />
           </div>
         </div>
-      </Card>
+      </div>
 
       <Card className="!bg-surface-variant !border-0">
         <ol className="text-xs space-y-2 text-foreground">

@@ -243,7 +243,7 @@ export function RecordingInputOutput() {
                     checked ? prefs.workingLanguages.filter((l) => l !== lang) : [...prefs.workingLanguages, lang];
                   void savePrefs({ ...prefs, workingLanguages: next });
                 }}
-                className={`rounded-sm px-3 py-2 text-xs transition-colors duration-200 ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary text-foreground-variant hover:text-foreground"}`}
+                className={`rounded-sm px-3 py-2 text-xs uppercase transition-colors duration-200 perfect-flat ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary text-foreground-variant hover:text-foreground"}`}
               >
                 {lang}
               </button>
@@ -266,7 +266,7 @@ export function RecordingInputOutput() {
             max={45}
             value={prefs.polishContextWindowMinutes}
             onChange={(e) => onPolishContextWindowChange(e.target.value)}
-            className={`${STYLES.aiInput} w-160`}
+            className={`${STYLES.aiInput} !w-160`}
           />
         </div>
       </div>
@@ -301,6 +301,7 @@ export function RecordingInputOutput() {
 
       {capability.adapter === "windowsLowLevel" && (
         <Switch
+          className="!bg-background"
           title={t("settings.recording.allowNonTsfFallbackLabel")}
           description={t("settings.recording.allowNonTsfFallbackDesc")}
           checked={prefs.allowNonTsfInsertionFallback}

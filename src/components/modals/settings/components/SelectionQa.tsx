@@ -18,7 +18,7 @@ export function SelectionQa() {
   return (
     <div className="flex flex-col gap-4">
       <Switch
-        className="!bg-background !border-0"
+        className="!bg-background"
         title={t("SelectionQa.history.title")}
         description={t("SelectionQa.history.desc")}
         checked={prefs.qaSaveHistory}

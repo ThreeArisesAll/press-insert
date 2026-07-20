@@ -12,7 +12,8 @@ export function DebugTools() {
   if (!prefs) {
     return (
       <div className={STYLES.aiCard}>
-        <div className="text-xs text-foreground-variant">{t("common.loading")}</div>
+        <SectionTitle>{t("settings.debug.title")}</SectionTitle>
+        <p className="text-xs text-foreground-variant">{t("common.loading")}</p>
       </div>
     );
   }
@@ -26,8 +27,8 @@ export function DebugTools() {
   };
 
   return (
-    <div className={STYLES.aiCard}>
-      <SectionTitle className="mb-4">{t("settings.debug.title")}</SectionTitle>
+    <div className={`${STYLES.aiCard} space-y-4`}>
+      <SectionTitle>{t("settings.debug.title")}</SectionTitle>
       <div className={`${STYLES.aiCardInner} space-y-2`}>
         <SettingRow label={t("settings.recording.recordAudioForDebugLabel")} contentClassName="justify-end">
           <Toggle
