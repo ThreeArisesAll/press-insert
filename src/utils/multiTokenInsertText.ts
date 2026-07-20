@@ -2,10 +2,11 @@
  * Join multi-token text parts with the given separator.
  *
  * No boundary checks, no filtering — the separator is inserted verbatim between
- * every pair of parts (empty separator → direct concatenation).
+ * every pair of parts (empty separator → direct concatenation). When
+ * `sentenceEnd` is non-empty it is appended once to the end of the result.
  */
-export function joinMultiTokenTextParts(parts: string[], separator = " "): string {
-  return parts.join(separator);
+export function joinMultiTokenTextParts(parts: string[], separator = " ", sentenceEnd = ""): string {
+  return parts.join(separator) + (sentenceEnd ?? "");
 }
 
 /**

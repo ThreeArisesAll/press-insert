@@ -22,7 +22,10 @@ use crate::insert_session::{
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{emit_template_values_request, PendingTemplateJobStore};
-use super::types::{MULTI_TOKEN_SEPARATOR_DEFAULT, MULTI_TOKEN_SEPARATOR_SETTING_KEY};
+use super::types::{
+    MULTI_TOKEN_SENTENCE_END_DEFAULT, MULTI_TOKEN_SENTENCE_END_SETTING_KEY,
+    MULTI_TOKEN_SEPARATOR_DEFAULT, MULTI_TOKEN_SEPARATOR_SETTING_KEY,
+};
 use crate::insert_types::{content_matches_token, InsertPart, RapidToken};
 use crate::shortcut::types::{prepare_insert_parts_from_contents, renderable_text_for_content};
 use uuid::Uuid;
@@ -31,6 +34,7 @@ use uuid::Uuid;
 pub struct DirectInsertLookupContext {
     pub contents: Vec<crate::database::Content>,
     pub separator: String,
+    pub sentence_end: String,
 }
 
 /// Context persisted between Phase 1 and Phase 2 of an async template insert.
@@ -104,6 +108,15 @@ pub(crate) fn load_multi_token_separator_from_db<R: Runtime>(app_handle: &AppHan
         .unwrap_or_else(|| MULTI_TOKEN_SEPARATOR_DEFAULT.to_string())
 }
 
+pub(crate) fn load_multi_token_sentence_end_from_db<R: Runtime>(
+    app_handle: &AppHandle<R>,
+) -> String {
+    crate::services::get_setting(app_handle, MULTI_TOKEN_SENTENCE_END_SETTING_KEY)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| MULTI_TOKEN_SENTENCE_END_DEFAULT.to_string())
+}
+
 pub(crate) fn collect_direct_insert_template_variables(
     tokens: &[RapidToken],
     contents: &[crate::database::Content],
@@ -134,6 +147,7 @@ fn lookup_direct_insert_context<R: Runtime>(
     tokens: &[RapidToken],
 ) -> Result<DirectInsertLookupContext, DirectInsertError> {
     let separator = load_multi_token_separator_from_db(app_handle);
+    let sentence_end = load_multi_token_sentence_end_from_db(app_handle);
 
     let contents = crate::services::get_contents_by_tokens(app_handle, tokens)
         .map_err(DirectInsertError::Other)?;
@@ -152,6 +166,7 @@ fn lookup_direct_insert_context<R: Runtime>(
     Ok(DirectInsertLookupContext {
         contents,
         separator,
+        sentence_end,
     })
 }
 
@@ -353,6 +368,7 @@ fn execute_paste_and_emit<R: Runtime>(
     shortcut_state: &ShortcutGlobalState,
     sequence_parts: &[InsertPart],
     separator: &str,
+    sentence_end: &str,
     clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
     phase_label: &str,
 ) -> Result<(), DirectInsertError> {
@@ -367,6 +383,7 @@ fn execute_paste_and_emit<R: Runtime>(
         // paste_sequence_part's per-part check is sufficient.
         false,
         separator,
+        sentence_end,
     ));
 
     if let Some(error) = paste_error {
@@ -466,6 +483,7 @@ where
         shortcut_state,
         &sequence_parts,
         &lookup_context.separator,
+        &lookup_context.sentence_end,
         &mut _clipboard_guard,
         "sync",
     )
@@ -585,6 +603,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         shortcut_state.inner(),
         &sequence_parts,
         &pending_job.lookup_context.separator,
+        &pending_job.lookup_context.sentence_end,
         &mut _clipboard_guard,
         "Phase 2",
     )

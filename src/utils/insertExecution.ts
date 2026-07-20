@@ -1,5 +1,5 @@
 import { multiTokenPerformInsertSequence, type MultiTokenInsertPart, type CopyPasteResult } from "../api";
-import { getEffectiveMultiTokenSeparator } from "../store/useUiPreferencesStore";
+import { getEffectiveMultiTokenSeparator, getEffectiveMultiTokenSentenceEnd } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
@@ -23,12 +23,13 @@ function flushPendingTextParts(
   previewParts: string[],
   templateTextParts: string[],
   separator: string,
+  sentenceEnd = "",
 ): void {
   if (pendingTextParts.length === 0) {
     return;
   }
 
-  const text = joinMultiTokenTextParts(pendingTextParts, separator);
+  const text = joinMultiTokenTextParts(pendingTextParts, separator, sentenceEnd);
   pendingTextParts.length = 0;
 
   parts.push({ kind: "text", text });
@@ -39,12 +40,30 @@ function flushPendingTextParts(
 export function buildOrderedContentInsertPayload(
   contents: Array<Content | null | undefined>,
   separator?: string,
+  sentenceEnd?: string,
 ): OrderedContentInsertPayload {
   const effectiveSeparator = separator ?? getEffectiveMultiTokenSeparator();
+  const effectiveSentenceEnd = sentenceEnd ?? getEffectiveMultiTokenSentenceEnd();
   const parts: MultiTokenInsertPart[] = [];
   const pendingTextParts: string[] = [];
   const previewParts: string[] = [];
   const templateTextParts: string[] = [];
+
+  // ponytail: the sentence-end suffix belongs to the LAST text block in the
+  // whole sequence. File-triggered flushes are never the last text block
+  // (more content may follow); only the final flush can be — so we pass the
+  // suffix only there. If the final flush is empty (sequence ends on a file),
+  // the last text block was already flushed earlier without the suffix, which
+  // is wrong for the "ends on file" case.
+  //
+  // To handle "ends on file" correctly, precompute whether any text follows
+  // the current position; if not, the current pending text IS the last block.
+  let textLikeRemaining = 0;
+  for (const c of contents) {
+    if (!c || isFileContent(c)) continue;
+    const val = c.content_type === CONTENT_TYPE.URL ? c.url_value : c.text_value;
+    if (val) textLikeRemaining++;
+  }
 
   for (const content of contents) {
     if (!content) {
@@ -52,7 +71,16 @@ export function buildOrderedContentInsertPayload(
     }
 
     if (isFileContent(content)) {
-      flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, effectiveSeparator);
+      // If no text follows this file, the pending text being flushed now is
+      // the last text block — append the sentence-end suffix to it.
+      flushPendingTextParts(
+        pendingTextParts,
+        parts,
+        previewParts,
+        templateTextParts,
+        effectiveSeparator,
+        textLikeRemaining === 0 ? effectiveSentenceEnd : "",
+      );
 
       const filePath = content.file_path?.trim();
       if (filePath) {
@@ -66,10 +94,19 @@ export function buildOrderedContentInsertPayload(
     const textLikeValue = content.content_type === CONTENT_TYPE.URL ? content.url_value : content.text_value;
     if (textLikeValue) {
       pendingTextParts.push(textLikeValue);
+      textLikeRemaining--;
     }
   }
 
-  flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, effectiveSeparator);
+  // Final flush — this is the last text block by definition.
+  flushPendingTextParts(
+    pendingTextParts,
+    parts,
+    previewParts,
+    templateTextParts,
+    effectiveSeparator,
+    effectiveSentenceEnd,
+  );
 
   return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), parts };
 }

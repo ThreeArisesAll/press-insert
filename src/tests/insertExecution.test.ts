@@ -26,6 +26,8 @@ describe("insertExecution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(true);
+    useUiPreferencesStore.getState().setMultiTokenSeparator(" ");
+    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("");
     useContentDataStore.getState().setContents([]);
     mockMultiTokenPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockResolveTemplateValuesForText.mockResolvedValue({});
@@ -163,5 +165,88 @@ describe("insertExecution", () => {
     expect(
       resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1, 3], (contentId) => contentById.get(contentId)),
     ).toEqual({ shouldInsertOrderedSelection: false, orderedContents: [] });
+  });
+
+  // -------------------------------------------------------------------
+  // sentence-end suffix tests
+  // -------------------------------------------------------------------
+
+  it("appends sentence-end to the last text block when the sequence ends with text", () => {
+    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
+    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
+    const second = createContent({ id: asContentId(2), text_value: "Beta" });
+
+    expect(buildOrderedContentInsertPayload([first, second])).toEqual({
+      text: "Alpha Beta。",
+      templateText: "Alpha Beta。",
+      parts: [{ kind: "text", text: "Alpha Beta。" }],
+    });
+  });
+
+  it("appends sentence-end to the text block before a trailing file", () => {
+    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
+    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
+    const file = createContent({
+      id: asContentId(2),
+      content_type: "file",
+      text_value: null,
+      file_path: "/tmp/image.png",
+    });
+
+    expect(buildOrderedContentInsertPayload([first, file])).toEqual({
+      text: "Alpha。[File]",
+      templateText: "Alpha。",
+      parts: [
+        { kind: "text", text: "Alpha。" },
+        { kind: "file", filePath: "/tmp/image.png" },
+      ],
+    });
+  });
+
+  it("appends sentence-end only to the last text block when a file is in the middle", () => {
+    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
+    const first = createContent({ id: asContentId(1), text_value: "A" });
+    const file = createContent({
+      id: asContentId(2),
+      content_type: "file",
+      text_value: null,
+      file_path: "/tmp/image.png",
+    });
+    const third = createContent({ id: asContentId(3), text_value: "B" });
+
+    expect(buildOrderedContentInsertPayload([first, file, third])).toEqual({
+      text: "A[File]B。",
+      templateText: "A\nB。",
+      parts: [
+        { kind: "text", text: "A" },
+        { kind: "file", filePath: "/tmp/image.png" },
+        { kind: "text", text: "B。" },
+      ],
+    });
+  });
+
+  it("does not append sentence-end when autoAppendMultiTokenSpace is disabled", () => {
+    useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
+    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
+    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
+    const second = createContent({ id: asContentId(2), text_value: "Beta" });
+
+    expect(buildOrderedContentInsertPayload([first, second])).toEqual({
+      text: "AlphaBeta",
+      templateText: "AlphaBeta",
+      parts: [{ kind: "text", text: "AlphaBeta" }],
+    });
+  });
+
+  it("does not append sentence-end when it is empty", () => {
+    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("");
+    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
+    const second = createContent({ id: asContentId(2), text_value: "Beta" });
+
+    expect(buildOrderedContentInsertPayload([first, second])).toEqual({
+      text: "Alpha Beta",
+      templateText: "Alpha Beta",
+      parts: [{ kind: "text", text: "Alpha Beta" }],
+    });
   });
 });

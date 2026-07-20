@@ -26,12 +26,13 @@ import {
   useIsPro,
   useAutoAppendMultiTokenSpace,
   useMultiTokenSeparator,
+  useMultiTokenSentenceEnd,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useQuickSettingsBarVisible,
   useUIActions,
 } from "../../store";
-import { MAX_MULTI_TOKEN_SEPARATOR_LENGTH } from "../../constants/limits";
+import { MAX_MULTI_TOKEN_SEPARATOR_LENGTH, MAX_MULTI_TOKEN_SENTENCE_END_LENGTH } from "../../constants/limits";
 import { separatorToDisplay, commitSeparatorInput } from "../../utils/multiTokenInsertText";
 import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
@@ -78,6 +79,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const isPro = useIsPro();
   const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
   const multiTokenSeparator = useMultiTokenSeparator();
+  const multiTokenSentenceEnd = useMultiTokenSentenceEnd();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const quickSettingsBarVisible = useQuickSettingsBarVisible();
@@ -86,6 +88,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     setWindowBehavior,
     setAutoAppendMultiTokenSpace,
     setMultiTokenSeparator,
+    setMultiTokenSentenceEnd,
     setContentItemTooltipEnabled,
     setSoundEnabled,
     setQuickSettingsBarVisible,
@@ -399,6 +402,22 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 onBlur={(e) => setMultiTokenSeparator(commitSeparatorInput(e.target.value))}
                 className={`${STYLES.aiInput} max-w-48 font-mono`}
                 aria-label={t("settings.multiTokenSeparatorLabel")}
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-surface p-4 gap-2">
+              <div className="min-w-0">
+                <p className="text-xs text-foreground">{t("settings.multiTokenSentenceEndLabel")}</p>
+                <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSentenceEndHint")}</p>
+              </div>
+              <input
+                type="text"
+                placeholder={t("settings.multiTokenSentenceEndPlaceholder")}
+                value={multiTokenSentenceEnd}
+                maxLength={MAX_MULTI_TOKEN_SENTENCE_END_LENGTH}
+                disabled={!autoAppendMultiTokenSpace}
+                onChange={(e) => setMultiTokenSentenceEnd(e.target.value)}
+                className={`${STYLES.aiInput} max-w-48 font-mono`}
+                aria-label={t("settings.multiTokenSentenceEndLabel")}
               />
             </div>
             <LibraryContentOverview onOpenImportExportWizard={onOpenImportExportWizard} />

@@ -591,8 +591,9 @@ pub async fn execute_insert_sequence<R: Runtime>(
     error_part_label: &str,
     focus_confirm_supported: bool,
     separator: &str,
+    sentence_end: &str,
 ) -> Option<InsertSequenceError> {
-    let steps = plan_insert_sequence(sequence_parts, separator);
+    let steps = plan_insert_sequence(sequence_parts, separator, sentence_end);
     let mut pasted_parts = 0usize;
     let mut skipped_parts = 0usize;
 

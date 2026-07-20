@@ -26,6 +26,21 @@ describe("joinMultiTokenTextParts", () => {
     expect(joinMultiTokenTextParts(["Only one"], " ")).toBe("Only one");
     expect(joinMultiTokenTextParts(["Done!"], "")).toBe("Done!");
   });
+
+  it("appends sentenceEnd to the result when provided", () => {
+    expect(joinMultiTokenTextParts(["Alpha", "Beta"], " ", "。")).toBe("Alpha Beta。");
+    expect(joinMultiTokenTextParts(["Alpha", "Beta"], ", ", ". ")).toBe("Alpha, Beta. ");
+    expect(joinMultiTokenTextParts(["Done!"], "", "。")).toBe("Done!。");
+  });
+
+  it("does not append anything when sentenceEnd is empty", () => {
+    expect(joinMultiTokenTextParts(["Alpha", "Beta"], " ", "")).toBe("Alpha Beta");
+    expect(joinMultiTokenTextParts(["Alpha", "Beta"], "", "")).toBe("AlphaBeta");
+  });
+
+  it("defaults sentenceEnd to empty (no suffix)", () => {
+    expect(joinMultiTokenTextParts(["Alpha", "Beta"], " ")).toBe("Alpha Beta");
+  });
 });
 
 describe("separatorToDisplay", () => {

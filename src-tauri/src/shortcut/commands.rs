@@ -407,6 +407,7 @@ pub async fn multi_token_perform_insert(
         "multi token part",
         prepared_insert.focus_confirm_supported,
         &crate::pi_trigger::load_multi_token_separator_from_db(&app_handle),
+        &crate::pi_trigger::load_multi_token_sentence_end_from_db(&app_handle),
     )
     .await;
     timing.record_paste_dispatch(paste_dispatch_started_at);

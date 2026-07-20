@@ -22,9 +22,10 @@ use crate::shortcut::types::{
 /// Merge text fragments with an optional separator between them.
 ///
 /// Parts are joined verbatim with `separator`; an empty separator produces
-/// direct concatenation. No boundary checks, no filtering.
-fn join_multi_token_text_parts(parts: &[String], separator: &str) -> String {
-    parts.join(separator)
+/// direct concatenation. No boundary checks, no filtering. When
+/// `sentence_end` is non-empty it is appended once to the end of the result.
+fn join_multi_token_text_parts(parts: &[String], separator: &str, sentence_end: &str) -> String {
+    parts.join(separator) + sentence_end
 }
 
 // ---------------------------------------------------------------------------
@@ -73,27 +74,36 @@ pub(crate) enum InsertStep {
 pub(crate) fn plan_insert_sequence(
     sequence_parts: &[InsertPart],
     separator: &str,
+    sentence_end: &str,
 ) -> Vec<InsertStep> {
     let mut steps: Vec<InsertStep> = Vec::new();
     let mut pending_text_parts: Vec<String> = Vec::new();
     let mut pending_text_start_index: Option<usize> = None;
 
-    let flush_pending_text =
-        |steps: &mut Vec<InsertStep>,
-         pending_text_parts: &mut Vec<String>,
-         pending_text_start_index: &mut Option<usize>| {
-            if pending_text_parts.is_empty() {
-                return;
-            }
-            let flush_index = pending_text_start_index.unwrap_or(0);
-            let merged = join_multi_token_text_parts(pending_text_parts, separator);
-            steps.push(InsertStep::Paste {
-                part: InsertPart::Text(merged),
-                part_index: flush_index,
-            });
-            pending_text_parts.clear();
-            *pending_text_start_index = None;
-        };
+    // ponytail: count remaining Text parts so a file-triggered flush knows
+    // whether it's flushing the last text block (→ append sentence_end).
+    let mut text_remaining: usize = sequence_parts
+        .iter()
+        .filter(|p| matches!(p, InsertPart::Text(t) if !t.is_empty()))
+        .count();
+
+    let flush_pending_text = |steps: &mut Vec<InsertStep>,
+                              pending_text_parts: &mut Vec<String>,
+                              pending_text_start_index: &mut Option<usize>,
+                              append_end: bool| {
+        if pending_text_parts.is_empty() {
+            return;
+        }
+        let flush_index = pending_text_start_index.unwrap_or(0);
+        let end = if append_end { sentence_end } else { "" };
+        let merged = join_multi_token_text_parts(pending_text_parts, separator, end);
+        steps.push(InsertStep::Paste {
+            part: InsertPart::Text(merged),
+            part_index: flush_index,
+        });
+        pending_text_parts.clear();
+        *pending_text_start_index = None;
+    };
 
     for (index, part) in sequence_parts.iter().enumerate() {
         let part_index = index + 1;
@@ -101,6 +111,9 @@ pub(crate) fn plan_insert_sequence(
         if let InsertPart::Text(text) = part {
             if pending_text_start_index.is_none() {
                 pending_text_start_index = Some(part_index);
+            }
+            if !text.is_empty() {
+                text_remaining = text_remaining.saturating_sub(1);
             }
             pending_text_parts.push(text.clone());
             continue;
@@ -112,6 +125,7 @@ pub(crate) fn plan_insert_sequence(
                     &mut steps,
                     &mut pending_text_parts,
                     &mut pending_text_start_index,
+                    text_remaining == 0,
                 );
                 steps.push(InsertStep::Skip { part_index });
                 continue;
@@ -122,6 +136,7 @@ pub(crate) fn plan_insert_sequence(
             &mut steps,
             &mut pending_text_parts,
             &mut pending_text_start_index,
+            text_remaining == 0,
         );
         steps.push(InsertStep::Paste {
             part: part.clone(),
@@ -129,10 +144,12 @@ pub(crate) fn plan_insert_sequence(
         });
     }
 
+    // Final flush — always the last text block.
     flush_pending_text(
         &mut steps,
         &mut pending_text_parts,
         &mut pending_text_start_index,
+        true,
     );
 
     steps
@@ -153,17 +170,30 @@ mod tests {
     #[test]
     fn join_multi_token_text_parts_joins_with_separator() {
         assert_eq!(
-            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], " "),
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], " ", ""),
             "Alpha Beta"
         );
         assert_eq!(
-            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], ", "),
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], ", ", ""),
             "Alpha, Beta"
         );
         // empty separator → direct concatenation
         assert_eq!(
-            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], ""),
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], "", ""),
             "AlphaBeta"
+        );
+    }
+
+    #[test]
+    fn join_multi_token_text_parts_appends_sentence_end() {
+        assert_eq!(
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], " ", "。"),
+            "Alpha Beta。"
+        );
+        // empty sentence_end → no suffix
+        assert_eq!(
+            join_multi_token_text_parts(&["Alpha".into(), "Beta".into()], " ", ""),
+            "Alpha Beta"
         );
     }
 
@@ -171,15 +201,15 @@ mod tests {
     fn join_multi_token_text_parts_no_filtering() {
         // no boundary checks, no skipping — parts are joined verbatim
         assert_eq!(
-            join_multi_token_text_parts(&["hello".into(), " ".into()], " "),
+            join_multi_token_text_parts(&["hello".into(), " ".into()], " ", ""),
             "hello  "
         );
         assert_eq!(
-            join_multi_token_text_parts(&["hello ".into(), "world".into()], " "),
+            join_multi_token_text_parts(&["hello ".into(), "world".into()], " ", ""),
             "hello  world"
         );
         assert_eq!(
-            join_multi_token_text_parts(&["a".into(), "".into(), "b".into()], "-"),
+            join_multi_token_text_parts(&["a".into(), "".into(), "b".into()], "-", ""),
             "a--b"
         );
     }
@@ -190,14 +220,14 @@ mod tests {
 
     #[test]
     fn empty_input() {
-        let steps = plan_insert_sequence(&[], "");
+        let steps = plan_insert_sequence(&[], "", "");
         assert!(steps.is_empty());
     }
 
     #[test]
     fn single_text() {
         let parts = [InsertPart::Text("hello".to_string())];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         assert_eq!(steps.len(), 1);
         assert_eq!(
             steps[0],
@@ -214,7 +244,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::Text("world".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         assert_eq!(steps.len(), 1);
         match &steps[0] {
             InsertStep::Paste { part, part_index } => {
@@ -234,7 +264,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::Text("world".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, " ");
+        let steps = plan_insert_sequence(&parts, " ", "");
         assert_eq!(steps.len(), 1);
         match &steps[0] {
             InsertStep::Paste { part, part_index } => {
@@ -255,7 +285,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::FilePath("/dev/null".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         assert_eq!(steps.len(), 2);
         match &steps[0] {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
@@ -273,7 +303,7 @@ mod tests {
             InsertPart::FilePath("/dev/null".to_string()),
             InsertPart::Text("hello".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         assert_eq!(steps.len(), 2);
         match &steps[0] {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
@@ -291,7 +321,7 @@ mod tests {
             InsertPart::FilePath("/nonexistent/a.png".to_string()),
             InsertPart::FilePath("/nonexistent/b.mp4".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         assert_eq!(steps.len(), 2);
         assert!(steps.iter().all(|s| matches!(s, InsertStep::Skip { .. })));
     }
@@ -302,7 +332,7 @@ mod tests {
             InsertPart::Text("hello".to_string()),
             InsertPart::FilePath("/nonexistent/img.png".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         assert_eq!(steps.len(), 2);
         match &steps[0] {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
@@ -320,7 +350,7 @@ mod tests {
             InsertPart::FilePath("/dev/null".to_string()),
             InsertPart::Text("trailing".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         assert_eq!(steps.len(), 2);
         match &steps[1] {
             InsertStep::Paste { part_index, part } => {
@@ -342,7 +372,7 @@ mod tests {
             InsertPart::FilePath("/nonexistent/img.png".to_string()),
             InsertPart::Text("c".to_string()),
         ];
-        let steps = plan_insert_sequence(&parts, "");
+        let steps = plan_insert_sequence(&parts, "", "");
         // Expected: [Paste("ab"), Skip(3), Paste("c")]
         assert_eq!(steps.len(), 3);
         match &steps[0] {
@@ -356,6 +386,87 @@ mod tests {
         match &steps[2] {
             InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 4),
             InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // sentence_end tests
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn sentence_end_appended_to_last_text_block() {
+        let parts = [
+            InsertPart::Text("a".to_string()),
+            InsertPart::Text("b".to_string()),
+            InsertPart::Text("c".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, ", ", "。");
+        assert_eq!(steps.len(), 1);
+        match &steps[0] {
+            InsertStep::Paste { part, .. } => match part {
+                InsertPart::Text(merged) => assert_eq!(merged, "a, b, c。"),
+                _ => panic!("expected Text part"),
+            },
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+    }
+
+    #[test]
+    fn sentence_end_appended_to_text_before_trailing_file() {
+        // [text, file] → text is the last text block → suffix on it.
+        let parts = [
+            InsertPart::Text("hello".to_string()),
+            InsertPart::FilePath("/dev/null".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, " ", "。");
+        assert_eq!(steps.len(), 2);
+        match &steps[0] {
+            InsertStep::Paste { part, .. } => match part {
+                InsertPart::Text(merged) => assert_eq!(merged, "hello。"),
+                _ => panic!("expected Text part"),
+            },
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+    }
+
+    #[test]
+    fn sentence_end_only_on_last_text_block_with_file_in_middle() {
+        // [text A, file, text B] → B is the last text block.
+        let parts = [
+            InsertPart::Text("A".to_string()),
+            InsertPart::FilePath("/dev/null".to_string()),
+            InsertPart::Text("B".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, " ", "。");
+        assert_eq!(steps.len(), 3);
+        // First text block — no suffix.
+        match &steps[0] {
+            InsertStep::Paste { part, .. } => match part {
+                InsertPart::Text(merged) => assert_eq!(merged, "A"),
+                _ => panic!("expected Text part"),
+            },
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+        // Last text block — suffix.
+        match &steps[2] {
+            InsertStep::Paste { part, .. } => match part {
+                InsertPart::Text(merged) => assert_eq!(merged, "B。"),
+                _ => panic!("expected Text part"),
+            },
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+    }
+
+    #[test]
+    fn sentence_end_empty_no_suffix() {
+        let parts = [InsertPart::Text("hello".to_string())];
+        let steps = plan_insert_sequence(&parts, " ", "");
+        match &steps[0] {
+            InsertStep::Paste { part, .. } => match part {
+                InsertPart::Text(merged) => assert_eq!(merged, "hello"),
+                _ => panic!("expected Text part"),
+            },
+            _ => panic!("expected Paste"),
         }
     }
 }

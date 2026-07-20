@@ -413,6 +413,10 @@ export const ja: typeof zhCN = {
     multiTokenSeparatorLabel: "区切り文字グループ",
     multiTokenSeparatorHint: "複数のテキスト内容を挿入する際、内容間の区切りとして使う文字グループ（1〜24 文字）。",
     multiTokenSeparatorPlaceholder: "空欄 = スペース",
+    multiTokenSentenceEndLabel: "文末文字グループ",
+    multiTokenSentenceEndHint:
+      "複数のテキスト内容を挿入する際、最後のテキストブロックの末尾に追加する文字グループ（1〜24 文字）。",
+    multiTokenSentenceEndPlaceholder: "空欄 = 追加しない",
     soundEffects: "効果音",
     soundEffectsDesc: "主要操作の成功 / 失敗時に通知音を再生します。",
     theme: "テーマ",

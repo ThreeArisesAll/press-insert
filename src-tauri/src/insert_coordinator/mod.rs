@@ -177,6 +177,7 @@ impl ShortcutGlobalState {
             "insert part",
             prepared_insert.focus_confirm_supported,
             "", // no separator for single insert
+            "", // no sentence-end for single insert
         )
         .await;
         log_stage_timing("[coordinator]", "paste_dispatch", paste_dispatch_started_at);

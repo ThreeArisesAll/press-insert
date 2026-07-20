@@ -427,6 +427,10 @@ export const en: typeof zhCN = {
     multiTokenSeparatorLabel: "Separator Group",
     multiTokenSeparatorHint: "Inserted between text contents when inserting multiple items (1–24 characters).",
     multiTokenSeparatorPlaceholder: "Empty = space",
+    multiTokenSentenceEndLabel: "Sentence-End Group",
+    multiTokenSentenceEndHint:
+      "Appended to the end of the last text block when inserting multiple items (1–24 characters).",
+    multiTokenSentenceEndPlaceholder: "Empty = none",
     soundEffects: "Sound Effects",
     soundEffectsDesc: "Play notification sounds when key operations succeed or fail.",
     theme: "Theme",
