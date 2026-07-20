@@ -399,6 +399,7 @@ export const zhTW: typeof zhCN = {
     windowModeDesc: "控制主視窗的行為——常規視窗、最小化到系統匣或始終置頂。",
     autoSpace: "自動添加間隔字符組",
     autoSpaceDesc: "開啟後，在多項文字內容之間插入間隔字符組。",
+    multiTokenSeparatorGroupTitle: "間隔字符組設定",
     multiTokenSeparatorLabel: "間隔字符組",
     multiTokenSeparatorHint: "插入多項文字內容時，用作內容之間間隔的字符組（1–24 個字符）。",
     multiTokenSeparatorPlaceholder: "留空即為空格",

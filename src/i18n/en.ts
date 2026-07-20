@@ -424,6 +424,7 @@ export const en: typeof zhCN = {
     windowModeDesc: "Control how the main window behaves — normal window, minimize to tray, or always on top.",
     autoSpace: "Auto Separator Group",
     autoSpaceDesc: "When enabled, insert the separator group between text contents.",
+    multiTokenSeparatorGroupTitle: "Separator Group Settings",
     multiTokenSeparatorLabel: "Separator Group",
     multiTokenSeparatorHint: "Inserted between text contents when inserting multiple items (1–24 characters).",
     multiTokenSeparatorPlaceholder: "Empty = space",

@@ -410,6 +410,7 @@ export const ko: typeof zhCN = {
     windowModeDesc: "메인 창의 동작을 제어합니다 — 일반 창, 트레이로 최소화, 항상 위.",
     autoSpace: "구분 문자 그룹 자동 추가",
     autoSpaceDesc: "활성화 시, 여러 텍스트 콘텐츠 사이에 구분 문자 그룹을 삽입합니다.",
+    multiTokenSeparatorGroupTitle: "구분 문자 그룹 설정",
     multiTokenSeparatorLabel: "구분 문자 그룹",
     multiTokenSeparatorHint: "여러 텍스트 콘텐츠를 삽입할 때 콘텐츠 사이의 구분으로 사용할 문자 그룹(1–24자).",
     multiTokenSeparatorPlaceholder: "비워두면 공백",

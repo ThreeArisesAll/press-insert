@@ -394,6 +394,7 @@ export const zhCN = {
     windowModeDesc: "切换 PressInsert 主窗口的行为模式——常规、最小化到系统托盘（Windows）或始终置顶。",
     autoSpace: "自动添加间隔字符组",
     autoSpaceDesc: "开启后，在多项文本内容之间插入间隔字符组。",
+    multiTokenSeparatorGroupTitle: "间隔字符组设置",
     multiTokenSeparatorLabel: "间隔字符组",
     multiTokenSeparatorHint: "插入多项文本内容时，用作内容之间间隔的字符组（1–24 个字符）。",
     multiTokenSeparatorPlaceholder: "留空即为空格",

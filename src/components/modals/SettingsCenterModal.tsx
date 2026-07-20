@@ -381,44 +381,52 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "quickInsert" && (
           <ModalSection>
-            <Switch
-              title={t("settings.autoSpace")}
-              description={t("settings.autoSpaceDesc")}
-              checked={autoAppendMultiTokenSpace}
-              onToggle={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
-            />
-            <div className="flex items-center justify-between rounded-xl bg-surface p-4 gap-2">
-              <div className="min-w-0">
-                <p className="text-xs text-foreground">{t("settings.multiTokenSeparatorLabel")}</p>
-                <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSeparatorHint")}</p>
+            <div className={STYLES.aiCard}>
+              <p className="text-xs font-semibold text-foreground mb-4">
+                {t("settings.multiTokenSeparatorGroupTitle")}
+              </p>
+              <div className="space-y-4">
+                <Switch
+                  title={t("settings.autoSpace")}
+                  description={t("settings.autoSpaceDesc")}
+                  checked={autoAppendMultiTokenSpace}
+                  onToggle={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
+                  className="!bg-background"
+                />
+                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-foreground">{t("settings.multiTokenSeparatorLabel")}</p>
+                    <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSeparatorHint")}</p>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder={t("settings.multiTokenSeparatorPlaceholder")}
+                    value={separatorToDisplay(multiTokenSeparator)}
+                    maxLength={MAX_MULTI_TOKEN_SEPARATOR_LENGTH}
+                    disabled={!autoAppendMultiTokenSpace}
+                    onChange={(e) => setMultiTokenSeparator(e.target.value)}
+                    onBlur={(e) => setMultiTokenSeparator(commitSeparatorInput(e.target.value))}
+                    className={`${STYLES.aiInput} max-w-48 font-mono`}
+                    aria-label={t("settings.multiTokenSeparatorLabel")}
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-foreground">{t("settings.multiTokenSentenceEndLabel")}</p>
+                    <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSentenceEndHint")}</p>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder={t("settings.multiTokenSentenceEndPlaceholder")}
+                    value={multiTokenSentenceEnd}
+                    maxLength={MAX_MULTI_TOKEN_SENTENCE_END_LENGTH}
+                    disabled={!autoAppendMultiTokenSpace}
+                    onChange={(e) => setMultiTokenSentenceEnd(e.target.value)}
+                    className={`${STYLES.aiInput} max-w-48 font-mono`}
+                    aria-label={t("settings.multiTokenSentenceEndLabel")}
+                  />
+                </div>
               </div>
-              <input
-                type="text"
-                placeholder={t("settings.multiTokenSeparatorPlaceholder")}
-                value={separatorToDisplay(multiTokenSeparator)}
-                maxLength={MAX_MULTI_TOKEN_SEPARATOR_LENGTH}
-                disabled={!autoAppendMultiTokenSpace}
-                onChange={(e) => setMultiTokenSeparator(e.target.value)}
-                onBlur={(e) => setMultiTokenSeparator(commitSeparatorInput(e.target.value))}
-                className={`${STYLES.aiInput} max-w-48 font-mono`}
-                aria-label={t("settings.multiTokenSeparatorLabel")}
-              />
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-surface p-4 gap-2">
-              <div className="min-w-0">
-                <p className="text-xs text-foreground">{t("settings.multiTokenSentenceEndLabel")}</p>
-                <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSentenceEndHint")}</p>
-              </div>
-              <input
-                type="text"
-                placeholder={t("settings.multiTokenSentenceEndPlaceholder")}
-                value={multiTokenSentenceEnd}
-                maxLength={MAX_MULTI_TOKEN_SENTENCE_END_LENGTH}
-                disabled={!autoAppendMultiTokenSpace}
-                onChange={(e) => setMultiTokenSentenceEnd(e.target.value)}
-                className={`${STYLES.aiInput} max-w-48 font-mono`}
-                aria-label={t("settings.multiTokenSentenceEndLabel")}
-              />
             </div>
             <LibraryContentOverview onOpenImportExportWizard={onOpenImportExportWizard} />
           </ModalSection>

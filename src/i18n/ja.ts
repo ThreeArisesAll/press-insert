@@ -410,6 +410,7 @@ export const ja: typeof zhCN = {
     windowModeDesc: "メインウィンドウの動作を制御——通常ウィンドウ、トレイに最小化、または常に最前面。",
     autoSpace: "区切り文字グループの自動追加",
     autoSpaceDesc: "有効時、複数のテキスト内容の間に区切り文字グループを挿入します。",
+    multiTokenSeparatorGroupTitle: "区切り文字グループ設定",
     multiTokenSeparatorLabel: "区切り文字グループ",
     multiTokenSeparatorHint: "複数のテキスト内容を挿入する際、内容間の区切りとして使う文字グループ（1〜24 文字）。",
     multiTokenSeparatorPlaceholder: "空欄 = スペース",
