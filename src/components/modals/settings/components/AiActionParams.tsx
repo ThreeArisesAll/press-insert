@@ -47,10 +47,10 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
       <SectionTitle>{t("settings.parameters")}</SectionTitle>
       {/* Translation language priority */}
       <div className={STYLES.aiCardInner}>
-        <p className="text-xs text-foreground mb-1">{t("settings.translationLanguages")}</p>
-        <p className="text-xs text-foreground-variant mb-2">{t("settings.translationLanguagesDesc")}</p>
+        <p className="text-xs text-foreground">{t("settings.translationLanguages")}</p>
+        <p className="mt-1 text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
         <input
-          className={STYLES.aiInput}
+          className={`${STYLES.aiInput} mt-2`}
           value={translationPriorityInput}
           onChange={(event) => setTranslationPriorityInput(event.target.value)}
           onBlur={() =>

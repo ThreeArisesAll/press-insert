@@ -151,7 +151,7 @@ export function RecordingInputOutput() {
       />
 
       {/* Shortcuts group */}
-      <div className={`${STYLES.aiCardInner} space-y-4`}>
+      <div className={`${STYLES.aiCardInner} space-y-2`}>
         <div>
           <p className="text-xs text-foreground">{t("settings.recording.hotkeyLabel")}</p>
           <div className="mt-2">
@@ -232,9 +232,9 @@ export function RecordingInputOutput() {
 
       {/* Preferred languages */}
       <div className={`${STYLES.aiCardInner}`}>
-        <p className="text-xs text-foreground mb-1">{t("translation.working.title")}</p>
-        <p className="text-xs text-foreground-variant mb-2">{t("translation.working.desc")}</p>
-        <div className="flex flex-wrap gap-2">
+        <p className="text-xs text-foreground">{t("translation.working.title")}</p>
+        <p className="mt-1 text-xs text-foreground-variant">{t("translation.working.desc")}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
           {SUPPORTED_LANGUAGES.map((lang) => {
             const checked = prefs.workingLanguages.includes(lang);
             return (

@@ -16,7 +16,7 @@ export function SelectionQa() {
   const recordHotkeyLabel = formatComboLabel(prefs.dictationHotkey);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-4">
       <Switch
         className="!bg-background"
         title={t("SelectionQa.history.title")}
