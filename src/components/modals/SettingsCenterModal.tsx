@@ -382,10 +382,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "quickInsert" && (
           <ModalSection>
-            <div className={STYLES.aiCard}>
-              <p className="text-xs font-semibold text-foreground mb-4">
-                {t("settings.multiTokenSeparatorGroupTitle")}
-              </p>
+            <div className={`${STYLES.aiCard} space-y-4`}>
+              <SectionTitle>{t("settings.multiTokenSeparatorGroupTitle")}</SectionTitle>
               <div className="space-y-4">
                 <Switch
                   title={t("settings.autoSpace")}
@@ -438,24 +436,24 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <MacosPermissions />
             <RecordingInputOutput />
             <Providers />
-            <div className={STYLES.aiCard}>
-              <SectionTitle className="!mb-4">{t("nav.translation")}</SectionTitle>
+            <div className={`${STYLES.aiCard} space-y-4`}>
+              <SectionTitle>{t("nav.translation")}</SectionTitle>
               <Translation />
             </div>
-            <div className={STYLES.aiCard}>
-              <SectionTitle className="!mb-4">{t("nav.SelectionQa")}</SectionTitle>
+            <div className={`${STYLES.aiCard} space-y-4`}>
+              <SectionTitle>{t("nav.SelectionQa")}</SectionTitle>
               <SelectionQa />
             </div>
-            <div className={STYLES.aiCard}>
-              <SectionTitle className="!mb-4">{t("nav.overview")}</SectionTitle>
+            <div className={`${STYLES.aiCard} space-y-4`}>
+              <SectionTitle>{t("nav.overview")}</SectionTitle>
               <Overview />
             </div>
-            <div className={STYLES.aiCard}>
-              <SectionTitle className="!mb-4">{t("nav.history")}</SectionTitle>
+            <div className={`${STYLES.aiCard} space-y-4`}>
+              <SectionTitle>{t("nav.history")}</SectionTitle>
               <History />
             </div>
-            <div className={STYLES.aiCard}>
-              <SectionTitle className="!mb-4">{t("nav.vocab")}</SectionTitle>
+            <div className={`${STYLES.aiCard} space-y-4`}>
+              <SectionTitle>{t("nav.vocab")}</SectionTitle>
               <Vocab />
             </div>
             <DataStorage />

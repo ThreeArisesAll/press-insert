@@ -22,6 +22,7 @@ import {
 import { PROVIDER_TYPE_OPTIONS, STYLES } from "../constants";
 import { ModalButton } from "../../common/ModalTemplate";
 import { Select } from "../../ui/Select";
+import { SectionTitle } from "./shared";
 
 export interface AiActionProvidersProps {
   config: AiEngineConfig;
@@ -161,7 +162,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
   };
 
   return (
-    <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
+    <div className={`${STYLES.aiCard} space-y-4`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-foreground">{t("settings.aiProviders")}</p>
         <ModalButton
@@ -290,8 +291,8 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
         ))
       }
 
-      <p className="text-xs font-semibold text-foreground">{t("settings.providerBindings")}</p>
-      <div className="grid grid-cols-1 gap-4">
+      <SectionTitle>{t("settings.providerBindings")}</SectionTitle>
+      <div className="space-y-4">
         {BINDING_FIELDS.map(({ key, labelKey }) => (
           <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
             <p className="text-xs text-foreground">{t(labelKey)}</p>

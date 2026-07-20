@@ -4,6 +4,7 @@ import { getDefaultAiSystemPrompt } from "../../../../types";
 import { useI18n } from "../../../../i18n";
 import { hasCustomSystemPrompt, BUILTIN_AI_FUNCTION_TYPES } from "../utils";
 import { STYLES } from "../constants";
+import { SectionTitle } from "./shared";
 
 export interface AiActionSystemPromptsProps {
   config: AiEngineConfig;
@@ -68,8 +69,8 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
   };
 
   return (
-    <div ref={containerRef} className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
-      <p className="text-xs font-semibold text-foreground">{t("settings.systemPrompts")}</p>
+    <div ref={containerRef} className={`${STYLES.aiCard} space-y-4`}>
+      <SectionTitle>{t("settings.systemPrompts")}</SectionTitle>
       {BUILTIN_AI_FUNCTION_TYPES.map((functionType) => {
         const { titleKey, descKey } = PROMPT_SECTION_LABEL_KEYS[functionType];
         const title = t(titleKey);

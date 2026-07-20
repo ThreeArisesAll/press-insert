@@ -3,7 +3,7 @@ import { Icon } from "../../../../components/Icon";
 import { STYLES } from "../constants";
 
 export function SectionTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`${STYLES.sectionTitle} mb-1 ${className}`}>{children}</div>;
+  return <div className={`${STYLES.sectionTitle} mb-4 ${className}`}>{children}</div>;
 }
 
 interface SettingRowProps {

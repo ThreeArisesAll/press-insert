@@ -194,9 +194,7 @@ export function Providers() {
   return (
     <>
       <div className={`${STYLES.aiCard} space-y-4`}>
-        <div>
-          <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
-        </div>
+        <SectionTitle>{t("settings.providers.asrTitle")}</SectionTitle>
         <div className={`${STYLES.aiCardInner} space-y-2`}>
           <SettingRow label={t("settings.providers.providerLabel")} contentClassName="justify-end">
             <Select
@@ -278,9 +276,7 @@ export function Providers() {
       </div>
 
       <div className={`${STYLES.aiCard} space-y-4`}>
-        <div>
-          <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
-        </div>
+        <SectionTitle>{t("settings.providers.llmTitle")}</SectionTitle>
         <div className={`${STYLES.aiCardInner} space-y-2`}>
           <SettingRow label={t("settings.providers.providerLabel")} contentClassName="justify-end">
             <Select

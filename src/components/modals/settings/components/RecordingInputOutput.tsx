@@ -18,7 +18,7 @@ import { SegmentedControl } from "../../ui/SegmentedControl";
 import { Toggle } from "../../ui/Toggle";
 import { STYLES } from "../constants";
 import { clamp } from "../utils";
-import { SectionTitle } from "./shared";
+import { SectionTitle, SettingRow } from "./shared";
 import { EVENT_MICROPHONE_DEVICES_CHANGED } from "../../../../constants/tauriEvents";
 
 export function RecordingInputOutput() {
@@ -113,29 +113,31 @@ export function RecordingInputOutput() {
   }, [microphoneDevicesLoaded, preferredMicrophoneAvailable, prefs, savePrefs]);
 
   return (
-    <div className={`${STYLES.aiCard} gap-4 space-y-4`}>
+    <div className={`${STYLES.aiCard} space-y-4`}>
       <SectionTitle>{t("settings.recording.title")}</SectionTitle>
 
-      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
-        <div>
-          <p className="text-xs text-foreground mb-1">{t("settings.recording.microphoneLabel")}</p>
-          <p className="text-xs text-foreground-variant">{t("settings.recording.microphoneDesc")}</p>
-        </div>
-        <div className="flex flex-col justify-center items-end">
-          <Microphone
-            devices={microphoneDevices}
-            selectedName={effectiveMicrophoneDeviceName}
-            onSelect={(name) => void savePrefs({ ...prefs, microphoneDeviceName: name })}
-            onOpen={() => {
-              void loadMicrophoneDevices(undefined, false);
-            }}
-          />
-          {microphoneDevicesError && (
-            <p className="mt-2 text-xs text-destructive">
-              {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
-            </p>
-          )}
-        </div>
+      <div className={STYLES.aiCardInner}>
+        <SettingRow
+          label={t("settings.recording.microphoneLabel")}
+          description={t("settings.recording.microphoneDesc")}
+          contentClassName="justify-end"
+        >
+          <div className="flex flex-col items-end">
+            <Microphone
+              devices={microphoneDevices}
+              selectedName={effectiveMicrophoneDeviceName}
+              onSelect={(name) => void savePrefs({ ...prefs, microphoneDeviceName: name })}
+              onOpen={() => {
+                void loadMicrophoneDevices(undefined, false);
+              }}
+            />
+            {microphoneDevicesError && (
+              <p className="mt-2 text-xs text-destructive">
+                {t("settings.recording.microphoneLoadError", { message: microphoneDevicesError })}
+              </p>
+            )}
+          </div>
+        </SettingRow>
       </div>
 
       {/* Trigger mode */}
@@ -254,12 +256,12 @@ export function RecordingInputOutput() {
 
       <LanguageVariants />
 
-      <div className={`${STYLES.aiCardInner} grid grid-cols-2 gap-2 items-center`}>
-        <div>
-          <p className="text-xs text-foreground">{t("settings.recording.polishContextWindowLabel")}</p>
-          <p className="mt-1 text-xs text-foreground-variant">{t("settings.recording.polishContextWindowDesc")}</p>
-        </div>
-        <div className="flex justify-end">
+      <div className={STYLES.aiCardInner}>
+        <SettingRow
+          label={t("settings.recording.polishContextWindowLabel")}
+          description={t("settings.recording.polishContextWindowDesc")}
+          contentClassName="justify-end"
+        >
           <input
             type="number"
             min={0}
@@ -268,7 +270,7 @@ export function RecordingInputOutput() {
             onChange={(e) => onPolishContextWindowChange(e.target.value)}
             className={`${STYLES.aiInput} !w-160`}
           />
-        </div>
+        </SettingRow>
       </div>
 
       {capability.adapter !== "macEventTap" && (

@@ -98,7 +98,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 mb-2">
+      <div className="grid grid-cols-2 gap-2">
         <ProviderCard
           icon="mic"
           kind={t("overview.asrKind")}
@@ -125,7 +125,7 @@ export function Overview({ onOpenHistory }: OverviewProps) {
         />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-2">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Metric
           icon="hash"
           label={t("overview.metricChars")}

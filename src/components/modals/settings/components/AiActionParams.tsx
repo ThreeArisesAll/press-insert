@@ -12,6 +12,7 @@ import {
   X_POST_MAX_LENGTH_OPTIONS,
 } from "../constants";
 import SegmentedControl from "../../ui/SegmentedControl";
+import { SectionTitle } from "./shared";
 
 export interface AiActionParamsProps {
   config: AiEngineConfig;
@@ -42,8 +43,8 @@ export const AiActionParams: React.FC<AiActionParamsProps> = ({ config, onConfig
   }, [config.function_params.translation.target_languages_priority]);
 
   return (
-    <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
-      <p className="text-xs font-semibold text-foreground">{t("settings.parameters")}</p>
+    <div className={`${STYLES.aiCard} space-y-4`}>
+      <SectionTitle>{t("settings.parameters")}</SectionTitle>
       {/* Translation language priority */}
       <div className={STYLES.aiCardInner}>
         <p className="text-xs text-foreground mb-1">{t("settings.translationLanguages")}</p>

@@ -116,7 +116,7 @@ export const CustomAiActions: React.FC<CustomAiActionsProps> = ({ config, onConf
   };
 
   return (
-    <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
+    <div className={`${STYLES.aiCard} space-y-4`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-foreground">{t("settings.customAiActions")}</p>
         <ModalButton
