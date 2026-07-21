@@ -29,7 +29,7 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
     <div className={`${STYLES.aiCard} space-y-4`}>
       <SectionTitle>{t("settings.libraryOverview.title")}</SectionTitle>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <SummaryCard
           icon="archive"
           label={t("settings.libraryOverview.libraries")}
