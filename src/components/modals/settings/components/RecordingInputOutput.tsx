@@ -195,15 +195,6 @@ export function RecordingInputOutput() {
         </div>
       </div>
 
-      {/* Capsule */}
-      <Switch
-        className="!bg-background"
-        title={t("settings.recording.capsuleLabel")}
-        description={t("settings.recording.capsuleDesc")}
-        checked={prefs.showCapsule}
-        onToggle={() => void savePrefs({ ...prefs, showCapsule: !prefs.showCapsule })}
-      />
-
       {/* Mute while recording */}
       <Switch
         className="!bg-background"

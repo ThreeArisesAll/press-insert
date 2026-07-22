@@ -192,7 +192,6 @@ export interface UserPreferences {
   styleSystemPrompts: StyleSystemPrompts;
   customStylePrompts: CustomStylePrompts;
   launchAtLogin: boolean;
-  showCapsule: boolean;
   muteDuringRecording: boolean;
   audioCueOnRecord: boolean;
   microphoneDeviceName: string;

@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AutoSpaceOff,
   AutoSpaceOn,
-  CapsuleIcon,
-  CapsuleIconOff,
   Check,
   ContentTooltipOff,
   ContentTooltipOn,
@@ -151,11 +149,6 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
       default:
         return <TriggerToggleIcon className="w-4 h-4" />;
     }
-  };
-
-  const handleCapsuleToggle = () => {
-    if (!prefs) return;
-    void updatePrefs({ ...prefs, showCapsule: !prefs.showCapsule });
   };
 
   const { t, locale, setLocale } = useI18n();
@@ -457,26 +450,6 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
               aria-label={t("nav.toggleTriggerMode")}
             >
               {getTriggerModeIcon()}
-            </button>
-          </Tooltip>
-        )}
-
-        {prefs && (
-          <Tooltip
-            content={t("nav.capsule", { mode: t(prefs.showCapsule ? "common.on" : "common.off") })}
-            placement="bottom"
-          >
-            <button
-              type="button"
-              onClick={handleCapsuleToggle}
-              onFocus={blurOnFocus}
-              onMouseDown={blurAfterClick}
-              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${prefs.showCapsule ? "text-primary" : "text-foreground"}`}
-              aria-label={t("nav.toggleCapsule")}
-            >
-              {prefs.showCapsule ?
-                <CapsuleIcon className="w-4 h-4" />
-              : <CapsuleIconOff className="w-4 h-4" />}
             </button>
           </Tooltip>
         )}

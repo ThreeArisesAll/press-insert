@@ -95,8 +95,6 @@ export const ko: typeof zhCN = {
     licensePro: "프로 버전",
     triggerMode: "녹음 방식: {{mode}}",
     toggleTriggerMode: "녹음 방식 전환",
-    capsule: "캡슐: {{mode}}",
-    toggleCapsule: "캡슐 표시 전환",
     translationTargetLanguage: "번역 대상 언어: {{language}}",
     toggleTranslationTargetLanguage: "번역 대상 언어 전환",
     devTogglePremium: "Dev: Pro / Free 전환",
@@ -523,8 +521,6 @@ export const ko: typeof zhCN = {
       microphoneDialogDesc:
         "목소리를 받을 수 있는 마이크를 선택하세요. 미터가 움직이지 않으면 다른 마이크를 시도하세요.",
       microphoneMonitorError: "입력 레벨 모니터링 실패: {{message}}",
-      capsuleLabel: "녹음 캡슐",
-      capsuleDesc: "녹음 / 전사 중 화면 하단에 반투명 캡슐을 표시합니다.",
       muteDuringRecordingLabel: "녹음 중 음소거",
       muteDuringRecordingDesc: "녹음 중 시스템 출력을 일시적으로 음소거하여 스피커 에코를 방지합니다.",
       audioCueLabel: "녹음 시작음",

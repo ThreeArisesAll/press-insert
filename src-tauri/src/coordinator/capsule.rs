@@ -7,7 +7,6 @@
 use super::*;
 
 static CAPSULE_NO_ACTIVATE_FALLBACK_WARNED: AtomicBool = AtomicBool::new(false);
-static CAPSULE_SUPPRESSED_BY_TOGGLE_LOGGED: AtomicBool = AtomicBool::new(false);
 static CAPSULE_SUPPRESSED_BY_MAIN_FOCUS_LOGGED: AtomicBool = AtomicBool::new(false);
 static CAPSULE_FIRST_SHOW_LOGGED: AtomicBool = AtomicBool::new(false);
 // #470 diagnostic v2: one-shot gate when capsule webview handle cannot be obtained, distinguishes "window never created" (A0).
@@ -98,9 +97,9 @@ pub(crate) fn emit_capsule(
     // SendMessage deadlock. Marshal window.show/hide + position adjustment to main thread;
     // app.emit_to goes through Tauri internal event bus, inherently thread-safe, keep synchronous call. See audit 3.2.2.
     //
-    // Read show_capsule (user preference) at main thread execution time — user can change settings
-    // during recording; between closure enqueue and actual execution the window is at most a frame
-    // or two (~16-33ms), use latest value to eliminate stale-pref flicker. pr_agent concern — see audit follow-up.
+    // visible is the "this frame's capsule:state event payload" content —
+    // must be computed at call-site (when audio thread triggers emit_capsule), otherwise main thread
+    // closure would read "next frame's" state, inconsistent with actual payload sent to JS.
     let inner_for_main = Arc::clone(inner);
     let app_for_main = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -115,7 +114,6 @@ pub(crate) fn emit_capsule(
             }
             return;
         };
-        let show_capsule = inner_for_main.prefs.get().show_capsule;
 
         // When the PressInsert main window is the focused (active) window, the user is looking at the
         // main app. Instead of showing the standalone capsule window, the CreateContentButton inside the
@@ -132,13 +130,13 @@ pub(crate) fn emit_capsule(
         // `hide_capsule_window_if_present()` Win32 hard-hide added in #140 in visible=false branch,
         // not relying on making Done/Cancelled/Error invisible. See PR #140 comments.
         maybe_position_capsule_bottom_center(&inner_for_main, &window, translation);
-        if show_capsule && visible && !main_focused {
-            // When user reports "can't see capsule", first thing in log: capsule path ran, show_capsule
-            // switch is true, currently entering visible frame — excludes common root causes like
+        if visible && !main_focused {
+            // When user reports "can't see capsule", first thing in log: capsule path ran,
+            // currently entering visible frame — excludes common root causes like
             // prefs not persisted / emit_capsule not triggered / state always Idle. issue #470.
             if !CAPSULE_FIRST_SHOW_LOGGED.swap(true, Ordering::SeqCst) {
                 log::info!(
-                    "[capsule] first show this session: show_capsule=true visible=true state={}",
+                    "[capsule] first show this session: visible=true state={}",
                     capsule_state_log_name(state)
                 );
             }
@@ -156,18 +154,6 @@ pub(crate) fn emit_capsule(
             {
                 log::info!(
                     "[capsule] suppressed by main-window focus: main_focused=true visible=true state={}",
-                    capsule_state_log_name(state)
-                );
-            }
-            // When show_capsule switch is turned off by user but this time does want to show (visible=true):
-            // one-shot info log so when user reports "capsule not showing" they can immediately see root cause in logs —
-            // maintainer doesn't need to ask user to "go open settings to confirm". issue #470.
-            if !show_capsule
-                && visible
-                && !CAPSULE_SUPPRESSED_BY_TOGGLE_LOGGED.swap(true, Ordering::SeqCst)
-            {
-                log::info!(
-                    "[capsule] suppressed by user toggle: show_capsule=false visible=true state={}",
                     capsule_state_log_name(state)
                 );
             }

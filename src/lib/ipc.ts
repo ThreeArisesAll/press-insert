@@ -52,7 +52,6 @@ let mockSettings: UserPreferences = {
   },
   customStylePrompts: { raw: "", light: "", structured: "", formal: "" },
   launchAtLogin: false,
-  showCapsule: true,
   muteDuringRecording: true,
   audioCueOnRecord: true,
   microphoneDeviceName: "",

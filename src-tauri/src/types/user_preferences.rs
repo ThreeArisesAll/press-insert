@@ -82,7 +82,6 @@ pub struct UserPreferences {
     #[serde(default)]
     pub custom_style_prompts: CustomStylePrompts,
     pub launch_at_login: bool,
-    pub show_capsule: bool,
 
     #[serde(default = "super::default_true")]
     pub mute_during_recording: bool,
@@ -166,7 +165,6 @@ struct UserPreferencesWire {
     #[serde(default)]
     custom_style_prompts: CustomStylePrompts,
     launch_at_login: bool,
-    show_capsule: bool,
     #[serde(default = "super::default_true")]
     mute_during_recording: bool,
     #[serde(default = "super::default_true")]
@@ -221,7 +219,6 @@ impl Default for UserPreferencesWire {
             style_system_prompts: prefs.style_system_prompts,
             custom_style_prompts: prefs.custom_style_prompts,
             launch_at_login: prefs.launch_at_login,
-            show_capsule: prefs.show_capsule,
             mute_during_recording: prefs.mute_during_recording,
             audio_cue_on_record: prefs.audio_cue_on_record,
             microphone_device_name: prefs.microphone_device_name,
@@ -282,7 +279,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
                 .with_legacy_custom_prompts(&wire.custom_style_prompts),
             custom_style_prompts: wire.custom_style_prompts,
             launch_at_login: wire.launch_at_login,
-            show_capsule: wire.show_capsule,
             mute_during_recording: wire.mute_during_recording,
             audio_cue_on_record: wire.audio_cue_on_record,
             microphone_device_name: wire.microphone_device_name,
@@ -337,7 +333,6 @@ impl Default for UserPreferences {
             style_system_prompts: StyleSystemPrompts::default(),
             custom_style_prompts: CustomStylePrompts::default(),
             launch_at_login: false,
-            show_capsule: true,
             mute_during_recording: true,
             audio_cue_on_record: true,
             microphone_device_name: String::new(),
@@ -392,7 +387,10 @@ mod tests {
     fn working_languages_defaults_to_english_and_simplified_chinese() {
         let prefs = UserPreferences::default();
 
-        assert_eq!(prefs.working_languages, vec!["English".to_string(), "简体中文".to_string()]);
+        assert_eq!(
+            prefs.working_languages,
+            vec!["English".to_string(), "简体中文".to_string()]
+        );
     }
 
     #[test]
@@ -400,8 +398,14 @@ mod tests {
         let prefs = UserPreferences::default();
         assert_eq!(prefs.language_variants.len(), 6);
         assert_eq!(prefs.language_variants.get("English").unwrap(), "en-US");
-        assert_eq!(prefs.language_variants.get("简体中文").unwrap(), "zh-Hans-CN");
-        assert_eq!(prefs.language_variants.get("繁体中文").unwrap(), "zh-Hant-TW");
+        assert_eq!(
+            prefs.language_variants.get("简体中文").unwrap(),
+            "zh-Hans-CN"
+        );
+        assert_eq!(
+            prefs.language_variants.get("繁体中文").unwrap(),
+            "zh-Hant-TW"
+        );
         assert_eq!(prefs.language_variants.get("Español").unwrap(), "es-ES");
         assert_eq!(prefs.language_variants.get("Français").unwrap(), "fr-FR");
         assert_eq!(prefs.language_variants.get("Português").unwrap(), "pt-PT");
@@ -448,12 +452,17 @@ mod tests {
         // When frontend sends {"languageVariants": {}} (field present but empty),
         // serde default is NOT triggered. The from(wire) conversion must fill
         // the full default set to prevent silent variant feature disablement.
-        let prefs: UserPreferences =
-            serde_json::from_str(r#"{"languageVariants": {}}"#).unwrap();
+        let prefs: UserPreferences = serde_json::from_str(r#"{"languageVariants": {}}"#).unwrap();
         assert_eq!(prefs.language_variants.len(), 6);
         assert_eq!(prefs.language_variants.get("English").unwrap(), "en-US");
-        assert_eq!(prefs.language_variants.get("简体中文").unwrap(), "zh-Hans-CN");
-        assert_eq!(prefs.language_variants.get("繁体中文").unwrap(), "zh-Hant-TW");
+        assert_eq!(
+            prefs.language_variants.get("简体中文").unwrap(),
+            "zh-Hans-CN"
+        );
+        assert_eq!(
+            prefs.language_variants.get("繁体中文").unwrap(),
+            "zh-Hant-TW"
+        );
         assert_eq!(prefs.language_variants.get("Español").unwrap(), "es-ES");
         assert_eq!(prefs.language_variants.get("Français").unwrap(), "fr-FR");
         assert_eq!(prefs.language_variants.get("Português").unwrap(), "pt-PT");
@@ -463,12 +472,14 @@ mod tests {
     fn from_wire_merges_partial_language_variants_with_defaults() {
         // Partial overrides are preserved, and any missing languages are filled
         // with defaults so that every supported working language has a variant.
-        let prefs: UserPreferences = serde_json::from_str(
-            r#"{"languageVariants": {"English": "en-GB"}}"#
-        ).unwrap();
+        let prefs: UserPreferences =
+            serde_json::from_str(r#"{"languageVariants": {"English": "en-GB"}}"#).unwrap();
         assert_eq!(prefs.language_variants.len(), 6);
         assert_eq!(prefs.language_variants.get("English").unwrap(), "en-GB");
-        assert_eq!(prefs.language_variants.get("简体中文").unwrap(), "zh-Hans-CN");
+        assert_eq!(
+            prefs.language_variants.get("简体中文").unwrap(),
+            "zh-Hans-CN"
+        );
         assert_eq!(prefs.language_variants.get("Español").unwrap(), "es-ES");
     }
 
@@ -476,7 +487,10 @@ mod tests {
     fn missing_working_languages_pref_defaults_to_english_and_simplified_chinese() {
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
 
-        assert_eq!(prefs.working_languages, vec!["English".to_string(), "简体中文".to_string()]);
+        assert_eq!(
+            prefs.working_languages,
+            vec!["English".to_string(), "简体中文".to_string()]
+        );
     }
 
     #[test]
