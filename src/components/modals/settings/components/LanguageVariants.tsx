@@ -39,14 +39,14 @@ export function LanguageVariants() {
       <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageVariants.desc")}</p>
       <div className="mt-2 space-y-2">
         {visibleLanguages.map((lang) => (
-          <div key={lang.name} className="flex items-center justify-between gap-2">
+          <div key={lang.name} className="grid grid-cols-2 items-center gap-2">
             <span className="text-xs text-foreground-variant">{lang.name}</span>
             <Select
               value={prefs?.languageVariants?.[lang.name] ?? ""}
               options={lang.variants.map((v): SelectOption => ({ value: v.key, label: v.displayName }))}
               onChange={(value) => handleChange(lang.name, value)}
               ariaLabel={lang.name}
-              triggerClassName="!rounded-sm"
+              triggerClassName="!rounded-sm w-full"
             />
           </div>
         ))}

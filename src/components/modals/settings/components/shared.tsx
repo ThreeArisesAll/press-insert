@@ -18,7 +18,7 @@ export function SettingRow({ label, children, className = "", contentClassName =
   return (
     <div
       className={`grid gap-2 items-center ${className}`}
-      style={{ gridTemplateColumns: "minmax(0, 240px) minmax(0, 1fr)" }}
+      style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}
     >
       <div className="min-w-0 self-center">
         <div className={STYLES.labelPrimary}>{label}</div>

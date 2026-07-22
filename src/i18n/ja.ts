@@ -230,6 +230,7 @@ export const ja: typeof zhCN = {
       edit: "プリセットを編集",
       namePlaceholder: "プリセット名",
       wordsPlaceholder: "語彙（カンマまたは改行区切り）",
+      applyPartialFailed: "{{count}} 件の語彙を追加できませんでした。",
     },
   },
   style: {
@@ -286,6 +287,8 @@ export const ja: typeof zhCN = {
       listDesc: "パックを閲覧・切替。",
       addPackTileTitle: "新規パック",
       addPackTileHint: "空のテンプレートから開始。",
+      newPackDefaultName: "新規スタイル",
+      newPackDefaultDesc: "このスタイルの使いどころを説明してください。",
       createSuccess: "新規パックを作成しました",
       createFailed: "パック作成失敗：{{err}}",
       save: "保存",

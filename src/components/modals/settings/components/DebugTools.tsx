@@ -45,7 +45,7 @@ export function DebugTools() {
             value={prefs.audioRecordingMaxEntries ?? ""}
             onChange={(e) => onAudioRecordingMaxEntriesChange(e.target.value)}
             onBlur={onAudioRecordingMaxEntriesBlur}
-            className={`${STYLES.aiInput} !w-160`}
+            className={`${STYLES.aiInput} w-full`}
             disabled={!prefs.recordAudioForDebug}
           />
         </SettingRow>

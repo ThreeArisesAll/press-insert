@@ -122,7 +122,7 @@ export function RecordingInputOutput() {
           description={t("settings.recording.microphoneDesc")}
           contentClassName="justify-end"
         >
-          <div className="flex flex-col items-end">
+          <div className="flex flex-col w-full">
             <Microphone
               devices={microphoneDevices}
               selectedName={effectiveMicrophoneDeviceName}
@@ -259,7 +259,7 @@ export function RecordingInputOutput() {
             max={45}
             value={prefs.polishContextWindowMinutes}
             onChange={(e) => onPolishContextWindowChange(e.target.value)}
-            className={`${STYLES.aiInput} !w-160`}
+            className={`${STYLES.aiInput} w-full`}
           />
         </SettingRow>
       </div>

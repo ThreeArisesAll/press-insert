@@ -236,6 +236,7 @@ export const en: typeof zhCN = {
       edit: "Edit preset",
       namePlaceholder: "Preset name",
       wordsPlaceholder: "Terms (comma or newline separated)",
+      applyPartialFailed: "Could not add {{count}} entries.",
     },
   },
 
@@ -293,6 +294,8 @@ export const en: typeof zhCN = {
       listDesc: "Browse and switch packs.",
       addPackTileTitle: "New Pack",
       addPackTileHint: "Start from a blank template.",
+      newPackDefaultName: "New Style",
+      newPackDefaultDesc: "Describe when to use this style.",
       createSuccess: "New pack created.",
       createFailed: "Failed to create pack: {{err}}",
       save: "Save",

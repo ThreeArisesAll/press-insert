@@ -201,7 +201,7 @@ export function Providers() {
               value={asrProvider}
               onChange={(next) => onAsrProviderChange(next as AsrPresetId)}
               options={ASR_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-              triggerClassName={STYLES.aiSelect}
+              triggerClassName={`${STYLES.aiSelect} w-full`}
             />
           </SettingRow>
           {committedAsrProvider === "volcengine" ?
@@ -283,7 +283,7 @@ export function Providers() {
               value={llmProvider}
               onChange={(next) => onLlmProviderChange(next as LlmPresetId)}
               options={LLM_PRESETS.map((p) => ({ value: p.id, label: t(`settings.providers.presets.${p.nameKey}`) }))}
-              triggerClassName={STYLES.aiSelect}
+              triggerClassName={`${STYLES.aiSelect} w-full`}
             />
           </SettingRow>
           {codexOAuthSelected ?

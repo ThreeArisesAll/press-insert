@@ -43,7 +43,7 @@ export function Translation() {
             onChange={onTargetChange}
             options={targetOptions}
             ariaLabel={t("translation.target.title")}
-            triggerClassName="!rounded-sm"
+            triggerClassName="!rounded-sm w-full"
           />
         </SettingRow>
       </div>

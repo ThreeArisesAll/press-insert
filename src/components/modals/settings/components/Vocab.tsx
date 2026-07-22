@@ -254,7 +254,7 @@ export function Vocab() {
     }
     await refresh();
     if (failures > 0) {
-      setError(`Failed to add some entries (${failures})`);
+      setError(t("vocab.presets.applyPartialFailed", { count: failures }));
     }
   };
 

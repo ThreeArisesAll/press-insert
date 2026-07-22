@@ -39,8 +39,8 @@ Polish the transcription according to the role above. Keep the tone for short se
 # Output
 Output only the final polished text. No explanations, summaries, pleasantries, code fences, or markdown meta comments.`;
 const NEW_PACK_TEMPLATE_BASE: Omit<StylePack, "id" | "createdAt" | "updatedAt"> = {
-  name: "Untitled Style",
-  description: "Briefly describe when to use this style.",
+  name: "",
+  description: "",
   author: null,
   version: "1.0.0",
   kind: "custom",
@@ -246,7 +246,12 @@ export function StylePacks() {
   const handleCreateFromTemplate = async () => {
     setBusy("creating");
     try {
-      const template: StylePack = { ...NEW_PACK_TEMPLATE_BASE, id: "", name: `Style - ${crypto.randomUUID()}` };
+      const template: StylePack = {
+        ...NEW_PACK_TEMPLATE_BASE,
+        id: "",
+        name: t("style.pack.newPackDefaultName"),
+        description: t("style.pack.newPackDefaultDesc"),
+      };
       const created = await createStylePackFromTemplate(template);
       await loadPacks(created.id);
       setSelectedId(created.id);

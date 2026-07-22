@@ -230,6 +230,7 @@ export const ko: typeof zhCN = {
       edit: "프리셋 편집",
       namePlaceholder: "프리셋 이름",
       wordsPlaceholder: "어휘(쉼표 또는 줄바꿈으로 구분)",
+      applyPartialFailed: "{{count}}개 어휘 추가에 실패했습니다.",
     },
   },
   style: {
@@ -286,6 +287,8 @@ export const ko: typeof zhCN = {
       listDesc: "팩 둘러보기·전환.",
       addPackTileTitle: "새 팩",
       addPackTileHint: "빈 템플릿으로 시작.",
+      newPackDefaultName: "새 스타일",
+      newPackDefaultDesc: "이 스타일을 언제 사용하는지 설명하세요.",
       createSuccess: "새 팩이 생성되었습니다",
       createFailed: "팩 생성 실패: {{err}}",
       save: "저장",

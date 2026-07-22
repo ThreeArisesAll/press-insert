@@ -219,6 +219,7 @@ export const zhCN = {
       edit: "编辑预设",
       namePlaceholder: "预设名称",
       wordsPlaceholder: "词条（用逗号或换行分隔）",
+      applyPartialFailed: "{{count}} 个词条添加失败。",
     },
   },
   style: {
@@ -274,6 +275,8 @@ export const zhCN = {
       listDesc: "浏览和切换风格包。",
       addPackTileTitle: "新建风格包",
       addPackTileHint: "从空白模板开始。",
+      newPackDefaultName: "新风格",
+      newPackDefaultDesc: "描述此风格的适用场景。",
       createSuccess: "已创建新风格包",
       createFailed: "创建风格包失败：{{err}}",
       save: "保存",

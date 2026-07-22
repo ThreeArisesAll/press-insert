@@ -97,7 +97,7 @@ export function Microphone({ devices, selectedName, onSelect, onOpen }: Micropho
         setOpen(next);
         if (next) onOpen?.();
       }}
-      triggerClassName="!rounded-sm"
+      triggerClassName="!rounded-sm w-full"
     />
   );
 }

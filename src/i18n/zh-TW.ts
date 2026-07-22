@@ -224,6 +224,7 @@ export const zhTW: typeof zhCN = {
       edit: "編輯預設",
       namePlaceholder: "預設名稱",
       wordsPlaceholder: "詞條（用逗號或換行分隔）",
+      applyPartialFailed: "{{count}} 個詞條新增失敗。",
     },
   },
   style: {
@@ -279,6 +280,8 @@ export const zhTW: typeof zhCN = {
       listDesc: "瀏覽和切換風格包。",
       addPackTileTitle: "新建風格包",
       addPackTileHint: "從空白範本開始。",
+      newPackDefaultName: "新風格",
+      newPackDefaultDesc: "描述此風格的適用場景。",
       createSuccess: "已建立新風格包",
       createFailed: "建立風格包失敗：{{err}}",
       save: "儲存",
