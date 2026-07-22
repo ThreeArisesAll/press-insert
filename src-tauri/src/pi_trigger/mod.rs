@@ -38,9 +38,6 @@ use types::{
     ResolveDirectInsertTemplateValuesInput,
 };
 
-pub(crate) use insert::load_multi_token_sentence_end_from_db;
-pub(crate) use insert::load_multi_token_separator_from_db;
-
 pub use types::DirectInsertListenerStatus;
 
 pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {

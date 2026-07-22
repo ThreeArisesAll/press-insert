@@ -399,6 +399,13 @@ pub async fn multi_token_perform_insert(
         "Insert phase"
     );
     let paste_dispatch_started_at = std::time::Instant::now();
+    // ponytail: the frontend's buildOrderedContentInsertPayload already applied
+    // the separator group and sentence-end group to the text parts — it joins
+    // consecutive text parts with the separator and appends the sentence-end
+    // suffix to the last text block. Passing non-empty separator/sentence_end
+    // here would cause plan_insert_sequence to apply them a second time,
+    // duplicating the sentence-end suffix. Pass empty strings so the planner
+    // only batches/skips parts without re-joining or re-suffixing.
     let paste_error = execute_insert_sequence(
         &sequence_parts,
         &app_handle,
@@ -406,8 +413,8 @@ pub async fn multi_token_perform_insert(
         "[multi_token_perform_insert]",
         "multi token part",
         prepared_insert.focus_confirm_supported,
-        &crate::pi_trigger::load_multi_token_separator_from_db(&app_handle),
-        &crate::pi_trigger::load_multi_token_sentence_end_from_db(&app_handle),
+        "",
+        "",
     )
     .await;
     timing.record_paste_dispatch(paste_dispatch_started_at);
