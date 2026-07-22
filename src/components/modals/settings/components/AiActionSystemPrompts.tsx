@@ -71,41 +71,43 @@ export const AiActionSystemPrompts: React.FC<AiActionSystemPromptsProps> = ({ co
   return (
     <div ref={containerRef} className={`${STYLES.aiCard} space-y-4`}>
       <SectionTitle>{t("settings.systemPrompts")}</SectionTitle>
-      {BUILTIN_AI_FUNCTION_TYPES.map((functionType) => {
-        const { titleKey, descKey } = PROMPT_SECTION_LABEL_KEYS[functionType];
-        const title = t(titleKey);
-        const description = t(descKey);
-        const functionParams = config.function_params[functionType];
-        const overrideValue = functionParams.system_prompt_override;
-        const isCustom = hasCustomSystemPrompt(overrideValue);
-        const defaultPrompt = getDefaultAiSystemPrompt(functionType, config.function_params);
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {BUILTIN_AI_FUNCTION_TYPES.map((functionType) => {
+          const { titleKey, descKey } = PROMPT_SECTION_LABEL_KEYS[functionType];
+          const title = t(titleKey);
+          const description = t(descKey);
+          const functionParams = config.function_params[functionType];
+          const overrideValue = functionParams.system_prompt_override;
+          const isCustom = hasCustomSystemPrompt(overrideValue);
+          const defaultPrompt = getDefaultAiSystemPrompt(functionType, config.function_params);
 
-        return (
-          <div key={functionType} className={`${STYLES.aiCardInner} space-y-2`}>
-            <div className="flex flex-wrap items-start justify-between">
-              <div>
-                <p className="text-xs text-foreground mb-1">{title}</p>
-                <p className={STYLES.aiSubtitle}>{description}</p>
+          return (
+            <div key={functionType} className={`${STYLES.aiCardInner} space-y-2`}>
+              <div className="flex flex-wrap items-start justify-between">
+                <div>
+                  <p className="text-xs text-foreground mb-1">{title}</p>
+                  <p className={STYLES.aiSubtitle}>{description}</p>
+                </div>
+                <button
+                  type="button"
+                  className={STYLES.aiInlineButton}
+                  onClick={() => handleSystemPromptChange(functionType, "")}
+                  disabled={!isCustom}
+                >
+                  {t("settings.restoreDefault")}
+                </button>
               </div>
-              <button
-                type="button"
-                className={STYLES.aiInlineButton}
-                onClick={() => handleSystemPromptChange(functionType, "")}
-                disabled={!isCustom}
-              >
-                {t("settings.restoreDefault")}
-              </button>
+              <textarea
+                aria-label={`${title} system prompt`}
+                className={`${STYLES.aiTextarea} scrollbar-hide`}
+                value={overrideValue ?? ""}
+                onChange={(event) => handleSystemPromptChange(functionType, event.target.value)}
+                placeholder={defaultPrompt}
+              />
             </div>
-            <textarea
-              aria-label={`${title} system prompt`}
-              className={`${STYLES.aiTextarea} scrollbar-hide`}
-              value={overrideValue ?? ""}
-              onChange={(event) => handleSystemPromptChange(functionType, event.target.value)}
-              placeholder={defaultPrompt}
-            />
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 };
