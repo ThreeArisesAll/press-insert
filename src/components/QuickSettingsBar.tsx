@@ -280,7 +280,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
 
   return (
     <nav className="flex items-center justify-center px-4 py-2 bg-surface border-b border-border/20">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <Tooltip
           content={t("nav.theme", {
             mode: t(
@@ -341,7 +341,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
                   setLocale(opt.value);
                   setLangOpen(false);
                 }}
-                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
+                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2 ${
                   locale === opt.value ?
                     "text-foreground bg-secondary/80 font-semibold"
                   : "text-foreground/80 hover:bg-primary"
@@ -506,7 +506,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
                 key={opt.value}
                 ref={i === 0 ? translationTargetLangFirstButtonRef : undefined}
                 onClick={() => handleTranslationTargetChange(opt.value)}
-                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
+                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2 ${
                   prefs?.translationTargetLanguage === opt.value ?
                     "text-foreground bg-secondary/80 font-semibold"
                   : "text-foreground/80 hover:bg-primary"
