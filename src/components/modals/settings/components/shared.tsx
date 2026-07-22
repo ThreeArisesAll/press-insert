@@ -68,7 +68,7 @@ const PILL_SIZE_CLASSES: Record<PillSize, string> = { sm: "px-2 py-1 text-xs", m
 export function Pill({ children, tone = "default", size = "md", style }: PillProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border border-border/20 whitespace-nowrap shrink-0 ${PILL_TONE_CLASSES[tone]} ${PILL_SIZE_CLASSES[size]}`}
       style={style}
     >
       {children}
@@ -102,7 +102,7 @@ export function Btn({ children, variant = "ghost", size = "md", icon, onClick, d
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex shrink-0 grow-0 items-center gap-1 rounded-sm uppercase transition-colors duration-200 ${
+      className={`inline-flex shrink-0 grow-0 items-center gap-1.5 rounded-sm uppercase transition-colors duration-200 ${
         disabled ? "cursor-not-allowed opacity-40" : ""
       } ${BTN_VARIANT_CLASSES[variant]} ${BTN_SIZE_CLASSES[size]}`}
     >

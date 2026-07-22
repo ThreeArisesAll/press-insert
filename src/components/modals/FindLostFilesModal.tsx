@@ -137,7 +137,7 @@ export function FindLostFilesModal(): React.JSX.Element {
                 type="button"
                 onClick={handleAddDirectory}
                 disabled={isScanning}
-                className="inline-flex items-center gap-0.5 !mt-4 text-xs text-foreground-variant hover:text-primary transition-colors duration-200 perfect-flat"
+                className="inline-flex items-center gap-1.5 !mt-4 text-xs text-foreground-variant hover:text-primary transition-colors duration-200 perfect-flat"
               >
                 <Plus className="w-3 h-3" />
                 {t("findLostFiles.addDirectory")}

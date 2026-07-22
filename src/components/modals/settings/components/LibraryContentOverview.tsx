@@ -59,7 +59,7 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
       <button
         type="button"
         onClick={() => openModal("findLostFiles")}
-        className={`px-3 py-2 w-full inline-flex items-center justify-center gap-1 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
+        className={`px-3 py-2 w-full inline-flex items-center justify-center gap-1.5 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
       >
         <MapPin className="h-4 w-4" />
         {t("findLostFiles.openButton")}
@@ -67,7 +67,7 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
       <button
         type="button"
         onClick={onOpenImportExportWizard}
-        className={`px-3 py-2 w-full inline-flex items-center justify-center gap-1 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
+        className={`px-3 py-2 w-full inline-flex items-center justify-center gap-1.5 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
       >
         <Folder className="h-4 w-4" />
         {t("settings.importExport")}
@@ -86,7 +86,7 @@ interface SummaryCardProps {
 function SummaryCard({ icon, label, value, children }: SummaryCardProps) {
   return (
     <Card className="flex flex-col gap-2 !bg-background">
-      <div className="flex items-center gap-1 text-foreground">
+      <div className="flex items-center gap-1.5 text-foreground">
         <Icon name={icon} size={14} />
         <span className="text-xs">{label}</span>
       </div>

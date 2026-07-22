@@ -313,7 +313,7 @@ export function Providers() {
             trailing={
               <div
                 title={t("settings.providers.thinkingModeHint")}
-                className="flex items-center gap-1 whitespace-nowrap"
+                className="flex items-center gap-1.5 whitespace-nowrap"
               >
                 <span className="text-xs text-foreground">{t("settings.providers.thinkingModeLabel")}</span>
                 <Toggle on={prefs?.llmThinkingEnabled ?? false} onToggle={onLlmThinking} />

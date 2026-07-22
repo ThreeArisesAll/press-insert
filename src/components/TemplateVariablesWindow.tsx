@@ -285,13 +285,13 @@ export const TemplateVariablesWindow: React.FC = () => {
           }}
         >
           <p className="flex items-center justify-center gap-2 font-semibold uppercase text-foreground">
-            <span className="grid grid-cols-2 gap-1" aria-hidden="true">
+            <span className="grid grid-cols-2 gap-1.5" aria-hidden="true">
               {Array.from({ length: 6 }, (_, i) => (
                 <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
               ))}
             </span>
             <span>{t("templateVariablesWindow.title")}</span>
-            <span className="grid grid-cols-2 gap-1" aria-hidden="true">
+            <span className="grid grid-cols-2 gap-1.5" aria-hidden="true">
               {Array.from({ length: 6 }, (_, i) => (
                 <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
               ))}

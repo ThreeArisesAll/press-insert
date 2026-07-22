@@ -268,7 +268,7 @@ export function Vocab() {
               {presets.map((p) => (
                 <span
                   key={p.id}
-                  className="inline-flex items-center gap-1 border border-border/20 rounded-full px-2 py-1 text-xs text-foreground bg-transparent transition-colors duration-200 hover:bg-primary"
+                  className="inline-flex items-center gap-1.5 border border-border/20 rounded-full px-2 py-1 text-xs text-foreground bg-transparent transition-colors duration-200 hover:bg-primary"
                 >
                   <button
                     onClick={() => void applyPreset(p)}
@@ -398,7 +398,7 @@ function CorrectionRuleChip({ rule, onToggle, onRemove }: CorrectionRuleChipProp
   const enabled = rule.enabled;
   return (
     <span
-      className={`inline-flex items-center gap-1 py-1 px-2 rounded-full border border-border/20 text-xs ${enabled ? "bg-surface opacity-100" : "bg-surface-variant opacity-40"}`}
+      className={`inline-flex items-center gap-1.5 py-1 px-2 rounded-full border border-border/20 text-xs ${enabled ? "bg-surface opacity-100" : "bg-surface-variant opacity-40"}`}
     >
       <button
         onClick={onToggle}
@@ -429,7 +429,7 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
   const enabled = entry.enabled;
   return (
     <span
-      className={`self-start inline-flex items-center gap-1 py-1 px-2 rounded-full border border-border/20 text-xs text-foreground transition-colors duration-200 ${enabled ? `opacity-100 ${entry.hits > 0 ? "bg-secondary/40" : "bg-surface"}` : "bg-surface-variant opacity-40"}`}
+      className={`self-start inline-flex items-center gap-1.5 py-1 px-2 rounded-full border border-border/20 text-xs text-foreground transition-colors duration-200 ${enabled ? `opacity-100 ${entry.hits > 0 ? "bg-secondary/40" : "bg-surface"}` : "bg-surface-variant opacity-40"}`}
     >
       <button
         onClick={onToggle}

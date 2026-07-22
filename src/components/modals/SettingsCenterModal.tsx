@@ -258,7 +258,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               aria-controls={`tabpanel-${tab.id}`}
               id={`tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1 pb-2 text-xs font-semibold transition-colors duration-200 border-b-2 ${
+              className={`flex items-center gap-1.5 pb-2 text-xs font-semibold transition-colors duration-200 border-b-2 ${
                 active ?
                   "border-primary text-foreground"
                 : "border-transparent text-foreground-variant hover:text-primary"
@@ -365,7 +365,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   onToggle={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
                   className="!bg-background"
                 />
-                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2 perfect-flat">
+                <div className="grid grid-cols-2 items-center rounded-xl bg-background p-4 gap-2 perfect-flat">
                   <div className="min-w-0">
                     <p className="text-xs text-foreground">{t("settings.multiTokenSeparatorLabel")}</p>
                     <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSeparatorHint")}</p>
@@ -378,11 +378,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     disabled={!autoAppendMultiTokenSpace}
                     onChange={(e) => setMultiTokenSeparator(e.target.value)}
                     onBlur={(e) => setMultiTokenSeparator(commitSeparatorInput(e.target.value))}
-                    className={`${STYLES.aiInput} max-w-48 font-mono`}
+                    className={`${STYLES.aiInput} w-full font-mono`}
                     aria-label={t("settings.multiTokenSeparatorLabel")}
                   />
                 </div>
-                <div className="flex items-center justify-between rounded-xl bg-background p-4 gap-2 perfect-flat">
+                <div className="grid grid-cols-2 items-center rounded-xl bg-background p-4 gap-2 perfect-flat">
                   <div className="min-w-0">
                     <p className="text-xs text-foreground">{t("settings.multiTokenSentenceEndLabel")}</p>
                     <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSentenceEndHint")}</p>
@@ -394,7 +394,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     maxLength={MAX_MULTI_TOKEN_SENTENCE_END_LENGTH}
                     disabled={!autoAppendMultiTokenSpace}
                     onChange={(e) => setMultiTokenSentenceEnd(e.target.value)}
-                    className={`${STYLES.aiInput} max-w-48 font-mono`}
+                    className={`${STYLES.aiInput} w-full font-mono`}
                     aria-label={t("settings.multiTokenSentenceEndLabel")}
                   />
                 </div>

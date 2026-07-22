@@ -153,7 +153,7 @@ export function QaPanel() {
   }, [messages, status]);
 
   return (
-    <div className="bg-background flex h-screen w-full flex-col overflow-hidden rounded-2xl border border-border/20 text-foreground">
+    <div className="bg-background/80 hover:bg-background transition-colors duration-200 flex h-screen w-full flex-col overflow-hidden rounded-2xl border border-border/20 text-foreground">
       <Toolbar pinned={pinned} onTogglePin={onTogglePin} onClose={onClose} />
       <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-4">
         {messages.length === 0 && status === "idle" && <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />}
@@ -185,7 +185,7 @@ interface ToolbarProps {
 function Toolbar({ pinned, onTogglePin, onClose }: ToolbarProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-border/20 px-3">
+    <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border/20 px-4">
       <div data-tauri-drag-region className="h-full flex-1" />
       <IconBtn label={pinned ? t("qa.unpinTooltip") : t("qa.pinTooltip")} active={pinned} onClick={onTogglePin}>
         <svg
@@ -278,7 +278,7 @@ function MessageRow({ message }: { message: QaChatMessage }) {
   if (message.role === "user") {
     const { selection, question } = splitFirstTurnUser(message.content);
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-col items-end gap-1.5">
         {selection && (
           <div className="max-w-[80%] rounded-sm border border-foreground/[0.06] bg-foreground/[0.04] px-2.5 py-1.5 text-[11.5px] italic text-foreground-variant">
             <span className="mr-1 text-foreground-variant">{"\u201C"}</span>
@@ -310,7 +310,7 @@ function StreamingAssistantBubble({ markdown }: { markdown: string }) {
     }
   }, [markdown]);
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col items-start gap-1.5">
       <div
         className="qa-answer max-w-[92%] self-start rounded-lg rounded-bl-1 bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground break-words"
         dangerouslySetInnerHTML={{ __html: html }}
@@ -377,7 +377,7 @@ function ErrorRow({
   recordHotkey: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-sm border border-destructive/18 bg-destructive/6 px-3 py-2">
+    <div className="flex flex-col gap-1.5 rounded-sm border border-destructive/18 bg-destructive/6 px-3 py-2">
       <div className="text-[12.5px] text-destructive">{message}</div>
       <div className="text-[11.5px] text-foreground-variant">{t("qa.errorRetryHint", { recordHotkey })}</div>
     </div>

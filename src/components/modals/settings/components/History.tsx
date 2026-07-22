@@ -121,7 +121,7 @@ export function History() {
               <Icon name="search" size={12} />
               <span className="flex-1">{t("history.summary", { total: items.length, shown: filtered.length })}</span>
             </div>
-            <div className="flex gap-1 flex-wrap mt-2">
+            <div className="flex gap-1.5 flex-wrap mt-2">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
@@ -183,14 +183,14 @@ export function History() {
           {item ?
             <>
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <span className="text-xs text-foreground-variant">{formatTime(item.createdAt)}</span>
                   <Pill size="sm" tone="default">
                     {MODE_LABEL[item.mode]}
                   </Pill>
                   <span className="text-xs text-foreground-variant">{formatDuration(item.durationMs, t)}</span>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex gap-1.5">
                   <Btn icon={justCopied ? "check" : "copy"} variant="ghost" size="sm" onClick={() => void onCopy()}>
                     {justCopied ? t("common.copied") : t("common.copy")}
                   </Btn>
@@ -316,7 +316,7 @@ function AudioRecordingPlayer({ sessionId, onMissing }: { sessionId: string; onM
     );
   }
   return (
-    <div className="mb-4 flex items-center gap-1">
+    <div className="mb-4 flex items-center gap-1.5">
       <Btn icon="play" variant="ghost" size="sm" onClick={() => void load()} disabled={status === "loading"}>
         {status === "loading" ? t("history.audioLoading") : t("history.playRecording")}
       </Btn>

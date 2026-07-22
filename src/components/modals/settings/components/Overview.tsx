@@ -273,7 +273,7 @@ interface MetricProps {
 function Metric({ icon, label, value, trend, accent }: MetricProps) {
   return (
     <Card className="p-4 !bg-background">
-      <div className="flex items-center gap-1 mb-1 text-foreground-variant">
+      <div className="flex items-center gap-1.5 mb-1 text-foreground-variant">
         <Icon name={icon} size={12} />
         <span className="text-xs">{label}</span>
       </div>
@@ -290,7 +290,7 @@ function WeekChart({ data }: { data: number[] }) {
       {data.map((v, i) => {
         const isToday = i === 6;
         return (
-          <div key={i} className="flex-1 flex flex-col items-center gap-1">
+          <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
             <div className={`text-xs ${isToday ? "text-secondary" : "text-foreground-variant"}`}>{v}</div>
             <div
               className={`w-full min-h-0.5 ${isToday ? "bg-secondary" : "bg-foreground/40"}`}

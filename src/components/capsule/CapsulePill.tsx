@@ -21,7 +21,7 @@ export function AudioBars({ level }: AudioBarsProps) {
   const easedVoice = gatedVoice * gatedVoice * (3 - 2 * gatedVoice);
   const visualVoice = Math.pow(easedVoice, 0.42);
   return (
-    <div className="flex items-center justify-center gap-1 w-12" style={{ height: max }}>
+    <div className="flex items-center justify-center gap-1.5 w-12" style={{ height: max }}>
       {envelope.map((env, i) => (
         <span
           key={i}

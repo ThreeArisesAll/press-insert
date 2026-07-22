@@ -122,7 +122,7 @@ export function ShortcutRecorder({
   return (
     <div className={rootClasses}>
       <div className={recorderRowClasses}>
-        <span className="inline-flex items-center gap-1 py-2 px-3 rounded-sm text-xs font-mono text-foreground bg-surface-variant">
+        <span className="inline-flex items-center gap-1.5 py-2 px-3 rounded-sm text-xs font-mono text-foreground bg-surface-variant">
           {formatComboLabelParts(value).map((part, index) => (
             <span key={index}>{part}</span>
           ))}
