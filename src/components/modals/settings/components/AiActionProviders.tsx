@@ -292,7 +292,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
       }
 
       <SectionTitle>{t("settings.providerBindings")}</SectionTitle>
-      <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
         {BINDING_FIELDS.map(({ key, labelKey }) => (
           <div key={key} className={`${STYLES.aiCardInner} space-y-2`}>
             <p className="text-xs text-foreground">{t(labelKey)}</p>
@@ -307,7 +307,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
                 isConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
               }
               disabled={!isConfigReady}
-              triggerClassName={STYLES.aiSelect}
+              triggerClassName={`${STYLES.aiSelect} !w-full`}
             />
           </div>
         ))}
