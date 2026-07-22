@@ -165,7 +165,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       ...aiEngineConfig,
       custom_functions: normalizeCustomAiActionsAuthoringState(aiEngineConfig.custom_functions),
     });
-  }, [isOpen, aiEngineConfig]);
+    // ponytail: intentionally only on isOpen — including aiEngineConfig creates a feedback loop
+    // (draftConfig → handleAiEngineConfigChange → aiEngineConfig → this effect → draftConfig → …)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
