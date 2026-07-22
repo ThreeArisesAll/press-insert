@@ -758,13 +758,7 @@ export const en: typeof zhCN = {
       blurDesc:
         "Affects the inner backdrop-filter strength (the macOS system frosted layer can not be tuned at runtime).",
     },
-    about: {
-      exportErrorLog: "Export Error Log",
-      exportErrorLogDesc: "Save the current session log to disk for debugging or sending us feedback.",
-      exporting: "Exporting…",
-      exportSuccess: "Saved",
-      exportFailed: "Export failed",
-    },
+    about: { bugReport: "Report a Bug" },
   },
 
   windowChrome: { minimize: "Minimize", maximize: "Maximize", close: "Close" },

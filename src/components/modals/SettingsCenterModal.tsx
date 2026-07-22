@@ -1,12 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
-import { UserGuide, KeyIcon, CrownIcon, File, BehaviorIcon, QuickInsertIcon, VoiceIcon, AiActionsIcon } from "../Icon";
+import {
+  UserGuide,
+  KeyIcon,
+  CrownIcon,
+  Ladybug,
+  BehaviorIcon,
+  QuickInsertIcon,
+  VoiceIcon,
+  AiActionsIcon,
+} from "../Icon";
 import ModalTemplate, { ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import { detectOS } from "../../lib/detectOS";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
-import { isTauri, exportErrorLog } from "../../lib/ipc";
+import { isTauri, openExternal } from "../../lib/ipc";
 import { RecordingInputOutput } from "./settings/components/RecordingInputOutput";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { Providers } from "./settings/components/Providers";
@@ -149,9 +158,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   );
   const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
   const [activeTab, setActiveTab] = useState<SettingsTabId>("general");
-  const [logExportStatus, setLogExportStatus] = useState<"idle" | "busy" | "ok" | "err">("idle");
-  const logExportTimerRef = useRef<number | null>(null);
-
   useEffect(() => {
     if (!isOpen) return;
 
@@ -182,35 +188,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     markSuccess();
     onClose();
   }, [handleAiEngineConfigChange, draftConfig, onClose, markSuccess]);
-
-  useEffect(
-    () => () => {
-      if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
-    },
-    [],
-  );
-
-  const scheduleLogExportReset = () => {
-    if (logExportTimerRef.current) clearTimeout(logExportTimerRef.current);
-    logExportTimerRef.current = window.setTimeout(() => setLogExportStatus("idle"), 4000);
-  };
-
-  const handleExportErrorLog = async () => {
-    setLogExportStatus("busy");
-    try {
-      const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-      const target = await exportErrorLog(`press-insert-${ts}.log`);
-      if (target == null) {
-        setLogExportStatus("idle");
-        return;
-      }
-      setLogExportStatus("ok");
-      scheduleLogExportReset();
-    } catch {
-      setLogExportStatus("err");
-      scheduleLogExportReset();
-    }
-  };
 
   return (
     <ModalTemplate
@@ -253,17 +230,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 variant="secondary"
                 fullWidth={false}
                 className="text-xs"
-                onClick={handleExportErrorLog}
-                disabled={logExportStatus === "busy"}
+                onClick={() => openExternal("https://pressinsert.threeaa.com/bug-report")}
               >
-                <File className="h-4 w-4" />
-                {logExportStatus === "busy" ?
-                  t("modal.about.exporting")
-                : logExportStatus === "ok" ?
-                  t("modal.about.exportSuccess")
-                : logExportStatus === "err" ?
-                  t("modal.about.exportFailed")
-                : t("modal.about.exportErrorLog")}
+                <Ladybug className="h-4 w-4" />
+                {t("modal.about.bugReport")}
               </ModalButton>
             </div>
             <p className="text-xs text-foreground-variant">

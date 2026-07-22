@@ -795,17 +795,6 @@ export async function openExternal(url: string): Promise<void> {
   await open(url);
 }
 
-export async function exportErrorLog(suggestedFileName: string): Promise<string | null> {
-  if (!isTauri) {
-    return `~/Downloads/${suggestedFileName}`;
-  }
-  const { save } = await import("@tauri-apps/plugin-dialog");
-  const target = await save({ defaultPath: suggestedFileName, filters: [{ name: "Log", extensions: ["log", "txt"] }] });
-  if (!target) return null;
-  await invokeOrMock<void>("export_error_log", { targetPath: target }, () => undefined);
-  return target;
-}
-
 export async function openInSystem(filePath: string): Promise<void> {
   if (!isTauri) {
     window.open(`file://${filePath}`, "_blank");

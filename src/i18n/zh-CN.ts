@@ -711,13 +711,7 @@ export const zhCN = {
       blur: "毛玻璃强度",
       blurDesc: "影响窗口内层 backdrop-filter 强度（macOS 系统磨砂层无法运行时调）。",
     },
-    about: {
-      exportErrorLog: "导出错误日志",
-      exportErrorLogDesc: "把当前会话的运行日志保存到本地，便于排查问题或反馈给我们。",
-      exporting: "导出中…",
-      exportSuccess: "已保存",
-      exportFailed: "导出失败",
-    },
+    about: { bugReport: "Bug 反馈" },
   },
   windowChrome: { minimize: "最小化", maximize: "最大化", close: "关闭" },
   hotkey: {

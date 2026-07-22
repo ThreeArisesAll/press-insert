@@ -1026,6 +1026,29 @@ export const Link: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }
   </svg>
 );
 
+export const Ladybug: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M12 6a6 6 0 0 0-6 6v4a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-4a6 6 0 0 0-6-6z" />
+    <path d="M12 6V3" />
+    <path d="M9.5 3.5 8 2" />
+    <path d="M14.5 3.5 16 2" />
+    <line x1="12" y1="8" x2="12" y2="20" />
+    <circle cx="9" cy="12" r="0.5" fill="currentColor" />
+    <circle cx="15" cy="12" r="0.5" fill="currentColor" />
+    <circle cx="9" cy="16" r="0.5" fill="currentColor" />
+    <circle cx="15" cy="16" r="0.5" fill="currentColor" />
+  </svg>
+);
+
 export const File: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

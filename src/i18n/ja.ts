@@ -740,14 +740,7 @@ export const ja: typeof zhCN = {
       blur: "すりガラス強度",
       blurDesc: "ウィンドウ内側の backdrop-filter 強度に影響（macOS のシステムフロスト層が動かない場合に調整）。",
     },
-    about: {
-      exportErrorLog: "エラーログをエクスポート",
-      exportErrorLogDesc:
-        "現在のセッションの実行ログをローカルに保存。問題の調査やフィードバック送付にお使いください。",
-      exporting: "エクスポート中…",
-      exportSuccess: "保存しました",
-      exportFailed: "エクスポート失敗",
-    },
+    about: { bugReport: "バグ報告" },
   },
   windowChrome: { minimize: "最小化", maximize: "最大化", close: "閉じる" },
   hotkey: {

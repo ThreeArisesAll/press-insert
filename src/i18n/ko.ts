@@ -735,13 +735,7 @@ export const ko: typeof zhCN = {
       blur: "서리유리 강도",
       blurDesc: "창 내부 backdrop-filter 강도에 영향(macOS 시스템 서리 레이어가 작동하지 않을 때 조정).",
     },
-    about: {
-      exportErrorLog: "오류 로그 내보내기",
-      exportErrorLogDesc: "현재 세션의 실행 로그를 로컬에 저장합니다. 문제 조사나 피드백 전송에 사용하세요.",
-      exporting: "내보내는 중…",
-      exportSuccess: "저장됨",
-      exportFailed: "내보내기 실패",
-    },
+    about: { bugReport: "버그 신고" },
   },
   windowChrome: { minimize: "최소화", maximize: "최대화", close: "닫기" },
   hotkey: {

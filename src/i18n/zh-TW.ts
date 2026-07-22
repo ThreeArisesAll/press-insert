@@ -716,13 +716,7 @@ export const zhTW: typeof zhCN = {
       blur: "毛玻璃強度",
       blurDesc: "影響窗口內層 backdrop-filter 強度（macOS 系統磨砂層無法運行時調）。",
     },
-    about: {
-      exportErrorLog: "匯出錯誤日誌",
-      exportErrorLogDesc: "把當前會話的執行日誌儲存到本地，便於排查問題或反饋給我們。",
-      exporting: "匯出中…",
-      exportSuccess: "已儲存",
-      exportFailed: "匯出失敗",
-    },
+    about: { bugReport: "Bug 反饋" },
   },
   windowChrome: { minimize: "最小化", maximize: "最大化", close: "關閉" },
   hotkey: {

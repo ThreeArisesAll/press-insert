@@ -444,7 +444,6 @@ fn main() {
             pressinsert_commands::qa_window_pin,
             pressinsert_commands::validate_combo_hotkey,
             pressinsert_commands::set_combo_hotkey,
-            pressinsert_commands::export_error_log,
         ])
         .build(tauri::generate_context!())
         .unwrap_or_else(|error| {
