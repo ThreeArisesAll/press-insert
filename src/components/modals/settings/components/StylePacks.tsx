@@ -341,7 +341,7 @@ export function StylePacks() {
         </div>
       </div>
       <div className="p-4">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(256px,1fr))] gap-2">
           {bodyPacks.map((pack) => {
             const isBuiltin = pack.kind === "builtin";
             return (
