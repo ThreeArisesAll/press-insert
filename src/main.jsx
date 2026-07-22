@@ -106,6 +106,13 @@ if (windowParam === "capsule") {
   document.body.style.backgroundColor = "transparent";
 }
 
+if (windowParam === "qa") {
+  document.documentElement.style.backgroundColor = "transparent";
+  document.body.style.backgroundColor = "transparent";
+  document.documentElement.style.overflow = "hidden";
+  document.body.style.overflow = "hidden";
+}
+
 function resolveWindowComponent() {
   switch (windowParam) {
     case "capsule":

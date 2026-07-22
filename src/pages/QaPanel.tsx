@@ -64,7 +64,6 @@ export function QaPanel() {
               if (p.chunk) setStreamingAnswer((prev) => prev + p.chunk);
               break;
             case "error":
-              // error intentionally keeps selectionPreview (shows what was being recorded)
               setStatus("error");
               setErrorMsg(p.error ?? tRef.current("qa.error"));
               setStreamingAnswer("");
@@ -154,9 +153,9 @@ export function QaPanel() {
   }, [messages, status]);
 
   return (
-    <div className="backdrop-blur-sm bg-background/40 flex h-screen w-full flex-col overflow-hidden rounded-xl border border-border/20 text-foreground">
+    <div className="bg-background flex h-screen w-full flex-col overflow-hidden rounded-2xl border border-border/20 text-foreground">
       <Toolbar pinned={pinned} onTogglePin={onTogglePin} onClose={onClose} />
-      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-4">
         {messages.length === 0 && status === "idle" && <EmptyHint t={t} recordHotkey={recordHotkeyLabel} />}
         <MessageList messages={messages} />
         {status === "recording" && (
@@ -186,22 +185,29 @@ interface ToolbarProps {
 function Toolbar({ pinned, onTogglePin, onClose }: ToolbarProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex h-8 shrink-0 cursor-grab items-center gap-1 border-b border-foreground/[0.06] px-2">
+    <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-border/20 px-3">
       <div data-tauri-drag-region className="h-full flex-1" />
       <IconBtn label={pinned ? t("qa.unpinTooltip") : t("qa.pinTooltip")} active={pinned} onClick={onTogglePin}>
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 17v5" />
           <path
-            d="M10.5 2L14 5.5L11.5 8L9.5 7L7 9.5L6.5 9L4 11.5L3 13L4.5 11.5L7 9L6.5 8.5L9 6L8 4L10.5 2Z"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
+            d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"
             fill={pinned ? "currentColor" : "none"}
           />
         </svg>
       </IconBtn>
       <IconBtn label={t("qa.closeTooltip")} onClick={onClose}>
         <svg width="11" height="11" viewBox="0 0 11 11">
-          <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       </IconBtn>
     </div>
@@ -221,8 +227,8 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`inline-flex h-[22px] w-[22px] items-center justify-center rounded-sm border-0 p-0 transition-colors duration-200 ${
-        active ? "bg-primary/12 text-primary" : "bg-transparent text-foreground-variant"
+      className={`inline-flex h-[22px] w-[22px] items-center justify-center rounded-full text-foreground hover:text-primary transition-colors duration-200 ${
+        active ? "text-secondary" : ""
       }`}
     >
       {children}
@@ -232,8 +238,8 @@ function IconBtn({ label, active, onClick, children }: IconBtnProps) {
 
 function EmptyHint({ t, recordHotkey }: { t: ReturnType<typeof useTranslation>["t"]; recordHotkey: string }) {
   return (
-    <div className="my-auto text-center px-2">
-      <div className="mb-2 text-[13px] font-semibold text-foreground">{t("qa.emptyTitle", { recordHotkey })}</div>
+    <div className="my-auto text-center p-4">
+      <div className="mb-2 text-xs font-semibold text-foreground">{t("qa.emptyTitle", { recordHotkey })}</div>
       <div className="text-xs text-foreground-variant">{t("qa.emptyDesc", { recordHotkey })}</div>
     </div>
   );
@@ -250,7 +256,7 @@ function LevelBar({ level }: { level: number }) {
 
 function MessageList({ messages }: { messages: QaChatMessage[] }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {messages.map((m, i) => (
         <MessageRow key={i} message={m} />
       ))}
