@@ -465,27 +465,27 @@ async fn prepare_focus_for_insert(
         tokio::time::sleep(tokio::time::Duration::from_millis(plan.transition_wait_ms)).await;
     }
 
-    // Re-capture the current foreground window as target_application.
+    // Re-capture the current foreground window as target_application — but
+    // ONLY if no target was previously set.
     //
-    // The PressInsert window was just hidden/minimized by
-    // `InsertWindowSession::begin`. The OS has now brought the previously
-    // active application to the foreground — this is the correct paste
-    // target. However, `target_application` may be:
-    // - **Stale**: the user switched apps after PressInsert was shown, so
-    //   the stored target no longer reflects the app they want to paste into.
-    // - **None**: the app started with the window visible and no target was
-    //   ever captured.
+    // If target_application is already populated (captured when the PressInsert
+    // window was shown via `show_insert_window`, `show_main_window`, or
+    // `init_window_state`), it represents the user's intent: the app they
+    // were in when they opened PressInsert. Re-capturing here would
+    // OVERWRITE it with the OS's "most recently used app" heuristic, which
+    // might differ if the user Alt-Tabbed to another app and back during
+    // content browsing. That would cause the paste to go to the wrong app.
     //
-    // Re-capturing here ensures `target_application` always points to the app
-    // that is actually frontmost after the window is hidden. The subsequent
-    // `ensure_focus_on_target_application` and `has_target_application_focus`
-    // calls then operate on the correct target.
-    //
-    // `capture_target_application` uses `update_target_application_from_observed`
-    // which preserves an existing target if the observed foreground is the
-    // PressInsert app itself (shouldn't happen here since we just hid it),
-    // and only overwrites with an external window.
-    capture_target_application(state, log_prefix);
+    // When target_application is None (e.g., app startup before the
+    // init_window_state fix), re-capture as a fallback.
+    let needs_capture = state
+        .target_application
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_none();
+    if needs_capture {
+        capture_target_application(state, log_prefix);
+    }
 
     if plan.restore_focus_after_transition {
         ensure_focus_on_target_application(state, log_prefix);

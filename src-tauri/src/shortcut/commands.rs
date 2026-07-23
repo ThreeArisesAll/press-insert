@@ -336,15 +336,20 @@ pub async fn multi_token_perform_insert(
         "multi_token_perform_insert runtime context"
     );
 
-    // Obtain the target application snapshot early so we can determine whether
-    // the paste target is a terminal. This is needed to sanitize template
-    // variable values before rendering (prevent \n injection in terminals).
+    // Read target_application for terminal detection and session guard.
+    //
+    // target_application is reliable: it was captured when the PressInsert
+    // window was shown (show_insert_window / show_main_window / init_window_state)
+    // and is NOT overwritten by prepare_main_window_insert's re-capture (which
+    // only fires when target_application is None). This means the target
+    // represents the user's intent — the app they were in when they opened
+    // PressInsert.
     let target_application_snapshot = state.target_application_snapshot();
     let target_is_terminal = target_application_snapshot
         .as_ref()
         .and_then(|w| w.window_handle.as_deref())
         .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
-        .unwrap_or(false);
+        .unwrap_or(true);
     let sanitized_values =
         crate::template::sanitize_template_values(&template_values, target_is_terminal);
 
