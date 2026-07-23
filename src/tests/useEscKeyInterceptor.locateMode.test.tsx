@@ -30,17 +30,17 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     useNotificationStore.getState().clear();
-    useInputModeStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ inputMode: "normal" });
   });
 
   afterEach(() => {
     vi.useRealTimers();
     useNotificationStore.getState().clear();
-    useInputModeStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ inputMode: "normal" });
   });
 
   it("does not stop dispatch when in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -55,7 +55,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("stops dispatch when not in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ inputMode: "normal" });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -70,7 +70,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when text input is focused in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     const input = document.createElement("input");
     document.body.appendChild(input);
@@ -91,7 +91,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when textarea is focused in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     const textarea = document.createElement("textarea");
     document.body.appendChild(textarea);
@@ -112,7 +112,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when contenteditable element is focused in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     const div = document.createElement("div");
     div.contentEditable = "true";
@@ -134,7 +134,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when inside dropdown in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");
@@ -159,7 +159,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("throttles rapid Escape presses in locate mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -186,7 +186,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("transitions correctly from locate mode to normal mode", () => {
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -201,7 +201,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
 
     vi.advanceTimersByTime(101);
 
-    useInputModeStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ inputMode: "normal" });
 
     const mockEvent2 = createMockEscapeEvent();
 
@@ -224,7 +224,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
 
     vi.advanceTimersByTime(101);
 
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     const event2 = createMockEscapeEvent();
     act(() => {
@@ -234,7 +234,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
 
     vi.advanceTimersByTime(101);
 
-    useInputModeStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ inputMode: "normal" });
 
     const event3 = createMockEscapeEvent();
     act(() => {

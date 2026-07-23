@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useInputModeStore } from "../store/useInputModeStore";
 
 beforeEach(() => {
-  useInputModeStore.setState({ inputMode: "normal", inputBuffer: "", isLocateMode: false });
+  useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
 });
 
 describe("useInputModeStore — setters", () => {
@@ -14,10 +14,5 @@ describe("useInputModeStore — setters", () => {
   it("sets input buffer", () => {
     useInputModeStore.getState().setInputBuffer("abc");
     expect(useInputModeStore.getState().inputBuffer).toBe("abc");
-  });
-
-  it("sets locate mode", () => {
-    useInputModeStore.getState().setIsLocateMode(true);
-    expect(useInputModeStore.getState().isLocateMode).toBe(true);
   });
 });

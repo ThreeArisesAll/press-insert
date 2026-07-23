@@ -57,7 +57,7 @@ describe("useQuickInsert multi token insert chaining", () => {
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
-      useInputModeStore.getState().setIsLocateMode(false);
+      useInputModeStore.getState().setInputMode("normal");
       useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
       useQuickInsertStore.getState().returnToNormal();

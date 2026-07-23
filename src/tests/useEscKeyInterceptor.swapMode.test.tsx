@@ -49,14 +49,14 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     useNotificationStore.getState().clear();
-    useInputModeStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ inputMode: "normal" });
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
   });
 
   afterEach(() => {
     vi.useRealTimers();
     useNotificationStore.getState().clear();
-    useInputModeStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ inputMode: "normal" });
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
   });
 
@@ -371,7 +371,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
 
   it("does not stop dispatch when both swap mode and locate mode are active", () => {
     useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
-    useInputModeStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ inputMode: "locate" });
 
     renderHook(() => useEscKeyInterceptor());
 

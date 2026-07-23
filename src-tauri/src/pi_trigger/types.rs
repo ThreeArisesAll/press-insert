@@ -87,16 +87,6 @@ pub fn validate_resolve_input(
     Ok(())
 }
 
-// ponytail: only windows_impl.rs calls this; allow dead code on other platforms.
-#[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
-    match raw_value.as_deref().map(str::trim) {
-        Some(value) if value.eq_ignore_ascii_case("true") || value == "1" => true,
-        Some(value) if value.eq_ignore_ascii_case("false") || value == "0" => false,
-        _ => default_value,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -169,31 +159,5 @@ mod tests {
         assert!(validate_resolve_input(&i).is_ok());
     }
 
-    // ── parse_bool_setting ──
-
-    #[test]
-    fn parse_bool_setting_accepts_true_variants() {
-        assert!(parse_bool_setting(Some("true".to_string()), false));
-        assert!(parse_bool_setting(Some("TRUE".to_string()), false));
-        assert!(parse_bool_setting(Some("1".to_string()), false));
-        assert!(parse_bool_setting(Some("  true  ".to_string()), false));
-    }
-
-    #[test]
-    fn parse_bool_setting_accepts_false_variants() {
-        assert!(!parse_bool_setting(Some("false".to_string()), true));
-        assert!(!parse_bool_setting(Some("FALSE".to_string()), true));
-        assert!(!parse_bool_setting(Some("0".to_string()), true));
-    }
-
-    #[test]
-    fn parse_bool_setting_returns_default_for_unknown_or_none() {
-        assert!(parse_bool_setting(Some("yes".to_string()), true));
-        assert!(!parse_bool_setting(Some("yes".to_string()), false));
-        assert!(parse_bool_setting(Some("on".to_string()), true));
-        assert!(!parse_bool_setting(Some("on".to_string()), false));
-        assert!(parse_bool_setting(None, true));
-        assert!(!parse_bool_setting(None, false));
-        assert!(parse_bool_setting(Some("garbage".to_string()), true));
-    }
+    // ── parse_bool_setting tests removed (inlined into windows_impl.rs) ──
 }

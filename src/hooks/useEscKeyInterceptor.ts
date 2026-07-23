@@ -17,7 +17,7 @@ const isInteractiveFocus = (): boolean => {
 };
 
 const shouldPassthroughEsc = (): boolean =>
-  useInputModeStore.getState().isLocateMode || useContentUiStore.getState().sharedSwapContentIds.length > 0;
+  useInputModeStore.getState().inputMode === "locate" || useContentUiStore.getState().sharedSwapContentIds.length > 0;
 
 export function useEscKeyInterceptor() {
   const interceptedRef = useRef(false);

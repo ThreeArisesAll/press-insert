@@ -73,7 +73,7 @@ pub fn normalize_window_title(value: Option<&str>) -> Option<String> {
     trim_non_empty(Some(collapsed.as_str()))
 }
 
-fn derive_insert_target_identity(
+pub(crate) fn derive_insert_target_identity(
     value: Option<&str>,
     prefix: &str,
     strength: InsertTargetStrength,

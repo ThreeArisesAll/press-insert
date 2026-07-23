@@ -427,10 +427,7 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
     }
 
     tracing::debug!(count = count, "Sending backspace to clear trigger prefix");
-    simulate_backspace_with_rdev(count)
-}
 
-fn simulate_backspace_with_rdev(count: usize) -> Result<(), String> {
     for _ in 0..count {
         simulate_with_retry(&EventType::KeyPress(Key::Backspace), "Backspace press")?;
         simulate_with_retry(&EventType::KeyRelease(Key::Backspace), "Backspace release")?;

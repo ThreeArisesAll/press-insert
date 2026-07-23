@@ -36,13 +36,13 @@ export function useMiddleClickInsert(input: UseMiddleClickInsertInput): UseMiddl
 
       try {
         const content = contentById.get(contentId);
-        const { shouldInsertOrderedSelection, orderedContents } = resolveOrderedSelectionMiddleClickInsert(
+        const orderedContents = resolveOrderedSelectionMiddleClickInsert(
           contentId,
           orderedSelectedContentIds,
           (selectedId) => contentById.get(selectedId) ?? null,
         );
 
-        const result = await executeOrderedContentInsert(shouldInsertOrderedSelection ? orderedContents : [content]);
+        const result = await executeOrderedContentInsert(orderedContents.length > 0 ? orderedContents : [content]);
         if (result?.success) {
           playSound("/sounds/success-2.mp3");
         }

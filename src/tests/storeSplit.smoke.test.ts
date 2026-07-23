@@ -26,7 +26,7 @@ beforeEach(() => {
     contentSortMode: "manual",
     contentSortDirection: "asc",
   });
-  useInputModeStore.setState({ inputMode: "normal", inputBuffer: "", isLocateMode: false });
+  useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
   useLicenseStore.setState({ license: null });
 });
 
@@ -58,10 +58,10 @@ describe("5-store split — independent state", () => {
 
   it("useInputModeStore tracks typed buffer and locate mode", () => {
     useInputModeStore.getState().setInputBuffer("ab");
-    useInputModeStore.getState().setIsLocateMode(true);
+    useInputModeStore.getState().setInputMode("locate");
 
     expect(useInputModeStore.getState().inputBuffer).toBe("ab");
-    expect(useInputModeStore.getState().isLocateMode).toBe(true);
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
   });
 
   it("useLicenseStore tracks license with is_premium", () => {

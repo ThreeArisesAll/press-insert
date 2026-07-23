@@ -80,20 +80,6 @@ function getStatusSubtext(
   }
 }
 
-function getTokensDisplay(confirmedTokens: string[], currentIdBuffer: string): string {
-  const confirmedStr = confirmedTokens.join(" + ");
-
-  if (currentIdBuffer) {
-    return confirmedStr ? `${confirmedStr} + ${currentIdBuffer}` : currentIdBuffer;
-  }
-
-  if (confirmedTokens.length > 0) {
-    return `${confirmedStr} +`;
-  }
-
-  return confirmedStr;
-}
-
 function renderTokenBadge(confirmedTokens: string[], currentIdBuffer: string, fallback: string): ReactElement | string {
   const allTokens = [...confirmedTokens];
   if (currentIdBuffer) allTokens.push(currentIdBuffer);
@@ -151,7 +137,12 @@ export function InputIndicator({
   const statusText = getStatusText(isError, error, t);
   const statusSubtext = getStatusSubtext(quickInsertState, isError, error, currentIdBuffer, t);
 
-  const tokensDisplay = getTokensDisplay(confirmedTokens, currentIdBuffer);
+  const allDisplayTokens = [...confirmedTokens];
+  if (currentIdBuffer) allDisplayTokens.push(currentIdBuffer);
+  const tokensDisplay =
+    allDisplayTokens.length > 0 ?
+      `${allDisplayTokens.join(" + ")}${!currentIdBuffer && confirmedTokens.length > 0 ? " +" : ""}`
+    : "";
   const hasMultipleTokens = confirmedTokens.length > 0;
 
   const fileCount = previewItems.filter((item) => item.isFile).length;

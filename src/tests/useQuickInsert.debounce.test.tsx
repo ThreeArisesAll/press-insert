@@ -38,7 +38,7 @@ describe("useQuickInsert flow (no debounce)", () => {
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
-      useInputModeStore.getState().setIsLocateMode(false);
+      useInputModeStore.getState().setInputMode("normal");
       useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
       useQuickInsertStore.getState().returnToNormal();
@@ -49,7 +49,7 @@ describe("useQuickInsert flow (no debounce)", () => {
     act(() => {
       useNotificationStore.getState().clear();
       useQuickInsertStore.getState().returnToNormal();
-      useInputModeStore.getState().setIsLocateMode(false);
+      useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
     });
@@ -249,7 +249,7 @@ describe("useQuickInsert flow (no debounce)", () => {
 
     expect(result.current.quickInsertState).toBe("normal");
     expect(result.current.currentIdBuffer).toBe("");
-    expect(useInputModeStore.getState().isLocateMode).toBe(false);
+    expect(useInputModeStore.getState().inputMode).toBe("normal");
     expect(useInputModeStore.getState().inputMode).toBe("normal");
   });
 
@@ -438,7 +438,7 @@ describe("useQuickInsert debounced not-found detection (no Enter needed)", () =>
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
-      useInputModeStore.getState().setIsLocateMode(false);
+      useInputModeStore.getState().setInputMode("normal");
       useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
       useQuickInsertStore.getState().returnToNormal();

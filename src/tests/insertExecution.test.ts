@@ -139,11 +139,11 @@ describe("insertExecution", () => {
 
     expect(
       resolveOrderedSelectionMiddleClickInsert(asContentId(1), [1, 2, 3], (contentId) => contentById.get(contentId)),
-    ).toEqual({ shouldInsertOrderedSelection: true, orderedContents: [first, second, third] });
+    ).toEqual([first, second, third]);
 
     expect(
       resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1, 2, 3], (contentId) => contentById.get(contentId)),
-    ).toEqual({ shouldInsertOrderedSelection: true, orderedContents: [first, second, third] });
+    ).toEqual([first, second, third]);
   });
 
   it("does not treat unselected or single-selected rows as ordered full-selection insert", () => {
@@ -156,11 +156,11 @@ describe("insertExecution", () => {
 
     expect(
       resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1], (contentId) => contentById.get(contentId)),
-    ).toEqual({ shouldInsertOrderedSelection: false, orderedContents: [] });
+    ).toEqual([]);
 
     expect(
       resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1, 3], (contentId) => contentById.get(contentId)),
-    ).toEqual({ shouldInsertOrderedSelection: false, orderedContents: [] });
+    ).toEqual([]);
   });
 
   // -------------------------------------------------------------------

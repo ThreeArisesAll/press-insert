@@ -15,7 +15,7 @@ use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
     reset_buffer_if_idle, touch_last_input,
 };
-use super::types::{parse_bool_setting, DirectInsertListenerStatus};
+use super::types::DirectInsertListenerStatus;
 use crate::insert_types::RapidToken;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -81,7 +81,11 @@ static WINDOWS_PI_STATE: OnceLock<WindowsPiTriggerState> = OnceLock::new();
 /// Read the PI_ALLOW_INJECTED_DIRECT_INSERT env var. No caching needed since
 /// this is only called from the low-level keyboard hook callback.
 fn allow_injected_direct_insert() -> bool {
-    parse_bool_setting(std::env::var("PI_ALLOW_INJECTED_DIRECT_INSERT").ok(), false)
+    let Ok(value) = std::env::var("PI_ALLOW_INJECTED_DIRECT_INSERT") else {
+        return false;
+    };
+    let value = value.trim();
+    value.eq_ignore_ascii_case("true") || value == "1"
 }
 
 pub(super) fn listener_status() -> DirectInsertListenerStatus {

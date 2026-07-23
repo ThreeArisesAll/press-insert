@@ -12,19 +12,15 @@ import type { InputMode } from "../types";
 export interface InputModeStoreState {
   inputMode: InputMode;
   inputBuffer: string;
-  isLocateMode: boolean;
 
   setInputMode: (mode: InputMode) => void;
   setInputBuffer: (buffer: string) => void;
-  setIsLocateMode: (mode: boolean) => void;
 }
 
 export const useInputModeStore = create<InputModeStoreState>()((set) => ({
   inputMode: "normal",
   inputBuffer: "",
-  isLocateMode: false,
 
   setInputMode: (inputMode) => set({ inputMode }),
   setInputBuffer: (inputBuffer) => set({ inputBuffer }),
-  setIsLocateMode: (isLocateMode) => set({ isLocateMode }),
 }));

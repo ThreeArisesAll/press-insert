@@ -2,7 +2,6 @@ import { useEffect, useCallback, useMemo, useRef } from "react";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
-import { useNotificationStore } from "../store/useNotificationStore";
 import { useQuickInsertStore, type QuickInsertFlowState, type QuickInsertError } from "../store/useQuickInsertStore";
 import type { Content } from "../types";
 import { getContentPreviewText, isFileContent } from "../utils/contentType";
@@ -16,8 +15,6 @@ import {
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 import { shouldSkipKeyboardEvent } from "../utils/keyboardInputGuard";
-import { useLibraryChangeReset } from "./useLibraryChangeReset";
-
 export type { QuickInsertFlowState, QuickInsertError } from "../store/useQuickInsertStore";
 
 export const RAPID_ID_NOT_FOUND_DEBOUNCE_MS = 1000;
@@ -57,12 +54,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const inputBuffer = useInputModeStore((s) => s.inputBuffer);
   const setInputMode = useInputModeStore((s) => s.setInputMode);
   const setInputBuffer = useInputModeStore((s) => s.setInputBuffer);
-  const setIsLocateMode = useInputModeStore((s) => s.setIsLocateMode);
 
   const contents = useContentDataStore((s) => s.contents);
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
-  const enqueueNotification = useNotificationStore((s) => s.enqueue);
-
   const contentIndex = useMemo(() => buildContentTokenIndex(contents), [contents]);
 
   const callbacksRef = useRef(callbacks);
@@ -74,10 +68,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       return;
     }
     setInputBuffer("");
-    setIsLocateMode(false);
     setInputMode("normal");
     store.returnToNormal();
-  }, [setInputBuffer, setIsLocateMode, setInputMode]);
+  }, [setInputBuffer, setInputMode]);
 
   const commitInsert = useCallback(async () => {
     const store = useQuickInsertStore.getState();
@@ -123,7 +116,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     } finally {
       useQuickInsertStore.getState().returnToNormal();
     }
-  }, [cancel, contentIndex, setInputBuffer, enqueueNotification]);
+  }, [cancel, contentIndex, setInputBuffer]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -183,7 +176,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         e.stopPropagation();
 
         if (store.quickInsertState === "normal") {
-          setIsLocateMode(true);
           setInputMode("locate");
           activateInputMode();
         }
@@ -248,7 +240,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         void commitInsert();
       }
     },
-    [setIsLocateMode, setInputMode, activateInputMode, setInputBuffer, cancel, commitInsert],
+    [setInputMode, activateInputMode, setInputBuffer, cancel, commitInsert],
   );
 
   useGlobalKeydown(handleKeyDown, { priority: 60 });
@@ -256,15 +248,11 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   useEffect(() => {
     if (quickInsertState === "normal") {
       setInputBuffer("");
-      const inputModeState = useInputModeStore.getState();
-      if (inputModeState.isLocateMode) {
-        setIsLocateMode(false);
-      }
-      if (inputModeState.inputMode === "locate") {
+      if (useInputModeStore.getState().inputMode === "locate") {
         setInputMode("normal");
       }
     }
-  }, [quickInsertState, setInputBuffer, setIsLocateMode, setInputMode]);
+  }, [quickInsertState, setInputBuffer, setInputMode]);
 
   const handleLibraryChange = useCallback(() => {
     const store = useQuickInsertStore.getState();
@@ -278,7 +266,14 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
   }, [cancel]);
 
-  useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
+  const lastLibraryIdRef = useRef(selectedLibraryId);
+  useEffect(() => {
+    if (lastLibraryIdRef.current === selectedLibraryId) {
+      return;
+    }
+    lastLibraryIdRef.current = selectedLibraryId;
+    handleLibraryChange();
+  }, [selectedLibraryId, handleLibraryChange]);
 
   const matchedContent = useMemo<Content | null>(() => {
     if (quickInsertState === "normal" || quickInsertState === "insert") {

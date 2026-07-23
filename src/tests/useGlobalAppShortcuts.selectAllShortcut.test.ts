@@ -144,7 +144,7 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + A select all (real dispatch)", ()
       useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
-      useInputModeStore.getState().setIsLocateMode(false);
+      useInputModeStore.getState().setInputMode("normal");
       useSelectionStore.getState().clearSelection();
       useModalStore.getState().closeAllModals();
       useNotificationStore.getState().clear();
@@ -156,7 +156,7 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + A select all (real dispatch)", ()
     act(() => {
       useNotificationStore.getState().clear();
       useQuickInsertStore.getState().returnToNormal();
-      useInputModeStore.getState().setIsLocateMode(false);
+      useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
       useSelectionStore.getState().clearSelection();

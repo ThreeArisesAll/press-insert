@@ -12,11 +12,6 @@ export interface OrderedContentInsertPayload {
   parts: MultiTokenInsertPart[];
 }
 
-export interface OrderedSelectionMiddleClickResolution {
-  shouldInsertOrderedSelection: boolean;
-  orderedContents: Content[];
-}
-
 function flushPendingTextParts(
   pendingTextParts: string[],
   parts: MultiTokenInsertPart[],
@@ -148,17 +143,15 @@ export function resolveOrderedSelectionMiddleClickInsert(
   clickedContentId: number,
   orderedSelectedContentIds: number[],
   lookupContentById: (contentId: number) => Content | null | undefined,
-): OrderedSelectionMiddleClickResolution {
+): Content[] {
   const shouldInsertOrderedSelection =
     orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(clickedContentId);
 
-  return {
-    shouldInsertOrderedSelection,
-    orderedContents:
-      shouldInsertOrderedSelection ?
-        orderedSelectedContentIds
-          .map((selectedId) => lookupContentById(selectedId))
-          .filter((content): content is Content => Boolean(content))
-      : [],
-  };
+  if (!shouldInsertOrderedSelection) {
+    return [];
+  }
+
+  return orderedSelectedContentIds
+    .map((selectedId) => lookupContentById(selectedId))
+    .filter((content): content is Content => Boolean(content));
 }
