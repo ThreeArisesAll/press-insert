@@ -16,7 +16,6 @@ use crate::insert_session::{
     set_main_window_visibility, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
     ShortcutGlobalState,
 };
-use crate::shortcut::capture_target_application;
 use crate::shortcut::clipboard_ops::{
     copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
 };
@@ -465,27 +464,10 @@ async fn prepare_focus_for_insert(
         tokio::time::sleep(tokio::time::Duration::from_millis(plan.transition_wait_ms)).await;
     }
 
-    // Re-capture the current foreground window as target_application — but
-    // ONLY if no target was previously set.
-    //
-    // If target_application is already populated (captured when the PressInsert
-    // window was shown via `show_insert_window`, `show_main_window`, or
-    // `init_window_state`), it represents the user's intent: the app they
-    // were in when they opened PressInsert. Re-capturing here would
-    // OVERWRITE it with the OS's "most recently used app" heuristic, which
-    // might differ if the user Alt-Tabbed to another app and back during
-    // content browsing. That would cause the paste to go to the wrong app.
-    //
-    // When target_application is None (e.g., app startup before the
-    // init_window_state fix), re-capture as a fallback.
-    let needs_capture = state
-        .target_application
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .is_none();
-    if needs_capture {
-        capture_target_application(state, log_prefix);
-    }
+    // target_application was captured when the PressInsert window was shown
+    // (show_insert_window / show_main_window / init_window_state).
+    // It represents the user's intent — the app they were in when they opened
+    // PressInsert. Use it directly for focus restoration; do not re-capture.
 
     if plan.restore_focus_after_transition {
         ensure_focus_on_target_application(state, log_prefix);
