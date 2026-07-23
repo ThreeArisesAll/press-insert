@@ -57,6 +57,22 @@ pub(crate) fn update_target_application_from_observed(
             tracing::debug!(context = log_prefix, title = ?existing.window_title, "Observed app window as foreground, preserving previous target");
             return Ok(existing);
         }
+
+        // The foreground IS the app's own window, but there is no prior
+        // target_application to preserve. The app window is never a valid paste
+        // destination — storing it would cause `ensure_focus_on_target_application`
+        // to "restore" focus to ourselves, pasting into our own window.
+        //
+        // Return the observed info so the caller can still derive a session
+        // target (used for conflict resolution, not focus restoration), but
+        // leave target_application unset so the insert flow knows focus
+        // restoration is unavailable.
+        tracing::warn!(
+            context = log_prefix,
+            "Observed app window as foreground with no prior target_application; \
+             focus restoration will be unavailable for this insert"
+        );
+        return Ok(observed);
     }
 
     *target_application_guard = Some(observed.clone());

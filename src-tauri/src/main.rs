@@ -97,6 +97,15 @@ fn main() {
             log::info!(
                 "[single-instance] another instance launched, focusing existing main window"
             );
+            // Capture the foreground window BEFORE restoring the main window so
+            // that target_application is populated for subsequent Quick Insert.
+            #[cfg(any(windows, target_os = "macos"))]
+            {
+                use tauri::Manager;
+                if let Some(state) = app.try_state::<crate::insert_session::ShortcutGlobalState>() {
+                    shortcut::capture_target_application(state.inner(), "[single-instance]");
+                }
+            }
             if let Err(error) =
                 window::restore_main_window_for_interaction(app, "[single-instance]")
             {

@@ -496,6 +496,7 @@ pub fn hide_main_window<R: Runtime>(app: &AppHandle<R>) {
 }
 
 pub fn show_main_window_full<R: Runtime>(app: &AppHandle<R>) {
+    capture_target_application_before_window_show(app);
     activate_window_mode(app);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
@@ -504,6 +505,26 @@ pub fn show_main_window_full<R: Runtime>(app: &AppHandle<R>) {
     }
     activate_app(app);
 }
+
+/// Capture the current foreground window into `target_application` before the
+/// PressInsert window is brought to the foreground.
+///
+/// Without this, any window-show path that bypasses `show_insert_window`
+/// (tray-icon click, tray "toggle" menu, single-instance reopen) would leave
+/// `target_application` unset. Subsequent Quick Insert or multi-token insert
+/// would have no paste target to restore focus to, causing content to be
+/// pasted into an arbitrary window — or into the PressInsert window itself
+/// after it is hidden by `prepare_main_window_insert`.
+#[cfg(any(windows, target_os = "macos"))]
+fn capture_target_application_before_window_show<R: Runtime>(app: &AppHandle<R>) {
+    use tauri::Manager;
+    if let Some(state) = app.try_state::<crate::insert_session::ShortcutGlobalState>() {
+        crate::shortcut::capture_target_application(state.inner(), "[show_main_window_full]");
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn capture_target_application_before_window_show<R: Runtime>(_app: &AppHandle<R>) {}
 
 // ── macOS Permission Wait ──
 
