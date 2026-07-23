@@ -380,9 +380,14 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
             focus_handle: focus_handle.clone(),
             window_id: focus_snapshot.window_id,
         };
-        if let Ok(mut guard) = state.target_application.lock() {
-            tracing::debug!(window = ?target_application, "Setting target_application for focus restoration");
-            *guard = Some(target_application);
+        match state.target_application.lock() {
+            Ok(mut guard) => {
+                tracing::debug!(window = ?target_application, "Setting target_application for focus restoration");
+                *guard = Some(target_application);
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "Failed to lock target_application, paste may restore focus to a stale target");
+            }
         }
     }
 

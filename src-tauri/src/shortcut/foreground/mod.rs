@@ -64,18 +64,25 @@ pub(crate) fn update_target_application_from_observed(
 }
 
 pub(crate) fn ensure_focus_on_target_application(state: &ShortcutGlobalState, log_prefix: &str) {
-    if let Ok(target_application) = state
+    let lock_result = state
         .target_application
         .lock()
-        .context("Failed to lock target_application")
-    {
-        let target_application = target_application.clone();
-        if let Some(prev_win) = target_application {
-            if let Some(handle) = &prev_win.window_handle {
-                tracing::debug!(context = log_prefix, handle = %handle, focus = ?prev_win.focus_handle, "Ensuring focus on target application");
-                let _ =
-                    restore_focus_to_target_application(handle, prev_win.focus_handle.as_deref());
-            }
+        .context("Failed to lock target_application");
+
+    let Ok(target_application) = lock_result else {
+        tracing::error!(
+            context = log_prefix,
+            error = %lock_result.err().unwrap_or_default(),
+            "Cannot restore focus: target_application lock failed"
+        );
+        return;
+    };
+
+    let target_application = target_application.clone();
+    if let Some(prev_win) = target_application {
+        if let Some(handle) = &prev_win.window_handle {
+            tracing::debug!(context = log_prefix, handle = %handle, focus = ?prev_win.focus_handle, "Ensuring focus on target application");
+            let _ = restore_focus_to_target_application(handle, prev_win.focus_handle.as_deref());
         }
     }
 }

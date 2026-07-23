@@ -182,12 +182,17 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         let hwnd = HWND(foreground_hwnd as *mut _);
         let target_application = crate::shortcut::foreground::get_window_info_for_hwnd(hwnd);
         if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-            if let Ok(mut guard) = state.target_application.lock() {
-                tracing::debug!(
-                    window = ?target_application,
-                    "Setting target_application for focus restoration"
-                );
-                *guard = Some(target_application);
+            match state.target_application.lock() {
+                Ok(mut guard) => {
+                    tracing::debug!(
+                        window = ?target_application,
+                        "Setting target_application for focus restoration"
+                    );
+                    *guard = Some(target_application);
+                }
+                Err(e) => {
+                    tracing::error!(error = %e, "Failed to lock target_application, paste may restore focus to a stale target");
+                }
             }
         }
     }

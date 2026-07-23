@@ -573,6 +573,14 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // Re-verify focus immediately before paste. The user may have switched
     // windows during the time between the initial focus validation above and
     // the actual paste (building parts, pausing clipboard monitor, etc.).
+    //
+    // This check is NOT redundant with `paste_sequence_part`'s per-part focus
+    // check. `paste_sequence_part` returns `PasteSimulation` error on focus
+    // drift, which `execute_paste_and_emit` treats as "degraded success"
+    // (emits `insert_success`). This pre-paste check returns `FocusDrift`
+    // (suppressed, no false success notification). Without it, the user would
+    // see a false "success" toast after Alt-Tabbing during the template
+    // dialog — the paste would have silently failed.
     #[cfg(target_os = "macos")]
     {
         if let Some(ref prev_window) = pending_job.target_application {
@@ -588,14 +596,51 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         }
     }
 
+    // Windows: verify the foreground window still matches the trigger-time
+    // target. Mirrors the sync path's pre-paste FocusDrift check (see
+    // `execute_trigger_job_sync`). The per-job `target` key is always
+    // `focus:<isize>` (from `derive_direct_insert_target`), so strip_prefix
+    // and parse always succeed — the only reachable abort path is
+    // FocusDrift when the user Alt-Tabs during the template dialog.
+    #[cfg(windows)]
+    {
+        if let Some(ref target) = pending_job.target {
+            if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
+                if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
+                    if !crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
+                        _clipboard_guard.restore_clipboard();
+                        tracing::warn!(
+                            target = %target.key,
+                            "[pi_trigger] Phase 2: aborting — focus drifted"
+                        );
+                        return Err(DirectInsertError::FocusDrift);
+                    }
+                }
+            }
+        }
+    }
+
     // Restore target_application from the per-job snapshot before paste.
     //
     // `execute_insert_sequence` calls `ensure_focus_on_target_application`,
     // which reads `shortcut_state.target_application`. Between Phase 1 and
     // Phase 2, another insert flow may have overwritten it. Use the
     // immutable snapshot captured at trigger time.
-    if let Ok(mut guard) = shortcut_state.target_application.lock() {
-        *guard = pending_job.target_application.clone();
+    //
+    // If the lock fails (poisoned mutex), abort the paste rather than
+    // proceeding with stale `target_application` data — the paste could land
+    // in the wrong window.
+    match shortcut_state.target_application.lock() {
+        Ok(mut guard) => {
+            *guard = pending_job.target_application.clone();
+        }
+        Err(e) => {
+            _clipboard_guard.restore_clipboard();
+            tracing::error!(error = %e, "[pi_trigger] Phase 2: target_application lock poisoned, aborting paste");
+            return Err(DirectInsertError::Other(
+                "Failed to restore target application state: lock poisoned".to_string(),
+            ));
+        }
     }
 
     execute_paste_and_emit(
