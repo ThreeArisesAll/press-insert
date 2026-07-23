@@ -362,7 +362,7 @@ fn prepare_multi_token_insert_parts_matches_single_insert_text_normalization() {
 }
 
 #[test]
-fn image_clipboard_readiness_rejects_text_only_clipboard() {
+fn file_list_clipboard_readiness_rejects_text_only_clipboard() {
     let _clipboard_guard = clipboard_test_lock();
     let content = make_content(ContentType::File, None, Some("C:\\tmp\\placeholder.png"));
     let mut clipboard = match arboard::Clipboard::new() {
@@ -379,13 +379,13 @@ fn image_clipboard_readiness_rejects_text_only_clipboard() {
     }
 
     for _ in 0..12 {
-        if !is_clipboard_ready_for_content(&content, false) {
+        if !is_clipboard_ready_for_content(&content) {
             return;
         }
         std::thread::sleep(Duration::from_millis(25));
     }
 
-    panic!("image payload should not be considered ready when clipboard only has text");
+    panic!("file-list payload should not be considered ready when clipboard only has text");
 }
 
 #[test]

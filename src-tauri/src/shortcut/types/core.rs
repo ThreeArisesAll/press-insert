@@ -107,12 +107,6 @@ pub(crate) enum ClipboardWriteMode {
     FileList,
 }
 
-impl ClipboardWriteMode {
-    pub(crate) fn uses_file_list_readiness(self) -> bool {
-        matches!(self, Self::FileList)
-    }
-}
-
 #[derive(Debug, Clone, Copy)]
 pub struct InsertFlowThresholds {
     pub clipboard_ready_timeout_ms: u64,
@@ -258,14 +252,6 @@ mod tests {
     #[test]
     fn is_file_returns_false_for_text() {
         assert!(!InsertPart::Text("hello".to_string()).is_file());
-    }
-
-    // --- ClipboardWriteMode ---
-
-    #[test]
-    fn uses_file_list_readiness_only_for_file_list() {
-        assert!(!ClipboardWriteMode::Text.uses_file_list_readiness());
-        assert!(ClipboardWriteMode::FileList.uses_file_list_readiness());
     }
 
     // --- Result builders ---

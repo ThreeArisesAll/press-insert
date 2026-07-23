@@ -53,17 +53,6 @@ pub(crate) fn copy_insert_part_to_clipboard_with_mode(
 fn copy_file_path_to_file_list_clipboard_cross_platform(file_path: &str) -> Result<(), String> {
     // ponytail: empty/exists already validated by copy_media_file_to_clipboard_internal
     let canonical_path = std::fs::canonicalize(file_path).context("Failed to resolve file path")?;
-
-    #[cfg(target_os = "macos")]
-    {
-        match copy_file_path_to_file_list_clipboard_macos_native(&canonical_path) {
-            Ok(()) => return Ok(()),
-            Err(error) => {
-                tracing::warn!(error = %error, "macOS native pasteboard fallback to arboard");
-            }
-        }
-    }
-
     copy_file_path_to_file_list_clipboard_arboard(&canonical_path)
 }
 
@@ -78,44 +67,6 @@ fn copy_file_path_to_file_list_clipboard_arboard(
         .set()
         .file_list(&file_list)
         .context("Failed to set file-list clipboard data")
-}
-
-#[cfg(target_os = "macos")]
-fn copy_file_path_to_file_list_clipboard_macos_native(
-    canonical_path: &std::path::PathBuf,
-) -> Result<(), String> {
-    use cocoa::base::{id, nil, BOOL, YES};
-    use cocoa::foundation::NSString;
-    use objc::{class, msg_send, sel, sel_impl};
-
-    let path = canonical_path.to_string_lossy();
-
-    unsafe {
-        let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
-        if pasteboard == nil {
-            return Err("Failed to access NSPasteboard".to_string());
-        }
-
-        let _: id = msg_send![pasteboard, clearContents];
-
-        let ns_path: id = NSString::alloc(nil).init_str(&path);
-        let url: id = msg_send![class!(NSURL), fileURLWithPath: ns_path];
-        if url == nil {
-            return Err("Failed to create NSURL from file path".to_string());
-        }
-
-        let urls: id = msg_send![class!(NSArray), arrayWithObject: url];
-        if urls == nil {
-            return Err("Failed to create NSArray for pasteboard write".to_string());
-        }
-
-        let success: BOOL = msg_send![pasteboard, writeObjects: urls];
-        if success == YES {
-            Ok(())
-        } else {
-            Err("NSPasteboard writeObjects returned false".to_string())
-        }
-    }
 }
 
 #[cfg(windows)]
@@ -184,37 +135,15 @@ pub(crate) fn is_file_list_clipboard_ready() -> bool {
     true
 }
 
-pub(crate) fn is_clipboard_ready_for_insert_part(
-    part: &InsertPart,
-    use_file_list_clipboard_for_file: bool,
-) -> bool {
+pub(crate) fn is_clipboard_ready_for_insert_part(part: &InsertPart) -> bool {
     match part {
         InsertPart::Text(text) => is_text_clipboard_ready(text),
-        InsertPart::FilePath(_) => {
-            if use_file_list_clipboard_for_file {
-                return is_file_list_clipboard_ready();
-            }
-
-            let image_ready = match arboard::Clipboard::new() {
-                Ok(mut clipboard) => match clipboard.get_image() {
-                    Ok(image) => image.width > 0 && image.height > 0 && !image.bytes.is_empty(),
-                    Err(_) => false,
-                },
-                Err(_) => false,
-            };
-            if image_ready {
-                return true;
-            }
-            is_file_list_clipboard_ready()
-        }
+        InsertPart::FilePath(_) => is_file_list_clipboard_ready(),
     }
 }
 
 #[cfg(test)]
-pub(crate) fn is_clipboard_ready_for_content(
-    content: &crate::database::Content,
-    use_file_list_clipboard_for_file: bool,
-) -> bool {
+pub(crate) fn is_clipboard_ready_for_content(content: &crate::database::Content) -> bool {
     use crate::shortcut::types::prepare_insert_part_from_content;
     use std::collections::HashMap;
 
@@ -223,18 +152,17 @@ pub(crate) fn is_clipboard_ready_for_content(
         Ok(part) => part,
         Err(_) => return false,
     };
-    is_clipboard_ready_for_insert_part(&part, use_file_list_clipboard_for_file)
+    is_clipboard_ready_for_insert_part(&part)
 }
 
 pub(crate) async fn wait_for_insert_part_clipboard_ready(
     part: &InsertPart,
-    use_file_list_clipboard_for_file: bool,
     thresholds: crate::shortcut::types::InsertFlowThresholds,
 ) -> bool {
     wait_for_condition_with_poll(
         thresholds.clipboard_ready_timeout_ms,
         thresholds.clipboard_poll_interval_ms,
-        || is_clipboard_ready_for_insert_part(part, use_file_list_clipboard_for_file),
+        || is_clipboard_ready_for_insert_part(part),
     )
     .await
 }

@@ -713,12 +713,7 @@ async fn paste_sequence_part<R: Runtime>(
         "Clipboard payload strategy for part"
     );
 
-    let clipboard_ready = wait_for_insert_part_clipboard_ready(
-        part,
-        clipboard_mode.uses_file_list_readiness(),
-        part_thresholds,
-    )
-    .await;
+    let clipboard_ready = wait_for_insert_part_clipboard_ready(part, part_thresholds).await;
     if !clipboard_ready {
         tracing::warn!(
             context = log_prefix,

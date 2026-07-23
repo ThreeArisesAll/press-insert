@@ -154,6 +154,7 @@ pub(crate) fn lock_active_session(
         .context("Failed to lock insert session")
 }
 
+#[cfg(test)]
 pub(crate) fn active_insert_session(
     state: &ShortcutGlobalState,
 ) -> Result<Option<InsertSession>, String> {
@@ -214,6 +215,7 @@ pub(crate) fn end_main_window_input_flow(state: &ShortcutGlobalState) -> Result<
     clear_insert_session(state, InsertSessionOwner::MainWindow)
 }
 
+#[cfg(test)]
 pub(crate) fn ensure_insert_session_available(
     state: &ShortcutGlobalState,
     owner: InsertSessionOwner,

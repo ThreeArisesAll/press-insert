@@ -6,8 +6,7 @@ mod tests;
 use std::sync::Mutex;
 
 use crate::insert_session::{
-    clear_insert_session, ensure_insert_session_available, ForegroundWindowInfo, InsertSession,
-    InsertSessionOwner,
+    clear_insert_session, ForegroundWindowInfo, InsertSession, InsertSessionOwner,
 };
 use crate::shortcut::clipboard_ops::ClipboardMonitoringPauseGuard;
 use crate::shortcut::insert_flow::{
@@ -95,8 +94,6 @@ impl ShortcutGlobalState {
         content_id: i64,
         template_values: Option<std::collections::HashMap<String, String>>,
     ) -> Result<CopyPasteResult, String> {
-        ensure_insert_session_available(self, InsertSessionOwner::MainWindow)?;
-
         let op_started_at = std::time::Instant::now();
         let mut timing = crate::performance::InsertTimingCollector::new(
             crate::performance::InsertFlowKind::SingleToken,

@@ -11,8 +11,7 @@
 //!   (write clipboard parts → simulate paste → restore focus).
 
 use crate::insert_session::{
-    derive_focus_target, end_main_window_input_flow, ensure_insert_session_available,
-    ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,
+    derive_focus_target, end_main_window_input_flow, ForegroundWindowInfo, ShortcutGlobalState,
 };
 use crate::shortcut::foreground::{
     get_foreground_window_info_internal, update_target_application_from_observed,
@@ -332,10 +331,6 @@ pub async fn multi_token_perform_insert(
         "Insert phase"
     );
 
-    track_err!(ensure_insert_session_available(
-        &state,
-        InsertSessionOwner::MainWindow
-    ));
     let template_values = template_values.unwrap_or_default();
     tracing::debug!(
         context = std::env::consts::OS,

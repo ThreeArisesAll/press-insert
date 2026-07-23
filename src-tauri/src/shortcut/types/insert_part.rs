@@ -107,18 +107,6 @@ pub(crate) fn prepare_insert_parts_from_contents(
     Ok(sequence_parts)
 }
 
-/// Parse a file part from a multi token input, filtering blank paths.
-fn parse_multi_token_file_part(
-    path: Option<String>,
-    missing_message: &str,
-) -> Result<Option<InsertPart>, String> {
-    let path = path.ok_or_else(|| missing_message.to_string())?;
-    if path.trim().is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(InsertPart::FilePath(path)))
-}
-
 /// Build an [`InsertPart`] from a single multi_token-input payload.
 pub(crate) fn prepare_insert_part_from_multi_token_input(
     part: InsertPartInput,
@@ -136,10 +124,16 @@ pub(crate) fn prepare_insert_part_from_multi_token_input(
                 Ok(Some(InsertPart::Text(rendered_text)))
             }
         }
-        "file" => parse_multi_token_file_part(
-            part.file_path,
-            &format!("{} multi token part is missing filePath payload", part.kind),
-        ),
+        "file" => {
+            let path = part.file_path.ok_or_else(|| {
+                format!("{} multi token part is missing filePath payload", part.kind)
+            })?;
+            if path.trim().is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some(InsertPart::FilePath(path)))
+            }
+        }
         _ => Err(format!("Unsupported multi token part kind: {}", part.kind)),
     }
 }
@@ -276,39 +270,6 @@ mod tests {
             ..make_minimal_content()
         };
         assert_eq!(renderable_text_for_content(&content), None);
-    }
-
-    // --- parse_multi_token_file_part ---
-
-    #[test]
-    fn parse_multi_token_file_part_with_valid_path() {
-        let result = parse_multi_token_file_part(
-            Some("/tmp/image.png".to_string()),
-            "File multi token part is missing filePath payload",
-        )
-        .expect("parse should succeed");
-        assert_eq!(
-            result,
-            Some(InsertPart::FilePath("/tmp/image.png".to_string()))
-        );
-    }
-
-    #[test]
-    fn parse_multi_token_file_part_filters_blank_path() {
-        let result = parse_multi_token_file_part(
-            Some("   ".to_string()),
-            "File multi token part is missing filePath payload",
-        )
-        .expect("parse should succeed");
-        assert_eq!(result, None);
-    }
-
-    #[test]
-    fn parse_multi_token_file_part_rejects_missing_path() {
-        let error =
-            parse_multi_token_file_part(None, "File multi token part is missing filePath payload")
-                .expect_err("missing path should fail");
-        assert!(error.contains("missing filePath payload"));
     }
 
     // --- detect_skippable_file_path_error ---
