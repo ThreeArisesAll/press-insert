@@ -349,16 +349,10 @@ pub async fn multi_token_perform_insert(
     let sanitized_values =
         crate::template::sanitize_template_values(&template_values, target_is_terminal);
 
-    let op_started_at = std::time::Instant::now();
     let sequence_parts = track_err!(prepare_multi_token_insert_parts(parts, &sanitized_values));
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
-    let mut timing = crate::performance::InsertTimingCollector::new(
-        crate::performance::InsertFlowKind::MultiToken,
-        has_file_part,
-        op_started_at,
-    );
 
     let _session_guard = track_err!(begin_main_window_insert_guard(
         &state,
@@ -385,15 +379,12 @@ pub async fn multi_token_perform_insert(
         },
     )
     .await);
-    timing.record_window_action(prepared_insert.window_action_started_at);
-    timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",
         stage = "paste",
         "Insert phase"
     );
-    let paste_dispatch_started_at = std::time::Instant::now();
     // ponytail: the frontend's buildOrderedContentInsertPayload already applied
     // the separator group and sentence-end group to the text parts — it joins
     // consecutive text parts with the separator and appends the sentence-end
@@ -412,14 +403,12 @@ pub async fn multi_token_perform_insert(
         "",
     )
     .await;
-    timing.record_paste_dispatch(paste_dispatch_started_at);
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",
         stage = "restore",
         "Insert phase"
     );
-    let post_paste_restore_started_at = std::time::Instant::now();
     prepared_insert
         .window_session
         .restore_if_needed(
@@ -429,20 +418,12 @@ pub async fn multi_token_perform_insert(
             "[multi_token_perform_insert]",
         )
         .await;
-    timing.record_post_paste_restore_wait(post_paste_restore_started_at);
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",
         stage = "done",
         "Insert phase"
     );
-
-    let timing_outcome = match &paste_error {
-        None => crate::performance::InsertOutcome::Success,
-        Some(_) => crate::performance::InsertOutcome::ManualPaste,
-    };
-    let timing_event = timing.build(timing_outcome);
-    crate::performance::emit_insert_timing(&app_handle, timing_event);
 
     match paste_error {
         None => Ok(build_insert_success_result()),

@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
-import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useDesktopSettings } from "./hooks/useDesktopSettings";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import { useSelectionStore, useTemplateVariablesStore, useNotificationStore } from "./store";
@@ -25,7 +24,6 @@ interface AppInitializerProps {
 
 export function AppInitializer({ children, isSearchActive }: AppInitializerProps) {
   useWindowBehaviorSync();
-  useInsertTimingLog();
   useDesktopSettings();
 
   const isTauri = checkTauriInternals();

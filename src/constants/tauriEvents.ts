@@ -6,8 +6,6 @@ export const EVENT_WINDOW_BEHAVIOR_CHANGED = "window-behavior-changed";
 
 export const EVENT_INSERT_KEY_PRESSED = "insert_key_pressed";
 
-export const EVENT_PERFORMANCE_INSERT_TIMING = "performance://insert-timing";
-
 export const EVENT_DATA_TRANSFER_PROGRESS = "data-transfer://progress";
 export const EVENT_DATA_TRANSFER_COMPLETED = "data-transfer://completed";
 export const EVENT_DATA_TRANSFER_FAILED = "data-transfer://failed";

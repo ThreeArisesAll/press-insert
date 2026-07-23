@@ -23,9 +23,7 @@ export type { QuickInsertFlowState, QuickInsertError } from "../store/useQuickIn
 export const RAPID_ID_NOT_FOUND_DEBOUNCE_MS = 1000;
 
 export interface QuickInsertCallbacks {
-  onNotFound?: (input: string) => void;
   onInsertError?: (error: unknown) => void;
-  onCancelled?: () => void;
 }
 
 export interface UseQuickInsertResult {
@@ -79,7 +77,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     setIsLocateMode(false);
     setInputMode("normal");
     store.returnToNormal();
-    callbacksRef.current?.onCancelled?.();
   }, [setInputBuffer, setIsLocateMode, setInputMode]);
 
   const commitInsert = useCallback(async () => {
@@ -107,7 +104,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       const matched = findContentByToken(contentIndex, token);
       if (!matched) {
         store.setError({ key: "inputIndicator.notFound", params: { id: token } });
-        callbacksRef.current?.onNotFound?.(token);
         return;
       }
       orderedContents.push(matched);

@@ -25,11 +25,6 @@ pub const WINDOW_BEHAVIOR_CHANGED: &str = "window-behavior-changed";
 /// Sources: `shortcut/commands.rs`, `trackpad_gesture.rs`
 pub const INSERT_KEY_PRESSED: &str = "insert_key_pressed";
 
-// ── Performance ──────────────────────────────────────────────────────
-/// Emitted with structured stage timing after every insert operation.
-/// Source: `performance.rs`
-pub const PERFORMANCE_INSERT_TIMING: &str = "performance://insert-timing";
-
 // ── Data Transfer ────────────────────────────────────────────────────
 /// Import/export progress updates.
 /// Source: `data_exchange/events.rs`

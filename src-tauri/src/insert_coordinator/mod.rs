@@ -95,11 +95,6 @@ impl ShortcutGlobalState {
         template_values: Option<std::collections::HashMap<String, String>>,
     ) -> Result<CopyPasteResult, String> {
         let op_started_at = std::time::Instant::now();
-        let mut timing = crate::performance::InsertTimingCollector::new(
-            crate::performance::InsertFlowKind::SingleToken,
-            false,
-            op_started_at,
-        );
 
         let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
             app_handle,
@@ -132,7 +127,6 @@ impl ShortcutGlobalState {
 
         let is_file_content = insert_part.is_file();
         let thresholds = get_insert_flow_thresholds(is_file_content);
-        timing.is_file_content = is_file_content;
 
         // ── Focus prepare ─────────────────────────────────────────────
         tracing::debug!(
@@ -159,8 +153,6 @@ impl ShortcutGlobalState {
             },
         )
         .await?;
-        timing.record_window_action(prepared_insert.window_action_started_at);
-        timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
         // ── Paste via execute_insert_sequence ──────────────────────────
         tracing::debug!(context = "[coordinator]", stage = "paste", "Insert phase");
@@ -178,11 +170,9 @@ impl ShortcutGlobalState {
         )
         .await;
         log_stage_timing("[coordinator]", "paste_dispatch", paste_dispatch_started_at);
-        timing.record_paste_dispatch(paste_dispatch_started_at);
 
         // ── Restore ───────────────────────────────────────────────────
         tracing::debug!(context = "[coordinator]", stage = "restore", "Insert phase");
-        let restore_started_at = std::time::Instant::now();
         prepared_insert
             .window_session
             .restore_if_needed(
@@ -192,14 +182,8 @@ impl ShortcutGlobalState {
                 "[coordinator]",
             )
             .await;
-        timing.record_post_paste_restore_wait(restore_started_at);
 
         // ── Result ────────────────────────────────────────────────────
-        let timing_outcome = match &paste_error {
-            None => crate::performance::InsertOutcome::Success,
-            Some(_) => crate::performance::InsertOutcome::ManualPaste,
-        };
-        crate::performance::emit_insert_timing(app_handle, timing.build(timing_outcome));
         log_stage_timing("[coordinator]", "total", op_started_at);
 
         match paste_error {

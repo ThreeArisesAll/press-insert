@@ -109,20 +109,17 @@ impl InsertWindowSession {
         app_handle: &AppHandle,
         state: &ShortcutGlobalState,
         log_prefix: &str,
-    ) -> Result<(Self, std::time::Instant), String> {
+    ) -> Result<Self, String> {
         let (behavior_mode, window) = resolve_insert_window_context(app_handle, log_prefix)?;
         let window_action_started_at = std::time::Instant::now();
 
         apply_pre_insert_window_transition(&window, &behavior_mode, state, log_prefix)?;
         log_stage_timing(log_prefix, "window_action", window_action_started_at);
 
-        Ok((
-            Self {
-                behavior_mode,
-                window,
-            },
-            window_action_started_at,
-        ))
+        Ok(Self {
+            behavior_mode,
+            window,
+        })
     }
 
     pub(crate) fn behavior_mode(&self) -> &crate::window::WindowBehaviorMode {
@@ -148,14 +145,11 @@ impl InsertWindowSession {
     }
 }
 
-/// Result of [`prepare_main_window_insert`]: holds the window session, focus
-/// confirmation status, and timing instrumentation for the window-action and
-/// focus-restore stages.
+/// Result of [`prepare_main_window_insert`]: holds the window session and
+/// focus-confirmation status.
 pub(crate) struct PreparedMainWindowInsert {
     pub window_session: InsertWindowSession,
     pub focus_confirm_supported: bool,
-    pub window_action_started_at: std::time::Instant,
-    pub focus_restore_started_at: std::time::Instant,
 }
 
 /// Activate the main-window insert flow.
@@ -207,8 +201,8 @@ pub(crate) fn begin_main_window_insert_guard<'a>(
 /// Full preparation for a main-window insert: hide/minimize the window, then
 /// prepare focus on the previous application window.
 ///
-/// Returns a [`PreparedMainWindowInsert`] containing the window session,
-/// focus-confirmation status, and timing data.
+/// Returns a [`PreparedMainWindowInsert`] containing the window session and
+/// focus-confirmation status.
 pub(crate) async fn prepare_main_window_insert(
     app_handle: &AppHandle,
     state: &ShortcutGlobalState,
@@ -217,8 +211,7 @@ pub(crate) async fn prepare_main_window_insert(
     log_prefix: &str,
     focus_options: FocusPreparationOptions<'_>,
 ) -> Result<PreparedMainWindowInsert, String> {
-    let (window_session, window_action_started_at) =
-        InsertWindowSession::begin(app_handle, state, log_prefix)?;
+    let window_session = InsertWindowSession::begin(app_handle, state, log_prefix)?;
     let focus_restore_plan =
         build_focus_restore_plan(flow_kind, window_session.behavior_mode(), has_file_payload);
     let focus_restore_started_at = std::time::Instant::now();
@@ -234,12 +227,11 @@ pub(crate) async fn prepare_main_window_insert(
         focus_options.focus_stage_name,
     )
     .await;
+    log_stage_timing(log_prefix, "focus_restore", focus_restore_started_at);
 
     Ok(PreparedMainWindowInsert {
         window_session,
         focus_confirm_supported,
-        window_action_started_at,
-        focus_restore_started_at,
     })
 }
 

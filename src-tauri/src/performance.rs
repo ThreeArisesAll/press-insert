@@ -1,11 +1,9 @@
 // Performance Monitoring Module
 // Tracks startup and initialization timing metrics.
 
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
 
 /// Named startup checkpoints tracked by [`PerformanceMonitor`].
 // ponytail: was mirrored 1:1 by a CheckpointData struct + two match blocks — now a HashMap key.
@@ -79,123 +77,5 @@ impl PerformanceMonitor {
 impl Default for PerformanceMonitor {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-// ============================================================================
-// Insert Timing Event — structured stage timing for insert operations
-// ============================================================================
-
-// InsertFlowKind is re-exported from crate::insert_types to avoid a duplicate definition.
-pub use crate::insert_types::InsertFlowKind;
-
-/// Result of the insert operation.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum InsertOutcome {
-    /// Content was pasted successfully
-    Success,
-    /// Content copied to clipboard but paste simulation failed
-    ManualPaste,
-}
-
-/// Structured timing data for a single insert operation.
-///
-/// Each stage records the elapsed wall-clock time in milliseconds.
-/// Stages that were skipped (e.g., focus stability for text content)
-/// are reported as `None`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct InsertTimingEvent {
-    /// Which insert flow produced this event
-    pub flow_kind: InsertFlowKind,
-    /// Whether the operation was text or file content
-    pub is_file_content: bool,
-    /// Final outcome of the operation
-    pub outcome: InsertOutcome,
-    /// Total wall-clock time from operation start to completion
-    pub total_ms: u64,
-    /// Time to apply pre-insert window transition (hide/always-on-top toggle)
-    pub window_action_ms: Option<u64>,
-    /// Time spent restoring focus to the target application (including poll loops)
-    pub focus_restore_ms: Option<u64>,
-    /// Time to simulate the Ctrl+V paste keystroke
-    pub paste_dispatch_ms: Option<u64>,
-    /// Time spent in post-paste window restore delay (AlwaysOnTop mode only)
-    pub post_paste_restore_wait_ms: Option<u64>,
-}
-
-/// Builder for collecting stage timings during an insert operation.
-///
-/// Usage:
-/// ```ignore
-/// let mut collector = InsertTimingCollector::new(InsertFlowKind::SingleToken, is_file_content);
-/// collector.record_window_action(window_action_started_at);
-/// // ... later ...
-/// let event = collector.build(InsertOutcome::Success);
-/// ```
-// ponytail: identical record methods generated via macro — each is
-// `self.$field = Some(started_at.elapsed().as_millis() as u64)`.
-macro_rules! record_method {
-    ($name:ident, $field:ident) => {
-        pub fn $name(&mut self, started_at: std::time::Instant) {
-            self.$field = Some(started_at.elapsed().as_millis() as u64);
-        }
-    };
-}
-
-pub struct InsertTimingCollector {
-    pub flow_kind: InsertFlowKind,
-    pub is_file_content: bool,
-    op_started_at: std::time::Instant,
-    pub window_action_ms: Option<u64>,
-    pub focus_restore_ms: Option<u64>,
-    pub paste_dispatch_ms: Option<u64>,
-    pub post_paste_restore_wait_ms: Option<u64>,
-}
-
-impl InsertTimingCollector {
-    pub fn new(
-        flow_kind: InsertFlowKind,
-        is_file_content: bool,
-        op_started_at: std::time::Instant,
-    ) -> Self {
-        Self {
-            flow_kind,
-            is_file_content,
-            op_started_at,
-            window_action_ms: None,
-            focus_restore_ms: None,
-            paste_dispatch_ms: None,
-            post_paste_restore_wait_ms: None,
-        }
-    }
-
-    // ponytail: identical record methods generated via macro — each is
-    // `self.$field = Some(started_at.elapsed().as_millis() as u64)`.
-    record_method!(record_window_action, window_action_ms);
-    record_method!(record_focus_restore, focus_restore_ms);
-    record_method!(record_paste_dispatch, paste_dispatch_ms);
-    record_method!(record_post_paste_restore_wait, post_paste_restore_wait_ms);
-
-    pub fn build(self, outcome: InsertOutcome) -> InsertTimingEvent {
-        let total_ms = self.op_started_at.elapsed().as_millis() as u64;
-        InsertTimingEvent {
-            flow_kind: self.flow_kind,
-            is_file_content: self.is_file_content,
-            outcome,
-            total_ms,
-            window_action_ms: self.window_action_ms,
-            focus_restore_ms: self.focus_restore_ms,
-            paste_dispatch_ms: self.paste_dispatch_ms,
-            post_paste_restore_wait_ms: self.post_paste_restore_wait_ms,
-        }
-    }
-}
-
-/// Emit a structured insert timing event to all frontend listeners.
-/// The event name is `performance://insert-timing`.
-pub fn emit_insert_timing(app_handle: &AppHandle, event: InsertTimingEvent) {
-    if let Err(e) = app_handle.emit(crate::events::PERFORMANCE_INSERT_TIMING, &event) {
-        tracing::error!(error = %e, "Failed to emit insert timing event");
     }
 }
