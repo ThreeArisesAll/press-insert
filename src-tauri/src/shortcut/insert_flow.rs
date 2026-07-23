@@ -28,6 +28,7 @@ use crate::shortcut::types::{
     build_focus_restore_plan, format_insert_sequence_part_error, get_insert_flow_thresholds,
     ClipboardWriteMode, FocusPreparationOptions, FocusRestorePlan, InsertFlowKind,
     InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
+    PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
 };
 use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
@@ -568,10 +569,15 @@ async fn maybe_wait_for_focus_stability_for_part(
 /// inter-part delay), [`ensure_focus_on_target_application`] is called to restore
 /// it.
 ///
-/// On Windows, if focus cannot be restored, the paste is **aborted** to
-/// prevent content from being injected into the wrong window. On macOS, the
-/// paste proceeds optimistically after a restore attempt because the paste
-/// mechanism targets the frontmost application.
+/// The per-part check behavior depends on `focus_confirm_supported`:
+/// - **`true`** (the platform can reliably identify the foreground window):
+///   If focus cannot be restored after a bounded retry, the paste is **aborted**
+///   to prevent content from being injected into the wrong window.
+/// - **`false`** (the platform cannot derive a strong window identity): The
+///   paste **proceeds optimistically** after a best-effort restore attempt,
+///   because `has_target_application_focus` may return false due to identity
+///   limitations rather than an actual focus mismatch. On macOS, the paste
+///   mechanism (CGEvent Cmd+V) targets the frontmost application regardless.
 ///
 /// Returns `None` on success, or `Some(error_message)` if a clipboard or paste
 /// operation fails.
@@ -673,6 +679,42 @@ pub async fn execute_insert_sequence<R: Runtime>(
 // Per-part focus verification (multi-part insert safety)
 // ---------------------------------------------------------------------------
 
+/// Poll [`has_target_application_focus`] until it returns `true` or the timeout
+/// expires.
+///
+/// Used after [`ensure_focus_on_target_application`] to confirm that the
+/// platform's asynchronous activation (macOS `activateWithOptions:`,
+/// Windows `SetForegroundWindow`) has taken effect. The previous
+/// implementation used a single fixed 50ms sleep which was too short for
+/// macOS, where activation can take 100–200ms.
+async fn poll_focus_confirmation(
+    state: &ShortcutGlobalState,
+    timeout_ms: u64,
+    poll_interval_ms: u64,
+) -> bool {
+    if timeout_ms == 0 {
+        return has_target_application_focus(state);
+    }
+
+    let started_at = std::time::Instant::now();
+    let timeout = std::time::Duration::from_millis(timeout_ms);
+    let poll = std::time::Duration::from_millis(poll_interval_ms.max(10));
+
+    loop {
+        if has_target_application_focus(state) {
+            return true;
+        }
+
+        let remaining = timeout.saturating_sub(started_at.elapsed());
+        if remaining.is_zero() {
+            break;
+        }
+        tokio::time::sleep(std::cmp::min(poll, remaining)).await;
+    }
+
+    has_target_application_focus(state)
+}
+
 async fn paste_sequence_part<R: Runtime>(
     part: &InsertPart,
     _app_handle: &AppHandle<R>,
@@ -730,17 +772,29 @@ async fn paste_sequence_part<R: Runtime>(
     // Per-part focus verification: before pasting each part, verify focus is
     // still on the target application. If not, attempt to restore it.
     //
-    // On macOS, simulate_paste_for_app posts Cmd+V via CGEvent to the
-    // current frontmost application. If focus has shifted away from the
-    // target application (e.g. due to the template values popup bringing the
-    // PressInsert window to the foreground), the paste would go to the wrong
-    // application. Force focus back to the target before pasting.
+    // **When `focus_confirm_supported` is true**: the preparation phase was
+    // able to confirm focus, so we can reliably detect drift and abort if
+    // restoration fails — preventing content leakage into the wrong window.
     //
-    // On Windows, the same risk exists during multi-part inserts: if the user
-    // Alt-Tabs between parts (during the INTER_PART_*_DELAY_MS gap), the next
-    // part would paste into the wrong window. After attempting to restore
-    // focus, we re-verify and abort if focus is still wrong to prevent
-    // content leakage into an unintended window (P2-3 fix).
+    // **When `focus_confirm_supported` is false**: the preparation phase could
+    // NOT confirm focus and proceeded optimistically (see
+    // `ensure_focus_ready_for_insert`). The per-part check must respect that
+    // decision — attempt a best-effort restore but do NOT abort, because:
+    //
+    // 1. `has_target_application_focus` may return false simply because the
+    //    platform can't derive a strong identity for the current foreground
+    //    (the same reason `is_focus_confirmation_supported` returned false),
+    //    not because the target app isn't frontmost.
+    // 2. On macOS, the paste mechanism (CGEvent Cmd+V) targets the frontmost
+    //    application — if we can't confirm identity, the paste still goes to
+    //    whatever is frontmost, which is usually correct.
+    // 3. Aborting leaves content stranded in the clipboard with no way to
+    //    complete the multi-part sequence, which is worse than a misdirected
+    //    paste (the user can undo).
+    //
+    // This aligns with the documented design intent in `execute_insert_sequence`:
+    // "On macOS, the paste proceeds optimistically after a restore attempt
+    // because the paste mechanism targets the frontmost application."
     #[cfg(any(target_os = "macos", windows))]
     {
         let focus_on_target = has_target_application_focus(state);
@@ -748,34 +802,49 @@ async fn paste_sequence_part<R: Runtime>(
             tracing::warn!(
                 context = log_prefix,
                 part_index = part_index,
+                focus_confirm_supported,
                 "focus not on target application before paste, restoring"
             );
             ensure_focus_on_target_application(state, log_prefix);
-            // Allow a brief moment for the target application to become active
-            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-            // Re-verify focus after the restore attempt. If the target application
-            // is still not focused, abort the paste to prevent content leakage
-            // into the wrong window (P2-3 fix, extended to macOS).
-            //
-            // Previously macOS skipped this re-check because has_target_application_focus
-            // called osascript (50-200ms). Now that it uses CGWindowList (<1ms),
-            // the re-check is cheap and prevents pasting into the wrong app when
-            // activateWithOptions fails silently.
-            if !has_target_application_focus(state) {
-                tracing::warn!(
-                    context = log_prefix,
-                    part_index = part_index,
-                    "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
-                );
-                return Err(InsertSequenceError::PasteSimulation(
-                    format_insert_sequence_part_error(
-                        "paste",
-                        error_part_label,
-                        part_index,
-                        "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window",
-                    ),
-                ));
+            if focus_confirm_supported {
+                // Focus confirmation is supported — poll to verify the
+                // restore took effect. Abort only if we can positively
+                // confirm the target app is NOT frontmost after a bounded
+                // retry. macOS `activateWithOptions:` is asynchronous, so the
+                // poll gives it time to complete.
+                let restored = poll_focus_confirmation(
+                    state,
+                    PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+                    PER_PART_FOCUS_RESTORE_POLL_MS,
+                )
+                .await;
+
+                if !restored {
+                    tracing::warn!(
+                        context = log_prefix,
+                        part_index = part_index,
+                        "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
+                    );
+                    return Err(InsertSequenceError::PasteSimulation(
+                        format_insert_sequence_part_error(
+                            "paste",
+                            error_part_label,
+                            part_index,
+                            "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window",
+                        ),
+                    ));
+                }
+            } else {
+                // Focus confirmation is NOT supported — the preparation phase
+                // already decided to proceed optimistically. Attempt a
+                // best-effort restore (already done above) and continue
+                // without aborting. A brief sleep gives the activation
+                // request time to take effect.
+                tokio::time::sleep(tokio::time::Duration::from_millis(
+                    PER_PART_FOCUS_RESTORE_POLL_MS,
+                ))
+                .await;
             }
         }
     }

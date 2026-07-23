@@ -41,6 +41,20 @@ pub const MULTI_TOKEN_AOT_HIDE_WAIT_MS: u64 = 150;
 pub const MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS: u64 = 100;
 pub const MULTI_TOKEN_TRANSITION_WAIT_MS: u64 = 100;
 
+/// Per-part focus restoration timeout and poll interval.
+///
+/// When a per-part focus check in [`paste_sequence_part`] detects that focus
+/// has drifted away from the target application, `ensure_focus_on_target_application`
+/// is called to restore it. On macOS, `activateWithOptions:` is asynchronous —
+/// the activation may take 100-200ms to complete. The previous fixed 50ms wait
+/// was too short, causing false-positive aborts on multi-part inserts.
+///
+/// These constants define a bounded polling loop that gives the platform's
+/// activation mechanism enough time to take effect without introducing
+/// noticeable latency between paste steps.
+pub const PER_PART_FOCUS_RESTORE_TIMEOUT_MS: u64 = 300;
+pub const PER_PART_FOCUS_RESTORE_POLL_MS: u64 = 25;
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
