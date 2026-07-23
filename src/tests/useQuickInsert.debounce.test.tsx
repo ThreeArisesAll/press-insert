@@ -23,7 +23,7 @@ describe("useQuickInsert flow (no debounce)", () => {
     vi.clearAllMocks();
     mockInvoke.mockImplementation((command) => {
       if (command === "multi_token_perform_insert") {
-        return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
+        return Promise.resolve({ success: true, message: "ok" });
       }
       if (command === "extract_template_variables") {
         return Promise.resolve([]);
@@ -164,14 +164,10 @@ describe("useQuickInsert flow (no debounce)", () => {
     });
   });
 
-  it("enqueues a manual paste notice when insert falls back to clipboard only", async () => {
+  it("surfaces insert failure via onInsertError when paste fails", async () => {
     mockInvoke.mockImplementation((command) => {
       if (command === "multi_token_perform_insert") {
-        return Promise.resolve({
-          success: false,
-          message: "Content copied to clipboard - please paste manually (Ctrl+V)",
-          needs_manual_paste: true,
-        });
+        return Promise.reject(new Error("Paste simulation failed"));
       }
       if (command === "extract_template_variables") {
         return Promise.resolve([]);
@@ -179,7 +175,11 @@ describe("useQuickInsert flow (no debounce)", () => {
       return Promise.resolve(undefined);
     });
 
-    renderHook(() => useQuickInsert());
+    const onInsertError = vi.fn((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      useNotificationStore.getState().enqueue({ message, type: "error" });
+    });
+    renderHook(() => useQuickInsert({ onInsertError }));
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
@@ -197,12 +197,7 @@ describe("useQuickInsert flow (no debounce)", () => {
       expect.objectContaining({ parts: expect.arrayContaining([expect.objectContaining({ kind: "text" })]) }),
     );
     expect(useNotificationStore.getState().notifications).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: "info",
-          message: "Content copied to clipboard - please paste manually (Ctrl+V)",
-        }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ type: "error", message: "Paste simulation failed" })]),
     );
   });
 
@@ -332,7 +327,7 @@ describe("useQuickInsert flow (no debounce)", () => {
     mockInvoke.mockImplementation((command) => {
       if (command === "multi_token_perform_insert") {
         return new Promise((resolve) => {
-          resolveInsert = () => resolve({ success: true, message: "ok", needs_manual_paste: false });
+          resolveInsert = () => resolve({ success: true, message: "ok" });
         });
       }
       if (command === "extract_template_variables") {
@@ -377,7 +372,7 @@ describe("useQuickInsert flow (no debounce)", () => {
     mockInvoke.mockImplementation((command) => {
       if (command === "multi_token_perform_insert") {
         return new Promise((resolve) => {
-          resolveInsert = () => resolve({ success: true, message: "ok", needs_manual_paste: false });
+          resolveInsert = () => resolve({ success: true, message: "ok" });
         });
       }
       if (command === "extract_template_variables") {
@@ -425,7 +420,7 @@ describe("useQuickInsert debounced not-found detection (no Enter needed)", () =>
     vi.useFakeTimers();
     mockInvoke.mockImplementation((command) => {
       if (command === "multi_token_perform_insert") {
-        return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
+        return Promise.resolve({ success: true, message: "ok" });
       }
       if (command === "extract_template_variables") {
         return Promise.resolve([]);

@@ -203,7 +203,7 @@ describe("tauri API shortcut and insert operations", () => {
 
   describe("copyAndPasteContent", () => {
     it("calls without templateValues when none provided", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted", needs_manual_paste: false });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted" });
 
       const result = await copyAndPasteContent(42);
 
@@ -212,7 +212,7 @@ describe("tauri API shortcut and insert operations", () => {
     });
 
     it("passes templateValues when provided", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted with values", needs_manual_paste: false });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted with values" });
 
       await copyAndPasteContent(42, { name: "Alice", date: "2024-01-01" });
 
@@ -223,7 +223,7 @@ describe("tauri API shortcut and insert operations", () => {
     });
 
     it("passes empty templateValues through (Rust unwrap_or_default handles it)", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted", needs_manual_paste: false });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted" });
 
       await copyAndPasteContent(42, {});
 
@@ -252,7 +252,7 @@ describe("tauri API multi token insert operations", () => {
 
   describe("multiTokenPerformInsertSequence", () => {
     it("passes text parts without templateValues", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done", needs_manual_paste: false });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done" });
 
       await multiTokenPerformInsertSequence([{ kind: "text", text: "Hello" }]);
 
@@ -262,7 +262,7 @@ describe("tauri API multi token insert operations", () => {
     });
 
     it("passes mixed parts with templateValues", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done", needs_manual_paste: false });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done" });
 
       await multiTokenPerformInsertSequence(
         [

@@ -32,7 +32,6 @@ export interface FocusAnchorContext {
 export interface CopyPasteResult {
   success: boolean;
   message: string;
-  needs_manual_paste: boolean;
 }
 
 export type MultiTokenInsertPart = { kind: "text"; text: string } | { kind: "file"; filePath: string };

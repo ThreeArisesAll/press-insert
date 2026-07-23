@@ -51,6 +51,20 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
         }
 
         if startup_presentation.visible {
+            // Capture the foreground window BEFORE showing the main window.
+            // Without this, target_application is unset when the user triggers
+            // an insert (middle-click, context menu, Enter) from the startup
+            // window without first pressing the Insert key — the paste would
+            // have no target to restore focus to.
+            #[cfg(any(windows, target_os = "macos"))]
+            {
+                if let Some(state) = app_handle.try_state::<ShortcutGlobalState>() {
+                    crate::shortcut::capture_target_application(
+                        state.inner(),
+                        "[init_window_state]",
+                    );
+                }
+            }
             window.show().map_err(|e| e.to_string())?;
         } else {
             window.hide().map_err(|e| e.to_string())?;

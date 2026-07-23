@@ -21,9 +21,8 @@ use crate::shortcut::insert_flow::{
     prepare_main_window_insert,
 };
 use crate::shortcut::types::{
-    build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
-    prepare_multi_token_insert_parts, CopyPasteResult, FocusAnchorContext, FocusPreparationOptions,
-    InsertFlowKind, InsertPartInput, PasteHotkeyMode,
+    build_insert_success_result, get_insert_flow_thresholds, prepare_multi_token_insert_parts,
+    CopyPasteResult, FocusAnchorContext, FocusPreparationOptions, InsertFlowKind, InsertPartInput,
 };
 use crate::ErrorContext;
 use std::collections::HashMap;
@@ -427,17 +426,6 @@ pub async fn multi_token_perform_insert(
 
     match paste_error {
         None => Ok(build_insert_success_result()),
-        Some(error) => {
-            let paste_hotkey_mode = if crate::shortcut::foreground::is_foreground_terminal_app() {
-                PasteHotkeyMode::CtrlShiftV
-            } else {
-                PasteHotkeyMode::Standard
-            };
-            let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
-            Ok(build_manual_paste_result(format!(
-                "Content copied to clipboard - please paste manually ({}). {}",
-                paste_hotkey_label, error
-            )))
-        }
+        Some(error) => Err(format!("{}", error)),
     }
 }

@@ -360,9 +360,10 @@ where
 
 /// Execute paste via `execute_insert_sequence` and emit the result event.
 ///
-/// Shared by the sync path and Phase 2. Handles paste-simulation failures
-/// (degraded success — content is in clipboard) vs clipboard failures
-/// (restore original clipboard, report error).
+/// Shared by the sync path and Phase 2. All paste failures are treated as
+/// errors — no degraded-success path. `FocusDriftAbort` maps to
+/// `DirectInsertError::FocusDrift` (suppressed notification); other failures
+/// map to `DirectInsertError::Other` (notification shown).
 fn execute_paste_and_emit<R: Runtime>(
     app_handle: &AppHandle<R>,
     shortcut_state: &ShortcutGlobalState,
@@ -388,10 +389,13 @@ fn execute_paste_and_emit<R: Runtime>(
 
     if let Some(error) = paste_error {
         match error {
+            crate::shortcut::insert_flow::InsertSequenceError::FocusDriftAbort(msg) => {
+                tracing::warn!(error = %msg, "[pi_trigger] {} focus drift abort, content is in clipboard", phase_label);
+                return Err(DirectInsertError::FocusDrift);
+            }
             crate::shortcut::insert_flow::InsertSequenceError::PasteSimulation(msg) => {
-                tracing::warn!(error = %msg, "[pi_trigger] {} paste simulation failed, content is in clipboard", phase_label);
-                emit_insert_success_event(app_handle);
-                return Ok(());
+                tracing::error!(error = %msg, "[pi_trigger] {} paste simulation failed", phase_label);
+                return Err(DirectInsertError::Other(msg));
             }
             crate::shortcut::insert_flow::InsertSequenceError::ClipboardCopy(msg) => {
                 clipboard_guard.restore_clipboard();
@@ -455,11 +459,12 @@ where
     // (from derive_direct_insert_target), so strip_prefix and parse always
     // succeed — the only reachable abort path is FocusDrift.
     //
-    // ponytail: this check is NOT redundant with paste_sequence_part's per-part
-    // focus check. paste_sequence_part returns PasteSimulation error on focus
-    // drift, which execute_paste_and_emit treats as "degraded success" (emits
-    // insert_success). This check returns FocusDrift (suppressed, no false
-    // success notification). Removing it would change user feedback behavior.
+    // This check is an early-out optimization: it fails fast before the paste
+    // attempt and restores the clipboard guard, avoiding a wasted paste cycle.
+    // paste_sequence_part's per-part check now also returns FocusDriftAbort
+    // (mapped to FocusDrift), so both paths produce the same user-facing
+    // result — but this check avoids the clipboard write + paste attempt
+    // entirely when focus is already wrong.
     #[cfg(windows)]
     {
         if let Some(target) = target {
@@ -574,13 +579,12 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // windows during the time between the initial focus validation above and
     // the actual paste (building parts, pausing clipboard monitor, etc.).
     //
-    // This check is NOT redundant with `paste_sequence_part`'s per-part focus
-    // check. `paste_sequence_part` returns `PasteSimulation` error on focus
-    // drift, which `execute_paste_and_emit` treats as "degraded success"
-    // (emits `insert_success`). This pre-paste check returns `FocusDrift`
-    // (suppressed, no false success notification). Without it, the user would
-    // see a false "success" toast after Alt-Tabbing during the template
-    // dialog — the paste would have silently failed.
+    // This check is an early-out optimization: it fails fast and restores
+    // the clipboard guard before any paste attempt. `paste_sequence_part`'s
+    // per-part check now also returns `FocusDriftAbort` (mapped to
+    // `FocusDrift`), so both paths produce the same user-facing result —
+    // but this check avoids the clipboard write + paste attempt entirely
+    // when focus is already wrong.
     #[cfg(target_os = "macos")]
     {
         if let Some(ref prev_window) = pending_job.target_application {

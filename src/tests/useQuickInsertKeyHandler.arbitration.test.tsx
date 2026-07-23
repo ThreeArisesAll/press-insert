@@ -34,7 +34,7 @@ vi.mock("../utils/templateInsert", () => ({
 describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+    mockInvoke.mockResolvedValue({ success: true, message: "ok" });
 
     act(() => {
       useInputModeStore.getState().setInputMode("normal");
@@ -199,7 +199,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   });
 
   it("forwards successful insert result to onInserted callback", async () => {
-    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+    mockInvoke.mockResolvedValue({ success: true, message: "ok" });
 
     const onInserted = vi.fn();
     renderHook(() => useQuickInsertKeyHandler({ onInserted }));
@@ -207,28 +207,20 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
-      expect(onInserted).toHaveBeenCalledWith({ success: true, message: "ok", needs_manual_paste: false });
+      expect(onInserted).toHaveBeenCalledWith({ success: true, message: "ok" });
     });
   });
 
-  it("forwards manual paste result to onInserted callback", async () => {
-    mockInvoke.mockResolvedValue({
-      success: false,
-      message: "Content copied to clipboard - please paste manually (Ctrl+V)",
-      needs_manual_paste: true,
-    });
+  it("forwards insert error to onError callback", async () => {
+    mockInvoke.mockRejectedValue(new Error("Paste simulation failed"));
 
-    const onInserted = vi.fn();
-    renderHook(() => useQuickInsertKeyHandler({ onInserted }));
+    const onError = vi.fn();
+    renderHook(() => useQuickInsertKeyHandler({ onError }));
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
-      expect(onInserted).toHaveBeenCalledWith({
-        success: false,
-        message: "Content copied to clipboard - please paste manually (Ctrl+V)",
-        needs_manual_paste: true,
-      });
+      expect(onError).toHaveBeenCalledWith(expect.any(Error));
     });
   });
 
@@ -255,7 +247,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
 describe("defaultPrevented handoff", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+    mockInvoke.mockResolvedValue({ success: true, message: "ok" });
 
     act(() => {
       useInputModeStore.getState().setInputMode("normal");

@@ -16,6 +16,7 @@ use crate::insert_session::{
     set_main_window_visibility, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
     ShortcutGlobalState,
 };
+use crate::shortcut::capture_target_application;
 use crate::shortcut::clipboard_ops::{
     copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
 };
@@ -34,13 +35,17 @@ use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
 
 /// Typed error from `execute_insert_sequence`.
-///
-/// `pi_trigger` matches on the variant to decide whether content is in the
-/// clipboard (PasteSimulation → emit success) or not (ClipboardCopy → restore).
 #[derive(Debug)]
 pub enum InsertSequenceError {
-    /// Paste simulation failed — content IS in clipboard, user can paste manually.
+    /// Paste simulation API call failed (`simulate_paste_for_app` returned
+    /// `Err`). Content IS in clipboard — the copy succeeded but the paste
+    /// keystroke could not be sent.
     PasteSimulation(String),
+    /// Focus drifted away from the target application during a multi-part
+    /// insert and could not be restored. The paste for this part was
+    /// **intentionally aborted** to prevent content injection into the wrong
+    /// window. Content IS in clipboard.
+    FocusDriftAbort(String),
     /// Clipboard copy failed or all parts skipped — content is NOT in clipboard.
     ClipboardCopy(String),
 }
@@ -48,7 +53,9 @@ pub enum InsertSequenceError {
 impl std::fmt::Display for InsertSequenceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::PasteSimulation(msg) | Self::ClipboardCopy(msg) => f.write_str(msg),
+            Self::PasteSimulation(msg) | Self::FocusDriftAbort(msg) | Self::ClipboardCopy(msg) => {
+                f.write_str(msg)
+            }
         }
     }
 }
@@ -458,6 +465,28 @@ async fn prepare_focus_for_insert(
         tokio::time::sleep(tokio::time::Duration::from_millis(plan.transition_wait_ms)).await;
     }
 
+    // Re-capture the current foreground window as target_application.
+    //
+    // The PressInsert window was just hidden/minimized by
+    // `InsertWindowSession::begin`. The OS has now brought the previously
+    // active application to the foreground — this is the correct paste
+    // target. However, `target_application` may be:
+    // - **Stale**: the user switched apps after PressInsert was shown, so
+    //   the stored target no longer reflects the app they want to paste into.
+    // - **None**: the app started with the window visible and no target was
+    //   ever captured.
+    //
+    // Re-capturing here ensures `target_application` always points to the app
+    // that is actually frontmost after the window is hidden. The subsequent
+    // `ensure_focus_on_target_application` and `has_target_application_focus`
+    // calls then operate on the correct target.
+    //
+    // `capture_target_application` uses `update_target_application_from_observed`
+    // which preserves an existing target if the observed foreground is the
+    // PressInsert app itself (shouldn't happen here since we just hid it),
+    // and only overwrites with an external window.
+    capture_target_application(state, log_prefix);
+
     if plan.restore_focus_after_transition {
         ensure_focus_on_target_application(state, log_prefix);
     }
@@ -473,7 +502,7 @@ async fn prepare_focus_for_insert(
         ensure_focus_on_target_application(state, log_prefix);
     }
 
-    let (focus_confirm_supported, _focus_ready) = ensure_focus_ready_for_insert(
+    let (focus_confirm_supported, focus_ready) = ensure_focus_ready_for_insert(
         state,
         log_prefix,
         thresholds,
@@ -483,10 +512,27 @@ async fn prepare_focus_for_insert(
     )
     .await;
 
+    // Combine confirmation support with actual readiness.
+    //
+    // `focus_confirm_supported` indicates the platform CAN verify focus, and
+    // `focus_ready` indicates whether focus was actually confirmed within the
+    // timeout. If focus was NOT confirmed (e.g., `activateWithOptions:` on
+    // macOS didn't take effect within the timeout), we must propagate this to
+    // the per-part check so it uses the lenient (optimistic) path instead of
+    // aborting.
+    //
+    // Previously, `focus_ready` was discarded (`_focus_ready`), which caused
+    // the per-part check in `paste_sequence_part` to use strict mode even when
+    // focus was never confirmed — leading to false-positive aborts on
+    // alternative trigger paths (middle-click, Enter, context menu) where the
+    // PressInsert window was frontmost and `activateWithOptions:` needed more
+    // time to bring the target app to the foreground.
+    let effective_focus_confirmed = focus_confirm_supported && focus_ready;
+
     if let Some(stability_timeout_log) = stability_timeout_log {
         maybe_wait_for_focus_stability_for_part(
             state,
-            focus_confirm_supported,
+            effective_focus_confirmed,
             plan.restore_focus_for_file_payload,
             thresholds,
             stability_timeout_log,
@@ -499,7 +545,7 @@ async fn prepare_focus_for_insert(
         log_stage_timing(log_prefix, stage_name, started_at);
     }
 
-    focus_confirm_supported
+    effective_focus_confirmed
 }
 
 async fn maybe_wait_for_focus_stability_for_part(
@@ -629,6 +675,9 @@ pub async fn execute_insert_sequence<R: Runtime>(
                         match error {
                             InsertSequenceError::PasteSimulation(_) => {
                                 InsertSequenceError::PasteSimulation(msg)
+                            }
+                            InsertSequenceError::FocusDriftAbort(_) => {
+                                InsertSequenceError::FocusDriftAbort(msg)
                             }
                             InsertSequenceError::ClipboardCopy(_) => {
                                 InsertSequenceError::ClipboardCopy(msg)
@@ -826,7 +875,7 @@ async fn paste_sequence_part<R: Runtime>(
                         part_index = part_index,
                         "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
                     );
-                    return Err(InsertSequenceError::PasteSimulation(
+                    return Err(InsertSequenceError::FocusDriftAbort(
                         format_insert_sequence_part_error(
                             "paste",
                             error_part_label,

@@ -157,7 +157,6 @@ export interface ForegroundWindowInfo {
 export interface CopyPasteResult {
   success: boolean;
   message: string;
-  needs_manual_paste: boolean;
 }
 
 /**

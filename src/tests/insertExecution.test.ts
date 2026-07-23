@@ -29,7 +29,7 @@ describe("insertExecution", () => {
     useUiPreferencesStore.getState().setMultiTokenSeparator(" ");
     useUiPreferencesStore.getState().setMultiTokenSentenceEnd("");
     useContentDataStore.getState().setContents([]);
-    mockMultiTokenPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+    mockMultiTokenPerformInsertSequence.mockResolvedValue({ success: true, message: "ok" });
     mockResolveTemplateValuesForText.mockResolvedValue({});
   });
 
@@ -115,20 +115,16 @@ describe("insertExecution", () => {
     expect(mockMultiTokenPerformInsertSequence).not.toHaveBeenCalled();
   });
 
-  it("passes through manual paste results for multi-item execution", async () => {
-    mockMultiTokenPerformInsertSequence.mockResolvedValue({
-      success: false,
-      message: "paste manually",
-      needs_manual_paste: true,
-    });
+  it("rejects when paste simulation fails for multi-item execution", async () => {
+    mockMultiTokenPerformInsertSequence.mockRejectedValue(new Error("paste manually"));
 
-    const result = await executeOrderedInsertPayload({
-      text: "Alpha Beta",
-      templateText: "Alpha Beta",
-      parts: [{ kind: "text", text: "Alpha Beta" }],
-    });
-
-    expect(result).toEqual({ success: false, message: "paste manually", needs_manual_paste: true });
+    await expect(
+      executeOrderedInsertPayload({
+        text: "Alpha Beta",
+        templateText: "Alpha Beta",
+        parts: [{ kind: "text", text: "Alpha Beta" }],
+      }),
+    ).rejects.toThrow("paste manually");
   });
 
   it("treats middle-click on any selected row as ordered full-selection insert", () => {

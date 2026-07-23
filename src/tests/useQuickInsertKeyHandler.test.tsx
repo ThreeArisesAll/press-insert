@@ -23,7 +23,7 @@ describe("useQuickInsertKeyHandler", () => {
         return Promise.resolve([]);
       }
 
-      return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
+      return Promise.resolve({ success: true, message: "ok" });
     });
 
     act(() => {
@@ -92,24 +92,16 @@ describe("useQuickInsertKeyHandler", () => {
     });
   });
 
-  it("forwards manual paste results to the onInserted callback", async () => {
-    mockInvoke.mockResolvedValue({
-      success: false,
-      message: "Content copied to clipboard - please paste manually (Ctrl+V)",
-      needs_manual_paste: true,
-    });
-    const onInserted = vi.fn();
+  it("forwards insert errors to the onError callback", async () => {
+    mockInvoke.mockRejectedValue(new Error("Paste simulation failed"));
+    const onError = vi.fn();
 
-    renderHook(() => useQuickInsertKeyHandler({ onInserted }));
+    renderHook(() => useQuickInsertKeyHandler({ onError }));
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
-      expect(onInserted).toHaveBeenCalledWith({
-        success: false,
-        message: "Content copied to clipboard - please paste manually (Ctrl+V)",
-        needs_manual_paste: true,
-      });
+      expect(onError).toHaveBeenCalledWith(expect.any(Error));
     });
   });
 
@@ -151,7 +143,7 @@ describe("useQuickInsertKeyHandler", () => {
   });
 
   it("does not play success sound when insert fails", async () => {
-    mockInvoke.mockResolvedValue({ success: false, message: "Insert failed", needs_manual_paste: false });
+    mockInvoke.mockResolvedValue({ success: false, message: "Insert failed" });
 
     renderHook(() => useQuickInsertKeyHandler());
 

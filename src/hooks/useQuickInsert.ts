@@ -116,11 +116,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       const result = await executeOrderedContentInsert(orderedContents);
       if (result?.success) {
         playSound("/sounds/success-2.mp3");
-      } else if (result?.needs_manual_paste) {
-        enqueueNotification({
-          message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
-          type: "info",
-        });
       }
     } catch (err) {
       console.error("[useQuickInsert] Failed to insert content:", err);

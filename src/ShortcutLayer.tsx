@@ -41,14 +41,6 @@ export function ShortcutLayer({
   });
 
   useQuickInsertKeyHandler({
-    onInserted: (result) => {
-      if (result.needs_manual_paste) {
-        enqueueNotification({
-          message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
-          type: "info",
-        });
-      }
-    },
     onError: (error) => {
       const message = error instanceof Error ? error.message : String(error);
       enqueueNotification({ message: message || "Failed to insert content.", type: "error" });

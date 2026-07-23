@@ -77,7 +77,6 @@ pub struct FocusAnchorContext {
 pub struct CopyPasteResult {
     pub success: bool,
     pub message: String,
-    pub needs_manual_paste: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,22 +88,6 @@ pub enum PasteHotkeyMode {
 impl PasteHotkeyMode {
     #[cfg(test)]
     pub(crate) fn setting_label(self) -> &'static str {
-        match self {
-            Self::Standard => "Ctrl+V",
-            Self::CtrlShiftV => "Ctrl+Shift+V",
-        }
-    }
-
-    #[cfg(target_os = "macos")]
-    pub(crate) fn effective_paste_label(self) -> &'static str {
-        match self {
-            Self::Standard => "Cmd+V",
-            Self::CtrlShiftV => "Cmd+Shift+Option+V",
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    pub(crate) fn effective_paste_label(self) -> &'static str {
         match self {
             Self::Standard => "Ctrl+V",
             Self::CtrlShiftV => "Ctrl+Shift+V",
@@ -225,15 +208,6 @@ pub(crate) fn build_insert_success_result() -> CopyPasteResult {
     CopyPasteResult {
         success: true,
         message: "Content inserted successfully".to_string(),
-        needs_manual_paste: false,
-    }
-}
-
-pub(crate) fn build_manual_paste_result(message: String) -> CopyPasteResult {
-    CopyPasteResult {
-        success: false,
-        message,
-        needs_manual_paste: true,
     }
 }
 
@@ -274,16 +248,7 @@ mod tests {
     fn build_insert_success_result_fields() {
         let result = build_insert_success_result();
         assert!(result.success);
-        assert!(!result.needs_manual_paste);
         assert!(!result.message.is_empty());
-    }
-
-    #[test]
-    fn build_manual_paste_result_fields() {
-        let result = build_manual_paste_result("please paste manually".to_string());
-        assert!(!result.success);
-        assert!(result.needs_manual_paste);
-        assert_eq!(result.message, "please paste manually");
     }
 
     // --- render_template_text ---
@@ -447,12 +412,10 @@ mod tests {
         let result = CopyPasteResult {
             success: true,
             message: "ok".to_string(),
-            needs_manual_paste: false,
         };
         let json = serde_json::to_string(&result).expect("serialize");
         let deserialized: CopyPasteResult = serde_json::from_str(&json).expect("deserialize");
         assert!(deserialized.success);
-        assert!(!deserialized.needs_manual_paste);
         assert_eq!(deserialized.message, "ok");
     }
 }

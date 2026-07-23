@@ -14,9 +14,8 @@ use crate::shortcut::insert_flow::{
     prepare_main_window_insert,
 };
 use crate::shortcut::types::{
-    build_insert_success_result, build_manual_paste_result, get_insert_flow_thresholds,
-    prepare_insert_part_from_content, should_skip_file_prepare_error, CopyPasteResult,
-    FocusPreparationOptions, InsertFlowKind, PasteHotkeyMode,
+    build_insert_success_result, get_insert_flow_thresholds, prepare_insert_part_from_content,
+    should_skip_file_prepare_error, CopyPasteResult, FocusPreparationOptions, InsertFlowKind,
 };
 use tauri::AppHandle;
 
@@ -188,19 +187,7 @@ impl ShortcutGlobalState {
 
         match paste_error {
             None => Ok(build_insert_success_result()),
-            Some(e) => {
-                let paste_hotkey_label =
-                    if crate::shortcut::foreground::is_foreground_terminal_app() {
-                        PasteHotkeyMode::CtrlShiftV
-                    } else {
-                        PasteHotkeyMode::Standard
-                    }
-                    .effective_paste_label();
-                Ok(build_manual_paste_result(format!(
-                    "Copied to clipboard, please use {} to paste manually. ({})",
-                    paste_hotkey_label, e
-                )))
-            }
+            Some(e) => Err(format!("{}", e)),
         }
     }
 }
