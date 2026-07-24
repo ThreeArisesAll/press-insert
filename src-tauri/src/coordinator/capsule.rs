@@ -56,8 +56,8 @@ pub(crate) fn schedule_capsule_idle(inner: &Arc<Inner>, delay_ms: u64) {
         tokio::time::sleep(std::time::Duration::from_millis(delay_ms)).await;
         // Must have both dictation **and** QA idle to hide capsule. Otherwise old dictation Done timer
         // tail would accidentally hide capsule during new QA recording/thinking (issue #118 v2 reproduction).
-        let dictation_idle = inner_clone.state.lock().phase == SessionPhase::Idle;
-        let qa_idle = inner_clone.qa_state.lock().phase == QaPhase::Idle;
+        let dictation_idle = inner_clone.session.state.lock().phase == SessionPhase::Idle;
+        let qa_idle = inner_clone.qa.qa_state.lock().phase == QaPhase::Idle;
         if dictation_idle && qa_idle {
             emit_capsule(&inner_clone, CapsuleState::Idle, 0.0, 0, None, None);
         }
@@ -73,10 +73,13 @@ pub(crate) fn emit_capsule(
     inserted_chars: Option<u32>,
 ) {
     // Log before app handle validation, for GUI-free tests to assert "hotkey pressed → which capsule was shown".
-    *inner.last_capsule_state.lock() = Some(state);
+    *inner.qa.last_capsule_state.lock() = Some(state);
     let app_opt = inner.app.lock().clone();
     let Some(app) = app_opt else { return };
-    let translation = inner.translation_modifier_seen.load(Ordering::SeqCst);
+    let translation = inner
+        .session
+        .translation_modifier_seen
+        .load(Ordering::SeqCst);
     let payload = CapsulePayload {
         state,
         level,
@@ -226,13 +229,13 @@ pub(crate) fn maybe_position_capsule_bottom_center<R: tauri::Runtime>(
         return;
     };
     {
-        let last = inner.capsule_layout.lock();
+        let last = inner.qa.capsule_layout.lock();
         if last.as_ref() == Some(&next) {
             return;
         }
     }
     if crate::window::position_capsule_bottom_center(window, translation_active).is_ok() {
-        let mut last = inner.capsule_layout.lock();
+        let mut last = inner.qa.capsule_layout.lock();
         *last = Some(next);
     }
 }

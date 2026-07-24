@@ -12,14 +12,17 @@ use super::*;
 const HOTKEY_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(250);
 
 pub(super) async fn handle_pressed_edge(inner: &Arc<Inner>) {
-    let was_held = inner.hotkey_trigger_held.swap(true, Ordering::SeqCst);
+    let was_held = inner
+        .hotkeys
+        .hotkey_trigger_held
+        .swap(true, Ordering::SeqCst);
     if !was_held {
         // Debounce: adjacent edges < HOTKEY_DEBOUNCE are discarded directly, logged for troubleshooting.
         // Complements `hotkey_trigger_held`: held prevents press-without-release, this check prevents
         // press-release-press too fast. Each valid edge updates the timestamp.
         let now = std::time::Instant::now();
         let too_soon = {
-            let mut last = inner.last_hotkey_dispatch_at.lock();
+            let mut last = inner.hotkeys.last_hotkey_dispatch_at.lock();
             let drop = matches!(*last, Some(t) if now.duration_since(t) < HOTKEY_DEBOUNCE);
             if !drop {
                 *last = Some(now);
@@ -43,8 +46,8 @@ pub(super) async fn handle_pressed_edge(inner: &Arc<Inner>) {
 }
 
 pub(super) async fn handle_pressed(inner: &Arc<Inner>) {
-    let mode = inner.prefs.get().hotkey.mode;
-    let phase = inner.state.lock().phase;
+    let mode = inner.stores.prefs.get().hotkey.mode;
+    let phase = inner.session.state.lock().phase;
     log::info!("[coord] hotkey pressed (mode={mode:?}, phase={phase:?})");
     match (mode, phase) {
         (HotkeyMode::Toggle, SessionPhase::Idle) => {
@@ -52,6 +55,7 @@ pub(super) async fn handle_pressed(inner: &Arc<Inner>) {
             // avoids third consecutive press misfire (capsule still in exit animation cycle, issue #545).
             let now = std::time::Instant::now();
             let on_cooldown = inner
+                .session
                 .session_cooldown_until
                 .lock()
                 .map(|deadline| now < deadline)
@@ -80,7 +84,10 @@ pub(super) async fn handle_pressed(inner: &Arc<Inner>) {
 }
 
 pub(super) async fn handle_released_edge(inner: &Arc<Inner>) {
-    let was_held = inner.hotkey_trigger_held.swap(false, Ordering::SeqCst);
+    let was_held = inner
+        .hotkeys
+        .hotkey_trigger_held
+        .swap(false, Ordering::SeqCst);
     if was_held {
         if edge_routes_to_qa(inner) {
             return;
@@ -90,8 +97,8 @@ pub(super) async fn handle_released_edge(inner: &Arc<Inner>) {
 }
 
 pub(super) async fn handle_released(inner: &Arc<Inner>) {
-    let mode = inner.prefs.get().hotkey.mode;
-    let phase = inner.state.lock().phase;
+    let mode = inner.stores.prefs.get().hotkey.mode;
+    let phase = inner.session.state.lock().phase;
     log::info!("[coord] hotkey released (mode={mode:?}, phase={phase:?})");
     match (mode, phase) {
         (HotkeyMode::Hold, SessionPhase::Listening) => {
@@ -110,5 +117,6 @@ pub(super) async fn handle_released(inner: &Arc<Inner>) {
 /// An active dictation session always takes priority — otherwise QA would grab the same
 /// microphone, causing double-capture on PipeWire or cpal refusal on macOS/Windows (audit 3.3.1).
 fn edge_routes_to_qa(inner: &Arc<Inner>) -> bool {
-    inner.qa_state.lock().panel_visible && matches!(inner.state.lock().phase, SessionPhase::Idle)
+    inner.qa.qa_state.lock().panel_visible
+        && matches!(inner.session.state.lock().phase, SessionPhase::Idle)
 }

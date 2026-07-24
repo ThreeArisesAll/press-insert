@@ -108,7 +108,7 @@ pub(crate) async fn run_streaming_polish(
 
     // 3. Call streaming polish, on_delta pushes to mpsc; should_cancel checks dictation cancel flag.
     let inner_for_cancel = Arc::clone(inner);
-    let should_cancel = move || inner_for_cancel.state.lock().cancelled;
+    let should_cancel = move || inner_for_cancel.session.state.lock().cancelled;
     let outcome = polish_or_passthrough_streaming(
         raw,
         mode,
@@ -178,7 +178,7 @@ pub(crate) async fn run_streaming_polish(
                 None => (text, None),
             };
             // Write final_text back to clipboard (enabled by default, works on macOS/Windows).
-            if inner.prefs.get().streaming_insert_save_clipboard {
+            if inner.stores.prefs.get().streaming_insert_save_clipboard {
                 match arboard::Clipboard::new().and_then(|mut cb| cb.set_text(final_text.clone())) {
                     Ok(()) => log::info!(
                         "[coord] streaming_insert: final text written to clipboard ({} chars)",

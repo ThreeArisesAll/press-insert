@@ -34,7 +34,7 @@ pub(crate) fn take_matching_prepared_windows_ime_session(
 
 #[cfg(target_os = "windows")]
 pub(crate) fn restore_prepared_windows_ime_session(inner: &Arc<Inner>, session_id: SessionId) {
-    let state = inner.state.lock();
+    let state = inner.session.state.lock();
     let prepared = {
         let mut slot = inner.prepared_windows_ime_session.lock();
         // ponytail: slot is always consumed (take_matching removes it), but only restore

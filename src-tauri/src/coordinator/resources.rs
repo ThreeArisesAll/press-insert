@@ -8,7 +8,7 @@ use tauri::Manager;
 
 use super::{emit_capsule, ActiveAsr, Inner, COORDINATOR_GLOBAL_TIMEOUT_SECS};
 
-pub(super) struct SessionResource<T> {
+pub(crate) struct SessionResource<T> {
     pub(super) session_id: SessionId,
     resource: T,
 }
@@ -26,7 +26,7 @@ impl<T> SessionResource<T> {
     }
 }
 
-pub(super) struct SharedRecordingMuteState {
+pub(crate) struct SharedRecordingMuteState {
     guard: Option<crate::audio_mute::AudioMuteGuard>,
     holders: u32,
 }
@@ -52,11 +52,11 @@ pub(super) fn take_session_resource<T>(
 }
 
 pub(super) fn store_asr_for_session(inner: &Arc<Inner>, session_id: SessionId, asr: ActiveAsr) {
-    *inner.asr.lock() = Some(SessionResource::new(session_id, asr));
+    *inner.session.asr.lock() = Some(SessionResource::new(session_id, asr));
 }
 
 pub(super) fn take_asr_for_session(inner: &Arc<Inner>, session_id: SessionId) -> Option<ActiveAsr> {
-    let mut slot = inner.asr.lock();
+    let mut slot = inner.session.asr.lock();
     take_session_resource(&mut slot, session_id)
 }
 
@@ -147,11 +147,17 @@ pub(super) fn store_recorder_for_session(
     session_id: SessionId,
     recorder: Recorder,
 ) {
-    *inner.recorder.lock() = Some(SessionResource::new(session_id, recorder));
+    *inner.session.recorder.lock() = Some(SessionResource::new(session_id, recorder));
 }
 
 pub(super) fn selected_microphone_device_name(inner: &Arc<Inner>) -> Option<String> {
-    let name = inner.prefs.get().microphone_device_name.trim().to_string();
+    let name = inner
+        .stores
+        .prefs
+        .get()
+        .microphone_device_name
+        .trim()
+        .to_string();
     if name.is_empty() {
         None
     } else {
@@ -181,12 +187,12 @@ pub(super) fn stop_microphone_preview_monitor(inner: &Arc<Inner>, owner: &str) {
 /// while the shell-out runs. Parking-lot `Mutex` guards never cross an await
 /// (they live entirely inside the blocking task). Audit 3.2.4.
 pub(super) async fn acquire_recording_mute(inner: &Arc<Inner>, owner: &'static str) {
-    if !inner.prefs.get().mute_during_recording {
+    if !inner.stores.prefs.get().mute_during_recording {
         return;
     }
     let inner = Arc::clone(inner);
     let join_result = tokio::task::spawn_blocking(move || {
-        let mut mute = inner.recording_mute.lock();
+        let mut mute = inner.session.recording_mute.lock();
         if mute.holders == 0 {
             match crate::audio_mute::AudioMuteGuard::activate() {
                 Ok(guard) => {
@@ -231,7 +237,7 @@ pub(super) async fn acquire_recording_mute(inner: &Arc<Inner>, owner: &'static s
 pub(super) fn release_recording_mute(inner: &Arc<Inner>, owner: &'static str) {
     let inner = Arc::clone(inner);
     let work = move || {
-        let mut mute = inner.recording_mute.lock();
+        let mut mute = inner.session.recording_mute.lock();
         if mute.holders == 0 {
             return;
         }
@@ -250,7 +256,7 @@ pub(super) fn release_recording_mute(inner: &Arc<Inner>, owner: &'static str) {
 }
 
 pub(super) fn stop_qa_recorder(inner: &Arc<Inner>) {
-    if let Some(rec) = inner.qa_recorder.lock().take() {
+    if let Some(rec) = inner.qa.qa_recorder.lock().take() {
         rec.stop();
         release_recording_mute(inner, "qa");
     }
@@ -260,7 +266,7 @@ pub(super) fn take_recorder_for_session(
     inner: &Arc<Inner>,
     session_id: SessionId,
 ) -> Option<Recorder> {
-    let mut slot = inner.recorder.lock();
+    let mut slot = inner.session.recorder.lock();
     take_session_resource(&mut slot, session_id)
 }
 
@@ -278,7 +284,7 @@ pub(super) fn discard_startup_resources_for_session(inner: &Arc<Inner>, session_
 
 pub(super) fn stop_recorder_if_pending_start_stop(inner: &Arc<Inner>) {
     let (should_stop, session_id) = {
-        let state = inner.state.lock();
+        let state = inner.session.state.lock();
         (
             state.phase == SessionPhase::Starting && state.pending_stop,
             state.session_id,
@@ -290,7 +296,7 @@ pub(super) fn stop_recorder_if_pending_start_stop(inner: &Arc<Inner>) {
     if let Some(rec) = take_recorder_for_session(inner, session_id) {
         rec.stop();
         release_recording_mute(inner, "dictation");
-        let elapsed = inner.state.lock().started_at.elapsed().as_millis() as u64;
+        let elapsed = inner.session.state.lock().started_at.elapsed().as_millis() as u64;
         emit_capsule(inner, CapsuleState::Transcribing, 0.0, elapsed, None, None);
         log::info!("[coord] stopped recorder while ASR is still connecting");
     }

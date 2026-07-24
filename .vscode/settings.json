@@ -9,5 +9,5 @@
   ],
   "rust-analyzer.cargo.features": ["tauri-test"],
   "chatgpt.openOnStartup": false,
-  "python.languageServer": "None"
+  "python.languageServer": "Default"
 }

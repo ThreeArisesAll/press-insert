@@ -8,7 +8,7 @@ use super::*;
 
 pub(crate) fn request_stop_during_starting(inner: &Arc<Inner>, reason: &str) {
     {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         if !request_stop_during_starting_state(&mut state) {
             return;
         }
@@ -91,7 +91,7 @@ fn handle_streaming_open_session<E: std::fmt::Display>(
 
 pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
     let current_session_id = {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         let Some(session_id) =
             begin_session_state(&mut state, capture_focus_target(), capture_frontmost_app())
         else {
@@ -109,13 +109,14 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         store_prepared_windows_ime_session(&mut slots, current_session_id, prepared);
     }
     inner
+        .session
         .translation_modifier_seen
         .store(false, Ordering::SeqCst);
 
     #[cfg(any(debug_assertions, test))]
     if hotkey_injection_dry_run_enabled() {
         emit_capsule(inner, CapsuleState::Recording, 0.0, 0, None, None);
-        inner.state.lock().phase = SessionPhase::Listening;
+        inner.session.state.lock().phase = SessionPhase::Listening;
         log::info!("[coord] session started (hotkey-injection dry-run)");
         return Ok(());
     }
@@ -233,7 +234,7 @@ pub(crate) async fn start_recorder_for_starting(
     let last_emit_at = Arc::new(Mutex::new(None::<Instant>));
     const LEVEL_EMIT_MIN_INTERVAL_MS: u64 = 33;
     let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
-        let phase = inner_for_level.state.lock().phase;
+        let phase = inner_for_level.session.state.lock().phase;
         if phase != SessionPhase::Listening && phase != SessionPhase::Starting {
             return;
         }
@@ -248,6 +249,7 @@ pub(crate) async fn start_recorder_for_starting(
             *last = Some(now);
         }
         let elapsed = inner_for_level
+            .session
             .state
             .lock()
             .started_at
@@ -266,8 +268,8 @@ pub(crate) async fn start_recorder_for_starting(
     let microphone_device_name = selected_microphone_device_name(inner);
     stop_microphone_preview_monitor(inner, "dictation recorder");
     acquire_recording_mute(inner, "dictation").await;
-    let audio_archive_path = if inner.prefs.get().record_audio_for_debug {
-        let prefs = inner.prefs.get();
+    let audio_archive_path = if inner.stores.prefs.get().record_audio_for_debug {
+        let prefs = inner.stores.prefs.get();
         let _ = crate::persistence::prune_recordings(
             prefs.history_retention_days,
             prefs.audio_recording_max_entries,
@@ -284,6 +286,7 @@ pub(crate) async fn start_recorder_for_starting(
     ) {
         Ok((rec, runtime_errors, archive_active)) => {
             inner
+                .session
                 .audio_archive_active
                 .store(archive_active, std::sync::atomic::Ordering::Relaxed);
             store_recorder_for_session(inner, session_id, rec);
@@ -304,7 +307,7 @@ pub(crate) async fn start_recorder_for_starting(
             );
             restore_prepared_windows_ime_session(inner, session_id);
             release_recording_mute(inner, "dictation");
-            inner.state.lock().phase = SessionPhase::Idle;
+            inner.session.state.lock().phase = SessionPhase::Idle;
             schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
             return Err(e.to_string());
         }
@@ -314,13 +317,13 @@ pub(crate) async fn start_recorder_for_starting(
 }
 
 pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receiver<RecorderError>) {
-    let captured_session_id = inner.state.lock().session_id;
+    let captured_session_id = inner.session.state.lock().session_id;
     let inner = Arc::clone(inner);
     std::thread::Builder::new()
         .name("press-insert-recorder-error-monitor".into())
         .spawn(move || {
             if let Ok(err) = rx.recv() {
-                let current_session_id = inner.state.lock().session_id;
+                let current_session_id = inner.session.state.lock().session_id;
                 if captured_session_id != current_session_id {
                     log::warn!(
                         "[coord] recorder error from stale session {} dropped (current={}, err={})",
@@ -339,7 +342,7 @@ pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receive
 
 pub(crate) fn abort_recording_with_error(inner: &Arc<Inner>, message: String) {
     let Some(abort) = ({
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         begin_recording_abort_before_restore(&mut state)
     }) else {
         return;
@@ -348,7 +351,7 @@ pub(crate) fn abort_recording_with_error(inner: &Arc<Inner>, message: String) {
     discard_startup_resources_for_session(inner, abort.session_id);
     restore_prepared_windows_ime_session(inner, abort.session_id);
     {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         publish_abort_idle_after_restore(&mut state, abort.session_id);
     }
 
@@ -376,7 +379,7 @@ pub(crate) async fn start_recorder_and_enter_listening(
 
 pub(crate) async fn finish_starting_session(inner: &Arc<Inner>, session_id: SessionId) {
     let outcome = {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         finish_starting_session_state(&mut state, session_id)
     };
     match outcome {
@@ -426,7 +429,7 @@ pub(crate) fn dictation_error_code(
 
 pub(crate) fn cancel_session(inner: &Arc<Inner>) {
     let Some(decision) = ({
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         let phase = state.phase;
         let decision = begin_cancel_session_state(&mut state);
         if phase == SessionPhase::Inserting {
@@ -441,10 +444,10 @@ pub(crate) fn cancel_session(inner: &Arc<Inner>) {
     cancel_asr_for_session(inner, decision.session_id);
     restore_prepared_windows_ime_session(inner, decision.session_id);
     if decision.phase != SessionPhase::Processing {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         finish_cancel_session_state(&mut state, decision);
         let now = std::time::Instant::now();
-        *inner.session_cooldown_until.lock() =
+        *inner.session.session_cooldown_until.lock() =
             Some(now + std::time::Duration::from_millis(POST_SESSION_COOLDOWN_MS));
     }
     emit_capsule(inner, CapsuleState::Cancelled, 0.0, 0, None, None);

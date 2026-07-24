@@ -8,7 +8,7 @@ fn emit_qa_state(inner: &Arc<Inner>, payload: serde_json::Value) {
 }
 
 fn cancel_qa_asr(inner: &Arc<Inner>) {
-    if let Some(asr) = inner.qa_asr.lock().take() {
+    if let Some(asr) = inner.qa.qa_asr.lock().take() {
         cancel_active_asr(asr);
     }
 }
@@ -36,13 +36,13 @@ pub(crate) fn spawn_qa_recorder_error_monitor(
     inner: &Arc<Inner>,
     rx: mpsc::Receiver<RecorderError>,
 ) {
-    let captured_session_id = inner.qa_state.lock().session_id;
+    let captured_session_id = inner.qa.qa_state.lock().session_id;
     let inner = Arc::clone(inner);
     std::thread::Builder::new()
         .name("press-insert-qa-recorder-error-monitor".into())
         .spawn(move || {
             if let Ok(err) = rx.recv() {
-                let current_session_id = inner.qa_state.lock().session_id;
+                let current_session_id = inner.qa.qa_state.lock().session_id;
                 if captured_session_id != current_session_id {
                     log::warn!(
                         "[coord] QA recorder error from stale session {} dropped (current={}, err={})",
@@ -61,7 +61,7 @@ pub(crate) fn spawn_qa_recorder_error_monitor(
 
 pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     {
-        let mut state = inner.qa_state.lock();
+        let mut state = inner.qa.qa_state.lock();
         if !state.panel_visible || state.phase != QaPhase::Idle {
             return Ok(());
         }
@@ -71,12 +71,12 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         state.front_app = capture_frontmost_app();
         state.selection = None;
     }
-    inner.qa_stream_cancelled.store(false, Ordering::SeqCst);
+    inner.qa.qa_stream_cancelled.store(false, Ordering::SeqCst);
 
     #[cfg(target_os = "windows")]
     {
         let saved_target = {
-            let mut state = inner.qa_state.lock();
+            let mut state = inner.qa.qa_state.lock();
             if let Some(current_external) = capture_external_focus_target() {
                 state.qa_focus_target = Some(current_external);
             }
@@ -90,9 +90,9 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         crate::window::refocus_qa_window(&app);
     }
     let selection_preview_text = selection.as_ref().map(|s| s.text.clone());
-    inner.qa_state.lock().selection = selection;
+    inner.qa.qa_state.lock().selection = selection;
 
-    let messages = inner.qa_state.lock().messages.clone();
+    let messages = inner.qa.qa_state.lock().messages.clone();
     emit_qa_state(
         inner,
         serde_json::json!({
@@ -125,13 +125,13 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
     let consumer = qa_asr.recorder_consumer();
-    *inner.qa_asr.lock() = Some(qa_asr.active_asr());
+    *inner.qa.qa_asr.lock() = Some(qa_asr.active_asr());
 
     let inner_for_level = Arc::clone(inner);
     let last_emit_at = Arc::new(Mutex::new(None::<Instant>));
     const LEVEL_EMIT_MIN_INTERVAL_MS: u64 = 33;
     let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
-        let phase = inner_for_level.qa_state.lock().phase;
+        let phase = inner_for_level.qa.qa_state.lock().phase;
         if phase != QaPhase::Recording {
             return;
         }
@@ -164,9 +164,10 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     match Recorder::start(microphone_device_name, consumer, level_handler, None) {
         Ok((rec, runtime_errors, archive_active)) => {
             inner
+                .session
                 .audio_archive_active
                 .store(archive_active, std::sync::atomic::Ordering::Relaxed);
-            *inner.qa_recorder.lock() = Some(rec);
+            *inner.qa.qa_recorder.lock() = Some(rec);
             spawn_qa_recorder_error_monitor(inner, runtime_errors);
         }
         Err(e) => {
@@ -186,11 +187,11 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err(e);
     }
 
-    if inner.qa_state.lock().cancelled {
+    if inner.qa.qa_state.lock().cancelled {
         log::info!("[coord] QA cancel raced during open_session — aborting begin");
         cancel_qa_asr(inner);
         stop_qa_recorder(inner);
-        inner.qa_state.lock().phase = QaPhase::Idle;
+        inner.qa.qa_state.lock().phase = QaPhase::Idle;
         return Ok(());
     }
 
@@ -201,7 +202,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
 pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     {
-        let mut state = inner.qa_state.lock();
+        let mut state = inner.qa.qa_state.lock();
         if state.phase != QaPhase::Recording {
             return Ok(());
         }
@@ -214,10 +215,10 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     stop_qa_recorder(inner);
 
-    let asr = match inner.qa_asr.lock().take() {
+    let asr = match inner.qa.qa_asr.lock().take() {
         Some(a) => a,
         None => {
-            inner.qa_state.lock().phase = QaPhase::Idle;
+            inner.qa.qa_state.lock().phase = QaPhase::Idle;
             return Ok(());
         }
     };
@@ -234,7 +235,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    if inner.qa_state.lock().cancelled {
+    if inner.qa.qa_state.lock().cancelled {
         log::info!("[coord] QA cancel detected after ASR — discarding transcript");
         finish_qa_idle_silently(inner);
         return Ok(());
@@ -248,7 +249,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     }
 
     let user_content = {
-        let st = inner.qa_state.lock();
+        let st = inner.qa.qa_state.lock();
         let is_first_turn = st.messages.is_empty();
         let sel_text = st
             .selection
@@ -259,6 +260,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     };
 
     inner
+        .qa
         .qa_state
         .lock()
         .messages
@@ -267,7 +269,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             content: user_content,
         });
 
-    let messages = inner.qa_state.lock().messages.clone();
+    let messages = inner.qa.qa_state.lock().messages.clone();
     emit_qa_state(
         inner,
         serde_json::json!({
@@ -278,19 +280,19 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     emit_capsule(inner, CapsuleState::Polishing, 0.0, 0, None, None);
 
-    let prefs = inner.prefs.get();
+    let prefs = inner.stores.prefs.get();
     let working_languages = prefs.working_languages.clone();
     let language_variants = prefs.language_variants.clone();
     let llm_thinking_enabled = prefs.llm_thinking_enabled;
     let (messages_for_llm, front_app) = {
-        let st = inner.qa_state.lock();
+        let st = inner.qa.qa_state.lock();
         (st.messages.clone(), st.front_app.clone())
     };
 
-    let captured_session_id = inner.qa_state.lock().session_id;
+    let captured_session_id = inner.qa.qa_state.lock().session_id;
     let inner_for_delta = Arc::clone(inner);
     let on_delta = move |chunk: &str| {
-        let cur_id = inner_for_delta.qa_state.lock().session_id;
+        let cur_id = inner_for_delta.qa.qa_state.lock().session_id;
         if cur_id != captured_session_id {
             return;
         }
@@ -303,7 +305,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         );
     };
 
-    let cancel_flag = Arc::clone(&inner.qa_stream_cancelled);
+    let cancel_flag = Arc::clone(&inner.qa.qa_stream_cancelled);
     let should_cancel = move || cancel_flag.load(Ordering::Relaxed);
 
     let answer = match answer_chat_dispatch(
@@ -320,20 +322,21 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         Ok(s) => s,
         Err(e) => {
             log::error!("[coord] QA: LLM answer failed: {e}");
-            inner.qa_state.lock().messages.pop();
+            inner.qa.qa_state.lock().messages.pop();
             finish_qa_with_error(inner, format!("Failed to answer: {e}"));
             return Err(e.to_string());
         }
     };
 
-    if inner.qa_state.lock().cancelled {
+    if inner.qa.qa_state.lock().cancelled {
         log::info!("[coord] QA cancel detected before answer — discarding");
-        inner.qa_state.lock().messages.pop();
+        inner.qa.qa_state.lock().messages.pop();
         finish_qa_idle_silently(inner);
         return Ok(());
     }
 
     inner
+        .qa
         .qa_state
         .lock()
         .messages
@@ -342,7 +345,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             content: answer.clone(),
         });
 
-    let messages = inner.qa_state.lock().messages.clone();
+    let messages = inner.qa.qa_state.lock().messages.clone();
     emit_qa_state(
         inner,
         serde_json::json!({
@@ -369,7 +372,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             dictionary_entry_count: None,
             has_audio_recording: None,
         };
-        if let Err(e) = inner.history.append_with_retention(
+        if let Err(e) = inner.stores.history.append_with_retention(
             session,
             prefs.history_retention_days,
             prefs.history_max_entries,
@@ -378,13 +381,13 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    inner.qa_state.lock().phase = QaPhase::Idle;
+    inner.qa.qa_state.lock().phase = QaPhase::Idle;
     Ok(())
 }
 
 pub(crate) fn finish_qa_with_error(inner: &Arc<Inner>, message: String) {
     stop_qa_recorder(inner);
-    let messages = inner.qa_state.lock().messages.clone();
+    let messages = inner.qa.qa_state.lock().messages.clone();
     emit_qa_state(
         inner,
         serde_json::json!({
@@ -395,13 +398,13 @@ pub(crate) fn finish_qa_with_error(inner: &Arc<Inner>, message: String) {
     );
     emit_capsule(inner, CapsuleState::Error, 0.0, 0, Some(message), None);
     schedule_capsule_idle(inner, 1500);
-    let mut state = inner.qa_state.lock();
+    let mut state = inner.qa.qa_state.lock();
     state.phase = QaPhase::Idle;
     state.cancelled = false;
 }
 
 pub(crate) fn finish_qa_idle_silently(inner: &Arc<Inner>) {
-    let messages = inner.qa_state.lock().messages.clone();
+    let messages = inner.qa.qa_state.lock().messages.clone();
     emit_qa_state(
         inner,
         serde_json::json!({
@@ -410,7 +413,7 @@ pub(crate) fn finish_qa_idle_silently(inner: &Arc<Inner>) {
         }),
     );
     emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
-    let mut state = inner.qa_state.lock();
+    let mut state = inner.qa.qa_state.lock();
     state.phase = QaPhase::Idle;
     state.cancelled = false;
     state.selection = None;
@@ -418,18 +421,18 @@ pub(crate) fn finish_qa_idle_silently(inner: &Arc<Inner>) {
 
 pub(crate) fn cancel_qa_session(inner: &Arc<Inner>) {
     let phase = {
-        let mut st = inner.qa_state.lock();
+        let mut st = inner.qa.qa_state.lock();
         if st.phase == QaPhase::Idle {
             return;
         }
         st.cancelled = true;
         st.phase
     };
-    inner.qa_stream_cancelled.store(true, Ordering::SeqCst);
+    inner.qa.qa_stream_cancelled.store(true, Ordering::SeqCst);
     stop_qa_recorder(inner);
     cancel_qa_asr(inner);
     if phase != QaPhase::Processing {
-        inner.qa_state.lock().phase = QaPhase::Idle;
+        inner.qa.qa_state.lock().phase = QaPhase::Idle;
     }
     log::info!("[coord] QA session cancelled (was {phase:?})");
 }

@@ -20,20 +20,20 @@ pub(crate) fn abort_dictation_with_error(
         None,
     );
     restore_prepared_windows_ime_session(inner, session_id);
-    inner.state.lock().phase = SessionPhase::Idle;
+    inner.session.state.lock().phase = SessionPhase::Idle;
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
 }
 
 pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let current_session_id = {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         let Some(session_id) = start_processing_if_listening(&mut state) else {
             return Ok(());
         };
         session_id
     };
 
-    let elapsed = inner.state.lock().started_at.elapsed().as_millis() as u64;
+    let elapsed = inner.session.state.lock().started_at.elapsed().as_millis() as u64;
     emit_capsule(inner, CapsuleState::Transcribing, 0.0, elapsed, None, None);
 
     if let Some(rec) = take_recorder_for_session(inner, current_session_id) {
@@ -45,7 +45,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         Some(a) => a,
         None => {
             restore_prepared_windows_ime_session(inner, current_session_id);
-            inner.state.lock().phase = SessionPhase::Idle;
+            inner.session.state.lock().phase = SessionPhase::Idle;
             return Ok(());
         }
     };
@@ -72,11 +72,11 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    if inner.state.lock().cancelled {
+    if inner.session.state.lock().cancelled {
         log::info!("[coord] cancel detected after ASR — discarding transcript");
         restore_prepared_windows_ime_session(inner, current_session_id);
         {
-            let mut state = inner.state.lock();
+            let mut state = inner.session.state.lock();
             state.phase = SessionPhase::Idle;
             state.focus_target = None;
         }
@@ -100,7 +100,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             created_at: Utc::now().to_rfc3339(),
             raw_transcript: raw.text.clone(),
             final_text: String::new(),
-            mode: inner.prefs.get().default_mode,
+            mode: inner.stores.prefs.get().default_mode,
             style_pack_id: None,
             translation_active: false,
             polish_source: None,
@@ -110,10 +110,10 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             error_code: Some("emptyTranscript".to_string()),
             duration_ms: Some(raw.duration_ms),
             dictionary_entry_count: Some(enabled_phrases(inner).len() as u32),
-            has_audio_recording: Some(inner.audio_archive_active.load(Ordering::Relaxed)),
+            has_audio_recording: Some(inner.session.audio_archive_active.load(Ordering::Relaxed)),
         };
-        let prefs_snapshot = inner.prefs.get();
-        if let Err(e) = inner.history.append_with_retention(
+        let prefs_snapshot = inner.stores.prefs.get();
+        if let Err(e) = inner.stores.history.append_with_retention(
             session,
             prefs_snapshot.history_retention_days,
             prefs_snapshot.history_max_entries,
@@ -129,14 +129,14 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err("ASR returned empty transcript".to_string());
     }
 
-    let correction_rules = match inner.correction_rules.list() {
+    let correction_rules = match inner.stores.correction_rules.list() {
         Ok(rules) => rules,
         Err(e) => {
             log::warn!("[coord] load correction rules failed: {e}; continue without correction");
             Vec::new()
         }
     };
-    let front_app = inner.state.lock().front_app.clone();
+    let front_app = inner.session.state.lock().front_app.clone();
     if !correction_rules.is_empty() {
         let corrected = apply_correction_rules(&raw.text, &correction_rules);
         if corrected != raw.text {
@@ -151,8 +151,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     emit_capsule(inner, CapsuleState::Polishing, 0.0, elapsed, None, None);
 
-    let prefs = inner.prefs.get();
+    let prefs = inner.stores.prefs.get();
     let pack = match inner
+        .stores
         .style_packs
         .get_or_default_active(&prefs.active_style_pack_id)
     {
@@ -172,8 +173,11 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let style_system_prompt = pack.prompt.clone();
     let raw_uses_llm = mode == PolishMode::Raw && super::raw_style_pack_uses_llm(&pack);
     let translation_target = prefs.translation_target_language.trim().to_string();
-    let translation_active =
-        inner.translation_modifier_seen.load(Ordering::SeqCst) && !translation_target.is_empty();
+    let translation_active = inner
+        .session
+        .translation_modifier_seen
+        .load(Ordering::SeqCst)
+        && !translation_target.is_empty();
     log::info!(
         "[style-pack] runtime dispatch session_id={} active_pack={} kind={:?} mode={:?} raw_chars={} prompt_chars={} raw_uses_llm={} translation_active={} hotwords={} working_languages={:?}",
         current_session_id,
@@ -194,6 +198,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         && polish_context_window_minutes > 0
     {
         match inner
+            .stores
             .history
             .recent_within_minutes(polish_context_window_minutes)
         {
@@ -278,7 +283,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         already_streamed,
     );
     let proceed_to_insert = {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         if state.cancelled && !already_streamed {
             state.phase = SessionPhase::Idle;
             false
@@ -296,9 +301,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
-    let focus_target = inner.state.lock().focus_target;
+    let focus_target = inner.session.state.lock().focus_target;
     let focus_ready_for_paste = restore_focus_target_if_possible(focus_target);
-    let prefs = inner.prefs.get();
+    let prefs = inner.stores.prefs.get();
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
     let status = if already_streamed {
         log::info!(
@@ -337,7 +342,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     restore_prepared_windows_ime_session(inner, current_session_id);
     let inserted_chars = polished.chars().count() as u32;
 
-    let total_hits: u64 = match inner.vocab.record_hits(&polished) {
+    let total_hits: u64 = match inner.stores.vocab.record_hits(&polished) {
         Ok(n) => n,
         Err(e) => {
             log::error!("[coord] record_hits failed: {e}");
@@ -361,7 +366,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     let history_session_id = current_session_id.to_string();
     let history_created_at = Utc::now().to_rfc3339();
-    let prefs_snapshot = inner.prefs.get();
+    let prefs_snapshot = inner.stores.prefs.get();
     let session = DictationSession {
         id: history_session_id.clone(),
         created_at: history_created_at.clone(),
@@ -377,9 +382,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         error_code,
         duration_ms: Some(raw.duration_ms),
         dictionary_entry_count: Some(total_hits.min(u32::MAX as u64) as u32),
-        has_audio_recording: Some(inner.audio_archive_active.load(Ordering::Relaxed)),
+        has_audio_recording: Some(inner.session.audio_archive_active.load(Ordering::Relaxed)),
     };
-    if let Err(e) = inner.history.append_with_retention(
+    if let Err(e) = inner.stores.history.append_with_retention(
         session,
         prefs_snapshot.history_retention_days,
         prefs_snapshot.history_max_entries,
@@ -402,12 +407,12 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     );
 
     {
-        let mut state = inner.state.lock();
+        let mut state = inner.session.state.lock();
         state.phase = SessionPhase::Idle;
         state.focus_target = None;
     }
     let now = std::time::Instant::now();
-    *inner.session_cooldown_until.lock() =
+    *inner.session.session_cooldown_until.lock() =
         Some(now + std::time::Duration::from_millis(POST_SESSION_COOLDOWN_MS));
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
 

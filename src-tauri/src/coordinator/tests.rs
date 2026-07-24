@@ -95,7 +95,10 @@ async fn hotkey_injection_gate_logs_pressed_and_cancels() {
     let coordinator = Coordinator::new();
     coordinator.inject_hotkey_click_for_dev().await.unwrap();
 
-    assert_eq!(coordinator.inner.state.lock().phase, SessionPhase::Idle);
+    assert_eq!(
+        coordinator.inner.session.state.lock().phase,
+        SessionPhase::Idle
+    );
 }
 
 #[tokio::test]
@@ -103,16 +106,16 @@ async fn begin_session_dry_run_enters_listening_and_clears_stale_edges() {
     let _guard = dry_run_guard().await;
 
     let coordinator = Coordinator::new();
-    let old_session_id = coordinator.inner.state.lock().session_id;
+    let old_session_id = coordinator.inner.session.state.lock().session_id;
     {
-        let mut state = coordinator.inner.state.lock();
+        let mut state = coordinator.inner.session.state.lock();
         state.pending_stop = true;
         state.cancelled = true;
     }
 
     coordinator.start_dictation().await.unwrap();
 
-    let state = coordinator.inner.state.lock();
+    let state = coordinator.inner.session.state.lock();
     assert_eq!(state.phase, SessionPhase::Listening);
     assert!(!state.pending_stop);
     assert!(!state.cancelled);
@@ -125,7 +128,7 @@ async fn begin_session_ignores_non_idle_phase() {
 
     let coordinator = Coordinator::new();
     let old_session_id = {
-        let mut state = coordinator.inner.state.lock();
+        let mut state = coordinator.inner.session.state.lock();
         state.phase = SessionPhase::Processing;
         state.session_id = session_id(99);
         state.session_id
@@ -133,7 +136,7 @@ async fn begin_session_ignores_non_idle_phase() {
 
     coordinator.start_dictation().await.unwrap();
 
-    let state = coordinator.inner.state.lock();
+    let state = coordinator.inner.session.state.lock();
     assert_eq!(state.phase, SessionPhase::Processing);
     assert_eq!(state.session_id, old_session_id);
 }
@@ -487,14 +490,14 @@ fn deferred_asr_bridge_flushes_startup_audio_before_live_chunks() {
 async fn manual_stop_during_starting_is_queued() {
     let coordinator = Coordinator::new();
     {
-        let mut state = coordinator.inner.state.lock();
+        let mut state = coordinator.inner.session.state.lock();
         state.phase = SessionPhase::Starting;
         state.pending_stop = false;
     }
 
     coordinator.stop_dictation().await.unwrap();
 
-    let state = coordinator.inner.state.lock();
+    let state = coordinator.inner.session.state.lock();
     assert_eq!(state.phase, SessionPhase::Starting);
     assert!(state.pending_stop);
 }
@@ -503,14 +506,17 @@ async fn manual_stop_during_starting_is_queued() {
 async fn stop_dictation_from_listening_without_asr_returns_idle() {
     let coordinator = Coordinator::new();
     {
-        let mut state = coordinator.inner.state.lock();
+        let mut state = coordinator.inner.session.state.lock();
         state.phase = SessionPhase::Listening;
         state.session_id = session_id(123);
     }
 
     coordinator.stop_dictation().await.unwrap();
 
-    assert_eq!(coordinator.inner.state.lock().phase, SessionPhase::Idle);
+    assert_eq!(
+        coordinator.inner.session.state.lock().phase,
+        SessionPhase::Idle
+    );
 }
 
 #[test]
@@ -526,7 +532,7 @@ fn cancel_session_state_machine_is_table_driven() {
     for (initial, expected_phase, expected_cancelled) in cases {
         let coordinator = Coordinator::new();
         {
-            let mut state = coordinator.inner.state.lock();
+            let mut state = coordinator.inner.session.state.lock();
             state.phase = initial;
             state.cancelled = false;
             state.focus_target = Some(1);
@@ -534,7 +540,7 @@ fn cancel_session_state_machine_is_table_driven() {
 
         coordinator.cancel_dictation();
 
-        let state = coordinator.inner.state.lock();
+        let state = coordinator.inner.session.state.lock();
         assert_eq!(state.phase, expected_phase, "initial={initial:?}");
         assert_eq!(state.cancelled, expected_cancelled, "initial={initial:?}");
         if matches!(initial, SessionPhase::Starting | SessionPhase::Listening) {
@@ -547,18 +553,18 @@ fn cancel_session_state_machine_is_table_driven() {
 fn recorder_runtime_error_aborts_active_session() {
     let coordinator = Coordinator::new();
     {
-        let mut state = coordinator.inner.state.lock();
+        let mut state = coordinator.inner.session.state.lock();
         state.phase = SessionPhase::Listening;
         state.cancelled = false;
     }
 
     abort_recording_with_error(&coordinator.inner, "录音中断: stream failed".to_string());
 
-    let state = coordinator.inner.state.lock();
+    let state = coordinator.inner.session.state.lock();
     assert_eq!(state.phase, SessionPhase::Idle);
     assert!(state.cancelled);
-    assert!(coordinator.inner.recorder.lock().is_none());
-    assert!(coordinator.inner.asr.lock().is_none());
+    assert!(coordinator.inner.session.recorder.lock().is_none());
+    assert!(coordinator.inner.session.asr.lock().is_none());
 }
 
 #[test]
@@ -583,14 +589,14 @@ fn abort_recording_keeps_session_non_idle_until_restore_can_run() {
 async fn pressed_edge_during_inserting_does_not_start_new_session() {
     let coordinator = Coordinator::new();
     {
-        let mut state = coordinator.inner.state.lock();
+        let mut state = coordinator.inner.session.state.lock();
         state.phase = SessionPhase::Inserting;
         state.session_id = session_id(41);
     }
 
     handle_pressed_edge(&coordinator.inner).await;
 
-    let state = coordinator.inner.state.lock();
+    let state = coordinator.inner.session.state.lock();
     assert_eq!(state.phase, SessionPhase::Inserting);
     assert_eq!(state.session_id, session_id(41));
 }
@@ -600,6 +606,7 @@ async fn repeated_pressed_edge_during_hold_session_does_not_restart() {
     let coordinator = Coordinator::new();
     coordinator
         .inner
+        .stores
         .prefs
         .set(crate::types::UserPreferences {
             hotkey: crate::types::HotkeyBinding {
@@ -610,19 +617,24 @@ async fn repeated_pressed_edge_during_hold_session_does_not_restart() {
             ..Default::default()
         })
         .unwrap();
-    coordinator.inner.state.lock().phase = SessionPhase::Listening;
+    coordinator.inner.session.state.lock().phase = SessionPhase::Listening;
     coordinator
         .inner
+        .hotkeys
         .hotkey_trigger_held
         .store(true, Ordering::SeqCst);
 
     handle_pressed_edge(&coordinator.inner).await;
 
     assert_eq!(
-        coordinator.inner.state.lock().phase,
+        coordinator.inner.session.state.lock().phase,
         SessionPhase::Listening
     );
-    assert!(coordinator.inner.hotkey_trigger_held.load(Ordering::SeqCst));
+    assert!(coordinator
+        .inner
+        .hotkeys
+        .hotkey_trigger_held
+        .load(Ordering::SeqCst));
 }
 
 #[test]
@@ -630,12 +642,17 @@ fn enabling_shortcut_recording_clears_dictation_hold_latch() {
     let coordinator = Coordinator::new();
     coordinator
         .inner
+        .hotkeys
         .hotkey_trigger_held
         .store(true, Ordering::SeqCst);
 
     coordinator.set_shortcut_recording_active(true);
 
-    assert!(!coordinator.inner.hotkey_trigger_held.load(Ordering::SeqCst));
+    assert!(!coordinator
+        .inner
+        .hotkeys
+        .hotkey_trigger_held
+        .load(Ordering::SeqCst));
 }
 
 #[test]
@@ -800,7 +817,7 @@ fn stale_startup_cleanup_keeps_newer_asr_resource() {
         None,
         false,
     ));
-    *coordinator.inner.asr.lock() = Some(SessionResource::new(
+    *coordinator.inner.session.asr.lock() = Some(SessionResource::new(
         session_id(2),
         ActiveAsr::Whisper(newer_asr),
     ));
@@ -808,13 +825,20 @@ fn stale_startup_cleanup_keeps_newer_asr_resource() {
     discard_startup_resources_for_session(&coordinator.inner, session_id(1));
 
     assert_eq!(
-        coordinator.inner.asr.lock().as_ref().unwrap().session_id,
+        coordinator
+            .inner
+            .session
+            .asr
+            .lock()
+            .as_ref()
+            .unwrap()
+            .session_id,
         session_id(2)
     );
 
     discard_startup_resources_for_session(&coordinator.inner, session_id(2));
 
-    assert!(coordinator.inner.asr.lock().is_none());
+    assert!(coordinator.inner.session.asr.lock().is_none());
 }
 
 // ── apply_chinese_script_variant + chinese_variant_key_for_opencc tests ──

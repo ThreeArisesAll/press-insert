@@ -20,7 +20,7 @@ pub(super) enum QaPhase {
 }
 
 #[derive(Default)]
-pub(super) struct QaSessionState {
+pub(crate) struct QaSessionState {
     pub(super) phase: QaPhase,
     pub(super) cancelled: bool,
     pub(super) selection: Option<SelectionContext>,
@@ -45,7 +45,7 @@ pub(super) struct QaSessionState {
 pub(super) async fn handle_qa_hotkey_pressed(inner: &Arc<Inner>) {
     // QA hotkey (default Cmd+Shift+;) now only toggles panel visibility.
     // Recording / question inside the panel is driven by Option edge (handle_pressed_edge → handle_qa_option_edge).
-    let visible = inner.qa_state.lock().panel_visible;
+    let visible = inner.qa.qa_state.lock().panel_visible;
     log::info!("[coord] QA hotkey edge (panel_visible={visible})");
     if visible {
         close_qa_panel(inner);
@@ -55,7 +55,7 @@ pub(super) async fn handle_qa_hotkey_pressed(inner: &Arc<Inner>) {
 }
 
 pub(super) async fn handle_qa_option_edge(inner: &Arc<Inner>) {
-    let phase = inner.qa_state.lock().phase;
+    let phase = inner.qa.qa_state.lock().phase;
     log::info!("[coord] QA option edge (phase={phase:?})");
     match phase {
         QaPhase::Idle => {
@@ -71,7 +71,7 @@ pub(super) async fn handle_qa_option_edge(inner: &Arc<Inner>) {
 
 pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
     {
-        let mut state = inner.qa_state.lock();
+        let mut state = inner.qa.qa_state.lock();
         state.panel_visible = true;
         state.phase = QaPhase::Idle;
         state.cancelled = false;
@@ -89,7 +89,7 @@ pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
     // But if dictation is currently in Recording / Polishing / Inserting / Done toast,
     // forcing emit Idle would wipe user's in-progress feedback or freeze Polishing progress bar.
     // Audit 3.3.4.
-    if matches!(inner.state.lock().phase, SessionPhase::Idle) {
+    if matches!(inner.session.state.lock().phase, SessionPhase::Idle) {
         emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
     }
     if let Some(app) = inner.app.lock().clone() {
@@ -108,7 +108,7 @@ pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
 
 pub(super) fn close_qa_panel(inner: &Arc<Inner>) {
     cancel_qa_session(inner);
-    *inner.qa_state.lock() = QaSessionState::default();
+    *inner.qa.qa_state.lock() = QaSessionState::default();
     if let Some(app) = inner.app.lock().clone() {
         crate::window::hide_qa_window(&app);
     }

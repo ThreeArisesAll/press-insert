@@ -119,39 +119,62 @@ pub struct Coordinator {
     inner: Arc<Inner>,
 }
 
-pub(crate) struct Inner {
+/// Persistence stores: all JSON-backed and DB-backed data stores.
+pub(super) struct PersistedStores {
+    pub(super) history: HistoryStore,
+    pub(super) prefs: PreferencesStore,
+    pub(super) style_packs: StylePackStore,
+    pub(super) vocab: DictionaryStore,
+    pub(super) correction_rules: CorrectionRuleStore,
+}
+
+/// Dictation session runtime: state machine, ASR/recorder resources, audio mute,
+/// cooldown, and translation-mode flag.
+pub(super) struct SessionRuntime {
+    pub(super) state: Mutex<SessionState>,
+    pub(super) asr: Mutex<Option<SessionResource<ActiveAsr>>>,
+    pub(super) recorder: Mutex<Option<SessionResource<Recorder>>>,
+    pub(super) audio_archive_active: AtomicBool,
+    pub(super) recording_mute: Mutex<SharedRecordingMuteState>,
+    pub(super) session_cooldown_until: Mutex<Option<std::time::Instant>>,
+    pub(super) translation_modifier_seen: AtomicBool,
+}
+
+/// Hotkey monitor runtime: primary hotkey listener, combo/translation hotkey
+/// monitors, latch state, debounce timestamp, and shortcut-recording gate.
+pub(super) struct HotkeyRuntime {
+    pub(super) hotkey: Mutex<Option<HotkeyMonitor>>,
+    pub(super) hotkey_status: Mutex<HotkeyStatus>,
+    pub(super) hotkey_trigger_held: AtomicBool,
+    pub(super) last_hotkey_dispatch_at: Mutex<Option<std::time::Instant>>,
+    pub(super) shortcut_recording_active: AtomicBool,
+    pub(super) combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
+    pub(super) translation_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
+}
+
+/// QA assistant runtime: QA hotkey, capsule UI state, QA session state, layout
+/// cache, QA-specific ASR/recorder, and stream cancellation flag.
+pub(super) struct QaRuntime {
+    pub(super) qa_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
+    pub(super) last_capsule_state: Mutex<Option<CapsuleState>>,
+    pub(super) qa_state: Mutex<QaSessionState>,
+    pub(super) capsule_layout: Mutex<Option<CapsuleLayoutState>>,
+    pub(super) qa_asr: Mutex<Option<ActiveAsr>>,
+    pub(super) qa_recorder: Mutex<Option<Recorder>>,
+    pub(super) qa_stream_cancelled: Arc<AtomicBool>,
+}
+
+pub(super) struct Inner {
     app: Mutex<Option<AppHandle>>,
-    history: HistoryStore,
-    prefs: PreferencesStore,
-    style_packs: StylePackStore,
-    vocab: DictionaryStore,
-    correction_rules: CorrectionRuleStore,
+    shutdown: AtomicBool,
+    stores: PersistedStores,
+    session: SessionRuntime,
+    hotkeys: HotkeyRuntime,
+    qa: QaRuntime,
     #[cfg(target_os = "windows")]
     windows_ime: WindowsImeSessionController,
     #[cfg(target_os = "windows")]
     prepared_windows_ime_session: Arc<Mutex<Vec<PreparedWindowsImeSessionSlot>>>,
-    state: Mutex<SessionState>,
-    asr: Mutex<Option<SessionResource<ActiveAsr>>>,
-    recorder: Mutex<Option<SessionResource<Recorder>>>,
-    audio_archive_active: AtomicBool,
-    recording_mute: Mutex<SharedRecordingMuteState>,
-    hotkey: Mutex<Option<HotkeyMonitor>>,
-    hotkey_status: Mutex<HotkeyStatus>,
-    hotkey_trigger_held: AtomicBool,
-    last_hotkey_dispatch_at: Mutex<Option<std::time::Instant>>,
-    session_cooldown_until: Mutex<Option<std::time::Instant>>,
-    shortcut_recording_active: AtomicBool,
-    combo_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    translation_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    translation_modifier_seen: AtomicBool,
-    qa_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
-    last_capsule_state: Mutex<Option<CapsuleState>>,
-    qa_state: Mutex<QaSessionState>,
-    capsule_layout: Mutex<Option<CapsuleLayoutState>>,
-    qa_asr: Mutex<Option<ActiveAsr>>,
-    qa_recorder: Mutex<Option<Recorder>>,
-    qa_stream_cancelled: Arc<AtomicBool>,
-    shutdown: AtomicBool,
 }
 
 #[cfg(target_os = "windows")]
@@ -172,37 +195,45 @@ impl Coordinator {
         Self {
             inner: Arc::new(Inner {
                 app: Mutex::new(None),
-                history,
-                prefs,
-                style_packs,
-                vocab,
-                correction_rules,
+                shutdown: AtomicBool::new(false),
+                stores: PersistedStores {
+                    history,
+                    prefs,
+                    style_packs,
+                    vocab,
+                    correction_rules,
+                },
+                session: SessionRuntime {
+                    state: Mutex::new(SessionState::default()),
+                    asr: Mutex::new(None),
+                    recorder: Mutex::new(None),
+                    audio_archive_active: AtomicBool::new(false),
+                    recording_mute: Mutex::new(SharedRecordingMuteState::new()),
+                    session_cooldown_until: Mutex::new(None),
+                    translation_modifier_seen: AtomicBool::new(false),
+                },
+                hotkeys: HotkeyRuntime {
+                    hotkey: Mutex::new(None),
+                    hotkey_status: Mutex::new(HotkeyStatus::default()),
+                    hotkey_trigger_held: AtomicBool::new(false),
+                    last_hotkey_dispatch_at: Mutex::new(None),
+                    shortcut_recording_active: AtomicBool::new(false),
+                    combo_hotkey: Mutex::new(None),
+                    translation_hotkey: Mutex::new(None),
+                },
+                qa: QaRuntime {
+                    qa_hotkey: Mutex::new(None),
+                    last_capsule_state: Mutex::new(None),
+                    qa_state: Mutex::new(QaSessionState::default()),
+                    capsule_layout: Mutex::new(None),
+                    qa_asr: Mutex::new(None),
+                    qa_recorder: Mutex::new(None),
+                    qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
+                },
                 #[cfg(target_os = "windows")]
                 windows_ime: WindowsImeSessionController::new(),
                 #[cfg(target_os = "windows")]
                 prepared_windows_ime_session: Arc::new(Mutex::new(Vec::new())),
-                state: Mutex::new(SessionState::default()),
-                asr: Mutex::new(None),
-                recorder: Mutex::new(None),
-                audio_archive_active: AtomicBool::new(false),
-                recording_mute: Mutex::new(SharedRecordingMuteState::new()),
-                hotkey: Mutex::new(None),
-                hotkey_status: Mutex::new(HotkeyStatus::default()),
-                hotkey_trigger_held: AtomicBool::new(false),
-                last_hotkey_dispatch_at: Mutex::new(None),
-                session_cooldown_until: Mutex::new(None),
-                shortcut_recording_active: AtomicBool::new(false),
-                combo_hotkey: Mutex::new(None),
-                translation_hotkey: Mutex::new(None),
-                translation_modifier_seen: AtomicBool::new(false),
-                qa_hotkey: Mutex::new(None),
-                last_capsule_state: Mutex::new(None),
-                qa_state: Mutex::new(QaSessionState::default()),
-                capsule_layout: Mutex::new(None),
-                qa_asr: Mutex::new(None),
-                qa_recorder: Mutex::new(None),
-                qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
-                shutdown: AtomicBool::new(false),
             }),
         }
     }
@@ -220,7 +251,7 @@ impl Coordinator {
     }
 
     pub fn stop_hotkey_listener(&self) {
-        self.inner.hotkey.lock().take();
+        self.inner.hotkeys.hotkey.lock().take();
     }
 
     pub fn start_qa_hotkey_listener(&self) {
@@ -236,10 +267,10 @@ impl Coordinator {
         if let Some(app) = app {
             let inner = Arc::clone(&self.inner);
             let _ = app.run_on_main_thread(move || {
-                inner.qa_hotkey.lock().take();
+                inner.qa.qa_hotkey.lock().take();
             });
         } else {
-            self.inner.qa_hotkey.lock().take();
+            self.inner.qa.qa_hotkey.lock().take();
         }
     }
 
@@ -268,7 +299,7 @@ impl Coordinator {
     }
 
     pub fn update_combo_hotkey_binding(&self) {
-        let prefs = self.inner.prefs.get();
+        let prefs = self.inner.stores.prefs.get();
         if crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey).is_some() {
             take_combo_hotkey_on_main_thread(&self.inner);
             log::info!("[coord] combo hotkey disabled (modifier-only)");
@@ -288,7 +319,7 @@ impl Coordinator {
         let inner_clone = Arc::clone(&self.inner);
         let binding_for_main = binding.clone();
         let _ = app.run_on_main_thread(move || {
-            if let Some(monitor) = inner_clone.combo_hotkey.lock().as_ref() {
+            if let Some(monitor) = inner_clone.hotkeys.combo_hotkey.lock().as_ref() {
                 if let Err(e) = monitor.update_binding(binding_for_main.clone()) {
                     log::warn!("[coord] update combo hotkey binding failed: {e}");
                 }
@@ -297,7 +328,7 @@ impl Coordinator {
             let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
             match ComboHotkeyMonitor::start(binding_for_main, tx) {
                 Ok(monitor) => {
-                    *inner_clone.combo_hotkey.lock() = Some(monitor);
+                    *inner_clone.hotkeys.combo_hotkey.lock() = Some(monitor);
                     log::info!(
                         "[coord] combo hotkey listener installed on main thread (via update)"
                     );
@@ -315,17 +346,17 @@ impl Coordinator {
     }
 
     pub fn update_qa_hotkey_binding(&self) {
-        let prefs = self.inner.prefs.get();
+        let prefs = self.inner.stores.prefs.get();
         let binding = prefs.qa_hotkey.clone();
         if crate::shortcut_binding::legacy_modifier_trigger(&binding).is_some() {
             let app = self.inner.app.lock().clone();
             if let Some(app) = app {
                 let inner_clone = Arc::clone(&self.inner);
                 let _ = app.run_on_main_thread(move || {
-                    inner_clone.qa_hotkey.lock().take();
+                    inner_clone.qa.qa_hotkey.lock().take();
                 });
             } else {
-                self.inner.qa_hotkey.lock().take();
+                self.inner.qa.qa_hotkey.lock().take();
             }
             self.update_modifier_shortcut_bindings();
             log::info!("[coord] QA hotkey uses modifier-only listener");
@@ -340,7 +371,7 @@ impl Coordinator {
         let inner_clone = Arc::clone(&self.inner);
         let binding_for_main = binding.clone();
         let _ = app.run_on_main_thread(move || {
-            if let Some(monitor) = inner_clone.qa_hotkey.lock().as_ref() {
+            if let Some(monitor) = inner_clone.qa.qa_hotkey.lock().as_ref() {
                 if let Err(e) = monitor.update_binding(binding_for_main.clone()) {
                     log::warn!("[coord] update QA hotkey binding failed: {e}");
                 }
@@ -349,7 +380,7 @@ impl Coordinator {
             let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
             match ComboHotkeyMonitor::start(binding_for_main, tx) {
                 Ok(monitor) => {
-                    *inner_clone.qa_hotkey.lock() = Some(monitor);
+                    *inner_clone.qa.qa_hotkey.lock() = Some(monitor);
                     log::info!("[coord] QA hotkey listener installed on main thread (via update)");
                     let bridge_inner = Arc::clone(&inner_clone);
                     std::thread::Builder::new()
@@ -371,7 +402,7 @@ impl Coordinator {
     }
 
     pub fn try_update_translation_hotkey_binding(&self) -> Result<(), String> {
-        let prefs = self.inner.prefs.get();
+        let prefs = self.inner.stores.prefs.get();
         if is_builtin_translation_shift(&prefs.translation_hotkey)
             || crate::shortcut_binding::legacy_modifier_trigger(&prefs.translation_hotkey).is_some()
         {
@@ -399,7 +430,7 @@ impl Coordinator {
     }
 
     pub fn qa_hotkey_label(&self) -> String {
-        self.inner.prefs.get().qa_hotkey.display_label()
+        self.inner.stores.prefs.get().qa_hotkey.display_label()
     }
 
     pub fn qa_window_dismiss(&self) {
@@ -407,18 +438,18 @@ impl Coordinator {
     }
 
     pub fn qa_window_pin(&self, pinned: bool) {
-        self.inner.qa_state.lock().pinned = pinned;
+        self.inner.qa.qa_state.lock().pinned = pinned;
         log::info!("[coord] QA window pinned={pinned}");
     }
 
     pub fn history(&self) -> &HistoryStore {
-        &self.inner.history
+        &self.inner.stores.history
     }
     pub fn prefs(&self) -> &PreferencesStore {
-        &self.inner.prefs
+        &self.inner.stores.prefs
     }
     pub fn sync_active_asr_provider_from_preferences(&self) -> Result<(), String> {
-        let provider = self.inner.prefs.get().active_asr_provider;
+        let provider = self.inner.stores.prefs.get().active_asr_provider;
         self.sync_active_asr_provider_to_vault(&provider)
     }
     pub fn sync_active_asr_provider_to_vault(&self, provider: &str) -> Result<(), String> {
@@ -428,17 +459,17 @@ impl Coordinator {
         CredentialsVault::set_active_asr_provider(provider).map_err(|e| e.to_string())
     }
     pub fn style_packs(&self) -> &StylePackStore {
-        &self.inner.style_packs
+        &self.inner.stores.style_packs
     }
     pub fn vocab(&self) -> &DictionaryStore {
-        &self.inner.vocab
+        &self.inner.stores.vocab
     }
     pub fn correction_rules(&self) -> &CorrectionRuleStore {
-        &self.inner.correction_rules
+        &self.inner.stores.correction_rules
     }
 
     pub fn update_hotkey_binding(&self) {
-        let prefs = self.inner.prefs.get();
+        let prefs = self.inner.stores.prefs.get();
         let dictation_trigger =
             crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey);
         let binding = crate::types::HotkeyBinding {
@@ -456,7 +487,7 @@ impl Coordinator {
     }
 
     fn ensure_modifier_hotkey_monitor(&self, binding: crate::types::HotkeyBinding) {
-        if let Some(monitor) = self.inner.hotkey.lock().as_ref() {
+        if let Some(monitor) = self.inner.hotkeys.hotkey.lock().as_ref() {
             monitor.update_binding(binding);
             return;
         }
@@ -464,8 +495,8 @@ impl Coordinator {
         match HotkeyMonitor::start(binding, tx) {
             Ok(monitor) => {
                 let adapter = monitor.kind();
-                *self.inner.hotkey.lock() = Some(monitor);
-                *self.inner.hotkey_status.lock() = HotkeyStatus {
+                *self.inner.hotkeys.hotkey.lock() = Some(monitor);
+                *self.inner.hotkeys.hotkey_status.lock() = HotkeyStatus {
                     adapter,
                     state: HotkeyStatusState::Installed,
                     message: Some(format!("{} installed", adapter.display_name())),
@@ -478,7 +509,7 @@ impl Coordinator {
                     .ok();
             }
             Err(e) => {
-                *self.inner.hotkey_status.lock() = HotkeyStatus {
+                *self.inner.hotkeys.hotkey_status.lock() = HotkeyStatus {
                     adapter: HotkeyCapability::current().adapter,
                     state: HotkeyStatusState::Failed,
                     message: Some(e.message.clone()),
@@ -489,14 +520,14 @@ impl Coordinator {
     }
 
     pub fn update_modifier_shortcut_bindings(&self) {
-        if let Some(monitor) = self.inner.hotkey.lock().as_ref() {
+        if let Some(monitor) = self.inner.hotkeys.hotkey.lock().as_ref() {
             let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&self.inner);
             monitor.update_modifier_shortcuts(qa_trigger, translation_trigger);
         }
     }
 
     pub fn hotkey_status(&self) -> HotkeyStatus {
-        self.inner.hotkey_status.lock().clone()
+        self.inner.hotkeys.hotkey_status.lock().clone()
     }
 
     pub fn hotkey_capability(&self) -> HotkeyCapability {
@@ -508,7 +539,7 @@ impl Coordinator {
     }
 
     pub async fn stop_dictation(&self) -> Result<(), String> {
-        if self.inner.state.lock().phase == SessionPhase::Starting {
+        if self.inner.session.state.lock().phase == SessionPhase::Starting {
             request_stop_during_starting(&self.inner, "manual stop");
             return Ok(());
         }
@@ -520,7 +551,7 @@ impl Coordinator {
     }
 
     pub fn dictation_phase_for_cli(&self) -> SessionPhase {
-        self.inner.state.lock().phase
+        self.inner.session.state.lock().phase
     }
 
     pub async fn cli_toggle_qa_panel(&self) {
@@ -529,6 +560,7 @@ impl Coordinator {
 
     pub fn set_shortcut_recording_active(&self, active: bool) {
         self.inner
+            .hotkeys
             .shortcut_recording_active
             .store(active, Ordering::SeqCst);
         if active {
@@ -558,9 +590,10 @@ impl Coordinator {
 
     pub async fn repolish(&self, raw_text: String, mode: PolishMode) -> Result<String, String> {
         let hotwords = enabled_phrases(&self.inner);
-        let prefs = self.inner.prefs.get();
+        let prefs = self.inner.stores.prefs.get();
         let pack = self
             .inner
+            .stores
             .style_packs
             .get_or_default_active(&prefs.active_style_pack_id)
             .map_err(|e| e.to_string())?;
@@ -607,7 +640,7 @@ impl Coordinator {
         &self,
         style_pack: &crate::types::StylePack,
     ) -> crate::types::StylePackRuntimeDiagnostics {
-        let prefs = self.inner.prefs.get();
+        let prefs = self.inner.stores.prefs.get();
         let hotwords = enabled_phrases(&self.inner);
         let single_turn = crate::polish::assemble_polish_system_prompt(
             &style_pack.prompt,
@@ -675,12 +708,12 @@ fn startup_race_status_for_starting(
     inner: &Arc<Inner>,
     captured_session_id: SessionId,
 ) -> StartupRaceStatus {
-    let state = inner.state.lock();
+    let state = inner.session.state.lock();
     startup_race_status(&state, captured_session_id)
 }
 
 fn set_phase_idle_if_session_matches(inner: &Arc<Inner>, session_id: SessionId) {
-    let mut state = inner.state.lock();
+    let mut state = inner.session.state.lock();
     if state.session_id == session_id {
         state.phase = SessionPhase::Idle;
     }

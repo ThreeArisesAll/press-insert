@@ -543,6 +543,7 @@ pub(crate) fn read_volc_credentials() -> VolcengineCredentials {
 
 pub(crate) fn enabled_hotwords(inner: &Arc<Inner>) -> Vec<DictionaryHotword> {
     inner
+        .stores
         .vocab
         .list()
         .unwrap_or_default()
@@ -875,6 +876,7 @@ fn ip_v6_is_blocked(ip: std::net::Ipv6Addr) -> bool {
 
 pub(crate) fn enabled_phrases(inner: &Arc<Inner>) -> Vec<String> {
     inner
+        .stores
         .vocab
         .list()
         .unwrap_or_default()
