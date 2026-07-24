@@ -12,9 +12,7 @@ pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn copy_media_file_to_clipboard_internal(
-    file_path: &str,
-) -> Result<(), String> {
+pub(crate) fn copy_media_file_to_clipboard_internal(file_path: &str) -> Result<(), String> {
     if file_path.trim().is_empty() {
         return Err("File path is empty".to_string());
     }
@@ -35,9 +33,7 @@ pub(crate) fn copy_media_file_to_clipboard_internal(
     }
 }
 
-pub(crate) fn copy_insert_part_to_clipboard_with_mode(
-    part: &InsertPart,
-) -> Result<(), String> {
+pub(crate) fn copy_insert_part_to_clipboard_with_mode(part: &InsertPart) -> Result<(), String> {
     match part {
         InsertPart::Text(text) => copy_to_clipboard_internal(text),
         InsertPart::FilePath(path) => copy_media_file_to_clipboard_internal(path),
@@ -135,19 +131,6 @@ pub(crate) fn is_clipboard_ready_for_insert_part(part: &InsertPart) -> bool {
         InsertPart::Text(text) => is_text_clipboard_ready(text),
         InsertPart::FilePath(_) => is_file_list_clipboard_ready(),
     }
-}
-
-#[cfg(test)]
-pub(crate) fn is_clipboard_ready_for_content(content: &crate::database::Content) -> bool {
-    use crate::shortcut::types::prepare_insert_part_from_content;
-    use std::collections::HashMap;
-
-    let template_values = HashMap::new();
-    let part = match prepare_insert_part_from_content(content, &template_values) {
-        Ok(part) => part,
-        Err(_) => return false,
-    };
-    is_clipboard_ready_for_insert_part(&part)
 }
 
 pub(crate) async fn wait_for_insert_part_clipboard_ready(

@@ -14,8 +14,8 @@ use crate::shortcut::insert_flow::{
     prepare_main_window_insert,
 };
 use crate::shortcut::types::{
-    build_insert_success_result, get_insert_flow_thresholds, prepare_insert_part_from_content,
-    should_skip_file_prepare_error, CopyPasteResult, FocusPreparationOptions, InsertFlowKind,
+    get_insert_flow_thresholds, prepare_insert_part_from_content, should_skip_file_prepare_error,
+    CopyPasteResult, InsertFlowKind,
 };
 use tauri::AppHandle;
 
@@ -118,7 +118,10 @@ impl ShortcutGlobalState {
             Ok(part) => part,
             Err(error) => {
                 if should_skip_file_prepare_error(content.content_type, &error) {
-                    return Ok(build_insert_success_result());
+                    return Ok(CopyPasteResult {
+                        success: true,
+                        message: "Content inserted successfully".to_string(),
+                    });
                 }
                 return Err(error);
             }
@@ -139,17 +142,6 @@ impl ShortcutGlobalState {
             InsertFlowKind::SingleToken,
             is_file_content,
             "[coordinator]",
-            FocusPreparationOptions {
-                unsupported_focus_log: Some(
-                    "[coordinator] Focus confirmation unsupported, using fallback wait",
-                ),
-                unconfirmed_focus_log:
-                    "[coordinator] Focus not confirmed before paste, proceeding as best effort",
-                stability_timeout_log: Some(
-                    "[coordinator] Focus stability window timed out for image payload, continuing",
-                ),
-                focus_stage_name: Some("focus_restore"),
-            },
         )
         .await?;
 
@@ -186,7 +178,10 @@ impl ShortcutGlobalState {
         log_stage_timing("[coordinator]", "total", op_started_at);
 
         match paste_error {
-            None => Ok(build_insert_success_result()),
+            None => Ok(CopyPasteResult {
+                success: true,
+                message: "Content inserted successfully".to_string(),
+            }),
             Some(e) => Err(format!("{}", e)),
         }
     }

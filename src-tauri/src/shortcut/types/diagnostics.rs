@@ -82,7 +82,10 @@ pub(crate) fn build_insert_capability_diagnostics(
 
     details.push(format!(
         "Paste shortcut is currently set to `{}`.",
-        paste_hotkey_mode.setting_label()
+        match paste_hotkey_mode {
+            PasteHotkeyMode::Standard => "Ctrl+V",
+            PasteHotkeyMode::CtrlShiftV => "Ctrl+Shift+V",
+        }
     ));
 
     #[cfg(target_os = "macos")]

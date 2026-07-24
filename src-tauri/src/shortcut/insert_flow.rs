@@ -26,9 +26,8 @@ use crate::shortcut::foreground::{
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
     build_focus_restore_plan, format_insert_sequence_part_error, get_insert_flow_thresholds,
-    FocusPreparationOptions, FocusRestorePlan, InsertFlowKind, InsertFlowThresholds,
-    InsertPart, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
-    PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+    FocusRestorePlan, InsertFlowKind, InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS,
+    INTER_PART_TEXT_DELAY_MS, PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
 };
 use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
@@ -216,7 +215,6 @@ pub(crate) async fn prepare_main_window_insert(
     flow_kind: InsertFlowKind,
     has_file_payload: bool,
     log_prefix: &str,
-    focus_options: FocusPreparationOptions<'_>,
 ) -> Result<PreparedMainWindowInsert, String> {
     let window_session = InsertWindowSession::begin(app_handle, state, log_prefix)?;
     let focus_restore_plan =
@@ -228,10 +226,6 @@ pub(crate) async fn prepare_main_window_insert(
         focus_restore_plan,
         get_insert_flow_thresholds(has_file_payload),
         has_file_payload,
-        focus_options.unsupported_focus_log,
-        focus_options.unconfirmed_focus_log,
-        focus_options.stability_timeout_log,
-        focus_options.focus_stage_name,
     )
     .await;
     log_stage_timing(log_prefix, "focus_restore", focus_restore_started_at);
@@ -416,8 +410,6 @@ async fn ensure_focus_ready_for_insert(
     log_prefix: &str,
     thresholds: InsertFlowThresholds,
     allow_alt_tab_fallback: bool,
-    unsupported_focus_log: Option<&str>,
-    unconfirmed_focus_log: &str,
 ) -> (bool, bool) {
     let focus_confirm_supported = is_focus_confirmation_supported(state);
     let focus_ready = if focus_confirm_supported {
@@ -430,9 +422,10 @@ async fn ensure_focus_ready_for_insert(
         )
         .await
     } else {
-        if let Some(message) = unsupported_focus_log {
-            tracing::warn!(context = log_prefix, "{}", message);
-        }
+        tracing::warn!(
+            context = log_prefix,
+            "Focus confirmation unsupported, using fallback wait"
+        );
         tokio::time::sleep(tokio::time::Duration::from_millis(
             thresholds.focus_unconfirmable_wait_ms,
         ))
@@ -441,7 +434,10 @@ async fn ensure_focus_ready_for_insert(
     };
 
     if !focus_ready {
-        tracing::warn!(context = log_prefix, "{}", unconfirmed_focus_log);
+        tracing::warn!(
+            context = log_prefix,
+            "Focus not confirmed before paste, proceeding as best effort"
+        );
     }
 
     (focus_confirm_supported, focus_ready)
@@ -453,13 +449,7 @@ async fn prepare_focus_for_insert(
     plan: FocusRestorePlan,
     thresholds: InsertFlowThresholds,
     allow_alt_tab_fallback: bool,
-    unsupported_focus_log: Option<&str>,
-    unconfirmed_focus_log: &str,
-    stability_timeout_log: Option<&str>,
-    focus_stage_name: Option<&str>,
 ) -> bool {
-    let focus_stage_started_at = focus_stage_name.map(|_| std::time::Instant::now());
-
     if plan.transition_wait_ms > 0 {
         tokio::time::sleep(tokio::time::Duration::from_millis(plan.transition_wait_ms)).await;
     }
@@ -502,48 +492,20 @@ async fn prepare_focus_for_insert(
         ensure_focus_on_target_application(state, log_prefix);
     }
 
-    let (focus_confirm_supported, focus_ready) = ensure_focus_ready_for_insert(
-        state,
-        log_prefix,
-        thresholds,
-        allow_alt_tab_fallback,
-        unsupported_focus_log,
-        unconfirmed_focus_log,
-    )
-    .await;
+    let (focus_confirm_supported, focus_ready) =
+        ensure_focus_ready_for_insert(state, log_prefix, thresholds, allow_alt_tab_fallback).await;
 
-    // Combine confirmation support with actual readiness.
-    //
-    // `focus_confirm_supported` indicates the platform CAN verify focus, and
-    // `focus_ready` indicates whether focus was actually confirmed within the
-    // timeout. If focus was NOT confirmed (e.g., `activateWithOptions:` on
-    // macOS didn't take effect within the timeout), we must propagate this to
-    // the per-part check so it uses the lenient (optimistic) path instead of
-    // aborting.
-    //
-    // Previously, `focus_ready` was discarded (`_focus_ready`), which caused
-    // the per-part check in `paste_sequence_part` to use strict mode even when
-    // focus was never confirmed — leading to false-positive aborts on
-    // alternative trigger paths (middle-click, Enter, context menu) where the
-    // PressInsert window was frontmost and `activateWithOptions:` needed more
-    // time to bring the target app to the foreground.
     let effective_focus_confirmed = focus_confirm_supported && focus_ready;
 
-    if let Some(stability_timeout_log) = stability_timeout_log {
-        maybe_wait_for_focus_stability_for_part(
-            state,
-            effective_focus_confirmed,
-            plan.restore_focus_for_file_payload,
-            thresholds,
-            stability_timeout_log,
-            focus_stage_name.map(|_| log_prefix),
-        )
-        .await;
-    }
-
-    if let (Some(stage_name), Some(started_at)) = (focus_stage_name, focus_stage_started_at) {
-        log_stage_timing(log_prefix, stage_name, started_at);
-    }
+    maybe_wait_for_focus_stability_for_part(
+        state,
+        effective_focus_confirmed,
+        plan.restore_focus_for_file_payload,
+        thresholds,
+        &format!("{} Focus stability wait timed out, continuing", log_prefix),
+        Some(log_prefix),
+    )
+    .await;
 
     effective_focus_confirmed
 }

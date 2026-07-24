@@ -23,10 +23,7 @@ pub use core::{
     TEXT_POST_PASTE_RESTORE_DELAY_MS,
 };
 
-pub(crate) use core::{
-    build_focus_restore_plan, build_insert_success_result, FocusPreparationOptions,
-    FocusRestorePlan, APP_WINDOW_TITLE_SUBSTR,
-};
+pub(crate) use core::{build_focus_restore_plan, FocusRestorePlan, APP_WINDOW_TITLE_SUBSTR};
 
 pub(crate) use insert_part::{
     detect_skippable_file_payload_error, format_insert_sequence_part_error,

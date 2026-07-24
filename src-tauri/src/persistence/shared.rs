@@ -1,0 +1,210 @@
+//! Shared path helpers and atomic I/O utilities used by all persistence stores.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use uuid::Uuid;
+
+/// Hard cap on history entries and recordings count.
+pub(crate) const HISTORY_CAP: usize = 200;
+
+// ───────────────────────── path helpers ─────────────────────────
+
+#[cfg(target_os = "macos")]
+pub(crate) fn data_dir() -> Result<PathBuf> {
+    let home = std::env::var("HOME").context("HOME not set")?;
+    Ok(PathBuf::from(home)
+        .join("Library")
+        .join("Application Support")
+        .join("PressInsert"))
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn data_dir() -> Result<PathBuf> {
+    let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
+    Ok(PathBuf::from(appdata).join("PressInsert"))
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) fn data_dir() -> Result<PathBuf> {
+    if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+        if !xdg.is_empty() {
+            return Ok(PathBuf::from(xdg).join("PressInsert"));
+        }
+    }
+    let home = std::env::var("HOME").context("HOME not set")?;
+    Ok(PathBuf::from(home)
+        .join(".local")
+        .join("share")
+        .join("PressInsert"))
+}
+
+pub(crate) fn ensure_dir(dir: &Path) -> Result<()> {
+    fs::create_dir_all(dir).with_context(|| format!("create dir failed: {}", dir.display()))?;
+    Ok(())
+}
+
+/// Default models root: `<data_dir>/models/`.
+pub fn default_models_root() -> Result<PathBuf> {
+    let dir = data_dir()?.join("models");
+    ensure_dir(&dir)?;
+    Ok(dir)
+}
+
+/// Recordings archive directory: `<data_dir>/recordings/`.
+/// Only has content when user enables `prefs.record_audio_for_debug` (one `<session_id>.wav` per session).
+/// Also subject to `history_retention_days` cleanup (old recordings pruned when new ones are written).
+pub fn recordings_root() -> Result<PathBuf> {
+    let dir = data_dir()?.join("recordings");
+    ensure_dir(&dir)?;
+    Ok(dir)
+}
+
+/// Dual-cap cleanup of `recordings/*.wav`:
+/// - `retention_days > 0` → deletes entries older than N days (reuses history retention logic).
+/// - `max_entries == Some(n)` → keeps newest n entries by mtime in reverse order (clamped to 1..=HISTORY_CAP);
+///   `None` falls back to HISTORY_CAP (200) hard cap to prevent unbounded growth.
+/// Caller: before creating each new recording. Failures only log a warn, never affect main path.
+pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result<()> {
+    let dir = match data_dir() {
+        Ok(d) => d.join("recordings"),
+        Err(_) => return Ok(()),
+    };
+    if !dir.exists() {
+        return Ok(());
+    }
+
+    // Step 1: Cleanup by day. Only scan .wav files, keeping consistent with step 2;
+    // files with unreadable metadata are treated as "expired" — orphaned files from
+    // fs corruption or future format inconsistencies should be recycled rather than accumulated indefinitely.
+    if retention_days > 0 {
+        let cutoff = std::time::SystemTime::now()
+            - std::time::Duration::from_secs(u64::from(retention_days) * 24 * 3600);
+        for entry in fs::read_dir(&dir).context("read recordings dir")?.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("wav") {
+                continue;
+            }
+            let modified = entry
+                .metadata()
+                .ok()
+                .and_then(|m| m.modified().ok())
+                .unwrap_or(std::time::UNIX_EPOCH);
+            if modified < cutoff {
+                if let Err(err) = fs::remove_file(&path) {
+                    log::warn!("[recordings] prune (days) remove failed for {path:?}: {err}");
+                }
+            }
+        }
+    }
+
+    // Step 2: Cleanup by count. Remaining wavs sorted by mtime descending; delete those exceeding cap.
+    let cap = max_entries
+        .map(|n| (n as usize).clamp(1, HISTORY_CAP))
+        .unwrap_or(HISTORY_CAP);
+    let mut entries: Vec<(PathBuf, std::time::SystemTime)> = fs::read_dir(&dir)
+        .context("read recordings dir")?
+        .flatten()
+        .filter_map(|e| {
+            let path = e.path();
+            // Only look at .wav to avoid accidentally deleting future archive file types.
+            if path.extension().and_then(|ext| ext.to_str()) != Some("wav") {
+                return None;
+            }
+            let modified = e.metadata().ok()?.modified().ok()?;
+            Some((path, modified))
+        })
+        .collect();
+    if entries.len() <= cap {
+        return Ok(());
+    }
+    entries.sort_by(|a, b| b.1.cmp(&a.1));
+    for (path, _) in entries.into_iter().skip(cap) {
+        if let Err(err) = fs::remove_file(&path) {
+            log::warn!(
+                "[recordings] prune (count) remove failed for {:?}: {err}",
+                path
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Recording file path for a single session. Does not guarantee the file exists
+/// (`DictationSession.has_audio_recording` determines if the file was written).
+/// Frontend uses `read_audio_recording` IPC to read the byte stream for HTMLAudio.
+pub fn recording_path_for_session(session_id: &str) -> Result<PathBuf> {
+    Ok(recordings_root()?.join(format!("{session_id}.wav")))
+}
+
+// ───────────────────────── atomic I/O ─────────────────────────
+
+/// Atomic write: write to a unique `*.tmp-<uuid>` first, then rename onto the
+/// target path. The unique suffix lets concurrent writers each own their own
+/// tmp file, so a parallel rename never finds its source already taken.
+///
+/// `private` tightens the tmp file to 0o600 (unix) **before** rename (issue #609 M-01):
+/// avoids a world-readable window between rename and chmod. Used for history.json and its
+/// HMAC sidecar (plaintext/integrity data); other configs pass `false`.
+pub(crate) fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
+    atomic_write_impl(path, contents, false)
+}
+
+pub(crate) fn atomic_write_private(path: &Path, contents: &[u8]) -> Result<()> {
+    atomic_write_impl(path, contents, true)
+}
+
+fn atomic_write_impl(path: &Path, contents: &[u8], private: bool) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        ensure_dir(parent)?;
+    }
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let tmp_path = path.with_file_name(format!("{file_name}.tmp-{}", Uuid::new_v4().simple()));
+    fs::write(&tmp_path, contents)
+        .with_context(|| format!("write tmp failed: {}", tmp_path.display()))?;
+    if private {
+        restrict_file_permissions_best_effort(&tmp_path);
+    }
+    if let Err(err) = fs::rename(&tmp_path, path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(err).with_context(|| format!("rename failed: {}", path.display()));
+    }
+    Ok(())
+}
+
+pub(crate) fn read_or_default<T: for<'de> serde::Deserialize<'de> + Default>(
+    path: &Path,
+) -> Result<T> {
+    if !path.exists() {
+        return Ok(T::default());
+    }
+    let bytes = fs::read(path).with_context(|| format!("read failed: {}", path.display()))?;
+    if bytes.is_empty() {
+        return Ok(T::default());
+    }
+    serde_json::from_slice::<T>(&bytes)
+        .with_context(|| format!("decode failed: {}", path.display()))
+}
+
+/// issue #609 F-04: unix tightens file permissions to 0o600 (owner-only read/write).
+/// Windows / other platforms no-op (relies on user dir ACL). Best-effort: failures only warn.
+fn restrict_file_permissions_best_effort(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(e) = fs::set_permissions(path, fs::Permissions::from_mode(0o600)) {
+            log::warn!(
+                "[history] failed to set {} permissions to 0o600: {e}",
+                path.display()
+            );
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+    }
+}

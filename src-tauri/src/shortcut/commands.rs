@@ -21,8 +21,8 @@ use crate::shortcut::insert_flow::{
     prepare_main_window_insert,
 };
 use crate::shortcut::types::{
-    build_insert_success_result, get_insert_flow_thresholds, prepare_multi_token_insert_parts,
-    CopyPasteResult, FocusAnchorContext, FocusPreparationOptions, InsertFlowKind, InsertPartInput,
+    get_insert_flow_thresholds, prepare_multi_token_insert_parts, CopyPasteResult,
+    FocusAnchorContext, InsertFlowKind, InsertPartInput,
 };
 use crate::ErrorContext;
 use std::collections::HashMap;
@@ -30,20 +30,6 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{
     GlobalShortcutExt, Modifiers, Shortcut, ShortcutEvent, ShortcutState,
 };
-
-/// Log + early-return on `Err`. Context is hardcoded to the only caller
-/// (`multi_token_perform_insert`); ponytail: parameterize if a second caller appears.
-macro_rules! track_err {
-    ($expr:expr) => {
-        match $expr {
-            Ok(val) => val,
-            Err(e) => {
-                tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
-                return Err(e);
-            }
-        }
-    };
-}
 
 /// Ctrl+Alt+I (⌃⌥I) — alternative trigger for keyboards without an Insert key.
 ///
@@ -353,36 +339,41 @@ pub async fn multi_token_perform_insert(
     let sanitized_values =
         crate::template::sanitize_template_values(&template_values, target_is_terminal);
 
-    let sequence_parts = track_err!(prepare_multi_token_insert_parts(parts, &sanitized_values));
+    let sequence_parts = prepare_multi_token_insert_parts(parts, &sanitized_values)
+        .map_err(|e| {
+            tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
+            e
+        })?;
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
 
-    let _session_guard = track_err!(begin_main_window_insert_guard(
+    let _session_guard = begin_main_window_insert_guard(
         &state,
-        &target_application_snapshot
-    ));
+        &target_application_snapshot,
+    )
+    .map_err(|e| {
+        tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
+        e
+    })?;
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",
         stage = "focus_prepare",
         "Insert phase"
     );
-    let prepared_insert = track_err!(prepare_main_window_insert(
+    let prepared_insert = prepare_main_window_insert(
         &app_handle,
         &state,
         InsertFlowKind::MultiToken,
         has_file_part,
         "[multi_token_perform_insert]",
-        FocusPreparationOptions {
-            unsupported_focus_log: None,
-            unconfirmed_focus_log:
-                "[multi_token_perform_insert] Focus not confirmed before sequence paste, proceeding best-effort",
-            stability_timeout_log: None,
-            focus_stage_name: None,
-        },
     )
-    .await);
+    .await
+    .map_err(|e| {
+        tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
+        e
+    })?;
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",
@@ -430,7 +421,10 @@ pub async fn multi_token_perform_insert(
     );
 
     match paste_error {
-        None => Ok(build_insert_success_result()),
+        None => Ok(CopyPasteResult {
+            success: true,
+            message: "Content inserted successfully".to_string(),
+        }),
         Some(error) => Err(format!("{}", error)),
     }
 }

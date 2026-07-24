@@ -154,13 +154,6 @@ pub(crate) fn lock_active_session(
         .context("Failed to lock insert session")
 }
 
-#[cfg(test)]
-pub(crate) fn active_insert_session(
-    state: &ShortcutGlobalState,
-) -> Result<Option<InsertSession>, String> {
-    Ok(lock_active_session(state)?.clone())
-}
-
 /// Atomically check session availability and begin a new session under a
 /// single lock, eliminating the TOCTOU window that a separate
 /// check-then-set pair (e.g. [`ensure_insert_session_available`] followed
@@ -213,21 +206,6 @@ pub(crate) fn set_main_window_visibility(
 pub(crate) fn end_main_window_input_flow(state: &ShortcutGlobalState) -> Result<(), String> {
     set_main_window_visibility(state, false)?;
     clear_insert_session(state, InsertSessionOwner::MainWindow)
-}
-
-#[cfg(test)]
-pub(crate) fn ensure_insert_session_available(
-    state: &ShortcutGlobalState,
-    owner: InsertSessionOwner,
-) -> Result<(), String> {
-    let active_session = active_insert_session(state)?;
-    match active_session {
-        Some(session) if session.owner != owner => Err(match owner {
-            InsertSessionOwner::MainWindow => MAIN_WINDOW_INSERT_CONFLICT_MESSAGE.to_string(),
-            InsertSessionOwner::DirectInsert => DIRECT_INSERT_CONFLICT_MESSAGE.to_string(),
-        }),
-        _ => Ok(()),
-    }
 }
 
 pub struct InsertSessionGuard<'a> {

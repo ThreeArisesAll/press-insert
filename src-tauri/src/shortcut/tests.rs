@@ -1,6 +1,6 @@
 #[cfg(windows)]
 use super::clipboard_ops::copy_file_path_to_file_list_clipboard_windows;
-use super::clipboard_ops::is_clipboard_ready_for_content;
+use super::clipboard_ops::is_clipboard_ready_for_insert_part;
 use super::foreground::update_target_application_from_observed;
 #[cfg(not(windows))]
 use super::foreground::{has_target_application_focus, is_focus_confirmation_supported};
@@ -14,10 +14,9 @@ use super::types::{
 };
 use crate::database::{Content, ContentType};
 use crate::insert_session::{
-    active_insert_session, begin_insert_session_atomic, build_macos_application_handle,
-    build_macos_focus_handle, clear_insert_session, derive_focus_target,
-    end_main_window_input_flow, ensure_insert_session_available,
-    foreground_matches_target_application, set_main_window_visibility,
+    begin_insert_session_atomic, build_macos_application_handle, build_macos_focus_handle,
+    clear_insert_session, derive_focus_target, end_main_window_input_flow,
+    foreground_matches_target_application, lock_active_session, set_main_window_visibility,
     target_application_has_strong_target, ForegroundWindowInfo, InsertSessionGuard,
     InsertSessionOwner, InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
 };
@@ -377,8 +376,14 @@ fn file_list_clipboard_readiness_rejects_text_only_clipboard() {
         return;
     }
 
+    let template_values = HashMap::new();
+    let part = match prepare_insert_part_from_content(&content, &template_values) {
+        Ok(part) => part,
+        Err(_) => return,
+    };
+
     for _ in 0..12 {
-        if !is_clipboard_ready_for_content(&content) {
+        if !is_clipboard_ready_for_insert_part(&part) {
             return;
         }
         std::thread::sleep(Duration::from_millis(25));
@@ -707,7 +712,7 @@ fn direct_insert_session_blocks_main_window_owner() {
     )
     .expect("begin_insert_session_atomic should succeed");
 
-    let error = ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)
+    let error = begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow, None)
         .expect_err("main window flow should be blocked by direct insert");
     assert!(error.contains("Direct Insert is active"));
 }
@@ -749,9 +754,8 @@ fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
     );
 
     // MainWindow session should remain unchanged.
-    let active_session = active_insert_session(&state)
-        .expect("active_insert_session should succeed")
-        .expect("session should exist");
+    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
+    let active_session = guard.as_ref().expect("session should exist");
     assert_eq!(active_session.owner, InsertSessionOwner::MainWindow);
     assert!(
         *state
@@ -786,11 +790,12 @@ fn activate_main_window_input_flow_is_blocked_by_direct_insert_session() {
     .expect_err("main window flow should be blocked while direct insert is active");
 
     assert!(error.contains("Direct Insert is active"));
+    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
+    let session = guard
+        .as_ref()
+        .expect("direct insert session should remain active");
     assert_eq!(
-        active_insert_session(&state)
-            .expect("active_insert_session should succeed")
-            .expect("direct insert session should remain active")
-            .target,
+        session.target.clone(),
         Some(InsertTargetIdentity {
             key: "window:0xdirect".to_string(),
             strength: InsertTargetStrength::Strong,
@@ -820,12 +825,13 @@ fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
 
     end_main_window_input_flow(&state).expect("late main window cleanup should complete safely");
 
-    let active_session = active_insert_session(&state)
-        .expect("active_insert_session should succeed")
+    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
+    let active_session = guard
+        .as_ref()
         .expect("direct insert session should remain active");
     assert_eq!(active_session.owner, InsertSessionOwner::DirectInsert);
     assert_eq!(
-        active_session.target,
+        active_session.target.clone(),
         Some(InsertTargetIdentity {
             key: "window:0xdirect".to_string(),
             strength: InsertTargetStrength::Strong,
@@ -850,10 +856,12 @@ fn insert_session_preserves_weak_target_metadata() {
     )
     .expect("begin_insert_session_atomic should succeed");
 
-    let session = active_insert_session(&state)
-        .expect("active_insert_session should succeed")
-        .expect("session should exist");
-    let target = session.target.expect("target metadata should be stored");
+    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
+    let session = guard.as_ref().expect("session should exist");
+    let target = session
+        .target
+        .clone()
+        .expect("target metadata should be stored");
     assert_eq!(target.key, "process:12345");
     assert_eq!(target.strength, InsertTargetStrength::Weak);
     assert!(!target.is_strong());
@@ -875,16 +883,17 @@ fn clear_insert_session_only_removes_matching_owner() {
     clear_insert_session(&state, InsertSessionOwner::MainWindow)
         .expect("clear_insert_session should succeed");
     assert_eq!(
-        active_insert_session(&state)
-            .expect("active_insert_session should succeed")
+        lock_active_session(&state)
+            .expect("lock_active_session should succeed")
+            .as_ref()
             .map(|session| session.owner),
         Some(InsertSessionOwner::DirectInsert)
     );
 
     clear_insert_session(&state, InsertSessionOwner::DirectInsert)
         .expect("clear_insert_session should succeed");
-    assert!(active_insert_session(&state)
-        .expect("active_insert_session should succeed")
+    assert!(lock_active_session(&state)
+        .expect("lock_active_session should succeed")
         .is_none());
 }
 
@@ -904,8 +913,8 @@ fn end_main_window_input_flow_clears_session_and_visibility() {
 
     end_main_window_input_flow(&state).expect("main window flow cleanup should succeed");
 
-    assert!(active_insert_session(&state)
-        .expect("active_insert_session should succeed")
+    assert!(lock_active_session(&state)
+        .expect("lock_active_session should succeed")
         .is_none());
     assert!(!*state
         .is_window_visible
@@ -928,8 +937,8 @@ fn activate_main_window_input_flow_rolls_back_when_window_activation_fails() {
     .expect_err("window activation failure should bubble up");
 
     assert_eq!(error, "boom");
-    assert!(active_insert_session(&state)
-        .expect("active_insert_session should succeed")
+    assert!(lock_active_session(&state)
+        .expect("lock_active_session should succeed")
         .is_none());
     assert!(!*state
         .is_window_visible

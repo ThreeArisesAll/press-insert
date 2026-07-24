@@ -84,17 +84,6 @@ pub(crate) fn append_buffer_char_with_limit(buffer: &mut String, ch: char) {
     }
 }
 
-#[cfg(test)]
-pub(crate) fn extract_trigger_from_runtime_chars(chars: &str) -> Option<(Vec<RapidToken>, usize)> {
-    let mut buffer = String::new();
-
-    for ch in chars.chars() {
-        append_buffer_char_with_limit(&mut buffer, ch);
-    }
-
-    extract_trigger_from_buffer(&buffer)
-}
-
 pub(crate) fn clear_runtime_input_buffer(input_buffer: &Mutex<String>) {
     if let Ok(mut buffer) = input_buffer.lock() {
         buffer.clear();
@@ -132,7 +121,7 @@ pub(crate) fn reset_buffer_if_idle(
 
 #[cfg(test)]
 mod tests {
-    use super::{extract_trigger_from_buffer, extract_trigger_from_runtime_chars};
+    use super::{append_buffer_char_with_limit, extract_trigger_from_buffer};
     use crate::insert_types::RapidToken;
 
     #[test]
@@ -196,8 +185,12 @@ mod tests {
 
     #[test]
     fn runtime_buffer_capture_extracts_direct_insert_multi_token_expression() {
+        let mut buffer = String::new();
+        for ch in "*-56+20".chars() {
+            append_buffer_char_with_limit(&mut buffer, ch);
+        }
         assert_eq!(
-            extract_trigger_from_runtime_chars("*-56+20"),
+            extract_trigger_from_buffer(&buffer),
             Some((vec![RapidToken::Id(56), RapidToken::Id(20)], 7))
         );
     }

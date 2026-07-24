@@ -2,9 +2,9 @@
 
 use super::ShortcutGlobalState;
 use crate::insert_session::{
-    active_insert_session, begin_insert_session_atomic, clear_insert_session,
-    ensure_insert_session_available, set_main_window_visibility,
-    target_application_has_strong_target, ForegroundWindowInfo, InsertSessionOwner,
+    begin_insert_session_atomic, clear_insert_session, lock_active_session,
+    set_main_window_visibility, target_application_has_strong_target, ForegroundWindowInfo,
+    InsertSessionOwner,
 };
 
 #[test]
@@ -12,16 +12,19 @@ fn session_lifecycle() {
     let coordinator = ShortcutGlobalState::new();
 
     // No session initially
-    assert!(active_insert_session(&coordinator).unwrap().is_none());
+    assert!(lock_active_session(&coordinator).unwrap().is_none());
 
     // Begin a session
     begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
-    let session = active_insert_session(&coordinator).unwrap().unwrap();
-    assert_eq!(session.owner, InsertSessionOwner::MainWindow);
+    {
+        let guard = lock_active_session(&coordinator).unwrap();
+        let session = guard.as_ref().unwrap();
+        assert_eq!(session.owner, InsertSessionOwner::MainWindow);
+    }
 
     // Clear the session
     clear_insert_session(&coordinator, InsertSessionOwner::MainWindow).unwrap();
-    assert!(active_insert_session(&coordinator).unwrap().is_none());
+    assert!(lock_active_session(&coordinator).unwrap().is_none());
 }
 
 #[test]
@@ -32,11 +35,11 @@ fn conflict_detection() {
     begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None).unwrap();
 
     // Direct Insert should conflict
-    let result = ensure_insert_session_available(&coordinator, InsertSessionOwner::DirectInsert);
+    let result = begin_insert_session_atomic(&coordinator, InsertSessionOwner::DirectInsert, None);
     assert!(result.is_err());
 
     // Main Window should not conflict with itself
-    let result = ensure_insert_session_available(&coordinator, InsertSessionOwner::MainWindow);
+    let result = begin_insert_session_atomic(&coordinator, InsertSessionOwner::MainWindow, None);
     assert!(result.is_ok());
 }
 
@@ -94,9 +97,9 @@ fn cancel_clears_sessions() {
     let coordinator = ShortcutGlobalState::new();
 
     begin_insert_session_atomic(&coordinator, InsertSessionOwner::DirectInsert, None).unwrap();
-    assert!(active_insert_session(&coordinator).unwrap().is_some());
+    assert!(lock_active_session(&coordinator).unwrap().is_some());
 
     coordinator.cancel();
 
-    assert!(active_insert_session(&coordinator).unwrap().is_none());
+    assert!(lock_active_session(&coordinator).unwrap().is_none());
 }

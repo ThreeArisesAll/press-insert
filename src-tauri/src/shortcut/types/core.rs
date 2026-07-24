@@ -84,16 +84,6 @@ pub enum PasteHotkeyMode {
     CtrlShiftV,
 }
 
-impl PasteHotkeyMode {
-    #[cfg(test)]
-    pub(crate) fn setting_label(self) -> &'static str {
-        match self {
-            Self::Standard => "Ctrl+V",
-            Self::CtrlShiftV => "Ctrl+Shift+V",
-        }
-    }
-}
-
 // Re-exported from the shared `insert_types` module.
 pub use crate::insert_types::{InsertFlowKind, InsertPart, InsertPartInput};
 
@@ -114,14 +104,6 @@ pub(crate) struct FocusRestorePlan {
     pub restore_focus_after_transition: bool,
     pub post_restore_wait_ms: u64,
     pub restore_focus_for_file_payload: bool,
-}
-
-#[derive(Clone, Copy)]
-pub(crate) struct FocusPreparationOptions<'a> {
-    pub unsupported_focus_log: Option<&'a str>,
-    pub unconfirmed_focus_log: &'a str,
-    pub stability_timeout_log: Option<&'a str>,
-    pub focus_stage_name: Option<&'a str>,
 }
 
 // ---------------------------------------------------------------------------
@@ -197,13 +179,6 @@ pub(crate) fn is_file_path_unavailable_error(error: &str) -> bool {
         || error.contains("Failed to resolve file path")
 }
 
-pub(crate) fn build_insert_success_result() -> CopyPasteResult {
-    CopyPasteResult {
-        success: true,
-        message: "Content inserted successfully".to_string(),
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -227,13 +202,6 @@ mod tests {
     }
 
     // --- Result builders ---
-
-    #[test]
-    fn build_insert_success_result_fields() {
-        let result = build_insert_success_result();
-        assert!(result.success);
-        assert!(!result.message.is_empty());
-    }
 
     // --- get_insert_flow_thresholds ---
 
