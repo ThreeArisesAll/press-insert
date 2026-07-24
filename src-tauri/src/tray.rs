@@ -10,18 +10,19 @@
 //! icon (Tauri dedups nothing), which is exactly the dual-icon bug this module
 //! was consolidated to fix.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
-use crate::coordinator::Coordinator;
-use crate::window::{get_stored_window_behavior, WindowBehaviorMode};
-use crate::{
-    build_tray_menu, commands, handle_microphone_tray_menu_event, handle_style_tray_menu_event,
-    refresh_tray_microphone_menu, show_main_window_full, start_tray_microphone_watcher,
-    ErrorContext,
-};
 use tauri::image::Image;
+use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
-use tauri::{App, AppHandle, Manager};
+use tauri::{App, AppHandle, Emitter, Manager};
+
+use crate::commands;
+use crate::coordinator::Coordinator;
+use crate::window::{get_stored_window_behavior, show_main_window_full, WindowBehaviorMode};
+use crate::ErrorContext;
 
 // ============================================================================
 // Constants
@@ -32,6 +33,281 @@ const TRAY_ID: &str = "main-tray";
 
 /// Application display name used in tray tooltip
 const APP_DISPLAY_NAME: &str = "PressInsert";
+
+/// Set to `true` during app exit so the microphone watcher thread can stop
+/// promptly instead of waiting for the next 1.5 s poll cycle.
+pub static TRAY_MICROPHONE_WATCHER_STOPPING: AtomicBool = AtomicBool::new(false);
+
+// ============================================================================
+// Tray Menu Types
+// ============================================================================
+
+struct MicrophoneTrayMenu {
+    submenu: tauri::menu::Submenu<tauri::Wry>,
+    items: Vec<commands::TrayMicrophoneMenuItem>,
+}
+
+struct StyleTrayMenu {
+    submenu: tauri::menu::Submenu<tauri::Wry>,
+}
+
+/// Built tray menu ready to be attached to a `TrayIcon`.
+struct TrayMenu {
+    menu: tauri::menu::Menu<tauri::Wry>,
+    microphone_items: Vec<commands::TrayMicrophoneMenuItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TrayPolishModeMenuEntry {
+    id: String,
+    label: &'static str,
+    mode: crate::types::PolishMode,
+    checked: bool,
+}
+
+fn tray_polish_mode_menu_entries(
+    selected: crate::types::PolishMode,
+) -> Vec<TrayPolishModeMenuEntry> {
+    use crate::types::PolishMode;
+    [
+        (PolishMode::Raw, "style-raw"),
+        (PolishMode::Light, "style-light"),
+        (PolishMode::Structured, "style-structured"),
+        (PolishMode::Formal, "style-formal"),
+    ]
+    .into_iter()
+    .map(|(mode, id)| TrayPolishModeMenuEntry {
+        id: id.to_string(),
+        label: mode.display_name(),
+        mode,
+        checked: mode == selected,
+    })
+    .collect()
+}
+
+fn parse_tray_polish_mode_id(id: &str) -> Option<crate::types::PolishMode> {
+    use crate::types::PolishMode;
+    match id {
+        "style-raw" => Some(PolishMode::Raw),
+        "style-light" => Some(PolishMode::Light),
+        "style-structured" => Some(PolishMode::Structured),
+        "style-formal" => Some(PolishMode::Formal),
+        _ => None,
+    }
+}
+
+// ============================================================================
+// Tray Menu Building
+// ============================================================================
+
+fn build_tray_menu(app: &AppHandle, coordinator: &Arc<Coordinator>) -> tauri::Result<TrayMenu> {
+    let toggle = MenuItemBuilder::with_id("toggle", "Show Main Window").build(app)?;
+    let microphone_menu = build_microphone_tray_menu(app, coordinator)?;
+    let quit = MenuItemBuilder::with_id("quit", "Quit PressInsert").build(app)?;
+    let mut builder = MenuBuilder::new(app);
+    let style_menu = if cfg!(target_os = "windows") {
+        Some(build_style_tray_menu(app, coordinator)?)
+    } else {
+        None
+    };
+    if let Some(style_menu) = &style_menu {
+        builder = builder.item(&style_menu.submenu);
+    }
+    let menu = builder
+        .items(&[&toggle, &microphone_menu.submenu, &quit])
+        .build()?;
+    Ok(TrayMenu {
+        menu,
+        microphone_items: microphone_menu.items,
+    })
+}
+
+fn build_style_tray_menu(
+    app: &AppHandle,
+    coordinator: &Arc<Coordinator>,
+) -> tauri::Result<StyleTrayMenu> {
+    let prefs = coordinator.prefs().get();
+    let selected = coordinator
+        .style_packs()
+        .get_or_default_active(&prefs.active_style_pack_id)
+        .map(|pack| pack.base_mode)
+        .unwrap_or(prefs.default_mode);
+    let mut submenu = SubmenuBuilder::with_id(app, "style", "Output Style");
+    for entry in tray_polish_mode_menu_entries(selected) {
+        let item = CheckMenuItemBuilder::with_id(&entry.id, entry.label)
+            .checked(entry.checked)
+            .build(app)?;
+        submenu = submenu.item(&item);
+    }
+    Ok(StyleTrayMenu {
+        submenu: submenu.build()?,
+    })
+}
+
+fn build_microphone_tray_menu(
+    app: &AppHandle,
+    coordinator: &Arc<Coordinator>,
+) -> tauri::Result<MicrophoneTrayMenu> {
+    let selected = coordinator.prefs().get().microphone_device_name;
+    let mut items = Vec::new();
+    let mut submenu = SubmenuBuilder::with_id(app, "microphone", "Select Microphone");
+    let devices = match crate::recorder::list_input_devices() {
+        Ok(devices) => devices,
+        Err(err) => {
+            log::warn!("[tray] list microphone devices failed: {err}");
+            Vec::new()
+        }
+    };
+    let selected_available =
+        selected.trim().is_empty() || devices.iter().any(|device| device.name == selected);
+
+    let default_item = CheckMenuItemBuilder::with_id("mic-default", "System Default Microphone")
+        .checked(selected.trim().is_empty() || !selected_available)
+        .build(app)?;
+    submenu = submenu.item(&default_item);
+    items.push(commands::TrayMicrophoneMenuItem {
+        id: "mic-default".to_string(),
+        device_name: String::new(),
+        item: default_item,
+    });
+
+    if devices.is_empty() {
+        let empty = MenuItemBuilder::with_id("mic-empty", "No Microphone Found")
+            .enabled(false)
+            .build(app)?;
+        submenu = submenu.item(&empty);
+    } else {
+        for (index, device) in devices.into_iter().enumerate() {
+            let id = format!("mic-device-{index}");
+            let label = if device.is_default {
+                format!("{} (System Default)", device.name)
+            } else {
+                device.name.clone()
+            };
+            let item = CheckMenuItemBuilder::with_id(&id, label)
+                .checked(selected == device.name)
+                .build(app)?;
+            submenu = submenu.item(&item);
+            items.push(commands::TrayMicrophoneMenuItem {
+                id,
+                device_name: device.name,
+                item,
+            });
+        }
+    }
+
+    Ok(MicrophoneTrayMenu {
+        submenu: submenu.build()?,
+        items,
+    })
+}
+
+/// Rebuild the tray menu and update the microphone selection state.
+///
+/// Called on tray hover, after device changes, and after style/microphone
+/// preference changes from the settings UI.
+pub fn refresh_tray_microphone_menu(app: &AppHandle) -> tauri::Result<()> {
+    let coordinator = app.state::<Arc<Coordinator>>();
+    let tray_menu = build_tray_menu(app, &coordinator)?;
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        tray.set_menu(Some(tray_menu.menu))?;
+    }
+    let state = app.state::<commands::TrayMicrophoneMenuState>();
+    *state.lock() = tray_menu.microphone_items;
+    Ok(())
+}
+
+// ============================================================================
+// Microphone Device Watcher
+// ============================================================================
+
+fn microphone_device_signature() -> Option<Vec<(String, bool)>> {
+    match crate::recorder::list_input_devices() {
+        Ok(devices) => Some(
+            devices
+                .into_iter()
+                .map(|device| (device.name, device.is_default))
+                .collect(),
+        ),
+        Err(err) => {
+            log::warn!("[tray] watch microphone devices failed: {err}");
+            None
+        }
+    }
+}
+
+/// Spawn a background thread that polls for microphone device changes and
+/// refreshes the tray menu when the device list changes.
+fn start_tray_microphone_watcher(app: AppHandle) {
+    TRAY_MICROPHONE_WATCHER_STOPPING.store(false, Ordering::Relaxed);
+    if let Err(err) = std::thread::Builder::new()
+        .name("press-insert-tray-mic-watch".into())
+        .spawn(move || {
+            let mut last_signature = microphone_device_signature();
+            while !TRAY_MICROPHONE_WATCHER_STOPPING.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(1500));
+                if TRAY_MICROPHONE_WATCHER_STOPPING.load(Ordering::Relaxed) {
+                    break;
+                }
+                let signature = microphone_device_signature();
+                if signature == last_signature {
+                    continue;
+                }
+                last_signature = signature;
+                let refresh_app = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    if let Err(err) = refresh_tray_microphone_menu(&refresh_app) {
+                        log::warn!(
+                            "[tray] refresh microphone menu after device change failed: {err}"
+                        );
+                    }
+                    let _ = refresh_app.emit(
+                        crate::events::MICROPHONE_DEVICES_CHANGED,
+                        serde_json::json!({}),
+                    );
+                });
+            }
+        })
+    {
+        log::warn!("[tray] start microphone watcher failed: {err}");
+    }
+}
+
+// ============================================================================
+// Tray Menu Event Handlers
+// ============================================================================
+
+fn handle_microphone_tray_menu_event(app: &AppHandle, id: &str) {
+    let tray_items = app.state::<commands::TrayMicrophoneMenuState>();
+    let items = tray_items.lock();
+    let Some(selected) = items.iter().find(|item| item.id == id) else {
+        return;
+    };
+    let coord = app.state::<Arc<Coordinator>>();
+    let mut prefs = coord.prefs().get();
+    prefs.microphone_device_name = selected.device_name.clone();
+    if let Err(err) = coord.prefs().set(prefs.clone()) {
+        log::warn!("[tray] save microphone preference failed: {err}");
+        return;
+    }
+    let _ = app.emit(crate::events::PREFS_CHANGED, &prefs);
+    commands::sync_tray_microphone_selection(&items, &selected.device_name);
+}
+
+fn handle_style_tray_menu_event(app: &AppHandle, id: &str) -> bool {
+    let Some(mode) = parse_tray_polish_mode_id(id) else {
+        return false;
+    };
+    let coord = app.state::<Arc<Coordinator>>();
+    if let Err(err) = commands::activate_builtin_style_mode(&coord, app, mode) {
+        log::warn!("[tray] activate builtin style mode failed: {err}");
+        return true;
+    }
+    if let Err(err) = refresh_tray_microphone_menu(app) {
+        log::warn!("[tray] refresh style menu after polish mode change failed: {err}");
+    }
+    true
+}
 
 // ============================================================================
 // Tooltip Helpers

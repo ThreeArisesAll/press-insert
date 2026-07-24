@@ -415,6 +415,23 @@ pub use platform::{
     check_accessibility, check_microphone, request_accessibility, request_microphone,
 };
 
+/// Bring the main window to the foreground, then request microphone permission.
+///
+/// The window must be visible (and focused on macOS) for the system permission
+/// dialog to attach to it; otherwise the dialog may appear behind other windows
+/// or not at all.
+pub(crate) fn request_microphone_from_foreground<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> PermissionStatus {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+    request_microphone()
+}
+
 /// True when the macOS CGEventTap hotkey path cannot install yet (Accessibility not granted).
 /// Other platforms never block here.
 pub fn hotkey_install_waiting_for_accessibility() -> bool {

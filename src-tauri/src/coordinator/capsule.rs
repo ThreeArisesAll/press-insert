@@ -144,7 +144,7 @@ pub(crate) fn emit_capsule(
             // macOS/Windows prioritize no-activate show to avoid recording capsule stealing focus from current working app.
             // If falling back to show(), and PressInsert is already foreground app, restore key window to main.
             #[cfg(target_os = "macos")]
-            crate::restore_main_window_key_if_active(&app_for_main);
+            crate::window::restore_main_window_key_if_active(&app_for_main);
         } else {
             // When the standalone capsule is suppressed because the main window is focused, log once so
             // "capsule not showing" reports are immediately diagnosable — the inline capsule handles UI.
@@ -194,7 +194,7 @@ pub(crate) fn capsule_layout_snapshot<R: tauri::Runtime>(
     // → skip repositioning.
     #[cfg(target_os = "windows")]
     {
-        if let Some(mon) = crate::foreground_window_monitor() {
+        if let Some(mon) = crate::window::foreground_window_monitor() {
             return Some(CapsuleLayoutState {
                 translation_active,
                 monitor_x: mon.left,
@@ -231,7 +231,7 @@ pub(crate) fn maybe_position_capsule_bottom_center<R: tauri::Runtime>(
             return;
         }
     }
-    if crate::position_capsule_bottom_center(window, translation_active).is_ok() {
+    if crate::window::position_capsule_bottom_center(window, translation_active).is_ok() {
         let mut last = inner.capsule_layout.lock();
         *last = Some(next);
     }

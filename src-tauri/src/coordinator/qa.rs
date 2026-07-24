@@ -93,7 +93,7 @@ pub(super) fn open_qa_panel(inner: &Arc<Inner>) {
         emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
     }
     if let Some(app) = inner.app.lock().clone() {
-        crate::show_qa_window(&app, "idle");
+        crate::window::show_qa_window(&app, "idle");
         let _ = app.emit_to(
             "qa",
             "qa:state",
@@ -110,7 +110,7 @@ pub(super) fn close_qa_panel(inner: &Arc<Inner>) {
     cancel_qa_session(inner);
     *inner.qa_state.lock() = QaSessionState::default();
     if let Some(app) = inner.app.lock().clone() {
-        crate::hide_qa_window(&app);
+        crate::window::hide_qa_window(&app);
     }
     // Also dismiss the capsule, in case panel closes but capsule is still showing.
     emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);

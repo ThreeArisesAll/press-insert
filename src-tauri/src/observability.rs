@@ -18,6 +18,41 @@ const BACKUP_INTERVAL_SECS: i64 = 1 * 24 * 60 * 60;
 /// Number of days to retain daily-rotated log files.
 const MAX_LOG_RETENTION_DAYS: u64 = 30;
 
+/// Platform-specific log directory path.
+///
+/// - macOS:   `~/Library/Logs/PressInsert`
+/// - Windows: `%LOCALAPPDATA%/PressInsert/Logs`
+/// - Linux:   `~/.local/share/PressInsert/logs`
+/// - Fallback: system temp dir
+pub fn log_dir_path() -> PathBuf {
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home)
+                .join("Library")
+                .join("Logs")
+                .join("PressInsert");
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            return PathBuf::from(local).join("PressInsert").join("Logs");
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join("PressInsert")
+                .join("logs");
+        }
+    }
+    std::env::temp_dir().join("PressInsert")
+}
+
 /// Initialize the tracing subscriber with file and console layers.
 ///
 /// Log file is written to `<app_data_dir>/logs/pi.log` with daily rotation.
@@ -29,7 +64,7 @@ const MAX_LOG_RETENTION_DAYS: u64 = 30;
 pub fn init_logging() {
     // `.init()` bridges `log` crate macros into tracing automatically
     // (tracing-subscriber's "tracing-log" default feature).
-    let log_dir = crate::log_dir_path();
+    let log_dir = log_dir_path();
     fs::create_dir_all(&log_dir).ok();
 
     // Determine default log level based on build profile

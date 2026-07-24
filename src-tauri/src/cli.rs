@@ -49,6 +49,74 @@ pub fn parse_cli_intent<S: AsRef<str>>(args: &[S]) -> Option<CliIntent> {
     None
 }
 
+// ---------------------------------------------------------------------------
+// Intent dispatch
+// ---------------------------------------------------------------------------
+
+/// Dispatch a parsed CLI intent to the coordinator.
+///
+/// Called from two paths:
+/// 1. First launch with `--toggle-dictation` / `--toggle-qa` / `--cancel-dictation`.
+/// 2. Single-instance callback (another launch attempt while app is running).
+///
+/// If the coordinator is not yet managed (early startup), the intent is
+/// logged and dropped — the caller should ensure this is only called after
+/// the coordinator has been registered via `app.manage()`.
+pub fn dispatch_cli_intent<R: tauri::Runtime>(app: &tauri::AppHandle<R>, intent: CliIntent) {
+    use std::sync::Arc;
+    use tauri::Manager;
+
+    let coordinator = app
+        .try_state::<Arc<crate::coordinator::Coordinator>>()
+        .map(|s| Arc::clone(&*s));
+    let Some(coordinator) = coordinator else {
+        log::warn!("[cli] coordinator not yet managed; dropping intent={intent:?}");
+        return;
+    };
+    match intent {
+        CliIntent::ToggleDictation => {
+            let coord = Arc::clone(&coordinator);
+            tauri::async_runtime::spawn(async move {
+                let phase = coord.dictation_phase_for_cli();
+                match phase {
+                    crate::coordinator_state::SessionPhase::Idle => {
+                        log::info!("[cli] toggle-dictation: Idle → start_dictation");
+                        if let Err(e) = coord.start_dictation().await {
+                            log::warn!("[cli] start_dictation failed: {e}");
+                        }
+                    }
+                    crate::coordinator_state::SessionPhase::Listening => {
+                        log::info!("[cli] toggle-dictation: Listening → stop_dictation");
+                        if let Err(e) = coord.stop_dictation().await {
+                            log::warn!("[cli] stop_dictation failed: {e}");
+                        }
+                    }
+                    crate::coordinator_state::SessionPhase::Starting => {
+                        log::info!("[cli] toggle-dictation: Starting → stop_dictation (pending)");
+                        if let Err(e) = coord.stop_dictation().await {
+                            log::warn!("[cli] stop_dictation failed: {e}");
+                        }
+                    }
+                    other => {
+                        log::info!("[cli] toggle-dictation ignored (phase={other:?})");
+                    }
+                }
+            });
+        }
+        CliIntent::ToggleQa => {
+            let coord = Arc::clone(&coordinator);
+            tauri::async_runtime::spawn(async move {
+                log::info!("[cli] toggle-qa: dispatching to qa hotkey handler");
+                coord.cli_toggle_qa_panel().await;
+            });
+        }
+        CliIntent::CancelDictation => {
+            log::info!("[cli] cancel-dictation: invoking cancel");
+            coordinator.cancel_dictation();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

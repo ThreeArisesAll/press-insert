@@ -87,7 +87,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     let selection = capture_selection();
     #[cfg(target_os = "windows")]
     if let Some(app) = inner.app.lock().clone() {
-        crate::refocus_qa_window(&app);
+        crate::window::refocus_qa_window(&app);
     }
     let selection_preview_text = selection.as_ref().map(|s| s.text.clone());
     inner.qa_state.lock().selection = selection;

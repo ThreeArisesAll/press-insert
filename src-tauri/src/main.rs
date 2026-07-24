@@ -1,14 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use pi_lib::tray::TRAY_MICROPHONE_WATCHER_STOPPING;
 #[cfg(target_os = "windows")]
-use pi_lib::apply_windows_caption_color;
+use pi_lib::window::apply_windows_caption_color;
+#[cfg(target_os = "macos")]
+use pi_lib::window::make_qa_window_draggable_macos;
+use pi_lib::window::{
+    hide_main_window, position_capsule_bottom_center, position_qa_window, show_main_window_full,
+};
 use pi_lib::{
     ai_config, ai_engine, cli, clipboard, commands as pressinsert_commands, constants, coordinator,
-    data_exchange, database, dispatch_cli_intent, hide_main_window, insert_session, license,
-    make_qa_window_draggable_macos, media_protocol, observability, performance, pi_trigger,
-    position_capsule_bottom_center, position_qa_window, screenshot, services, shortcut,
-    show_main_window_full, storekit, template, trackpad_gesture, tray, window,
-    TRAY_MICROPHONE_WATCHER_STOPPING,
+    data_exchange, database, insert_session, license, media_protocol, observability, performance,
+    pi_trigger, screenshot, services, shortcut, storekit, template, trackpad_gesture, tray, window,
 };
 
 use performance::{Checkpoint, PerformanceMonitor};
@@ -72,7 +75,7 @@ fn main() {
                 log::info!(
                     "[single-instance] another instance launched with intent={intent:?}, dispatching"
                 );
-                dispatch_cli_intent(app, intent);
+                cli::dispatch_cli_intent(app, intent);
                 return;
             }
             if let Some(coord) = app
@@ -273,7 +276,7 @@ fn main() {
             let first_run_args: Vec<String> = std::env::args().collect();
             if let Some(intent) = cli::parse_cli_intent(&first_run_args) {
                 log::info!("[startup] first-run CLI intent={intent:?}, dispatching");
-                dispatch_cli_intent(app.handle(), intent);
+                cli::dispatch_cli_intent(app.handle(), intent);
             }
 
             if log_performance {

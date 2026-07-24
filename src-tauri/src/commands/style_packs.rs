@@ -3,7 +3,7 @@ use super::*;
 fn refresh_tray_menu_async(app: &AppHandle) {
     let app_for_main = app.clone();
     let _ = app.run_on_main_thread(move || {
-        if let Err(err) = crate::refresh_tray_microphone_menu(&app_for_main) {
+        if let Err(err) = crate::tray::refresh_tray_microphone_menu(&app_for_main) {
             log::warn!("[tray] refresh after style change failed: {err}");
         }
     });

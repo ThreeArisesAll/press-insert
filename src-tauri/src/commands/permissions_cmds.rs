@@ -17,7 +17,7 @@ pub fn check_microphone_permission() -> PermissionStatus {
 
 #[tauri::command]
 pub fn request_microphone_permission(app: AppHandle) -> PermissionStatus {
-    crate::request_microphone_from_foreground(&app)
+    crate::permissions::request_microphone_from_foreground(&app)
 }
 
 /// Jump to the specified privacy pane in macOS System Settings. pane: "accessibility" | "microphone".

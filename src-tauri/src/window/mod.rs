@@ -1,10 +1,16 @@
+pub mod activation;
 pub mod behavior;
 pub mod commands;
 pub mod focus;
 pub mod geometry;
 pub mod init;
+pub mod positioning;
+pub mod qa;
 
 // Re-export all public items to maintain crate::window::X access paths
+#[cfg(target_os = "windows")]
+pub use activation::apply_windows_caption_color;
+pub use activation::{hide_main_window, show_main_window_full, wait_for_app_activation};
 pub use behavior::{
     get_stored_window_behavior, set_quitting, set_window_behavior_mode, SetWindowBehaviorInput,
     WindowBehaviorMode, WindowState,
@@ -12,6 +18,15 @@ pub use behavior::{
 pub use focus::restore_main_window_for_interaction;
 pub use geometry::persist_main_window_geometry;
 pub use init::init_window_state;
+#[cfg(target_os = "windows")]
+pub(crate) use positioning::foreground_window_monitor;
+pub use positioning::position_capsule_bottom_center;
+#[cfg(target_os = "macos")]
+pub use qa::make_qa_window_draggable_macos;
+pub use qa::position_qa_window;
+#[cfg(target_os = "windows")]
+pub(crate) use qa::refocus_qa_window;
+pub(crate) use qa::{hide_qa_window, restore_main_window_key_if_active, show_qa_window};
 
 #[cfg(test)]
 mod tests {
