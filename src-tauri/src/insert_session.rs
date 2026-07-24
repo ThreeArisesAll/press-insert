@@ -58,7 +58,6 @@ impl InsertTargetIdentity {
     }
 }
 
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
 pub(crate) fn trim_non_empty(value: Option<&str>) -> Option<String> {
     value
         .map(str::trim)
@@ -66,7 +65,6 @@ pub(crate) fn trim_non_empty(value: Option<&str>) -> Option<String> {
         .map(ToString::to_string)
 }
 
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
 pub fn normalize_window_title(value: Option<&str>) -> Option<String> {
     // ponytail: split_whitespace never yields empty segments, so no filter needed.
     let collapsed = value?.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -84,7 +82,7 @@ pub(crate) fn derive_insert_target_identity(
     })
 }
 
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+#[cfg(any(test, target_os = "macos"))]
 pub(crate) fn build_macos_application_handle(
     bundle_identifier: Option<&str>,
     process_id: Option<i32>,
@@ -98,7 +96,7 @@ pub(crate) fn build_macos_application_handle(
         })
 }
 
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+#[cfg(any(test, target_os = "macos"))]
 pub(crate) fn build_macos_focus_handle(
     application_handle: Option<&str>,
     window_id: Option<u32>,
@@ -238,7 +236,7 @@ impl Drop for InsertSessionGuard<'_> {
     }
 }
 
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+#[cfg(any(test, target_os = "macos"))]
 pub(crate) fn foreground_matches_target_application(
     target_application: &ForegroundWindowInfo,
     current_window: &ForegroundWindowInfo,
