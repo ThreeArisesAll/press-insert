@@ -6,8 +6,20 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tracing_appender::non_blocking::WorkerGuard;
 use tracing_appender::rolling;
 use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+
+/// Holds the `WorkerGuard` for the non-blocking file log writer so it can be
+/// explicitly flushed on fatal startup errors.
+///
+/// `tracing_appender::non_blocking` writes to a background thread via a
+/// channel.  The `WorkerGuard` flushes that channel on drop.  Previously the
+/// guard was `std::mem::forget`-ed, which means `std::process::exit()` would
+/// kill the worker thread before pending log lines reached the file.  Storing
+/// it here lets [`flush_logs`] drain the channel before an abrupt exit.
+static LOG_GUARD: Mutex<Option<WorkerGuard>> = Mutex::new(None);
 
 /// Maximum number of database backups to retain.
 const MAX_BACKUPS: usize = 5;
@@ -80,10 +92,11 @@ pub fn init_logging() {
 
     // File layer — daily rotation (old files pruned to 30 days below)
     let file_appender = rolling::daily(&log_dir, "pi.log");
-    let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
-    // Leak the guard so it lives for the process lifetime. The non-blocking
-    // writer flushes on drop, but we need it alive until exit.
-    std::mem::forget(_guard);
+    let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
+    // Store the guard so `flush_logs()` can drain the channel before an
+    // abrupt `std::process::exit()`.  The guard lives for the process
+    // lifetime (it is only taken out by `flush_logs`).
+    *LOG_GUARD.lock().unwrap() = Some(guard);
 
     let file_layer = fmt::layer()
         .with_writer(non_blocking)
@@ -113,6 +126,21 @@ pub fn init_logging() {
 
     // Prune log files older than the retention window.
     prune_old_logs(&log_dir);
+}
+
+/// Flush all pending non-blocking log writes to the log file.
+///
+/// Drops the stored `WorkerGuard`, which signals the background writer thread
+/// to drain its channel and exit.  Intended to be called **once**, right
+/// before `std::process::exit()` on a fatal error path, so that the final
+/// `tracing::error!` message is not lost.
+///
+/// After this call the file layer is shut down; the console (stderr) layer
+/// continues to work synchronously.
+pub fn flush_logs() {
+    if let Some(guard) = LOG_GUARD.lock().unwrap().take() {
+        drop(guard);
+    }
 }
 
 /// Delete daily-rotated log files older than `MAX_LOG_RETENTION_DAYS` days.

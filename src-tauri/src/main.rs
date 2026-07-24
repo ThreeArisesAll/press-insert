@@ -547,7 +547,27 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .unwrap_or_else(|error| {
+            // `eprintln!` is the primary output: if `.build()` failed before
+            // `.setup()` ran (i.e. a Tauri-internal error), the tracing
+            // subscriber has not been initialised yet and `tracing::error!`
+            // would be a silent no-op.
+            eprintln!("Fatal: failed to build tauri application: {error}");
+
+            // If tracing *was* initialised (setup callback ran partway), also
+            // emit a structured log record.
             tracing::error!(error = %error, "Error while building tauri application");
+
+            // Drain the non-blocking file-log channel so the message above is
+            // actually written to disk before the process is killed.
+            observability::flush_logs();
+            use std::io::Write;
+            let _ = std::io::stderr().flush();
+
+            // No hook/listener cleanup is needed here: all `?` operators in
+            // `.setup()` (bootstrap_database, init_windows, init_tray) run
+            // *before* `init_background_listeners`, so if `.build()` fails no
+            // global hotkey hooks, pi-trigger listeners, or trackpad-gesture
+            // listeners have been registered yet.
             std::process::exit(1);
         });
 
